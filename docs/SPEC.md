@@ -1,0 +1,265 @@
+# Mukihylly: product spec (draft 3)
+
+## 1. Summary
+
+A free app for collectors of Arabia character mugs (the Finnish maker, popular in Norway). Users browse a catalog of
+all mugs ever made, mark each one as owned or on the wishlist, note what it is worth and how many copies they have,
+and take a clean photo of their own mug. The app has no mug limit and no account. It is built with Flutter, Android
+first, iPhone later, with a simple, playful, flat look of its own. It must be very fast, responsive and light.
+
+All user data and photos stay on the device. The user can export a backup file and import it again. The catalog (names,
+years, series, edition, a rough value range) is a JSON file the maintainer writes by hand and hosts as static files.
+The app ships a snapshot of it and refreshes it in the background. Catalog pictures are an optional image pack the user
+downloads, not part of the APK. Support is a small in-app tip that unlocks one cosmetic.
+
+The app is fan-made and unofficial. It uses no licensed Moomin art and no Moomin names in its own name, icon, store
+title, interface or theme names. The one exception is the catalog, which uses the real mug names.
+
+## 2. Requirements
+
+MUST means it is in the first version. NICE means optional or later.
+
+| Mark | Requirement |
+|---|---|
+| MUST | Track mugs: browse a catalog, search by name |
+| MUST | Totally free, no mug limit, no account. No functionality is ever locked |
+| MUST | Owned and wishlist marks on every mug, shown on the list and the detail screen |
+| MUST | "Not yet owned" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
+| MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
+| MUST | Catalog with name, year, series, edition and a rough value range per mug |
+| MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
+| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
+| MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
+| MUST | Catalog images as a separate, optional image pack (maintainer's own photos), with a remote kill switch |
+| MUST | Simple, flat, playful design in the app's own style |
+| MUST | **Fast, responsive, lightweight** (section 3) |
+| MUST | Faster, simpler UX than the existing apps: few taps, no clutter |
+| MUST | All catalog images look the same: same frame, same size, same background |
+| MUST | Support: 2 or 3 one-time tip products that unlock one small cosmetic. A second cosmetic unlocks for everyone by use |
+| MUST | Settings screen and About screen (unofficial fan project, non-profit, built with AI coding agents) |
+| MUST | English UI, all text in one place so more languages can be added |
+| MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
+| NICE | Norwegian, Finnish and Swedish UI |
+| NICE | Identify a mug from a photo (v2, section 4 and issue 29) |
+
+## 3. Fast, responsive, lightweight (MUST)
+
+Performance is a feature. Design and animation must never cost speed. Targets, measured on a mid-range Android phone
+(for example a 2022 device with 4 GB RAM) in a profile or release build, not in debug:
+
+- Cold start to the first usable frame: under 1.5 s.
+- Scrolling the catalog list with 500 mugs: 60 fps, no dropped frames you can see; frame build and raster time under
+  16 ms in the Flutter performance overlay.
+- Search results update on every key press with no visible lag at 500 mugs.
+- Release APK size: arm64 split APK (`flutter build apk --release --split-per-abi`) under 15 MB, universal release APK
+  under 25 MB. These are first targets: calibrate them after the first release build and then keep them as a ceiling.
+- Animations only in response to a user action, short (under 300 ms), and built on transform and opacity only (no
+  animated layout, no blur, no shadows, no looping animations, no animated gradients).
+- Thumbnails are decoded at the size they are shown (`cacheWidth` / `cacheHeight`), never at full source size.
+- Catalog JSON is parsed off the UI thread (`compute` or an isolate).
+- Few and small dependencies. A new package needs a reason in the pull request.
+- Camera, cutout, billing and review code run only when the user opens that feature. Nothing of it runs at start.
+- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic.
+
+## 4. Decisions
+
+Made by the owner on 2026-12-03 unless noted.
+
+- **Platforms:** Android first, iPhone later. Every choice below must work on both. Android-only code (the cutout
+  plugin, Play Billing details) sits behind a small interface so an iOS version can plug in. The repository has no
+  `ios/` folder yet.
+- **Stack:** Flutter (Dart). Plain Flutter widgets and the SDK where possible.
+- **Name:** "Mukihylly" (Finnish for "mug shelf"). Final. No trademarked word in the name.
+- **Accounts and sync:** none. No login, no server of our own, no cloud sync.
+- **Storage:** all user data and photos on the device only. The collection is one versioned JSON document and the
+  photos are files in the app's documents folder. The user can export a backup file and import it again through the
+  share sheet. The app also relies on Android Auto Backup (iOS device backup later). The catalog cache and the image
+  pack are left out of the system backup because they can be downloaded again.
+- **Camera v1: guided capture only.** The user photographs their own mug. An outline overlay (handle on the right)
+  guides the shot. The shutter fires by itself when the mug is centred, the phone is steady and the frame is sharp.
+  A manual shutter is always there. The cutout runs on the device (ML Kit Subject Segmentation on Android, iOS later).
+  The result is placed on a normalized canvas with a soft shadow baked into the image. Photos never leave the device.
+- **Recognition is v2.** Identify a mug from its side print with image embeddings and nearest-neighbour search
+  (DINOv2-small or MobileNetV3, model and vectors downloaded, not bundled). It starts only after a one-day
+  feasibility test (issue 29). **Bottom-stamp scanning is rejected:** stamps give maker and era, not the design.
+- **Catalog data:** JSON, not Parquet. The maintainer writes it by hand from facts, in own words, and publishes it as
+  CC0. Corrections come in through a Forgejo issue template in the catalog repository. The catalog is built outside
+  this repository.
+- **Catalog hosting and refresh:** static files on Cloudflare Pages (Cloudflare R2 is the fallback), under a URL the
+  maintainer controls. A small `manifest.json` carries the version, a SHA-256 per file and the image switch. The app
+  ships a bundled snapshot of the catalog, shows the newest valid copy at once and refreshes in the background after
+  the first frame. The catalog URL stays configurable.
+- **Mug names in the catalog:** the catalog uses the real mug names. This is data that identifies products. The
+  Moomin-names rule in `AGENTS.md` is carved out for catalog data only (mug names in catalog entries, ids, image
+  file names in the pack, and their display). The app name, icon, store title, interface text and theme names stay
+  free of Moomin names. One more place names the rights holders: the About disclaimer (see below).
+- **Catalog images:** a full picture catalog as a separate image pack the user can download and remove. It is not in
+  the APK. It uses only the maintainer's own photos of real mugs, never pictures copied from shops or collector sites.
+  The manifest has a remote kill switch flag that hides all catalog images. Risk: the mug prints are third-party art,
+  so a rights holder can still demand a takedown, and the kill switch lets the maintainer hide every image at once
+  without an app update.
+- **Not yet owned:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
+  seasonal or limited).
+- **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
+  catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
+  value and the counts. Values are rough guides, not valuations.
+- **Support:** 2 or 3 non-consumable tip products through Play Billing (StoreKit later), using Flutter
+  `in_app_purchase`. All of them unlock the same one small cosmetic, for example a scenery theme. No functionality is
+  ever locked. A second cosmetic unlocks for everyone after 14 days of use or 10 owned mugs, together with a gentle
+  store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because store policy forbids
+  it. There is no external donation link in v1.
+- **Settings:** one small, cute screen: scenery, catalog refresh, backup export and import, image pack download and
+  remove, about.
+- **About:** an unofficial fan and passion project, not affiliated with Arabia, Fiskars or Moomin Characters,
+  non-profit, built and maintained with AI coding agents, with links to the source repository and the licence. The text
+  follows the draft in `docs/research/support-reviews-disclosure.md`. This disclaimer names the rights holders because
+  that is its purpose. It is the one text outside the catalog that may do so.
+- **Source code:** the app is open source. The licence is not chosen yet.
+- **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
+- **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
+  catalog, keyed by mug id.
+
+## 5. Open questions
+
+1. **Same look for catalog images:** the maintainer's photos need the same cutout, canvas and shadow as the in-app
+   capture (issue 22). The tool that makes the image pack is outside this repository and is not decided. Until the
+   pack exists, the app frames whatever image it gets (issue 9).
+2. **Mug data fields:** beyond the fields in section 6: volume, EAN, designer, market (country-only releases),
+   Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
+3. **Currency:** v1 shows values in the currency of the catalog's `value_hint` (EUR). A user-chosen currency is not
+   decided.
+4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
+   keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
+   call.
+5. **Play Console and tax setup:** the maintainer must create the tip products, the payments profile, tax details and
+   the EU trader status before the support screen can go live. Not done.
+6. **Release target and timeline:** not decided.
+7. **Licence of the code:** not chosen.
+8. **Image pack size and host:** one file about 6 MB for 200 mugs is expected. Cloudflare Pages allows files up to
+   25 MiB. Past that, the pack moves to R2. Measure after the first pack is built.
+
+## 6. Data model
+
+Catalog file (`assets/catalog/sample.json` is the reference for the first four fields):
+
+```json
+{
+  "version": 1,
+  "updated": "2026-12-02",
+  "mugs": [
+    {
+      "id": "vd-1998-lantern",
+      "name": "Lantern Valley",
+      "year": 1998,
+      "retired": 2001,
+      "edition": "seasonal",
+      "series": "Valley Days",
+      "image": "vd-1998-lantern.webp",
+      "source_url": "https://example.org/mugs/vd-1998-lantern",
+      "value_hint": { "low": 20, "high": 40, "currency": "EUR" }
+    }
+  ]
+}
+```
+
+- `id`: stable string, unique, never reused, lowercase letters, digits and hyphens only. Collection data and photo
+  file names are keyed by it.
+- `name`: required. All other fields are optional; a missing field shows nothing in the UI.
+- `year`: the year the mug came out. `retired`: the year it was last sold. No `retired` means it is in shops now.
+  The maintainer fills `retired` for every retired mug.
+- `edition`: `regular` (the default when missing), `seasonal` or `limited`.
+- `value_hint`: the maintainer's rough range per mug, rounded, from public asking prices a few times a year. `low` and
+  `high` are numbers, `currency` is an ISO code. It is a rough guide, not a valuation. The app never fetches prices
+  from a marketplace.
+- `image`: a file name inside the image pack. The app never loads an image from a URL. A mug with no `image`, a
+  missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
+  never trusts the size of the source image. The sample file has names only and ships no images.
+- Unknown fields are ignored. A `version` the app does not know is an error shown to the user, not a crash. New
+  optional fields do not change `version`.
+
+Manifest (`manifest.json`, next to the catalog on the host):
+
+```json
+{
+  "schema": 1,
+  "version": 42,
+  "updated": "2026-12-02",
+  "images_enabled": true,
+  "files": {
+    "catalog": { "url": "catalog.v42.json", "sha256": "..." },
+    "images": { "url": "images.v7.pack", "sha256": "...", "bytes": 6300000, "version": 7 }
+  }
+}
+```
+
+- Only `manifest.json` has a short cache time. The other files have versioned names and a long one.
+- The app checks `manifest.json` with `If-None-Match`. On a new `catalog` it downloads the file, checks the SHA-256,
+  parses it, and only then replaces its cache. Any failure keeps the old copy.
+- `images_enabled: false` is the kill switch. The app then shows no catalog images. A missing flag means `true`.
+  The app keeps the last flag it saw, so the switch also holds offline.
+- An unknown `schema` is an error shown to the user, not a crash.
+
+Pack file (used by the image pack and by the backup file): one plain file with a 4-byte magic, a 4-byte header
+length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), then the bytes of all entries. The
+image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. The backup holds
+`collection.json` and `photos/<mug id>.png`. See issue 17.
+
+Collection (local, one JSON document, `collection.json` in a backup):
+
+```json
+{
+  "version": 1,
+  "entries": {
+    "vd-1998-lantern": { "mark": "owned", "value": 35, "duplicates": 1, "added": "2026-12-03" }
+  }
+}
+```
+
+- `mark`: `owned` or `wishlist`. No entry means no mark.
+- `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".
+- `duplicates`: how many extra copies beyond the first, a whole number, 0 by default. Only for owned mugs.
+- `added`: an ISO date, set by the app when the mug gets its mark (and again when the mark changes). Never typed.
+- Entries for an id that is not in the catalog are kept, because the catalog may change. Unknown fields are kept.
+- Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
+  the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
+  as "no value"). The screen says "about" and shows how many mugs used the catalog range.
+- User photos are files, not fields: `<documents>/photos/<mug id>.png`. Image pack: `<documents>/image_pack/`.
+  Catalog cache: `<documents>/catalog/`.
+
+## 7. Work items
+
+Each item is a small issue (see `issues/`, with the order and dependencies in `issues/README.md`). Items that wait
+for the maintainer say so.
+
+1. Flutter Android app shell.
+2. Mug data model with JSON read and write.
+3. Load the catalog from a URL with a local cache.
+4. Catalog list screen with name search.
+5. Mug detail screen.
+6. Owned and wishlist marks on each mug.
+7. Save marks on the device.
+8. Flat, playful theme.
+9. Same-frame image widget.
+10. Support: tip products that unlock a cosmetic. Waits for issue 12 and a scene to unlock.
+11. English text in one place.
+12. Scenery themes. Waits for the scene images.
+13. Catalog manifest, SHA-256 check and background refresh.
+14. Not-yet-owned view with filters.
+15. Collection fields: estimated value, duplicates, date added.
+16. Collection overview: total value and counts.
+17. Pack file format.
+18. Backup export and import.
+19. Guided capture: camera, outline overlay, manual shutter.
+20. Guided capture: auto shutter.
+21. Guided capture: cutout.
+22. Guided capture: normalized canvas with soft shadow.
+23. My photo of a mug.
+24. Image pack: download, verify, remove.
+25. Catalog images from the pack, with the kill switch.
+26. Settings screen.
+27. Everyone's treat and the store-rating prompt. Waits for issue 12 and a scene to unlock.
+28. About screen.
+29. Spike: recognize a mug from a photo (v2). Later, blocked.
+
+Outside this repository: the catalog repository (the hand-kept data, sources notes, the Forgejo correction template,
+the build that writes `catalog.json`, `manifest.json` and the image pack) and the Play Console setup.

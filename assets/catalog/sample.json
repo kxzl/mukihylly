@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "updated": "2026-12-02",
+  "mugs": [
+    {
+      "id": "vd-1991-lantern",
+      "name": "Lantern Valley",
+      "year": 1991,
+      "series": "Valley Days",
+      "image": "images/vd-1991-lantern.png",
+      "source_url": "https://example.org/mugs/vd-1991-lantern"
+    },
+    {
+      "id": "vd-1996-footbridge",
+      "name": "Mossy Footbridge",
+      "year": 1996,
+      "series": "Valley Days",
+      "image": "images/vd-1996-footbridge.png",
+      "source_url": "https://example.org/mugs/vd-1996-footbridge"
+    },
+    {
+      "id": "vd-1998-kettle",
+      "name": "Kettle on the Stove",
+      "year": 1998,
+      "series": "Valley Days",
+      "image": "images/vd-1998-kettle.png",
+      "source_url": "https://example.org/mugs/vd-1998-kettle"
+    },
+    {
+      "id": "sb-2003-tidepool",
+      "name": "Tide Pool",
+      "year": 2003,
+      "series": "Sea Breeze",
+      "image": "images/sb-2003-tidepool.png",
+      "source_url": "https://example.org/mugs/sb-2003-tidepool"
+    },
+    {
+      "id": "sb-2005-lighthouse",
+      "name": "Little Lighthouse",
+      "year": 2005,
+      "series": "Sea Breeze",
+      "image": "images/sb-2005-lighthouse.png",
+      "source_url": "https://example.org/mugs/sb-2005-lighthouse"
+    },
+    {
+      "id": "sb-2009-sailboat",
+      "name": "Paper Sailboat",
+      "year": 2009,
+      "series": "Sea Breeze",
+      "image": "images/sb-2009-sailboat.png",
+      "source_url": "https://example.org/mugs/sb-2009-sailboat"
+    },
+    {
+      "id": "wl-2012-snowfall",
+      "name": "First Snowfall",
+      "year": 2012,
+      "series": "Winter Lights",
+      "image": "images/wl-2012-snowfall.png",
+      "source_url": "https://example.org/mugs/wl-2012-snowfall"
+    },
+    {
+      "id": "wl-2015-sled",
+      "name": "Red Sled",
+      "year": 2015,
+      "series": "Winter Lights",
+      "image": "images/wl-2015-sled.png",
+      "source_url": "https://example.org/mugs/wl-2015-sled"
+    },
+    {
+      "id": "wl-2018-aurora",
+      "name": "Quiet Aurora",
+      "year": 2018,
+      "series": "Winter Lights",
+      "image": "images/wl-2018-aurora.png",
+      "source_url": "https://example.org/mugs/wl-2018-aurora"
+    },
+    {
+      "id": "ng-2021-fireflies",
+      "name": "Fireflies",
+      "year": 2021,
+      "series": "Night Garden",
+      "image": "images/ng-2021-fireflies.png",
+      "source_url": "https://example.org/mugs/ng-2021-fireflies"
+    },
+    {
+      "id": "ng-2024-owl",
+      "name": "Sleepy Owl",
+      "year": 2024,
+      "image": "images/ng-2024-owl.png",
+      "source_url": "https://example.org/mugs/ng-2024-owl"
+    },
+    {
+      "id": "ng-2026-moonpath",
+      "name": "Moon Path",
+      "series": "Night Garden",
+      "image": "images/ng-2026-moonpath.png",
+      "source_url": "https://example.org/mugs/ng-2026-moonpath"
+    }
+  ]
+}

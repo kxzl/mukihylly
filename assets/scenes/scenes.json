@@ -1,0 +1,99 @@
+[
+  {
+    "id": "pencil-snowy-pond",
+    "title": "Snowy Pond",
+    "style": "pencil",
+    "header": "pencil-snowy-pond/header.webp",
+    "splash": "pencil-snowy-pond/splash.webp",
+    "layers": [
+      "pencil-snowy-pond/layer-0.webp",
+      "pencil-snowy-pond/layer-1.webp",
+      "pencil-snowy-pond/layer-2.webp",
+      "pencil-snowy-pond/layer-3.webp"
+    ]
+  },
+  {
+    "id": "pencil-meadow-day",
+    "title": "Meadow Day",
+    "style": "pencil",
+    "header": "pencil-meadow-day/header.webp",
+    "splash": "pencil-meadow-day/splash.webp",
+    "layers": [
+      "pencil-meadow-day/layer-0.webp",
+      "pencil-meadow-day/layer-1.webp",
+      "pencil-meadow-day/layer-2.webp",
+      "pencil-meadow-day/layer-3.webp",
+      "pencil-meadow-day/layer-4.webp"
+    ]
+  },
+  {
+    "id": "pencil-sea-rocks",
+    "title": "Sea Rocks",
+    "style": "pencil",
+    "header": "pencil-sea-rocks/header.webp",
+    "splash": "pencil-sea-rocks/splash.webp",
+    "layers": [
+      "pencil-sea-rocks/layer-0.webp",
+      "pencil-sea-rocks/layer-1.webp",
+      "pencil-sea-rocks/layer-2.webp",
+      "pencil-sea-rocks/layer-3.webp"
+    ]
+  },
+  {
+    "id": "ink-spruce-wood",
+    "title": "Spruce Wood",
+    "style": "ink",
+    "header": "ink-spruce-wood/header.webp",
+    "splash": "ink-spruce-wood/splash.webp",
+    "layers": [
+      "ink-spruce-wood/layer-0.webp",
+      "ink-spruce-wood/layer-1.webp",
+      "ink-spruce-wood/layer-2.webp",
+      "ink-spruce-wood/layer-3.webp",
+      "ink-spruce-wood/layer-4.webp"
+    ]
+  },
+  {
+    "id": "ink-sea-rocks",
+    "title": "Sea Rocks",
+    "style": "ink",
+    "header": "ink-sea-rocks/header.webp",
+    "splash": "ink-sea-rocks/splash.webp",
+    "layers": [
+      "ink-sea-rocks/layer-0.webp",
+      "ink-sea-rocks/layer-1.webp",
+      "ink-sea-rocks/layer-2.webp",
+      "ink-sea-rocks/layer-3.webp",
+      "ink-sea-rocks/layer-4.webp"
+    ]
+  },
+  {
+    "id": "ink-meadow-day",
+    "title": "Meadow Day",
+    "style": "ink",
+    "header": "ink-meadow-day/header.webp",
+    "splash": "ink-meadow-day/splash.webp",
+    "layers": [
+      "ink-meadow-day/layer-0.webp",
+      "ink-meadow-day/layer-1.webp",
+      "ink-meadow-day/layer-2.webp",
+      "ink-meadow-day/layer-3.webp",
+      "ink-meadow-day/layer-4.webp"
+    ]
+  },
+  {
+    "id": "ink-starry-verandah",
+    "title": "Starry Verandah",
+    "style": "ink",
+    "header": "ink-starry-verandah/header.webp",
+    "splash": "ink-starry-verandah/splash.webp",
+    "layers": [
+      "ink-starry-verandah/layer-0.webp",
+      "ink-starry-verandah/layer-1.webp",
+      "ink-starry-verandah/layer-2.webp",
+      "ink-starry-verandah/layer-3.webp",
+      "ink-starry-verandah/layer-4.webp",
+      "ink-starry-verandah/layer-5.webp"
+    ]
+  }
+]

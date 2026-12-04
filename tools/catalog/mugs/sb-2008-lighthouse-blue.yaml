@@ -1,0 +1,17 @@
+# Example: a colour variant is its own entry with its own id.
+id: sb-2008-lighthouse-blue
+name: "Harbour Lighthouse (blue)"
+aliases: []
+introduced: 2008
+retired: 2011
+designer: null
+series: sea-breeze
+edition: limited
+season: summer
+volume_dl: 4
+value: {low: 20, high: 40, currency: EUR, as_of: 2026-11}
+photo: {sides: [], credit: own}
+source_note: "invented example"
+draft_fields: []
+replaced_by: null
+edited: 2026-11-20

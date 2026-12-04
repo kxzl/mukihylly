@@ -1,0 +1,17 @@
+# Example: a seasonal mug, still sold, no value range yet.
+id: wl-2016-snowlantern
+name: "Snow Lantern"
+aliases: []
+introduced: 2016
+retired: null
+designer: null
+series: winter-lights
+edition: seasonal
+season: winter
+volume_dl: 3
+value: null
+photo: {sides: [], credit: own}
+source_note: "invented example"
+draft_fields: []
+replaced_by: null
+edited: 2026-12-03

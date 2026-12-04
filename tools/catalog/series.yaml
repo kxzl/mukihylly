@@ -1,0 +1,15 @@
+# Series keys, display names and id prefixes. List order is the display order.
+# Invented example data. The real series are curated by the owner.
+series:
+  - key: valley-days
+    name: Valley Days
+    prefix: vd
+  - key: sea-breeze
+    name: Sea Breeze
+    prefix: sb
+  - key: winter-lights
+    name: Winter Lights
+    prefix: wl
+  - key: night-garden
+    name: Night Garden
+    prefix: ng

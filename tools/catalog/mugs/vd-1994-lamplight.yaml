@@ -1,0 +1,17 @@
+# Example entry with invented data. Replace with the real catalog later.
+id: vd-1994-lamplight
+name: "Lamplight Porch"
+aliases: ["Kuistin lamppu", "Verandalampe"]
+introduced: 1994
+retired: 1999
+designer: null
+series: valley-days
+edition: regular
+season: null
+volume_dl: 3
+value: {low: 30, high: 50, currency: EUR, as_of: 2026-11}
+photo: {sides: [], credit: own}
+source_note: "invented example"
+draft_fields: []
+replaced_by: null
+edited: 2026-12-03

@@ -20,7 +20,7 @@ Add a "Refresh catalog" row to the settings screen (issue 26). It ignores the on
 ## Acceptance criteria
 
 - [ ] A fake client that serves a manifest and a catalog with the right hash updates the cache and publishes the new catalog.
-- [ ] A catalog whose hash does not match, a cut-off body, a bad manifest, an unknown `schema`, an unknown catalog `version` or an HTTP error all keep the old cache and give an error state, never a crash.
+- [ ] A catalog whose hash does not match, a cut-off body, a bad manifest, an unknown manifest `schema`, an unknown catalog `schema` or an HTTP error all keep the old cache and give an error state, never a crash.
 - [ ] A 304 on the manifest downloads nothing. The second check inside 24 hours makes no request (fake clock).
 - [ ] `images_enabled: false` is read, stored with the cache and still reported after a restart with no network. A missing flag reads as `true`.
 - [ ] The refresh starts after the first frame and does not block the cached catalog from showing. The settings row shows the three results.

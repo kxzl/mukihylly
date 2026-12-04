@@ -144,6 +144,7 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 
 ```json
 {
+  "schema": 1,
   "version": 1,
   "updated": "2026-12-02",
   "mugs": [
@@ -174,8 +175,13 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `image`: a file name inside the image pack. The app never loads an image from a URL. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
-- Unknown fields are ignored. A `version` the app does not know is an error shown to the user, not a crash. New
-  optional fields do not change `version`.
+- `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by
+  `tools/catalog`) only adds optional fields (`introduced`, `series_id`, a top-level `series` list and `replaced`
+  map) and keeps `year` filled, so a schema 1 reader works on it. Any other `schema` is an error shown to the user,
+  not a crash.
+- `version` is the data version. It goes up by one on every publish, so the app never rejects a catalog for its
+  `version`; it only compares it with the cached one.
+- Unknown fields are ignored.
 
 Manifest (`manifest.json`, next to the catalog on the host):
 

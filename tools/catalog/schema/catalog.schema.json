@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://catalog.mukihylly.app/schema/catalog.schema.json",
+  "title": "Mukihylly catalog, schema 2 (CC0, text only)",
+  "description": "The contract between the catalog tool and the app. `year`, `value_hint` and the display-name `series` are schema 1 mirrors for apps that have not moved yet. No image fields: images are a separate pack.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "updated", "series", "mugs", "replaced"],
+  "properties": {
+    "schema": { "const": 2 },
+    "version": { "type": "integer", "minimum": 1 },
+    "updated": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "series": {
+      "description": "Display order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "mugs": { "type": "array", "items": { "$ref": "#/$defs/mug" } },
+    "replaced": {
+      "description": "Merged-away id -> live id, so the app can move marks.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["low", "high", "currency", "as_of"],
+      "properties": {
+        "low": { "type": "integer", "minimum": 0 },
+        "high": { "type": "integer", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "as_of": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+      }
+    },
+    "mug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "introduced", "year", "series", "series_id", "edition"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "aliases": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "introduced": { "type": "integer" },
+        "year": { "type": "integer", "description": "Schema 1 mirror of introduced." },
+        "retired": { "type": "integer" },
+        "designer": { "type": "string" },
+        "series": { "type": "string", "description": "Series display name (schema 1 shape)." },
+        "series_id": { "type": "string", "description": "Series key, matches the top-level series list." },
+        "edition": { "enum": ["regular", "seasonal", "limited", "special", "exclusive"] },
+        "season": { "enum": ["spring", "summer", "autumn", "winter"] },
+        "volume_dl": { "type": "number" },
+        "value": { "$ref": "#/$defs/value" },
+        "value_hint": { "$ref": "#/$defs/value", "description": "Schema 1 mirror of value." }
+      }
+    }
+  }
+}

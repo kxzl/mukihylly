@@ -1,0 +1,14 @@
+# Invented series for the image-free app sample (`muki build --sample`). Never real names.
+series:
+  - key: valley-days
+    name: Valley Days
+    prefix: vd
+  - key: sea-breeze
+    name: Sea Breeze
+    prefix: sb
+  - key: winter-lights
+    name: Winter Lights
+    prefix: wl
+  - key: night-garden
+    name: Night Garden
+    prefix: ng

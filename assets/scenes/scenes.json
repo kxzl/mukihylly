@@ -37,6 +37,33 @@
         }
       ],
       "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-snowy-pond/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-snowy-pond/strip-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.10641,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-snowy-pond/strip-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.02436,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-snowy-pond/strip-3-dark.webp",
+          "anchor": "bottom",
+          "y": -0.06769,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
     }
   },
   {
@@ -85,6 +112,40 @@
         }
       ],
       "front": 3
+    },
+    "diorama_dark": {
+      "sky": "pencil-meadow-day/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-meadow-day/strip-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.10897,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-meadow-day/strip-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.05256,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-meadow-day/strip-3-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-meadow-day/strip-4-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
     }
   },
   {
@@ -118,6 +179,33 @@
         },
         {
           "file": "pencil-sea-rocks/strip-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 0.73056
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-sea-rocks/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-sea-rocks/strip-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-sea-rocks/strip-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.04103,
+          "x": 0.55833,
+          "w": 0.44167
+        },
+        {
+          "file": "pencil-sea-rocks/strip-3-dark.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -173,6 +261,40 @@
         }
       ],
       "front": 3
+    },
+    "diorama_dark": {
+      "sky": "ink-spruce-wood/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "ink-spruce-wood/strip-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0859,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-spruce-wood/strip-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.05705,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-spruce-wood/strip-3-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-spruce-wood/strip-4-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
     }
   },
   {
@@ -214,6 +336,40 @@
         },
         {
           "file": "ink-sea-rocks/strip-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    },
+    "diorama_dark": {
+      "sky": "ink-sea-rocks/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "ink-sea-rocks/strip-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-sea-rocks/strip-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.02949,
+          "x": 0.0,
+          "w": 0.39028
+        },
+        {
+          "file": "ink-sea-rocks/strip-3-dark.webp",
+          "anchor": "bottom",
+          "y": 0.00641,
+          "x": 0.54722,
+          "w": 0.45278
+        },
+        {
+          "file": "ink-sea-rocks/strip-4-dark.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -269,6 +425,40 @@
         }
       ],
       "front": 3
+    },
+    "diorama_dark": {
+      "sky": "ink-meadow-day/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "ink-meadow-day/strip-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.09808,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-meadow-day/strip-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.06731,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-meadow-day/strip-3-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-meadow-day/strip-4-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
     }
   },
   {
@@ -286,6 +476,47 @@
       "ink-starry-verandah/layer-5.webp"
     ],
     "diorama": {
+      "sky": "ink-starry-verandah/sky-tall-day.webp",
+      "strips": [
+        {
+          "file": "ink-starry-verandah/strip-1-day.webp",
+          "anchor": "bottom",
+          "y": 0.0391,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-starry-verandah/strip-2-day.webp",
+          "anchor": "bottom",
+          "y": 0.10128,
+          "x": 0.30694,
+          "w": 0.25833
+        },
+        {
+          "file": "ink-starry-verandah/strip-3-day.webp",
+          "anchor": "bottom",
+          "y": 0.00833,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-starry-verandah/strip-4-day.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-starry-verandah/strip-5-day.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.00278,
+          "w": 0.04444
+        }
+      ],
+      "front": 4
+    },
+    "diorama_dark": {
       "sky": "ink-starry-verandah/sky-tall.webp",
       "strips": [
         {

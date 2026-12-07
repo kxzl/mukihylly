@@ -62,3 +62,33 @@ the same `kit.py`, on a 48x48 viewBox (stars-burst 64x64, sleepy-mug 64x60). The
 (speckle, short strokes near -20 degrees, thin curved fibres), one grey with an alpha pattern, for use over paper at 6
 to 10 percent. Every stroke wraps at the tile edges, so it repeats without seams. The PNG is 4-bit indexed with a tRNS
 alpha ramp, written with `zlib` and `struct` (about 27 KB). Deterministic (seed 7).
+
+## evening_scenes
+
+`tools/pencil/evening_scenes.py` gives every scene a second version for the other colour mode (style guide section 2).
+Python 3 and Pillow only (no numpy), same venv as `compose_scenes`:
+
+```
+/private/tmp/claude-501/s/541945733703/scratchpad/venv/bin/python tools/pencil/evening_scenes.py [--only <id>] [--preview-dir DIR]
+```
+
+- Run it after `compose_scenes.py` (it reads the `diorama` block and the strip files that script wrote). Day scenes
+  get `sky-tall-dark.webp`, `strip-<n>-dark.webp` and a `diorama_dark` block. The night scene (`ink-starry-verandah`)
+  keeps its current files as `diorama_dark` and gets `sky-tall-day.webp` and `strip-<n>-day.webp`, and `diorama` points at
+  them. Sizes, `x`, `y`, `w`, `front` and alpha of every strip are copied, so a mode switch changes colour only.
+  `compose_scenes.py` re-points the verandah `diorama` at the night files: run `evening_scenes.py` again after it.
+- Evening sky, pencil scenes: gradient `#232838` to `#3A3F5C`, about 7000 fine pencil strokes (light blue-violet and dark,
+  slightly rising, fewer near the page top), a little paper speckle, hand-drawn stars, a crescent or round moon with a
+  soft halo (never in the top 20 percent), 3 clouds from the scene's own cloud sprites recoloured lavender-grey. Ink
+  scenes: the same gradient as flat colour with ordered-dither transitions, flat dots and sparkles, a flat moon with a rim.
+- Evening landscape (strips and layer-0 ground): per pixel HSV grade. A hue table warps greens to muted teal-green and
+  everything else toward blue-violet, saturation and value go down along a tone curve, neutrals (snow, sand) go through
+  a lavender ramp, and the pencil scenes get a 38 percent blue-violet gradient-map on top. Warm yellow areas (lit
+  windows, lantern, kettle stripe) are found by colour and set to lamp yellow `#E8B04A` with a small halo. Where the
+  moon stands over open water, short light dashes (moon glint) are drawn on the water pixels only.
+- Day version of the night scene: pale blue to cream dithered sky, cloud sprites borrowed from `ink-meadow-day`,
+  per strip hue and tone tables (water teal, hill and island green, deck and railing warm wood), lights set to pale cream.
+- Per scene settings (moon, clouds, glint, grade parameters) are the `evening_cfg()` and `day_cfg()` tables at the top.
+- Previews: `<id>.png` (day page left, dark page right, 390x844 each) and `all.png` (all pairs) in `--preview-dir`
+  (default `/private/tmp/claude-501/s/541945733703/scratchpad/evening`). Budgets as for the day files: sky under 140 KB
+  (quality is lowered until it fits), all strips of one scene under 200 KB. Output is deterministic (seeded per scene).

@@ -9,6 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.6.0
+  path_provider: ^2.1.6
+
+# 2.3.0 and later reach the documents folder through package:jni, which adds a
+# native library and a CMake build for one path lookup.
+dependency_overrides:
+  path_provider_android: ">=2.2.5 <2.3.0"
 
 dev_dependencies:
   flutter_test:

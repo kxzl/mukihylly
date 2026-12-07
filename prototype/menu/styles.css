@@ -21,6 +21,7 @@
   --pencil: light-dark(#7A7390, #8E96B5);
   --desk: light-dark(#E3DAC4, #151826);
   --phone-frame: light-dark(#2E2A3A, #0B0D16);
+  --photo-edge: light-dark(rgba(60, 55, 50, 0.75), rgba(20, 22, 38, 0.8));
   --photo-sheet: light-dark(#FBF8F1, #3E4565);
   --hatch-chalk: light-dark(transparent, #F1EAD8);
   --hatch-ink: light-dark(#CFC6B2, #6B7396);
@@ -192,10 +193,10 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
   .phone { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; outline: 0; }
 }
 
-/* Scene: tall sky, middle strips, and (above the UI) the front strip */
+/* Scene: tall sky, middle strips, and the front strip (behind the UI, so a tree never covers a sign) */
 .scenebox, .frontbox { position: absolute; inset: 0; }
 .scenebox { z-index: 0; }
-.frontbox { z-index: 4; pointer-events: none; }
+.frontbox { z-index: 1; pointer-events: none; } /* behind every page piece, in front of the middle strips */
 .sky { position: absolute; inset: 0; background-color: var(--scene-fallback); background-size: cover; background-position: center; }
 .scenebox .strip { position: absolute; height: auto; display: block; }
 .wash { position: absolute; inset: 0; background: var(--washc); }
@@ -279,7 +280,7 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
    night, so the packshot's white backdrop (made transparent when decoded) does not glare in the dark. */
 .pp { position: relative; display: block; aspect-ratio: 1; background: var(--photo-sheet); border-radius: 10px; overflow: hidden; isolation: isolate; }
 .pp .pback { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pp img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.pp img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 0.5px var(--photo-edge)) drop-shadow(0 0 0.5px var(--photo-edge)); } /* a faint graphite edge so white handles and rims read */
 .mcard .pp { width: 92px; }
 .mcard.big .pp.mug-xl { width: 168px; }
 .pp.mug-s { width: 64px; border-radius: 8px; border: 1.5px solid var(--line); box-sizing: border-box; }

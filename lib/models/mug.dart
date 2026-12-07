@@ -16,6 +16,7 @@ class ValueHint {
   final String currency;
 
   /// Reads a `value_hint`, or returns null if any part is missing or wrong.
+  /// A number that is not finite is wrong: it cannot be written back as JSON.
   static ValueHint? tryFromJson(Object? json) {
     if (json
         case {
@@ -23,7 +24,7 @@ class ValueHint {
           'high': final num high,
           'currency': final String currency,
         }
-        when currency.isNotEmpty) {
+        when low.isFinite && high.isFinite && currency.isNotEmpty) {
       return ValueHint(low: low, high: high, currency: currency);
     }
     return null;
@@ -60,11 +61,17 @@ class Mug {
     this.valueHint,
   });
 
-  /// Throws a [FormatException] if `id` or `name` is missing. An optional
-  /// field with the wrong type reads as missing. Unknown fields are ignored.
+  /// Throws a [FormatException] if `id` or `name` is missing, or `id` has
+  /// anything but lowercase letters, digits and hyphens. An optional field with
+  /// the wrong type reads as missing. Unknown fields are ignored.
   factory Mug.fromJson(Map<String, dynamic> json) {
+    final id = _required(json, 'id');
+    // Ids become file names, so nothing like "../" may pass.
+    if (!_idPattern.hasMatch(id)) {
+      throw FormatException('Mug has a bad "id"', id);
+    }
     return Mug(
-      id: _required(json, 'id'),
+      id: id,
       name: _required(json, 'name'),
       year: _optional<int>(json, 'year'),
       retired: _optional<int>(json, 'retired'),
@@ -76,6 +83,8 @@ class Mug {
       valueHint: ValueHint.tryFromJson(json['value_hint']),
     );
   }
+
+  static final RegExp _idPattern = RegExp(r'^[a-z0-9-]+$');
 
   final String id;
   final String name;

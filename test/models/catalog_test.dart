@@ -66,6 +66,38 @@ void main() {
     expect(catalog.mugs.map((mug) => mug.id), ['a', 'b']);
   });
 
+  test('skips a mug with a bad id', () {
+    final catalog = _parse('''
+      {
+        "version": 1,
+        "mugs": [
+          { "id": "../../etc", "name": "Path" },
+          { "id": "a", "name": "A" }
+        ]
+      }
+    ''');
+
+    expect(catalog.mugs, const [Mug(id: 'a', name: 'A')]);
+  });
+
+  test('keeps the first of two mugs with the same id', () {
+    final catalog = _parse('''
+      {
+        "version": 1,
+        "mugs": [
+          { "id": "a", "name": "First" },
+          { "id": "b", "name": "B" },
+          { "id": "a", "name": "Second" }
+        ]
+      }
+    ''');
+
+    expect(catalog.mugs, const [
+      Mug(id: 'a', name: 'First'),
+      Mug(id: 'b', name: 'B'),
+    ]);
+  });
+
   test('throws a clear FormatException for bad mugs lists', () {
     for (final source in [
       '{"version": 1}',

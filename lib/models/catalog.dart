@@ -22,7 +22,7 @@ class Catalog {
 
   /// Throws [UnsupportedCatalogSchema] for an unknown `schema` and a
   /// [FormatException] if `mugs` is not a list. A mug that cannot be read is
-  /// skipped. A missing `version` reads as 0: it never rejects a catalog.
+  /// skipped, as is one that repeats an earlier `id`. A missing `version` reads as 0: it never rejects a catalog.
   factory Catalog.fromJson(Map<String, dynamic> json) {
     final Object schema = json['schema'] ?? 1;
     if (schema is! int || !_knownSchemas.contains(schema)) {
@@ -33,10 +33,12 @@ class Catalog {
       throw const FormatException('Catalog "mugs" is missing or not a list');
     }
     final mugs = <Mug>[];
+    final ids = <String>{};
     for (final entry in entries) {
       if (entry is! Map<String, dynamic>) continue;
       try {
-        mugs.add(Mug.fromJson(entry));
+        final mug = Mug.fromJson(entry);
+        if (ids.add(mug.id)) mugs.add(mug);
       } on FormatException {
         continue;
       }

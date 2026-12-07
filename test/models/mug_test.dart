@@ -101,6 +101,24 @@ void main() {
     }
   });
 
+  test('ignores a value_hint that is not finite', () {
+    for (final hint in [
+      '{"low": 20, "high": 1e400, "currency": "EUR"}',
+      '{"low": -1e400, "high": 40, "currency": "EUR"}',
+    ]) {
+      final mug = _mug({'value_hint': _decode(hint)});
+
+      expect(mug.valueHint, isNull, reason: hint);
+      expect(() => jsonEncode(mug.toJson()), returnsNormally, reason: hint);
+    }
+  });
+
+  test('throws for an id that is not safe as a file name', () {
+    for (final id in ['../a', 'a/b', 'a.png', 'A', 'a b', 'a_b', 'a\n', 'ä']) {
+      expect(() => _mug({'id': id}), throwsFormatException, reason: 'id: $id');
+    }
+  });
+
   test('reads an optional field of the wrong type as missing', () {
     final mug = _mug({'year': '1998', 'series': 5});
 
@@ -125,22 +143,24 @@ void main() {
 
     expect(Mug.fromJson(json), mug);
     expect(Mug.fromJson(json).hashCode, mug.hashCode);
-    final changes = <String, Object>{
-      'id': 'other',
-      'name': 'Other',
-      'year': 1999,
-      'retired': 2002,
-      'edition': 'limited',
-      'series': 'Other',
-      'image': 'other.webp',
-      'source_url': 'https://example.org/other',
-      'value_hint': {'low': 1, 'high': 2, 'currency': 'EUR'},
-    };
-    for (final MapEntry(:key, :value) in changes.entries) {
+    final changes = <(String, Object)>[
+      ('id', 'other'),
+      ('name', 'Other'),
+      ('year', 1999),
+      ('retired', 2002),
+      ('edition', 'limited'),
+      ('series', 'Other'),
+      ('image', 'other.webp'),
+      ('source_url', 'https://example.org/other'),
+      ('value_hint', {'low': 21, 'high': 40.5, 'currency': 'EUR'}),
+      ('value_hint', {'low': 20, 'high': 41, 'currency': 'EUR'}),
+      ('value_hint', {'low': 20, 'high': 40.5, 'currency': 'NOK'}),
+    ];
+    for (final (key, value) in changes) {
       expect(
         Mug.fromJson({...json, key: value}),
         isNot(mug),
-        reason: 'changed $key',
+        reason: 'changed $key to $value',
       );
     }
   });

@@ -1,7 +1,7 @@
 # Text recognition interface: Dart API, Android ML Kit and iPhone Vision channels
 
 Labels: (none)
-Add `ready` when: issues #1, #11 are merged and the spike in issue #30 says go
+Add `ready` when: issues #1, #11 are merged (the spike in issue #30 is done and said go)
 
 ## Goal
 
@@ -28,7 +28,7 @@ Nothing of this runs at app start. Create the recognizer when the scan screen op
 - [ ] The interface and `OcrLine` have unit tests with a fake recognizer (boxes in range, empty result is an empty list, both exceptions are handled by a sample caller without a crash).
 - [ ] The channel client has a test with a mocked `MethodChannel`: a normal reply, an unavailable reply and a failure reply map to lines and to the two exceptions.
 - [ ] No file outside `lib/data/channel_text_recognizer.dart` references the channel name (a test greps `lib/`). `google_mlkit_text_recognition` is not in `pubspec.yaml`.
-- [ ] The manifest has the `ocr` dependency meta-data. The PR states the arm64 and universal APK size change from `flutter build apk --release --split-per-abi` (expected about +0.1 MB), or says it could not measure.
+- [ ] The manifest has the `ocr` dependency meta-data. The PR states the arm64 and universal APK size change from `flutter build apk --release --split-per-abi` (the spike measured about +0.7 MB on the arm64 APK), or says it could not measure.
 - [ ] `flutter analyze`, `flutter test` and `flutter build apk --debug` pass. `flutter build apk --release` passes, and the PR says whether the release build was started on a phone or emulator, since the R8 crash only shows there.
 
 ## Out of scope

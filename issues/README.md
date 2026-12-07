@@ -31,7 +31,7 @@ The workflow labels are created when the repo is set up: `ready`, `in-progress`,
 Only issue 1 starts as `ready`. Keep at most three `ready` at a time (the project limit on open pull requests is 3).
 Suggested waves, each after the previous one is merged:
 
-1. Issue 1 (shell). Or skip it if the seed already holds the generated shell: see `ONBOARDING.md`.
+1. Issue 1 (shell).
 2. Issues 2, 8, 11 (model, theme, strings). Issue 17 (pack file format) can go in any wave after 1.
 3. Issues 3, 9, 26 (catalog loading, image frame, settings screen).
 4. Issues 4, 5, 13 (list, detail, manifest and refresh).
@@ -41,7 +41,7 @@ Suggested waves, each after the previous one is merged:
 8. Issues 23, 24 (my photo, image pack download), then 25 (catalog images and kill switch).
 9. Issues 12, 10, 27 (scenery themes, tips, everyone's treat) as the maintainer adds the scene images. They start as `blocked`.
 10. Issue 28 (About screen) any time after 26. Do it before the first store release.
-11. Issue 30 (Android OCR spike, `needs-owner`) as soon as the owner has a phone and the bases. It needs only a phone. If it says go, issues 31, 32, 33 follow in that order (31 needs 1 and 11; 32 needs 3, 4, 5, 7, 8, 11, 15, 19 and 31). They are in v1, so finish them before the first store release. If it says stop, ask the owner what to cut.
+11. Issue 30 (Android OCR spike) is done: go, 2026-12-07 (`docs/research/android-ocr-spike.md`). Issues 31, 32, 33 follow in that order (31 needs 1 and 11; 32 needs 3, 4, 5, 7, 8, 11, 15, 19 and 31). Issue 36 (Google Lens handoff, SHOULD) follows 32. They are in v1, so finish them before the first store release.
 12. Issue 29 (own-collection photo-match spike, `needs-owner`) after 23 is merged, when the owner has about 50 mugs and a phone. It is in v1. If it says go, issue 37 ("Is this mine?", needs 11, 15, 19 to 23, 36) follows: finish it before the first store release. If it says stop, ask the owner what to cut. Matching the whole catalog by photo is v2 (licensed images) and has no issue.
 13. Issues 34 and 35 (bulk scan, flip-card capture) stay `blocked` and `later` until the owner asks.
 

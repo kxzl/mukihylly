@@ -1,5 +1,7 @@
 # Catalog data, images, prices and hosting
 
+> **Correction, 2026-12-07.** Embeddings do not ship in the APK and are not listed in the manifest (recommendation 5 and the last section below). No ML model or vector file is in the APK. The v1 "Is this mine?" vectors are built on the phone from the user's own side photos; catalog-wide vectors are v2. Catalog images are an optional image pack of the maintainer's own photos with a kill switch, not placeholders only (recommendation 2). See `docs/SPEC.md` sections 3, 4 and 6. The text below is unchanged history.
+
 Research date: 2026-12-03. Not legal advice. Items I could not check are marked **unverified**.
 
 ## Recommendation

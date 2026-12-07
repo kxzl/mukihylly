@@ -1,4 +1,4 @@
-# Spike: recognize a mug from a photo (v2)
+# Spike: recognize a mug from a photo by image embeddings (v2)
 
 Labels: blocked, later
 Add `ready` when: never until the owner asks. It needs the guided capture (issues 19 to 23), the catalog images and a real catalog.
@@ -9,7 +9,7 @@ Find out in one day whether the side print of a mug can be matched to the catalo
 
 ## Context
 
-Read `docs/research/recognition-and-capture.md`, sections 2 and 4 (and "Later"). Decided on 2026-12-03: recognition is v2, it uses image embeddings and nearest-neighbour search over precomputed vectors (DINOv2-small or MobileNetV3, model and vectors downloaded after install, never in the APK), and bottom-stamp scanning is rejected because stamps do not identify designs. Do not use MobileCLIP (its licence is research-only).
+Read `docs/research/recognition-and-capture.md`, sections 2 and 4 (and "Later"). Decided on 2026-12-03: recognition is v2, it uses image embeddings and nearest-neighbour search over precomputed vectors (DINOv2-small or MobileNetV3, model and vectors downloaded after install, never in the APK), Reading the design name from the base with text recognition is a different feature and is in v1 (issues 30 to 33). This spike is only about matching the side print by image, for mugs whose base prints no name. The old verdict that bottom-stamp scanning is rejected was corrected on 2026-12-07. Do not use MobileCLIP (its licence is research-only).
 
 Experiment: take 30 real mugs and 2 photos each (front and back of the print, handle to the right), made with the guided capture. Build vectors for the catalog photos of the same mugs with DINOv2-small and with MobileNetV3, using the same cutout and canvas on both sides. Measure top-1 and top-5 match rate on a computer, then the model size and the time per match on a mid-range Android phone. The throwaway code lives outside the app (a script or a scratch branch) and is not merged.
 
@@ -21,4 +21,4 @@ Experiment: take 30 real mugs and 2 photos each (front and back of the print, ha
 
 ## Out of scope
 
-Building the feature, bottom-stamp scanning, bundling a model in the APK, any change to the app.
+Building the feature, base text scanning (issues 30 to 35), bundling a model in the APK, any change to the app.

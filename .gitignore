@@ -52,3 +52,6 @@ app.*.map.json
 .env
 .env.*
 *.pem
+
+# Owner local test photos
+prototype/spike-bottom/

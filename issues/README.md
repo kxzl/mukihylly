@@ -1,6 +1,6 @@
 # First issues for Mukihylly
 
-Twenty-nine issues, one small Markdown file each, one pull request each. File them in the new Forgejo repo `mukihylly/mukihylly` after the seed is
+Thirty-five issues, one small Markdown file each, one pull request each. File them in the new Forgejo repo `mukihylly/mukihylly` after the seed is
 pushed and the automation is running.
 
 ## Format
@@ -19,7 +19,7 @@ user, not by a random account.
 ## Labels
 
 The workflow labels are created when the repo is set up: `ready`, `in-progress`, `needs-review`, `changes-requested`,
-`blocked`, `hard`, `big`, `small`, `claude-only`, `priority`, `idea`, `tooling`, `needs-owner`, `retry`. Issue 29 also uses `later`, which is not in the standard set: create it by hand.
+`blocked`, `hard`, `big`, `small`, `claude-only`, `priority`, `idea`, `tooling`, `needs-owner`, `retry`. Issues 29, 34 and 35 also use `later`, which is not in the standard set: create it by hand.
 
 - `small`: also open to the free models (cheap, weak). Issues 2, 5, 11 and 17 carry it.
 - No size label: normal work, goes to the paid DeepSeek models.
@@ -41,7 +41,8 @@ Suggested waves, each after the previous one is merged:
 8. Issues 23, 24 (my photo, image pack download), then 25 (catalog images and kill switch).
 9. Issues 12, 10, 27 (scenery themes, tips, everyone's treat) as the maintainer adds the scene images. They start as `blocked`.
 10. Issue 28 (About screen) any time after 26. Do it before the first store release.
-11. Issue 29 (recognition spike) stays `blocked` and `later` until the owner asks.
+11. Issue 30 (Android OCR spike, `needs-owner`) as soon as the owner has a phone and the bases. It needs only a phone. If it says go, issues 31, 32, 33 follow in that order (31 needs 1 and 11; 32 needs 3, 4, 5, 8, 11, 19 and 31). They are in v1, so finish them before the first store release. If it says stop, ask the owner what to cut.
+12. Issues 29, 34 and 35 (image recognition spike, bulk scan, flip-card capture) stay `blocked` and `later` until the owner asks.
 
 Each file's `Add ready when:` line is the hard dependency. The waves also keep parallel pull requests from touching
 the same files.
@@ -78,7 +79,13 @@ the same files.
 | 26 | Settings screen | 1, 8, 11 |
 | 27 | Everyone's treat and rating prompt | 7, 12, 26, and a scene with `"unlock": "treat"` |
 | 28 | About screen | 8, 11, 26 |
-| 29 | Spike: recognition (v2) | blocked, later |
+| 29 | Spike: recognize by image embeddings (v2) | blocked, later |
+| 30 | Spike: Android ML Kit text recognition on a real phone | none (needs a phone and bases) |
+| 31 | Text recognition interface (Dart, Android ML Kit unbundled, iPhone Vision) | 1, 11, 30 says go |
+| 32 | Single-base scan flow | 3, 4, 5, 8, 11, 19, 31 |
+| 33 | ABC Collection letter picker | 32 |
+| 34 | Bulk scan with a review grid | blocked, later (needs 32) |
+| 35 | Flip-card side-photo capture | blocked, later (needs 19 to 23 and 32) |
 
 Settings rows are added by the feature issues: 12 (Scenery), 13 (Refresh), 18 (Backup), 24 (Pictures), 10 (Thanks),
 28 (About). Issue 26 builds the screen and the registry first.

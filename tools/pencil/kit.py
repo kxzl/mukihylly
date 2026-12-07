@@ -12,7 +12,7 @@ The recipe lives in the Pencil class:
   fill     paper, flat base tint at 25 percent, hatching at -20 degrees clipped by an SVG
            clipPath, strokes broken into 1 to 3 pieces
 
-Run:  python3 tools/pencil/kit.py        (writes kit, doodles and index.html)
+Run:  python3 tools/pencil/kit.py        (writes kit, the -dark kit set, doodles and index.html)
 """
 import math
 import os
@@ -30,6 +30,10 @@ LAMP = '#E8B04A'
 HEART = '#D9707A'
 PLANK = '#A9774E'
 PLANK_DARK = '#6E4A2C'
+CUT_N = '#2E3448'      # night cut-out paper
+EDGE_N = '#1B1F2B'     # night paper edge
+PAPER_N = '#232838'
+CREAM_T = '#F1EAD8'    # cream text and night pencil line
 TINT = {'lamp': '#F7E3A8', 'lavender': '#DEDCEE', 'spruce': '#D5E4D6', 'heart': '#F5D4D6'}
 ACCENT = {'lamp': LAMP, 'lavender': LAVENDER, 'spruce': SPRUCE, 'heart': HEART}
 
@@ -197,6 +201,23 @@ def soften(pts, rounds=1, k=0.25, closed=True):
     return pts
 
 
+def lift(c, k=0.10):
+    """Colour lifted toward white by k (dark mode accents, style guide section 4)."""
+    v = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#%02X%02X%02X' % tuple(round(x + (255 - x) * k) for x in v)
+
+
+def pill_inside(bx, by, bw, bh):
+    """Distance from a point inside a pill to its outline (for edge-only hatching)."""
+    r = bh / 2
+    cy = by + r
+
+    def d(x, y):
+        cx = min(max(x, bx + r), bx + bw - r)
+        return r - math.hypot(x - cx, y - cy)
+    return d
+
+
 def in_poly(x, y, pts):
     c = False
     j = len(pts) - 1
@@ -214,10 +235,15 @@ def in_poly(x, y, pts):
 class Pencil:
     """Collects SVG elements. All randomness comes from one seeded generator."""
 
-    def __init__(self, seed=1, uid=None, scale=1.0):
+    def __init__(self, seed=1, uid=None, scale=1.0, dark=False):
         self.rng = random.Random(seed)
-        self.uid = uid or 'p%d' % seed
+        self.dark = dark  # night set: cream line at 70 percent, night paper, second pass at 30 percent
+        self.uid = (uid or 'p%d' % seed) + ('n' if dark else '')
         self.s = scale  # < 1 for small doodles: finer wobble and spacing
+        self.ink = CREAM_T if dark else INK
+        self.cut = CUT_N if dark else CUT
+        self.edge = EDGE_N if dark else EDGE
+        self.op1 = 0.70 if dark else 0.85
         self.defs, self.out, self.n = [], [], 0
 
     def r(self, a, b):
@@ -254,10 +280,16 @@ class Pencil:
             self.out.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-opacity="%s"/>'
                             % (''.join(ds), color, f(wd), ('%.2f' % po).rstrip('0').rstrip('.')))
 
-    def stroke(self, pts, w=2.0, amp=0.8, color=INK, op=0.85, ext=(0, 0), gaps=True, pass2=True):
-        """Graphite stroke through pts: pass 1 at `op`, pass 2 offset and fainter. `ext` is the
-        corner overshoot range in dp applied to both ends of an open line."""
+    def acc(self, c):
+        """An accent colour for this set: lifted 10 percent at night."""
+        return lift(c) if self.dark else c
+
+    def stroke(self, pts, w=2.0, amp=0.8, color=None, op=None, ext=(0, 0), gaps=True, pass2=True, op2=None):
+        """Graphite stroke through pts: pass 1 at `op`, pass 2 offset and fainter (`op2` sets its
+        opacity). `ext` is the corner overshoot range in dp applied to both ends of an open line."""
         s = self.s
+        color = color or self.ink
+        op = self.op1 if op is None else op
         w = max(1.0, w * 0.72)  # soft pencil / dip pen, not a marker
         for k in range(2 if pass2 else 1):
             P = list(pts)
@@ -279,7 +311,14 @@ class Pencil:
             if k:
                 t = int(self.r(0, 3 * s))
                 dense = dense[t:len(dense) - int(self.r(0, 3 * s))] or dense
-            self._emit(dense, w * (0.8 if k else 1.0), op if k == 0 else self.r(0.35, 0.45), color,
+            o2 = 0.0
+            if k:
+                o2 = self.r(0.35, 0.45)
+                if op2 is not None:
+                    o2 = op2 + self.r(-0.03, 0.03)
+                elif self.dark:
+                    o2 *= 0.7
+            self._emit(dense, w * (0.8 if k else 1.0), op if k == 0 else o2, color,
                        gaps and k == 0)
 
     def side(self, a, b, **kw):
@@ -379,19 +418,47 @@ class Pencil:
                         % (cid, poly_d(shift(pts, math.cos(a) * m, math.sin(a) * m)), color,
                            ('%.2f' % op).rstrip('0').rstrip('.')))
 
-    def shade(self, clip, bbox, color, gap=3.6, w=1.0, op=(0.28, 0.42)):
+    def shade(self, clip, bbox, color, gap=3.6, w=1.0, op=(0.28, 0.42), **hk):
         """Second, lighter hatch crossing the first at about 60 degrees, only on the side away
         from the light (light from the top left, so bottom right)."""
         x0, y0, x1, y1 = bbox
         cx, cy, W, H = (x0 + x1) / 2, (y0 + y1) / 2, max(1.0, x1 - x0), max(1.0, y1 - y0)
         th = self.r(0.0, 0.12)
         self.hatch(clip, bbox, color, angle=40, gap=gap, w=w, op=op,
-                   keep=lambda x, y: (x - cx) / W + (y - cy) / H > th)
+                   keep=lambda x, y: (x - cx) / W + (y - cy) / H > th, **hk)
 
-    def paper(self, pts, fill=CUT, sliver=(1, 2)):
+    def paper(self, pts, fill=None, sliver=(1, 2)):
         if sliver:
-            self.out.append('<path d="%s" fill="%s"/>' % (poly_d(shift(pts, *sliver)), EDGE))
-        self.out.append('<path d="%s" fill="%s"/>' % (poly_d(pts), fill))
+            self.out.append('<path d="%s" fill="%s"/>' % (poly_d(shift(pts, *sliver)), self.edge))
+        self.out.append('<path d="%s" fill="%s"/>' % (poly_d(pts), fill or self.cut))
+
+    def calm_loop(self, pts, start=None, over=(1.5, 2.5), w=1.8, amp=0.5, op2=0.3):
+        """One calm closed outline: pass 1, a light pass 2, and a small overshoot at one corner only.
+        `start` (x, y) picks the point nearest to it as the pen's start and stop."""
+        P = resample(pts, 1.0, closed=True)[:-1]
+        if start is not None:
+            i = min(range(len(P)), key=lambda j: dist(P[j], start))
+            P = P[i:] + P[:i]
+        extra = P[1:1 + int(self.r(*over))]
+        self.stroke(P + [P[0]] + extra, w=w, amp=amp, ext=(0, 0), op2=op2, gaps=False)
+
+    def hole(self, hx, hy, r=2.6):
+        """A clean punched hole: edge-colour disc and one ring. Draw strings before the ring."""
+        self.out.append('<path d="%s" fill="%s"/>' % (poly_d(ellipse_pts(hx, hy, r, r)), self.edge))
+
+    def hole_ring(self, hx, hy, r=2.6):
+        self.stroke(ellipse_pts(hx, hy, r, r), w=1.5, amp=0.1, ext=(0, 0), pass2=False, gaps=False, op=self.op1)
+
+    def string(self, p0, p3, bow=0.8):
+        """A pencil string from p0 to p3, ending exactly on both points."""
+        k = 1 if self.rng.random() < 0.5 else -1
+        dx, dy = p3[0] - p0[0], p3[1] - p0[1]
+        ln = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / ln, dx / ln
+        b = k * bow
+        c1 = (p0[0] + dx / 3 + nx * b, p0[1] + dy / 3 + ny * b)
+        c2 = (p0[0] + dx * 2 / 3 - nx * b * 0.6, p0[1] + dy * 2 / 3 - ny * b * 0.6)
+        self._emit(bez(p0, c1, c2, p3, 14), 1.3, self.op1 * 0.9, self.ink, False)
 
     def fill_shape(self, pts, color, smooth=True, paper=CUT, base=0.25, gap=3.0, w=1.4, op=(0.55, 0.75),
                    angle=-20, outline=True, ow=2.0, amp=0.8, inset_pts=None, shading=True, **hk):
@@ -427,101 +494,100 @@ def inset(x, y, w, h, r, d=1.5):
     return rrect_pts(x + d, y + d, w - 2 * d, h - 2 * d, rr, 2.0)
 
 
-def _cutout(p, x, y, w, h, r, fill=CUT, amp=0.9, sliver=(1, 2)):
+def _cutout(p, x, y, w, h, r, fill=None, amp=0.9, sliver=(1, 2)):
     poly = cut_rrect(p, x, y, w, h, r, amp)
     p.paper(poly, fill, sliver)
     return poly
 
 
-def card(w=320, h=120, seed=1):
-    p = Pencil(seed, 'card%d' % seed)
+def card(w=320, h=120, seed=1, dark=False):
+    p = Pencil(seed, 'card%d' % seed, dark=dark)
     x, y, bw, bh = 2, 2, w - 5, h - 6
     poly = _cutout(p, x, y, bw, bh, 18)
     p.loop(poly, w=2.0, amp=1.1)
     return p.svg(w, h)
 
 
-def card_small(w=110, h=140, seed=2):
-    p = Pencil(seed, 'cs%d' % seed)
+def card_small(w=110, h=140, seed=2, dark=False):
+    p = Pencil(seed, 'cs%d' % seed, dark=dark)
     poly = _cutout(p, 2, 2, w - 5, h - 6, 14)
     p.loop(poly, w=2.0, amp=1.0)
     return p.svg(w, h)
 
 
-def _pill_patch(p, cx, cy, w, h):
-    poly = jitter_poly(p.rng, rrect_pts(cx - w / 2, cy - h / 2, w, h, h / 2), 0.6)
-    p.out.append('<path d="%s" fill="%s"/>' % (poly_d(poly), CUT))
-    p.loop(poly, w=1.3, amp=0.5, op=0.6)
 
 
-def button_primary(w=200, h=52, seed=3):
-    p = Pencil(seed, 'bp%d' % seed)
+
+def button_primary(w=232, h=52, seed=3, dark=False):
+    """ONE pill: a soft cottage wash, light hatching only in a band of 6 to 10 dp inside the outline
+    (and a lighter cross layer at the lower right), and the label straight on the calm middle."""
+    p = Pencil(seed, 'bp%d' % seed, dark=dark)
     bx, by, bw, bh = 2, 2, w - 5, h - 6
-    poly = _cutout(p, bx, by, bw, bh, bh / 2)
-    p.tint(poly, COTTAGE, 0.28)
-    p.hatch(inset(bx, by, bw, bh, bh / 2), (bx, by, bx + bw, by + bh), COTTAGE, gap=3.0, w=1.5, op=(0.58, 0.78))
-    p.shade(inset(bx, by, bw, bh, bh / 2), (bx, by, bx + bw, by + bh), COTTAGE)
-    p.loop(poly, w=2.0, amp=0.9)
-    _pill_patch(p, bx + bw / 2, by + bh / 2, round(bw * 0.66), round(bh * 0.6))
+    poly = _cutout(p, bx, by, bw, bh, bh / 2, sliver=None if dark else (1, 2))
+    p.tint(poly, COTTAGE, 0.50 if dark else 0.32)
+    band = dict(dist_fn=pill_inside(bx, by, bw, bh), depth=(6, 10))
+    box = (bx, by, bx + bw, by + bh)
+    clip = inset(bx, by, bw, bh, bh / 2)
+    p.hatch(clip, box, p.acc(COTTAGE), gap=3.2, w=1.3, op=(0.45, 0.65), **band)
+    p.shade(clip, box, p.acc(COTTAGE), gap=3.8, w=1.0, op=(0.25, 0.4), **band)
+    p.calm_loop(poly, start=(bx + bw * 0.9, by + bh), w=2.0, amp=0.8, op2=0.3)
     return p.svg(w, h)
 
 
-def button_secondary(w=200, h=52, seed=4):
-    p = Pencil(seed, 'bs%d' % seed)
-    poly = _cutout(p, 2, 2, w - 5, h - 6, (h - 6) / 2)
-    p.loop(poly, w=2.0, amp=0.9)
+def button_secondary(w=200, h=52, seed=4, dark=False):
+    p = Pencil(seed, 'bs%d' % seed, dark=dark)
+    poly = _cutout(p, 2, 2, w - 5, h - 6, (h - 6) / 2, sliver=None if dark else (1, 2))
+    p.calm_loop(poly, start=(w * 0.9, h - 4), w=2.0, amp=0.8, op2=0.3)
     return p.svg(w, h)
 
 
-def chip(w=96, h=32, seed=5):
-    p = Pencil(seed, 'ch%d' % seed)
-    poly = _cutout(p, 2, 2, w - 5, h - 6, (h - 6) / 2, amp=0.7)
-    p.loop(poly, w=1.8, amp=0.7)
+def chip(w=96, h=32, seed=5, dark=False):
+    p = Pencil(seed, 'ch%d' % seed, dark=dark)
+    poly = _cutout(p, 2, 2, w - 5, h - 6, (h - 6) / 2, amp=0.7, sliver=None if dark else (1, 2))
+    p.calm_loop(poly, start=(w * 0.9, h - 4), w=1.8, amp=0.6, op2=0.3)
     return p.svg(w, h)
 
 
-def chip_selected(w=96, h=32, seed=6):
-    p = Pencil(seed, 'cx%d' % seed)
+def chip_selected(w=104, h=32, seed=6, dark=False):
+    """One pill: a soft lavender wash with hatching at the edge only; the tick and label sit on the wash."""
+    p = Pencil(seed, 'cx%d' % seed, dark=dark)
     bx, by, bw, bh = 2, 2, w - 5, h - 6
-    poly = _cutout(p, bx, by, bw, bh, bh / 2, amp=0.7)
-    p.tint(poly, LAVENDER, 0.28)
-    p.hatch(inset(bx, by, bw, bh, bh / 2), (bx, by, bx + bw, by + bh), LAVENDER, gap=2.8, w=1.4, op=(0.6, 0.8))
-    p.shade(inset(bx, by, bw, bh, bh / 2), (bx, by, bx + bw, by + bh), LAVENDER, gap=3.2)
-    p.loop(poly, w=1.8, amp=0.7)
-    cx, cy = bx + bw / 2, by + bh / 2
-    rx, ry = bw * 0.4, bh * 0.44
-    p.out.append('<path d="%s" fill="%s"/>' % (poly_d(ellipse_pts(cx, cy, rx, ry)), CUT))
-    p.ring(cx, cy, rx, ry, w=1.6, amp=0.5)
+    poly = _cutout(p, bx, by, bw, bh, bh / 2, amp=0.7, sliver=None if dark else (1, 2))
+    p.tint(poly, LAVENDER, 0.38 if dark else 0.30)
+    band = dict(dist_fn=pill_inside(bx, by, bw, bh), depth=(2.5, 4.5))
+    box = (bx, by, bx + bw, by + bh)
+    clip = inset(bx, by, bw, bh, bh / 2)
+    p.hatch(clip, box, p.acc(LAVENDER), gap=3.0, w=1.2, op=(0.4, 0.6), **band)
+    p.calm_loop(poly, start=(w * 0.9, h - 4), w=1.8, amp=0.6, op2=0.3)
     return p.svg(w, h)
 
 
-def text_field(w=280, h=44, seed=7):
-    p = Pencil(seed, 'tf%d' % seed)
-    poly = _cutout(p, 2, 2, w - 5, h - 8, 6, amp=0.7)
+def text_field(w=280, h=44, seed=7, dark=False):
+    p = Pencil(seed, 'tf%d' % seed, dark=dark)
+    poly = _cutout(p, 2, 2, w - 5, h - 8, 6, amp=0.7, sliver=None if dark else (1, 2))
     y = h - 8
     p.stroke([(6, y), (w - 8, y + p.r(-0.6, 0.6))], w=2.0, amp=0.9, ext=(1, 3))
     return p.svg(w, h)
 
 
-def tab(w=84, h=36, seed=8, active=False):
-    p = Pencil(seed, ('ta' if active else 'tb') + str(seed))
+def tab(w=84, h=36, seed=8, active=False, dark=False):
+    p = Pencil(seed, ('ta' if active else 'tb') + str(seed), dark=dark)
     x, y, bw, bh = 2, 2, w - 4, h - 2
     r = (10, 10, 0, 0)
     poly = cut_rrect(p, x, y, bw, bh, r, 0.7)
-    p.paper(poly, CUT, (1, 0))
+    p.paper(poly, None, (1, 0) if not dark else None)
     if active:
         band = lambda px, py: py - y
-        p.hatch(inset(x, y, bw, bh, r), (x, y, x + bw, y + bh), LAVENDER, gap=2.8, w=1.4,
+        p.hatch(inset(x, y, bw, bh, r), (x, y, x + bw, y + bh), p.acc(LAVENDER), gap=2.8, w=1.4,
                 op=(0.6, 0.8), dist_fn=band, depth=(8, 15))
-    outline = [(x, y + bh)] + rrect_pts(x, y, bw, bh, r)[:0]
     pts = [(x, y + bh), (x, y + 10)] + ellipse_pts(x + 10, y + 10, 10, 10, 180, 270)[1:] + \
           [(x + bw - 10, y)] + ellipse_pts(x + bw - 10, y + 10, 10, 10, 270, 360)[1:] + [(x + bw, y + bh)]
-    p.stroke(pts, w=2.0, amp=0.8, ext=(0, 0))
+    p.stroke(pts, w=2.0, amp=0.8, ext=(0, 0), op2=0.3)
     return p.svg(w, h)
 
 
-def tab_active(w=84, h=44, seed=9):
-    return tab(w, h, seed, True)
+def tab_active(w=84, h=44, seed=9, dark=False):
+    return tab(w, h, seed, True, dark)
 
 
 def tape_body(p, cx, cy, w=64, h=22, deg=-3):
@@ -613,32 +679,45 @@ def plank(w=360, h=28, seed=16):
     return p.svg(w, h)
 
 
-def _tag_body(p, x, y, bw, bh, c, hole_xs, hole_y):
-    corners = [(x + c, y), (x + bw - c, y), (x + bw, y + c), (x + bw, y + bh), (x, y + bh), (x, y + c)]
-    poly = jitter_poly(p.rng, resample(corners, 1.0, closed=True), 0.6)
-    p.paper(poly, CUT, (1, 2))
-    p.sides(corners, w=1.8, amp=0.6)
-    for hx in hole_xs:
-        p.out.append('<path d="%s" fill="%s"/>' % (poly_d(ellipse_pts(hx, hole_y, 2.8, 2.8)), PAPER))
-        p.stroke(ellipse_pts(hx, hole_y, 2.8, 2.8), w=1.3, amp=0.2, ext=(0, 0), pass2=False)
+def _tag_body(p, x, y, bw, bh, r, holes, hole_y, strings):
+    """A paper tag: rounded, one calm outline, clean holes. `strings` is a list of
+    (hole x, top point) pairs; each string ends exactly on its hole centre."""
+    poly = jitter_poly(p.rng, rrect_pts(x, y, bw, bh, (r, r, r * 0.6, r * 0.6)), 0.5)
+    p.paper(poly, None, None)
+    for hx in holes:
+        p.hole(hx, hole_y)
+    for hx, top in strings:
+        p.string((hx, hole_y), top)
+    for hx in holes:
+        p.hole_ring(hx, hole_y)
+    p.calm_loop(poly, start=(x + bw, y + bh), w=1.8, amp=0.5, op2=0.3)
 
 
-def tag(w=96, h=36, seed=17):
-    p = Pencil(seed, 'tg%d' % seed)
+def tag(w=104, h=54, seed=17, dark=False):
+    """Name tag with one hole at the top centre and a short string that ends on the hole."""
+    p = Pencil(seed, 'tg%d' % seed, dark=dark)
     cx = w / 2
-    _tag_body(p, 3, 9, w - 8, h - 13, 7, [cx], 15)
-    for tx in (cx - 9, cx + 9):
-        p.stroke([(cx, 15), (cx + (tx - cx) * 0.5 + p.r(-1, 1), 7), (tx, 0)], w=1.4, amp=0.4, ext=(0, 0), pass2=False)
+    hy = 13.5
+    _tag_body(p, 2, 8, w - 4, h - 10, 9, [cx], hy, [(cx, (cx + 0.3, 0))])
     return p.svg(w, h)
 
 
-def title_tag(w=220, h=64, seed=18):
-    p = Pencil(seed, 'tt%d' % seed)
-    hy = 29
-    _tag_body(p, 3, 18, w - 8, h - 22, 14, [24, w - 28], hy)
-    for hx in (24, w - 28):
-        inx = 16 if hx < w / 2 else -16
-        p.stroke([(hx, hy), (hx + inx * 0.4 + p.r(-1, 1), hy / 2 + 2), (hx + inx, 0)], w=1.5, amp=0.5, ext=(0, 0), pass2=False)
+def title_tag(w=220, h=64, seed=18, dark=False):
+    """Page title: two holes, 22 dp in from each side, a string from each hole up to the page top."""
+    p = Pencil(seed, 'tt%d' % seed, dark=dark)
+    x, y, bw, bh = 2, 18, w - 4, h - 20
+    hx0, hx1 = x + 22, x + bw - 22
+    hy = y + 10
+    _tag_body(p, x, y, bw, bh, 12, [hx0, hx1], hy, [(hx0, (hx0 + 5, 0)), (hx1, (hx1 - 5, 0))])
+    return p.svg(w, h)
+
+
+def icon_button(w=44, h=44, seed=23, dark=False):
+    """Round paper cut-out for + - heart back: 44 dp hit area, no sliver."""
+    p = Pencil(seed, 'ib%d' % seed, dark=dark)
+    poly = jitter_poly(p.rng, resample(ellipse_pts(w / 2, h / 2, w / 2 - 3, h / 2 - 3), 1.0, closed=True), 0.5)
+    p.paper(poly, None, None)
+    p.calm_loop(poly, start=(w * 0.8, h * 0.85), w=1.8, amp=0.5, op2=0.3)
     return p.svg(w, h)
 
 
@@ -650,8 +729,8 @@ def badge(w=28, h=28, seed=19):
     return p.svg(w, h)
 
 
-def nav_strip(w=390, h=72, seed=20):
-    p = Pencil(seed, 'nv%d' % seed)
+def nav_strip(w=390, h=84, seed=20, dark=False):
+    p = Pencil(seed, 'nv%d' % seed, dark=dark)
     rng = p.rng
     top, xs, y, pts = 8, 0, 8.0, []
     while xs < w:
@@ -660,19 +739,20 @@ def nav_strip(w=390, h=72, seed=20):
         xs += rng.uniform(2.5, 6)
     pts.append((w, y))
     rim = [(x_, yy - rng.uniform(1.0, 2.8)) for x_, yy in pts]
-    p.out.append('<path d="%s" fill="%s"/>' % (poly_d(rim + [(w, h), (0, h)]), EDGE))
-    p.out.append('<path d="%s" fill="%s"/>' % (poly_d(pts + [(w, h), (0, h)]), CUT))
-    p.stroke([(px, py + 0.6) for px, py in pts[::2]], w=1.0, amp=0.2, op=0.4, ext=(0, 0), pass2=False)
+    if not dark:
+        p.out.append('<path d="%s" fill="%s"/>' % (poly_d(rim + [(w, h), (0, h)]), p.edge))
+    p.out.append('<path d="%s" fill="%s"/>' % (poly_d(pts + [(w, h), (0, h)]), p.cut))
+    p.stroke([(px, py + 0.6) for px, py in pts[::2]], w=1.0, amp=0.2, op=0.55 if dark else 0.4, ext=(0, 0), pass2=False)
     for _ in range(26):
         i = rng.randrange(len(pts))
         fx, fy = pts[i]
         p.out.append('<path d="M%s %sl%s %s" stroke="%s" stroke-width="0.8" stroke-opacity="0.35" fill="none"/>'
-                     % (f(fx), f(fy - 0.5), f(rng.uniform(1, 3)), f(rng.uniform(-1.5, 0.5)), INK))
+                     % (f(fx), f(fy - 0.5), f(rng.uniform(1, 3)), f(rng.uniform(-1.5, 0.5)), p.ink))
     return p.svg(w, h)
 
 
-def divider(w=300, h=6, seed=21):
-    p = Pencil(seed, 'dv%d' % seed)
+def divider(w=300, h=6, seed=21, dark=False):
+    p = Pencil(seed, 'dv%d' % seed, dark=dark)
     p.stroke([(8, h / 2), (w - 8, h / 2 + p.r(-0.5, 0.5))], w=1.6, amp=0.9, ext=(0, 2))
     return p.svg(w, h)
 
@@ -906,9 +986,12 @@ KIT = {
     'text-field': text_field, 'tab': tab, 'tab-active': tab_active,
     'note-lamp': note_lamp, 'note-lavender': note_lavender, 'note-spruce': note_spruce,
     'note-heart': note_heart, 'tape': tape, 'pin': pin, 'plank': plank, 'tag': tag,
-    'title-tag': title_tag, 'badge': badge, 'nav-strip': nav_strip, 'divider': divider,
+    'title-tag': title_tag, 'icon-button': icon_button, 'badge': badge, 'nav-strip': nav_strip, 'divider': divider,
     'mug-placeholder-cottage': mug_placeholder_cottage, 'mug-placeholder-lavender': mug_placeholder_lavender,
 }
+# the night set: written as <name>-dark.svg (night cut-out, cream line at 70 percent, second pass at 30 percent)
+DARK = ('card', 'card-small', 'button-primary', 'button-secondary', 'chip', 'chip-selected', 'text-field', 'tab',
+        'tab-active', 'tag', 'title-tag', 'icon-button', 'nav-strip', 'divider')
 DOODLES = {
     'steam-curl': steam_curl, 'stars-burst': stars_burst, 'sleepy-mug': sleepy_mug, 'mountain': mountain,
     'box': box, 'cup': cup, 'globe': globe, 'book': book, 'frame': frame, 'flower': flower, 'letter': letter,
@@ -929,7 +1012,7 @@ def build_index(root):
     kit_tiles = ''.join(tile(n, fn()) for n, fn in KIT.items())
     doodle_tiles = ''.join(tile(n, _x2(fn())) for n, fn in DOODLES.items())
     mock_card = card(320, 120, 51)
-    mock_btn = button_primary(200, 52, 52)
+    mock_btn = button_primary(232, 52, 52)
     chips = [chip(92, 32, 53), chip_selected(104, 32, 54), chip(80, 32, 55)]
     mock_note = note_lamp(240, 220, 56)
     html = '''<!doctype html>
@@ -950,8 +1033,8 @@ figure{margin:0}figcaption{font-size:12px;font-weight:700;margin-top:4px}
 .card{position:relative;width:320px;height:120px}.card svg{position:absolute;left:0;top:0}
 .card .t{position:absolute;left:24px;top:20px;right:24px;font-size:17px}
 .card .t b{display:block;font-size:19px;font-weight:800;margin-bottom:4px}
-.btn{position:relative;width:200px;height:52px}.btn svg{position:absolute;left:0;top:0}
-.btn span{position:absolute;left:0;right:0;top:0;height:46px;line-height:46px;text-align:center;font-weight:800;font-size:16px}
+.btn{position:relative;width:232px;height:52px}.btn svg{position:absolute;left:0;top:0}
+.btn span{position:absolute;left:0;right:0;top:0;height:46px;line-height:46px;text-align:center;font-weight:800;font-size:16px;color:#2E2A3A}
 .chips{display:flex;gap:8px;margin-top:18px}
 .chip{position:relative;height:32px}.chip svg{position:absolute;left:0;top:0}
 .chip span{position:relative;display:block;line-height:29px;text-align:center;font-weight:700;font-size:14px}
@@ -979,7 +1062,8 @@ figure{margin:0}figcaption{font-size:12px;font-weight:700;margin-top:4px}
 </body></html>
 ''' % {'card': mock_card, 'c0': chips[0], 'c1': chips[1], 'c2': chips[2], 'btn': mock_btn, 'note': mock_note,
        'kit': kit_tiles, 'doodles': doodle_tiles,
-       'night': ''.join(tile(n, KIT[n]()) for n in ('card-small', 'button-primary', 'tag', 'badge', 'mug-placeholder-cottage'))}
+       'night': ''.join(tile(n + '-dark', KIT[n](dark=True)) for n in DARK) +
+                ''.join(tile(n, KIT[n]()) for n in ('badge', 'mug-placeholder-cottage'))}
     with open(os.path.join(root, 'assets', 'ui', 'kit', 'index.html'), 'w') as fh:
         fh.write(html)
 
@@ -992,8 +1076,12 @@ def main():
         for name, fn in table.items():
             with open(os.path.join(d, name + '.svg'), 'w') as fh:
                 fh.write(fn())
+    d = os.path.join(root, 'assets', 'ui', 'kit')
+    for name in DARK:
+        with open(os.path.join(d, name + '-dark.svg'), 'w') as fh:
+            fh.write(KIT[name](dark=True))
     build_index(root)
-    print('wrote %d kit, %d doodles, index.html' % (len(KIT), len(DOODLES)))
+    print('wrote %d kit, %d dark, %d doodles, index.html' % (len(KIT), len(DARK), len(DOODLES)))
 
 
 if __name__ == '__main__':

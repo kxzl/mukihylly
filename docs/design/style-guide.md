@@ -98,8 +98,10 @@ them (a `Picture`), never per frame.
 - Width 1.4 dp on 24 dp icons and on frames (1.1 to 1.8 dp, thinner at line ends, like a pen lifted off).
 - Wobble: a point every 12 to 20 dp, pushed sideways by up to 0.8 dp (icons) or 1.2 dp (frames). Seeded per element,
   so the same element always looks the same.
-- Two passes: the second pass at 45 to 60 percent, offset 0.4 to 0.8 dp, with its own wobble.
-- Corners: lines overshoot by 1 to 3 dp and cross, like a quick sketch. Small gaps (1 to 2 dp) allowed on long lines.
+- Two passes: the second pass light, 30 to 45 percent (30 percent on tags, buttons and chips), offset 0.4 to 0.8 dp,
+  with its own wobble.
+- Corners: open lines overshoot by 1 to 3 dp and cross, like a quick sketch. A closed outline (tag, pill, card) is one
+  calm line that overshoots by 1 to 2.5 dp at one corner only. Small gaps (1 to 2 dp) allowed on long lines.
 
 **Fill (coloured pencil):**
 
@@ -133,6 +135,11 @@ Cottage palette, taken from the pencil scenes:
 | heart | `#D9707A` | wishlist |
 | plank | `#A9774E` | shelf wood |
 
+Night set (dark mode): every kit piece has a drawn night version (`<name>-dark.svg`), never a CSS filter or recolour
+of the light one: night cut-out `#2E3448` fill, line `#F1EAD8` at 70 percent, second pass at 30 percent, accents lifted
+about 10 percent. Pieces that carry text keep their own contrast: the main button is a deeper cottage wash (50 percent)
+with cream text.
+
 Sticky note tints: lamp `#F7E3A8`, lavender `#DEDCEE`, spruce `#D5E4D6`, heart `#F5D4D6`. Keep red and green apart on
 one element. In dark mode, lift accents about 10 percent, except text-carrying fills (section 5, buttons).
 
@@ -141,10 +148,17 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 - **Cut-out card.** Cut-out paper fill, scissor-cut edge (gentle irregular curve, up to 1 dp off a rounded
   rectangle of radius 14 to 20 dp), pencil outline (section 3). Depth: a solid paper-edge sliver 2 dp below and
   1 dp right, in `paper edge`. A flat shape, not a shadow: no blur, no `BoxShadow`.
-- **Button.** A pill cut-out. Main buttons: cottage hatching over a cottage base tint, with the label on a small
-  cream paper label inside the pill. Secondary buttons: paper pill with pencil outline only.
-- **Chip.** Small pill cut-out. Selected: hatched in its colour with a pencil tick or circle around the label.
-  Unselected: paper only.
+- **Button.** A pill cut-out, always ONE shape. Main buttons: a soft cottage wash (32 percent over cut-out paper),
+  light hatching only in a band of 6 to 10 dp inside the outline, and the label straight on the calm wash (ink,
+  8.3:1; in dark mode cream on the deeper wash, 7.0:1). No inner label patch. Secondary buttons: paper pill with
+  pencil outline only.
+- **Icon button** (back, heart, plus, minus). A round paper cut-out, outline only, 44 dp hit area, one style for all.
+- **Chip.** Small pill cut-out. Selected: a soft wash in its colour, hatched at the edge only (2.5 to 4.5 dp), a pencil
+  tick before the label, no label patch. Unselected: paper only.
+- **Tag and page title.** Rounded paper tag, one calm outline, clean punched holes (a small ring). Each string ends
+  exactly on a hole centre. The page title has two holes, 22 dp in from each side, and a string from each up to the
+  page top. A name tag has one hole at the top centre. Tags, icon buttons and all small pieces of the night set have
+  no paper-edge sliver (only cards and notes do).
 - **Text field.** A paper strip with a pencil underline (not a box), the search icon at the start.
 - **Tabs.** Paper tabs like book index tabs on the top edge of the list sheet. The active tab is taller and hatched
   lavender at the top edge only.
@@ -241,7 +255,7 @@ chips; longer lists (scenes) open their own note.
 | Asset | Path | Made by |
 |---|---|---|
 | Icons (SVG) | `assets/ui/icons/<name>.svg` | `tools/pencil/icons.py` |
-| UI kit (SVG): frames, buttons, chips, notes, tape, pin, plank, tag, badge, nav strip | `assets/ui/kit/<name>.svg` | `tools/pencil/kit.py` |
+| UI kit (SVG): frames, buttons, chips, notes, tape, pin, plank, tag, badge, nav strip | `assets/ui/kit/<name>.svg` and the night set `<name>-dark.svg` | `tools/pencil/kit.py` |
 | Doodles (SVG) | `assets/ui/doodles/<name>.svg` | `tools/pencil/kit.py` |
 | Grain tile (WebP or PNG) | `assets/ui/grain.png` | `tools/pencil/grain.py`, committed by the owner |
 | Tall sky and strips | `assets/scenes/<id>/` | `tools/pencil/compose_scenes.py`, committed by the owner |

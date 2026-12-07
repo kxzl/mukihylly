@@ -7,12 +7,15 @@ const INK = '#2E2A3A', CREAM = '#FBF8F1', EDGE = '#E2D8C3';
 const COL = { cottage: '#B8473A', spruce: '#3E6B4F', lavender: '#8C88B5', lamp: '#E8B04A', heart: '#D9707A' };
 
 /* kit pieces drawn with border-image: slice in px of the SVG's own size */
+/* value = border-image slice in px; 0 = the SVG is used at its own size as a background */
 const KIT = {
   card: 28, 'card-small': 24, 'button-primary': 24, 'button-secondary': 24, chip: 14, 'chip-selected': 14,
-  'text-field': 18, tab: 14, 'tab-active': 14, tag: 14, 'title-tag': 0, 'nav-strip': 24, badge: 10,
+  'text-field': 18, tab: 14, 'tab-active': 14, tag: 0, 'title-tag': 0, 'icon-button': 0, 'nav-strip': 0, badge: 10,
   'note-lamp': 34, 'note-lavender': 34, 'note-spruce': 34, 'note-heart': 34,
 };
-const KIT_FILES = [...Object.keys(KIT), 'plank', 'divider', 'tape', 'pin', 'mug-placeholder-cottage', 'mug-placeholder-lavender'];
+/* real night variants written by tools/pencil/kit.py (<name>-dark.svg), used in dark frames with no CSS filter */
+const KIT_DARK = ['card', 'card-small', 'button-primary', 'button-secondary', 'chip', 'chip-selected', 'text-field', 'tab', 'tab-active', 'tag', 'title-tag', 'icon-button', 'nav-strip', 'divider'];
+const KIT_FILES = [...Object.keys(KIT), ...KIT_DARK.map((n) => n + '-dark'), 'plank', 'divider', 'tape', 'pin', 'mug-placeholder-cottage', 'mug-placeholder-lavender'];
 const ICONS = ['shelf', 'overview', 'settings', 'search', 'heart', 'heart-filled', 'back', 'check', 'plus', 'minus', 'chevron'];
 const DOODLES = ['mountain', 'box', 'cup', 'globe', 'steam-curl', 'stars-burst', 'sleepy-mug'];
 
@@ -119,27 +122,35 @@ function mugInner(cx, cy, s, col, seed, defs, w = 1.4) {
 window.__mugFB = (c) => { const d = []; const inner = mugInner(48, 46, 1.5, COL[c] || COL.cottage, 5, d); return svg(96, 92, d, inner, 'class="mug"'); };
 
 /* ---------- data ---------- */
-const state = { scene: null, dark: false, full: false };
-const data = { scenes: [], mugs: [], kit: {}, ready: false };
+const state = { scene: null, dark: false, full: false, real: false };
+const data = { scenes: [], mugs: [], kit: {}, real: [], realUrl: {}, ready: false };
+const realOn = () => state.real && data.real.length > 0;
 const SERIES_COL = { 'Harbour Lights': 'lavender', 'Orchard Hours': 'cottage', 'Pine Trail': 'lavender', 'Pantry Parade': 'cottage', 'Blue Hour': 'lavender' };
 const FALLBACK_NAMES = [['Crab Pot Morning', 'Harbour Lights', 1994], ['Buoy Bell', 'Harbour Lights', 1996], ['Apple Ladder', 'Orchard Hours', 1991], ['Bramble Basket', 'Orchard Hours', 2000], ['Moss Boots', 'Pine Trail', 1997], ['Fox Tracks', 'Pine Trail', 2003], ['Tea Cosy', 'Pantry Parade', 1995], ['Window Snow', 'Blue Hour', 2020], ['Lamp Post Walk', 'Blue Hour', 2022]];
 
 const probe = (url) => new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
 
 /* ---------- small html helpers ---------- */
-const IC = (n, c = '') => `<img class="ic ${c}" src="${A}ui/icons/${n}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
+/* pencil icons are masks painted in the text colour, so ink on paper and cream on night need no filter; coloured icons stay images */
+const IC = (n, c = '') => n === 'heart-filled'
+  ? `<img class="ic col ${c}" src="${A}ui/icons/${n}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`
+  : `<i class="ic mono ${c}" style="--m:url('${A}ui/icons/${n}.svg')"></i>`;
 const DOODLE = (n, c = '') => `<img class="${c}" src="${A}ui/doodles/${n}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
-const MUG = (m, c = '') => `<img class="mug ${c}" src="${A}ui/kit/mug-placeholder-${m.col}.svg" alt="" draggable="false" onerror="this.outerHTML=window.__mugFB('${m.col}')">`;
+/* the drawn placeholder, or (toggle on) a local product photo on a paper sheet; the file name only comes from the local manifest */
+const MUG = (m, c = '') => realOn() && m.photo
+  ? `<span class="mug pp ${c}"><img src="${data.realUrl[m.photo] || ''}" alt="" draggable="false"></span>`
+  : `<img class="mug ${c}" src="${A}ui/kit/mug-placeholder-${m.col}.svg" alt="" draggable="false" onerror="this.outerHTML=window.__mugFB('${m.col}')">`;
 const K = (kit, cls, inner, style = '') => `<div class="cut ${cls}" data-kit="${kit}" style="${style}">${inner}</div>`;
-const chip = (t, sel) => sel ? K('chip-selected', 'chip sel', `<span class="lbl">${IC('check', 'col')}${t}</span>`) : K('chip', 'chip', t);
-const btnP = (t, ic = '') => K('button-primary', 'btn primary', `<span class="lbl">${ic}${t}</span>`);
+const chip = (t, sel) => sel ? K('chip-selected', 'chip sel', `${IC('check')}${t}`) : K('chip', 'chip', t);
+const btnP = (t, ic = '') => K('button-primary', 'btn primary', `${ic}${t}`);
 const btnS = (t, ic = '') => K('button-secondary', 'btn', `${ic}${t}`);
-const tagEl = (t) => K('tag', 'nametag', `<i class="str"></i><span>${t}</span>`);
+const ib = (n, style = '') => K('icon-button', 'ib', IC(n), style);
+const tagEl = (t) => K('tag', 'nametag', `<span>${t}</span>`);
 const markURI = (() => { const d = []; return svgURI(svg(36, 8, d, fillShape(rrPts(2, 1.5, 32, 5, 2.4), COL.lavender, { seed: 4, wash: 0.35, gap: 2.4, w: 1, op: 0.8, defsOut: d }))); })();
 const T = { shelf: 'Shelf', missing: 'Not yet owned', search: 'Search by name', overview: 'Overview', settings: 'Settings', owned: 'On the shelf!' };
 
 function navHTML() {
-  const it = (n, l, on) => `<div class="it">${IC(n)}<span>${l}</span>${on ? `<i class="mark" style="background-image:${markURI}"></i>` : ''}</div>`;
+  const it = (n, l, on) => `<div class="it">${IC(n)}<span>${l}</span>${on ? `<i class="mark" style='background-image:${markURI}'></i>` : ''}</div>`;
   return K('nav-strip', 'nav', it('shelf', 'Shelf', true) + it('overview', 'Overview') + it('settings', 'Settings'));
 }
 function titleTag(text, left = 24) {
@@ -149,8 +160,8 @@ function searchField(left, top, w = 342) {
   return K('text-field', 'sf', `${IC('search')}<span>${T.search}</span>`, `position:absolute;left:${left}px;top:${top}px;width:${w}px;`);
 }
 function owned() {
-  const m = data.mugs;
-  return m.map((x) => ({ ...x, col: SERIES_COL[x.series] || 'cottage' }));
+  const m = data.mugs, n = data.real.length;
+  return m.map((x, i) => ({ ...x, col: SERIES_COL[x.series] || 'cottage', photo: n ? data.real[i % n].file : null }));
 }
 
 /* ---------- scene layers ---------- */
@@ -215,8 +226,8 @@ function shelfRows(o) { // o: {top, pitch, hop}
     const cards = [0, 1, 2].map((c) => {
       const m = mugs[r * 3 + c], first = r === 0 && c === 0;
       const hop = o.hop && first ? ' hop' : '';
-      const steam = o.hop && first ? `<img class="steam" src="${A}ui/doodles/steam-curl.svg" alt="" style="left:30px;top:-34px" onerror="this.remove()">` : '';
-      if (o.cards) return `<div style="position:relative">${steam}${K('card-small', 'mcard' + hop, MUG(m)) + (c === 1 && r === 0 ? K('badge', 'badge', 'x2', 'right:-6px;top:-6px;position:absolute') : '')}</div>`;
+      const steam = o.hop && first ? `<img class="steam" src="${A}ui/doodles/steam-curl.svg" alt="" style="${o.cards ? 'left:34px;top:-4px;width:36px;height:36px;z-index:2' : 'left:30px;top:-34px'}" onerror="this.remove()">` : '';
+      if (o.cards) return `<div style="position:relative">${steam}${K('card-small', 'mcard' + hop, MUG(m)) + (c === 1 && r === 0 ? K('badge', 'badge', 'x2', 'right:-6px;top:-1px;position:absolute') : '')}</div>`;
       return `<div class="mc" style="position:relative">${steam}<div class="${hop}">${MUG(m)}</div>${c === 1 && r === 0 ? K('badge', 'badge', 'x2', 'right:2px;top:-4px;position:absolute') : ''}</div>`;
     }).join('');
     const tags = [0, 1, 2].map((c) => `<div>${tagEl(mugs[r * 3 + c].name)}</div>`).join('');
@@ -226,24 +237,24 @@ function shelfRows(o) { // o: {top, pitch, hop}
 const tabsA = (top) => `<div class="tabs" style="left:24px;top:${top}px">${K('tab-active', 'tab on', T.shelf, 'width:96px')}${K('tab', 'tab', T.missing, 'width:134px')}</div>`;
 const toastEl = (style) => K('note-spruce', 'toast note', `${IC('check', 'col')}<span>${T.owned}</span>`, style);
 
-UI.a.shelf = () => ({ ui: titleTag(T.shelf) + searchField(24, 112) + tabsA(172) + shelfRows({ top: 220, pitch: 170, cards: true }), top: navHTML() });
-UI.a.toast = () => ({ ui: titleTag(T.shelf) + searchField(24, 112) + tabsA(172) + shelfRows({ top: 220, pitch: 170, cards: true, hop: true }), top: navHTML() + toastEl('left:120px;top:92px;') });
+UI.a.shelf = () => ({ ui: titleTag(T.shelf) + searchField(24, 112) + tabsA(172) + shelfRows({ top: 218, pitch: 182, cards: true }), top: navHTML() });
+UI.a.toast = () => ({ ui: titleTag(T.shelf) + searchField(24, 112) + tabsA(172) + shelfRows({ top: 218, pitch: 182, cards: true, hop: true }), top: navHTML() + toastEl('left:65px;top:632px;') });
 UI.a.detail = () => {
-  const m = { col: 'cottage' };
+  const m = detailMug();
   return {
-    ui: K('chip', 'chip', IC('back'), 'position:absolute;left:20px;top:22px;width:52px;height:40px') +
-      K('chip', 'chip', IC('heart'), 'position:absolute;right:20px;top:22px;width:52px;height:40px') +
+    ui: ib('back', 'position:absolute;left:20px;top:20px') + ib('heart', 'position:absolute;right:20px;top:20px') +
       K('card-small', 'mcard big', MUG(m), 'position:absolute;left:95px;top:78px;width:200px;height:216px;padding-bottom:10px') +
       detailInfo(300),
     top: '',
   };
 };
+const detailMug = () => ({ col: 'cottage', photo: data.real.length ? data.real[0].file : null });
 function detailInfo(top) {
   return K('card', 'dcard', `<div class="nm">Crab Pot Morning</div><div class="sub">Harbour Lights, 1994</div>` +
     `<div class="chiprow">${chip('Regular', false)}${chip('Retired 2000', true)}</div>` +
     `<div class="kv"><span class="k">Rough value</span><span>35 to 60</span></div><div class="note12">A rough guide, not a valuation.</div>` +
-    `<div class="kv"><span class="k">Extra copies</span><span class="stepper">${IC('minus')}<span class="n">0</span>${IC('plus')}</span></div>` +
-    `<div class="acts">${btnP('Mark as owned')}${K('button-secondary', 'btn round', IC('heart'))}</div>`, `top:${top}px;`);
+    `<div class="kv"><span class="k">Extra copies</span><span class="stepper">${ib('minus')}<span class="n">0</span>${ib('plus')}</span></div>` +
+    `<div class="acts">${btnP('Mark as owned')}${ib('heart')}</div>`, `top:${top}px;`);
 }
 function settingsNotes() {
   const lab = (l) => `<div class="rl">${l}</div>`;
@@ -252,7 +263,7 @@ function settingsNotes() {
   return `<div class="notes">` +
     note('note-lamp', '#F7E3A8', 'mountain', 'Look', `<div class="rw">${lab('Theme')}${chips(['Light', 'Dark', 'System'], 0)}</div><div class="rw"><div class="rl"><span>Scenery</span><span class="sm12" style="font-weight:600">Changes each time</span></div></div>`, 18, -1.2) +
     note('note-lavender', '#DEDCEE', 'cup', 'Collection', `<div class="rw">${lab('Opens with')}${chips(['Shelf', 'Not yet owned'], 0)}</div><div class="rw">${lab('Sort mugs by')}${chips(['Name', 'Year', 'Series'], 0)}</div><div class="rw">${lab('Currency')}${chips(['EUR', 'NOK', 'SEK'], 0)}</div>`, 56, 1.3) +
-    note('note-spruce', '#D5E4D6', 'box', 'Backup', `<div class="rw" style="display:flex;gap:8px"><span class="chip" style="height:38px">${IC('export')}Export</span><span class="chip" style="height:38px">${IC('import')}Import</span></div>`, 18, -0.8) +
+    note('note-spruce', '#D5E4D6', 'box', 'Backup', `<div class="rw" style="display:flex;gap:10px;margin-top:10px">${btnS('Export', IC('export')).replace('btn"', 'btn sm"')}${btnS('Import', IC('import')).replace('btn"', 'btn sm"')}</div>`, 18, -0.8) +
     `</div>`;
 }
 UI.a.settings = () => ({ ui: titleTag(T.settings) + settingsNotes(), top: navHTML() });
@@ -261,31 +272,25 @@ UI.a.settings = () => ({ ui: titleTag(T.settings) + settingsNotes(), top: navHTM
 ['shelf', 'detail', 'settings', 'toast'].forEach((k) => { UI.d[k] = UI.a[k]; });
 
 /* B: planks stand in the landscape, mugs without cards, name tags only */
-const smallTag = (t, left, top, len) => `<svg class="strings" width="4" height="${len + 2}" style="left:${left + 45}px;top:${top}px" viewBox="0 0 4 ${len + 2}"><path d="M2 0V${len + 2}" stroke="${INK}" stroke-opacity=".7" stroke-width="1.2" fill="none"/></svg>` + K('tag', 'nametag', `<span>${t}</span>`, `position:absolute;left:${left - 7}px;top:${top + len}px;width:104px`);
-UI.b.shelf = () => ({
-  ui: titleTag(T.shelf, 4) +
-    smallTag('Search', 250, 0, 40).replace('<span>Search</span>', `${IC('search')}<span>Search</span>`) + smallTag(T.missing, 296, 0, 96).replace('width:104px', 'width:92px') +
-    shelfRows({ top: 232, pitch: 172, cards: false }),
-  top: navHTML(),
-});
-UI.b.toast = () => ({ ui: UI.b.shelf().ui.replace(/hop/, ''), top: navHTML() });
-UI.b.toast = () => ({
-  ui: titleTag(T.shelf, 4) + smallTag('Search', 250, 0, 40).replace('<span>Search</span>', `${IC('search')}<span>Search</span>`) + smallTag(T.missing, 296, 0, 96).replace('width:104px', 'width:92px') +
-    shelfRows({ top: 232, pitch: 172, cards: false, hop: true }),
-  top: navHTML() + toastEl('left:100px;top:150px;'),
-});
+/* a sign hanging from the top of the page on one string; the string ends on the hole in the kit tag (hole at the tag's centre) */
+const hangString = (left, len) => `<svg class="strings" width="4" height="${len}" style="left:${left + 50}px;top:0" viewBox="0 0 4 ${len}"><path d="M2 0Q3 ${len / 2} 2 ${len}" fill="none" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+const hangTag = (inner, left, len, one = false) => K('tag', 'nametag' + (one ? ' one' : ''), inner, `position:absolute;left:${left}px;top:${len}px`);
+/* strings first, so a long string passes behind the shorter sign */
+const bSigns = () => hangString(236, 34) + hangString(274, 100) + hangTag(`${IC('search')}<span>Search</span>`, 236, 34, true) + hangTag(`<span>${T.missing}</span>`, 274, 100);
+const bTop = (extra = '') => ({ ui: titleTag(T.shelf, 4) + bSigns() + shelfRows({ top: 232, pitch: 172, cards: realOn(), hop: extra === 'hop' }), top: navHTML() + (extra === 'hop' ? toastEl('left:65px;top:632px;') : '') });
+UI.b.shelf = () => bTop();
+UI.b.toast = () => bTop('hop');
 UI.b.detail = () => {
-  const m = { col: 'cottage' };
+  const m = detailMug(), photo = realOn();
   return {
-    ui: K('chip', 'chip', IC('back'), 'position:absolute;left:20px;top:22px;width:52px;height:40px') +
-      K('chip', 'chip', IC('heart'), 'position:absolute;right:20px;top:22px;width:52px;height:40px') +
-      `<div class="abs" style="left:95px;top:196px;width:200px">${MUG(m, '')}</div>`.replace('class="mug "', 'class="mug" style="width:200px"') +
+    ui: ib('back', 'position:absolute;left:20px;top:20px') + ib('heart', 'position:absolute;right:20px;top:20px') +
+      (photo ? K('card-small', 'mcard big', MUG(m), 'position:absolute;left:95px;top:156px;width:200px;height:216px;padding-bottom:10px')
+             : `<div class="abs" style="left:95px;top:196px;width:200px">${MUG(m)}</div>`.replace('class="mug "', 'class="mug" style="width:200px"')) +
       `<div class="plank" data-kit="plank" style="left:45px;top:376px;width:300px;height:28px"></div>` +
-      detailInfo(420).replace('class="cut dcard"', 'class="cut dcard" ').replace('padding', 'padding'),
+      detailInfo(422),
     top: '',
   };
 };
-UI.b.detail = (() => { const f = UI.b.detail; return () => { const r = f(); r.ui = r.ui.replace(/top:420px;/, 'top:424px;'); return r; }; })();
 UI.b.settings = () => ({ ui: titleTag(T.settings, 4) + settingsNotes(), top: navHTML() });
 
 /* C: open book, list on the page */
@@ -303,19 +308,18 @@ function cSearchTabs() {
   return searchField(24, 380) + `<div class="tabs" style="left:24px;top:432px">${K('tab-active', 'tab on', T.shelf, 'width:96px')}${K('tab', 'tab', T.missing, 'width:134px')}</div>`;
 }
 UI.c.shelf = () => ({ ui: wtitle(T.shelf, 326) + cSearchTabs().replace('top:380px', 'top:378px') + listRows(484, 4), top: navHTML() });
-UI.c.toast = () => ({ ui: UI.c.shelf().ui, top: navHTML() + toastEl('left:118px;top:322px;') + `<img class="steam" src="${A}ui/doodles/steam-curl.svg" alt="" style="left:36px;top:458px" onerror="this.remove()">` });
+UI.c.toast = () => ({ ui: UI.c.shelf().ui, top: navHTML() + toastEl('left:65px;top:632px;') });
 UI.c.detail = () => {
-  const m = { col: 'cottage' };
+  const m = detailMug();
   return {
-    ui: K('chip', 'chip', IC('back'), 'position:absolute;left:28px;top:28px;width:52px;height:40px') +
-      K('chip', 'chip', IC('heart'), 'position:absolute;right:28px;top:28px;width:52px;height:40px') +
+    ui: ib('back', 'position:absolute;left:28px;top:26px') + ib('heart', 'position:absolute;right:28px;top:26px') +
       K('card-small', 'mcard big', MUG(m), 'position:absolute;left:120px;top:126px;width:150px;height:174px;padding-bottom:8px;z-index:3') +
       `<div class="ps" style="top:322px"><div class="hand" style="font-size:32px;line-height:1.05">Crab Pot Morning</div><div style="font-weight:700;font-size:13.5px;margin:4px 0 10px">Harbour Lights, 1994</div>` +
       `<div class="chiprow">${chip('Regular', false)}${chip('Retired 2000', true)}</div>` +
       `<div class="rule${KIT_OK('divider') ? ' kit-on' : ''}" data-div></div>` +
       `<div class="kv"><span class="k">Rough value</span><span>35 to 60</span></div><div class="note12">A rough guide, not a valuation.</div>` +
-      `<div class="kv"><span class="k">Extra copies</span><span class="stepper">${IC('minus')}<span class="n">0</span>${IC('plus')}</span></div>` +
-      `<div class="acts" style="margin-top:14px">${btnP('Mark as owned')}${K('button-secondary', 'btn round', IC('heart'))}</div></div>`,
+      `<div class="kv"><span class="k">Extra copies</span><span class="stepper">${ib('minus')}<span class="n">0</span>${ib('plus')}</span></div>` +
+      `<div class="acts" style="margin-top:14px">${btnP('Mark as owned')}${ib('heart')}</div></div>`,
     top: '',
   };
 };
@@ -338,10 +342,11 @@ const FONT_B = "font-family=\"'Nunito', ui-rounded, system-ui, sans-serif\"";
 const FONT_H = "font-family=\"'Patrick Hand', 'Kalam', cursive\"";
 
 function btn1() {
-  const w = 232, h = 58, d = [], pts = rrPts(4, 4, w - 8, h - 8, (h - 8) / 2), cid = uid('c');
-  d.push(`<clipPath id="${cid}"><rect x="${w * 0.62}" y="0" width="${w}" height="${h}"/></clipPath>`);
-  const s = fillShape(pts, COL.cottage, { seed: 2, wash: 0.25, gap: 3.4, w: 1.2, op: 0.7, cross: `url(#${cid})`, defsOut: d }) + pen(pts, { seed: 2, w: 1.4 }) +
-    `<path d="${sm(rrPts(w / 2 - 84, h / 2 - 15, 168, 30, 15))}" fill="${CREAM}"/>` + pen(rrPts(w / 2 - 84, h / 2 - 15, 168, 30, 15), { seed: 5, w: 0.9, amp: 0.5 }) +
+  const w = 232, h = 58, d = [], pts = rrPts(4, 4, w - 8, h - 8, (h - 8) / 2), inn = rrPts(13, 13, w - 26, h - 26, (h - 26) / 2), id = uid('h');
+  d.push(hatchDef(id, COL.cottage, { gap: 3.4, w: 1.2, op: 0.6 }));
+  const s = `<path d="${sm(wob(pts, 2, 0.8, 16))}" fill="${EDGE}" transform="translate(1.5 2.2)"/><path d="${sm(pts)}" fill="${CREAM}"/>` +
+    `<path d="${sm(wob(pts, 5, 0.8, 16))}" fill="${COL.cottage}" fill-opacity=".32" transform="translate(-.4 .3)"/>` +
+    `<path d="${sm(pts)}${sm(inn)}" fill-rule="evenodd" fill="url(#${id})"/>` + pen(pts, { seed: 2, w: 1.4 }) +
     `<text x="${w / 2}" y="${h / 2 + 5.5}" text-anchor="middle" ${FONT_B} font-weight="800" font-size="15" fill="${INK}">Mark as owned</text>`;
   return svg(w, h, d, s);
 }
@@ -469,7 +474,7 @@ function lineCard(wt, seed) {
 
 const ALTS = [
   ['Primary button', 'paper', [
-    ['Button 1', 'Hatched pill, cream label patch. Closest to the guide.', btn1],
+    ['Button 1', 'One pill: soft wash, light hatching at the edge only, the label straight on the wash. The guide.', btn1],
     ['Button 2', 'Outline pill with a hand-hatched underline. Lightest, most bare paper.', btn2],
     ['Button 3', 'Rubber-stamp look with uneven ink. Playful, but thin gaps cost some contrast.', btn3]]],
   ['Card edge', 'scene', [
@@ -518,12 +523,13 @@ function applyKit(root) {
     const n = el.dataset.kit;
     if (!data.kit[n]) return;
     el.classList.add('kit-on');
-    const u = ABS('ui/kit/' + n + '.svg');
+    const night = el.closest('.f.night') && !el.closest('.note, .toast, .badge') && data.kit[n + '-dark'];
+    const u = ABS('ui/kit/' + n + (night ? '-dark' : '') + '.svg');
     el.style.setProperty('--kit', `url("${u}")`);
     if (KIT[n] === 0) el.classList.add('bgm');
     else if (KIT[n]) { const s = KIT[n]; el.style.setProperty('--bw', s + 'px'); el.style.setProperty('--bi', `url("${u}") ${s} fill / ${s}px stretch`); }
   });
-  root.querySelectorAll('[data-div]').forEach((el) => { if (data.kit.divider) { el.classList.add('kit-on'); el.style.setProperty('--kit', `url("${ABS('ui/kit/divider.svg')}")`); } });
+  root.querySelectorAll('[data-div]').forEach((el) => { if (data.kit.divider) { el.classList.add('kit-on'); el.style.setProperty('--kit', `url("${ABS('ui/kit/divider' + (el.closest('.f.night') && data.kit['divider-dark'] ? '-dark' : '') + '.svg')}")`); } });
 }
 function fit() {
   const W = document.querySelector('main').clientWidth - 64 - 8, gap = 24;
@@ -540,10 +546,44 @@ function controls() {
   document.getElementById('b-light').setAttribute('aria-pressed', !state.dark);
   document.getElementById('b-dark').setAttribute('aria-pressed', state.dark);
   document.getElementById('b-full').setAttribute('aria-pressed', state.full);
+  const r = document.getElementById('b-real');
+  r.setAttribute('aria-pressed', realOn());
+  r.disabled = !data.real.length;
+  document.getElementById('real-note').textContent = data.real.length ? `${data.real.length} local photos, shown in turn.` : 'Disabled: no local-mugs/manifest.json here.';
 }
 document.getElementById('b-light').onclick = () => { state.dark = false; controls(); renderAll(); };
 document.getElementById('b-dark').onclick = () => { state.dark = true; controls(); renderAll(); };
 document.getElementById('b-full').onclick = () => { state.full = !state.full; controls(); renderAll(); };
+document.getElementById('b-real').onclick = () => { if (!data.real.length) return; state.real = !state.real; controls(); renderAll(); };
+
+/* Local product photos (never committed): manifest.json lists {file, name}. Each is decoded once at 640 px, cropped
+   to the mugs' common bounding box (the packshots have wide white margins) and kept at 480 px max, so the
+   1280 to 1920 px originals are not kept decoded and every mug fills the same box. */
+async function loadRealMugs() {
+  const list = await fetch('local-mugs/manifest.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const ok = (Array.isArray(list) ? list : []).filter((e) => e && /^[\w.-]+\.(jpe?g|png|webp)$/i.test(e.file || ''));
+  const S = 640, got = [];
+  let x0 = S, y0 = S, x1 = 0, y1 = 0;
+  for (const e of ok) {
+    try {
+      const blob = await fetch('local-mugs/' + encodeURIComponent(e.file)).then((r) => r.blob());
+      const bmp = await createImageBitmap(blob, { resizeWidth: S, resizeHeight: S, resizeQuality: 'high' });
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.drawImage(bmp, 0, 0, S, S);
+      const px = g.getImageData(0, 0, S, S).data;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4; if (Math.min(px[i], px[i + 1], px[i + 2]) < 238) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      got.push({ e, c });
+    } catch (err) { /* skip a file that does not load */ }
+  }
+  if (!got.length) return;
+  const m = Math.round(S * 0.02), bx = Math.max(0, x0 - m), by = Math.max(0, y0 - m), bw = Math.min(S, x1 + m) - bx, bh = Math.min(S, y1 + m) - by, k = 480 / Math.max(bw, bh);
+  for (const { e, c } of got) {
+    const o = document.createElement('canvas'); o.width = Math.round(bw * k); o.height = Math.round(bh * k);
+    const g = o.getContext('2d'); g.drawImage(c, bx, by, bw, bh, 0, 0, o.width, o.height);
+    data.realUrl[e.file] = await new Promise((res) => o.toBlob((bl) => res(URL.createObjectURL(bl)), 'image/webp', 0.9));
+    data.real.push({ file: e.file, name: e.name || e.file });
+  }
+}
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!state.full) renderAll(); }, 150); });
 
 document.getElementById('legend').innerHTML = VARIANTS.map((v) => `<div><h3><b style="background:${v.color}">${v.letter}</b>${v.name}</h3><span>${v.blurb.split('. ')[0]}.</span></div>`).join('');
@@ -557,7 +597,7 @@ document.getElementById('legend').innerHTML = VARIANTS.map((v) => `<div><h3><b s
   const names = cat && cat.mugs ? cat.mugs : null;
   const pick = [0, 1, 8, 10, 16, 17, 26, 32, 34];
   data.mugs = names ? pick.map((i) => names[i]) : FALLBACK_NAMES.map(([name, series, year]) => ({ name, series, year }));
-  await Promise.all(KIT_FILES.map(async (n) => { data.kit[n] = await probe(ABS('ui/kit/' + n + '.svg')); }));
+  await Promise.all([...KIT_FILES.map(async (n) => { data.kit[n] = await probe(ABS('ui/kit/' + n + '.svg')); }), loadRealMugs()]);
   data.ready = true;
   controls(); renderAll();
   /* debug helper for the report: which referenced files exist */

@@ -35,14 +35,17 @@ python3 -m venv /private/tmp/claude-501/s/541945733703/scratchpad/venv
 
 ## kit
 
-`python3 tools/pencil/kit.py` (standard library only) writes the UI kit to `assets/ui/kit/<name>.svg`, the doodles to
+`python3 tools/pencil/kit.py` (standard library only) writes the UI kit to `assets/ui/kit/<name>.svg`, the night set to
+`assets/ui/kit/<name>-dark.svg` (the `DARK` table: `Pencil(dark=True)` gives night cut-out `#2E3448`, cream line at 70
+percent, second pass at 30 percent, accents lifted 10 percent), the doodles to
 `assets/ui/doodles/<name>.svg` and the contact sheet `assets/ui/kit/index.html` (paper `#F6F1E7`, grain at 8 percent,
 a mock card, button, chips and a tilted note, and the kit on night paper). Output is deterministic (one seed per
 shape). Open the sheet with `python3 -m http.server` from the repo root, so `../grain.png` loads.
 
 The recipe of style guide section 3 is the `Pencil` class: `stroke` (soft pencil line, width about 1.4, tapered
 ends, two passes, wobble, corner overshoot, rare gaps), `loop` and `ring` (closed outlines that overshoot their start),
-`paper` (cut-out fill plus the 1 right, 2 down paper-edge sliver), `tint` (flat wash that may miss the outline,
+`calm_loop` (one outline, light second pass, a small overshoot at one corner), `hole`, `hole_ring` and `string` (a string
+that ends exactly on a hole), `paper` (cut-out fill plus the 1 right, 2 down paper-edge sliver; `None` for none), `tint` (flat wash that may miss the outline,
 clipped by it), `hatch` (strokes at -20 degrees, broken into 1 to 3 pieces, SVG `clipPath`) and `shade` (a lighter
 second hatch at 40 degrees, bottom right only, so it crosses the first at about 60 degrees). Every shape is a function
 `name(w, h, seed)` returning an SVG string (`card`, `button_primary`, `note_lamp`, `plank`, ...), so the Flutter

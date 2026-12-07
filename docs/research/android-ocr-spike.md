@@ -57,3 +57,16 @@ Date: 2026-12-07. Issue 30. Spike app: `prototype/spike-mlkit/` on branch `chore
 - Issue 31: add the R8 keep rules, and test a release build start, not only `flutter build apk --debug`.
 - Issue 32 already does one pass and rotates only when nothing usable comes back. Add a check that the rotated crop really is rotated (the spike's was not). Keep edit distance 2: a looser snap would catch "Hattilatteneu" but risks wrong matches, and the result screen lets the owner fix it.
 - SPEC section 3: the size target now means download size (done).
+
+## Stack check (Flutter), same phone
+
+Done the same day to test the Flutter choice (`research-stack` recommendation: keep Flutter unless the spike fails).
+
+- Cold start 134 ms median. Limit was 1.0 s.
+- Download size about 7 MB for arm64. Limit 15 MB (download size, see `docs/SPEC.md`).
+- Parallax screen with 5 layers: the owner saw it run smoothly. Frame times were not captured.
+- Camera check, analysis in Kotlin, only a small event to Dart: CameraX 1.7.0 into a Flutter `Texture` (`SurfaceProducer`), no PlatformView. 30 analysed frames per second (the camera cap). Sharpness (Laplacian variance on the Y plane) and gyro steadiness take 4.8 ms median, 5.6 ms p95 per frame. Flutter during preview: build 0.5 ms average, raster 1.7 ms average, worst 12.9 ms at screen open. All under the 16 ms frame budget.
+- Code: 194 lines of Kotlin and 107 lines of Dart. Inside the 200 to 400 lines per platform the research expected. APK +0.5 MB.
+- Not done: the "ready" threshold (sharpness 50) is a guess, not tuned on bases. The camera surface can be lost when the app goes to the background.
+
+Verdict: Flutter passes every limit set by the research. Keep Flutter.

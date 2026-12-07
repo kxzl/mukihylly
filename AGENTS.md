@@ -46,7 +46,7 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
   change rebuilds only a small part. Do not rebuild the whole list when one mark changes.
 - Parse the catalog JSON off the UI thread with `compute` (or `Isolate.run`). Do no file, network or heavy loop work
   in `build`, `initState` (synchronously), or gesture callbacks.
-- Animations only in response to a user action, timed per `docs/design/style-guide.md` section 9 (never blocking input;
+- Animations only in response to a user action, timed per `docs/design/style-guide.md` section 10 (never blocking input;
   page turn under 300 ms, its pop-up settles within 300 ms after), on transform and opacity only (`FadeTransition`,
   `SlideTransition`, `ScaleTransition`, `AnimatedOpacity`). No layout animations, no blur (`BackdropFilter`), no
   shadows, no looping animations, no `Opacity` widget around a large subtree that changes every frame.

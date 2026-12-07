@@ -62,7 +62,10 @@
   --phone-w: 390px;
   --phone-h: 844px;
   --tap: 44px;
-  --nav-h: 84px;
+  --nav-h: 76px;
+  --nav-w: 292px;
+  --paper-a: 0.88; /* big paper pieces let a little of the scene show through; small ones and sticky notes stay solid */
+  --wash-a: 40%;
   --font-s: 12px;
   --font-m: 15px;
   --font-l: 18px;
@@ -170,8 +173,8 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 
 /* Paper cut-out: the kit piece is drawn behind the content with border-image (stretches without distorting corners)
    or, with .bgm, as one background. Each piece sets --bi (image), --bs (slice, px of the SVG) and --bw (drawn width). */
-.cut { position: relative; isolation: isolate; color: var(--ink); }
-.cut::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: solid transparent; border-width: var(--bw, 0); border-image: var(--bi) var(--bs) fill / var(--bw) stretch; }
+.cut { --pa: var(--paper-a); position: relative; isolation: isolate; color: var(--ink); }
+.cut::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--pa); border: solid transparent; border-width: var(--bw, 0); border-image: var(--bi) var(--bs) fill / var(--bw) stretch; }
 .cut.bgm::after { border: 0; border-image: none; background: var(--bi) 0 0 / 100% 100% no-repeat; }
 
 /* Phone frame: the book. The scene is a fixed stack, the pages scroll on the UI plane between its layers. */
@@ -185,8 +188,8 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
   outline: 8px solid var(--phone-frame);
   overflow: hidden;
 }
-/* Settings and About: the scene under a paper wash at 70 percent, so the notes read as the inside cover */
-.phone[data-wash] { --washc: color-mix(in srgb, var(--paper) 70%, transparent); }
+/* Settings and About: the scene under a paper wash at 40 percent (--wash-a), so the notes read as the inside cover */
+.phone[data-wash] { --washc: color-mix(in srgb, var(--paper) var(--wash-a), transparent); }
 
 @media (max-width: 430px) {
   .phone { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; outline: 0; }
@@ -237,9 +240,10 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 }
 
 /* Page title: a paper tag hanging from two strings (kit title-tag, 220 x 64) */
-.title-tag { --bi: var(--kit-title-tag); width: 220px; height: 64px; margin: 0 0 0 var(--space-5); padding-top: 22px; display: flex; align-items: center; justify-content: center; font: 400 28px/1 var(--font-hand); white-space: nowrap; }
-.topbar { position: relative; min-height: 64px; }
-.topbar .icon-btn { position: absolute; top: 20px; left: 20px; }
+/* A small label hanging from its strings (the kit tag scaled to 75 percent), not a bar */
+.title-tag { --bi: var(--kit-title-tag); width: 164px; height: 48px; margin: 0 0 0 var(--space-5); padding-top: 16px; display: flex; align-items: center; justify-content: center; font: 400 22px/1 var(--font-hand); white-space: nowrap; }
+.topbar { position: relative; min-height: 48px; }
+.topbar .icon-btn { --pa: 1; position: absolute; top: 10px; left: 20px; }
 .topbar .icon-btn.end { left: auto; right: 20px; }
 .topbar .icon-btn + .title-tag { margin-left: 72px; }
 
@@ -248,23 +252,23 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 .icon-btn:active { transform: scale(0.92); }
 
 /* Search: a paper strip with a pencil underline, tabs like book index tabs */
-.search { --bi: var(--kit-text-field); --bs: 18; --bw: 18px; display: flex; align-items: center; gap: var(--space-2); margin: 48px var(--space-5) 0; padding: 0 14px; height: var(--tap); font-size: 14.5px; }
+.search { --bi: var(--kit-text-field); --bs: 18; --bw: 18px; display: flex; align-items: center; gap: var(--space-2); width: 250px; margin: 14px var(--space-5) 0; padding: 0 14px; height: 40px; font-size: 14.5px; }
 .search .ic { width: 20px; height: 20px; opacity: 0.85; }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; }
 .search input::placeholder { color: var(--ink); opacity: 0.75; }
 .search:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 12px; }
-.tabs { display: flex; align-items: flex-end; gap: 6px; margin: var(--space-4) var(--space-5) 2px; }
+.tabs { display: flex; align-items: flex-end; gap: 6px; margin: var(--space-3) var(--space-5) 2px; }
 .tab { --bi: var(--kit-tab); --bs: 14; --bw: 14px; min-width: 96px; height: 36px; padding: 0 14px 9px; display: flex; align-items: flex-end; justify-content: center; font-weight: 800; font-size: 13.5px; white-space: nowrap; }
 .tab[aria-selected="true"] { --bi: var(--kit-tab-active); height: 44px; }
 
 /* The shelf: cut-out cards stand on a pencil plank, names hang below on paper tags */
-.shelf-row { position: relative; height: 180px; margin: 0 12px 2px; display: grid; grid-template-columns: repeat(3, 1fr); }
-.shelf-row::after { content: ""; position: absolute; left: 0; right: 0; top: 104px; height: 28px; z-index: 1; pointer-events: none; background: var(--kit-plank) 0 0 / 100% 100% no-repeat; }
+.shelf-row { position: relative; height: 166px; margin: 0 12px 2px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.shelf-row::after { content: ""; position: absolute; left: 16px; right: 16px; top: 90px; height: 24px; z-index: 1; pointer-events: none; background: var(--kit-plank) 0 0 / 100% 100% no-repeat; }
 .mug-card { position: relative; display: flex; flex-direction: column; align-items: center; }
 .mug-card:active { transform: scale(0.97); }
-.mcard { --bi: var(--kit-card-small); --bs: 24; --bw: 24px; width: 104px; height: 112px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; }
-.mcard .mug { width: 82px; }
-.nametag { --bi: var(--kit-tag); position: relative; z-index: 2; width: 104px; height: 54px; margin-top: 14px; padding: 19px 9px 3px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 12px; line-height: 1.12; }
+.mcard { --bi: var(--kit-card-small); --bs: 24; --bw: 24px; width: 92px; height: 100px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; }
+.mcard .mug { width: 72px; }
+.nametag { --bi: var(--kit-tag); position: relative; z-index: 2; width: 92px; height: 48px; margin-top: 12px; padding: 17px 8px 3px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 11.5px; line-height: 1.12; }
 .nametag span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .badge { --bi: var(--kit-badge); --bs: 10; --bw: 10px; position: absolute; top: -1px; right: -6px; z-index: 2; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--ink-fixed); }
 
@@ -272,7 +276,7 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 .mug { display: block; height: auto; flex: none; }
 .mug.ghost { opacity: 0.55; }
 .mug-s { width: 56px; }
-.mcard.big .mug-xl, .mug-xl { width: 150px; }
+.mcard.big .mug-xl, .mug-xl { width: 128px; }
 .mug-l { width: 96px; }
 
 /* Local photos (git-ignored, owner only): the cup (white backdrop made transparent when decoded) stands on its card
@@ -280,8 +284,8 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 .pp { position: relative; display: block; aspect-ratio: 1; overflow: hidden; isolation: isolate; }
 .pp .pback { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pp img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 0.5px var(--photo-edge)) drop-shadow(0 0 0.5px var(--photo-edge)); } /* a faint graphite edge so white handles and rims read */
-.mcard .pp { width: 92px; }
-.mcard.big .pp.mug-xl { width: 168px; }
+.mcard .pp { width: 80px; }
+.mcard.big .pp.mug-xl { width: 144px; }
 .pp.mug-s { width: 64px; }
 
 /* Empty shelf: one plank, a sleepy mug and a line of text on paper */
@@ -291,6 +295,9 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 .empty h2 { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: 0 0 var(--space-4); padding: 20px 28px; font-size: var(--font-l); font-weight: 800; }
 /* Plain messages on paper */
 .note { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-4) var(--space-5); padding: 14px 20px; text-align: center; }
+
+/* Small pieces and sticky notes stay solid paper */
+.btn, .chip, .tag, .badge, .icon-btn, .seg button, .tab, .nav, .note-card, .toast { --pa: 1; }
 
 /* Buttons and chips */
 .btn { --bi: var(--kit-button-primary); --bs: 24; --bw: 24px; min-height: 52px; padding: 0 20px 2px; font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; }
@@ -306,8 +313,11 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 .count { --bi: var(--kit-chip); --bs: 14; --bw: 14px; display: inline-flex; align-items: center; height: 30px; padding: 0 14px 2px; margin: 0 var(--space-5) var(--space-3); font-size: 13.5px; font-weight: 700; }
 
 /* Not yet owned list: cut-out cards */
-.list { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-5); }
-.row { --bi: var(--kit-card); --bs: 28; --bw: 28px; display: flex; align-items: center; gap: var(--space-3); padding: 12px 10px 12px 18px; min-height: 88px; }
+.list { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-2) var(--space-5) 0; }
+/* Cards sit loosely, alternately pushed to one side, so the scene shows past them */
+.list .row:nth-child(odd) { margin-right: 40px; }
+.list .row:nth-child(even) { margin-left: 40px; }
+.row { --bi: var(--kit-card); --bs: 28; --bw: 28px; display: flex; align-items: center; gap: var(--space-3); padding: 10px 10px 10px 16px; min-height: 80px; }
 .row .grow { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; gap: var(--space-3); }
 .row .txt { min-width: 0; }
 .row .name { display: block; font-weight: 800; line-height: 1.2; }
@@ -328,23 +338,23 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 }
 
 /* Overview: cut-out cards with big hand-lettered numbers */
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 44px var(--space-5) 0; }
-.tile { --bi: var(--kit-card); --bs: 28; --bw: 28px; padding: 22px 24px 20px; display: flex; flex-direction: column; gap: var(--space-1); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-3); padding: var(--space-4) var(--space-5) 0; }
+.tile { --bi: var(--kit-card); --bs: 28; --bw: 28px; padding: 18px 22px 16px; display: flex; flex-direction: column; gap: var(--space-1); }
 .tile .big { font: 400 var(--font-big)/1 var(--font-hand); }
 .tile .label { font-size: 14px; font-weight: 700; }
-.tile.wide { grid-column: 1 / -1; }
+.tile.wide { grid-column: 1 / -1; margin-right: 56px; }
 .tile.wide .big { font-size: var(--font-bigger); }
-.tile.t-catalog { grid-column: 1 / -1; }
-.fine { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-3) var(--space-5) 0; padding: 18px 20px; text-align: center; color: var(--ink); font-size: 14px; }
+.tile.t-catalog { grid-column: 1 / -1; margin-left: 56px; }
+.fine { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-4) 44px 0 var(--space-5); padding: 16px 20px; text-align: center; color: var(--ink); font-size: 14px; }
 
 /* Mug detail: the mug cut-out on a card, the facts on another card */
-.stage { position: relative; margin: 14px auto 0; }
-.stage .mcard.big { --bi: var(--kit-card-small); width: 200px; height: 216px; margin: 0 auto; padding-bottom: 10px; }
+.stage { position: relative; margin: 8px auto 0; }
+.stage .mcard.big { --bi: var(--kit-card-small); width: 172px; height: 186px; margin: 0 auto; padding-bottom: 8px; }
 .stand { position: relative; display: flex; }
 .stand.hop { animation: var(--a-hop) var(--hop) var(--ease-pop); transform-origin: 50% 100%; }
 .steam { position: absolute; left: 50%; top: -14px; width: 44px; height: 44px; margin-left: -22px; animation: var(--a-steam) var(--hop) ease-out both; }
 @keyframes steam-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.dcard { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-4) var(--space-5) 0; padding: 20px 26px 22px; }
+.dcard { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-3) 28px 0 var(--space-5); padding: 18px 24px 20px; }
 .dcard .nm { margin: 0; font: 400 30px/1.05 var(--font-hand); }
 .dcard .sub { margin: 4px 0 10px; font-weight: 700; font-size: 13.5px; }
 .chiprow { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -372,7 +382,7 @@ dl { margin: 0; }
 .seg button:disabled { opacity: 0.5; cursor: default; }
 
 /* Settings: the inside cover with pinned sticky notes (the kit note draws its own tape). Notes stay light in both modes. */
-.notes { display: flex; flex-direction: column; gap: var(--space-4); padding: 44px 0 0; }
+.notes { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-4) 0 0; }
 .note-card, .toast {
   --kit-chip: url(../../assets/ui/kit/chip.svg);
   --kit-chip-selected: url(../../assets/ui/kit/chip-selected.svg);
@@ -382,7 +392,7 @@ dl { margin: 0; }
   --ink: var(--note-ink);
   color: var(--note-ink);
 }
-.note-card { --bs: 34; --bw: 34px; width: 316px; padding: 30px 24px 20px; rotate: var(--tilt, 0deg); }
+.note-card { --bs: 34; --bw: 34px; width: 296px; padding: 30px 24px 20px; rotate: var(--tilt, 0deg); }
 .note-card.l { align-self: flex-start; margin-left: 18px; }
 .note-card.r { align-self: flex-end; margin-right: 18px; }
 .note-card.wide { width: auto; align-self: stretch; margin: 0 18px; }
@@ -427,10 +437,10 @@ dl { margin: 0; }
 .tips .btn { width: 100%; }
 
 /* Navigation: a paper strip along the bottom with a torn top edge, over the front layer */
-.nav { --bi: var(--kit-nav-strip); position: absolute; left: 0; bottom: 0; width: 100%; height: var(--nav-h); z-index: 6; display: flex; align-items: center; justify-content: space-around; padding: 12px 8px 0; }
+.nav { --bi: var(--kit-nav-strip); position: absolute; left: 50%; bottom: 10px; width: var(--nav-w); margin-left: calc(var(--nav-w) / -2); height: 64px; z-index: 6; display: flex; align-items: center; justify-content: space-around; padding: 10px 4px 0; }
 .nav.bgm::after { background-position: 0 100%; }
-.nav a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 90px; font-weight: 800; font-size: var(--font-s); }
-.nav a .ic { width: 28px; height: 28px; }
+.nav a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 80px; font-weight: 800; font-size: var(--font-s); }
+.nav a .ic { width: 24px; height: 24px; }
 .nav a[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 36px; height: 8px; margin-left: -18px; background: var(--nav-mark) 0 0 / 100% 100% no-repeat; }
 .nav a:active { transform: scale(0.95); }
 

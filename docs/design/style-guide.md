@@ -20,13 +20,21 @@ What A means in practice:
   the label straight on the wash. Not the underline button, not the stamp.
 - **Card edge.** Card 1: scissor cut, a gentle wobble on a rounded rectangle, a pencil outline and a solid paper-edge
   sliver. Not torn paper, not photo corners.
-- **Navigation.** Nav 1: a paper strip along the bottom with a torn top edge, over the front layer, three pencil icons
+- **Navigation.** Nav 1: a short paper strip (about 290 dp) floating just above the bottom edge with a torn top edge, over the front layer, three pencil icons
   with labels. Not index tabs on the side, not floating medallions.
 - **Page title.** Title 1: a paper tag hanging from two strings at the top of the page. Not bare cut-out lettering,
   not a ribbon.
 - **Line weight.** Line 2: pencil, 1.4 dp, two passes. Not marker (2.2 dp), not fine pen (1.0 dp).
 - **Dark mode** is the same design with the evening scene and the night kit (the board's suggestion D was A at night,
   so it is not a separate look).
+
+Lighter chrome (owner, 2026-12-07, "reveal more of the beautiful backgrounds"): the interface must not hide the scene.
+Big paper pieces (cards, tiles, name tags, search, nav) are about 88 percent opaque, so a little of the scene shows
+through, while text keeps its contrast on the paper. Small pieces (buttons, chips, tags, icon buttons, sticky notes)
+stay solid. Cards are smaller, with wider gaps; list cards sit loosely, pushed left and right in turn; planks are
+inset from the edges; the page title is a small hanging label (75 percent of the kit tag), the search strip is short
+and the navigation is a short strip (about 290 dp) floating above the bottom edge, so the front layer shows beside
+and under it.
 
 The kit, icons and doodles in `assets/ui/` and the scenes in `assets/scenes/` already match these choices.
 
@@ -91,7 +99,7 @@ Rules:
   windows and lanterns in lamp yellow), with the same layers and positions, so a mode switch changes colour, not
   layout. A scene drawn at night (like the starry verandah) gets a day version the same way. No wash over the scene in
   either mode.
-- Settings and About: the scene under a paper wash at 70 percent (cream in light mode, night paper in dark mode), so
+- Settings and About: the scene under a paper wash at 40 percent (cream in light mode, night paper in dark mode), so
   the notes read as the inside cover. This is the one wash allowed.
 - Missing or broken scene: plain paper with the grain tile, no error.
 

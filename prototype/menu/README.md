@@ -10,7 +10,7 @@ scene is a fixed diorama (tall sky and middle strips behind the pages, the front
 scroll between them, and every piece of interface is a cream paper cut-out from `assets/ui/kit` (cards, planks, name
 tags, tabs, chips, buttons, notes, the bottom navigation strip). Icons, doodles and mugs are the pencil SVGs in
 `assets/ui`. Day uses the `diorama` block of `scenes.json` and the light kit, night uses `diorama_dark` and the `-dark`
-kit files. Settings and its sub screens put the scene under a 70 percent paper wash. Button 1, Card 1, Nav 1, Title 1
+kit files. Settings and its sub screens put the scene under a 40 percent paper wash. Button 1, Card 1, Nav 1, Title 1
 and Line 2 are the defaults (the kit files are those pieces). Look and motion tokens are in the `:root` block of
 `styles.css`.
 
@@ -29,8 +29,10 @@ What was not done, or looked wrong in practice:
 - The mug detail has the wishlist heart twice (top right, and beside the main button), as on the board. Both do the same.
 - Mugs are the kit placeholder in cottage or lavender by series. Not yet owned mugs are the same drawing, paler.
 - Settings notes stay light tints in dark mode, with fixed dark ink, as on the board.
-- The diorama shows the scene mostly at the top and bottom, because the lists cover the middle. Known weak spot, not
-  redesigned here.
+- Lighter chrome (owner request): big paper pieces are 88 percent opaque (`--paper-a`), cards are smaller with wider
+  gaps, list cards alternate left and right, the title tag is a small label, the search strip is short and the
+  navigation is a short floating strip, so much more of the scene shows. The nav kit strip is stretched to 292 dp, so
+  its torn edge is squeezed a little. The lists still cover the middle of the scene while a page is full of cards.
 - The empty shelf and a few states (no search match, all owned) have no board frame; they use the same pieces.
 - About is a plain note on the paper wash. The v1 pocket was dropped.
 

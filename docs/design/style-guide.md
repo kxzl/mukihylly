@@ -138,6 +138,10 @@ them (a `Picture`), never per frame.
 - Shade (the side away from the light, top left) gets a second, lighter hatch layer crossing the first at about
   60 degrees. Leave the lit side as wash only.
 - No hatching behind text. Text sits on paper (section 4).
+- **Colour test scribble** (behind a mug photo, where a photo replaces the drawn mug): not a hatched blob. Two or three
+  loose zig-zag strokes, each one continuous, as if the pencil had been tried out on a scrap. About cup-sized and a
+  little off centre, in the mug's own tint, no outline. Three pressures (light, medium, heavy), the ends light and
+  ragged, light strokes broken like pencil skipping on grain. Seeded per mug, so it never changes between renders.
 
 **Grain:** one small tile, 256x256, made by script (`tools/pencil/grain.py`), drawn over paper surfaces at 6 to 10
 percent. It is a binary: the owner commits it. Without it, surfaces are plain paper.

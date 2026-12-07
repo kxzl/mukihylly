@@ -490,94 +490,56 @@ function photoOf(m) {
   return state.photos[state.catalogIdx.get(m.id) % state.photos.length];
 }
 
-/** Pencil backdrop for a mug photo, built once per mug and seeded from the mug id, so each card differs but never
-    changes between renders. Style guide section 3, fill: a lopsided hand-drawn blob that covers the whole cup (handle
-    and base included) with a margin, a pale wash that misses the outline in places, near-horizontal hatching (about
-    minus 20 degrees, each stroke a little off-angle, slightly curved, broken into 1 to 3 pieces, three pressures,
-    stopping short of the edge), and a sparse lighter cross-hatch at 60 degrees on the shade side (bottom right).
-    Colour is the mug's own dominant colour; chalk and outline colours come from CSS (--hatch-chalk, --hatch-ink),
-    so day and night each get their own. ph.box and ph.base are in 0 to 100 sheet units. */
+/** Pencil backdrop for a mug photo: a scribble, as if someone had tested the colour of the pencil on a scrap. Built
+    once per mug and seeded from the mug id, so each card differs but never changes between renders. Two or three
+    loose zig-zag strokes, each one continuous (the pencil goes back and forth and never lifts), about the size of the
+    cup and a little off centre, slightly crossing each other. Each stroke is split into short runs of three
+    pressures (light, medium, heavy; the first and last run are always light, so the ends fade out ragged), with
+    broken dashes in the light runs like pencil skipping on paper grain. No outline, no neat hatching. Colour is the
+    mug's own dominant colour, lifted towards cream by `--lift` in the evening (CSS, so the same markup works in
+    both modes). ph.box is in 0 to 100 sheet units. */
 function photoBack(ph, m) {
   if (state.backs.has(m.id)) return state.backs.get(m.id);
   let h = 2166136261;
   for (const ch of m.id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
   const f = (n) => n.toFixed(1);
-  const [bx, by, bw, bh] = ph.box, cx = bx + bw / 2, cy = by + bh / 2;
-  /* the blob: points round the patch rectangle, pushed in and out, with one lopsided side */
-  const N = 16, phase = rnd() * 6.283, pts = [];
-  for (let i = 0; i < N; i++) {
-    const th = ((i + (rnd() - 0.5) * 0.5) / N) * 6.283, dx = Math.cos(th), dy = Math.sin(th);
-    const t = Math.min(dx ? bw / 2 / Math.abs(dx) : 1e9, dy ? bh / 2 / Math.abs(dy) : 1e9);
-    const r = t * 1.07 * (0.94 + rnd() * 0.12) * (1 + 0.05 * Math.cos(th - phase));
-    pts.push([cx + dx * r, cy + dy * r]);
-  }
-  const mid = (a, b) => `${f((a[0] + b[0]) / 2)} ${f((a[1] + b[1]) / 2)}`;
-  let blob = `M${mid(pts[N - 1], pts[0])}`;
-  for (let i = 0; i < N; i++) blob += `Q${f(pts[i][0])} ${f(pts[i][1])} ${mid(pts[i], pts[(i + 1) % N])}`;
-  blob += 'Z';
-  /* where a line P0 + t*d crosses the blob's control polygon: pairs of [t0, t1] */
-  const chords = (px, py, dx, dy) => {
-    const ts = [];
-    for (let i = 0; i < N; i++) {
-      const a = pts[i], b = pts[(i + 1) % N], ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
-      if (Math.abs(den) < 1e-9) continue;
-      const t = ((a[0] - px) * ey - (a[1] - py) * ex) / den, s = ((a[0] - px) * dy - (a[1] - py) * dx) / den;
-      if (s >= 0 && s < 1) ts.push(t);
-    }
-    ts.sort((p, q) => p - q);
-    const out = [];
-    for (let i = 0; i + 1 < ts.length; i += 2) out.push([ts[i], ts[i + 1]]);
-    return out;
-  };
-  const stroke = (px, py, dx, dy, nx, ny, t0, t1) => {
-    const bow = (rnd() - 0.5) * 1.4, tm = (t0 + t1) / 2;
-    return `M${f(px + dx * t0)} ${f(py + dy * t0)}Q${f(px + dx * tm + nx * bow)} ${f(py + dy * tm + ny * bow)} ${f(px + dx * t1)} ${f(py + dy * t1)}`;
-  };
+  const clamp = (v) => Math.min(97, Math.max(3, v));
+  const [bx, by, bw, bh] = ph.box;
+  /* the scrap: cup-sized, nudged down and a little sideways */
+  const U = bw * (0.92 + rnd() * 0.12), V = bh * (0.78 + rnd() * 0.12);
+  const pcx = bx + bw / 2 + (rnd() - 0.4) * bw * 0.18, pcy = by + bh / 2 + bh * 0.04 + (rnd() - 0.4) * bh * 0.14;
   const bins = ['', '', ''];
-  let chalk = '', cross = '';
-  const R = Math.max(bw, bh) * 0.8;
-  const base = -0.349; // minus 20 degrees
-  for (let off = -R; off < R; off += 2.6 + rnd() * 1.6) {
-    const a = base + (rnd() - 0.5) * 0.22, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
-    const px = cx + nx * off, py = cy + ny * off;
-    for (const [c0, c1] of chords(px, py, dx, dy)) {
-      let t0 = c0 + rnd() * 2.2 - 0.6;
-      const t1 = c1 - rnd() * 2.2 + 0.6;
-      if (t1 - t0 < 3) continue;
-      const pieces = rnd() < 0.55 ? 1 : rnd() < 0.67 ? 2 : 3, len = (t1 - t0) / pieces, bin = Math.floor(rnd() * 3);
-      for (let k = 0; k < pieces; k++) {
-        const s0 = t0 + k * len + (k ? 0.8 + rnd() * 1.2 : 0), s1 = t0 + (k + 1) * len - (k < pieces - 1 ? 0.8 + rnd() * 1.2 : 0);
-        if (s1 - s0 < 2) continue;
-        const d = stroke(px, py, dx, dy, nx, ny, s0, s1);
-        bins[bin] += d; chalk += d;
+  const strokes = 2 + (rnd() < 0.55 ? 1 : 0);
+  for (let s = 0; s < strokes; s++) {
+    const a = -0.6 + (rnd() - 0.5) * 0.6, ca = Math.cos(a), sa = Math.sin(a); // pass direction, about minus 35 degrees
+    const passes = s === 2 ? 4 + Math.floor(rnd() * 3) : 9 + Math.floor(rnd() * 5);
+    const span = s === 2 ? V * (0.35 + rnd() * 0.2) : V * (0.92 + rnd() * 0.12);
+    const v0 = s === 2 ? (rnd() - 0.5) * V * 0.5 - span / 2 : -span / 2 + (s ? (rnd() - 0.5) * 3 : 0);
+    const pressure = [0.9, 1.1, 0.8][s];
+    const step = span / passes;
+    let prev = null, left = rnd() < 0.5;
+    for (let k = 0; k <= passes; k++) {
+      const u = (left ? -1 : 1) * (U / 2) * (0.78 + rnd() * 0.3) * (k === passes ? 0.55 + rnd() * 0.3 : 1);
+      const v = v0 + (s % 2 ? span - k * step : k * step) + (rnd() - 0.5) * step * 0.35;
+      const p = [clamp(pcx + u * ca - v * sa), clamp(pcy + u * sa + v * ca)];
+      if (prev) {
+        const end = k === 1 || k === passes;
+        const load = end ? 0.2 : Math.min(1.3, pressure * (0.55 + rnd() * 0.65));
+        const bin = load < 0.62 ? 0 : load < 0.92 ? 1 : 2;
+        const bow = (rnd() - 0.5) * 3, mx = (prev[0] + p[0]) / 2, my = (prev[1] + p[1]) / 2;
+        bins[bin] += `M${f(prev[0])} ${f(prev[1])}Q${f(mx - sa * bow)} ${f(my + ca * bow)} ${f(p[0])} ${f(p[1])}`;
       }
+      prev = p; left = !left;
     }
   }
-  const ca = 1.047, cdx = Math.cos(ca), cdy = Math.sin(ca), cnx = -cdy, cny = cdx;
-  for (let off = -R; off < R; off += 8 + rnd() * 4) {
-    const px = cx + cnx * off, py = cy + cny * off;
-    for (const [c0, c1] of chords(px, py, cdx, cdy)) {
-      for (let t = c0 + rnd() * 4; t < c1 - 3; t += 8 + rnd() * 8) {
-        const t1 = Math.min(c1 - 1, t + 4 + rnd() * 7), mx = px + cdx * (t + t1) / 2 - cx, my = py + cdy * (t + t1) / 2 - cy;
-        if (mx / bw + my / bh > 0.12 && rnd() < 0.6) cross += stroke(px, py, cdx, cdy, cnx, cny, t, t1);
-      }
-    }
-  }
-  /* the shadow strokes under the base */
-  let shade = '';
-  for (let i = 0; i < 3; i++) shade += `M${f(ph.base[0] - ph.base[1] / 2 + i * 3 + rnd() * 2)} ${f(ph.base[2] + i * 1.4)}L${f(ph.base[0] + ph.base[1] / 2 - i * 3 + rnd() * 2)} ${f(ph.base[2] + i * 1.4 + rnd() * 0.6)}`;
-  const [R0, G0, B0] = ph.tint, tint = `rgb(${R0} ${G0} ${B0})`, id = `pb${state.catalogIdx.get(m.id)}`;
-  const sw = 'stroke-width="1.1"';
+  const [r, g, b] = ph.tint;
+  const col = `color-mix(in srgb,rgb(${r} ${g} ${b}) calc(100% - var(--lift)),#F1EAD8 var(--lift))`;
+  const pen = (d, w, o, dash) => d ? `<path d="${d}" stroke-width="${w}" opacity="${o}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>` : '';
   const svg = `<svg class="pback" viewBox="0 0 100 100" aria-hidden="true" focusable="false">` +
-    `<clipPath id="${id}"><path d="${blob}"/></clipPath>` +
-    `<path d="${blob}" fill="${tint}" opacity=".15" transform="matrix(.97 0 0 .97 ${f(cx * 0.03 + 0.8)} ${f(cy * 0.03 + 0.6)})"/>` +
-    `<g fill="none" stroke-linecap="round"><g clip-path="url(#${id})">` +
-    `<path d="${bins[0]}" ${sw} opacity=".26" stroke="${tint}"/><path d="${bins[1]}" ${sw} opacity=".34" stroke="${tint}"/><path d="${bins[2]}" ${sw} opacity=".44" stroke="${tint}"/>` +
-    `<path d="${chalk}" ${sw} opacity=".12" style="stroke:var(--hatch-chalk)"/>` +
-    `<path d="${cross}" ${sw} opacity=".18" stroke="${tint}"/><path d="${cross}" ${sw} opacity=".08" style="stroke:var(--hatch-chalk)"/></g>` +
-    `<path d="${blob}" stroke-width=".9" opacity=".8" style="stroke:var(--hatch-ink)"/>` +
-    `<path d="${shade}" stroke-width="1.2" style="stroke:var(--hatch-ink)"/></g></svg>`;
+    `<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:${col}">` +
+    pen(bins[0], 1.5, '.35', '6 1.4 2.5 1.8 9 1.1') + pen(bins[1], 1.8, '.55', '11 .9 4 1.2 15 1') + pen(bins[2], 2.1, '.75', '') +
+    pen(bins[2] + bins[1], 0.6, '.5', '') + `</g></svg>`;
   state.backs.set(m.id, svg);
   return svg;
 }

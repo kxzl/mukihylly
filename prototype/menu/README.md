@@ -70,8 +70,8 @@ Real, and saved in `localStorage` (keys start with `mukihylly.proto.`):
 Local photos (Settings, Look): if `../design-board/local-mugs/manifest.json` loads, the menu shows those photos instead
 of the drawn mugs, handed out in turn (photo i to catalog mug i mod the number of photos) on the shelf, Not yet owned
 and the mug detail. The toggle is saved with the other settings and is on by default. Each photo is decoded once, its
-white backdrop is made transparent, and it sits on a paper sheet with a hand-drawn pencil patch behind it, seeded per
-mug. The folder is git-ignored and never committed. With no manifest the setting is not shown and nothing changes.
+white backdrop is made transparent, and it stands straight on the card over a pencil colour-test scribble (two or
+three loose zig-zag strokes in the mug's own tint, no outline), seeded per mug id so it is stable between renders. The folder is git-ignored and never committed. With no manifest the setting is not shown and nothing changes.
 
 Stub (shows a "Coming later" toast or a text-only screen): Check for new mugs, Export, Import, Pictures download,
 tips on the Thanks screen, About text. Language only shows English; the other three are disabled. Mug pictures are

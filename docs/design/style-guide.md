@@ -1,8 +1,34 @@
 # Mukihylly style guide: the pencil diorama
 
-Version 2, decided by the owner on 2026-12-07. Replaces version 1 (the sticker pop-up book of the same day). This
+Version 2, decided by the owner on 2026-12-07, look A chosen the same day (see the decision below). Replaces
+version 1 (the sticker pop-up book of the same day). This
 guide is the reference for every screen, widget, asset and animation. The rules in `AGENTS.md` and section 3 of
 `docs/SPEC.md` (speed) still apply; where this guide is more specific, follow this guide.
+
+## Decision: suggestion A, paper cut-outs (owner, 2026-12-07)
+
+The owner picked suggestion A from the design board (`prototype/design-board/`), with its default element versions.
+This guide describes that one design. The other board suggestions and element versions are dropped.
+
+What A means in practice:
+
+- **Layout.** The scene fills the page. Cards and buttons are cream paper cut-outs on the UI plane. Mugs stand on
+  pencil planks, three per plank, each on its own cut-out card, with a small name tag hanging below. The mug detail
+  is one card holding the mug cut-out, then one card with the facts. No open-book window, no mugs without cards, no
+  small search and tab tags.
+- **Button.** Button 1: one pill, a soft cottage wash over cut-out paper, light hatching only in a band at the edge,
+  the label straight on the wash. Not the underline button, not the stamp.
+- **Card edge.** Card 1: scissor cut, a gentle wobble on a rounded rectangle, a pencil outline and a solid paper-edge
+  sliver. Not torn paper, not photo corners.
+- **Navigation.** Nav 1: a paper strip along the bottom with a torn top edge, over the front layer, three pencil icons
+  with labels. Not index tabs on the side, not floating medallions.
+- **Page title.** Title 1: a paper tag hanging from two strings at the top of the page. Not bare cut-out lettering,
+  not a ribbon.
+- **Line weight.** Line 2: pencil, 1.4 dp, two passes. Not marker (2.2 dp), not fine pen (1.0 dp).
+- **Dark mode** is the same design with the evening scene and the night kit (the board's suggestion D was A at night,
+  so it is not a separate look).
+
+The kit, icons and doodles in `assets/ui/` and the scenes in `assets/scenes/` already match these choices.
 
 ## 1. The idea
 
@@ -166,6 +192,7 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
 - **Navigation.** A paper strip along the bottom with a torn top edge, over the front layer, pencil icons with labels.
+  The only navigation: no side tabs, no floating medallions.
 - **Divider.** A single wobbly pencil line, short of the edges.
 - No shadows, no gradients, no blur anywhere. Depth comes from layering, paper edges and overlap.
 

@@ -59,9 +59,14 @@ Rules:
   the bottom of the last card. It never takes taps (it is not hit-testable).
 - One scene per session (issue 12). All pages of the session use it. The page title hangs from the top as a paper tag
   on a string.
-- Dark mode: the same scene under one flat night wash (`#232838` at 55 percent, a plain filled rectangle, no blend
-  mode), cut-outs on night paper. Ink scenes suit night best; pencil scenes stay allowed.
-- Settings and About: the scene under a cream paper wash at 70 percent, so the notes read as the inside cover.
+- Light and dark each have their own version of every scene, never a dimmed copy (owner, 2026-12-07). Light mode
+  shows the day version, dark mode the evening version: the same place at dusk or night, recoloured into the night
+  palette (night sky of `#232838` to `#3A3F5C` with stars and a moon, landscape shifted to cool blue-violet, lit
+  windows and lanterns in lamp yellow), with the same layers and positions, so a mode switch changes colour, not
+  layout. A scene drawn at night (like the starry verandah) gets a day version the same way. No wash over the scene in
+  either mode.
+- Settings and About: the scene under a paper wash at 70 percent (cream in light mode, night paper in dark mode), so
+  the notes read as the inside cover. This is the one wash allowed.
 - Missing or broken scene: plain paper with the grain tile, no error.
 
 ### Scene assets
@@ -77,6 +82,9 @@ The existing layers are header-sized (720x440, layer 0 opaque, the rest transpar
   20 MB of RAM. Files: sky under 140 KB, all strips of one scene under 200 KB.
 - Composed art is a stopgap. The owner may replace the best scenes with drawn tall layers later; the `diorama` block
   stays the same.
+- Each scene's entry has two blocks of the same shape: `diorama` (day) and `diorama_dark` (evening). Files of the
+  evening version end in `-dark` (`sky-tall-dark.webp`, `strip-<n>-dark.webp`), made by
+  `tools/pencil/evening_scenes.py`. The app decodes only the block for the current mode.
 
 ## 3. Pencil recipe
 

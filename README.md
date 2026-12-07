@@ -32,6 +32,9 @@ Release size: the target is the arm64 download size under 15 MB, measured with `
 (`docs/SPEC.md`, section 3). `flutter build apk --release --split-per-abi` gives the APK sizes, for information. Start a
 release build on a phone before you trust it: R8 can break ML Kit.
 
+The Android application id `dev.example.mukihylly` is a placeholder. Change `applicationId` and `namespace` in
+`android/app/build.gradle.kts` before a release; if `namespace` changes, move `MainActivity.kt` to the matching package.
+
 Config at build time:
 
     flutter run --dart-define=CATALOG_URL=https://example.org/catalog.json

@@ -1,6 +1,6 @@
 # AGENTS.md: rules for automated workers on this repo
 
-You are working on Mukihylly, a small Flutter Android app. Read `docs/SPEC.md` first. Do the issue you were given and
+You are working on Mukihylly, a small Flutter app for Android and iPhone. Read `docs/SPEC.md` first. Do the issue you were given and
 nothing else. Small, focused pull requests.
 
 ## Before you open a pull request
@@ -58,8 +58,8 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
 ## Flutter and Dart conventions
 
 - Dart 3, null safety, `flutter_lints` (the default `analysis_options.yaml`). `flutter analyze` must report no issues.
-- Layout: `lib/main.dart` (start-up only), `lib/app.dart`, `lib/models/`, `lib/data/` (catalog loading, cache,
-  storage), `lib/ui/` (screens in `lib/ui/screens/`, shared widgets in `lib/ui/widgets/`), `lib/theme/`,
+- Layout: `lib/main.dart` (start-up only), `lib/app.dart`, `lib/config.dart`, `lib/models/`, `lib/logic/` (pure functions),
+  `lib/data/` (catalog loading, cache, storage), `lib/ui/` (screens in `lib/ui/screens/`, shared widgets in `lib/ui/widgets/`), `lib/theme/`,
   `lib/l10n/` or `lib/strings.dart` (see below). Tests mirror `lib/` under `test/`.
 - State: the simplest thing that works (`ValueNotifier`, `ChangeNotifier` with `ListenableBuilder`, or `InheritedNotifier`).
   No state-management package unless an issue asks for one.

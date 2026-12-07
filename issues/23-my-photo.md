@@ -27,4 +27,4 @@ Performance: tiles read a small cached thumbnail size through `ResizeImage`, as 
 
 ## Out of scope
 
-Several photos per mug, a gallery picker, sharing a photo, recognition (issue 29), cloud upload of any kind.
+Several photos per mug, a gallery picker, sharing a photo, recognition (issues 29 and 37), cloud upload of any kind.

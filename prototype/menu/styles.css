@@ -21,6 +21,9 @@
   --pencil: light-dark(#7A7390, #8E96B5);
   --desk: light-dark(#E3DAC4, #151826);
   --phone-frame: light-dark(#2E2A3A, #0B0D16);
+  --photo-sheet: light-dark(#FBF8F1, #3E4565);
+  --hatch-chalk: light-dark(transparent, #F1EAD8);
+  --hatch-ink: light-dark(#CFC6B2, #6B7396);
   --scene-fallback: light-dark(#CFCDE3, #343A55);
 
   /* Constant ink and cream, for things that are always light paper or always dark pencil */
@@ -271,6 +274,15 @@ img.ic { background: none; -webkit-mask: none; mask: none; }
 .mug-s { width: 56px; }
 .mcard.big .mug-xl, .mug-xl { width: 150px; }
 .mug-l { width: 96px; }
+
+/* Local photos (git-ignored, owner only): a paper sheet cut out behind the photo. Cream by day, dusky paper by
+   night, so the packshot's white backdrop (made transparent when decoded) does not glare in the dark. */
+.pp { position: relative; display: block; aspect-ratio: 1; background: var(--photo-sheet); border-radius: 10px; overflow: hidden; isolation: isolate; }
+.pp .pback { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pp img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.mcard .pp { width: 92px; }
+.mcard.big .pp.mug-xl { width: 168px; }
+.pp.mug-s { width: 64px; border-radius: 8px; border: 1.5px solid var(--line); box-sizing: border-box; }
 
 /* Empty shelf: one plank, a sleepy mug and a line of text on paper */
 .empty { margin: var(--space-5) var(--space-4) 0; text-align: center; display: flex; flex-direction: column; align-items: center; }

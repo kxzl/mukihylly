@@ -96,6 +96,11 @@ const STRINGS = {
       options: { system: 'System', reduced: 'Reduced' },
       state: { system: 'Follows my phone', reduced: 'Calm, no movement' },
     },
+    photos: {
+      title: 'Local photos',
+      options: { on: 'On', off: 'Off' },
+      state: { on: 'Your own photos on the mugs', off: 'Drawn mugs' },
+    },
     defaultView: {
       title: 'Opens with',
       options: { shelf: 'Shelf', missing: 'Not yet owned' },
@@ -165,6 +170,7 @@ const STRINGS = {
 
 const CONFIG = {
   catalogUrl: 'mock-catalog.json',
+  photosUrl: '../design-board/local-mugs/',
   scenesIndex: '../../assets/scenes/scenes.json',
   scenesBase: '../../assets/scenes/',
   catalogCurrency: 'EUR',
@@ -182,6 +188,7 @@ const CONFIG = {
     motion: 'system',
     defaultView: 'shelf',
     sort: 'name',
+    photos: 'on',
     currency: 'EUR',
     language: 'en',
   },
@@ -242,8 +249,12 @@ const state = {
   catalog: null,
   mugsById: new Map(),
   seriesIdx: new Map(),
+  catalogIdx: new Map(),
+  backs: new Map(),
   scenes: [],
   scene: null,
+  photos: [],
+  photoUrl: {},
   settings: { ...CONFIG.defaults },
   collection: { version: 1, entries: {} },
   query: { shelf: '', missing: '' },
@@ -467,8 +478,190 @@ function renderScene() {
 
 /** A pencil mug from the kit, in cottage or lavender by series. A ghost (not owned yet) is the same mug, paler. */
 function mugSvg(m, { ghost = false, cls = '' } = {}) {
+  const ph = photoOf(m);
+  if (ph) return `<span class="mug pp ${cls}">${photoBack(ph, m)}<img src="${state.photoUrl[ph.file]}" alt="${esc(ph.name)}" draggable="false"></span>`;
   const col = (state.seriesIdx.get(m.series) || 0) % 2 ? 'cottage' : 'lavender';
   return `<img class="mug ${ghost ? 'ghost ' : ''}${cls}" src="${ART}kit/mug-placeholder-${col}.svg" alt="" draggable="false">`;
+}
+
+/** The owner's local photo for a mug, or null: photo i goes to catalog mug i mod the number of photos. */
+function photoOf(m) {
+  if (!state.photos.length || state.settings.photos !== 'on') return null;
+  return state.photos[state.catalogIdx.get(m.id) % state.photos.length];
+}
+
+/** Pencil backdrop for a mug photo, built once per mug and seeded from the mug id, so each card differs but never
+    changes between renders. Style guide section 3, fill: a lopsided hand-drawn blob that covers the whole cup (handle
+    and base included) with a margin, a pale wash that misses the outline in places, near-horizontal hatching (about
+    minus 20 degrees, each stroke a little off-angle, slightly curved, broken into 1 to 3 pieces, three pressures,
+    stopping short of the edge), and a sparse lighter cross-hatch at 60 degrees on the shade side (bottom right).
+    Colour is the mug's own dominant colour; chalk and outline colours come from CSS (--hatch-chalk, --hatch-ink),
+    so day and night each get their own. ph.box and ph.base are in 0 to 100 sheet units. */
+function photoBack(ph, m) {
+  if (state.backs.has(m.id)) return state.backs.get(m.id);
+  let h = 2166136261;
+  for (const ch of m.id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+  const f = (n) => n.toFixed(1);
+  const [bx, by, bw, bh] = ph.box, cx = bx + bw / 2, cy = by + bh / 2;
+  /* the blob: points round the patch rectangle, pushed in and out, with one lopsided side */
+  const N = 16, phase = rnd() * 6.283, pts = [];
+  for (let i = 0; i < N; i++) {
+    const th = ((i + (rnd() - 0.5) * 0.5) / N) * 6.283, dx = Math.cos(th), dy = Math.sin(th);
+    const t = Math.min(dx ? bw / 2 / Math.abs(dx) : 1e9, dy ? bh / 2 / Math.abs(dy) : 1e9);
+    const r = t * 1.07 * (0.94 + rnd() * 0.12) * (1 + 0.05 * Math.cos(th - phase));
+    pts.push([cx + dx * r, cy + dy * r]);
+  }
+  const mid = (a, b) => `${f((a[0] + b[0]) / 2)} ${f((a[1] + b[1]) / 2)}`;
+  let blob = `M${mid(pts[N - 1], pts[0])}`;
+  for (let i = 0; i < N; i++) blob += `Q${f(pts[i][0])} ${f(pts[i][1])} ${mid(pts[i], pts[(i + 1) % N])}`;
+  blob += 'Z';
+  /* where a line P0 + t*d crosses the blob's control polygon: pairs of [t0, t1] */
+  const chords = (px, py, dx, dy) => {
+    const ts = [];
+    for (let i = 0; i < N; i++) {
+      const a = pts[i], b = pts[(i + 1) % N], ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((a[0] - px) * ey - (a[1] - py) * ex) / den, s = ((a[0] - px) * dy - (a[1] - py) * dx) / den;
+      if (s >= 0 && s < 1) ts.push(t);
+    }
+    ts.sort((p, q) => p - q);
+    const out = [];
+    for (let i = 0; i + 1 < ts.length; i += 2) out.push([ts[i], ts[i + 1]]);
+    return out;
+  };
+  const stroke = (px, py, dx, dy, nx, ny, t0, t1) => {
+    const bow = (rnd() - 0.5) * 1.4, tm = (t0 + t1) / 2;
+    return `M${f(px + dx * t0)} ${f(py + dy * t0)}Q${f(px + dx * tm + nx * bow)} ${f(py + dy * tm + ny * bow)} ${f(px + dx * t1)} ${f(py + dy * t1)}`;
+  };
+  const bins = ['', '', ''];
+  let chalk = '', cross = '';
+  const R = Math.max(bw, bh) * 0.8;
+  const base = -0.349; // minus 20 degrees
+  for (let off = -R; off < R; off += 2.6 + rnd() * 1.6) {
+    const a = base + (rnd() - 0.5) * 0.22, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    const px = cx + nx * off, py = cy + ny * off;
+    for (const [c0, c1] of chords(px, py, dx, dy)) {
+      let t0 = c0 + rnd() * 2.2 - 0.6;
+      const t1 = c1 - rnd() * 2.2 + 0.6;
+      if (t1 - t0 < 3) continue;
+      const pieces = rnd() < 0.55 ? 1 : rnd() < 0.67 ? 2 : 3, len = (t1 - t0) / pieces, bin = Math.floor(rnd() * 3);
+      for (let k = 0; k < pieces; k++) {
+        const s0 = t0 + k * len + (k ? 0.8 + rnd() * 1.2 : 0), s1 = t0 + (k + 1) * len - (k < pieces - 1 ? 0.8 + rnd() * 1.2 : 0);
+        if (s1 - s0 < 2) continue;
+        const d = stroke(px, py, dx, dy, nx, ny, s0, s1);
+        bins[bin] += d; chalk += d;
+      }
+    }
+  }
+  const ca = 1.047, cdx = Math.cos(ca), cdy = Math.sin(ca), cnx = -cdy, cny = cdx;
+  for (let off = -R; off < R; off += 8 + rnd() * 4) {
+    const px = cx + cnx * off, py = cy + cny * off;
+    for (const [c0, c1] of chords(px, py, cdx, cdy)) {
+      for (let t = c0 + rnd() * 4; t < c1 - 3; t += 8 + rnd() * 8) {
+        const t1 = Math.min(c1 - 1, t + 4 + rnd() * 7), mx = px + cdx * (t + t1) / 2 - cx, my = py + cdy * (t + t1) / 2 - cy;
+        if (mx / bw + my / bh > 0.12 && rnd() < 0.6) cross += stroke(px, py, cdx, cdy, cnx, cny, t, t1);
+      }
+    }
+  }
+  /* the shadow strokes under the base */
+  let shade = '';
+  for (let i = 0; i < 3; i++) shade += `M${f(ph.base[0] - ph.base[1] / 2 + i * 3 + rnd() * 2)} ${f(ph.base[2] + i * 1.4)}L${f(ph.base[0] + ph.base[1] / 2 - i * 3 + rnd() * 2)} ${f(ph.base[2] + i * 1.4 + rnd() * 0.6)}`;
+  const [R0, G0, B0] = ph.tint, tint = `rgb(${R0} ${G0} ${B0})`, id = `pb${state.catalogIdx.get(m.id)}`;
+  const sw = 'stroke-width="1.1"';
+  const svg = `<svg class="pback" viewBox="0 0 100 100" aria-hidden="true" focusable="false">` +
+    `<clipPath id="${id}"><path d="${blob}"/></clipPath>` +
+    `<path d="${blob}" fill="${tint}" opacity=".15" transform="matrix(.97 0 0 .97 ${f(cx * 0.03 + 0.8)} ${f(cy * 0.03 + 0.6)})"/>` +
+    `<g fill="none" stroke-linecap="round"><g clip-path="url(#${id})">` +
+    `<path d="${bins[0]}" ${sw} opacity=".26" stroke="${tint}"/><path d="${bins[1]}" ${sw} opacity=".34" stroke="${tint}"/><path d="${bins[2]}" ${sw} opacity=".44" stroke="${tint}"/>` +
+    `<path d="${chalk}" ${sw} opacity=".12" style="stroke:var(--hatch-chalk)"/>` +
+    `<path d="${cross}" ${sw} opacity=".18" stroke="${tint}"/><path d="${cross}" ${sw} opacity=".08" style="stroke:var(--hatch-chalk)"/></g>` +
+    `<path d="${blob}" stroke-width=".9" opacity=".8" style="stroke:var(--hatch-ink)"/>` +
+    `<path d="${shade}" stroke-width="1.2" style="stroke:var(--hatch-ink)"/></g></svg>`;
+  state.backs.set(m.id, svg);
+  return svg;
+}
+
+/** Local product photos (never committed): local-mugs/manifest.json lists {file, name}. Each is decoded once at
+    640 px, its white backdrop made transparent, then drawn into a square 480 px canvas, each photo fitted to its own
+    box (the packshots have wide white margins). Optical centring: the mug body is centred, nudged a third of the way towards the handle, so a mug with
+    a handle on one side does not look pushed off the sheet. The cup and a 10 percent margin fill the sheet.
+    A missing manifest does nothing. */
+async function loadPhotos() {
+  const list = await fetch(CONFIG.photosUrl + 'manifest.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const ok = (Array.isArray(list) ? list : []).filter((e) => e && /^[\w.-]+\.(jpe?g|png|webp)$/i.test(e.file || ''));
+  const S = 640, OUT = 480, got = [];
+  for (const e of ok) {
+    try {
+      const blob = await fetch(CONFIG.photosUrl + encodeURIComponent(e.file)).then((r) => r.blob());
+      const bmp = await createImageBitmap(blob, { resizeWidth: S, resizeHeight: S, resizeQuality: 'high' });
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.drawImage(bmp, 0, 0, S, S);
+      bmp.close();
+      const img = g.getImageData(0, 0, S, S), px = img.data, col = new Array(S).fill(0);
+      /* The white backdrop goes transparent: flood fill from the edges, so white glaze inside the mug stays. */
+      const bg = new Uint8Array(S * S), stack = [];
+      const isBg = (j) => Math.min(px[j * 4], px[j * 4 + 1], px[j * 4 + 2]) >= 251;
+      const seed = (j) => { if (!bg[j] && isBg(j)) { bg[j] = 1; stack.push(j); } };
+      for (let i = 0; i < S; i++) { seed(i); seed((S - 1) * S + i); seed(i * S); seed(i * S + S - 1); }
+      while (stack.length) {
+        const j = stack.pop(), x = j % S;
+        if (x > 0) seed(j - 1);
+        if (x < S - 1) seed(j + 1);
+        if (j >= S) seed(j - S);
+        if (j < S * (S - 1)) seed(j + S);
+      }
+      for (let j = 0; j < S * S; j++) if (!bg[j]) col[j % S]++;
+      const tall = Math.max(...col), body = col.map((n, x) => (n >= tall * 0.8 ? x : -1)).filter((x) => x >= 0);
+      const bl = body[0], br = body[body.length - 1];
+      /* The backdrop seen through the handle is enclosed, so the fill missed it: clear big pure-white areas that lie
+         wholly beside the body (white print inside the body is never touched). */
+      const pure = (j) => !bg[j] && Math.min(px[j * 4], px[j * 4 + 1], px[j * 4 + 2]) >= 251;
+      const beside = (x) => x < bl || x > br;
+      const seen = new Uint8Array(S * S);
+      for (let j0 = 0; j0 < S * S; j0++) {
+        if (seen[j0] || !pure(j0) || !beside(j0 % S)) continue;
+        const comp = [j0]; seen[j0] = 1;
+        for (let n = 0; n < comp.length; n++) {
+          const j = comp[n], x = j % S;
+          for (const q of [x > 0 ? j - 1 : -1, x < S - 1 ? j + 1 : -1, j >= S ? j - S : -1, j < S * (S - 1) ? j + S : -1]) {
+            if (q >= 0 && !seen[q] && pure(q) && beside(q % S)) { seen[q] = 1; comp.push(q); }
+          }
+        }
+        if (comp.length >= 300) for (const j of comp) bg[j] = 1;
+      }
+      /* Soft edge: the two rings of mug pixels next to the backdrop get partial alpha. */
+      const edge = (j, ring) => { for (let dy = -ring; dy <= ring; dy++) for (let dx = -ring; dx <= ring; dx++) { const x = (j % S) + dx, y = Math.floor(j / S) + dy; if (x >= 0 && x < S && y >= 0 && y < S && bg[y * S + x]) return true; } return false; };
+      let x0 = S, y0 = S, x1 = -1, y1 = -1, tr = 0, tg = 0, tb = 0, tn = 0;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const j = y * S + x;
+        if (bg[j]) { px[j * 4 + 3] = 0; continue; }
+        px[j * 4 + 3] = edge(j, 1) ? 110 : edge(j, 2) ? 200 : 255;
+        const r = px[j * 4], gg = px[j * 4 + 1], b = px[j * 4 + 2];
+        if (Math.max(r, gg, b) - Math.min(r, gg, b) > 50) { tr += r; tg += gg; tb += b; tn++; }
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      if (x1 < 0) continue;
+      g.putImageData(img, 0, 0);
+      const cx = (bl + br) / 2 + 0.33 * ((x1 - br) - (bl - x0)), cy = (y0 + y1) / 2;
+      const tint = tn ? [Math.round(tr / tn), Math.round(tg / tn), Math.round(tb / tn)] : [140, 136, 181];
+      got.push({ e, c, x0, x1, y0, y1, cx, cy, tint });
+    } catch (err) { /* skip a file that does not load */ }
+  }
+  if (!got.length) return;
+  for (const p of got) {
+    /* Scale so the whole cup plus 10 percent of its width as margin on every side fits the sheet. */
+    const w = p.x1 - p.x0, m = 0.1 * w;
+    const k = 0.86 * (OUT / 2) / Math.max(p.cx - p.x0 + m, p.x1 - p.cx + m, p.cy - p.y0 + m, p.y1 - p.cy + m);
+    const u = 100 / OUT, left = OUT / 2 - (p.cx - p.x0) * k, right = OUT / 2 + (p.x1 - p.cx) * k, top = OUT / 2 - (p.cy - p.y0) * k, bottom = OUT / 2 + (p.y1 - p.cy) * k;
+    const box = [(left - m * k) * u, (top - m * k) * u, (right - left + 2 * m * k) * u, (bottom - top + 2 * m * k) * u];
+    const base = [((left + right) / 2) * u, (right - left) * 0.6 * u, (bottom + 0.2 * m * k) * u];
+    const o = document.createElement('canvas'); o.width = o.height = OUT;
+    const g = o.getContext('2d');
+    g.drawImage(p.c, OUT / 2 - p.cx * k, OUT / 2 - p.cy * k, S * k, S * k);
+    state.photoUrl[p.e.file] = await new Promise((res) => o.toBlob((bl) => res(URL.createObjectURL(bl)), 'image/webp', 0.9));
+    state.photos.push({ file: p.e.file, name: p.e.name || '', tint: p.tint, box, base });
+  }
 }
 
 /** Steam curl over a mug that was just added to the shelf. */
@@ -661,6 +854,7 @@ function settingsScreen() {
       { icon: 'scenery', title: T.scenery.title, state: sceneryState(), href: '#/settings/scenery' },
       { icon: 'theme', title: T.theme.title, state: T.theme.state[s.theme], control: seg('theme', T.theme.options, s.theme) },
       { icon: 'motion', title: T.motion.title, state: T.motion.state[s.motion], control: seg('motion', T.motion.options, s.motion) },
+      ...(state.photos.length ? [{ icon: 'picture', title: T.photos.title, state: T.photos.state[s.photos], control: seg('photos', T.photos.options, s.photos) }] : []),
     ]],
     ['collection', 'lavender', 'collection', [
       { icon: 'shelf', title: T.defaultView.title, state: T.defaultView.state[s.defaultView], control: seg('defaultView', T.defaultView.options, s.defaultView) },
@@ -973,14 +1167,14 @@ async function init() {
   $('#phone').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 
   try {
-    const [catalog, scenes] = await Promise.all([loadJson(CONFIG.catalogUrl), loadJson(CONFIG.scenesIndex).catch(() => [])]);
+    const [catalog, scenes] = await Promise.all([loadJson(CONFIG.catalogUrl), loadJson(CONFIG.scenesIndex).catch(() => []), loadPhotos().catch(() => {})]);
     state.catalog = catalog;
     state.scenes = Array.isArray(scenes) ? scenes : [];
   } catch (err) {
     host.innerHTML = `<div class="screen"><p class="note">${esc(STRINGS.loadError)}</p></div>`;
     return;
   }
-  state.catalog.mugs.forEach((m) => state.mugsById.set(m.id, m));
+  state.catalog.mugs.forEach((m, i) => { state.mugsById.set(m.id, m); state.catalogIdx.set(m.id, i); });
   [...new Set(state.catalog.mugs.map((m) => m.series).filter(Boolean))].sort().forEach((s, i) => state.seriesIdx.set(s, (i % 5) + 1));
 
   const saved = store.get(CONFIG.keys.collection, null);

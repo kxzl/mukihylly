@@ -23,4 +23,4 @@ Plan: base detection and per-base crop, per-base rotate retry, a review grid wit
 
 ## Out of scope
 
-The side photos (issue 35), image recognition of designs (issue 29), cloud processing of photos.
+The side photos (issue 35), image recognition of designs (issues 29 and 37), cloud processing of photos.

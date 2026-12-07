@@ -74,7 +74,7 @@ The base gives the printed name and sometimes a year logo. It does not give the 
 1. Show a short pick list of those entries, each with its catalog thumbnail, year and series. The user taps one. The side photo the user takes anyway is shown as a reference next to the list.
 2. Order the list: if the base shows a year mark (for example 1945/2025 for the 80th), rank entries from that year first. The text lines "2025", "1945" and "MOOMIN80" are already in the OCR output. Year parsing is cheap.
 3. If there is only one match, prefill and show "Is this it?" with the thumbnail and a "no, choose another" action.
-4. Image recognition from the side photo (issue 29, v2) can later rank the pick list. It is not needed for v1.1.
+4. Matching the side photo against the user's own photos (issues 29 and 37) cannot rank this pick list, because the mug is not yet in the collection. Catalog matching by image is v2. Neither is needed for v1.1.
 
 ## What this does not prove
 

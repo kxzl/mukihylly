@@ -21,4 +21,4 @@ Flow: on the result of issue 32, the user confirms the mug, then a "flip" step o
 
 ## Out of scope
 
-Changes to the cutout or the canvas, several photos per mug, a gallery picker, recognition of the side print (issue 29).
+Changes to the cutout or the canvas, several photos per mug, a gallery picker, recognition of the side print (issues 29 and 37).

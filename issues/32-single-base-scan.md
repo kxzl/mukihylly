@@ -1,7 +1,7 @@
 # Single-base scan: photograph a base, read the name, confirm
 
 Labels: (none)
-Add `ready` when: issues #3, #4, #5, #8, #11, #19, #31 are merged
+Add `ready` when: issues #3, #4, #5, #7, #8, #11, #15, #19, #31 are merged
 
 ## Goal
 
@@ -22,7 +22,8 @@ Flow:
 5. Catalog snap: find the catalog names within an edit distance of 2 of the candidate (case-insensitive, "&" equals "and", punctuation and spaces ignored). Never rank by OCR confidence. Never auto-accept: always show the result screen.
 6. Result screen: an editable name field prefilled with the candidate (or the snapped name), and the matches below it, reusing the list widget from issue 4. Tapping a match opens its detail screen (issue 5), where the owned mark is. Editing the field searches the catalog as in issue 4. Several entries with the same name show as a short list with thumbnail, year and series. If a year line (for example "2025") was read, rank entries from that year first. If only one entry matches, show it first with "Is this it?".
 7. Fallback: if nothing is within distance 2, or nothing was read, show the raw text (if any) in the field and the normal search results. If the recognizer throws `TextRecognizerUnavailable`, show "Text scan is not ready, search by name" and the search field. None of these paths crashes.
-8. Rotate and retry taps on the result screen. The base photo is deleted after the scan and is not saved. The recognized text is not stored.
+8. Owned check: when the result screen shows a catalog entry (one match, or the entry the user taps), say whether it is in the collection: "You have this, 2 copies" (copies are 1 plus `duplicates`, SPEC section 6) or "Not in your collection yet". Only an `owned` mark counts. Read the collection store from issues 6, 7 and 15. Never write to it from the scan.
+9. Rotate and retry taps on the result screen. The base photo is deleted after the scan and is not saved. The recognized text is not stored.
 
 Tests use the invented names in `assets/catalog/sample.json` and a fake recognizer and fake camera. No real mug names in tests or strings.
 
@@ -32,9 +33,10 @@ Tests use the invented names in `assets/catalog/sample.json` and a fake recogniz
 - [ ] `catalog_snap` unit tests: a name with one letter wrong (m read as n) snaps to the right entry; a missing space around "&" snaps; distance 3 does not snap; two entries with the same name both come back, year-ranked when a year is given.
 - [ ] Widget tests with the fake recognizer: a good read prefills the field and shows matches; an empty read shows the search fallback; `TextRecognizerUnavailable` shows the not-ready message and search; the user can edit the field and the list updates.
 - [ ] A test checks that the crop is square, from the circle area, and keeps full resolution. The rotation retry runs only when the first pass has no usable line.
+- [ ] Owned check tests with a fake collection: an owned mug with `duplicates` 1 shows "You have this, 2 copies"; an owned mug with none shows "You have this, 1 copy"; a mug with no mark or a wishlist mark shows "Not in your collection yet"; the scan writes nothing to the collection.
 - [ ] The camera and recognizer are created only when the scan screen opens, and the camera is disposed on close and on pause. No network, no real camera in tests. All text comes from the strings file.
 - [ ] The scan screen says "works for current mugs" in a short note (strings file). `flutter analyze`, `flutter test` and `flutter build apk --debug` pass.
 
 ## Out of scope
 
-The ABC letter picker (issue 33), bulk scan (issue 34), the side photo (issue 35), saving the base photo, recognizing a design by image (issue 29), a gallery picker.
+The ABC letter picker (issue 33), bulk scan (issue 34), the side photo (issue 35), saving the base photo, recognizing a design by image (issues 29 and 37), a gallery picker.

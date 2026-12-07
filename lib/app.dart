@@ -3,10 +3,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'strings.dart';
 import 'theme/app_theme.dart';
-
-/// The app name. Placeholder: one constant, change it here.
-const String appName = 'Mukihylly';
 
 /// Root widget. Starts straight into the empty home screen.
 class MukihyllyApp extends StatelessWidget {
@@ -15,7 +13,7 @@ class MukihyllyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: appName,
+      title: Strings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const HomeScreen(),
@@ -29,6 +27,6 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(appBar: AppBar(title: const Text(appName)));
+    return Scaffold(appBar: AppBar(title: const Text(Strings.appName)));
   }
 }

@@ -3,6 +3,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'theme/app_theme.dart';
+
 /// The app name. Placeholder: one constant, change it here.
 const String appName = 'Mukihylly';
 
@@ -12,10 +14,11 @@ class MukihyllyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       title: appName,
       debugShowCheckedModeBanner: false,
-      home: HomeScreen(),
+      theme: AppTheme.light,
+      home: const HomeScreen(),
     );
   }
 }

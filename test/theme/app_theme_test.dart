@@ -1,0 +1,224 @@
+import 'dart:io';
+import 'dart:math';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+
+const String themeFile = 'lib/theme/app_theme.dart';
+
+/// `path: match` for every hit of [pattern] in the Dart files under `lib/`.
+List<String> scanLib(RegExp pattern, {String? except}) {
+  final files = Directory('lib')
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart') && f.path != except);
+  return [
+    for (final file in files)
+      for (final match in pattern.allMatches(file.readAsStringSync()))
+        '${file.path}: ${match[0]}',
+  ];
+}
+
+/// WCAG 2 contrast ratio of two opaque colours.
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+}
+
+void main() {
+  final theme = AppTheme.light;
+  final colors = theme.colorScheme;
+
+  group('one theme file', () {
+    final hardCoded = RegExp(
+      r'Color\(0x|Colors\.|Color\.from|fontSize:|fontFamily',
+    );
+
+    test('no colour, font size or font name outside it', () {
+      expect(scanLib(hardCoded, except: themeFile), isEmpty);
+    });
+
+    test('the scan does see the theme file', () {
+      expect(scanLib(hardCoded), contains(startsWith('$themeFile: Color(0x')));
+    });
+
+    test('names no font, so the system font is used', () {
+      expect(File(themeFile).readAsStringSync(), isNot(contains('fontFamily')));
+    });
+  });
+
+  group('flat', () {
+    test('no box shadow, gradient or blur anywhere in lib/', () {
+      final effects = RegExp(
+        r'BoxShadow|boxShadow|Gradient|BackdropFilter|ImageFilter',
+      );
+
+      expect(scanLib(effects), isEmpty);
+    });
+
+    test('app bars and cards have no elevation', () {
+      expect(theme.appBarTheme.elevation, 0);
+      expect(theme.appBarTheme.scrolledUnderElevation, 0);
+      expect(theme.cardTheme.elevation, 0);
+    });
+
+    test('buttons have no elevation in any state', () {
+      final styles = [
+        theme.elevatedButtonTheme.style,
+        theme.filledButtonTheme.style,
+        theme.outlinedButtonTheme.style,
+        theme.textButtonTheme.style,
+        theme.iconButtonTheme.style,
+      ];
+      final states = <Set<WidgetState>>[
+        {},
+        for (final state in WidgetState.values) {state},
+      ];
+
+      for (final style in styles) {
+        for (final state in states) {
+          expect(style?.elevation?.resolve(state), 0, reason: '$state');
+        }
+      }
+      final fab = theme.floatingActionButtonTheme;
+      expect([
+        fab.elevation,
+        fab.focusElevation,
+        fab.hoverElevation,
+        fab.highlightElevation,
+        fab.disabledElevation,
+      ], everyElement(0));
+    });
+
+    test('other raised surfaces have no elevation and no shadow colour', () {
+      expect([
+        theme.chipTheme.elevation,
+        theme.chipTheme.pressElevation,
+        theme.dialogTheme.elevation,
+        theme.bottomSheetTheme.elevation,
+        theme.bottomSheetTheme.modalElevation,
+        theme.snackBarTheme.elevation,
+        theme.popupMenuTheme.elevation,
+      ], everyElement(0));
+      expect(theme.shadowColor, AppColors.transparent);
+      expect(colors.shadow, AppColors.transparent);
+    });
+  });
+
+  group('contrast is at least 4.5:1', () {
+    test('for text styles on the background and on cards', () {
+      final text = theme.textTheme;
+      final styles = {
+        'headlineSmall': text.headlineSmall,
+        'titleLarge': text.titleLarge,
+        'titleMedium': text.titleMedium,
+        'bodyLarge': text.bodyLarge,
+        'bodyMedium': text.bodyMedium,
+        'bodySmall': text.bodySmall,
+        'labelLarge': text.labelLarge,
+      };
+      final backgrounds = [
+        theme.scaffoldBackgroundColor,
+        theme.cardTheme.color!,
+      ];
+
+      for (final MapEntry(:key, :value) in styles.entries) {
+        for (final background in backgrounds) {
+          expect(
+            contrast(value!.color!, background),
+            greaterThanOrEqualTo(4.5),
+            reason: '$key on $background',
+          );
+        }
+      }
+    });
+
+    test('for the colour scheme pairs, app bar and action button', () {
+      final fab = theme.floatingActionButtonTheme;
+      final appBar = theme.appBarTheme;
+      final pairs = {
+        'surface': (colors.onSurface, colors.surface),
+        'surface variant': (colors.onSurfaceVariant, colors.surface),
+        'container': (colors.onSurfaceVariant, colors.surfaceContainerHighest),
+        'primary': (colors.onPrimary, colors.primary),
+        'primary as text': (colors.primary, colors.surface),
+        'primary container': (
+          colors.onPrimaryContainer,
+          colors.primaryContainer,
+        ),
+        'secondary': (colors.onSecondary, colors.secondary),
+        'secondary container': (
+          colors.onSecondaryContainer,
+          colors.secondaryContainer,
+        ),
+        'tertiary': (colors.onTertiary, colors.tertiary),
+        'tertiary container': (
+          colors.onTertiaryContainer,
+          colors.tertiaryContainer,
+        ),
+        'error': (colors.onError, colors.error),
+        'error as text': (colors.error, colors.surface),
+        'error container': (colors.onErrorContainer, colors.errorContainer),
+        'inverse': (colors.onInverseSurface, colors.inverseSurface),
+        'inverse action': (colors.inversePrimary, colors.inverseSurface),
+        'app bar': (appBar.foregroundColor!, appBar.backgroundColor!),
+        'app bar title': (
+          appBar.titleTextStyle!.color!,
+          appBar.backgroundColor!,
+        ),
+        'action button': (fab.foregroundColor!, fab.backgroundColor!),
+      };
+
+      for (final MapEntry(key: name, value: (text, background))
+          in pairs.entries) {
+        expect(
+          contrast(text, background),
+          greaterThanOrEqualTo(4.5),
+          reason: name,
+        );
+      }
+    });
+  });
+
+  testWidgets('the home screen is drawn with the theme, flat', (tester) async {
+    await tester.pumpWidget(const MukihyllyApp());
+
+    final context = tester.element(find.byType(HomeScreen));
+    expect(Theme.of(context).scaffoldBackgroundColor, AppColors.cream);
+    final bar = tester.widget<Material>(
+      find
+          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .first,
+    );
+    expect(bar.color, AppColors.teal);
+    expect(bar.elevation, 0);
+  });
+
+  testWidgets('buttons and cards are drawn without elevation', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Column(
+            children: [
+              const Card(child: SizedBox.square(dimension: AppSpacing.xl)),
+              ElevatedButton(onPressed: () {}, child: const Text('a')),
+              FilledButton(onPressed: () {}, child: const Text('b')),
+              OutlinedButton(onPressed: () {}, child: const Text('c')),
+              TextButton(onPressed: () {}, child: const Text('d')),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton(onPressed: () {}),
+        ),
+      ),
+    );
+
+    final materials = tester.widgetList<Material>(find.byType(Material));
+    expect(materials.length, greaterThanOrEqualTo(6));
+    expect(materials.map((m) => m.elevation), everyElement(0));
+  });
+}

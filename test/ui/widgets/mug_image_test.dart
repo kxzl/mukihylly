@@ -106,6 +106,26 @@ void main() {
     );
   });
 
+  // Parent size, with one axis smaller than the frame.
+  const tight = {'width': Size(60, 120), 'height': Size(120, 60)};
+
+  for (final MapEntry(key: axis, value: parent) in tight.entries) {
+    testWidgets('stays square when the parent has less $axis', (tester) async {
+      await tester.pumpWidget(
+        host(
+          SizedBox.fromSize(
+            size: parent,
+            child: const MugImage(image: null, size: size),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(frame), const Size.square(60));
+      expect(tester.getCenter(frame), tester.getCenter(find.byType(MugImage)));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('shows the placeholder for no image', (tester) async {
     await tester.pumpWidget(host(const MugImage(image: null, size: size)));
 

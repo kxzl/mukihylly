@@ -6,6 +6,8 @@ import '../../theme/app_theme.dart';
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
 /// A `null` [image] or one that fails to load shows a flat placeholder.
+/// With gaplessPlayback on, a recycled tile can briefly show the previous
+/// picture, so callers key tiles by mug id.
 class MugImage extends StatelessWidget {
   const MugImage({super.key, required this.image, required this.size})
     : assert(size > 0);
@@ -30,39 +32,43 @@ class MugImage extends StatelessWidget {
     final source = image;
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
 
-    // Align keeps the frame square when the parent forces a width or height.
+    // The frame stays square: Align absorbs a width or height forced by the
+    // parent, and AspectRatio shrinks both sides if the parent is below [size].
     return Align(
       widthFactor: 1,
       heightFactor: 1,
-      child: SizedBox.square(
-        dimension: size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest,
-            borderRadius: _corners,
-          ),
-          child: source == null
-              ? placeholder
-              // A hard edge: no anti-aliased clip on scrolling content.
-              : ClipRRect(
-                  borderRadius: _corners,
-                  clipBehavior: Clip.hardEdge,
-                  child: Image(
-                    // `fit` keeps the aspect ratio and never upscales. The
-                    // default policy would stretch the picture to a square.
-                    image: ResizeImage(
-                      source,
-                      width: pixels,
-                      height: pixels,
-                      policy: ResizeImagePolicy.fit,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: size, maxHeight: size),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest,
+              borderRadius: _corners,
+            ),
+            child: source == null
+                ? placeholder
+                // A hard edge: no anti-aliased clip on scrolling content.
+                : ClipRRect(
+                    borderRadius: _corners,
+                    clipBehavior: Clip.hardEdge,
+                    child: Image(
+                      // `fit` keeps the aspect ratio and never upscales. The
+                      // default policy would stretch the picture to a square.
+                      image: ResizeImage(
+                        source,
+                        width: pixels,
+                        height: pixels,
+                        policy: ResizeImagePolicy.fit,
+                      ),
+                      width: size,
+                      height: size,
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => placeholder,
                     ),
-                    width: size,
-                    height: size,
-                    fit: BoxFit.contain,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => placeholder,
                   ),
-                ),
+          ),
         ),
       ),
     );

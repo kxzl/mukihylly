@@ -19,6 +19,17 @@ element looks drawn by hand with pencil, in the same hand as the scenes.
 - **Sticky notes** stay for things outside the story: toasts, confirmations, reminders, settings groups.
 - **Whimsy in moments.** The spec's "few taps, no clutter" rule wins over decoration.
 
+### Storybook feel (owner, 2026-12-07)
+
+Lean toward classic mid-century Nordic storybook illustration, in our own hand:
+
+- Fine lines, like a soft pencil or a dip pen, not a marker. Shade with light cross-hatching, not solid fill.
+- Colour as soft, flat, slightly see-through washes in dusty pastels, with plenty of cream paper left bare.
+- Round, soft, friendly shapes. Slight imperfection, never sloppy.
+- Motifs from the archipelago and the countryside: sea, islands, birches, lanterns, verandahs, starry nights.
+- Never: characters, creatures, buildings or motifs from any existing book series or franchise, nor copies of a
+  known illustrator's drawings. The `AGENTS.md` rule on licensed art and names stands.
+
 Book map:
 
 | Kind | Screens and elements |
@@ -76,7 +87,7 @@ them (a `Picture`), never per frame.
 **Line (graphite):**
 
 - Colour ink `#2E2A3A` at 85 percent. Round caps and joins.
-- Width 2.0 dp on 24 dp icons and on frames (1.6 to 2.4 dp, varying slightly along the line).
+- Width 1.4 dp on 24 dp icons and on frames (1.1 to 1.8 dp, thinner at line ends, like a pen lifted off).
 - Wobble: a point every 12 to 20 dp, pushed sideways by up to 0.8 dp (icons) or 1.2 dp (frames). Seeded per element,
   so the same element always looks the same.
 - Two passes: the second pass at 45 to 60 percent, offset 0.4 to 0.8 dp, with its own wobble.
@@ -84,10 +95,12 @@ them (a `Picture`), never per frame.
 
 **Fill (coloured pencil):**
 
-- A flat base tint of the colour at 20 to 30 percent under everything.
+- A flat wash of the colour at 20 to 30 percent under everything, allowed to miss the outline by 1 to 2 dp in places.
 - Hatching on top: parallel strokes at minus 20 degrees (close to the scenes' near-horizontal strokes), 2.5 to 3.5 dp
   apart, 1.2 to 1.6 dp wide, colour at 55 to 75 percent, each stroke broken into 1 to 3 pieces of varying length.
 - Hatching stays inside the outline but may stop 1 to 2 dp short of it, never spill over.
+- Shade (the side away from the light, top left) gets a second, lighter hatch layer crossing the first at about
+  60 degrees. Leave the lit side as wash only.
 - No hatching behind text. Text sits on paper (section 4).
 
 **Grain:** one small tile, 256x256, made by script (`tools/pencil/grain.py`), drawn over paper surfaces at 6 to 10

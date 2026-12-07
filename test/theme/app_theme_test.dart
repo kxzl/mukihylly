@@ -3,6 +3,8 @@ import 'dart:math';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -194,8 +196,77 @@ void main() {
           .descendant(of: find.byType(AppBar), matching: find.byType(Material))
           .first,
     );
-    expect(bar.color, AppColors.teal);
+    expect(bar.color, AppColors.cream);
     expect(bar.elevation, 0);
+  });
+
+  test('taps draw a plain ripple', () {
+    expect(theme.splashFactory, InkRipple.splashFactory);
+  });
+
+  testWidgets('app bar content is readable on the bar', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: DefaultTabController(
+          length: 2,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('title'),
+              actions: [
+                IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
+                TextButton(onPressed: () {}, child: const Text('action')),
+              ],
+              bottom: const TabBar(
+                tabs: [
+                  Tab(text: 'selected'),
+                  Tab(text: 'unselected'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final background = tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(AppBar),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color!;
+    final content = {
+      for (final label in ['title', 'action', 'selected', 'unselected'])
+        label: find.text(label),
+      'icon': find.byIcon(Icons.search),
+    };
+    for (final MapEntry(key: name, value: finder) in content.entries) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: finder, matching: find.byType(RichText)),
+      );
+      final color = Color.alphaBlend(paragraph.text.style!.color!, background);
+      expect(
+        contrast(color, background),
+        greaterThanOrEqualTo(4.5),
+        reason: '$name: $color on $background',
+      );
+    }
+
+    // Dark status bar icons on the light bar (Android, then iOS).
+    final overlay = tester
+        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          ),
+        )
+        .value;
+    expect(overlay.statusBarIconBrightness, Brightness.dark);
+    expect(overlay.statusBarBrightness, Brightness.light);
   });
 
   testWidgets('buttons and cards are drawn without elevation', (tester) async {

@@ -147,13 +147,14 @@ abstract final class AppTheme {
       // A plain ripple: the Material 3 default on Android is a sparkle shader.
       splashFactory: InkRipple.splashFactory,
       appBarTheme: AppBarThemeData(
-        backgroundColor: AppColors.teal,
-        foregroundColor: AppColors.paper,
+        // Light bar: text buttons and tabs keep their default teal and ink.
+        backgroundColor: AppColors.cream,
+        foregroundColor: AppColors.deepBlue,
         elevation: _flat,
         scrolledUnderElevation: _flat,
         shadowColor: AppColors.transparent,
         surfaceTintColor: AppColors.transparent,
-        titleTextStyle: _text.titleLarge?.copyWith(color: AppColors.paper),
+        titleTextStyle: _text.titleLarge,
       ),
       cardTheme: const CardThemeData(
         color: AppColors.paper,

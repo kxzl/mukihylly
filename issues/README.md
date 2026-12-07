@@ -1,6 +1,6 @@
 # First issues for Mukihylly
 
-Thirty-five issues, one small Markdown file each, one pull request each. File them in the new Forgejo repo `mukihylly/mukihylly` after the seed is
+Thirty-six issues, one small Markdown file each, one pull request each. File them in the new Forgejo repo `mukihylly/mukihylly` after the seed is
 pushed and the automation is running.
 
 ## Format
@@ -86,6 +86,7 @@ the same files.
 | 33 | ABC Collection letter picker | 32 |
 | 34 | Bulk scan with a review grid | blocked, later (needs 32) |
 | 35 | Flip-card side-photo capture | blocked, later (needs 19 to 23 and 32) |
+| 36 | Identify with Google Lens (photo handoff when no name is read) | 32 |
 
 Settings rows are added by the feature issues: 12 (Scenery), 13 (Refresh), 18 (Backup), 24 (Pictures), 10 (Thanks),
 28 (About). Issue 26 builds the screen and the registry first.

@@ -40,6 +40,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | English UI, all text in one place so more languages can be added |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
 | NICE | Norwegian, Finnish and Swedish UI |
+| SHOULD | Identify with Google Lens: when a scan finds no name, one tap hands the photo to Google Lens; the user brings the name back by paste. Nothing is sent before the tap (issue 36) |
 | NICE | Bulk scan: many bases in one photo, with a review grid (v1.1 or later, issue 34) |
 | NICE | Flip-card capture: the side photo taken in the same flow as the base scan (v1.1 or later, issue 35) |
 | NICE | Identify a mug from the side print of a photo (v2, section 4 and issue 29) |

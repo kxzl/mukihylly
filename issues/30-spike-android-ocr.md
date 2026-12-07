@@ -9,6 +9,8 @@ Find out in one day whether ML Kit Text Recognition (Latin, unbundled) reads the
 
 ## Context
 
+Done on 2026-12-07 with result go: `docs/research/android-ocr-spike.md`. Do not file this issue; the open points are listed there under "Not tested".
+
 Read `docs/research/base-scan-ocr-spike.md` (Apple Vision on a Mac, 3 bases and a real 14-base photo) and `docs/research/ocr-launch-packaging.md`. Decided on 2026-12-07: single-base scan ships in v1, Android uses ML Kit unbundled. The only proof so far is Apple Vision. ML Kit is tuned for upright text and may do worse on script lettering and on rotated bases.
 
 Experiment: a throwaway Android app or scratch branch, never merged, using `com.google.android.gms:play-services-mlkit-text-recognition` (unbundled) with the manifest meta-data `com.google.mlkit.vision.DEPENDENCIES` = `ocr`. Photograph 15 to 20 real bases with the phone. Include current designs, older mugs, glossy glare, a bad angle, one fresh install test in airplane mode, and the 14-base table photo (whole photo and per-base crops). Add a 3 x 3 composite test. For each base, run the boilerplate filter and the catalog snap (edit distance of 2 or less) from the Apple Vision spike, and note whether the right mug is in the top 3. Try 0, 90, 180 and 270 degree rotation of the crop and keep the best catalog match.

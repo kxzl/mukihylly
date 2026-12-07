@@ -53,7 +53,9 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 - Search results update on every key press with no visible lag at 500 mugs.
 - Release APK size: arm64 split APK (`flutter build apk --release --split-per-abi`) under 15 MB, universal release APK
   under 25 MB. These are first targets: calibrate them after the first release build and then keep them as a ceiling.
-- Animations only in response to a user action, short (under 300 ms), and built on transform and opacity only (no
+- Animations only in response to a user action, and built on transform and opacity only. A screen is usable at once:
+  a page turn takes under 300 ms and its pop-up content settles within 300 ms after that; other motions stay under
+  300 ms (timing table in `docs/design/style-guide.md`, section 9). No
   animated layout, no blur, no shadows, no looping animations, no animated gradients).
 - Thumbnails are decoded at the size they are shown (`cacheWidth` / `cacheHeight`), never at full source size.
 - Catalog JSON is parsed off the UI thread (`compute` or an isolate).
@@ -115,7 +117,8 @@ Made by the owner on 2026-12-03 unless noted.
   follows the draft in `docs/research/support-reviews-disclosure.md`. This disclaimer names the rights holders because
   that is its purpose. It is the one text outside the catalog that may do so.
 - **Source code:** the app is open source. The licence is not chosen yet.
-- **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
+- **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
+  sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.
 

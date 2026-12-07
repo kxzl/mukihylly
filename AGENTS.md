@@ -46,7 +46,8 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
   change rebuilds only a small part. Do not rebuild the whole list when one mark changes.
 - Parse the catalog JSON off the UI thread with `compute` (or `Isolate.run`). Do no file, network or heavy loop work
   in `build`, `initState` (synchronously), or gesture callbacks.
-- Animations only in response to a user action, under 300 ms, on transform and opacity only (`FadeTransition`,
+- Animations only in response to a user action, timed per `docs/design/style-guide.md` section 9 (never blocking input;
+  page turn under 300 ms, its pop-up settles within 300 ms after), on transform and opacity only (`FadeTransition`,
   `SlideTransition`, `ScaleTransition`, `AnimatedOpacity`). No layout animations, no blur (`BackdropFilter`), no
   shadows, no looping animations, no `Opacity` widget around a large subtree that changes every frame.
 - Avoid `saveLayer` triggers: `Opacity` on big subtrees, `ClipRRect` with `antiAlias` on scrolling content,
@@ -76,9 +77,11 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
 
 - One theme file, `lib/theme/app_theme.dart`, holds every colour, font size, spacing and radius as named constants or
   `ThemeData`. Widgets read the theme (`Theme.of(context)`); they do not hard-code colours, sizes or font names.
+- Follow `docs/design/style-guide.md` (pop-up book, paper, sticker outlines, Cottage palette, pencil-line icons).
 - Flat style: solid fills, no shadows (`elevation: 0`, no `BoxShadow`), no gradients, no blur. Rounded corners are
   fine. Playful through colour, shape and spacing.
-- Fonts: system fonts by default. A bundled font file is a binary: only if the maintainer adds one.
+- Fonts: Nunito (see the style guide) once the maintainer adds the files; system font as the fallback. A bundled font
+  file is a binary: only the maintainer adds it.
 
 ## Strings rules
 

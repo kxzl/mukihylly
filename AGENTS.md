@@ -1,6 +1,6 @@
 # AGENTS.md: rules for automated workers on this repo
 
-You are working on Mukihylly, a small Flutter Android app. Read `docs/SPEC.md` first. Do the issue you were given and
+You are working on Mukihylly, a small Flutter app for Android and iPhone. Read `docs/SPEC.md` first. Do the issue you were given and
 nothing else. Small, focused pull requests.
 
 ## Before you open a pull request

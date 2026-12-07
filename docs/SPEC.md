@@ -53,15 +53,18 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 - Scrolling the catalog list with 500 mugs: 60 fps, no dropped frames you can see; frame build and raster time under
   16 ms in the Flutter performance overlay.
 - Search results update on every key press with no visible lag at 500 mugs.
-- Release APK size: arm64 split APK (`flutter build apk --release --split-per-abi`) under 15 MB, universal release APK
-  under 25 MB. These are first targets: calibrate them after the first release build and then keep them as a ceiling.
+- Release size: the download size for an arm64 phone under 15 MB, measured with
+  `bundletool get-size total --apks=<apks> --device-spec=<arm64 spec>` on the release app bundle. The APK file is
+  larger because native libraries are stored uncompressed (the Flutter engine alone is about 11 MB), so the file size
+  is not the target. Record the arm64 split APK and the universal APK sizes in each release as information. Decided
+  2026-12-07 after the Android spike (`docs/research/android-ocr-spike.md`): arm64 APK 16.7 MB, download about 7 MB.
 - Animations only in response to a user action, short (under 300 ms), and built on transform and opacity only (no
   animated layout, no blur, no shadows, no looping animations, no animated gradients).
 - Thumbnails are decoded at the size they are shown (`cacheWidth` / `cacheHeight`), never at full source size.
 - Catalog JSON is parsed off the UI thread (`compute` or an isolate).
 - Few and small dependencies. A new package needs a reason in the pull request.
 - Camera, cutout, text recognition, billing and review code run only when the user opens that feature. Nothing of it runs at start.
-- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic. Android text recognition uses the unbundled ML Kit model (about +0.1 MB). The bundled model (about +11.6 MB on arm64) would use most of the 15 MB target and is not allowed.
+- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic. Android text recognition uses the unbundled ML Kit model (about +0.1 MB). The bundled model (about +11.6 MB on the arm64 APK, about +5.8 MB download) is not allowed.
 
 ## 4. Decisions
 

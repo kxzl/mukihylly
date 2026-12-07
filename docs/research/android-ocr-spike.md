@@ -28,7 +28,7 @@ Date: 2026-12-07. Issue 30. Spike app: `prototype/spike-mlkit/` on branch `chore
 - No name text (13):
   - 2 are ABC Collection bases: the letter is a drawing, not text (issue 33).
   - 2 are specials: Muumimuseo Tampere and a "SWEDEN 2026" base.
-  - 9 show only the boilerplate, sometimes with a year (2017, 2018, 2019). Either the base has no name, or the name is in curved script lettering, which also failed with Apple Vision. Not yet checked which.
+  - 9 show only the boilerplate, sometimes with a year (2017, 2018, 2019). The owner says most carry the name in curved script lettering (which also failed with Apple Vision) and at least one has no name at all.
 - Current-design bases with a plain name: 19 of 19 read, 12 of 12 snapped where the name was in the list. This passes the 80 % top-3 bar.
 
 ## Speed and size
@@ -42,7 +42,7 @@ Date: 2026-12-07. Issue 30. Spike app: `prototype/spike-mlkit/` on branch `chore
 
 1. **R8 strips ML Kit.** The first release build crashed at launch with a NullPointerException in `TextRecognition.getClient`. Fix: keep rules for `com.google.mlkit.**` and the `com.google.android.gms.internal.mlkit_*` packages in `proguard-rules.pro`. A debug build does not show this, so the real app must test a release build.
 2. **Rotation did nothing.** All four passes returned the same lines on every scan. Either the spike's rotation code is wrong or ML Kit ignores it. All photos were upright, so it did not change the results. The real app should do one pass and only rotate if that pass finds no name.
-3. **Size target.** `docs/SPEC.md` says arm64 split APK under 15 MB and universal under 25 MB. Flutter alone puts the arm64 APK at about 16 MB and the universal at about 46 MB. The owner must decide whether the target means download size (passes) or APK file size (fails).
+3. **Size target.** `docs/SPEC.md` says arm64 split APK under 15 MB and universal under 25 MB. Flutter alone puts the arm64 APK at about 16 MB and the universal at about 46 MB. Decided 2026-12-07: the target is the download size, so it passes. `docs/SPEC.md` is updated.
 
 ## Not tested
 
@@ -56,4 +56,4 @@ Date: 2026-12-07. Issue 30. Spike app: `prototype/spike-mlkit/` on branch `chore
 
 - Issue 31: add the R8 keep rules, and test a release build start, not only `flutter build apk --debug`.
 - Issue 32 already does one pass and rotates only when nothing usable comes back. Add a check that the rotated crop really is rotated (the spike's was not). Keep edit distance 2: a looser snap would catch "Hattilatteneu" but risks wrong matches, and the result screen lets the owner fix it.
-- SPEC section 3: settle what the size target measures.
+- SPEC section 3: the size target now means download size (done).

@@ -30,11 +30,19 @@ bool hasLiteral(String source, int start) {
   return false;
 }
 
-/// The number of `Text` calls in [source] that are given a string literal.
-int literalTexts(String source) => textCall
-    .allMatches(source)
-    .where((call) => hasLiteral(source, call.end))
-    .length;
+/// A named argument that a user sees or hears, given a string literal.
+final RegExp literalArgument = RegExp(
+  r'''\b(?:semanticsLabel|semanticLabel|tooltip|hintText|labelText):\s*r?['"]''',
+);
+
+/// The number of `Text` calls and user-facing arguments in [source] that are
+/// given a string literal.
+int literalTexts(String source) =>
+    textCall
+        .allMatches(source)
+        .where((call) => hasLiteral(source, call.end))
+        .length +
+    literalArgument.allMatches(source).length;
 
 void main() {
   test('no string literal is passed to Text in lib/', () {
@@ -65,6 +73,9 @@ void main() {
       "Text(format(1, 'a'))",
       "Text.rich(TextSpan(text: 'a'))",
       "SelectableText('a')",
+      "Text(Strings.appName, semanticsLabel: 'a')",
+      "IconButton(tooltip: 'a')",
+      "InputDecoration(hintText: 'a')",
     ];
 
     for (final sample in samples) {

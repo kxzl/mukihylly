@@ -3,6 +3,7 @@
 /// Add each text as a `static const`. A text with a number gets one function
 /// that returns the whole sentence: never build a sentence from pieces.
 abstract final class Strings {
-  /// The app name. Placeholder: change it here.
+  /// The app name. The Android launcher label is set separately, in
+  /// AndroidManifest.xml.
   static const String appName = 'Mukihylly';
 }

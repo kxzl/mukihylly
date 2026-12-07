@@ -1,17 +1,20 @@
-/* Mukihylly menu prototype. Follows docs/design/style-guide.md: a pop-up picture book.
-   Paper surface, Cottage palette, sticker outlines, pencil lines. No box-shadow, no blur, no gradients
-   (the one exception is the hatching on the shelf planks). Depth comes from white outlines and overlap.
+/* Mukihylly menu prototype. Follows docs/design/style-guide.md, suggestion A (paper cut-outs): a pencil diorama.
+   The scene stands behind and in front of the interface; the interface is cream paper cut out and drawn with pencil.
+   Every cut-out is a piece of the kit in assets/ui/kit (the same files the design board uses), light and night sets.
+   No box-shadow, no blur, no gradients. Depth comes from layering, paper edges and overlap.
    Every colour, radius, size and duration is a custom property in the one :root block below
    (mirrors the future lib/theme/app_theme.dart). light-dark() holds the light and dark value side by side. */
+
+@font-face { font-family: "Patrick Hand"; src: local("Patrick Hand"), url(../design-board/fonts/PatrickHand-Regular.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; src: local("Nunito"), url(../design-board/fonts/Nunito.ttf) format("truetype"); font-display: swap; }
 
 :root {
   color-scheme: light dark;
 
-  /* Surface and text (guide 2). Dark is night paper. */
+  /* Surface and text (guide 4). Dark is night paper. */
   --paper: light-dark(#F6F1E7, #232838);
   --card: light-dark(#FBF8F1, #2E3448);
-  --card-2: light-dark(#EEE7D6, #3A4160);
-  --cover: light-dark(#E8DFCA, #1B1F2D);
+  --edge: light-dark(#E2D8C3, #1B1F2B);
   --ink: light-dark(#2E2A3A, #F1EAD8);
   --ink-soft: light-dark(#5E586E, #BDB7AA);
   --line: light-dark(#CFC6B2, #4A5170);
@@ -27,48 +30,21 @@
   --note-pencil: #6F6985;
   --cream: #FBF8F1;
 
-  /* Cottage palette (guide 3). Dark mode lifts accents about 10 percent. */
+  /* Cottage palette (guide 4). Dark mode lifts accents about 10 percent. */
   --cottage: light-dark(#B8473A, #C95446);
   --spruce: light-dark(#3E6B4F, #477B5B);
   --lavender: light-dark(#8C88B5, #9C98C2);
   --lamp: light-dark(#E8B04A, #ECBB5F);
   --heart: light-dark(#D9707A, #E2858D);
-  --plank: light-dark(#A9774E, #B8865C);
-  --plank-edge: light-dark(#7E5535, #8C6341);
-  --plank-line: light-dark(#8F6338, #9A6E44);
-  --primary: #B8473A;
-  --on-primary: #FBF8F1;
 
-  /* Sticky note tints and their ruled lines */
+  /* Sticky note tints (guide 4) */
   --tint-lamp: #F7E3A8;
   --tint-lavender: #DEDCEE;
   --tint-spruce: #D5E4D6;
   --tint-heart: #F5D4D6;
-  --rule-lamp: #D8C078;
-  --rule-lavender: #B8B5D4;
-  --rule-spruce: #A6C0A9;
-  --rule-heart: #E3A9AD;
-  --tape: light-dark(#E8DDB9, #8A86AE);
 
-  /* Sticker outline: 3 px white on light, 2 px cream on dark */
-  --outline: light-dark(#FFFFFF, #F1EAD8);
-  --outline-n: 3;
-  --outline-w: calc(var(--outline-n) * 1px);
-
-  /* Mug colours, one per series (assigned by the order of the series names) */
-  --series-0: var(--pencil);
-  --series-1: var(--cottage);
-  --series-2: var(--spruce);
-  --series-3: var(--lavender);
-  --series-4: var(--lamp);
-  --series-5: var(--heart);
-
-  /* Radii */
-  --radius-note: 4px;
-  --radius-tag: 3px;
-  --radius-s: 10px;
-  --radius-m: 14px;
-  --radius-card: 20px;
+  /* Radii: the kit draws the real shapes, these are for plain boxes only */
+  --radius-s: 8px;
   --radius-phone: 36px;
   --radius-pill: 999px;
 
@@ -84,10 +60,7 @@
   --phone-w: 390px;
   --phone-h: 844px;
   --tap: 44px;
-  --scene-h: 230px;
-  --mug-w: 76;
-  --tag-h: 38px;
-  --plank-h: 47px;
+  --nav-h: 84px;
   --font-s: 12px;
   --font-m: 15px;
   --font-l: 18px;
@@ -95,9 +68,10 @@
   --font-big: 44px;
   --font-bigger: 52px;
   --font-family: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --font-hand: "Patrick Hand", "Kalam", cursive;
 
-  /* Motion (guide 9): transform and opacity only. Reduced motion replaces all of it with a 150 ms fade. */
-  --turn: 280ms;
+  /* Motion (guide 10): transform and opacity only. Reduced motion replaces all of it with a 150 ms fade. */
+  --turn: 120ms;
   --settle: 300ms;
   --stagger: 40ms;
   --pop: 220ms;
@@ -107,7 +81,7 @@
   --note-out: 180ms;
   --fade: 150ms;
   --persp: 1200px;
-  --ease-turn: ease-in-out;
+  --ease-turn: ease-in;
   --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
   --a-pop: pop-up;
   --a-hop: hop;
@@ -115,13 +89,53 @@
   --a-steam: steam-rise;
   --a-note-in: note-in;
   --a-note-out: note-out;
+
+  /* Kit pieces (assets/ui/kit). The night set has its own drawn files, never a recolour. */
+  --kit-card: url(../../assets/ui/kit/card.svg);
+  --kit-card-small: url(../../assets/ui/kit/card-small.svg);
+  --kit-button-primary: url(../../assets/ui/kit/button-primary.svg);
+  --kit-button-secondary: url(../../assets/ui/kit/button-secondary.svg);
+  --kit-chip: url(../../assets/ui/kit/chip.svg);
+  --kit-chip-selected: url(../../assets/ui/kit/chip-selected.svg);
+  --kit-text-field: url(../../assets/ui/kit/text-field.svg);
+  --kit-tab: url(../../assets/ui/kit/tab.svg);
+  --kit-tab-active: url(../../assets/ui/kit/tab-active.svg);
+  --kit-tag: url(../../assets/ui/kit/tag.svg);
+  --kit-title-tag: url(../../assets/ui/kit/title-tag.svg);
+  --kit-icon-button: url(../../assets/ui/kit/icon-button.svg);
+  --kit-nav-strip: url(../../assets/ui/kit/nav-strip.svg);
+  --kit-divider: url(../../assets/ui/kit/divider.svg);
+  /* Pieces that look the same in both modes */
+  --kit-badge: url(../../assets/ui/kit/badge.svg);
+  --kit-plank: url(../../assets/ui/kit/plank.svg);
+  --kit-note-lamp: url(../../assets/ui/kit/note-lamp.svg);
+  --kit-note-lavender: url(../../assets/ui/kit/note-lavender.svg);
+  --kit-note-spruce: url(../../assets/ui/kit/note-spruce.svg);
+  --kit-note-heart: url(../../assets/ui/kit/note-heart.svg);
+  /* A small lavender hatched mark under the active navigation item */
+  --nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='8' viewBox='0 0 36 8'%3E%3Cdefs%3E%3Cpattern id='h' width='50' height='4.8' patternUnits='userSpaceOnUse' patternTransform='rotate(-20)'%3E%3Cpath d='M0 1.2H21M25 1.2H43M7 3.6H31M36 3.6H50' stroke='%238C88B5' stroke-width='1' stroke-opacity='.8' stroke-linecap='round' fill='none'/%3E%3C/pattern%3E%3C/defs%3E%3Crect x='2' y='1.5' width='32' height='5' rx='2.4' fill='%238C88B5' fill-opacity='.35'/%3E%3Crect x='2' y='1.5' width='32' height='5' rx='2.4' fill='url(%23h)'/%3E%3C/svg%3E");
+}
+
+/* app.js sets data-mode to night or day from the theme setting (and the phone, when the theme is System) */
+:root[data-mode="night"] {
+  --kit-card: url(../../assets/ui/kit/card-dark.svg);
+  --kit-card-small: url(../../assets/ui/kit/card-small-dark.svg);
+  --kit-button-primary: url(../../assets/ui/kit/button-primary-dark.svg);
+  --kit-button-secondary: url(../../assets/ui/kit/button-secondary-dark.svg);
+  --kit-chip: url(../../assets/ui/kit/chip-dark.svg);
+  --kit-chip-selected: url(../../assets/ui/kit/chip-selected-dark.svg);
+  --kit-text-field: url(../../assets/ui/kit/text-field-dark.svg);
+  --kit-tab: url(../../assets/ui/kit/tab-dark.svg);
+  --kit-tab-active: url(../../assets/ui/kit/tab-active-dark.svg);
+  --kit-tag: url(../../assets/ui/kit/tag-dark.svg);
+  --kit-title-tag: url(../../assets/ui/kit/title-tag-dark.svg);
+  --kit-icon-button: url(../../assets/ui/kit/icon-button-dark.svg);
+  --kit-nav-strip: url(../../assets/ui/kit/nav-strip-dark.svg);
+  --kit-divider: url(../../assets/ui/kit/divider-dark.svg);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; --outline-n: 2; }
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] { --outline-n: 2; }
-}
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -144,10 +158,22 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
-h1, h2, p { margin-top: 0; }
+h1, h2, h3, p { margin-top: 0; }
+img.broken { display: none; }
 
-/* Phone frame: the book */
+/* Pencil icons (assets/ui/icons): a mask painted in the text colour, so ink on paper and cream on night paper */
+.ic { width: 24px; height: 24px; flex: none; display: block; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+img.ic { background: none; -webkit-mask: none; mask: none; }
+
+/* Paper cut-out: the kit piece is drawn behind the content with border-image (stretches without distorting corners)
+   or, with .bgm, as one background. Each piece sets --bi (image), --bs (slice, px of the SVG) and --bw (drawn width). */
+.cut { position: relative; isolation: isolate; color: var(--ink); }
+.cut::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: solid transparent; border-width: var(--bw, 0); border-image: var(--bi) var(--bs) fill / var(--bw) stretch; }
+.cut.bgm::after { border: 0; border-image: none; background: var(--bi) 0 0 / 100% 100% no-repeat; }
+
+/* Phone frame: the book. The scene is a fixed stack, the pages scroll on the UI plane between its layers. */
 .phone {
+  --washc: transparent;
   position: relative;
   width: var(--phone-w);
   height: min(var(--phone-h), calc(100vh - 2 * var(--space-5)));
@@ -156,30 +182,42 @@ h1, h2, p { margin-top: 0; }
   outline: 8px solid var(--phone-frame);
   overflow: hidden;
 }
+/* Settings and About: the scene under a paper wash at 70 percent, so the notes read as the inside cover */
+.phone[data-wash] { --washc: color-mix(in srgb, var(--paper) 70%, transparent); }
 
 @media (max-width: 430px) {
   .phone { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; outline: 0; }
 }
 
-/* Pages. The host gives perspective, a page turns around its left edge (the spine). */
-.screen-host { position: absolute; inset: 0; perspective: var(--persp); }
+/* Scene: tall sky, middle strips, and (above the UI) the front strip */
+.scenebox, .frontbox { position: absolute; inset: 0; }
+.scenebox { z-index: 0; }
+.frontbox { z-index: 4; pointer-events: none; }
+.sky { position: absolute; inset: 0; background-color: var(--scene-fallback); background-size: cover; background-position: center; }
+.scenebox .strip { position: absolute; height: auto; display: block; }
+.wash { position: absolute; inset: 0; background: var(--washc); }
+.fstrip { position: absolute; }
+.fstrip img { display: block; width: 100%; height: auto; }
+.fstrip .fw { position: absolute; inset: 0; background: var(--washc); -webkit-mask: var(--fmask, none) 0 0 / 100% 100% no-repeat; mask: var(--fmask, none) 0 0 / 100% 100% no-repeat; }
+
+/* Pages. The host gives perspective; on a page change the old cut-outs fold flat toward the bottom, the new ones pop up. */
+.screen-host { position: absolute; inset: 0; z-index: 2; perspective: var(--persp); }
 .screen {
   --pop-delay: 0ms;
   --stagger-step: 40ms;
-  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
-  background: var(--paper);
-  padding-bottom: var(--space-6);
-  transform-origin: 0 50%;
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+  padding-bottom: calc(var(--nav-h) + var(--space-6));
+  transform-origin: 50% 100%;
   backface-visibility: hidden;
 }
-.screen.cover { background: var(--cover); }
-.screen.turning { --pop-delay: var(--turn); }
+.screen::-webkit-scrollbar { display: none; }
+.phone[data-nav="off"] .screen { padding-bottom: var(--space-6); }
 .screen.leaving { pointer-events: none; }
+/* The new page waits for the fold, then its pieces pop up one after the other */
+.screen.turning { animation: fade-in 1ms linear var(--turn) backwards; }
 
-@keyframes turn-out { from { transform: none; } to { transform: rotateY(-100deg); } }
-@keyframes turn-in { from { transform: rotateY(-100deg); } to { transform: none; } }
-.screen.turn-out { z-index: 3; animation: turn-out var(--turn) var(--ease-turn) both; }
-.screen.turn-in { z-index: 3; animation: turn-in var(--turn) var(--ease-turn) both; }
+@keyframes fold-out { from { transform: none; } to { transform: rotateX(90deg); } }
+.screen.turn-out { z-index: 3; animation: fold-out var(--turn) var(--ease-turn) both; }
 .screen.fade-in { animation: fade-in var(--fade) linear; }
 
 /* Pop-up: items on screen at first show rise from the fold, one after the other (app.js marks them .pu-go) */
@@ -195,113 +233,81 @@ h1, h2, p { margin-top: 0; }
   animation-delay: calc(var(--pop-delay) + var(--i, 0) * var(--stagger-step));
 }
 
-/* Scene header and app bar */
-.scene { position: relative; height: var(--scene-h); background: var(--scene-fallback); }
-.scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.scene img.broken { display: none; }
-.appbar { position: absolute; top: var(--space-3); left: var(--space-3); right: var(--space-3); display: flex; align-items: center; gap: var(--space-2); }
-.appbar .title { background: var(--lamp); color: var(--ink-fixed); border: var(--outline-w) solid var(--outline); border-radius: var(--radius-pill); padding: 4px var(--space-4); font-weight: 800; font-size: var(--font-l); margin-right: auto; rotate: -1.5deg; }
-.icon-btn { width: var(--tap); height: var(--tap); border-radius: var(--radius-pill); background: var(--card); border: var(--outline-w) solid var(--outline); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.icon-btn svg { width: 24px; height: 24px; }
+/* Page title: a paper tag hanging from two strings (kit title-tag, 220 x 64) */
+.title-tag { --bi: var(--kit-title-tag); width: 220px; height: 64px; margin: 0 0 0 var(--space-5); padding-top: 22px; display: flex; align-items: center; justify-content: center; font: 400 28px/1 var(--font-hand); white-space: nowrap; }
+.topbar { position: relative; min-height: 64px; }
+.topbar .icon-btn { position: absolute; top: 20px; left: 20px; }
+.topbar .icon-btn.end { left: auto; right: 20px; }
+.topbar .icon-btn + .title-tag { margin-left: 72px; }
+
+/* Icon buttons: a round paper cut-out, outline only, 44 dp */
+.icon-btn { --bi: var(--kit-icon-button); width: var(--tap); height: var(--tap); flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0 0 1px; }
 .icon-btn:active { transform: scale(0.92); }
-.lip { position: relative; height: 22px; margin-top: -22px; background: var(--paper); border-radius: var(--radius-card) var(--radius-card) 0 0; }
 
-/* Icons: pencil lines */
-svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Search: a paper strip with a pencil underline, tabs like book index tabs */
+.search { --bi: var(--kit-text-field); --bs: 18; --bw: 18px; display: flex; align-items: center; gap: var(--space-2); margin: 48px var(--space-5) 0; padding: 0 14px; height: var(--tap); font-size: 14.5px; }
+.search .ic { width: 20px; height: 20px; opacity: 0.85; }
+.search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; }
+.search input::placeholder { color: var(--ink); opacity: 0.75; }
+.search:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 12px; }
+.tabs { display: flex; align-items: flex-end; gap: 6px; margin: var(--space-4) var(--space-5) 2px; }
+.tab { --bi: var(--kit-tab); --bs: 14; --bw: 14px; min-width: 96px; height: 36px; padding: 0 14px 9px; display: flex; align-items: flex-end; justify-content: center; font-weight: 800; font-size: 13.5px; white-space: nowrap; }
+.tab[aria-selected="true"] { --bi: var(--kit-tab-active); height: 44px; }
 
-/* Tabs and search */
-.tabs { position: sticky; top: 0; z-index: 2; background: var(--paper); display: flex; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3); }
-.tab { flex: 1; display: flex; align-items: center; justify-content: center; min-height: var(--tap); border-radius: var(--radius-pill); background: var(--card); border: var(--outline-w) solid var(--outline); font-weight: 700; color: var(--ink-soft); }
-.tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); font-weight: 800; }
-.search { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-4) var(--space-4); padding: 0 var(--space-3); min-height: var(--tap); background: var(--card); border: 2px solid var(--pencil); border-radius: var(--radius-pill); }
-.search svg { width: 20px; height: 20px; flex: none; color: var(--ink-soft); }
-.search input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; }
-.search:focus-within { border-color: var(--cottage); }
-
-/* Mug drawing: a sticker. White outline layer first, then the colour, then pencil marks. */
-.mug {
-  --w: var(--mug-w);
-  --k: calc(76 / var(--w));
-  --body: var(--mug);
-  --mark: var(--cream);
-  width: calc(var(--w) * 1px);
-  flex: none;
-  display: block;
-  overflow: visible;
-}
-.mug.ghost { --body: var(--card-2); --mark: var(--mug); }
-.mug .ob { fill: var(--outline); stroke: var(--outline); stroke-width: calc(var(--outline-n) * var(--k) * 2); stroke-linejoin: round; }
-.mug .oh { fill: none; stroke: var(--outline); stroke-width: calc(6 + var(--outline-n) * var(--k) * 2); stroke-linecap: round; }
-.mug .handle { fill: none; stroke: var(--body); stroke-width: 6; stroke-linecap: round; }
-.mug .body { fill: var(--body); stroke: var(--ink-fixed); stroke-opacity: 0.45; stroke-width: 1.4; stroke-linejoin: round; }
-.mug.ghost .body { stroke: var(--ink-soft); stroke-opacity: 1; stroke-dasharray: 3 3; stroke-width: 1.6; }
-.mug .band { fill: none; stroke: var(--mark); stroke-width: 4; stroke-linecap: round; }
-.mug .mark { fill: var(--mark); stroke: none; }
-.mug .wave { fill: none; stroke: var(--mark); stroke-width: 3.5; stroke-linecap: round; }
-.mug .face { fill: none; stroke: var(--ink-fixed); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mug .zzz { fill: none; stroke: var(--lamp); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.mug-s { --w: 56; }
-.mug-xl { --w: 190; }
-.mug-l { --w: 120; }
-
-/* The shelf: stickers on a pencil plank, names on paper tags */
-.shelf-row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 var(--space-4); margin-bottom: var(--space-4); }
-.shelf-row::before {
-  content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: var(--plank-h);
-  background-color: var(--plank);
-  background-image:
-    repeating-linear-gradient(178deg, transparent 0 9px, var(--plank-line) 9px 10.5px, transparent 10.5px 19px);
-  border: 2px solid var(--plank-edge);
-  border-radius: 6px;
-}
-.mug-card { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding-top: var(--space-2); text-align: center; }
+/* The shelf: cut-out cards stand on a pencil plank, names hang below on paper tags */
+.shelf-row { position: relative; height: 180px; margin: 0 12px 2px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.shelf-row::after { content: ""; position: absolute; left: 0; right: 0; top: 104px; height: 28px; z-index: 1; pointer-events: none; background: var(--kit-plank) 0 0 / 100% 100% no-repeat; }
+.mug-card { position: relative; display: flex; flex-direction: column; align-items: center; }
 .mug-card:active { transform: scale(0.97); }
-.tagwrap { height: var(--tag-h); width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; }
-.tag-paper { max-width: 100%; padding: 3px 8px; background: var(--cream); color: var(--note-ink); border-radius: var(--radius-tag); border: 1px solid var(--plank-edge); font-size: var(--font-s); font-weight: 700; line-height: 1.15; rotate: -2deg; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.mug-card:nth-child(2) .tag-paper { rotate: 1.5deg; }
-.mug-card:nth-child(3) .tag-paper { rotate: -1deg; }
-.badge { position: absolute; top: 2px; right: 2px; z-index: 2; background: var(--lamp); color: var(--ink-fixed); border: var(--outline-w) solid var(--outline); font-size: var(--font-s); font-weight: 800; border-radius: var(--radius-pill); padding: 0 7px; rotate: 6deg; }
+.mcard { --bi: var(--kit-card-small); --bs: 24; --bw: 24px; width: 104px; height: 112px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; }
+.mcard .mug { width: 82px; }
+.nametag { --bi: var(--kit-tag); position: relative; z-index: 2; width: 104px; height: 54px; margin-top: 14px; padding: 19px 9px 3px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 12px; line-height: 1.12; }
+.nametag span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.badge { --bi: var(--kit-badge); --bs: 10; --bw: 10px; position: absolute; top: -1px; right: -6px; z-index: 2; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--ink-fixed); }
 
-/* Empty shelf: a sleepy mug on one plank */
-.empty { margin: var(--space-5) var(--space-4) 0; text-align: center; }
-.empty .shelf-row { grid-template-columns: 1fr; padding: 0; }
-.empty h2 { margin: 0 var(--space-4) var(--space-4); font-size: var(--font-l); font-weight: 800; }
-.note { margin: var(--space-4); text-align: center; color: var(--ink-soft); }
+/* Mugs: the drawn pencil placeholders from the kit */
+.mug { display: block; height: auto; flex: none; }
+.mug.ghost { opacity: 0.55; }
+.mug-s { width: 56px; }
+.mcard.big .mug-xl, .mug-xl { width: 150px; }
+.mug-l { width: 96px; }
+
+/* Empty shelf: one plank, a sleepy mug and a line of text on paper */
+.empty { margin: var(--space-5) var(--space-4) 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.empty .shelf-row { display: block; width: 100%; height: 132px; margin: 0 0 var(--space-2); }
+.empty .shelf-row .mug { position: absolute; left: 50%; top: 20px; margin-left: -48px; }
+.empty h2 { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: 0 0 var(--space-4); padding: 20px 28px; font-size: var(--font-l); font-weight: 800; }
+/* Plain messages on paper */
+.note { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-4) var(--space-5); padding: 14px 20px; text-align: center; }
 
 /* Buttons and chips */
-.btn { min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); border: var(--outline-w) solid var(--outline); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }
-.btn.secondary { background: var(--card); color: var(--ink); font-weight: 700; }
+.btn { --bi: var(--kit-button-primary); --bs: 24; --bw: 24px; min-height: 52px; padding: 0 20px 2px; font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; }
+.btn.secondary { --bi: var(--kit-button-secondary); font-size: 15px; }
+.btn.sm { min-height: var(--tap); font-size: 14px; }
 .btn:active { transform: scale(0.96); }
-.note-card .btn.secondary { color: var(--note-ink); }
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3); }
-.chip { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--card); border: var(--outline-w) solid var(--outline); font-size: 14px; font-weight: 700; }
-.chip[aria-pressed="true"] { background: var(--lavender); color: var(--ink-fixed); font-weight: 800; }
-.chip-sep { display: none; width: 2px; height: 22px; background: var(--line); border-radius: var(--radius-pill); }
-.count { padding: 0 var(--space-4) var(--space-2); color: var(--ink-soft); font-size: 14px; }
+.btn .ic { width: 22px; height: 22px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 10px var(--space-5) var(--space-3); }
+.chip { --bi: var(--kit-chip); --bs: 14; --bw: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 12px 2px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.chip[aria-pressed="true"], .chip.on { --bi: var(--kit-chip-selected); font-weight: 800; }
+.chip .ic { width: 16px; height: 16px; }
+.chip-sep { display: none; }
+.count { --bi: var(--kit-chip); --bs: 14; --bw: 14px; display: inline-flex; align-items: center; height: 30px; padding: 0 14px 2px; margin: 0 var(--space-5) var(--space-3); font-size: 13.5px; font-weight: 700; }
 
-/* Not yet owned list: paper cards */
-.list { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-4); }
-.row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--card); border: var(--outline-w) solid var(--outline); border-radius: var(--radius-card); }
-.row .grow { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; gap: var(--space-4); }
+/* Not yet owned list: cut-out cards */
+.list { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-5); }
+.row { --bi: var(--kit-card); --bs: 28; --bw: 28px; display: flex; align-items: center; gap: var(--space-3); padding: 12px 10px 12px 18px; min-height: 88px; }
+.row .grow { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; gap: var(--space-3); }
 .row .txt { min-width: 0; }
-.row .name { display: block; font-weight: 800; }
+.row .name { display: block; font-weight: 800; line-height: 1.2; }
 .row .meta { display: block; color: var(--ink-soft); font-size: 13px; }
-.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--tint-lamp); color: var(--note-ink); margin-top: var(--space-1); margin-right: var(--space-1); }
-.tag.retired { background: var(--tint-heart); }
-.tag.shops { background: var(--tint-spruce); }
-.icon-btn-plain { width: var(--tap); height: var(--tap); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.heart { color: var(--ink-soft); }
+.tag { --bi: var(--kit-chip); --bs: 14; --bw: 11px; display: inline-flex; align-items: center; height: 24px; padding: 0 10px 2px; font-size: 11px; font-weight: 700; margin-top: var(--space-1); margin-right: var(--space-1); }
+.tag.retired { --bi: var(--kit-chip-selected); }
+.heart { color: var(--ink); }
 .heart-ico { position: relative; display: inline-flex; }
-.heart-ico .ico { width: 26px; height: 26px; }
-.heart[aria-pressed="true"] { color: var(--heart); }
-.heart[aria-pressed="true"] .heart-ico > svg.ico { fill: currentColor; }
-.heart.pop .heart-ico > .ico { animation: var(--a-hop) var(--hop) var(--ease-pop); }
-.stars { position: absolute; left: -9px; top: -9px; width: 44px; height: 44px; pointer-events: none; overflow: visible; }
-.stars .s { fill: var(--lamp); opacity: 0; transform-box: fill-box; transform-origin: center; }
-.heart.pop .stars .s { animation: var(--a-stars) var(--stars) ease-out both; }
-.heart.pop .stars .s:nth-child(2) { animation-delay: 30ms; }
-.heart.pop .stars .s:nth-child(3) { animation-delay: 60ms; }
-.heart.pop .stars .s:nth-child(4) { animation-delay: 90ms; }
+.heart-ico .ic { width: 24px; height: 24px; }
+.heart.pop .heart-ico > .ic { animation: var(--a-hop) var(--hop) var(--ease-pop); }
+.stars { position: absolute; left: -10px; top: -10px; width: 44px; height: 44px; pointer-events: none; opacity: 0; }
+.heart.pop .stars { animation: var(--a-stars) var(--stars) ease-out both; }
 @keyframes hop { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes star-burst {
   0% { opacity: 0; transform: scale(0.3); }
@@ -309,133 +315,121 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
   100% { opacity: 0; transform: scale(0.9); }
 }
 
-/* Top bar of sub screens */
-.topbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--paper); }
-.screen.cover .topbar { background: var(--cover); }
-.topbar h1 { margin: 0; font-size: var(--font-xl); font-weight: 800; }
-
-/* Overview: number stickers */
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-2) var(--space-4) 0; }
-.tile { border-radius: var(--radius-card); border: var(--outline-w) solid var(--outline); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-1); background: var(--tint-lavender); color: var(--note-ink); }
-.tile .big { font-size: var(--font-big); font-weight: 800; line-height: 1; }
+/* Overview: cut-out cards with big hand-lettered numbers */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 44px var(--space-5) 0; }
+.tile { --bi: var(--kit-card); --bs: 28; --bw: 28px; padding: 22px 24px 20px; display: flex; flex-direction: column; gap: var(--space-1); }
+.tile .big { font: 400 var(--font-big)/1 var(--font-hand); }
 .tile .label { font-size: 14px; font-weight: 700; }
-.tile.wide { grid-column: 1 / -1; background: var(--lamp); }
+.tile.wide { grid-column: 1 / -1; }
 .tile.wide .big { font-size: var(--font-bigger); }
-.tile.t-owned { background: var(--primary); color: var(--on-primary); }
-.tile.t-copies { background: var(--tint-lavender); }
-.tile.t-wish { background: var(--tint-heart); }
-.tile.t-missing { background: var(--tint-lamp); }
-.tile.t-catalog { background: var(--tint-spruce); grid-column: 1 / -1; }
-.fine { padding: var(--space-4) var(--space-5) 0; text-align: center; color: var(--ink-soft); font-size: 14px; }
+.tile.t-catalog { grid-column: 1 / -1; }
+.fine { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-3) var(--space-5) 0; padding: 18px 20px; text-align: center; color: var(--ink); font-size: 14px; }
 
-/* Mug detail: a pop-up spread, the mug stands in the middle */
-.stage { position: relative; height: 250px; margin: var(--space-1) var(--space-4) 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 36px; }
-.spread { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; border: var(--outline-w) solid var(--outline); border-radius: var(--radius-card); overflow: hidden; }
-.spread span { background: var(--card); }
-.spread span + span { background: var(--card-2); border-left: 2px solid var(--line); }
-.mini-plank { position: absolute; left: 50%; bottom: 10px; width: 220px; margin-left: -110px; height: 44px; background-color: var(--plank); background-image: repeating-linear-gradient(98deg, var(--plank-line) 0 1.5px, transparent 1.5px 11px); border: 2px solid var(--plank-edge); border-radius: 6px; }
-.stand { position: relative; z-index: 1; display: flex; }
+/* Mug detail: the mug cut-out on a card, the facts on another card */
+.stage { position: relative; margin: 14px auto 0; }
+.stage .mcard.big { --bi: var(--kit-card-small); width: 200px; height: 216px; margin: 0 auto; padding-bottom: 10px; }
+.stand { position: relative; display: flex; }
 .stand.hop { animation: var(--a-hop) var(--hop) var(--ease-pop); transform-origin: 50% 100%; }
-.steam { position: absolute; left: 50%; top: -30px; width: 56px; height: 36px; margin-left: -28px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; animation: var(--a-steam) var(--hop) ease-out both; }
+.steam { position: absolute; left: 50%; top: -14px; width: 44px; height: 44px; margin-left: -22px; animation: var(--a-steam) var(--hop) ease-out both; }
 @keyframes steam-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.detail-head { padding: var(--space-4) var(--space-4) 0; text-align: center; }
-.detail-head h2 { margin: 0; font-size: var(--font-xl); font-weight: 800; }
-.panel { margin: var(--space-4) var(--space-4) 0; padding: var(--space-2) var(--space-4); background: var(--card); border: var(--outline-w) solid var(--outline); border-radius: var(--radius-card); }
-.kv { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 0; border-top: 2px dashed var(--line); }
-.kv:first-child { border-top: 0; }
-.kv dt { color: var(--ink-soft); }
-.kv dd { margin: 0; font-weight: 800; text-align: right; }
+.dcard { --bi: var(--kit-card); --bs: 28; --bw: 28px; margin: var(--space-4) var(--space-5) 0; padding: 20px 26px 22px; }
+.dcard .nm { margin: 0; font: 400 30px/1.05 var(--font-hand); }
+.dcard .sub { margin: 4px 0 10px; font-weight: 700; font-size: 13.5px; }
+.chiprow { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.kv { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: 28px; font-weight: 700; font-size: 14px; }
+.kv dt { font-weight: 800; }
+.kv dd { margin: 0; text-align: right; }
 dl { margin: 0; }
-.panel.controls { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
-.panel.controls dl { margin-top: calc(-1 * var(--space-2)); }
-.field { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.field label, .field .lab { font-weight: 800; }
-.field .hint { display: block; font-weight: 600; font-size: 13px; color: var(--ink-soft); }
-.num { width: 110px; min-height: var(--tap); padding: 0 var(--space-3); text-align: right; background: var(--paper); border: 2px solid var(--pencil); border-radius: var(--radius-m); }
-.num:focus { outline: 0; border-color: var(--cottage); }
-.stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
-.stepper button { width: var(--tap); height: var(--tap); border-radius: var(--radius-pill); background: var(--card-2); border: var(--outline-w) solid var(--outline); display: inline-flex; align-items: center; justify-content: center; }
-.stepper button:active { transform: scale(0.9); }
-.stepper svg { width: 22px; height: 22px; }
-.stepper output { min-width: 28px; text-align: center; font-weight: 800; font-size: var(--font-l); }
+.note12 { font-size: 12.5px; opacity: 0.85; margin: 0 0 var(--space-3); }
+.field { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
+.field label, .field .lab { font-weight: 800; font-size: 14px; }
+.field .hint { display: block; font-weight: 600; font-size: 12.5px; opacity: 0.85; }
+.numw { --bi: var(--kit-text-field); --bs: 18; --bw: 18px; width: 110px; height: var(--tap); flex: none; }
+.num { width: 100%; height: 100%; padding: 0 14px; text-align: right; border: 0; background: none; outline: 0; }
+.numw:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 12px; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper output { min-width: 26px; text-align: center; font: 400 24px var(--font-hand); }
+.acts { display: flex; align-items: center; gap: 10px; margin-top: var(--space-3); }
+.acts .btn { flex: 1; padding: 0 10px 2px; }
 
-/* Inline pills: choices with 2 or 3 options */
+/* Inline pills: choices with 2 or 3 options (chips) */
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.seg button { min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); border: 2px solid var(--pencil); font-weight: 700; font-size: 14px; }
-.seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--outline); font-weight: 800; }
+.seg button { --bi: var(--kit-chip); --bs: 14; --bw: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 30px; padding: 0 10px 2px; font-size: 13px; font-weight: 700; }
+.seg button[aria-pressed="true"] { --bi: var(--kit-chip-selected); font-weight: 800; }
+.seg button .ic { width: 16px; height: 16px; }
 .seg button:disabled { opacity: 0.5; cursor: default; }
-.seg.mark-seg { flex-wrap: nowrap; }
-.seg.mark-seg button { flex: 1; }
-.seg.mark-seg button[aria-pressed="true"][data-v="wishlist"] { background: var(--heart); color: var(--ink-fixed); }
-.note-card .seg button { --pencil: var(--note-pencil); }
 
-/* Settings: the inside cover with pinned sticky notes */
-.notes { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-3) var(--space-5) 0; }
-.note-card {
-  position: relative; width: min(100%, 326px); padding: var(--space-5) var(--space-4) var(--space-4);
-  background: var(--tint); color: var(--note-ink); border-radius: var(--radius-note); rotate: var(--tilt, 0deg);
-  --pencil: var(--note-pencil);
+/* Settings: the inside cover with pinned sticky notes (the kit note draws its own tape). Notes stay light in both modes. */
+.notes { display: flex; flex-direction: column; gap: var(--space-4); padding: 44px 0 0; }
+.note-card, .toast {
+  --kit-chip: url(../../assets/ui/kit/chip.svg);
+  --kit-chip-selected: url(../../assets/ui/kit/chip-selected.svg);
+  --kit-button-primary: url(../../assets/ui/kit/button-primary.svg);
+  --kit-button-secondary: url(../../assets/ui/kit/button-secondary.svg);
+  --kit-divider: url(../../assets/ui/kit/divider.svg);
+  --ink: var(--note-ink);
+  color: var(--note-ink);
 }
-.note-card.l { align-self: flex-start; }
-.note-card.r { align-self: flex-end; }
-.note-card.wide { width: 100%; align-self: stretch; }
-.note-card.t-lamp { --tint: var(--tint-lamp); --rule: var(--rule-lamp); }
-.note-card.t-lavender { --tint: var(--tint-lavender); --rule: var(--rule-lavender); }
-.note-card.t-spruce { --tint: var(--tint-spruce); --rule: var(--rule-spruce); }
-.note-card.t-heart { --tint: var(--tint-heart); --rule: var(--rule-heart); }
-.tape { position: absolute; top: -10px; left: 50%; width: 64px; height: 20px; margin-left: -32px; rotate: -3deg; background: var(--tape); border-radius: 2px; }
-.pin { position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--cottage); border: 2px solid var(--outline); }
+.note-card { --bs: 34; --bw: 34px; width: 316px; padding: 30px 24px 20px; rotate: var(--tilt, 0deg); }
+.note-card.l { align-self: flex-start; margin-left: 18px; }
+.note-card.r { align-self: flex-end; margin-right: 18px; }
+.note-card.wide { width: auto; align-self: stretch; margin: 0 18px; }
+.note-card.flat { rotate: 0deg; }
+.note-card.t-lamp { --bi: var(--kit-note-lamp); }
+.note-card.t-lavender { --bi: var(--kit-note-lavender); }
+.note-card.t-spruce { --bi: var(--kit-note-spruce); }
+.note-card.t-heart { --bi: var(--kit-note-heart); }
 .stick-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-1); }
-.stick-head h2 { margin: 0; font-size: var(--font-l); font-weight: 800; }
-.doodle { width: 44px; height: 34px; flex: none; fill: none; stroke: var(--note-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.doodle .f-lamp { fill: var(--lamp); }
-.doodle .f-cottage { fill: var(--cottage); }
-.doodle .f-lavender { fill: var(--lavender); }
-.doodle .f-heart { fill: var(--heart); }
-.set-row { display: block; width: 100%; padding: var(--space-3) 0; text-align: left; border-top: 2px dashed var(--rule); }
-.stick-head + .set-row { border-top: 0; }
+.stick-head h2 { margin: 0; font: 400 24px var(--font-hand); }
+.doodle { width: 40px; height: 40px; flex: none; }
+.set-row { display: block; position: relative; width: 100%; padding: var(--space-3) 0; text-align: left; }
+.set-row + .set-row::before, .pick::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 6px; background: var(--kit-divider) 0 0 / 100% 100% no-repeat; }
 .set-head { display: flex; align-items: center; gap: var(--space-3); }
-.set-head > .ico { width: 22px; height: 22px; flex: none; }
+.set-head > .ic { width: 22px; height: 22px; flex: none; }
 .set-txt { flex: 1; min-width: 0; }
 .set-title { display: block; font-weight: 800; }
 .set-state { display: block; color: var(--note-ink-soft); font-size: 14px; }
 .set-note { color: var(--note-ink-soft); font-size: 13px; margin: var(--space-2) 0 0 34px; }
 .set-ctl { margin: var(--space-2) 0 0 34px; display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .set-head > .chev { width: 20px; height: 20px; color: var(--note-ink-soft); }
-.link-btn { display: block; margin: var(--space-5) auto 0; padding: var(--space-3) var(--space-4); color: var(--ink-soft); text-decoration: underline; }
+.link-btn { display: flex; margin: var(--space-5) auto 0; }
 
 /* Scenery note */
-.pick { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) 0; text-align: left; border-top: 2px dashed var(--rule); }
-.pick .thumb { width: 96px; height: 58px; border-radius: var(--radius-s); border: var(--outline-w) solid var(--outline); background: var(--scene-fallback); overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; }
+.pick { display: flex; align-items: center; gap: var(--space-3); position: relative; width: 100%; padding: var(--space-2) 0; text-align: left; }
+.pick:first-of-type::before { display: none; }
+.pick .thumb { width: 96px; height: 58px; border-radius: var(--radius-s); border: 1.5px solid var(--note-pencil); background: var(--scene-fallback); overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; }
 .pick .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pick .thumb img.broken { display: none; }
-.pick .thumb svg { width: 28px; height: 28px; color: var(--note-ink); }
+.pick .thumb .ic { width: 28px; height: 28px; }
 .pick .txt { flex: 1; min-width: 0; }
 .pick .name { display: block; font-weight: 800; }
 .pick .meta { display: block; color: var(--note-ink-soft); font-size: 13px; }
-.radio { width: 22px; height: 22px; border-radius: var(--radius-pill); border: 2px solid var(--note-pencil); flex: none; }
-.pick[aria-pressed="true"] .radio { border: 7px solid var(--primary); }
+.radio { width: 22px; height: 22px; border-radius: var(--radius-pill); border: 1.5px solid var(--note-ink); flex: none; }
+.pick[aria-pressed="true"] .radio { border-width: 6px; border-color: var(--cottage); }
 .sub-title { margin: var(--space-3) 0 var(--space-2); font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--note-ink-soft); }
 .note-card .set-state { margin-top: var(--space-2); }
 
-/* Text notes, About tucked in the back, tips */
+/* Text notes, About, tips */
 .prose p { margin: 0 0 var(--space-3); }
 .prose p:last-child { margin-bottom: 0; }
 .tips { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }
 .tips .btn { width: 100%; }
-.tuck { padding: var(--space-3) var(--space-5) 0; }
-.tuck .note-card { width: min(100%, 300px); margin: 0 auto; padding-bottom: calc(var(--space-4) + 20px); }
-.pocket { position: relative; z-index: 2; height: 190px; margin: -44px calc(-1 * var(--space-5)) 0; background: var(--lavender); border: var(--outline-w) solid var(--outline); border-radius: 26px 26px 0 0; }
-.pocket::after { content: ""; position: absolute; inset: 10px; border: 2px dashed var(--outline); border-radius: 18px 18px 0 0; border-bottom: 0; }
 
-/* Toast: a sticky note that flips down from the top edge and peels off */
-.toast { position: absolute; top: var(--space-2); left: 50%; width: 176px; margin-left: -88px; z-index: 10; padding: var(--space-5) var(--space-3) var(--space-4); text-align: center; font-weight: 800; background: var(--tint); color: var(--note-ink); border-radius: var(--radius-note); rotate: var(--tilt); transform-origin: 50% 0; pointer-events: none; animation: var(--a-note-in) var(--note-in) var(--ease-pop) both; }
-.toast::before { content: ""; position: absolute; top: -8px; left: 50%; width: 56px; height: 18px; margin-left: -28px; rotate: -3deg; background: var(--tape); border-radius: 2px; }
+/* Navigation: a paper strip along the bottom with a torn top edge, over the front layer */
+.nav { --bi: var(--kit-nav-strip); position: absolute; left: 0; bottom: 0; width: 100%; height: var(--nav-h); z-index: 6; display: flex; align-items: center; justify-content: space-around; padding: 12px 8px 0; }
+.nav.bgm::after { background-position: 0 100%; }
+.nav a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 90px; font-weight: 800; font-size: var(--font-s); }
+.nav a .ic { width: 28px; height: 28px; }
+.nav a[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 36px; height: 8px; margin-left: -18px; background: var(--nav-mark) 0 0 / 100% 100% no-repeat; }
+.nav a:active { transform: scale(0.95); }
+
+/* Toast: a sticky note that flips down from its top edge and peels off, above the navigation */
+.toast { --bs: 34; --bw: 34px; position: absolute; left: 50%; bottom: calc(var(--nav-h) + var(--space-4)); width: 260px; height: 112px; margin-left: -130px; z-index: 10; padding: 30px 22px 14px 24px; display: flex; align-items: center; gap: 10px; font: 400 26px/1.05 var(--font-hand); rotate: var(--tilt); transform-origin: 50% 0; pointer-events: none; animation: var(--a-note-in) var(--note-in) var(--ease-pop) both; }
+.toast .ic { width: 28px; height: 28px; }
 .toast.out { animation: var(--a-note-out) var(--note-out) ease-in both; }
-.toast.t-lamp { --tint: var(--tint-lamp); --tilt: -2deg; }
-.toast.t-spruce { --tint: var(--tint-spruce); --tilt: 1.5deg; }
-.toast.t-heart { --tint: var(--tint-heart); --tilt: -1deg; }
-.toast.t-lavender { --tint: var(--tint-lavender); --tilt: 2deg; }
+.toast.t-lamp { --bi: var(--kit-note-lamp); --tilt: -2deg; }
+.toast.t-spruce { --bi: var(--kit-note-spruce); --tilt: 1.5deg; }
+.toast.t-heart { --bi: var(--kit-note-heart); --tilt: -1deg; }
+.toast.t-lavender { --bi: var(--kit-note-lavender); --tilt: 2deg; }
 @keyframes note-in {
   from { opacity: 0; transform: perspective(500px) rotateX(-85deg); }
   to { opacity: 1; transform: perspective(500px) rotateX(0deg); }

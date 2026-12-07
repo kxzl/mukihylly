@@ -8,7 +8,7 @@ const STRINGS = {
   loadError: 'Could not load the prototype data. Serve the repo root with "python3 -m http.server" and open /prototype/menu/.',
   notFound: 'That mug is not in the catalog.',
   back: 'Back',
-  nav: { overview: 'Overview', settings: 'Settings' },
+  nav: { shelf: 'Shelf', overview: 'Overview', settings: 'Settings' },
   tabs: { shelf: 'Shelf', missing: 'Not yet owned' },
   search: { placeholder: 'Search by name', label: 'Search mugs' },
   emptyShelf: {
@@ -50,6 +50,7 @@ const STRINGS = {
     guideNote: 'A rough guide, not a valuation.',
     owned: 'Owned',
     wishlist: 'Wishlist',
+    markOwned: 'Mark as owned',
     mark: 'My mark',
     value: 'My value per copy',
     valueHint: (cur) => `In ${cur}. Empty uses the rough guide.`,
@@ -211,81 +212,29 @@ const CONFIG = {
   },
 };
 
-/* Icons: our own pencil-line set, inline SVG, 24 x 24. Rounded caps, 2 px stroke, paths a little off true like a
-   hand drawn line. Colour follows the text colour. */
-const num = (x) => Math.round(x * 100) / 100;
+/* Art: the pencil icons, doodles and mugs in assets/ui, the same files the design board uses. */
+const ART = '../../assets/ui/';
+const ICON_FILE = { chev: 'chevron', coin: 'currency' };
 
-/** A slightly uneven circle, as a path. `cls` goes on the path. */
-function ring(cx, cy, r, cls = '') {
-  const k = r * 0.56;
-  const w = r * 0.07;
-  const p = (x, y) => `${num(x)} ${num(y)}`;
-  return `<path${cls ? ` class="${cls}"` : ''} d="M${p(cx - w, cy - r)} C${p(cx + k, cy - r - w)} ${p(cx + r + w, cy - k)} ${p(cx + r, cy + w)} ` +
-    `C${p(cx + r - w, cy + k)} ${p(cx + k, cy + r + w)} ${p(cx + w, cy + r)} C${p(cx - k, cy + r - w)} ${p(cx - r - w, cy + k)} ${p(cx - r, cy - w)} ` +
-    `C${p(cx - r + w, cy - k)} ${p(cx - k, cy - r + w)} ${p(cx - w, cy - r)}z"/>`;
-}
-
-const ICONS = {
-  back: '<path d="M15.2 4.8C13 7.4 10.2 9.6 7.8 12.1c2.6 2.3 5.1 4.5 7.6 7.2"/>',
-  chev: '<path d="M8.8 4.9c2.2 2.6 4.9 4.8 7.4 7.1-2.6 2.3-5.1 4.7-7.6 7.2"/>',
-  overview: '<path d="M5.3 19.6L5.1 10.2M12.2 19.7L11.9 4.3M18.9 19.5l.3-6.7"/>',
-  settings: `<path d="M4 7.2c3-.4 6 .1 9-.2M17.5 7.1l2.7-.2M3.9 17.1l2.1.2M10.6 16.9c3.2.3 6.4-.1 9.5.2"/>${ring(15.3, 7.1, 2.1)}${ring(8.3, 17.1, 2.1)}`,
-  search: `${ring(10.8, 10.8, 6)}<path d="M15.3 15.4L20 20.2"/>`,
-  heart: '<path d="M12 19.8C8 17 4.6 14 4.5 10.4 4.4 7.8 6.3 6.2 8.3 6.3c1.7.1 3.1 1.2 3.7 2.6.7-1.5 2.1-2.6 3.8-2.6 2.1 0 3.8 1.7 3.7 4.2-.2 3.5-3.6 6.5-7.5 9.3z"/>',
-  star: '<path d="M12 3.8l2.2 5.4 5.7.4-4.4 3.7 1.4 5.7-4.9-3.1-4.9 3.2 1.4-5.7L4 9.7l5.8-.4z"/>',
-  plus: '<path d="M12 5.2l-.2 13.7M5.1 12.1l13.8-.2"/>',
-  minus: '<path d="M5.2 12.2c3.8-.4 9.8.1 13.6-.3"/>',
-  scenery: `<path d="M3.4 19.2L9.3 9.6 13 15.2l2.6-3.6 5 7.8z"/>${ring(17.6, 6, 1.9)}`,
-  shuffle: '<path d="M4 7.2c3-.2 5 .2 7 2.2l3.6 5.2c1.6 1.7 3.4 2.4 5.4 2.3M4 16.9c2.6.1 4.4-.5 6-2.1M14.2 9.2c1.4-1.4 3.2-2.2 5.8-2.1M17.6 4.6l2.7 2.5-2.6 2.5M17.6 14.5l2.7 2.5-2.7 2.4"/>',
-  theme: `${ring(12, 12, 7.6)}<path d="M12 4.4c4.2.1 7.6 3.4 7.6 7.6 0 4.2-3.4 7.5-7.6 7.6z" fill="currentColor"/>`,
-  motion: '<path d="M3.2 12.3C5.5 7.4 8.4 7.3 10.9 11.9c2.5 4.7 5.5 4.5 9.9-.2"/>',
-  shelf: '<path d="M3.6 17.6l16.8-.2M5 17.6V20M19 17.5v2.4M7.4 8.4l.3 6.4c.1 1.2.9 2.6 2.3 2.6h2.4c1.4 0 2.2-1.4 2.3-2.6l.2-6.4zM14.8 9.8c2.6-.4 3.2 2.8-.1 3.4"/>',
-  sort: '<path d="M4.2 7.1l15.6-.2M4.1 12.2l10.8-.3M4.3 17.2l5.5-.2"/>',
-  coin: `${ring(12, 12, 8)}<path d="M14.4 9.6C13.9 8.7 13 8.3 12 8.3c-1.4 0-2.3.7-2.3 1.8 0 1.3 1.3 1.6 2.3 1.9 1.2.3 2.4.7 2.4 2 0 1.1-1 1.8-2.4 1.8-1.1 0-2-.5-2.5-1.4M12 6.2v2M12 15.8v2"/>`,
-  language: `${ring(12, 12, 8)}<path d="M4.2 12.1c4.8-.5 10.8.2 15.6-.2M12 4.1c2.6 2.9 2.8 12.7 0 15.8M12 4c-2.6 3.2-2.7 12.6.1 16"/>`,
-  catalog: '<path d="M5.3 5.4c0-1.2.8-1.9 2-1.8l11.4.1-.1 13.2-11.3.2c-1.2 0-2 .8-2 2zM5.4 19.2l13.2.2.1-2.5"/>',
-  backup: '<path d="M5 12.4l.3 7.2 13.5-.1.2-7.3M12 15l.1-10.8M7.9 8.2L12 4l4.2 4.1"/>',
-  import: '<path d="M5 12.4l.3 7.2 13.5-.1.2-7.3M12 3.9l.1 10.9M7.9 11l4.1 4 4.1-4"/>',
-  picture: `<path d="M4.6 6.6C4.6 5.6 5.4 5 6.4 5l11.2.1c1.1 0 1.8.7 1.8 1.8l-.1 10.2c0 1.1-.7 1.8-1.8 1.8L6.5 19c-1.1 0-1.9-.7-1.8-1.8z"/>${ring(9.3, 10, 1.5)}<path d="M5 17.5l4.4-4.1 3.2 3 2.4-2.2 4 3.4"/>`,
-  thanks: '<path d="M5 10.2l14-.1v9.5l-13.9.1zM4.3 7.2l15.5-.1-.1 3.1-15.3.1zM12 7.1v12.5M12 7C10.4 3.6 7.2 4.4 8.2 6.3c.5.9 2.3.9 3.8.7 1.5.2 3.4.2 3.9-.7.9-1.9-2.3-2.7-3.9.7z"/>',
-  about: `${ring(12, 12, 8.2)}<path d="M12 11v5.2M12 7.8l.05.5"/>`,
-};
-
+/** A pencil icon: a mask painted in the text colour (ink on paper, cream on night paper). */
 function icon(name, cls = '') {
-  return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  return `<i class="ic ${cls}" style="--m:url('${ART}icons/${ICON_FILE[name] || name}.svg')" aria-hidden="true"></i>`;
 }
 
 function heartIcon(filled) {
-  return `<svg class="ico" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" aria-hidden="true">${ICONS.heart}</svg>`;
+  return filled ? `<img class="ic" src="${ART}icons/heart-filled.svg" alt="" draggable="false">` : icon('heart');
 }
 
 /** The heart with tiny stars around it. The stars only play when the button gets the .pop class. */
-const STAR_SPOTS = [[8, 12], [36, 9], [39, 34], [5, 35]];
 function heartButtonIcon(filled) {
-  const stars = STAR_SPOTS.map(([x, y]) => `<path class="s" d="M${x} ${y - 4}L${x + 1.2} ${y - 1.2} ${x + 4} ${y} ${x + 1.2} ${y + 1.2} ${x} ${y + 4} ${x - 1.2} ${y + 1.2} ${x - 4} ${y} ${x - 1.2} ${y - 1.2}z"/>`).join('');
-  return `<span class="heart-ico">${heartIcon(filled)}<svg class="stars" viewBox="0 0 44 44" aria-hidden="true">${stars}</svg></span>`;
+  return `<span class="heart-ico">${heartIcon(filled)}<img class="stars" src="${ART}doodles/stars-burst.svg" alt="" draggable="false"></span>`;
 }
 
-/* Tiny doodles for the settings notes, 44 x 34, pencil with one coloured fill */
+/* One small doodle per settings note */
 const DOODLES = {
-  look: `<path d="M3 29L15 11l7 10 5-6 14 14z"/><path d="M12.4 15L15 11l2.6 4-2-.9-1.6 1.4z"/>${ring(34, 8, 4, 'f-lamp')}`,
-  collection: '<path d="M3.6 29.4l36.8-.6"/><path class="f-cottage" d="M12 12l.6 13c.1 2 1.4 3 3.4 3h6c2 0 3.3-1 3.4-3L26 12z"/><path d="M26 15c5-1 6 7-.4 7.4M16 8c-2-3 2-4 0-7"/>',
-  language: '<path d="M5 6l19-.2c2 0 3 1.2 3 3.2v6c0 2-1 3-3 3l-12 .2-5 4.8.4-5c-1.8-.2-2.8-1.2-2.8-3z"/><path class="f-lavender" d="M20 22l14-.2c2 0 3.4 1.2 3.4 3.2v4c0 1.6-1.3 2.8-2.9 2.8L32 32l-2-2.200"/><path d="M11 11.4h.1M16 11.4h.1M21 11.4h.1"/>',
-  catalog: '<path d="M5 28l33 .2-.2-5.2-32.600-.2z"/><path class="f-lamp" d="M8 22.600l28-.2-.2-5-27.600.1z"/><path d="M6 17.200l27-.2-.2-5.400-26.600.2z"/>',
-  backup: '<path d="M5 15l.4 14h33.200l.4-14.200z"/><path class="f-lavender" d="M3.600 10l36.800-.2-.2 5.200-36.400.2z"/><path d="M16 20l12 .2"/>',
-  pictures: `<path d="M5 5l34 .4-.4 23.600-33.200-.4z"/><path d="M6 27l10-11 7 7 5-5 10 9"/>${ring(31, 11, 3, 'f-lamp')}`,
-  thanks: '<path class="f-heart" d="M22 30C13 24 6 18 6 11.500 6 7.500 9 5 12.500 5.200 16.500 5.500 20 8 22 11.600 24 8 27.400 5.400 31.400 5.200 35 5 38 7.800 38 11.800 38 18.200 31 24 22 30z"/>',
-  about: '<path d="M5 8l34 .2-.2 19.800-33.600-.2z"/><path d="M5.500 9l16.500 11 16.600-11"/>',
+  look: 'mountain', collection: 'cup', language: 'globe', catalog: 'book',
+  backup: 'box', pictures: 'frame', thanks: 'flower', about: 'letter',
 };
-
-/* One small motif per series, drawn on the mug body */
-const MOTIFS = [
-  ring(37.5, 46, 7.5, 'mark'),
-  '<path class="wave" d="M25 46q3.2-6 6.4 0t6.4 0 6.400 0 6.400 0"/>',
-  '<path class="mark" d="M37.500 35.500L46 54.500l-17.500-.5z"/>',
-  '<path class="mark" d="M37.500 34l9 12-9.200 12.500-8.700-12.300z"/>',
-  `${ring(30, 46, 4.3, 'mark')}${ring(44.500, 46, 4.3, 'mark')}`,
-];
 
 /* ---------- state ---------- */
 
@@ -341,10 +290,21 @@ function fmtDate(iso) {
 
 /* ---------- settings, money ---------- */
 
+/** Night or day, from the theme setting (System follows the phone). Picks the kit set and the scene version. */
+function isNight() {
+  const t = state.settings.theme;
+  return t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
 function applySettings() {
   const root = document.documentElement;
   root.dataset.theme = state.settings.theme;
   root.dataset.motion = state.settings.motion;
+  const mode = isNight() ? 'night' : 'day';
+  if (root.dataset.mode !== mode) {
+    root.dataset.mode = mode;
+    renderScene();
+  }
 }
 
 function saveSettings() {
@@ -465,43 +425,57 @@ function refreshScene() {
   if (!fits) {
     state.scene = pickScene(cur && cur.id);
     if (state.scene) store.set(CONFIG.keys.lastScene, state.scene.id);
+    renderScene();
   }
 }
 
+/** Small header picture of a scene, for the scenery picker. */
 function sceneArt(scene) {
   return scene ? `<img src="${esc(CONFIG.scenesBase + scene.header)}" alt="" decoding="async">` : '';
 }
 
+/** The scene as a diorama (guide 2): tall sky and middle strips behind the pages, the front strip in front of them.
+    Day shows the `diorama` block, night the `diorama_dark` block when the scene has one. */
+function renderScene() {
+  const box = $('#scenebox');
+  const front = $('#frontbox');
+  if (!box || !front) return;
+  const sc = state.scene;
+  const d = sc && ((isNight() && sc.diorama_dark) || sc.diorama);
+  if (!sc || !d) {
+    box.innerHTML = '';
+    front.innerHTML = '';
+    return;
+  }
+  const url = (file) => CONFIG.scenesBase + (file.includes('/') ? file : `${sc.id}/${file}`);
+  const sky = [d.sky ? url(d.sky) : null, sc.splash ? url(sc.splash) : null].filter(Boolean).map((u) => `url("${u}")`).join(',');
+  const place = (st) => `left:${st.x * 100}%;width:${st.w * 100}%;bottom:${st.y * 100}%;`;
+  let mid = '';
+  let fr = '';
+  (d.strips || []).forEach((st, i) => {
+    if (i === d.front) {
+      fr = `<div class="fstrip" style="${place(st)}"><img src="${esc(url(st.file))}" alt=""><div class="fw" style="--fmask:url('${esc(url(st.file))}')"></div></div>`;
+    } else {
+      mid += `<img class="strip" src="${esc(url(st.file))}" alt="" style="${place(st)}">`;
+    }
+  });
+  box.innerHTML = `<div class="sky" style='background-image:${sky}'></div>${mid}<div class="wash"></div>`;
+  front.innerHTML = fr;
+}
+
 /* ---------- drawing ---------- */
 
-const MUG = {
-  body: 'M16 15C27 13.600 48 13.600 59 15c2.400 15 1.600 35-.400 46-.600 4-3.600 6-7.600 6H24c-4 0-7-2-7.600-6C14.400 50 13.600 30 16 15z',
-  handle: 'M59.600 27c5.900-1.200 10.900 2.200 10.600 9.200-.200 7.200-5.200 11-11.200 10.800',
-  band: 'M15 24.500c13-1.500 32-1.500 45.400 0',
-};
-
-/** A sticker mug: white outline layer, colour layer, pencil marks. `inner` is drawn on top of the body. */
-function mugDraw({ color, ghost = false, cls = '', inner = '', box = '5 7 76 66' }) {
-  return `<svg class="mug ${ghost ? 'ghost ' : ''}${cls}" viewBox="${box}" style="--mug:${color}" aria-hidden="true">` +
-    `<path class="oh" d="${MUG.handle}"/><path class="ob" d="${MUG.body}"/>` +
-    `<path class="handle" d="${MUG.handle}"/><path class="body" d="${MUG.body}"/>` +
-    `<path class="band" d="${MUG.band}"/>${inner}</svg>`;
-}
-
+/** A pencil mug from the kit, in cottage or lavender by series. A ghost (not owned yet) is the same mug, paler. */
 function mugSvg(m, { ghost = false, cls = '' } = {}) {
-  const i = state.seriesIdx.get(m.series) || 0;
-  return mugDraw({ color: `var(--series-${i})`, ghost, cls, inner: MOTIFS[(i || 1) - 1] });
+  const col = (state.seriesIdx.get(m.series) || 0) % 2 ? 'cottage' : 'lavender';
+  return `<img class="mug ${ghost ? 'ghost ' : ''}${cls}" src="${ART}kit/mug-placeholder-${col}.svg" alt="" draggable="false">`;
 }
 
-/** Steam curls over a mug that was just added to the shelf. */
-const STEAM = '<svg class="steam" viewBox="0 0 56 36" aria-hidden="true"><path d="M14 34c-5-6 4-9 0-15-3-5 2-8 0-15M28 34c-5-6 4-9 0-15-3-5 2-8 0-15M42 34c-5-6 4-9 0-15-3-5 2-8 0-15"/></svg>';
+/** Steam curl over a mug that was just added to the shelf. */
+const STEAM = `<img class="steam" src="${ART}doodles/steam-curl.svg" alt="" draggable="false">`;
 
 /** The sleepy mug for an empty shelf. */
-function sleepyMug() {
-  const inner = '<path class="face" d="M26 39q4 4 8 0M42 39q4 4 8 0M34 50q4 3 8 0"/>' +
-    '<path class="zzz" d="M60 6h7l-7 8h7M70 -3h5l-5 6h5"/>';
-  return mugDraw({ color: 'var(--lavender)', cls: 'mug-l', inner, box: '5 -6 80 79' });
-}
+const sleepyMug = () => `<img class="mug" src="${ART}doodles/sleepy-mug.svg" alt="" width="96" draggable="false">`;
 
 /* ---------- lists ---------- */
 
@@ -528,17 +502,18 @@ function shelfBody() {
   const q = state.query.shelf;
   const all = state.catalog.mugs.filter((m) => markOf(m.id) === 'owned');
   if (!all.length) {
-    return `<div class="empty"><div class="shelf-row"><div class="mug-card pu">${sleepyMug()}<div class="tagwrap"></div></div></div>` +
-      `<h2>${esc(STRINGS.emptyShelf.title)}</h2><a class="btn" href="#/missing">${esc(STRINGS.emptyShelf.button)}</a></div>`;
+    return `<div class="empty"><div class="shelf-row pu">${sleepyMug()}</div>` +
+      `<h2 class="cut pu">${esc(STRINGS.emptyShelf.title)}</h2><a class="btn cut pu" href="#/missing">${esc(STRINGS.emptyShelf.button)}</a></div>`;
   }
   const shown = all.filter((m) => matchesQuery(m, q)).sort(SORTERS[state.settings.sort]);
-  if (!shown.length) return `<p class="note">${esc(STRINGS.noMatch)}</p>`;
+  if (!shown.length) return `<p class="note cut">${esc(STRINGS.noMatch)}</p>`;
   let html = '';
   for (let i = 0; i < shown.length; i += 3) {
     const cards = shown.slice(i, i + 3).map((m) => {
       const n = 1 + ((entry(m.id) || {}).duplicates || 0);
-      return `<a class="mug-card pu" href="#/mug/${encodeURIComponent(m.id)}">${n > 1 ? `<span class="badge">${esc(STRINGS.copiesBadge(n))}</span>` : ''}` +
-        `${mugSvg(m)}<span class="tagwrap"><span class="tag-paper">${esc(m.name)}</span></span></a>`;
+      return `<a class="mug-card pu" href="#/mug/${encodeURIComponent(m.id)}"><span class="mcard cut">${mugSvg(m)}` +
+        `${n > 1 ? `<span class="badge cut">${esc(STRINGS.copiesBadge(n))}</span>` : ''}</span>` +
+        `<span class="nametag cut bgm"><span>${esc(m.name)}</span></span></a>`;
     }).join('');
     html += `<div class="shelf-row">${cards}</div>`;
   }
@@ -546,7 +521,7 @@ function shelfBody() {
 }
 
 function chip(act, val, label, pressed) {
-  return `<button class="chip" data-act="${act}" data-val="${val}" aria-pressed="${pressed}">${esc(label)}</button>`;
+  return `<button class="chip cut" data-act="${act}" data-val="${val}" aria-pressed="${pressed}">${pressed ? icon('check') : ''}${esc(label)}</button>`;
 }
 
 function missingBody() {
@@ -557,18 +532,18 @@ function missingBody() {
     ['seasonal', 'limited'].map((v) => chip('filter-edition', v, STRINGS.filters[v], editions.has(v))).join('') +
     '</div>';
   const base = state.catalog.mugs.filter((m) => markOf(m.id) !== 'owned');
-  if (!base.length) return `${chips}<p class="note">${esc(STRINGS.allOwned)}</p>`;
+  if (!base.length) return `${chips}<p class="note cut">${esc(STRINGS.allOwned)}</p>`;
   const shown = base.filter((m) => passesFilters(m) && matchesQuery(m, state.query.missing)).sort(SORTERS[state.settings.sort]);
-  const count = `<div class="count">${esc(STRINGS.mugCount(shown.length))}</div>`;
-  if (!shown.length) return `${chips}${count}<p class="note">${esc(STRINGS.noMatch)}</p>`;
+  const count = `<div class="count cut">${esc(STRINGS.mugCount(shown.length))}</div>`;
+  if (!shown.length) return `${chips}${count}<p class="note cut">${esc(STRINGS.noMatch)}</p>`;
   const rows = shown.map((m) => {
     const wished = markOf(m.id) === 'wishlist';
     const meta = [m.year, m.series].filter((x) => x != null && x !== '').join(' · ');
-    const tags = (m.retired != null ? `<span class="tag retired">${esc(STRINGS.retiredIn(m.retired))}</span>` : `<span class="tag shops">${esc(STRINGS.inShops)}</span>`) +
-      (m.edition && m.edition !== 'regular' ? `<span class="tag">${esc(STRINGS.edition[m.edition] || m.edition)}</span>` : '');
-    return `<div class="row pu"><a class="grow" href="#/mug/${encodeURIComponent(m.id)}">${mugSvg(m, { ghost: true, cls: 'mug-s' })}` +
+    const tags = (m.retired != null ? `<span class="tag retired cut">${esc(STRINGS.retiredIn(m.retired))}</span>` : `<span class="tag cut">${esc(STRINGS.inShops)}</span>`) +
+      (m.edition && m.edition !== 'regular' ? `<span class="tag cut">${esc(STRINGS.edition[m.edition] || m.edition)}</span>` : '');
+    return `<div class="row cut pu"><a class="grow" href="#/mug/${encodeURIComponent(m.id)}">${mugSvg(m, { ghost: true, cls: 'mug-s' })}` +
       `<span class="txt"><span class="name">${esc(m.name)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ''}<span>${tags}</span></span></a>` +
-      `<button class="icon-btn-plain heart" data-act="wish" data-id="${esc(m.id)}" aria-pressed="${wished}" aria-label="${esc(wished ? STRINGS.wish.remove : STRINGS.wish.add)}">${heartButtonIcon(wished)}</button></div>`;
+      `<button class="icon-btn cut bgm heart" data-act="wish" data-id="${esc(m.id)}" aria-pressed="${wished}" aria-label="${esc(wished ? STRINGS.wish.remove : STRINGS.wish.add)}">${heartButtonIcon(wished)}</button></div>`;
   }).join('');
   return `${chips}${count}<div class="list">${rows}</div>`;
 }
@@ -578,35 +553,33 @@ function missingBody() {
 function homeHash() { return `#/${state.settings.defaultView}`; }
 
 function backButton(fallback) {
-  return `<button class="icon-btn" data-act="back" data-fallback="${esc(fallback)}" aria-label="${esc(STRINGS.back)}">${icon('back')}</button>`;
+  return `<button class="icon-btn cut bgm" data-act="back" data-fallback="${esc(fallback)}" aria-label="${esc(STRINGS.back)}">${icon('back')}</button>`;
 }
 
-function topbar(title, fallback) {
-  return `<div class="topbar">${backButton(fallback)}<h1>${esc(title)}</h1></div>`;
+/** The top of a page. With a title: a paper tag hanging from the top. Sub screens get a back button beside it. */
+function topbar(title, fallback, { back = true, end = '' } = {}) {
+  return `<div class="topbar">${back ? backButton(fallback) : ''}${title ? `<h1 class="title-tag cut bgm">${esc(title)}</h1>` : ''}${end}</div>`;
 }
 
 function homeScreen(tab) {
-  const tabLink = (t) => `<a class="tab" role="tab" href="#/${t}" aria-selected="${t === tab}">${esc(STRINGS.tabs[t])}</a>`;
-  return `<div class="screen"><div class="scene">${sceneArt(state.scene)}` +
-    `<div class="appbar"><span class="title">${esc(STRINGS.appName)}</span>` +
-    `<a class="icon-btn" href="#/overview" aria-label="${esc(STRINGS.nav.overview)}">${icon('overview')}</a>` +
-    `<a class="icon-btn" href="#/settings" aria-label="${esc(STRINGS.nav.settings)}">${icon('settings')}</a></div></div>` +
-    `<div class="lip"></div><div class="tabs" role="tablist">${tabLink('shelf')}${tabLink('missing')}</div>` +
-    `<label class="search">${icon('search')}<input id="q" type="search" autocomplete="off" placeholder="${esc(STRINGS.search.placeholder)}" aria-label="${esc(STRINGS.search.label)}" value="${esc(state.query[tab])}"></label>` +
+  const tabLink = (t) => `<a class="tab cut" role="tab" href="#/${t}" aria-selected="${t === tab}">${esc(STRINGS.tabs[t])}</a>`;
+  return `<div class="screen">${topbar(STRINGS.tabs[tab], '', { back: false })}` +
+    `<label class="search cut">${icon('search')}<input id="q" type="search" autocomplete="off" placeholder="${esc(STRINGS.search.placeholder)}" aria-label="${esc(STRINGS.search.label)}" value="${esc(state.query[tab])}"></label>` +
+    `<div class="tabs" role="tablist">${tabLink('shelf')}${tabLink('missing')}</div>` +
     `<div id="list">${tab === 'shelf' ? shelfBody() : missingBody()}</div></div>`;
 }
 
 function overviewScreen() {
   const s = summarize();
-  const tile = (cls, big, label) => `<div class="tile pu ${cls}"><span class="big">${esc(big)}</span><span class="label">${esc(label)}</span></div>`;
-  return `<div class="screen">${topbar(STRINGS.overview.title, homeHash())}<div class="tiles">` +
+  const tile = (cls, big, label) => `<div class="tile cut pu ${cls}"><span class="big">${esc(big)}</span><span class="label">${esc(label)}</span></div>`;
+  return `<div class="screen">${topbar(STRINGS.overview.title, '', { back: false })}<div class="tiles">` +
     tile('wide', STRINGS.overview.about(money(s.total)), STRINGS.overview.worth) +
     tile('t-owned', s.owned, STRINGS.overview.owned) +
     tile('t-copies', s.copies, STRINGS.overview.copies) +
     tile('t-wish', s.wishlist, STRINGS.overview.wishlist) +
     tile('t-missing', s.notOwned, STRINGS.overview.notOwned) +
     tile('t-catalog', s.catalog, STRINGS.overview.catalog) +
-    `</div><p class="fine">${esc(STRINGS.overview.fromGuide(s.fromGuide, s.owned))}<br>${esc(STRINGS.overview.noValue(s.noValue))}<br>${esc(STRINGS.overview.note)}</p></div>`;
+    `</div><p class="fine cut">${esc(STRINGS.overview.fromGuide(s.fromGuide, s.owned))}<br>${esc(STRINGS.overview.noValue(s.noValue))}<br>${esc(STRINGS.overview.note)}</p></div>`;
 }
 
 function kv(label, value) {
@@ -615,7 +588,7 @@ function kv(label, value) {
 
 function mugScreen(id) {
   const m = state.mugsById.get(id);
-  if (!m) return `<div class="screen">${topbar(STRINGS.detail.title, homeHash())}<p class="note">${esc(STRINGS.notFound)}</p></div>`;
+  if (!m) return `<div class="screen">${topbar('', homeHash())}<p class="note cut">${esc(STRINGS.notFound)}</p></div>`;
   const e = entry(id);
   const mark = e ? e.mark : null;
   const h = m.value_hint;
@@ -623,44 +596,45 @@ function mugScreen(id) {
   if (h && Number.isFinite(h.low) && Number.isFinite(h.high) && (h.currency || CONFIG.catalogCurrency) === CONFIG.catalogCurrency) {
     guide = h.low === h.high ? STRINGS.detail.guideSingle(money(h.low)) : STRINGS.detail.guideRange(money(h.low), money(h.high));
   }
-  const status = m.retired != null ? STRINGS.retiredIn(m.retired) : STRINGS.inShops;
-  const facts = kv(STRINGS.detail.year, m.year) + kv(STRINGS.detail.series, m.series) +
-    kv(STRINGS.detail.edition, m.edition ? STRINGS.edition[m.edition] || m.edition : '') + kv(STRINGS.detail.status, status) + kv(STRINGS.detail.guide, guide);
+  const retired = m.retired != null;
+  const sub = [m.series, m.year].filter((x) => x != null && x !== '').join(', ');
+  const chips = `<span class="chip cut">${esc(STRINGS.edition[m.edition || 'regular'] || m.edition)}</span>` +
+    `<span class="chip cut"${retired ? ' aria-pressed="true"' : ''}>${retired ? icon('check') : ''}${esc(retired ? STRINGS.retiredIn(m.retired) : STRINGS.inShops)}</span>`;
+  const facts = kv(STRINGS.detail.guide, guide);
   const mid = hintMid(m);
-  let controls = `<div class="seg mark-seg" role="group" aria-label="${esc(STRINGS.detail.mark)}">` +
-    `<button data-act="mark" data-id="${esc(id)}" data-v="owned" aria-pressed="${mark === 'owned'}">${esc(STRINGS.detail.owned)}</button>` +
-    `<button data-act="mark" data-id="${esc(id)}" data-v="wishlist" aria-pressed="${mark === 'wishlist'}">${esc(STRINGS.detail.wishlist)}</button></div>`;
+  let controls = '';
   if (mark === 'owned') {
     const val = typeof e.value === 'number' ? Math.round(toDisplay(e.value)) : '';
     const ph = mid !== null ? Math.round(toDisplay(mid)) : '';
     const dup = e.duplicates || 0;
     controls += `<div class="field"><label for="val"><span class="lab">${esc(STRINGS.detail.value)}</span><span class="hint">${esc(STRINGS.detail.valueHint(state.settings.currency))}</span></label>` +
-      `<input id="val" class="num" type="number" inputmode="decimal" min="0" step="1" data-field="value" data-id="${esc(id)}" placeholder="${ph}" value="${val}"></div>` +
+      `<span class="numw cut"><input id="val" class="num" type="number" inputmode="decimal" min="0" step="1" data-field="value" data-id="${esc(id)}" placeholder="${ph}" value="${val}"></span></div>` +
       `<div class="field"><span><span class="lab">${esc(STRINGS.detail.copies)}</span><span class="hint">${esc(STRINGS.detail.copiesHint)}</span></span>` +
-      `<span class="stepper"><button data-act="dup" data-id="${esc(id)}" data-d="-1" aria-label="${esc(STRINGS.detail.fewer)}">${icon('minus')}</button>` +
-      `<output>${dup}</output><button data-act="dup" data-id="${esc(id)}" data-d="1" aria-label="${esc(STRINGS.detail.more)}">${icon('plus')}</button></span></div>`;
+      `<span class="stepper"><button class="icon-btn cut bgm" data-act="dup" data-id="${esc(id)}" data-d="-1" aria-label="${esc(STRINGS.detail.fewer)}">${icon('minus')}</button>` +
+      `<output>${dup}</output><button class="icon-btn cut bgm" data-act="dup" data-id="${esc(id)}" data-d="1" aria-label="${esc(STRINGS.detail.more)}">${icon('plus')}</button></span></div>`;
   }
-  if (e && e.added) controls = `${controls}<dl>${kv(STRINGS.detail.added, fmtDate(e.added))}</dl>`;
-  const tail = guide ? `<p class="fine">${esc(STRINGS.detail.guideNote)}</p>` : '';
+  if (e && e.added) controls += `<dl>${kv(STRINGS.detail.added, fmtDate(e.added))}</dl>`;
+  const wished = mark === 'wishlist';
+  const wishBtn = (cls = '') => `<button class="icon-btn cut bgm ${cls}" data-act="mark" data-id="${esc(id)}" data-v="wishlist" aria-pressed="${wished}" aria-label="${esc(wished ? STRINGS.wish.remove : STRINGS.wish.add)}">${heartIcon(wished)}</button>`;
+  const markBtn = `<button class="btn cut" data-act="mark" data-id="${esc(id)}" data-v="owned" aria-pressed="${mark === 'owned'}">${mark === 'owned' ? icon('check') + esc(STRINGS.detail.owned) : esc(STRINGS.detail.markOwned)}</button>`;
   const steam = state.steam === id ? STEAM : '';
-  return `<div class="screen">${topbar(STRINGS.detail.title, homeHash())}` +
-    `<div class="stage"><div class="spread" aria-hidden="true"><span></span><span></span></div><div class="mini-plank"></div>` +
-    `<div class="stand pu">${mugSvg(m, { cls: 'mug-xl' })}${steam}</div></div>` +
-    `<div class="detail-head pu"><h2>${esc(m.name)}</h2></div><dl class="panel pu">${facts}</dl>` +
-    `<div class="panel controls pu">${controls}</div>${tail}</div>`;
+  return `<div class="screen">${topbar('', homeHash(), { end: wishBtn('end') })}` +
+    `<div class="stage"><div class="mcard big cut"><span class="stand pu">${mugSvg(m, { cls: 'mug-xl' })}${steam}</span></div></div>` +
+    `<div class="dcard cut pu"><h2 class="nm">${esc(m.name)}</h2><div class="sub">${esc(sub)}</div><div class="chiprow">${chips}</div>` +
+    `<dl>${facts}</dl>${guide ? `<p class="note12">${esc(STRINGS.detail.guideNote)}</p>` : ''}${controls}` +
+    `<div class="acts">${markBtn}${wishBtn()}</div></div></div>`;
 }
 
 function seg(key, options, current, disabledKeys = []) {
   return `<div class="seg" role="group">${Object.entries(options).map(([val, label]) =>
-    `<button data-act="set" data-key="${key}" data-val="${esc(val)}" aria-pressed="${current === val}"${disabledKeys.includes(val) ? ' disabled' : ''}>${esc(label)}</button>`).join('')}</div>`;
+    `<button class="cut" data-act="set" data-key="${key}" data-val="${esc(val)}" aria-pressed="${current === val}"${disabledKeys.includes(val) ? ' disabled' : ''}>${current === val ? icon('check') : ''}${esc(label)}</button>`).join('')}</div>`;
 }
 
-/** A pinned sticky note. The tilt is fixed per note (between -2 and 2 degrees), tape and pin alternate. */
+/** A pinned sticky note (the kit note draws its own tape). The tilt is fixed per note, between -2 and 2 degrees. */
 const NOTE_TILTS = [-1.6, 1.2, -0.8, 1.8, -1.9, 0.9, -1.2, 1.5];
 function stickyNote({ tint, i, title, doodle, body, cls = '' }) {
-  const hang = i % 2 ? '<span class="pin"></span>' : '<span class="tape"></span>';
-  const draw = doodle ? `<svg class="doodle" viewBox="0 0 44 34" aria-hidden="true">${DOODLES[doodle]}</svg>` : '';
-  return `<section class="note-card pu t-${tint} ${i % 2 ? 'r' : 'l'} ${cls}" style="--tilt:${NOTE_TILTS[i % NOTE_TILTS.length]}deg">${hang}` +
+  const draw = doodle ? `<img class="doodle" src="${ART}doodles/${DOODLES[doodle]}.svg" alt="" draggable="false">` : '';
+  return `<section class="note-card cut pu t-${tint} ${i % 2 ? 'r' : 'l'} ${cls}" style="--tilt:${NOTE_TILTS[i % NOTE_TILTS.length]}deg">` +
     `<div class="stick-head"><h2>${esc(title)}</h2>${draw}</div>${body}</section>`;
 }
 
@@ -698,14 +672,14 @@ function settingsScreen() {
     ]],
     ['catalog', 'heart', 'catalog', [
       { icon: 'catalog', title: T.catalog.title, state: T.catalog.state(state.catalog.mugs.length, catalogDate),
-        control: `<button class="btn secondary" data-act="stub">${esc(T.catalog.check)}</button>` },
+        control: `<button class="btn secondary sm cut" data-act="stub">${esc(T.catalog.check)}</button>` },
     ]],
     ['backup', 'lamp', 'backup', [
       { icon: 'backup', title: T.backup.export.title, state: T.backup.export.state, stub: true },
       { icon: 'import', title: T.backup.import.title, state: T.backup.import.state, stub: true },
     ]],
     ['pictures', 'lavender', 'pictures', [
-      { icon: 'picture', title: T.pictures.title, state: T.pictures.state, control: `<button class="btn secondary" data-act="stub">${esc(T.pictures.download)}</button>` },
+      { icon: 'picture', title: T.pictures.title, state: T.pictures.state, control: `<button class="btn secondary sm cut" data-act="stub">${esc(T.pictures.download)}</button>` },
     ]],
     ['thanks', 'heart', 'thanks', [
       { icon: 'thanks', title: T.thanks.title, state: T.thanks.state, href: '#/settings/thanks' },
@@ -716,8 +690,8 @@ function settingsScreen() {
   ];
   const notes = groups.map(([g, tint, doodle, rows], i) =>
     stickyNote({ tint, i, title: T.groups[g], doodle, body: rows.map(settingRow).join('') })).join('');
-  return `<div class="screen cover">${topbar(T.title, homeHash())}<div class="notes">${notes}</div>` +
-    `<button class="link-btn" data-act="reset">${esc(T.reset)}</button></div>`;
+  return `<div class="screen">${topbar(T.title, '', { back: false })}<div class="notes">${notes}</div>` +
+    `<button class="btn secondary sm cut link-btn" data-act="reset">${esc(T.reset)}</button></div>`;
 }
 
 function scenerySettingsScreen() {
@@ -729,22 +703,22 @@ function scenerySettingsScreen() {
     pick(sc.id, `<img src="${esc(CONFIG.scenesBase + sc.header)}" alt="" loading="lazy" decoding="async">`, sc.title, S.styleName[sc.style] || sc.style)));
   const body = `<h3 class="sub-title">${esc(S.style)}</h3>${seg('styleSet', S.styleOptions, state.settings.styleSet)}` +
     `<span class="set-state">${esc(S.styleNote)}</span><h3 class="sub-title">${esc(S.scenes)}</h3>${items.join('')}`;
-  return `<div class="screen cover">${topbar(S.title, '#/settings')}<div class="notes">` +
-    `${stickyNote({ tint: 'lavender', i: 0, title: S.title, doodle: 'look', body, cls: 'wide' })}</div></div>`;
+  return `<div class="screen">${topbar(S.title, '#/settings')}<div class="notes">` +
+    `${stickyNote({ tint: 'lavender', i: 0, title: S.title, doodle: 'look', body, cls: 'wide flat' })}</div></div>`;
 }
 
 function thanksScreen() {
-  const tips = `<div class="tips">${STRINGS.thanks.tips.map((t) => `<button class="btn" data-act="stub">${esc(t)}</button>`).join('')}</div>`;
+  const tips = `<div class="tips">${STRINGS.thanks.tips.map((t) => `<button class="btn cut" data-act="stub">${esc(t)}</button>`).join('')}</div>`;
   const body = `<div class="prose">${STRINGS.thanks.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div>${tips}`;
-  return `<div class="screen cover">${topbar(STRINGS.thanks.title, '#/settings')}<div class="notes">` +
+  return `<div class="screen">${topbar(STRINGS.thanks.title, '#/settings')}<div class="notes">` +
     `${stickyNote({ tint: 'heart', i: 2, title: STRINGS.thanks.title, doodle: 'thanks', body, cls: 'wide' })}</div></div>`;
 }
 
-/** About: a note tucked in a pocket at the back of the book. */
+/** About: a note tucked in the back of the book. */
 function aboutScreen() {
   const body = `<div class="prose">${STRINGS.about.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
-  return `<div class="screen cover">${topbar(STRINGS.about.title, '#/settings')}<div class="tuck">` +
-    `${stickyNote({ tint: 'spruce', i: 4, title: STRINGS.about.title, doodle: 'about', body })}<div class="pocket"></div></div></div>`;
+  return `<div class="screen">${topbar(STRINGS.about.title, '#/settings')}<div class="notes">` +
+    `${stickyNote({ tint: 'spruce', i: 4, title: STRINGS.about.title, doodle: 'about', body, cls: 'wide' })}</div></div>`;
 }
 
 /* ---------- router and motion ---------- */
@@ -777,9 +751,6 @@ function resolve() {
     default: return null;
   }
 }
-
-/* Page order in the book: going to a later page turns the current page away, going back turns a page in. */
-const PAGE_RANK = { shelf: 0, missing: 1, overview: 2, mug: 3, settings: 4, scenery: 5, thanks: 5, about: 5 };
 
 let current = '';
 
@@ -827,22 +798,39 @@ function render(keep = false) {
   if (!keep && !reduced) markPopUp(el);
 
   if (turning) {
-    /* The old page stays one more turn, inert: input goes to the new page at once. */
+    /* The old page folds away, inert: input goes to the new page at once. */
     old.classList.add('leaving');
     old.inert = true;
     old.setAttribute('aria-hidden', 'true');
     old.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
     el.classList.add('turning');
-    if ((PAGE_RANK[r.name] ?? 0) >= (PAGE_RANK[current] ?? 0)) {
-      host.insertBefore(el, old);
-      old.classList.add('turn-out');
-    } else {
-      el.classList.add('turn-in');
-    }
+    old.classList.add('turn-out');
     setTimeout(() => old.remove(), cssMs('--turn') + 40);
   }
   current = r.name;
   state.rendered = true;
+  syncChrome(r.name);
+}
+
+/** Navigation strip and scene wash for the current page. Top level pages show the navigation, sub screens do not.
+    Settings and its sub screens put the scene under a paper wash. */
+const NAV_ACTIVE = { shelf: 'shelf', missing: 'shelf', overview: 'overview', settings: 'settings' };
+const WASHED = new Set(['settings', 'scenery', 'thanks', 'about']);
+function syncChrome(name) {
+  const active = NAV_ACTIVE[name];
+  const nav = $('#nav');
+  const phone = $('#phone');
+  nav.hidden = !active;
+  phone.dataset.nav = active ? 'on' : 'off';
+  if (WASHED.has(name)) phone.dataset.wash = ''; else delete phone.dataset.wash;
+  nav.querySelectorAll('a').forEach((a) => {
+    if (a.dataset.nav === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+function renderNav() {
+  const items = [['shelf', STRINGS.nav.shelf, '#/shelf'], ['overview', STRINGS.nav.overview, '#/overview'], ['settings', STRINGS.nav.settings, '#/settings']];
+  $('#nav').innerHTML = items.map(([k, label, href]) => `<a href="${href}" data-nav="${k}">${icon(k)}<span>${esc(label)}</span></a>`).join('');
 }
 
 function refreshList() {
@@ -856,8 +844,8 @@ let toastTimer = 0;
 let toastOutTimer = 0;
 function toast(msg, tint = 'lamp') {
   const t = $('#toast');
-  t.textContent = msg;
-  t.className = `toast t-${tint}`;
+  t.innerHTML = `${tint === 'spruce' ? icon('check') : ''}<span>${esc(msg)}</span>`;
+  t.className = `toast cut t-${tint}`;
   t.hidden = false;
   t.style.animation = 'none';
   void t.offsetWidth;
@@ -982,7 +970,7 @@ async function init() {
   host.addEventListener('input', onInput);
   host.addEventListener('change', onChange);
   // A missing or broken picture falls back to the flat colour behind it
-  host.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
+  $('#phone').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 
   try {
     const [catalog, scenes] = await Promise.all([loadJson(CONFIG.catalogUrl), loadJson(CONFIG.scenesIndex).catch(() => [])]);
@@ -1000,6 +988,9 @@ async function init() {
 
   state.scene = pickScene(store.get(CONFIG.keys.lastScene, null));
   if (state.scene) store.set(CONFIG.keys.lastScene, state.scene.id);
+  renderScene();
+  renderNav();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySettings);
 
   window.addEventListener('hashchange', () => { state.navigated = true; render(); });
   if (!location.hash || location.hash === '#') history.replaceState(null, '', homeHash());

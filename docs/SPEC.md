@@ -67,7 +67,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 - Catalog JSON is parsed off the UI thread (`compute` or an isolate).
 - Few and small dependencies. A new package needs a reason in the pull request.
 - Camera, cutout, text recognition, image matching, billing and review code run only when the user opens that feature. Nothing of it runs at start.
-- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic. Android text recognition uses the unbundled ML Kit model (about +0.1 MB). The bundled model (about +11.6 MB on the arm64 APK, about +5.8 MB download) is not allowed.
+- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic. Android text recognition uses the unbundled ML Kit model (about +0.7 MB on the arm64 APK, measured). The bundled model (about +11.6 MB on the arm64 APK, about +5.8 MB download) is not allowed.
 
 ## 4. Decisions
 
@@ -94,23 +94,25 @@ Made by the owner on 2026-12-03 unless noted.
   a result on its own, and OCR confidence is not used to rank matches (the catalog distance is). Several catalog
   entries with the same printed name show a short pick list with thumbnails, year and series. The feature is labelled
   "works for current mugs".
-  - **Fallbacks:** about 4 of 14 bases in the real test photo print no design name, and some reads fail. These go to
+  - **Fallbacks:** about 4 of 14 bases in the real test photo print no design name. In the Android spike 13 of 32 bases (about 40 %) gave no readable name, mostly curved script, and some reads fail. These go to
     fast manual search, prefilled with any partial text. Manual search stays the main path and works at once without
     the scan. If the text engine is not available (no Play services, model not downloaded yet), the app says so and
     shows manual search. It never crashes.
   - **ABC Collection:** the base prints "ABC COLLECTION" and the letter is a drawn glyph, not text. When the app reads
     "ABC COLLECTION" it shows an A to Z letter picker.
   - **Packaging:** Android uses ML Kit Text Recognition, unbundled (model delivered by Google Play services, about
-    +0.1 MB, same pattern as the cutout). iPhone uses Apple Vision `VNRecognizeTextRequest` (0 MB, no third-party
+    +0.7 MB on the arm64 APK, measured, same pattern as the cutout). R8 strips ML Kit classes, so the app needs keep
+    rules for `com.google.mlkit.**` and `com.google.android.gms.internal.mlkit_*`, and a release build must be started
+    on a phone to test it (issue 31). iPhone uses Apple Vision `VNRecognizeTextRequest` (0 MB, no third-party
     SDK). Both sit behind one small Dart interface that returns text lines with boxes, through our own small platform
     channel. The `google_mlkit_text_recognition` plugin is not used: it hard-codes the bundled Android model (about
     +11.6 MB arm64) and pulls a large third-party iOS mirror.
   - **Privacy:** photos and recognized text stay on the device on both platforms. ML Kit sends diagnostics to Google
     (device and app information, performance data) and has no opt-out, so the Play Data safety form must declare it.
     On iPhone, Vision sends nothing. This is on top of the ML Kit cutout that the app already uses on Android.
-  - **Gate:** a one-day Android ML Kit spike on a real phone comes first (issue 30): 15 to 20 bases, bar of 80 % right
-    in the top 3 after the catalog snap for current-design bases. Evidence so far is Apple Vision only (see
-    `docs/research/base-scan-ocr-spike.md` and `docs/research/ocr-launch-packaging.md`).
+  - **Gate, passed 2026-12-07:** the Android ML Kit spike on a real phone (issue 30) said go. 19 of 19 current-design
+    bases with a plain name were read, and 12 of 12 snapped right where the name was in the test list. See
+    `docs/research/android-ocr-spike.md`. Not tested: airplane mode after a fresh install, phones without Play services.
   - **Owned check:** when the scan matches a catalog entry, the result screen says "You have this, 2 copies" or "Not in
     your collection yet". It reads the collection data (section 6: mark and duplicates; copies are 1 plus
     duplicates). Only an `owned` mark counts. It never writes anything.
@@ -138,8 +140,8 @@ Made by the owner on 2026-12-03 unless noted.
     earlier verdict "bottom-stamp scanning is rejected" was wrong for current mugs (correction in
     `docs/research/recognition-and-capture.md`).
 - **Catalog data:** JSON, not Parquet. The maintainer writes it by hand from facts, in own words, and publishes it as
-  CC0. Corrections come in through a Forgejo issue template in the catalog repository. The catalog is built outside
-  this repository.
+  CC0. Corrections come in through a Forgejo issue template in the catalog repository. The catalog is built by the `muki` tool in
+  `tools/catalog/` (plan in `docs/design/photo-to-catalog.md`).
 - **Catalog hosting and refresh:** static files on Cloudflare Pages (Cloudflare R2 is the fallback), under a URL the
   maintainer controls. A small `manifest.json` carries the version, a SHA-256 per file and the image switch. The app
   ships a bundled snapshot of the catalog, shows the newest valid copy at once and refreshes in the background after
@@ -177,7 +179,7 @@ Made by the owner on 2026-12-03 unless noted.
 ## 5. Open questions
 
 1. **Same look for catalog images:** the maintainer's photos need the same cutout, canvas and shadow as the in-app
-   capture (issue 22). The tool that makes the image pack is outside this repository and is not decided. Until the
+   capture (issue 22). The tool that makes the image pack is `muki` in `tools/catalog/`; its image phases are not built yet. Until the
    pack exists, the app frames whatever image it gets (issue 9).
 2. **Mug data fields:** beyond the fields in section 6: volume, EAN, designer, market (country-only releases),
    Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
@@ -326,7 +328,7 @@ for the maintainer say so.
 27. Everyone's treat and the store-rating prompt. Waits for issue 12 and a scene to unlock.
 28. About screen.
 29. Spike: match a new side photo against the owner's own stored side photos by image embeddings (gate for 37). Needs the owner's mugs and phone.
-30. Spike: Android ML Kit text recognition on a real phone (gate for 31 to 33).
+30. Spike: Android ML Kit text recognition on a real phone (gate for 31 to 33). Done 2026-12-07, go.
 31. Text recognition interface: Dart API, Android unbundled ML Kit and iPhone Vision channels.
 32. Single-base scan flow: circle guide, crop, OCR, boilerplate filter, catalog snap, editable confirm, owned check, fallback search.
 33. ABC Collection letter picker.
@@ -335,5 +337,5 @@ for the maintainer say so.
 36. Identify with Google Lens: photo handoff when no name is read.
 37. "Is this mine?": match a camera photo against the user's own side photos on the device. Waits for issue 29 to say go.
 
-Outside this repository: the catalog repository (the hand-kept data, sources notes, the Forgejo correction template,
-the build that writes `catalog.json`, `manifest.json` and the image pack) and the Play Console setup.
+Not in the app code: the catalog build (`tools/catalog/`, which may move to its own repository), the Forgejo correction
+template and the Play Console setup.

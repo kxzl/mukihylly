@@ -15,7 +15,7 @@ Files: `lib/data/backup_service.dart`, rows in the settings screen (issue 26), t
 
 - **Export:** write one pack file (issue 17) named `mukihylly-backup-<date>.mkh` into the temp folder with the entry `collection.json` (the stored collection document, unchanged) and every file in `<documents>/photos/` as `photos/<name>`. Then open the share sheet for that file with `share_plus`. Nothing is uploaded by the app.
 - **Import:** pick a file with `file_selector` (flutter.dev), read it with `PackReader`, check that `collection.json` parses and has a known `version`, then show a confirm dialog "This replaces your collection and photos on this phone" with the counts from the file. On confirm, replace the collection and the photos folder. On any problem, change nothing and show a message. Photos in the file that are not `photos/<id>.png` are skipped.
-- **Auto Backup:** in the Android manifest set `android:allowBackup="true"` with `android:dataExtractionRules` and `android:fullBackupContent` that include the collection storage and `<documents>/photos/` and exclude `<documents>/catalog/` and `<documents>/image_pack/`. iOS device backup needs no code.
+- **Auto Backup:** in the Android manifest set `android:allowBackup="true"` with `android:dataExtractionRules` and `android:fullBackupContent` that include the collection storage and `<documents>/photos/` and exclude `<documents>/catalog/`, `<documents>/image_pack/`, `<documents>/vectors/` and `<documents>/models/` (the last two come with issue 37 and can be rebuilt or downloaded again). iOS device backup needs no code.
 - Two dependencies, `share_plus` and `file_selector`, each with a one-line reason in the PR.
 
 Performance: building and reading the pack runs off the UI thread. The settings rows do no work until tapped.
@@ -31,4 +31,4 @@ Performance: building and reading the pack runs off the UI thread. The settings 
 
 ## Out of scope
 
-Cloud sync, merging two collections, automatic scheduled backups, encrypting the file, backing up the catalog cache or the image pack, iPhone testing.
+Cloud sync, merging two collections, automatic scheduled backups, encrypting the file, backing up the catalog cache, the image pack, image vectors or the downloaded model, iPhone testing.

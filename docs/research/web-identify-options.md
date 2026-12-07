@@ -1,5 +1,7 @@
 # Web identify options: get structured mug data back into the app
 
+> **Correction, 2026-12-07.** The owner parked web lookup: it is not planned, and the recommendation below is not the plan. The fallback for a base with no name is the Google Lens handoff (issue 36). See `docs/SPEC.md` section 4.
+
 Date: 2026-12-07. Research only. No sign-ups, no API calls, no photos sent anywhere. Facts come from vendor pages fetched today. Anything I could not confirm is marked UNVERIFIED. Cost numbers marked "estimate" are my own arithmetic from the listed prices, not vendor figures.
 
 ## Recommendation

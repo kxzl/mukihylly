@@ -4,6 +4,8 @@ Date: 2026-12-07. Proxy engine: Apple Vision `VNRecognizeTextRequest`, accurate 
 
 Update 2026-12-07: the owner decided to ship single-base scan in v1, not v1.1 as the recommendation below says. See `docs/research/ocr-launch-packaging.md` and issues 30 to 35.
 
+Update 2026-12-07 (later): the Android ML Kit spike is done and said go (`docs/research/android-ocr-spike.md`). About 40 % of bases (13 of 32) had no readable name.
+
 ## Files
 
 The spike scripts were throwaway and are not in the repo. They were a small Swift program that ran Vision on every variant (language correction on and off), and a Python script with the boilerplate filter, the name extractor, the scoring and a snap-to-catalog check. The test photos are the owner's and stay out of git (`prototype/spike-bottom/` is ignored).

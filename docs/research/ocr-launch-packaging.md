@@ -4,6 +4,8 @@ Date: 2026-12-07. Read-only research.
 
 **Owner decision, 2026-12-07 (supersedes conclusion 1 and the recommendation below):** v1 ships WITH single-base scan. Bulk scan and flip-card side-photo capture come in v1.1 or later. The packaging in conclusion 3 stands: Android ML Kit unbundled, iPhone Apple Vision, one Dart interface, own platform channel. The one-day Android spike comes first. See `docs/SPEC.md` and issues 30 to 35.
 
+**Correction, 2026-12-07 (later).** The Android spike is done and said go (`android-ocr-spike.md`). OCR added about 0.7 MB to the arm64 APK, not 0.1 MB, and a release build needs R8 keep rules. About 40 % of bases (13 of 32) gave no readable name. The size target is now the arm64 download size under 15 MB, so the APK ceilings below no longer apply (`docs/SPEC.md` section 3).
+
 ## Conclusion
 
 1. **Ship v1 WITHOUT OCR. Add single-base scan in v1.1, bulk scan after that.** OCR reads a design name on about 6 of 10 real mugs. The rest needs a manual pick anyway. That is a shortcut, not a reason to delay the launch.

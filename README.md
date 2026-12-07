@@ -28,7 +28,9 @@ with Xcode.
     flutter run                     # a connected device or an emulator
     flutter build apk --debug
 
-Release size check: `flutter build apk --release --split-per-abi`.
+Release size: the target is the arm64 download size under 15 MB, measured with `bundletool` on `flutter build appbundle`
+(`docs/SPEC.md`, section 3). `flutter build apk --release --split-per-abi` gives the APK sizes, for information. Start a
+release build on a phone before you trust it: R8 can break ML Kit.
 
 Config at build time:
 

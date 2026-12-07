@@ -1,5 +1,7 @@
 # Support option, review reward and disclosures
 
+> **Correction, 2026-12-07.** Recommendation 6 is out of date: `docs/SPEC.md` section 4 and issue 10 have no external donation link and no `DONATION_URL` in v1. Support is Play Billing tips only.
+
 Date: 2026-12-03. Status: research, not legal advice. Policy pages change often. Re-check the cited pages before the first store submission.
 
 ## Recommendation

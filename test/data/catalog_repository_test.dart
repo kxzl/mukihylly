@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -230,6 +231,108 @@ void main() {
         .load();
 
     expect(state.catalog!.mugs, hasLength(12));
+  });
+
+  group('shows the newer of the cache and the bundled catalog:', () {
+    String versioned(int version, String id) =>
+        '{"version": $version, "mugs": [{"id": "$id", "name": "$id"}]}';
+
+    Future<String> shown(int cacheVersion, int bundledVersion) async {
+      putCache(versioned(cacheVersion, 'cache'));
+      final repo = CatalogRepository(
+        cache: CatalogCache(() async => temp),
+        loadBundled: () async =>
+            utf8.encode(versioned(bundledVersion, 'bundled')),
+      );
+      return (await repo.load()).catalog!.mugs.single.id;
+    }
+
+    test('a newer cache', () async {
+      expect(await shown(3, 2), 'cache');
+    });
+
+    test('a newer bundled catalog', () async {
+      expect(await shown(2, 3), 'bundled');
+    });
+
+    test('the cache on a tie', () async {
+      expect(await shown(2, 2), 'cache');
+    });
+  });
+
+  test('uses the cache if the bundled asset is missing or broken', () async {
+    putCache(good);
+    final assets = <Future<Uint8List> Function()>[
+      () async => throw FlutterError('no asset'),
+      () async => utf8.encode('{"version": 99, "mugs": ['),
+    ];
+
+    for (final loadBundled in assets) {
+      final repo = CatalogRepository(
+        cache: CatalogCache(() async => temp),
+        loadBundled: loadBundled,
+      );
+
+      final state = await repo.load();
+
+      expect(state.catalog!.version, 7);
+      expect(state.error, isNull);
+    }
+  });
+
+  group('dispose during a load does not make it throw:', () {
+    test('before the local copy is read', () async {
+      final repo = repository(serving(good));
+
+      final done = repo.load();
+      repo.dispose();
+
+      await expectLater(done, completes);
+    });
+
+    final answers = <String, http.Response>{
+      'a good download': http.Response(good, 200),
+      'a failed download': http.Response('', 500),
+      'an unknown schema': http.Response('{"schema": 3}', 200),
+    };
+
+    for (final MapEntry(key: name, value: answer) in answers.entries) {
+      test('while waiting for $name', () async {
+        final response = Completer<http.Response>();
+        final requested = Completer<void>();
+        final repo = repository(
+          source((_) {
+            requested.complete();
+            return response.future;
+          }),
+        );
+
+        final done = repo.load();
+        await requested.future;
+        repo.dispose();
+        response.complete(answer);
+
+        await expectLater(done, completes);
+      });
+    }
+  });
+
+  test('keeps a non-ASCII name through fetch and cache', () async {
+    const name = 'Hämärän Järvi – Öinen Ääni';
+    // Bytes with no charset header, as a static file host may send them.
+    final bytes = utf8.encode(
+      '{"version": 7, "mugs": [{"id": "a", "name": "$name"}]}',
+    );
+
+    final fetched = await repository(
+      source((_) async => http.Response.bytes(bytes, 200)),
+    ).load();
+    final reloaded = await repository(offline()).load();
+
+    expect(fetched.error, isNull);
+    expect(fetched.catalog!.mugs.single.name, name);
+    expect(reloaded.catalog!.mugs.single.name, name);
+    expect(cached.readAsBytesSync(), bytes);
   });
 
   test('gives up after 10 seconds by default', () {

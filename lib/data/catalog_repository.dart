@@ -80,10 +80,23 @@ class CatalogRepository extends ValueNotifier<CatalogState> {
   final CatalogCache cache;
   final CatalogSource? source;
 
-  /// The catalog shipped with the app, used when there is no good cache.
+  /// The catalog shipped with the app, used when there is no good cache or the
+  /// cache is older.
   final Future<Uint8List> Function() loadBundled;
 
   Future<CatalogState>? _running;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  /// A load can outlive the repository, so every new state goes through here.
+  void _publish(CatalogState state) {
+    if (!_disposed) value = state;
+  }
 
   /// Publishes the cached or bundled catalog, then fetches a new one. Never
   /// throws: a failure ends up in [CatalogState.error]. A call during a running
@@ -92,13 +105,12 @@ class CatalogRepository extends ValueNotifier<CatalogState> {
       _running ??= _load().whenComplete(() => _running = null);
 
   Future<CatalogState> _load() async {
-    final shown =
-        value.catalog ??
-        await _tryRead(cache.read) ??
-        await _tryRead(loadBundled);
-    value = CatalogState(
-      catalog: shown,
-      error: shown == null ? Strings.catalogLoadFailed : null,
+    final shown = value.catalog ?? await _newestLocal();
+    _publish(
+      CatalogState(
+        catalog: shown,
+        error: shown == null ? Strings.catalogLoadFailed : null,
+      ),
     );
 
     final source = this.source;
@@ -111,13 +123,25 @@ class CatalogRepository extends ValueNotifier<CatalogState> {
       } catch (_) {
         // The new catalog is still good for this run; the old cache stays.
       }
-      value = CatalogState(catalog: catalog);
+      _publish(CatalogState(catalog: catalog));
     } on UnsupportedCatalogSchema {
-      value = CatalogState(catalog: shown, error: Strings.catalogNeedsNewApp);
+      _publish(CatalogState(catalog: shown, error: Strings.catalogNeedsNewApp));
     } catch (_) {
-      value = CatalogState(catalog: shown, error: Strings.catalogLoadFailed);
+      _publish(CatalogState(catalog: shown, error: Strings.catalogLoadFailed));
     }
     return value;
+  }
+
+  /// The cached or the bundled catalog, whichever has the higher version. The
+  /// cache wins a tie. Null if neither is good.
+  Future<Catalog?> _newestLocal() async {
+    final (cached, bundled) = await (
+      _tryRead(cache.read),
+      _tryRead(loadBundled),
+    ).wait;
+    if (cached == null) return bundled;
+    if (bundled == null) return cached;
+    return bundled.version > cached.version ? bundled : cached;
   }
 
   /// A local copy, or null if it is missing or bad.

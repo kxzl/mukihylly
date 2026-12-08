@@ -1,0 +1,255 @@
+import 'dart:math';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+}
+
+/// Builds a one-widget app and hands back the context under the theme.
+Future<BuildContext> contextFor(
+  WidgetTester tester, {
+  required ThemeData theme,
+  bool disableAnimations = false,
+}) async {
+  late BuildContext captured;
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: theme,
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: disableAnimations),
+        child: Builder(
+          builder: (context) {
+            captured = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    ),
+  );
+  return captured;
+}
+
+void main() {
+  group('Cottage palette', () {
+    test('light values come from the style guide', () {
+      const c = AppColors.light;
+      expect(c.ink, const Color(0xFF2E2A3A));
+      expect(c.paper, const Color(0xFFF6F1E7));
+      expect(c.card, const Color(0xFFFBF8F1));
+      expect(c.cottage, const Color(0xFFB8473A));
+      expect(c.spruce, const Color(0xFF3E6B4F));
+      expect(c.lavender, const Color(0xFF8C88B5));
+      expect(c.lamp, const Color(0xFFE8B04A));
+      expect(c.heart, const Color(0xFFD9707A));
+      expect(c.plank, const Color(0xFFA9774E));
+      expect(c.tintLamp, const Color(0xFFF7E3A8));
+      expect(c.tintLavender, const Color(0xFFDEDCEE));
+      expect(c.tintSpruce, const Color(0xFFD5E4D6));
+      expect(c.tintHeart, const Color(0xFFF5D4D6));
+    });
+
+    test('dark values are night paper, cream text, lifted accents', () {
+      const c = AppColors.dark;
+      expect(c.paper, const Color(0xFF232838));
+      expect(c.card, const Color(0xFF2E3448));
+      expect(c.ink, const Color(0xFFF1EAD8));
+      expect(c.cottage, const Color(0xFFC95446));
+      expect(c.lamp, const Color(0xFFECBB5F));
+    });
+
+    test('the button fill is the same cottage red in both themes', () {
+      expect(AppColors.dark.primary, AppColors.light.primary);
+      expect(AppColors.light.primary, AppColors.light.cottage);
+    });
+
+    test('fixed ink on every note tint is at least 4.5:1', () {
+      for (final c in [AppColors.light, AppColors.dark]) {
+        for (final tint in [
+          c.tintLamp,
+          c.tintLavender,
+          c.tintSpruce,
+          c.tintHeart,
+        ]) {
+          expect(contrast(c.inkFixed, tint), greaterThanOrEqualTo(4.5));
+        }
+      }
+    });
+
+    test('text on paper and cards is at least 4.5:1 in both themes', () {
+      for (final c in [AppColors.light, AppColors.dark]) {
+        for (final text in [c.ink, c.inkSoft]) {
+          for (final bg in [c.paper, c.card]) {
+            expect(contrast(text, bg), greaterThanOrEqualTo(4.5));
+          }
+        }
+        expect(contrast(c.onPrimary, c.primary), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    test('series colours are six distinct colours', () {
+      expect(AppColors.light.series.toSet(), hasLength(6));
+    });
+
+    test('lerp blends and copyWith replaces', () {
+      final mid = AppColors.light.lerp(AppColors.dark, 0.5);
+      expect(
+        mid.paper,
+        Color.lerp(AppColors.light.paper, AppColors.dark.paper, .5),
+      );
+      expect(AppColors.light.lerp(null, 0.5), AppColors.light);
+      final changed = AppColors.light.copyWith(
+        cottage: const Color(0xFF000000),
+      );
+      expect(changed.cottage, const Color(0xFF000000));
+      expect(changed.spruce, AppColors.light.spruce);
+    });
+  });
+
+  group('sticker tokens', () {
+    test('outline is 3 dp white on light and 2 dp cream on dark', () {
+      expect(AppSticker.light.outline.width, 3);
+      expect(AppSticker.light.outline.color, const Color(0xFFFFFFFF));
+      expect(AppSticker.dark.outline.width, 2);
+      expect(AppSticker.dark.outline.color, const Color(0xFFF1EAD8));
+    });
+
+    test('radii follow the guide', () {
+      expect(AppRadii.card, inInclusiveRange(16, 22));
+      expect(AppRadii.note, 4);
+      expect(AppSticker.cardRadius, BorderRadius.circular(AppRadii.card));
+      expect(AppSticker.light.noteShape, isA<RoundedRectangleBorder>());
+      expect(AppSticker.light.pillShape, isA<StadiumBorder>());
+    });
+
+    test('no shadow: elevation is zero and decoration has none', () {
+      expect(AppSticker.elevation, 0);
+      final box = AppSticker.light.decoration(AppColors.light.lamp);
+      expect(box.boxShadow, isNull);
+      expect(box.gradient, isNull);
+      expect(box.border, isNotNull);
+    });
+
+    test('note tilt stays within 2 degrees', () {
+      expect(AppSticker.tilt(1.5), closeTo(1.5 * pi / 180, 1e-9));
+      expect(AppSticker.tilt(10), closeTo(2 * pi / 180, 1e-9));
+      expect(AppSticker.tilt(-10), closeTo(-2 * pi / 180, 1e-9));
+    });
+
+    test('lerp mixes width and colour', () {
+      final mid = AppSticker.light.lerp(AppSticker.dark, 0.5);
+      expect(mid.outlineWidth, 2.5);
+    });
+  });
+
+  group('type scale', () {
+    test('sizes and weights', () {
+      final text = AppTheme.light.textTheme;
+      expect(text.displayLarge!.fontSize, 52);
+      expect(text.displayMedium!.fontSize, greaterThanOrEqualTo(40));
+      expect(text.headlineSmall!.fontSize, 24);
+      expect(text.titleLarge!.fontWeight, FontWeight.w800);
+      expect(text.labelLarge!.fontWeight, FontWeight.w700);
+      expect(text.bodyLarge!.fontWeight, FontWeight.w600);
+    });
+  });
+
+  group('motion tokens', () {
+    const m = AppMotion.standard;
+
+    test('values from style guide section 9', () {
+      expect(m.pageTurn, const Duration(milliseconds: 280));
+      expect(m.pageTurn, lessThan(const Duration(milliseconds: 300)));
+      expect(m.pageTurnCurve, Curves.easeInOut);
+      expect(m.popUp, const Duration(milliseconds: 220));
+      expect(m.popStagger, const Duration(milliseconds: 40));
+      expect(m.popSettle, const Duration(milliseconds: 300));
+      expect(m.popCurve, const Cubic(0.22, 1.2, 0.36, 1));
+      expect(m.noteIn, const Duration(milliseconds: 220));
+      expect(m.noteOut, const Duration(milliseconds: 180));
+      expect(m.hop, const Duration(milliseconds: 200));
+      expect(m.fade, const Duration(milliseconds: 150));
+    });
+
+    test('pop-up items are all done within 300 ms after the turn', () {
+      for (var count = 1; count <= 60; count++) {
+        expect(
+          m.popUpTotal(count),
+          lessThanOrEqualTo(m.popSettle),
+          reason: '$count items',
+        );
+      }
+      expect(m.popUpDelay(2, 3), const Duration(milliseconds: 80));
+      expect(m.popUpDelay(0, 40), Duration.zero);
+    });
+
+    test('reduced motion is a 150 ms fade, with no stagger', () {
+      const r = AppMotion.reducedMotion;
+      const fade = Duration(milliseconds: 150);
+      expect(r.reduced, isTrue);
+      expect([
+        r.pageTurn,
+        r.popUp,
+        r.noteIn,
+        r.noteOut,
+        r.hop,
+        r.stars,
+      ], everyElement(fade));
+      expect(r.popUpDelay(5, 6), Duration.zero);
+      expect(r.popUpTotal(6), fade);
+      expect(r.pageTurnCurve, Curves.linear);
+    });
+
+    test('lerp snaps to the nearer set', () {
+      expect(m.lerp(AppMotion.reducedMotion, 0.2), m);
+      expect(m.lerp(AppMotion.reducedMotion, 0.8), AppMotion.reducedMotion);
+    });
+  });
+
+  group('read through the theme', () {
+    testWidgets('light theme gives light tokens', (tester) async {
+      final context = await contextFor(tester, theme: AppTheme.light);
+      expect(context.appColors, AppColors.light);
+      expect(context.appSticker, AppSticker.light);
+      expect(context.appMotion, AppMotion.standard);
+    });
+
+    testWidgets('dark theme gives dark tokens', (tester) async {
+      final context = await contextFor(tester, theme: AppTheme.dark);
+      expect(context.appColors, AppColors.dark);
+      expect(context.appSticker, AppSticker.dark);
+      expect(Theme.of(context).colorScheme.surface, AppColors.dark.paper);
+    });
+
+    testWidgets('disableAnimations returns the reduced motion values', (
+      tester,
+    ) async {
+      final context = await contextFor(
+        tester,
+        theme: AppTheme.light,
+        disableAnimations: true,
+      );
+      expect(context.appMotion, AppMotion.reducedMotion);
+      expect(AppMotion.of(context).pageTurn, AppMotion.reducedMotion.fade);
+    });
+
+    testWidgets('the theme dark mode follows the system', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          home: const Scaffold(),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      expect(context.appColors, AppColors.dark);
+    });
+  });
+}

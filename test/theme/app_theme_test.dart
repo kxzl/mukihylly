@@ -198,6 +198,52 @@ void main() {
           );
         }
       });
+
+      test('for the label of a selected and an unselected chip', () {
+        final chip = theme.chipTheme;
+        final label = chip.labelStyle!.color!;
+        const selected = {WidgetState.selected};
+        expect(
+          contrast(
+            WidgetStateProperty.resolveAs<Color>(label, selected),
+            chip.selectedColor!,
+          ),
+          greaterThanOrEqualTo(4.5),
+          reason: 'selected chip',
+        );
+        expect(
+          contrast(
+            WidgetStateProperty.resolveAs<Color>(label, const {}),
+            chip.backgroundColor!,
+          ),
+          greaterThanOrEqualTo(4.5),
+          reason: 'unselected chip',
+        );
+      });
+    });
+
+    testWidgets('a selected ChoiceChip draws readable text ($mode)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(
+            body: ChoiceChip(label: Text('Chip'), selected: true),
+          ),
+        ),
+      );
+      final text = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(ChoiceChip),
+          matching: find.byType(RichText),
+        ),
+      );
+      final fill = theme.chipTheme.selectedColor!;
+      expect(
+        contrast(text.text.style!.color!, fill),
+        greaterThanOrEqualTo(4.5),
+      );
     });
   }
 

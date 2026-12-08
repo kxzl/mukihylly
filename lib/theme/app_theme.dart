@@ -737,8 +737,15 @@ abstract final class AppTheme {
         elevation: _flat,
         pressElevation: _flat,
         backgroundColor: c.card,
-        selectedColor: c.lavender,
-        labelStyle: text.labelLarge,
+        // Selected: pale lavender with fixed dark ink (10:1). Lavender with
+        // cream text was 2.3:1 in the dark theme.
+        selectedColor: c.tintLavender,
+        labelStyle: text.labelLarge?.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? c.inkFixed : c.ink,
+          ),
+        ),
         shape: StadiumBorder(side: BorderSide(color: c.pencil, width: 2)),
       ),
       dialogTheme: DialogThemeData(

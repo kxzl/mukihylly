@@ -49,7 +49,7 @@ class SettingPills<T> extends StatelessWidget {
             ),
             showCheckmark: false,
             backgroundColor: colors.cream,
-            selectedColor: colors.lavender,
+            selectedColor: colors.tintLavender,
             disabledColor: colors.cream,
             side: side,
             shape: const StadiumBorder(),

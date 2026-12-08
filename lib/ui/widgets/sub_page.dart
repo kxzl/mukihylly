@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../strings.dart';
+import '../icons/pencil_icons.dart';
 import '../routes.dart';
 import 'sticker_button.dart';
 
@@ -17,7 +18,7 @@ class SubPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: StickerButton(
-          icon: Icons.arrow_back,
+          pencil: PencilGlyph.back,
           label: Strings.back,
           onPressed: () => AppRoutes.back(context),
         ),

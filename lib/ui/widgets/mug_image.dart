@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../icons/pencil_icons.dart';
 
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
@@ -27,7 +28,7 @@ class MugImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final placeholder = Center(
-      child: Icon(Icons.coffee, size: size / 2, color: colors.onSurfaceVariant),
+      child: PencilIcon(PencilGlyph.mug, size: size / 2),
     );
     final source = image;
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();

@@ -10,6 +10,8 @@ import 'data/backup_service.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
+import 'data/purchase_gateway.dart';
+import 'data/support_store.dart';
 import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
@@ -20,6 +22,7 @@ import 'ui/collection_scope.dart';
 import 'ui/flush_on_pause.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
+import 'ui/support_scope.dart';
 
 /// Root widget. Opens on the home screen; every screen is a named route from
 /// [AppRoutes]. The caller starts the catalog load and loads [collection].
@@ -31,6 +34,7 @@ class MukihyllyApp extends StatefulWidget {
     required this.collection,
     this.random,
     this.backup,
+    this.support,
   });
 
   /// The catalog the screens read.
@@ -47,6 +51,10 @@ class MukihyllyApp extends StatefulWidget {
   /// functions; the app builds the real one for [collection].
   final BackupService? backup;
 
+  /// The tips. The app passes one with the real store; without it the app has
+  /// no store (tests, desktop) and the Thanks screen says tips are off.
+  final SupportStore? support;
+
   @override
   State<MukihyllyApp> createState() => _MukihyllyAppState();
 }
@@ -55,6 +63,26 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   late final SceneSession _scenes = SceneSession(random: widget.random);
   late final BackupService _backup =
       widget.backup ?? BackupService.fromConfig(widget.collection);
+  late final SupportStore _support =
+      widget.support ??
+      SupportStore(
+        gateway: const UnavailablePurchaseGateway(),
+        collection: widget.collection,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    // The store may hold a purchase from an earlier run. Listen to it only
+    // after the first frame, so tips never delay the start.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _support.start());
+  }
+
+  @override
+  void dispose() {
+    if (widget.support == null) _support.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +92,12 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
         store: widget.collection,
         child: SceneScope(
           session: _scenes,
-          child: CatalogScope(
-            repository: widget.repository,
-            child: BackupScope(service: _backup, child: const _AppShell()),
+          child: SupportScope(
+            store: _support,
+            child: CatalogScope(
+              repository: widget.repository,
+              child: BackupScope(service: _backup, child: const _AppShell()),
+            ),
           ),
         ),
       ),

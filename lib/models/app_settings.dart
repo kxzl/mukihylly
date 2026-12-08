@@ -40,6 +40,7 @@ class AppSettings {
     this.sceneStyle = SceneStyleSet.pencil,
     this.language = 'en',
     this.unlockedScenes = const [],
+    this.ownedTips = const [],
     this.longPressHintViews = 0,
   });
 
@@ -55,6 +56,7 @@ class AppSettings {
     final scenery = json['scenery'];
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
+    final tips = json['ownedTips'];
     final hintViews = json['longPressHintViews'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
@@ -80,6 +82,12 @@ class AppSettings {
                 if (id is String && id.isNotEmpty) id,
             ]
           : const [],
+      ownedTips: tips is List
+          ? {
+              for (final id in tips)
+                if (id is String && id.isNotEmpty) id,
+            }.toList()
+          : const [],
       longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
     );
   }
@@ -103,6 +111,11 @@ class AppSettings {
   /// Ids of the scenes a tip has unlocked.
   final List<String> unlockedScenes;
 
+  /// Ids of the tip products the store has confirmed (`tip_small` and so on).
+  /// Each one is a credit for one scene; [unlockedScenes] says which scenes
+  /// have been picked. Only the Thanks screen reads this.
+  final List<String> ownedTips;
+
   /// How many times a mug list has shown the "press and hold" hint. The hint
   /// stops after a few times (`LongPressHint.maxViews`).
   final int longPressHintViews;
@@ -117,6 +130,7 @@ class AppSettings {
     SceneStyleSet? sceneStyle,
     String? language,
     List<String>? unlockedScenes,
+    List<String>? ownedTips,
     int? longPressHintViews,
   }) => AppSettings(
     theme: theme ?? this.theme,
@@ -128,6 +142,7 @@ class AppSettings {
     sceneStyle: sceneStyle ?? this.sceneStyle,
     language: language ?? this.language,
     unlockedScenes: unlockedScenes ?? this.unlockedScenes,
+    ownedTips: ownedTips ?? this.ownedTips,
     longPressHintViews: longPressHintViews ?? this.longPressHintViews,
   );
 
@@ -141,6 +156,7 @@ class AppSettings {
     'sceneStyle': sceneStyle.name,
     'language': language,
     'unlockedScenes': unlockedScenes,
+    'ownedTips': ownedTips,
     'longPressHintViews': longPressHintViews,
   };
 
@@ -156,6 +172,7 @@ class AppSettings {
       other.sceneStyle == sceneStyle &&
       other.language == language &&
       _sameIds(other.unlockedScenes, unlockedScenes) &&
+      _sameIds(other.ownedTips, ownedTips) &&
       other.longPressHintViews == longPressHintViews;
 
   @override
@@ -169,6 +186,7 @@ class AppSettings {
     sceneStyle,
     language,
     Object.hashAll(unlockedScenes),
+    Object.hashAll(ownedTips),
     longPressHintViews,
   );
 }

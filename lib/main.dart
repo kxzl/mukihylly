@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'app.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
+import 'data/store_purchase_gateway.dart';
+import 'data/support_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,5 +17,17 @@ Future<void> main() async {
   // It is awaited so the first frame already has the theme and the marks.
   final collection = CollectionStore.fromConfig();
   await collection.load();
-  runApp(MukihyllyApp(repository: repository, collection: collection));
+  // Only builds the objects: the store is not asked anything until after the
+  // first frame (listening) or until the Thanks screen opens (products).
+  final support = SupportStore(
+    gateway: StorePurchaseGateway.forThisPhone(),
+    collection: collection,
+  );
+  runApp(
+    MukihyllyApp(
+      repository: repository,
+      collection: collection,
+      support: support,
+    ),
+  );
 }

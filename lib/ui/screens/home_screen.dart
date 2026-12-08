@@ -116,8 +116,11 @@ class _TabSwitch extends StatelessWidget {
         horizontal: AppSpacing.m,
         vertical: AppSpacing.s,
       ),
-      child: Row(
+      // A Wrap, so a narrow screen or a big font moves a tab down instead of
+      // overflowing.
+      child: Wrap(
         spacing: AppSpacing.s,
+        runSpacing: AppSpacing.xs,
         children: [
           ChoiceChip(
             label: const Text(Strings.tabShelf),

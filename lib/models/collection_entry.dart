@@ -9,6 +9,7 @@ class CollectionEntry {
     required this.added,
     this.value,
     this.duplicates = 0,
+    this.everOwned = false,
     this.extra = const {},
   });
 
@@ -30,6 +31,7 @@ class CollectionEntry {
       added: (added is String ? parseDate(added) : null) ?? today,
       value: value is num && value.isFinite && value >= 0 ? value : null,
       duplicates: duplicates is int ? duplicates.clamp(0, maxDuplicates) : 0,
+      everOwned: json['everOwned'] == true,
       extra: {
         for (final e in json.entries)
           if (e.key is String && !_known.contains(e.key))
@@ -38,7 +40,13 @@ class CollectionEntry {
     );
   }
 
-  static const Set<String> _known = {'mark', 'value', 'duplicates', 'added'};
+  static const Set<String> _known = {
+    'mark',
+    'value',
+    'duplicates',
+    'added',
+    'everOwned',
+  };
 
   /// Owned or on the wishlist. No entry at all means no mark.
   final Mark mark;
@@ -53,6 +61,10 @@ class CollectionEntry {
   /// Copies beyond the first. Only owned mugs have any.
   final int duplicates;
 
+  /// True once the mug has been owned, so a trip through the wishlist and back
+  /// keeps [added] (the first time it was owned).
+  final bool everOwned;
+
   /// Fields this app version does not know, written back unchanged.
   final Map<String, Object?> extra;
 
@@ -66,11 +78,13 @@ class CollectionEntry {
     DateTime? added,
     num? value,
     int? duplicates,
+    bool? everOwned,
   }) => CollectionEntry(
     mark: mark ?? this.mark,
     added: added ?? this.added,
     value: value ?? this.value,
     duplicates: duplicates ?? this.duplicates,
+    everOwned: everOwned ?? this.everOwned,
     extra: extra,
   );
 
@@ -78,6 +92,7 @@ class CollectionEntry {
     mark: mark,
     added: added,
     duplicates: duplicates,
+    everOwned: everOwned,
     extra: extra,
   );
 
@@ -87,6 +102,7 @@ class CollectionEntry {
     'value': ?value,
     'duplicates': duplicates,
     'added': formatDate(added),
+    if (everOwned) 'everOwned': true,
   };
 
   /// `yyyy-mm-dd`.
@@ -114,10 +130,11 @@ class CollectionEntry {
       other.added == added &&
       other.value == value &&
       other.duplicates == duplicates &&
+      other.everOwned == everOwned &&
       _sameMap(other.extra, extra);
 
   @override
-  int get hashCode => Object.hash(mark, added, value, duplicates);
+  int get hashCode => Object.hash(mark, added, value, duplicates, everOwned);
 
   static bool _sameMap(Map<String, Object?> a, Map<String, Object?> b) =>
       a.length == b.length &&

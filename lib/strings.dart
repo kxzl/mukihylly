@@ -74,6 +74,11 @@ abstract final class Strings {
   /// A mug that is no longer sold, with the year it was last sold.
   static String retiredIn(int year) => 'Retired $year';
 
+  // Shelf
+
+  /// Sticker on a shelf mug that has extra copies: "x2" for two in all.
+  static String copiesBadge(int copies) => 'x$copies';
+
   // Mug detail.
 
   /// Title of the mug detail screen.

@@ -1,0 +1,54 @@
+import '../../../models/app_settings.dart';
+import '../../../models/mug.dart';
+
+/// The owned mugs of [catalogMugs], in the order of [sort]. Ids that are
+/// owned but not in the catalog are left out. Ties fall back to name, then id,
+/// so the order is the same on every run.
+///
+/// Year is newest first with undated mugs last. Series is A to Z with mugs that
+/// have no series last (prototype README "Not decided" 2).
+// TODO(design): README "Not decided" 2: is "year newest first, undated last,
+// no series last" the order the owner wants?
+List<Mug> sortedOwnedMugs(
+  Iterable<Mug> catalogMugs,
+  bool Function(String id) isOwned,
+  SortOrder sort,
+) {
+  final owned = [
+    for (final mug in catalogMugs)
+      if (isOwned(mug.id)) mug,
+  ];
+  owned.sort(switch (sort) {
+    SortOrder.name => _byName,
+    SortOrder.year => _byYear,
+    SortOrder.series => _bySeries,
+  });
+  return owned;
+}
+
+int _byName(Mug a, Mug b) {
+  final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  return byName != 0 ? byName : a.id.compareTo(b.id);
+}
+
+int _byYear(Mug a, Mug b) {
+  final ay = a.year;
+  final by = b.year;
+  if (ay != by) {
+    if (ay == null) return 1;
+    if (by == null) return -1;
+    return by.compareTo(ay);
+  }
+  return _byName(a, b);
+}
+
+int _bySeries(Mug a, Mug b) {
+  final as = a.series?.toLowerCase();
+  final bs = b.series?.toLowerCase();
+  if (as != bs) {
+    if (as == null) return 1;
+    if (bs == null) return -1;
+    return as.compareTo(bs);
+  }
+  return _byName(a, b);
+}

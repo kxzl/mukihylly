@@ -92,10 +92,13 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       return;
     }
     setState(() => _step = _Step.camera);
+    // One camera per visit: a route builder may run again (a rotation, a new
+    // window size) and must not make a second one.
+    final camera = services.camera();
     final path = await Navigator.of(context).push<String>(
       PageTurnRoute<String>(
         settings: const RouteSettings(name: '/photo/camera'),
-        builder: (_) => CaptureScreen(gateway: services.camera()),
+        builder: (_) => CaptureScreen(gateway: camera),
       ),
     );
     if (!mounted) {

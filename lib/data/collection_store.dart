@@ -161,7 +161,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     );
   }
 
-  /// Removes any mark from [mugId], with its value and copies.
+  /// Removes any mark from [mugId], with its value, copies and note.
   void unmark(String mugId) => _setEntry(mugId, null);
 
   /// Sets [mark] on [mugId], or removes it if the mug already has that mark.
@@ -169,17 +169,39 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   void toggle(String mugId, Mark mark) =>
       value.markOf(mugId) == mark ? unmark(mugId) : this.mark(mugId, mark);
 
-  /// Sets what one copy is worth, in EUR, or clears it with null. Does nothing
-  /// for a mug with no mark.
-  // TODO(design): a typed value is stored in EUR and shown in the chosen
-  // currency (prototype README "Not decided" 3). Revisit if the answer changes.
-  void setValue(String mugId, num? amount) {
+  /// Sets what one copy is worth, in [currency] (an ISO code, EUR by default),
+  /// or clears it with null. The amount keeps the currency it was typed in;
+  /// only the Overview totals convert it. Does nothing for a mug with no mark.
+  /// The value stays on a wishlist mug, unseen, until it is owned again.
+  void setValue(
+    String mugId,
+    num? amount, {
+    String currency = CollectionEntry.defaultCurrency,
+  }) {
     final old = value.entries[mugId];
     if (old == null) return;
     if (amount != null && (!amount.isFinite || amount < 0)) return;
+    if (currency.isEmpty) return;
     _setEntry(
       mugId,
-      amount == null ? old.withoutValue() : old.copyWith(value: amount),
+      amount == null
+          ? old.withoutValue()
+          : old.copyWith(value: amount, currency: currency),
+    );
+  }
+
+  /// Sets the note on [mugId], or clears it with null, an empty text or only
+  /// spaces. Long text is cut to [CollectionEntry.maxNoteLength]. Does nothing
+  /// for a mug with no mark. The note stays when the mug moves between owned
+  /// and wishlist.
+  void setNote(String mugId, String? text) {
+    final old = value.entries[mugId];
+    if (old == null) return;
+    final note = text == null ? null : CollectionEntry.clipNote(text);
+    if (note == old.note) return;
+    _setEntry(
+      mugId,
+      note == null ? old.withoutNote() : old.copyWith(note: note),
     );
   }
 
@@ -193,9 +215,6 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       old.copyWith(duplicates: count.clamp(0, CollectionEntry.maxDuplicates)),
     );
   }
-
-  // TODO(design): a wishlist that is separate from "not yet owned", and a
-  // per-mug note or photo, are not in the prototype. Photos are files (issue 23).
 
   void _setEntry(String mugId, CollectionEntry? entry) {
     final entries = Map<String, CollectionEntry>.of(value.entries);

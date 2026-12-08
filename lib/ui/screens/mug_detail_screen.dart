@@ -62,8 +62,7 @@ class _MugBody extends StatelessWidget {
     final series = mug.series;
     final retired = mug.retired;
     final hint = mug.valueHint;
-    final guideShown =
-        hint != null && hint.currency == catalogCurrency;
+    final guideShown = hint != null && hint.currency == catalogCurrency;
     String money(num eur) => Strings.money(eur * rate, currency);
     final guide = !guideShown
         ? null
@@ -124,9 +123,9 @@ class _MugBody extends StatelessWidget {
                       key: ValueKey('value-${mug.id}'),
                       mugId: mug.id,
                       stored: entry.value,
-                      rate: rate,
-                      currencyCode: currency.code,
-                      placeholder: mid == null ? null : (mid * rate).round(),
+                      storedCurrency: entry.currency,
+                      displayCurrency: currency.code,
+                      guideEur: mid,
                     ),
                     _CopiesStepper(
                       key: ValueKey('copies-${mug.id}'),
@@ -134,8 +133,14 @@ class _MugBody extends StatelessWidget {
                       count: entry.duplicates,
                     ),
                   ],
-                  if (entry != null)
+                  if (entry != null) ...[
+                    _NoteField(
+                      key: ValueKey('note-${mug.id}'),
+                      mugId: mug.id,
+                      stored: entry.note,
+                    ),
                     _Fact(Strings.detailAdded, Strings.date(entry.added)),
+                  ],
                 ],
               ),
             ),
@@ -266,44 +271,55 @@ class _MarkButton extends StatelessWidget {
   }
 }
 
-/// The value of one copy, typed in the display currency and stored in EUR.
-/// Empty means "use the rough guide".
-// TODO(design): mugs with no value could nudge the user to type one (README
-// "Not decided" 10).
+/// The value of one copy, in the currency it was typed in. A value that is
+/// already stored shows in its own currency; an empty field takes the display
+/// currency. Empty means "use the rough guide".
+// Owner decision 2026-12-08, Q10: no nudge to type a value. Keep it quiet.
 class _ValueField extends StatefulWidget {
   const _ValueField({
     super.key,
     required this.mugId,
     required this.stored,
-    required this.rate,
-    required this.currencyCode,
-    required this.placeholder,
+    required this.storedCurrency,
+    required this.displayCurrency,
+    required this.guideEur,
   });
 
   final String mugId;
 
-  /// The stored value in EUR, read once when the field appears.
+  /// The stored value, read once when the field appears.
   final num? stored;
-  final double rate;
-  final String currencyCode;
 
-  /// The rough guide in the display currency, shown while the field is empty.
-  final int? placeholder;
+  /// The currency code of [stored].
+  final String storedCurrency;
+
+  /// The currency code chosen in Settings, used when nothing is stored.
+  final String displayCurrency;
+
+  /// The middle of the catalog range in EUR, or null.
+  final num? guideEur;
 
   @override
   State<_ValueField> createState() => _ValueFieldState();
 }
 
 class _ValueFieldState extends State<_ValueField> {
+  /// The currency of this field, fixed while it is on screen, so clearing the
+  /// text and typing again does not change the currency under the user.
+  late final String _currency = widget.stored == null
+      ? widget.displayCurrency
+      : widget.storedCurrency;
+
   late final TextEditingController _controller = TextEditingController(
-    text: widget.stored == null
-        ? ''
-        : '${(widget.stored! * widget.rate).round()}',
+    text: widget.stored == null ? '' : _plain(widget.stored!),
   );
 
   static final _allowed = FilteringTextInputFormatter.allow(
     RegExp(r'^\d*[.,]?\d*$'),
   );
+
+  /// 25 for 25.0, else the number as it is.
+  static String _plain(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 
   @override
   void dispose() {
@@ -320,13 +336,17 @@ class _ValueFieldState extends State<_ValueField> {
     }
     final typed = double.tryParse(text);
     if (typed == null || !typed.isFinite) return;
-    store.setValue(widget.mugId, typed / widget.rate);
+    store.setValue(widget.mugId, typed, currency: _currency);
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final placeholder = widget.placeholder;
+    final guide = widget.guideEur;
+    final rate = eurRateOf(_currency);
+    final placeholder = guide == null || rate == null
+        ? null
+        : (guide * rate).round();
     return Row(
       spacing: AppSpacing.m,
       children: [
@@ -335,16 +355,14 @@ class _ValueFieldState extends State<_ValueField> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(Strings.detailValue, style: text.labelLarge),
-              Text(
-                Strings.valueHint(widget.currencyCode),
-                style: text.bodySmall,
-              ),
+              Text(Strings.valueHint(_currency), style: text.bodySmall),
             ],
           ),
         ),
         SizedBox(
           width: 112,
           child: TextField(
+            key: const ValueKey('value-input'),
             controller: _controller,
             onChanged: _changed,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -353,8 +371,62 @@ class _ValueFieldState extends State<_ValueField> {
             decoration: InputDecoration(
               isDense: true,
               hintText: placeholder == null ? null : '$placeholder',
-              suffixText: widget.currencyCode,
+              suffixText: _currency,
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The user's free-text note on a mug, owned or on the wishlist.
+class _NoteField extends StatefulWidget {
+  const _NoteField({super.key, required this.mugId, required this.stored});
+
+  final String mugId;
+
+  /// The stored note, read once when the field appears.
+  final String? stored;
+
+  @override
+  State<_NoteField> createState() => _NoteFieldState();
+}
+
+class _NoteFieldState extends State<_NoteField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.stored ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.xs,
+      children: [
+        Text(Strings.detailNote, style: text.labelLarge),
+        TextField(
+          key: const ValueKey('note-input'),
+          controller: _controller,
+          onChanged: (t) =>
+              CollectionScope.storeOf(context).setNote(widget.mugId, t),
+          keyboardType: TextInputType.multiline,
+          textCapitalization: TextCapitalization.sentences,
+          minLines: 3,
+          maxLines: 8,
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
+          ],
+          decoration: const InputDecoration(
+            isDense: true,
+            hintText: Strings.noteHint,
           ),
         ),
       ],

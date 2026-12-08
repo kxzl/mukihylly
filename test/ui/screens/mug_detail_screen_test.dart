@@ -48,7 +48,8 @@ Future<CollectionStore> pumpDetail(
 
 final Finder owned = find.byKey(const ValueKey('mark-owned'));
 final Finder wishlist = find.byKey(const ValueKey('mark-wishlist'));
-final Finder valueField = find.byType(TextField);
+final Finder valueField = find.byKey(const ValueKey('value-input'));
+final Finder noteField = find.byKey(const ValueKey('note-input'));
 
 void main() {
   group('states', () {
@@ -215,38 +216,94 @@ void main() {
   });
 
   group('value and copies', () {
-    testWidgets('a typed value is stored in EUR, an empty field clears it', (
+    testWidgets(
+      'a value typed in EUR is stored with EUR, an empty field clears it',
+      (tester) async {
+        final store = await pumpDetail(
+          tester,
+          'gamma',
+          store: fakeCollection(entries: {'gamma': entry(Mark.owned)}),
+        );
+        // The rough guide is the hint while the field is empty.
+        expect(find.text('30'), findsOneWidget);
+
+        await tester.enterText(valueField, '25,5');
+        expect(store.value.entryOf('gamma')!.value, 25.5);
+
+        await tester.enterText(valueField, '');
+        expect(store.value.entryOf('gamma')!.value, isNull);
+      },
+    );
+
+    testWidgets('a value typed in NOK stays in NOK, with its currency', (
       tester,
     ) async {
       final store = await pumpDetail(
         tester,
-        'gamma',
-        store: fakeCollection(entries: {'gamma': entry(Mark.owned)}),
-      );
-      // The rough guide is the hint while the field is empty.
-      expect(find.text('30'), findsOneWidget);
-
-      await tester.enterText(valueField, '25,5');
-      expect(store.value.entryOf('gamma')!.value, 25.5);
-
-      await tester.enterText(valueField, '');
-      expect(store.value.entryOf('gamma')!.value, isNull);
-    });
-
-    testWidgets('a value typed in NOK is converted to EUR', (tester) async {
-      final store = await pumpDetail(
-        tester,
         'alpha',
         store: fakeCollection(
-          entries: {'alpha': entry(Mark.owned, value: 10)},
+          entries: {'alpha': entry(Mark.owned)},
           settings: const AppSettings(currency: DisplayCurrency.nok),
         ),
       );
-      // 10 EUR shows as 116 NOK.
-      expect(find.text('116'), findsOneWidget);
+      expect(find.text('NOK'), findsOneWidget);
 
       await tester.enterText(valueField, '232');
-      expect(store.value.entryOf('alpha')!.value, closeTo(20, 1e-9));
+      final e = store.value.entryOf('alpha')!;
+      expect(e.value, 232);
+      expect(e.currency, 'NOK');
+    });
+
+    testWidgets(
+      'a stored value shows in its own currency, not the display one',
+      (tester) async {
+        final store = await pumpDetail(
+          tester,
+          'alpha',
+          store: fakeCollection(
+            entries: {
+              'alpha': CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                value: 10,
+                currency: 'EUR',
+              ),
+            },
+            settings: const AppSettings(currency: DisplayCurrency.nok),
+          ),
+        );
+        // 10 EUR stays 10 EUR; nothing is converted to 116 NOK.
+        expect(find.text('10'), findsOneWidget);
+        expect(find.text('116'), findsNothing);
+        expect(find.text('EUR'), findsOneWidget);
+        expect(find.text(Strings.valueHint('EUR')), findsOneWidget);
+
+        // Editing keeps the currency it has, even after clearing the field.
+        await tester.enterText(valueField, '');
+        await tester.enterText(valueField, '12,5');
+        final e = store.value.entryOf('alpha')!;
+        expect(e.value, 12.5);
+        expect(e.currency, 'EUR');
+      },
+    );
+
+    testWidgets('a value in SEK shows 25.5 as typed', (tester) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(
+          entries: {
+            'alpha': CollectionEntry(
+              mark: Mark.owned,
+              added: DateTime(2026, 12, 1),
+              value: 25.5,
+              currency: 'SEK',
+            ),
+          },
+        ),
+      );
+      expect(find.text('25.5'), findsOneWidget);
+      expect(find.text('SEK'), findsOneWidget);
     });
 
     testWidgets('letters and minus signs cannot be typed', (tester) async {
@@ -306,6 +363,94 @@ void main() {
             .onPressed,
         isNull,
       );
+    });
+  });
+
+  group('note', () {
+    testWidgets('a note is typed, saved with the entry and shown again', (
+      tester,
+    ) async {
+      final store = await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      expect(find.text(Strings.detailNote), findsOneWidget);
+      expect(tester.widget<TextField>(noteField).maxLines, greaterThan(1));
+
+      await tester.enterText(noteField, 'Gift from Anna\nbox is torn');
+      expect(store.value.entryOf('alpha')!.note, 'Gift from Anna\nbox is torn');
+      expect(
+        store.value.entryOf('alpha')!.toJson()['note'],
+        'Gift from Anna\nbox is torn',
+      );
+
+      await tester.enterText(noteField, '   ');
+      expect(store.value.entryOf('alpha')!.note, isNull);
+    });
+
+    testWidgets('a stored note fills the field, also on the wishlist', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(
+          entries: {
+            'alpha': CollectionEntry(
+              mark: Mark.wishlist,
+              added: DateTime(2026, 12, 1),
+              note: 'Look for it at the fair',
+            ),
+          },
+        ),
+      );
+      expect(valueField, findsNothing);
+      expect(find.text('Look for it at the fair'), findsOneWidget);
+    });
+
+    testWidgets('a mug with no mark has no note field', (tester) async {
+      await pumpDetail(tester, 'alpha');
+      expect(noteField, findsNothing);
+    });
+
+    testWidgets('switching to Wishlist and back keeps value, copies and note', (
+      tester,
+    ) async {
+      final store = await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await tester.enterText(valueField, '40');
+      await tester.enterText(noteField, 'my note');
+      store.setDuplicates('alpha', 2);
+      await tester.pump();
+
+      await tester.ensureVisible(wishlist);
+      await tester.tap(wishlist);
+      await tester.pumpAndSettle();
+      var e = store.value.entryOf('alpha')!;
+      expect(e.mark, Mark.wishlist);
+      expect(e.value, 40);
+      expect(e.duplicates, 2);
+      expect(e.note, 'my note');
+      expect(e.added, DateTime(2026, 12, 1));
+      // Not shown while on the wishlist, except the note.
+      expect(valueField, findsNothing);
+      expect(find.text(Strings.detailCopies), findsNothing);
+      expect(find.text('my note'), findsOneWidget);
+
+      await tester.ensureVisible(owned);
+      await tester.tap(owned);
+      await tester.pumpAndSettle();
+      e = store.value.entryOf('alpha')!;
+      expect(e.mark, Mark.owned);
+      expect(valueField, findsOneWidget);
+      expect(find.text('40'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('my note'), findsOneWidget);
+      expect(e.added, DateTime(2026, 12, 1));
     });
   });
 }

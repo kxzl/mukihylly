@@ -1,0 +1,317 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/collection_file.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+
+final DateTime today = DateTime(2026, 12, 8);
+
+void main() {
+  late Directory temp;
+  late File saved;
+
+  CollectionStore newStore({Duration delay = Duration.zero}) => CollectionStore(
+    file: CollectionFile(() async => temp),
+    saveDelay: delay,
+    now: () => DateTime(2026, 12, 8, 15, 30),
+  );
+
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('collection_test');
+    saved = File('${temp.path}/user_data.json');
+  });
+
+  tearDown(() => temp.deleteSync(recursive: true));
+
+  group('marks', () {
+    test('mark and unmark', () {
+      final store = newStore();
+      store.mark('a', Mark.owned);
+      store.mark('b', Mark.wishlist);
+
+      expect(store.value.isOwned('a'), isTrue);
+      expect(store.value.isOwned('b'), isFalse);
+      expect(store.value.isWishlisted('b'), isTrue);
+      expect(store.value.ownedIds, ['a']);
+      expect(store.value.wishlistIds, ['b']);
+      expect(store.value.entryOf('a')!.added, today);
+
+      store.unmark('a');
+      expect(store.value.isOwned('a'), isFalse);
+      expect(store.value.markOf('a'), isNull);
+      expect(store.value.ownedCount, 0);
+    });
+
+    test('toggle sets and clears a mark', () {
+      final store = newStore();
+      store.toggle('a', Mark.owned);
+      expect(store.value.isOwned('a'), isTrue);
+      store.toggle('a', Mark.wishlist);
+      expect(store.value.markOf('a'), Mark.wishlist);
+      store.toggle('a', Mark.wishlist);
+      expect(store.value.markOf('a'), isNull);
+    });
+
+    test('a changed mark sets the date again; the same mark does not', () {
+      final store = newStore();
+      store.value = CollectionState(
+        entries: {
+          'a': CollectionEntry(
+            mark: Mark.wishlist,
+            added: DateTime(2026, 1, 2),
+          ),
+        },
+      );
+      store.mark('a', Mark.wishlist);
+      expect(store.value.entryOf('a')!.added, DateTime(2026, 1, 2));
+      store.mark('a', Mark.owned);
+      expect(store.value.entryOf('a')!.added, today);
+    });
+
+    test('value and copies belong to marked mugs; wishlist has no copies', () {
+      final store = newStore();
+      store.setValue('a', 30);
+      store.setDuplicates('a', 2);
+      expect(store.value.entryOf('a'), isNull);
+
+      store.mark('a', Mark.owned);
+      store.setValue('a', 30);
+      store.setDuplicates('a', 2);
+      expect(store.value.entryOf('a')!.value, 30);
+      expect(store.value.entryOf('a')!.copies, 3);
+
+      store.setDuplicates('a', 500);
+      expect(
+        store.value.entryOf('a')!.duplicates,
+        CollectionEntry.maxDuplicates,
+      );
+      store.setValue('a', -1);
+      expect(store.value.entryOf('a')!.value, 30);
+      store.setValue('a', null);
+      expect(store.value.entryOf('a')!.value, isNull);
+
+      store.mark('a', Mark.wishlist);
+      expect(store.value.entryOf('a')!.copies, 0);
+      expect(store.value.entryOf('a')!.duplicates, 0);
+    });
+
+    test('listeners hear each change', () {
+      final store = newStore();
+      var heard = 0;
+      store.addListener(() => heard++);
+      store.mark('a', Mark.owned);
+      store.mark('a', Mark.owned); // no change
+      store.unmark('a');
+      store.unmark('a'); // no change
+      store.updateSettings((s) => s.copyWith(sort: SortOrder.year));
+      store.updateSettings((s) => s.copyWith(sort: SortOrder.year)); // same
+      expect(heard, 3);
+    });
+  });
+
+  group('settings', () {
+    test('defaults match the text on the Settings screen', () {
+      const s = AppSettings();
+      expect(s.theme, ThemeSetting.system);
+      expect(s.motion, MotionSetting.system);
+      expect(s.homeView, HomeView.shelf);
+      expect(s.sort, SortOrder.name);
+      expect(s.currency, DisplayCurrency.eur);
+      expect(s.scenery, AppSettings.randomScenery);
+    });
+
+    test('a bad field falls back alone', () {
+      final s = AppSettings.fromJson({
+        'theme': 'dark',
+        'motion': 'wobbly',
+        'currency': 'NOK',
+        'sort': 7,
+      });
+      expect(s.theme, ThemeSetting.dark);
+      expect(s.motion, MotionSetting.system);
+      expect(s.currency, DisplayCurrency.nok);
+      expect(s.sort, SortOrder.name);
+    });
+  });
+
+  group('file', () {
+    test('a round trip keeps marks, settings and unknown fields', () async {
+      final store = newStore();
+      store.mark('a', Mark.owned);
+      store.setValue('a', 12.5);
+      store.setDuplicates('a', 1);
+      store.mark('gone-from-catalog', Mark.wishlist);
+      store.updateSettings(
+        (s) => s.copyWith(
+          theme: ThemeSetting.dark,
+          motion: MotionSetting.reduced,
+          homeView: HomeView.missing,
+          sort: SortOrder.series,
+          currency: DisplayCurrency.sek,
+          scenery: 'night-porch',
+          sceneStyle: SceneStyleSet.both,
+        ),
+      );
+      await store.flush();
+
+      // A newer app wrote a field this one does not know.
+      final json = jsonDecode(saved.readAsStringSync()) as Map<String, dynamic>;
+      expect(json['schema'], 1);
+      json['entries']['a']['note'] = 'keep me';
+      saved.writeAsStringSync(jsonEncode(json));
+
+      final again = newStore();
+      await again.load();
+      expect(again.value.loaded, isTrue);
+      expect(again.value.entries.keys, {'a', 'gone-from-catalog'});
+      expect(again.value.entryOf('a')!.value, 12.5);
+      expect(again.value.entryOf('a')!.duplicates, 1);
+      expect(again.value.markOf('gone-from-catalog'), Mark.wishlist);
+      expect(again.value.settings, store.value.settings);
+      expect(again.value.settings.scenery, 'night-porch');
+
+      again.setDuplicates('a', 2);
+      await again.flush();
+      expect(
+        (jsonDecode(saved.readAsStringSync()) as Map)['entries']['a']['note'],
+        'keep me',
+      );
+    });
+
+    test('the file is written whole, with no part file left', () async {
+      final store = newStore();
+      store.mark('a', Mark.owned);
+      await store.flush();
+      expect(saved.existsSync(), isTrue);
+      expect(File('${saved.path}.part').existsSync(), isFalse);
+    });
+
+    test('a missing file gives defaults and writes nothing', () async {
+      final store = newStore();
+      await store.load();
+      expect(store.value.loaded, isTrue);
+      expect(store.value.entries, isEmpty);
+      expect(store.value.settings, const AppSettings());
+      await store.flush();
+      expect(saved.existsSync(), isFalse);
+    });
+
+    for (final text in [
+      '{not json',
+      '',
+      '[]',
+      '{"entries": {}}',
+      '{"schema": 99, "entries": {"a": {"mark": "owned"}}}',
+    ]) {
+      test('a bad file gives defaults and is kept aside: $text', () async {
+        saved.writeAsStringSync(text);
+        final store = newStore();
+        await store.load();
+        expect(store.value.loaded, isTrue);
+        expect(store.value.entries, isEmpty);
+        expect(store.value.settings, const AppSettings());
+        expect(File('${saved.path}.bad').readAsStringSync(), text);
+
+        store.mark('a', Mark.owned);
+        await store.flush();
+        expect(saved.existsSync(), isTrue);
+      });
+    }
+
+    test('a bad entry is skipped and the rest are kept', () async {
+      saved.writeAsStringSync(
+        jsonEncode({
+          'schema': 1,
+          'entries': {
+            'ok': {'mark': 'owned', 'added': '2026-01-02', 'duplicates': 2},
+            'no-mark': {'value': 3},
+            'odd-mark': {'mark': 'sold'},
+            'not-a-map': 5,
+            'sloppy': {
+              'mark': 'wishlist',
+              'added': '2026-02-31',
+              'value': 'lots',
+              'duplicates': 'two',
+            },
+          },
+          'settings': 'dark',
+        }),
+      );
+      final store = newStore();
+      await store.load();
+      expect(store.value.entries.keys, {'ok', 'sloppy'});
+      expect(store.value.entryOf('ok')!.added, DateTime(2026, 1, 2));
+      expect(store.value.entryOf('ok')!.copies, 3);
+      final sloppy = store.value.entryOf('sloppy')!;
+      expect(sloppy.added, today);
+      expect(sloppy.value, isNull);
+      expect(sloppy.duplicates, 0);
+      expect(store.value.settings, const AppSettings());
+      expect(File('${saved.path}.bad').existsSync(), isFalse);
+    });
+
+    test('a burst of changes is one write after the delay', () async {
+      final writes = <String>[];
+      final store = CollectionStore(
+        file: _RecordingFile(writes),
+        saveDelay: const Duration(milliseconds: 40),
+      );
+      store.mark('a', Mark.owned);
+      store.mark('b', Mark.owned);
+      store.unmark('a');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(writes, isEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(writes, hasLength(1));
+      expect((jsonDecode(writes.single) as Map)['entries'].keys, ['b']);
+    });
+
+    test('flush writes at once, and only when something changed', () async {
+      final writes = <String>[];
+      final store = CollectionStore(
+        file: _RecordingFile(writes),
+        saveDelay: const Duration(days: 1),
+      );
+      await store.flush();
+      expect(writes, isEmpty);
+      store.mark('a', Mark.owned);
+      await store.flush();
+      await store.flush();
+      expect(writes, hasLength(1));
+      store.dispose();
+    });
+
+    test(
+      'a failed write does not throw and is retried at the next change',
+      () async {
+        final file = _RecordingFile([], failing: true);
+        final store = CollectionStore(file: file, saveDelay: Duration.zero);
+        store.mark('a', Mark.owned);
+        await store.flush();
+        expect(file.writes, isEmpty);
+
+        file.failing = false;
+        await store.flush();
+        expect(file.writes, hasLength(1));
+      },
+    );
+  });
+}
+
+/// Keeps what is written in memory instead of on disk.
+class _RecordingFile extends CollectionFile {
+  _RecordingFile(this.writes, {this.failing = false})
+    : super(() async => Directory.systemTemp);
+
+  final List<String> writes;
+  bool failing;
+
+  @override
+  Future<void> write(String text) async {
+    if (failing) throw const FileSystemException('disk full');
+    writes.add(text);
+  }
+}

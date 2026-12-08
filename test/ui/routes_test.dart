@@ -20,6 +20,7 @@ Future<void> pumpApp(
         catalog: withCatalog ? sampleCatalog() : null,
         error: error,
       ),
+      collection: fakeCollection(),
     ),
   );
 }
@@ -247,7 +248,10 @@ void main() {
 
   testWidgets('back on a screen with nothing below goes home', (tester) async {
     await tester.pumpWidget(
-      MukihyllyApp(repository: fakeRepository(catalog: sampleCatalog())),
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: fakeCollection(),
+      ),
     );
     navigator(tester).pushReplacementNamed(AppRoutes.about);
     await tester.pumpAndSettle();

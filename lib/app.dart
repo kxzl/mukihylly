@@ -4,33 +4,82 @@
 import 'package:flutter/material.dart';
 
 import 'data/catalog_repository.dart';
+import 'data/collection_store.dart';
+import 'models/app_settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
 import 'ui/catalog_scope.dart';
+import 'ui/collection_scope.dart';
+import 'ui/flush_on_pause.dart';
 import 'ui/routes.dart';
 
 /// Root widget. Opens on the home screen; every screen is a named route from
-/// [AppRoutes]. The caller starts the catalog load.
+/// [AppRoutes]. The caller starts the catalog load and loads [collection].
+/// The theme and motion settings in [collection] apply to the whole app.
 class MukihyllyApp extends StatelessWidget {
-  const MukihyllyApp({super.key, required this.repository});
+  const MukihyllyApp({
+    super.key,
+    required this.repository,
+    required this.collection,
+  });
 
   /// The catalog the screens read.
   final CatalogRepository repository;
 
+  /// The owned mugs and the settings the screens read and change.
+  final CollectionStore collection;
+
   @override
   Widget build(BuildContext context) {
-    return CatalogScope(
-      repository: repository,
-      child: MaterialApp(
-        title: Strings.appName,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        initialRoute: AppRoutes.home,
-        onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
-        onGenerateRoute: AppRoutes.onGenerateRoute,
-        onUnknownRoute: AppRoutes.onUnknownRoute,
+    return FlushOnPause(
+      store: collection,
+      child: CollectionScope(
+        store: collection,
+        child: CatalogScope(repository: repository, child: const _AppShell()),
       ),
     );
   }
+}
+
+/// The MaterialApp. It sits below the scopes so a settings change rebuilds it.
+class _AppShell extends StatelessWidget {
+  const _AppShell();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = CollectionScope.of(context).settings;
+    return MaterialApp(
+      title: Strings.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: switch (settings.theme) {
+        ThemeSetting.system => ThemeMode.system,
+        ThemeSetting.light => ThemeMode.light,
+        ThemeSetting.dark => ThemeMode.dark,
+      },
+      builder: (context, child) => _withMotion(context, settings.motion, child),
+      initialRoute: AppRoutes.home,
+      onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+      onGenerateRoute: AppRoutes.onGenerateRoute,
+      onUnknownRoute: AppRoutes.onUnknownRoute,
+    );
+  }
+}
+
+/// Settles `MediaQuery.disableAnimations`, which `AppMotion.of` reads: true for
+/// reduced, false for full, and the phone's own choice for system.
+Widget _withMotion(BuildContext context, MotionSetting motion, Widget? child) {
+  final bool? force = switch (motion) {
+    MotionSetting.system => null,
+    MotionSetting.full => false,
+    MotionSetting.reduced => true,
+  };
+  if (force == null || child == null) return child ?? const SizedBox.shrink();
+  final media = MediaQuery.of(context);
+  if (media.disableAnimations == force) return child;
+  return MediaQuery(
+    data: media.copyWith(disableAnimations: force),
+    child: child,
+  );
 }

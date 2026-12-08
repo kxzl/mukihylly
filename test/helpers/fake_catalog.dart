@@ -4,11 +4,17 @@ import 'dart:typed_data';
 
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
+import 'package:mukihylly/data/collection_file.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
+import 'package:mukihylly/models/collection_entry.dart';
 
 /// The bundled sample catalog, read without the asset bundle.
 Catalog sampleCatalog() {
-  final json = jsonDecode(File('assets/catalog/sample.json').readAsStringSync());
+  final json = jsonDecode(
+    File('assets/catalog/sample.json').readAsStringSync(),
+  );
   return Catalog.fromJson(json as Map<String, dynamic>);
 }
 
@@ -21,4 +27,22 @@ CatalogRepository fakeRepository({Catalog? catalog, String? error}) {
   );
   repository.value = CatalogState(catalog: catalog, error: error);
   return repository;
+}
+
+/// A collection store that is already loaded, with nothing on disk. Its file
+/// points at a missing folder, and tests that change it never wait for a save.
+CollectionStore fakeCollection({
+  Map<String, CollectionEntry> entries = const {},
+  AppSettings settings = const AppSettings(),
+}) {
+  final store = CollectionStore(
+    file: CollectionFile(() async => Directory.systemTemp),
+    saveDelay: const Duration(days: 1),
+  );
+  store.value = CollectionState(
+    entries: entries,
+    settings: settings,
+    loaded: true,
+  );
+  return store;
 }

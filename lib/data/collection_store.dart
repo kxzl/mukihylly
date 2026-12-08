@@ -1,0 +1,262 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/app_settings.dart';
+import '../models/collection_entry.dart';
+import 'collection_file.dart';
+
+/// What the user owns and has chosen, right now.
+@immutable
+class CollectionState {
+  const CollectionState({
+    this.entries = const {},
+    this.settings = const AppSettings(),
+    this.loaded = false,
+  });
+
+  /// One entry per marked mug id. No entry means no mark. Ids that are not in
+  /// the catalog are kept, because the catalog may change.
+  final Map<String, CollectionEntry> entries;
+  final AppSettings settings;
+
+  /// False until the file has been read (or found missing or bad).
+  final bool loaded;
+
+  CollectionEntry? entryOf(String mugId) => entries[mugId];
+
+  /// The mark on [mugId], or null.
+  Mark? markOf(String mugId) => entries[mugId]?.mark;
+
+  bool isOwned(String mugId) => markOf(mugId) == Mark.owned;
+
+  bool isWishlisted(String mugId) => markOf(mugId) == Mark.wishlist;
+
+  /// Ids of the owned mugs.
+  Iterable<String> get ownedIds => _idsWith(Mark.owned);
+
+  Iterable<String> get wishlistIds => _idsWith(Mark.wishlist);
+
+  /// Number of owned mugs (not copies).
+  int get ownedCount => ownedIds.length;
+
+  Iterable<String> _idsWith(Mark mark) => [
+    for (final e in entries.entries)
+      if (e.value.mark == mark) e.key,
+  ];
+}
+
+/// Keeps the collection and the settings, and saves them on the phone a moment
+/// after each change. Screens read [value] (through `CollectionScope`) and call
+/// the methods below.
+class CollectionStore extends ValueNotifier<CollectionState> {
+  CollectionStore({
+    required this.file,
+    this.saveDelay = const Duration(milliseconds: 500),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       super(const CollectionState());
+
+  /// The store the app uses.
+  factory CollectionStore.fromConfig() => CollectionStore(
+    file: const CollectionFile(getApplicationDocumentsDirectory),
+  );
+
+  /// The number written in the file. A file with a higher number is from a
+  /// newer app: it is kept aside and not read.
+  static const int schema = 1;
+
+  final CollectionFile file;
+
+  /// How long after the last change the file is written.
+  final Duration saveDelay;
+  final DateTime Function() _now;
+
+  Timer? _timer;
+  bool _dirty = false;
+  bool _disposed = false;
+  Future<void> _writing = Future.value();
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Reads the file and publishes it. Never throws: a missing, unreadable or
+  /// bad file gives the defaults (a bad one is first moved to
+  /// `user_data.json.bad`). Await it before the first frame; a change made
+  /// before it completes is replaced by what the file holds.
+  Future<void> load() async {
+    final text = await file.read();
+    var state = const CollectionState(loaded: true);
+    if (text != null) {
+      final parsed = _decode(text);
+      if (parsed == null) {
+        await file.keepBad();
+      } else {
+        state = parsed;
+      }
+    }
+    if (!_disposed) value = state;
+  }
+
+  /// Null if [text] is not a readable file of a schema this app knows.
+  CollectionState? _decode(String text) {
+    try {
+      final json = jsonDecode(text);
+      if (json is! Map || json['schema'] != schema) return null;
+      final today = _today();
+      final entries = <String, CollectionEntry>{};
+      final raw = json['entries'];
+      if (raw is Map) {
+        for (final e in raw.entries) {
+          final key = e.key;
+          if (key is! String) continue;
+          final entry = CollectionEntry.tryFromJson(e.value, today: today);
+          if (entry != null) entries[key] = entry;
+        }
+      }
+      return CollectionState(
+        entries: Map.unmodifiable(entries),
+        settings: AppSettings.fromJson(json['settings']),
+        loaded: true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  DateTime _today() {
+    final now = _now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  // Collection.
+
+  /// Gives [mugId] the [mark]. A new mark, or a changed one, sets the date to
+  /// today. Marking a mug with the mark it already has changes nothing. A mug
+  /// that moves to the wishlist loses its extra copies.
+  void mark(String mugId, Mark mark) {
+    final old = value.entries[mugId];
+    if (old != null && old.mark == mark) return;
+    _setEntry(
+      mugId,
+      old == null
+          ? CollectionEntry(mark: mark, added: _today())
+          : old.copyWith(
+              mark: mark,
+              added: _today(),
+              duplicates: mark == Mark.wishlist ? 0 : null,
+            ),
+    );
+  }
+
+  /// Removes any mark from [mugId], with its value and copies.
+  void unmark(String mugId) => _setEntry(mugId, null);
+
+  /// Sets [mark] on [mugId], or removes it if the mug already has that mark.
+  /// This is what the owned and wishlist buttons do.
+  void toggle(String mugId, Mark mark) =>
+      value.markOf(mugId) == mark ? unmark(mugId) : this.mark(mugId, mark);
+
+  /// Sets what one copy is worth, in EUR, or clears it with null. Does nothing
+  /// for a mug with no mark.
+  // TODO(design): a typed value is stored in EUR and shown in the chosen
+  // currency (prototype README "Not decided" 3). Revisit if the answer changes.
+  void setValue(String mugId, num? amount) {
+    final old = value.entries[mugId];
+    if (old == null) return;
+    if (amount != null && (!amount.isFinite || amount < 0)) return;
+    _setEntry(
+      mugId,
+      amount == null ? old.withoutValue() : old.copyWith(value: amount),
+    );
+  }
+
+  /// Sets the extra copies of an owned mug, between 0 and
+  /// [CollectionEntry.maxDuplicates]. Does nothing for a mug that is not owned.
+  void setDuplicates(String mugId, int count) {
+    final old = value.entries[mugId];
+    if (old == null || old.mark != Mark.owned) return;
+    _setEntry(
+      mugId,
+      old.copyWith(duplicates: count.clamp(0, CollectionEntry.maxDuplicates)),
+    );
+  }
+
+  // TODO(design): a wishlist that is separate from "not yet owned", and a
+  // per-mug note or photo, are not in the prototype. Photos are files (issue 23).
+
+  void _setEntry(String mugId, CollectionEntry? entry) {
+    final entries = Map<String, CollectionEntry>.of(value.entries);
+    if (entry == null) {
+      if (entries.remove(mugId) == null) return;
+    } else {
+      entries[mugId] = entry;
+    }
+    _publish(
+      CollectionState(
+        entries: Map.unmodifiable(entries),
+        settings: value.settings,
+        loaded: value.loaded,
+      ),
+    );
+  }
+
+  // Settings.
+
+  /// Changes the settings: `store.updateSettings((s) => s.copyWith(sort: ...))`.
+  void updateSettings(AppSettings Function(AppSettings current) change) {
+    final next = change(value.settings);
+    if (next == value.settings) return;
+    _publish(
+      CollectionState(
+        entries: value.entries,
+        settings: next,
+        loaded: value.loaded,
+      ),
+    );
+  }
+
+  // Saving.
+
+  /// Publishes [state] and saves it soon. Every change waits [saveDelay] after
+  /// the last one, so a burst of taps is one write.
+  void _publish(CollectionState state) {
+    if (_disposed) return;
+    value = state;
+    _dirty = true;
+    _timer?.cancel();
+    _timer = Timer(saveDelay, () => unawaited(flush()));
+  }
+
+  /// Writes any unsaved change now and completes when the file is written.
+  /// Never throws. The app calls it when it goes to the background.
+  Future<void> flush() {
+    _timer?.cancel();
+    _timer = null;
+    if (_dirty) {
+      _dirty = false;
+      final text = jsonEncode({
+        'schema': schema,
+        'entries': {
+          for (final e in value.entries.entries) e.key: e.value.toJson(),
+        },
+        'settings': value.settings.toJson(),
+      });
+      _writing = _writing.then((_) async {
+        try {
+          await file.write(text);
+        } catch (_) {
+          // Disk full or similar: keep the change and try again at the next one.
+          _dirty = true;
+        }
+      });
+    }
+    return _writing;
+  }
+}

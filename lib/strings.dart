@@ -388,15 +388,13 @@ abstract final class Strings {
       'Mukihylly is a free, unofficial fan project for people who collect '
       'Arabia character mugs. It is made with love, not for profit.';
 
-  /// About: not affiliated, and who owns the names and characters. It does
-  /// not name the character rights holder: AGENTS.md keeps those names out
-  /// of the interface text.
+  /// About: not affiliated, and who owns the names and characters. The only
+  /// UI text allowed to name the character rights holder (AGENTS.md).
   static const String aboutRights =
       'Mukihylly is not affiliated with, endorsed by or sponsored by Arabia, '
-      'Fiskars or any other rights holder, including the owners of the '
-      'characters on the mugs. All product names, characters and trademarks '
-      'belong to their owners. They appear here only to describe the mugs '
-      'that collectors own.';
+      'Fiskars, Moomin Characters or any other rights holder. All product '
+      'names, characters and trademarks belong to their owners. They appear '
+      'here only to describe the mugs that collectors own.';
 
   /// About: the AI note.
   static const String aboutAi =
@@ -410,8 +408,8 @@ abstract final class Strings {
 
   /// About: tips.
   static const String aboutTips =
-      'Tips are optional and nothing is ever locked. A tip only unlocks a '
-      'small extra scene.';
+      'Tips are optional. Every feature is free; a tip only adds a small '
+      'extra scene as a thank-you.';
 
   /// The About paragraphs, in reading order.
   static const List<String> aboutParagraphs = [

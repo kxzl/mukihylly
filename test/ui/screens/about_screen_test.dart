@@ -21,12 +21,14 @@ void main() {
     expect(Strings.aboutRights, contains('not affiliated with'));
     expect(Strings.aboutRights, contains('Arabia'));
     expect(Strings.aboutRights, contains('Fiskars'));
+    expect(Strings.aboutRights, contains('Moomin Characters'));
     expect(Strings.aboutAi, contains('AI coding tools'));
   });
 
-  test('About text has no Moomin name and no em-dash', () {
+  test('Only the rights line names Moomin; no em-dash', () {
+    final others = Strings.aboutParagraphs.where((p) => p != Strings.aboutRights);
+    expect(others.join(' ').toLowerCase(), isNot(contains('moomin')));
     final all = Strings.aboutParagraphs.join(' ');
-    expect(all.toLowerCase(), isNot(contains('moomin')));
     expect(all, isNot(contains('—')));
   });
 }

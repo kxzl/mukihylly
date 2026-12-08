@@ -464,6 +464,21 @@ abstract final class Strings {
   /// Filter chip: only the mugs on the wishlist.
   static const String filterWishlist = 'Wishlist';
 
+  /// A quiet hint above a mug list, shown the first few times.
+  static const String longPressHint = 'Tip: press and hold a mug for quick actions.';
+
+  /// Screen reader action on a mug that opens the quick actions menu.
+  static const String menuAction = 'Quick actions';
+
+  /// Quick actions menu: own the mug.
+  static const String menuMarkOwned = 'Mark as owned';
+
+  /// Quick actions menu: an owned mug goes to the wishlist instead.
+  static const String menuMoveToWishlist = 'Move to wishlist';
+
+  /// Quick actions menu: take an owned mug off the shelf.
+  static const String menuRemoveOwned = 'Remove from my shelf';
+
   /// Tooltip of the heart on a mug that is not on the wishlist.
   static const String wishAdd = 'Add to wishlist';
 

@@ -62,10 +62,7 @@ void main() {
     expect(bigOf(tester, Strings.overviewWishlist), '0');
     expect(bigOf(tester, Strings.overviewNotOwned), '$all');
     expect(bigOf(tester, Strings.overviewCatalog), '$all');
-    expect(
-      bigOf(tester, Strings.overviewWorth),
-      Strings.overviewAbout(Strings.money(0, DisplayCurrency.eur)),
-    );
+    expect(bigOf(tester, Strings.overviewWorth), Strings.overviewNoWorth);
     expect(find.text(Strings.overviewFromGuide(0, 0)), findsOneWidget);
     expect(find.text(Strings.overviewSeries), findsOneWidget);
     expect(find.text('Valley Days'), findsOneWidget);

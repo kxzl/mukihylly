@@ -136,6 +136,9 @@ abstract final class Strings {
   /// The total value on the worth tile, with [amount] from [money].
   static String overviewAbout(String amount) => 'about $amount';
 
+  /// The worth tile when no owned mug has a value.
+  static const String overviewNoWorth = 'No values yet';
+
   /// Under the tiles: how many of the [owned] mugs use the catalog range.
   static String overviewFromGuide(int fromGuide, int owned) =>
       '$fromGuide of $owned from the rough guide';

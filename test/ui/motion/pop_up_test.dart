@@ -20,7 +20,6 @@ class ListPage extends StatelessWidget {
     return Scaffold(
       body: PopUpScope(
         child: ListView.builder(
-          cacheExtent: 250,
           itemCount: count,
           itemExtent: itemHeight,
           itemBuilder: (BuildContext context, int i) => PopUp(

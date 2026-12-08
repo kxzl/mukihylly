@@ -9,6 +9,7 @@ import '../routes.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sticker_button.dart';
+import 'shelf/shelf_view.dart';
 
 /// The two pages of the home screen.
 enum HomeTab { shelf, missing }
@@ -33,12 +34,14 @@ class HomeScreen extends StatelessWidget {
           StickerButton(
             icon: Icons.bar_chart,
             label: Strings.navOverview,
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.overview),
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.overview),
           ),
           StickerButton(
             icon: Icons.settings,
             label: Strings.navSettings,
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.settings),
           ),
           const SizedBox(width: AppSpacing.s),
         ],
@@ -49,7 +52,7 @@ class HomeScreen extends StatelessWidget {
             _TabSwitch(tab: tab),
             Expanded(
               child: switch (tab) {
-                HomeTab.shelf => const _ShelfBody(),
+                HomeTab.shelf => const ShelfView(),
                 HomeTab.missing => const _MissingBody(),
               },
             ),
@@ -99,39 +102,6 @@ class _TabSwitch extends StatelessWidget {
   }
 }
 
-/// The owned mugs. No marks exist yet, so this is the empty shelf.
-// TODO(design): the shelf of planks with three mugs per plank, the sleepy mug
-// doodle and the quick "I own it" place (README "Not decided" 5 and 6).
-class _ShelfBody extends StatelessWidget {
-  const _ShelfBody();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.m,
-          children: [
-            const MugImage(image: null, size: 96),
-            Text(
-              Strings.emptyShelfTitle,
-              style: text.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            FilledButton(
-              onPressed: () => AppRoutes.switchHome(context, AppRoutes.missing),
-              child: const Text(Strings.emptyShelfButton),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Every catalog mug that is not owned. With no marks yet, that is all of them.
 // TODO(design): filters. The prototype uses two groups in one row: availability
 // (one of all, in shops, retired) and edition (seasonal, limited, both can be
@@ -163,10 +133,8 @@ class _MissingBody extends StatelessWidget {
         Expanded(
           child: ListView.builder(
             itemCount: mugs.length,
-            itemBuilder: (context, index) => _MugRow(
-              key: ValueKey(mugs[index].id),
-              mug: mugs[index],
-            ),
+            itemBuilder: (context, index) =>
+                _MugRow(key: ValueKey(mugs[index].id), mug: mugs[index]),
           ),
         ),
       ],

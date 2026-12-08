@@ -230,6 +230,7 @@ void main() {
 
       await tester.scrollUntilVisible(find.text(Strings.exportTitle), 200);
       await tester.ensureVisible(find.text(Strings.exportTitle));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(Strings.exportTitle));
       await tester.pump();
       expect(find.text(Strings.comingLater), findsOneWidget);

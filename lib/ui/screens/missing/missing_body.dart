@@ -151,7 +151,7 @@ class _SearchField extends StatelessWidget {
         key: const ValueKey('missing-search'),
         onChanged: onChanged,
         textInputAction: TextInputAction.search,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: Strings.searchHint,
           // The field gives its prefix a 48 px box: centre the 24 px icon in it.
           prefixIcon: Center(
@@ -181,7 +181,7 @@ class _MugRow extends StatelessWidget {
         Expanded(
           child: Semantics(
             customSemanticsActions: {
-              const CustomSemanticsAction(label: Strings.menuAction): () =>
+              CustomSemanticsAction(label: Strings.menuAction): () =>
                   showMugMenu(context, mug),
             },
             child: InkWell(

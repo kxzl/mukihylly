@@ -1,0 +1,106 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/l10n/strings_fi.dart';
+import 'package:mukihylly/l10n/strings_nb.dart';
+import 'package:mukihylly/l10n/strings_sv.dart';
+import 'package:mukihylly/strings.dart';
+
+/// The keys of the texts in `lib/strings.dart`: the first argument of `_t(`.
+Set<String> englishKeys() {
+  final source = File('lib/strings.dart').readAsStringSync();
+  return {for (final m in RegExp(r"_t\(\s*'(\w+)'").allMatches(source)) m[1]!};
+}
+
+void main() {
+  tearDown(() => L10n.setLanguage('en'));
+
+  test('the scan finds the English keys', () {
+    final keys = englishKeys();
+
+    expect(keys, containsAll(['appName', 'back', 'groupLanguage', 'undo']));
+    expect(keys.length, greaterThan(100));
+  });
+
+  group('every translation table', () {
+    final tables = {'nb': stringsNb, 'fi': stringsFi, 'sv': stringsSv};
+
+    test('is the table L10n uses for its language', () {
+      expect(L10n.tables.keys.toSet(), tables.keys.toSet());
+      for (final entry in tables.entries) {
+        expect(L10n.tables[entry.key], same(entry.value), reason: entry.key);
+      }
+    });
+
+    test('only has keys that exist in English', () {
+      final english = englishKeys();
+      for (final entry in tables.entries) {
+        final unknown = entry.value.keys.where((k) => !english.contains(k));
+        expect(unknown, isEmpty, reason: '${entry.key} has unknown keys');
+      }
+    });
+
+    test('has no empty text', () {
+      for (final entry in tables.entries) {
+        final empty = [
+          for (final t in entry.value.entries)
+            if (t.value.trim().isEmpty) t.key,
+        ];
+        expect(empty, isEmpty, reason: entry.key);
+      }
+    });
+  });
+
+  group('L10n.text', () {
+    test('is English until a language is set', () {
+      expect(L10n.language, 'en');
+      expect(Strings.back, 'Back');
+    });
+
+    test('gives the text of the current language', () {
+      L10n.setLanguage('nb');
+      expect(Strings.back, 'Tilbake');
+      L10n.setLanguage('fi');
+      expect(Strings.back, 'Takaisin');
+      L10n.setLanguage('sv');
+      expect(Strings.back, 'Tillbaka');
+      L10n.setLanguage('en');
+      expect(Strings.back, 'Back');
+    });
+
+    test('falls back to English for a key a table does not have', () {
+      L10n.setLanguage('nb');
+
+      expect(L10n.text('notInAnyTable', 'English text'), 'English text');
+      // The easter-egg quotes and the About paragraphs have no draft yet.
+      expect(Strings.aboutAi, startsWith('The app is built'));
+      expect(Strings.allOwnedQuotes, isNotEmpty);
+    });
+
+    test('falls back to English for an empty translation', () {
+      L10n.setLanguage('nb');
+
+      expect(L10n.text('back', 'Back'), 'Tilbake');
+      expect(L10n.text('', 'Back'), 'Back');
+    });
+
+    test('an unknown language code means English', () {
+      L10n.setLanguage('nb');
+      L10n.setLanguage('xx');
+
+      expect(L10n.language, 'en');
+      expect(Strings.back, 'Back');
+      expect(L10n.locale.languageCode, 'en');
+    });
+
+    test('keeps the function texts working in every language', () {
+      for (final code in L10n.supported) {
+        L10n.setLanguage(code);
+        expect(Strings.mugCount(2), isNotEmpty, reason: code);
+        expect(Strings.retiredIn(2020), contains('2020'), reason: code);
+        expect(Strings.date(DateTime(2026, 12, 8)), contains('2026'));
+      }
+    });
+  });
+}

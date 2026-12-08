@@ -1,65 +1,76 @@
+import 'l10n/l10n.dart';
 import 'models/app_settings.dart';
 import 'models/mug.dart';
 
-/// Every text the user can see. English only. Widgets read their text here.
+/// Every text the user can see. Widgets read their text here.
 ///
-/// Add each text as a `static const`. A text with a number gets one function
-/// that returns the whole sentence: never build a sentence from pieces.
+/// Add each text as a getter that holds the English text and a key equal to
+/// the getter name: `static String get back => _t('back', 'Back');`. The
+/// English text is the fallback for a language with no translation of the key
+/// (`lib/l10n/`). A text with a number gets one function that returns the whole
+/// sentence: never build a sentence from pieces. A getter is not `const`, so a
+/// widget that reads one cannot be `const` either.
 abstract final class Strings {
+  static String _t(String key, String english) => L10n.text(key, english);
+
   /// The app name. The Android launcher label is set separately, in
   /// AndroidManifest.xml.
-  static const String appName = 'Mukihylly';
+  static String get appName => _t('appName', 'Mukihylly');
 
   /// The catalog could not be fetched or read.
-  static const String catalogLoadFailed = 'Could not load the latest catalog.';
+  static String get catalogLoadFailed =>
+      _t('catalogLoadFailed', 'Could not load the latest catalog.');
 
   /// The catalog has a newer format than this app reads.
-  static const String catalogNeedsNewApp =
-      'Update the app to get the latest catalog.';
+  static String get catalogNeedsNewApp =>
+      _t('catalogNeedsNewApp', 'Update the app to get the latest catalog.');
 
   // Navigation and shared.
 
   /// Label of every back button.
-  static const String back = 'Back';
+  static String get back => _t('back', 'Back');
 
   /// A feature that is not built yet.
-  static const String comingLater = 'Coming later';
+  static String get comingLater => _t('comingLater', 'Coming later');
 
   /// Shown while the catalog is read for the first time.
-  static const String loading = 'Loading the catalog.';
+  static String get loading => _t('loading', 'Loading the catalog.');
 
   /// A mug id that is not in the catalog.
-  static const String mugNotFound = 'That mug is not in the catalog.';
+  static String get mugNotFound =>
+      _t('mugNotFound', 'That mug is not in the catalog.');
 
   // Home: Shelf and Not yet owned.
 
   /// Label of the app bar button that opens the Overview.
-  static const String navOverview = 'Overview';
+  static String get navOverview => _t('navOverview', 'Overview');
 
   /// Label of the app bar button that opens Settings.
-  static const String navSettings = 'Settings';
+  static String get navSettings => _t('navSettings', 'Settings');
 
   /// Home tab for the mugs the user owns.
-  static const String tabShelf = 'Shelf';
+  static String get tabShelf => _t('tabShelf', 'Shelf');
 
   /// Home tab for the mugs the user does not own yet.
-  static const String tabMissing = 'Not yet owned';
+  static String get tabMissing => _t('tabMissing', 'Not yet owned');
 
   /// The shelf has no mug on it.
-  static const String emptyShelfTitle =
-      'Your shelf is waiting for its first mug.';
+  static String get emptyShelfTitle =>
+      _t('emptyShelfTitle', 'Your shelf is waiting for its first mug.');
 
   /// Button under the empty shelf text.
-  static const String emptyShelfButton = 'Browse mugs';
+  static String get emptyShelfButton => _t('emptyShelfButton', 'Browse mugs');
 
   /// The whole catalog is owned.
-  static const String allOwned = 'You own every mug in the catalog.';
+  static String get allOwned =>
+      _t('allOwned', 'You own every mug in the catalog.');
 
   /// Heading of the easter egg shown when the whole catalog is owned.
-  static const String allOwnedTitle = 'Collection complete!';
+  static String get allOwnedTitle =>
+      _t('allOwnedTitle', 'Collection complete!');
 
   /// The easter egg shows one of these, picked at random.
-  static const List<String> allOwnedQuotes = [
+  static List<String> get allOwnedQuotes => [
     'Every mug found and home. Your shelf is now a museum, and you are the '
         'proud curator.',
     'Full set! The kettle has been told, and it is already bracing for a lot of '
@@ -87,7 +98,7 @@ abstract final class Strings {
   };
 
   /// A mug that is still sold.
-  static const String inShops = 'In shops now';
+  static String get inShops => _t('inShops', 'In shops now');
 
   /// A mug that is no longer sold, with the year it was last sold.
   static String retiredIn(int year) => 'Retired $year';
@@ -101,34 +112,35 @@ abstract final class Strings {
   static String shelfSeriesFilter(String series) => 'Series: $series';
 
   /// Tooltip of the cross on the series chip.
-  static const String shelfSeriesClear = 'Show every series';
+  static String get shelfSeriesClear =>
+      _t('shelfSeriesClear', 'Show every series');
 
   /// The shelf is filtered to a series the user owns no mug of.
-  static const String shelfSeriesEmpty =
-      'You do not own a mug from this series yet.';
+  static String get shelfSeriesEmpty =>
+      _t('shelfSeriesEmpty', 'You do not own a mug from this series yet.');
 
   // Mug detail.
 
   /// Title of the mug detail screen.
-  static const String detailTitle = 'Mug';
+  static String get detailTitle => _t('detailTitle', 'Mug');
 
   /// Fact label.
-  static const String detailYear = 'Year';
+  static String get detailYear => _t('detailYear', 'Year');
 
   /// Fact label.
-  static const String detailSeries = 'Series';
+  static String get detailSeries => _t('detailSeries', 'Series');
 
   /// Fact label.
-  static const String detailEdition = 'Edition';
+  static String get detailEdition => _t('detailEdition', 'Edition');
 
   /// Fact label.
-  static const String detailStatus = 'Status';
+  static String get detailStatus => _t('detailStatus', 'Status');
 
   /// Mark button.
-  static const String markOwned = 'Owned';
+  static String get markOwned => _t('markOwned', 'Owned');
 
   /// Mark button.
-  static const String markWishlist = 'Wishlist';
+  static String get markWishlist => _t('markWishlist', 'Wishlist');
 
   /// The name of an edition.
   static String edition(MugEdition edition) => switch (edition) {
@@ -140,31 +152,33 @@ abstract final class Strings {
   // Overview.
 
   /// Title of the Overview screen.
-  static const String overviewTitle = 'Overview';
+  static String get overviewTitle => _t('overviewTitle', 'Overview');
 
   /// Overview tile.
-  static const String overviewOwned = 'Mugs I own';
+  static String get overviewOwned => _t('overviewOwned', 'Mugs I own');
 
   /// Overview tile.
-  static const String overviewCopies = 'Copies in total';
+  static String get overviewCopies => _t('overviewCopies', 'Copies in total');
 
   /// Overview tile.
-  static const String overviewWishlist = 'On my wishlist';
+  static String get overviewWishlist =>
+      _t('overviewWishlist', 'On my wishlist');
 
   /// Overview tile.
-  static const String overviewNotOwned = 'Not yet owned';
+  static String get overviewNotOwned => _t('overviewNotOwned', 'Not yet owned');
 
   /// Overview tile.
-  static const String overviewCatalog = 'Mugs in the catalog';
+  static String get overviewCatalog =>
+      _t('overviewCatalog', 'Mugs in the catalog');
 
   /// Overview tile for the total value.
-  static const String overviewWorth = 'Roughly worth';
+  static String get overviewWorth => _t('overviewWorth', 'Roughly worth');
 
   /// The total value on the worth tile, with [amount] from [money].
   static String overviewAbout(String amount) => 'about $amount';
 
   /// The worth tile when no owned mug has a value.
-  static const String overviewNoWorth = 'No values yet';
+  static String get overviewNoWorth => _t('overviewNoWorth', 'No values yet');
 
   /// Under the tiles: how many of the [owned] mugs use the catalog range.
   static String overviewFromGuide(int fromGuide, int owned) =>
@@ -174,10 +188,11 @@ abstract final class Strings {
   static String overviewNoValue(int count) => '$count with no value';
 
   /// Under the tiles.
-  static const String overviewNote = 'Values are rough guides, not valuations.';
+  static String get overviewNote =>
+      _t('overviewNote', 'Values are rough guides, not valuations.');
 
   /// Heading of the list of series.
-  static const String overviewSeries = 'By series';
+  static String get overviewSeries => _t('overviewSeries', 'By series');
 
   /// One series row: how many of its mugs the user owns.
   static String overviewSeriesCount(int owned, int total) => '$owned of $total';
@@ -201,250 +216,268 @@ abstract final class Strings {
   // Settings.
 
   /// Title of the Settings screen.
-  static const String settingsTitle = 'Settings';
+  static String get settingsTitle => _t('settingsTitle', 'Settings');
 
   /// Settings note title.
-  static const String groupLook = 'Look';
+  static String get groupLook => _t('groupLook', 'Look');
 
   /// Settings note title.
-  static const String groupCollection = 'Collection';
+  static String get groupCollection => _t('groupCollection', 'Collection');
 
   /// Settings note title.
-  static const String groupLanguage = 'Language';
+  static String get groupLanguage => _t('groupLanguage', 'Language');
 
   /// Settings note title.
-  static const String groupCatalog = 'Catalog';
+  static String get groupCatalog => _t('groupCatalog', 'Catalog');
 
   /// Settings note title.
-  static const String groupBackup = 'Backup';
+  static String get groupBackup => _t('groupBackup', 'Backup');
 
   /// Settings note title.
-  static const String groupPictures = 'Pictures';
+  static String get groupPictures => _t('groupPictures', 'Pictures');
 
   /// Settings note title.
-  static const String groupThanks = 'Thanks';
+  static String get groupThanks => _t('groupThanks', 'Thanks');
 
   /// Settings note title.
-  static const String groupAbout = 'About';
+  static String get groupAbout => _t('groupAbout', 'About');
 
   /// Settings row and screen title.
-  static const String sceneryTitle = 'Scenery';
+  static String get sceneryTitle => _t('sceneryTitle', 'Scenery');
 
   /// Settings row state: the scene changes at each start.
-  static const String sceneryRandomState = 'Changes each time';
+  static String get sceneryRandomState =>
+      _t('sceneryRandomState', 'Changes each time');
 
   /// Settings row state: one scene is chosen. [name] is the scene title.
   static String sceneryFixedState(String name) => 'Always $name';
 
   /// Settings row.
-  static const String themeTitle = 'Theme';
+  static String get themeTitle => _t('themeTitle', 'Theme');
 
   /// Theme pill and state: follow the phone.
-  static const String themeSystem = 'System';
-  static const String themeSystemState = 'Follows my phone';
+  static String get themeSystem => _t('themeSystem', 'System');
+  static String get themeSystemState =>
+      _t('themeSystemState', 'Follows my phone');
 
   /// Theme pill and state: always light.
-  static const String themeLight = 'Light';
-  static const String themeLightState = 'Light paper';
+  static String get themeLight => _t('themeLight', 'Light');
+  static String get themeLightState => _t('themeLightState', 'Light paper');
 
   /// Theme pill and state: always dark.
-  static const String themeDark = 'Dark';
-  static const String themeDarkState = 'Night paper';
+  static String get themeDark => _t('themeDark', 'Dark');
+  static String get themeDarkState => _t('themeDarkState', 'Night paper');
 
   /// Settings row.
-  static const String motionTitle = 'Motion';
+  static String get motionTitle => _t('motionTitle', 'Motion');
 
   /// Motion pill and state: follow the phone.
-  static const String motionSystem = 'System';
-  static const String motionSystemState = 'Follows my phone';
+  static String get motionSystem => _t('motionSystem', 'System');
+  static String get motionSystemState =>
+      _t('motionSystemState', 'Follows my phone');
 
   /// Motion pill and state: full movement even if the phone asks for less.
-  static const String motionFull = 'Full';
-  static const String motionFullState = 'Always full movement';
+  static String get motionFull => _t('motionFull', 'Full');
+  static String get motionFullState =>
+      _t('motionFullState', 'Always full movement');
 
   /// Motion pill and state: no movement, only fades.
-  static const String motionReduced = 'Reduced';
-  static const String motionReducedState = 'Calm, no movement';
+  static String get motionReduced => _t('motionReduced', 'Reduced');
+  static String get motionReducedState =>
+      _t('motionReducedState', 'Calm, no movement');
 
   /// Settings row.
-  static const String defaultViewTitle = 'Opens with';
+  static String get defaultViewTitle => _t('defaultViewTitle', 'Opens with');
 
   /// Opens-with pill and state: the shelf.
-  static const String defaultViewShelf = 'Shelf';
-  static const String defaultViewShelfState = 'My shelf';
+  static String get defaultViewShelf => _t('defaultViewShelf', 'Shelf');
+  static String get defaultViewShelfState =>
+      _t('defaultViewShelfState', 'My shelf');
 
   /// Opens-with pill and state: Not yet owned.
-  static const String defaultViewMissing = 'Not yet owned';
-  static const String defaultViewMissingState = 'Mugs I do not have yet';
+  static String get defaultViewMissing =>
+      _t('defaultViewMissing', 'Not yet owned');
+  static String get defaultViewMissingState =>
+      _t('defaultViewMissingState', 'Mugs I do not have yet');
 
   /// Settings row.
-  static const String sortTitle = 'Sort mugs by';
+  static String get sortTitle => _t('sortTitle', 'Sort mugs by');
 
   /// Sort pill and state: by name.
-  static const String sortName = 'Name';
-  static const String sortNameState = 'A to Z';
+  static String get sortName => _t('sortName', 'Name');
+  static String get sortNameState => _t('sortNameState', 'A to Z');
 
   /// Sort pill and state: by year.
-  static const String sortYear = 'Year';
-  static const String sortYearState = 'Newest first';
+  static String get sortYear => _t('sortYear', 'Year');
+  static String get sortYearState => _t('sortYearState', 'Newest first');
 
   /// Sort pill and state: by series.
-  static const String sortSeries = 'Series';
-  static const String sortSeriesState = 'Grouped by series';
+  static String get sortSeries => _t('sortSeries', 'Series');
+  static String get sortSeriesState =>
+      _t('sortSeriesState', 'Grouped by series');
 
   /// Settings row.
-  static const String currencyTitle = 'Currency';
+  static String get currencyTitle => _t('currencyTitle', 'Currency');
 
   /// Settings row state. [code] is the currency code, like EUR.
   static String currencyState(String code) => 'Values shown in $code';
 
   /// Small note under the Currency pills.
-  static const String currencyNote =
-      'Catalog values are in EUR and converted roughly.';
+  static String get currencyNote =>
+      _t('currencyNote', 'Catalog values are in EUR and converted roughly.');
 
-  /// Settings row state.
-  static const String languageState =
-      'English. Norsk, Suomi and Svenska are coming later.';
-
-  /// Language pill. Only English can be picked so far.
-  static const String languageEnglish = 'English';
-
-  /// Language pill, not available yet.
-  static const String languageNorwegian = 'Norsk';
-
-  /// Language pill, not available yet.
-  static const String languageFinnish = 'Suomi';
-
-  /// Language pill, not available yet.
-  static const String languageSwedish = 'Svenska';
+  /// Language pills. Each language is named in itself, in every language.
+  static String get languageEnglish => _t('languageEnglish', 'English');
+  static String get languageNorwegian => _t('languageNorwegian', 'Norsk');
+  static String get languageFinnish => _t('languageFinnish', 'Suomi');
+  static String get languageSwedish => _t('languageSwedish', 'Svenska');
 
   /// Settings row.
-  static const String catalogTitle = 'Mug catalog';
+  static String get catalogTitle => _t('catalogTitle', 'Mug catalog');
 
   /// Settings row state.
-  static const String catalogCheck = 'Check for new mugs';
+  static String get catalogCheck => _t('catalogCheck', 'Check for new mugs');
 
   /// Settings row.
-  static const String exportTitle = 'Export my collection';
+  static String get exportTitle => _t('exportTitle', 'Export my collection');
 
   /// Settings row state.
-  static const String exportState = 'Save a backup file';
+  static String get exportState => _t('exportState', 'Save a backup file');
 
   /// Settings row.
-  static const String importTitle = 'Import a backup';
+  static String get importTitle => _t('importTitle', 'Import a backup');
 
   /// Settings row state.
-  static const String importState = 'Bring a collection back';
+  static String get importState => _t('importState', 'Bring a collection back');
 
   /// Settings row.
-  static const String picturesTitle = 'Mug pictures';
+  static String get picturesTitle => _t('picturesTitle', 'Mug pictures');
 
   /// Settings row state.
-  static const String picturesState = 'Not downloaded';
+  static String get picturesState => _t('picturesState', 'Not downloaded');
 
   /// Settings row and screen title.
-  static const String thanksTitle = 'Say thanks';
+  static String get thanksTitle => _t('thanksTitle', 'Say thanks');
 
   /// Settings row state.
-  static const String thanksState = 'Optional tips, every feature is free';
+  static String get thanksState =>
+      _t('thanksState', 'Optional tips, every feature is free');
 
   /// Settings row and screen title.
-  static const String aboutTitle = 'About Mukihylly';
+  static String get aboutTitle => _t('aboutTitle', 'About Mukihylly');
 
   /// Settings row state.
-  static const String aboutState = 'An unofficial fan project';
+  static String get aboutState => _t('aboutState', 'An unofficial fan project');
 
   /// Scenery screen: heading of the style pills.
-  static const String sceneryStyleHeading = 'Style for changing scenes';
+  static String get sceneryStyleHeading =>
+      _t('sceneryStyleHeading', 'Style for changing scenes');
 
   /// Scenery screen: line under the style pills.
-  static const String sceneryStyleNote =
-      'Used when the scene changes each time.';
+  static String get sceneryStyleNote =>
+      _t('sceneryStyleNote', 'Used when the scene changes each time.');
 
   /// Scenery screen: style pill.
-  static const String sceneStylePencil = 'Pencil';
+  static String get sceneStylePencil => _t('sceneStylePencil', 'Pencil');
 
   /// Scenery screen: style pill.
-  static const String sceneStyleInk = 'Ink';
+  static String get sceneStyleInk => _t('sceneStyleInk', 'Ink');
 
   /// Scenery screen: style pill.
-  static const String sceneStyleBoth = 'Both';
+  static String get sceneStyleBoth => _t('sceneStyleBoth', 'Both');
 
   /// Scenery screen: line under the style choice while one scene is fixed.
-  static const String sceneryStyleFixedNote =
-      'Not used while one scene is picked.';
+  static String get sceneryStyleFixedNote =>
+      _t('sceneryStyleFixedNote', 'Not used while one scene is picked.');
 
   /// Scenery screen: heading of the scene list.
-  static const String sceneryScenesHeading = 'Scene';
+  static String get sceneryScenesHeading => _t('sceneryScenesHeading', 'Scene');
 
   /// Scenery screen: the choice that picks a scene at each start.
-  static const String sceneryRandomTitle = 'Change each time I open the app';
+  static String get sceneryRandomTitle =>
+      _t('sceneryRandomTitle', 'Change each time I open the app');
 
   /// Scenery screen: line under the random choice.
-  static const String sceneryRandomNote = 'A new picture every start';
+  static String get sceneryRandomNote =>
+      _t('sceneryRandomNote', 'A new picture every start');
 
   /// Scenery screen: line under a pencil scene.
-  static const String sceneryPencilNote = 'Coloured pencil';
+  static String get sceneryPencilNote =>
+      _t('sceneryPencilNote', 'Coloured pencil');
 
   /// Scenery screen: line under an ink scene.
-  static const String sceneryInkNote = 'Ink print';
+  static String get sceneryInkNote => _t('sceneryInkNote', 'Ink print');
 
   /// Scenery screen: hint on a scene that a tip unlocks.
-  static const String sceneryLockedHint =
-      'A tip on the Thanks screen unlocks this scene.';
+  static String get sceneryLockedHint =>
+      _t('sceneryLockedHint', 'A tip on the Thanks screen unlocks this scene.');
 
   // Thanks.
 
   /// First paragraph of the Thanks screen.
-  static const String thanksText1 =
-      'Mukihylly is free. It has no limit on mugs and no account.';
+  static String get thanksText1 => _t(
+    'thanksText1',
+    'Mukihylly is free. It has no limit on mugs and no account.',
+  );
 
   /// Second paragraph of the Thanks screen.
-  static const String thanksText2 =
-      'If you like it, you can leave a small tip. A tip unlocks one extra '
-      'scene. No feature is ever locked, with or without a tip.';
+  static String get thanksText2 => _t(
+    'thanksText2',
+    'If you like it, you can leave a small tip. A tip unlocks one extra '
+        'scene. No feature is ever locked, with or without a tip.',
+  );
 
   /// Tip button.
-  static const String tipSmall = 'Small tip';
+  static String get tipSmall => _t('tipSmall', 'Small tip');
 
   /// Tip button.
-  static const String tipMedium = 'Medium tip';
+  static String get tipMedium => _t('tipMedium', 'Medium tip');
 
   /// Tip button.
-  static const String tipBig = 'Big tip';
+  static String get tipBig => _t('tipBig', 'Big tip');
 
   // About.
 
   /// About: what the app is.
-  static const String aboutWhat =
-      'Mukihylly is a free, unofficial fan project for people who collect '
-      'Arabia character mugs. It is made with love, not for profit.';
+  static String get aboutWhat => _t(
+    'aboutWhat',
+    'Mukihylly is a free, unofficial fan project for people who collect '
+        'Arabia character mugs. It is made with love, not for profit.',
+  );
 
   /// About: not affiliated, and who owns the names and characters. The only
   /// UI text allowed to name the character rights holder (AGENTS.md).
-  static const String aboutRights =
-      'Mukihylly is not affiliated with, endorsed by or sponsored by Arabia, '
-      'Fiskars, Moomin Characters or any other rights holder. All product '
-      'names, characters and trademarks belong to their owners. They appear '
-      'here only to describe the mugs that collectors own.';
+  static String get aboutRights => _t(
+    'aboutRights',
+    'Mukihylly is not affiliated with, endorsed by or sponsored by Arabia, '
+        'Fiskars, Moomin Characters or any other rights holder. All product '
+        'names, characters and trademarks belong to their owners. They appear '
+        'here only to describe the mugs that collectors own.',
+  );
 
   /// About: the AI note.
-  static const String aboutAi =
-      'The app is built and maintained with the help of AI coding tools. A '
-      'human owner reviews the work and decides.';
+  static String get aboutAi => _t(
+    'aboutAi',
+    'The app is built and maintained with the help of AI coding tools. A '
+        'human owner reviews the work and decides.',
+  );
 
   /// About: privacy.
-  static const String aboutPrivacy =
-      'Your collection stays on your phone. There is no account and no '
-      'tracking.';
+  static String get aboutPrivacy => _t(
+    'aboutPrivacy',
+    'Your collection stays on your phone. There is no account and no '
+        'tracking.',
+  );
 
   /// About: tips.
-  static const String aboutTips =
-      'Tips are optional. Every feature is free; a tip only adds a small '
-      'extra scene as a thank-you.';
+  static String get aboutTips => _t(
+    'aboutTips',
+    'Tips are optional. Every feature is free; a tip only adds a small '
+        'extra scene as a thank-you.',
+  );
 
   /// The About paragraphs, in reading order.
-  static const List<String> aboutParagraphs = [
+  static List<String> get aboutParagraphs => [
     aboutWhat,
     aboutRights,
     aboutAi,
@@ -455,110 +488,118 @@ abstract final class Strings {
   // Not yet owned.
 
   /// Hint inside the search field of Not yet owned.
-  static const String searchHint = 'Search by name';
+  static String get searchHint => _t('searchHint', 'Search by name');
 
   /// Nothing in the list matches the search or the filters.
-  static const String noMatch = 'No mugs match your search.';
+  static String get noMatch => _t('noMatch', 'No mugs match your search.');
 
   /// Nothing in the list matches the filters, and the search is empty.
-  static const String noMatchFilters = 'No mugs match these filters.';
+  static String get noMatchFilters =>
+      _t('noMatchFilters', 'No mugs match these filters.');
 
   /// Filter chip: no availability filter.
-  static const String filterAll = 'All';
+  static String get filterAll => _t('filterAll', 'All');
 
   /// Filter chip: mugs that are still sold.
-  static const String filterShops = 'In shops now';
+  static String get filterShops => _t('filterShops', 'In shops now');
 
   /// Filter chip: mugs that are no longer sold.
-  static const String filterRetired = 'Retired';
+  static String get filterRetired => _t('filterRetired', 'Retired');
 
   /// Filter chip: seasonal editions.
-  static const String filterSeasonal = 'Seasonal';
+  static String get filterSeasonal => _t('filterSeasonal', 'Seasonal');
 
   /// Filter chip: limited editions.
-  static const String filterLimited = 'Limited';
+  static String get filterLimited => _t('filterLimited', 'Limited');
 
   /// Filter chip: only the mugs on the wishlist.
-  static const String filterWishlist = 'Wishlist';
+  static String get filterWishlist => _t('filterWishlist', 'Wishlist');
 
   /// A quiet hint above a mug list, shown the first few times.
-  static const String longPressHint =
-      'Tip: press and hold a mug for quick actions.';
+  static String get longPressHint =>
+      _t('longPressHint', 'Tip: press and hold a mug for quick actions.');
 
   /// Screen reader action on a mug that opens the quick actions menu.
-  static const String menuAction = 'Quick actions';
+  static String get menuAction => _t('menuAction', 'Quick actions');
 
   /// Quick actions menu: own the mug.
-  static const String menuMarkOwned = 'Mark as owned';
+  static String get menuMarkOwned => _t('menuMarkOwned', 'Mark as owned');
 
   /// Quick actions menu: an owned mug goes to the wishlist instead.
-  static const String menuMoveToWishlist = 'Move to wishlist';
+  static String get menuMoveToWishlist =>
+      _t('menuMoveToWishlist', 'Move to wishlist');
 
   /// Quick actions menu: take an owned mug off the shelf.
-  static const String menuRemoveOwned = 'Remove from my shelf';
+  static String get menuRemoveOwned =>
+      _t('menuRemoveOwned', 'Remove from my shelf');
 
   /// Tooltip of the heart on a mug that is not on the wishlist.
-  static const String wishAdd = 'Add to wishlist';
+  static String get wishAdd => _t('wishAdd', 'Add to wishlist');
 
   /// Tooltip of the heart on a mug that is on the wishlist.
-  static const String wishRemove = 'Remove from wishlist';
+  static String get wishRemove => _t('wishRemove', 'Remove from wishlist');
 
   // Mug detail: marks, value and copies.
 
   /// Fact label of the rough value from the catalog.
-  static const String detailGuide = 'Rough value';
+  static String get detailGuide => _t('detailGuide', 'Rough value');
 
   /// A rough value range, both ends already formatted as money.
   static String guideRange(String low, String high) => '$low to $high';
 
   /// Under the facts when the rough value is shown.
-  static const String guideNote = 'A rough guide, not a valuation.';
+  static String get guideNote =>
+      _t('guideNote', 'A rough guide, not a valuation.');
 
   /// Accessibility label of the two mark buttons.
-  static const String detailMark = 'My mark';
+  static String get detailMark => _t('detailMark', 'My mark');
 
   /// Label of the value the user types.
-  static const String detailValue = 'My value per copy';
+  static String get detailValue => _t('detailValue', 'My value per copy');
 
   /// Under the value label: the currency, and what an empty field means.
   static String valueHint(String currencyCode) =>
       'In $currencyCode. Empty uses the rough guide.';
 
   /// Label of the note field on the mug detail screen.
-  static const String detailNote = 'My note';
+  static String get detailNote => _t('detailNote', 'My note');
 
   /// Hint inside the empty note field.
-  static const String noteHint = 'Where you found it, who gave it to you';
+  static String get noteHint =>
+      _t('noteHint', 'Where you found it, who gave it to you');
 
   /// Label of the copies stepper.
-  static const String detailCopies = 'Extra copies';
+  static String get detailCopies => _t('detailCopies', 'Extra copies');
 
   /// Under the copies label.
-  static const String copiesHint = 'Besides the first one';
+  static String get copiesHint => _t('copiesHint', 'Besides the first one');
 
   /// Fact label of the day a mug was marked.
-  static const String detailAdded = 'Date added';
+  static String get detailAdded => _t('detailAdded', 'Date added');
 
   /// Tooltip of the plus button of the copies stepper.
-  static const String moreCopies = 'More copies';
+  static String get moreCopies => _t('moreCopies', 'More copies');
 
   /// Tooltip of the minus button of the copies stepper.
-  static const String fewerCopies = 'Fewer copies';
+  static String get fewerCopies => _t('fewerCopies', 'Fewer copies');
 
   /// Sticky note when a mug is marked owned.
-  static const String toastOwned = 'On the shelf!';
+  static String get toastOwned => _t('toastOwned', 'On the shelf!');
 
   /// Sticky note when a mug is put on the wishlist.
-  static const String toastWishlist = 'Added to your wishlist.';
+  static String get toastWishlist =>
+      _t('toastWishlist', 'Added to your wishlist.');
 
   /// Sticky note when an owned mug was taken off the shelf.
-  static const String toastRemovedOwned = 'Taken off your shelf.';
+  static String get toastRemovedOwned =>
+      _t('toastRemovedOwned', 'Taken off your shelf.');
 
   /// Sticky note when a mug was taken off the wishlist.
-  static const String toastRemovedWishlist = 'Taken off your wishlist.';
+  static String get toastRemovedWishlist =>
+      _t('toastRemovedWishlist', 'Taken off your wishlist.');
 
   /// The button on a sticky note that puts a removed mug back.
-  static const String undo = 'Undo';
+  static String get undo => _t('undo', 'Undo');
 
   /// A day, as in "8 Dec 2026".
   static String date(DateTime day) =>

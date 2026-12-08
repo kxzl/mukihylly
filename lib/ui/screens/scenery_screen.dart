@@ -48,7 +48,7 @@ class SceneryScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s),
                   SettingSegments<SceneStyleSet>(
                     enabled: fixed == null,
-                    options: const [
+                    options: [
                       SegmentOption(
                         SceneStyleSet.pencil,
                         Strings.sceneStylePencil,

@@ -22,7 +22,7 @@ class ThanksScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.m),
           Text(Strings.thanksText2, style: text.bodyLarge),
           const SizedBox(height: AppSpacing.l),
-          for (final tip in const [
+          for (final tip in [
             Strings.tipSmall,
             Strings.tipMedium,
             Strings.tipBig,

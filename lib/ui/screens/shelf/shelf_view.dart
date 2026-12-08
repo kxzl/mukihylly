@@ -79,7 +79,7 @@ class _ShelfViewState extends State<ShelfView> {
           ),
         Expanded(
           child: mugs.isEmpty
-              ? const Center(child: Text(Strings.shelfSeriesEmpty))
+              ? Center(child: Text(Strings.shelfSeriesEmpty))
               : Column(
                   children: [
                     const LongPressHint(),

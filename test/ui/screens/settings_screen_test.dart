@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -202,30 +203,53 @@ void main() {
       expect(find.text(Strings.sortYearState), findsNothing);
     });
 
-    testWidgets('language stays English and the others cannot be picked', (
+    testWidgets('every language can be picked and the app follows', (
       tester,
     ) async {
       final store = await pumpApp(tester, route: AppRoutes.settings);
+      addTearDown(() => L10n.setLanguage('en'));
 
-      expect(find.text(Strings.languageState), findsOneWidget);
-      for (final other in [
-        Strings.languageNorwegian,
-        Strings.languageFinnish,
-        Strings.languageSwedish,
-      ]) {
-        final segment = find.widgetWithText(SettingSegment, other);
-        expect(tester.widget<SettingSegment>(segment).enabled, isFalse);
-        await tester.tap(segment);
-        await tester.pumpAndSettle();
-      }
-      expect(store.value.settings.language, 'en');
+      Finder segment(String label) =>
+          find.widgetWithText(SettingSegment, label);
+      bool selected(String label) =>
+          tester.widget<SettingSegment>(segment(label)).selected;
+
+      expect(selected(Strings.languageEnglish), isTrue);
+      // The state line names the chosen language in itself.
       expect(
-        tester
-            .widget<SettingSegment>(
-              find.widgetWithText(SettingSegment, Strings.languageEnglish),
-            )
-            .selected,
-        isTrue,
+        find.descendant(
+          of: find.byType(SettingRow<String>),
+          matching: find.text(Strings.languageEnglish),
+        ),
+        findsNWidgets(2),
+      );
+      for (final (code, label) in [
+        ('nb', Strings.languageNorwegian),
+        ('fi', Strings.languageFinnish),
+        ('sv', Strings.languageSwedish),
+        ('en', Strings.languageEnglish),
+      ]) {
+        expect(tester.widget<SettingSegment>(segment(label)).enabled, isTrue);
+        await tester.tap(segment(label));
+        await tester.pumpAndSettle();
+        expect(store.value.settings.language, code);
+        expect(selected(label), isTrue);
+        expect(L10n.language, code);
+      }
+    });
+
+    testWidgets('the Language options are the languages L10n knows', (
+      tester,
+    ) async {
+      await pumpApp(tester, route: AppRoutes.settings);
+
+      expect(L10n.supported, ['en', 'nb', 'fi', 'sv']);
+      expect(
+        find.descendant(
+          of: find.byType(SettingRow<String>),
+          matching: find.byType(SettingSegment),
+        ),
+        findsNWidgets(L10n.supported.length),
       );
     });
 

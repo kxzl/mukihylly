@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 
 import 'motion_test_utils.dart';
@@ -192,5 +193,66 @@ void main() {
     expect(box.pose.opacityAt(box.animation.value), closeTo(0, 0.02));
     await tester.pumpAndSettle();
     expect(find.byKey(pageKey), findsNothing);
+  });
+
+  group('edge line', () {
+    Finder edge(WidgetTester tester) => find.descendant(
+      of: find.ancestor(
+        of: find.byKey(pageKey),
+        matching: find.byType(MotionPoseBox),
+      ),
+      matching: find.byWidgetPredicate(
+        (Widget w) => w is ColoredBox && w.color == AppColors.light.pencil,
+      ),
+    );
+
+    testWidgets('a thin solid line on the free edge while the page turns', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(motionApp(home: Launcher(route: turnRoute)));
+      await push(tester);
+      await tester.pump(ms(100));
+      expect(edge(tester), findsOneWidget);
+      // Sizes are the page's own, before the turn is applied.
+      final Size line = tester.getSize(edge(tester));
+      final Size page = tester.getSize(find.byKey(pageKey));
+      expect(line.width, AppSizes.pageEdgeLine);
+      expect(line.width, lessThanOrEqualTo(3));
+      expect(line.height, page.height);
+      // The line is on the right edge of the page, the edge away from the spine.
+      final Positioned spot = tester.widget<Positioned>(
+        find.ancestor(of: edge(tester), matching: find.byType(Positioned)),
+      );
+      expect(spot.right, 0);
+      expect(spot.left, isNull);
+      // A solid fill: no shadow or blur decoration on the line.
+      final Widget colored = tester.widget(edge(tester));
+      expect(colored, isA<ColoredBox>());
+    });
+
+    testWidgets('gone once the page lies flat, back on pop', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(motionApp(home: Launcher(route: turnRoute)));
+      await push(tester);
+      await tester.pump(ms(280));
+      await tester.pump(ms(1));
+      expect(edge(tester), findsNothing);
+
+      Navigator.of(tester.element(find.byKey(pageKey))).pop();
+      await tester.pump();
+      await tester.pump(ms(100));
+      expect(edge(tester), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('reduced motion has no line', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        motionApp(reduced: true, home: Launcher(route: turnRoute)),
+      );
+      await push(tester);
+      await tester.pump(ms(60));
+      expect(edge(tester), findsNothing);
+    });
   });
 }

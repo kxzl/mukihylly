@@ -401,6 +401,10 @@ abstract final class AppSpacing {
 abstract final class AppSizes {
   /// Minimum tap target (buttons, round icon stickers).
   static const double tap = 44;
+
+  /// Width of the thin line on the free edge of a turning page. A solid line,
+  /// no shadow.
+  static const double pageEdgeLine = 2;
 }
 
 /// Corner radii (style guide section 4, prototype `--radius-*`).

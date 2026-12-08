@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 
@@ -16,12 +17,15 @@ import 'motion_pose_box.dart';
 ///
 /// Fits the `transitionsBuilder` of a `PageRouteBuilder`, and is what
 /// [PageTurnTransitionsBuilder] and [PageTurnRoute] call.
+///
+/// While the page turns, its free edge (the right one) has a thin solid line in
+/// the pencil colour, so the turn reads as a sheet of paper. It is a line only:
+/// no shadow, no blur. It is gone once the page lies flat, and with reduced
+/// motion there is no line.
 // TODO(design): The prototype turns the old page away on the way forward and
 // the new page in on the way back. A route in Flutter draws the new page on
-// top, so here the new page always turns in and pop turns it away. Is that
-// close enough?
-// TODO(design): The prototype page has no edge or shadow, so the turn reads
-// flat. Should the turning page get an edge line (not a shadow)?
+// top, so here the new page always turns in and pop turns it away. The owner
+// found this close enough (Q29, 2026-12-08).
 Widget buildPageTurnTransition(
   BuildContext context,
   Animation<double> animation,
@@ -95,7 +99,53 @@ class _PageTurnTransitionState extends State<_PageTurnTransition> {
     return MotionPoseBox(
       animation: _animation,
       pose: _pose,
-      child: widget.child,
+      child: _fade != null
+          ? widget.child
+          : _EdgeLine(animation: _animation, child: widget.child),
+    );
+  }
+}
+
+/// Draws [child] with a thin line down its right edge while [animation] runs.
+/// Only the line rebuilds when the animation ticks; [child] is passed through,
+/// so the turn never rebuilds the page.
+class _EdgeLine extends StatelessWidget {
+  const _EdgeLine({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    // A plain ThemeData (no Cottage palette) falls back to its outline colour.
+    final Color color =
+        theme.extension<AppColors>()?.pencil ?? theme.colorScheme.outline;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        child,
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: AppSizes.pageEdgeLine,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: animation,
+              builder: (BuildContext context, Widget? _) {
+                final AnimationStatus status = animation.status;
+                final bool turning =
+                    status == AnimationStatus.forward ||
+                    status == AnimationStatus.reverse;
+                return turning
+                    ? ColoredBox(color: color)
+                    : const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

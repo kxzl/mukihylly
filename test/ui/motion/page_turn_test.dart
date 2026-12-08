@@ -167,4 +167,30 @@ void main() {
     await tester.pump(ms(280));
     expect(pageBox(tester).animation.value, 1);
   });
+
+  testWidgets('reduced motion fades the page out at once on pop', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      motionApp(reduced: true, home: Launcher(route: turnRoute)),
+    );
+    await push(tester);
+    await tester.pump(ms(280));
+    await tester.pump(ms(1));
+    final RenderMotionPoseBox box = pageBox(tester);
+    expect(box.pose.opacityAt(box.animation.value), 1);
+
+    Navigator.of(tester.element(find.byKey(pageKey))).pop();
+    await tester.pump();
+    await tester.pump(ms(1));
+    await tester.pump(ms(37));
+    // A quarter into the fade: no waiting before it starts.
+    expect(box.pose.opacityAt(box.animation.value), closeTo(0.75, 0.05));
+    await tester.pump(ms(37));
+    expect(box.pose.opacityAt(box.animation.value), closeTo(0.5, 0.05));
+    await tester.pump(ms(76));
+    expect(box.pose.opacityAt(box.animation.value), closeTo(0, 0.02));
+    await tester.pumpAndSettle();
+    expect(find.byKey(pageKey), findsNothing);
+  });
 }

@@ -186,4 +186,69 @@ void main() {
     await tester.pump(ms(1));
     expect(dismissed, 1);
   });
+
+  testWidgets('two notes in one frame leave no old note behind', (
+    WidgetTester tester,
+  ) async {
+    await pumpHost(tester);
+    final BuildContext context = hostContext(tester);
+    // No frame between the calls: the first entry has never been built.
+    final StickyNoteToastHandle first = StickyNoteToast.show(
+      context,
+      message: 'one',
+    );
+    final StickyNoteToastHandle second = StickyNoteToast.show(
+      context,
+      message: 'two',
+    );
+    await tester.pump();
+    await tester.pump(ms(220));
+    expect(first.isGone, isTrue);
+    expect(find.text('one'), findsNothing);
+    expect(find.byType(StickyNoteToast), findsOneWidget);
+    expect(find.text('two'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    second.dismiss();
+    await tester.pump(ms(1));
+    await tester.pump(ms(181));
+    await tester.pump(ms(1));
+    expect(second.isGone, isTrue);
+    expect(find.byType(StickyNoteToast), findsNothing);
+  });
+
+  testWidgets('the note is a live region that a screen reader announces', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pumpHost(tester);
+    final StickyNoteToastHandle note = StickyNoteToast.show(
+      hostContext(tester),
+      message: text,
+    );
+    await tester.pump();
+    await tester.pump(ms(220));
+    expect(
+      tester.getSemantics(find.byType(StickyNoteToast)),
+      matchesSemantics(label: text, isLiveRegion: true),
+    );
+    expect(find.bySemanticsLabel(text), findsOneWidget);
+    note.dismiss();
+    await tester.pump(ms(1));
+    await tester.pump(ms(181));
+    await tester.pump(ms(1));
+    handle.dispose();
+  });
+
+  testWidgets('a playing note repaints alone', (WidgetTester tester) async {
+    await pumpHost(tester);
+    final StickyNoteToastHandle note = StickyNoteToast.show(
+      hostContext(tester),
+      message: text,
+    );
+    await tester.pump();
+    expect(noteBox(tester).isRepaintBoundary, isTrue);
+    note.dismiss();
+    await tester.pump(ms(1));
+    await tester.pump(ms(400));
+  });
 }

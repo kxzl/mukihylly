@@ -39,8 +39,10 @@ class PopUpScope extends StatefulWidget {
 
 class _PopUpScopeState extends State<PopUpScope>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this);
+  late final AnimationController _controller = AnimationController(vsync: this)
+    ..addStatusListener(_onRunStatus);
   final List<_PopUpState> _items = <_PopUpState>[];
+  final List<_PopUpState> _playing = <_PopUpState>[];
   bool _planned = false;
   Animation<double>? _waiting;
 
@@ -64,7 +66,20 @@ class _PopUpScopeState extends State<PopUpScope>
     return true;
   }
 
-  void _unregister(_PopUpState item) => _items.remove(item);
+  void _unregister(_PopUpState item) {
+    _items.remove(item);
+    _playing.remove(item);
+  }
+
+  /// When the run is over every item is at rest: they go back to plain
+  /// children, so nothing keeps a layer for the rest of the page's life.
+  void _onRunStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    for (final _PopUpState item in _playing) {
+      item._finish();
+    }
+    _playing.clear();
+  }
 
   /// Runs once, after the first frame: choose the items on screen and start.
   void _plan(Duration _) {
@@ -88,6 +103,7 @@ class _PopUpScopeState extends State<PopUpScope>
 
     final int count = shown.length;
     if (count == 0) return;
+    _playing.addAll(shown);
     final int totalUs = motion.popUpTotal(count).inMicroseconds;
     final int oneUs = motion.popUp.inMicroseconds;
     _controller.duration = Duration(microseconds: totalUs);
@@ -186,6 +202,11 @@ class _PopUpState extends State<PopUp> {
   }
 
   void _skip() {
+    if (_mode == MotionPoseMode.rest) return;
+    setState(() => _mode = MotionPoseMode.rest);
+  }
+
+  void _finish() {
     if (_mode == MotionPoseMode.rest) return;
     setState(() => _mode = MotionPoseMode.rest);
   }

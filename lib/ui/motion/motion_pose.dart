@@ -21,11 +21,16 @@ abstract class MotionPose {
 }
 
 /// Adds a perspective with the eye at distance [distance] to [m], with the
-/// vanishing point at the origin of the current matrix. Same as the CSS
-/// `perspective()` function. In place, no allocation.
+/// vanishing point at the origin of the current matrix. In place, no
+/// allocation.
+///
+/// This is Flutter's usual convention, `setEntry(3, 2, 1 / distance)`: a
+/// positive z is away from the eye. The prototype is CSS, where positive z
+/// comes towards the eye, so every X and Y rotation here has the opposite
+/// sign of the CSS one and looks the same.
 void applyPerspective(Matrix4 m, double distance) {
   final Float64List s = m.storage;
-  final double p = -1 / distance;
+  final double p = 1 / distance;
   s[8] += p * s[12];
   s[9] += p * s[13];
   s[10] += p * s[14];
@@ -72,11 +77,23 @@ class PageTurnPose extends MotionPose {
 
   static const double _quarter = 1.5707963267948966;
 
+  /// The eye distance for a page [width] wide. A page that swings towards the
+  /// eye reaches it when its width equals the distance, and the picture
+  /// breaks. 1200 logical pixels is fine for phones; a wider page gets an eye
+  /// that is 1.5 times its width away, so the turn never gets closer than a
+  /// third of the way to the eye.
+  static double perspectiveFor(double width) =>
+      width * 1.5 > AppMotion.pageTurnPerspective
+      ? width * 1.5
+      : AppMotion.pageTurnPerspective;
+
+  // The page swings towards the viewer, so in Flutter's z it is a positive
+  // angle (the prototype's rotateY(-100deg) in CSS).
   double _angle(double t) =>
-      -AppMotion.pageTurnDegrees * _toRadians * (1 - curve.transform(t));
+      AppMotion.pageTurnDegrees * _toRadians * (1 - curve.transform(t));
 
   @override
-  double opacityAt(double t) => _angle(t) < -_quarter ? 0 : 1;
+  double opacityAt(double t) => _angle(t) > _quarter ? 0 : 1;
 
   @override
   bool writeTransform(Matrix4 out, double t, Size size) {
@@ -85,7 +102,7 @@ class PageTurnPose extends MotionPose {
     final double cy = size.height / 2;
     out
       ..translateByDouble(cx, cy, 0, 1)
-      ..applyPerspectiveOf(AppMotion.pageTurnPerspective)
+      ..applyPerspectiveOf(perspectiveFor(size.width))
       ..translateByDouble(-cx, 0, 0, 1)
       ..rotateY(_angle(t))
       ..translateByDouble(0, -cy, 0, 1);
@@ -116,7 +133,7 @@ class PopUpPose extends MotionPose {
     out
       ..translateByDouble(cx, size.height, 0, 1)
       ..applyPerspectiveOf(MotionSpecs.popUpPerspective)
-      ..rotateX(AppMotion.popUpFromDegrees * _toRadians * (1 - e))
+      ..rotateX(-AppMotion.popUpFromDegrees * _toRadians * (1 - e))
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-cx, -size.height, 0, 1);
     return true;
@@ -152,7 +169,7 @@ class StickyNotePose extends MotionPose {
       final double e = inCurve.transform(t);
       out
         ..applyPerspectiveOf(MotionSpecs.notePerspective)
-        ..rotateX(-AppMotion.noteFlipDegrees * _toRadians * (1 - e));
+        ..rotateX(AppMotion.noteFlipDegrees * _toRadians * (1 - e));
     } else {
       final double u = MotionSpecs.noteOutCurve.transform(t - 1);
       out

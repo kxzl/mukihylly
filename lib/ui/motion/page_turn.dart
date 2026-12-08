@@ -45,24 +45,55 @@ class _PageTurnTransition extends StatefulWidget {
 
 class _PageTurnTransitionState extends State<_PageTurnTransition> {
   late MotionPose _pose;
+  late Animation<double> _animation;
+  CurvedAnimation? _fade;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _update();
+  }
+
+  @override
+  void didUpdateWidget(_PageTurnTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.animation, widget.animation)) _update();
+  }
+
+  void _update() {
     final AppMotion motion = AppMotion.of(context);
-    _pose = motion.reduced
-        ? FadePose(
-            end:
-                motion.fade.inMicroseconds /
-                AppMotion.standard.pageTurn.inMicroseconds,
-          )
-        : PageTurnPose(curve: motion.pageTurnCurve);
+    _fade?.dispose();
+    _fade = null;
+    if (motion.reduced) {
+      // The route runs for the page turn time, the fade for `fade`. Going in
+      // the fade is the first part of the run, going out it is the last part,
+      // so it starts at once in both directions.
+      final double part =
+          motion.fade.inMicroseconds /
+          AppMotion.standard.pageTurn.inMicroseconds;
+      _fade = CurvedAnimation(
+        parent: widget.animation,
+        curve: Interval(0, part),
+        reverseCurve: Interval(1 - part, 1),
+      );
+      _animation = _fade!;
+      _pose = const FadePose();
+    } else {
+      _animation = widget.animation;
+      _pose = PageTurnPose(curve: motion.pageTurnCurve);
+    }
+  }
+
+  @override
+  void dispose() {
+    _fade?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return MotionPoseBox(
-      animation: widget.animation,
+      animation: _animation,
       pose: _pose,
       child: widget.child,
     );

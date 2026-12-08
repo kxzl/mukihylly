@@ -125,7 +125,9 @@ void main() {
     await tester.pump(ms(140)); // the turn ends
     await tester.pump(ms(1)); // the route completes, pop-up starts
     await tester.pump(ms(1));
-    expect(playing(tester).map(opacityOf), everyElement(lessThan(1)));
+    final List<RenderMotionPoseBox> items = playing(tester).toList();
+    expect(items, hasLength(6));
+    expect(items.map(opacityOf), everyElement(lessThan(1)));
 
     // Staggered: while the first item rises, the last one has not started.
     await tester.pump(ms(60));
@@ -135,9 +137,30 @@ void main() {
 
     // 300 ms after the turn, plus the frame the route needs to report it.
     await tester.pump(ms(300));
-    expect(playing(tester).map(opacityOf), everyElement(1));
-    final RenderMotionPoseBox last = playing(tester).last;
-    expect(last.animation.status, AnimationStatus.completed);
+    expect(items.last.animation.value, 1);
+
+    // The run is over: every item goes back to a plain child, with no layer
+    // and no repaint boundary of its own.
+    await tester.pump(ms(1));
+    expect(items.map(opacityOf), everyElement(1));
+    expect(items.last.animation.status, AnimationStatus.completed);
+    expect(playing(tester), isEmpty);
+    for (final RenderMotionPoseBox box in popBoxes(tester)) {
+      expect(box.mode, MotionPoseMode.rest);
+      expect(box.isRepaintBoundary, isFalse);
+      expect(box.alwaysNeedsCompositing, isFalse);
+    }
+  });
+
+  testWidgets('a playing item repaints alone, not the page', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(motionApp(home: const Launcher(page: ListPage())));
+    await pushPage(tester);
+    expect(popBoxes(tester).first.mode, MotionPoseMode.play);
+    for (final RenderMotionPoseBox box in popBoxes(tester)) {
+      expect(box.isRepaintBoundary, isTrue);
+    }
   });
 
   testWidgets('the whole run is 300 ms for six items', (

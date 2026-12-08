@@ -97,6 +97,12 @@ class RenderMotionPoseBox extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  /// A box that is playing or waiting repaints alone: each tick redraws this
+  /// box and its layers, not the page or the overlay above it. At rest it is
+  /// part of its parent again.
+  @override
+  bool get isRepaintBoundary => child != null && _mode != MotionPoseMode.rest;
+
   @override
   bool get alwaysNeedsCompositing =>
       child != null && _mode != MotionPoseMode.rest;

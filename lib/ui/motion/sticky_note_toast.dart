@@ -122,7 +122,7 @@ class StickyNoteToastHandle {
     if (identical(StickyNoteToast._shown[_overlay], this)) {
       StickyNoteToast._shown[_overlay] = null;
     }
-    if (_entry.mounted) _entry.remove();
+    _entry.remove();
     _entry.dispose();
   }
 }
@@ -191,15 +191,24 @@ class StickyNoteToastState extends State<StickyNoteToast>
       StickyTint.spruce => colors.tintSpruce,
       StickyTint.heart => colors.tintHeart,
     };
-    return MotionPoseBox(
-      animation: _controller,
-      pose: _pose,
-      child: _Note(
-        message: widget.message,
-        paper: paper,
-        ink: colors.inkFixed,
-        tape: colors.tape,
-        style: Theme.of(context).textTheme.labelLarge,
+    // A live region, so a screen reader reads the note out when it appears,
+    // as it did for the snack bar this replaces.
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      label: widget.message,
+      child: MotionPoseBox(
+        animation: _controller,
+        pose: _pose,
+        child: ExcludeSemantics(
+          child: _Note(
+            message: widget.message,
+            paper: paper,
+            ink: colors.inkFixed,
+            tape: colors.tape,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
       ),
     );
   }

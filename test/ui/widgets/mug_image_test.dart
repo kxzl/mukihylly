@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 
 const double size = 100;
@@ -54,10 +55,10 @@ Future<void> pumpAndLoad(WidgetTester tester, Widget widget) async {
 }
 
 void expectPlaceholder(WidgetTester tester) {
-  expect(find.byIcon(Icons.coffee), findsOneWidget);
+  expect(find.byType(PencilIcon), findsOneWidget);
   expect(tester.getSize(frame), const Size.square(size));
   expect(tester.getSize(find.byType(MugImage)), const Size.square(size));
-  expect(tester.getCenter(find.byIcon(Icons.coffee)), tester.getCenter(frame));
+  expect(tester.getCenter(find.byType(PencilIcon)), tester.getCenter(frame));
   expect(tester.takeException(), isNull);
 }
 
@@ -88,7 +89,7 @@ void main() {
       expect((raw.image!.width, raw.image!.height), decoded);
       expect(raw.fit, BoxFit.contain);
       expect(raw.alignment, Alignment.center);
-      expect(find.byIcon(Icons.coffee), findsNothing);
+      expect(find.byType(PencilIcon), findsNothing);
     });
   }
 

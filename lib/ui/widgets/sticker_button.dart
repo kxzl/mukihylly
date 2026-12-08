@@ -2,19 +2,24 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../icons/pencil_icons.dart';
 
 /// A round icon button drawn as a sticker: a filled disc with a thick outline,
 /// so it stays readable on any picture behind it.
-// TODO(design): pencil-line icons replace the Material icons (style guide 6).
+///
+/// Give it a [pencil] glyph. [icon] (a Material icon) is the old way and is
+/// being replaced screen by screen; exactly one of the two is needed.
 class StickerButton extends StatelessWidget {
   const StickerButton({
     super.key,
-    required this.icon,
+    this.pencil,
+    this.icon,
     required this.label,
     required this.onPressed,
-  });
+  }) : assert((pencil == null) != (icon == null));
 
-  final IconData icon;
+  final PencilGlyph? pencil;
+  final IconData? icon;
 
   /// What a screen reader says. Also the tooltip.
   final String label;
@@ -44,7 +49,9 @@ class StickerButton extends StatelessWidget {
               child: SizedBox(
                 width: AppSticker.iconStickerSize,
                 height: AppSticker.iconStickerSize,
-                child: Icon(icon, color: colors.ink),
+                child: pencil != null
+                    ? Center(child: PencilIcon(pencil!))
+                    : Icon(icon, color: colors.ink),
               ),
             ),
           ),

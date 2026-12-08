@@ -145,9 +145,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color ruleSpruce;
   final Color ruleHeart;
 
-  /// Error colour.
-  // TODO(design): the guide has no error colour. This is a plain red kept apart
-  // from the cottage red.
+  /// Error colour: the cottage red. On night paper it is lifted a little more
+  /// than [cottage], so text in it and ink on it both stay at 4.5:1.
   final Color danger;
 
   /// Label on [danger].
@@ -196,7 +195,7 @@ class AppColors extends ThemeExtension<AppColors> {
     ruleLavender: Color(0xFFB8B5D4),
     ruleSpruce: Color(0xFFA6C0A9),
     ruleHeart: Color(0xFFE3A9AD),
-    danger: Color(0xFFB3261E),
+    danger: Color(0xFFB8473A),
     onDanger: Color(0xFFFBF8F1),
     dangerTint: Color(0xFFF9DEDC),
   );
@@ -236,7 +235,7 @@ class AppColors extends ThemeExtension<AppColors> {
     ruleLavender: Color(0xFFB8B5D4),
     ruleSpruce: Color(0xFFA6C0A9),
     ruleHeart: Color(0xFFE3A9AD),
-    danger: Color(0xFFE8776F),
+    danger: Color(0xFFE07A6C),
     onDanger: Color(0xFF2E2A3A),
     dangerTint: Color(0xFF5A2D33),
   );
@@ -402,6 +401,10 @@ abstract final class AppSpacing {
 abstract final class AppSizes {
   /// Minimum tap target (buttons, round icon stickers).
   static const double tap = 44;
+
+  /// Width of the thin line on the free edge of a turning page. A solid line,
+  /// no shadow.
+  static const double pageEdgeLine = 2;
 }
 
 /// Corner radii (style guide section 4, prototype `--radius-*`).
@@ -737,9 +740,10 @@ abstract final class AppTheme {
         elevation: _flat,
         pressElevation: _flat,
         backgroundColor: c.card,
-        // Selected: pale lavender with fixed dark ink (10:1). Lavender with
-        // cream text was 2.3:1 in the dark theme.
-        selectedColor: c.tintLavender,
+        // Selected: lavender with fixed dark ink, in both themes (4.2:1 in
+        // light, 5.1:1 in dark; the owner accepted 4.2 for these bold
+        // labels). Lavender with cream text was 2.3:1 in the dark theme.
+        selectedColor: c.lavender,
         labelStyle: text.labelLarge?.copyWith(
           color: WidgetStateColor.resolveWith(
             (states) =>

@@ -270,4 +270,42 @@ void main() {
     await tester.pump(ms(1));
     await tester.pump(ms(400));
   });
+
+  testWidgets('an error note stays 4 s, an info note 1.8 s', (
+    WidgetTester tester,
+  ) async {
+    await pumpHost(tester);
+    final StickyNoteToastHandle error = StickyNoteToast.show(
+      hostContext(tester),
+      message: text,
+      isError: true,
+    );
+    await tester.pump();
+    await tester.pump();
+    final RenderMotionPoseBox box = noteBox(tester);
+    await tester.pump(ms(220));
+    await tester.pump(ms(1));
+    // Still at rest long after an info note would have left.
+    await tester.pump(ms(3999));
+    expect(box.animation.value, 1);
+    expect(error.isGone, isFalse);
+    // The peel-off starts at 4 s and takes 180 ms.
+    await tester.pump(ms(1));
+    await tester.pump(ms(90));
+    expect(box.animation.value, inExclusiveRange(1.2, 1.8));
+    await tester.pump(ms(91));
+    await tester.pump(ms(1));
+    expect(error.isGone, isTrue);
+
+    final StickyNoteToastHandle info = StickyNoteToast.show(
+      hostContext(tester),
+      message: text,
+    );
+    await tester.pump();
+    await tester.pump(ms(221));
+    await tester.pump(ms(1800));
+    await tester.pump(ms(181));
+    await tester.pump(ms(1));
+    expect(info.isGone, isTrue);
+  });
 }

@@ -31,8 +31,13 @@ class ShelfMug extends StatelessWidget {
   final int column;
 
   /// Least height of the tag area under a mug. The tag itself is as tall as
-  /// its text.
-  static const double tagHeight = 38;
+  /// its text, so a one-line name sits in the middle of its tag.
+  static const double tagHeight = 40;
+
+  /// Gap between the foot of the mug and the top of the tag. The tag tilts a
+  /// little; the gap is more than a corner of it can rise (half the tag width
+  /// times the sine of the tilt), so the tag never overlaps the mug foot.
+  static const double footGap = 4;
   static const List<double> _tagTilt = [-2, 1.5, -1];
 
   @override
@@ -62,7 +67,7 @@ class ShelfMug extends StatelessWidget {
                     child: Align(
                       alignment: Alignment.topCenter,
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.only(top: footGap),
                         child: _Tag(
                           name: mug.name,
                           degrees: _tagTilt[column % _tagTilt.length],

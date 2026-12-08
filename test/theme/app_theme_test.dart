@@ -203,12 +203,21 @@ void main() {
         final chip = theme.chipTheme;
         final label = chip.labelStyle!.color!;
         const selected = {WidgetState.selected};
+        final colors = mode == 'light' ? AppColors.light : AppColors.dark;
+        // Owner decision (2026-12-08): selected chips are dark ink on lavender
+        // in both themes. Ink on lavender is 4.2:1 in light, a little under the
+        // 4.5:1 body rule, accepted for these bold labels.
+        expect(chip.selectedColor, colors.lavender);
+        expect(
+          WidgetStateProperty.resolveAs<Color>(label, selected),
+          colors.inkFixed,
+        );
         expect(
           contrast(
             WidgetStateProperty.resolveAs<Color>(label, selected),
             chip.selectedColor!,
           ),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(4.0),
           reason: 'selected chip',
         );
         expect(
@@ -240,8 +249,35 @@ void main() {
         ),
       );
       final fill = theme.chipTheme.selectedColor!;
+      final colors = mode == 'light' ? AppColors.light : AppColors.dark;
+      expect(fill, colors.lavender);
+      expect(text.text.style!.color, colors.inkFixed);
       expect(
         contrast(text.text.style!.color!, fill),
+        greaterThanOrEqualTo(4.0),
+      );
+    });
+
+    test('the error colour is the cottage red ($mode)', () {
+      final colors = mode == 'light' ? AppColors.light : AppColors.dark;
+      final scheme = theme.colorScheme;
+      expect(scheme.error, colors.danger);
+      if (mode == 'light') {
+        expect(colors.danger, colors.cottage);
+      } else {
+        // Night paper needs a lifted cottage: same hue, lighter.
+        final danger = HSLColor.fromColor(colors.danger);
+        final cottage = HSLColor.fromColor(colors.cottage);
+        expect(danger.hue, closeTo(cottage.hue, 8));
+        expect(danger.lightness, greaterThan(cottage.lightness));
+      }
+      expect(contrast(scheme.onError, scheme.error), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(scheme.error, theme.scaffoldBackgroundColor),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrast(scheme.onErrorContainer, scheme.errorContainer),
         greaterThanOrEqualTo(4.5),
       );
     });

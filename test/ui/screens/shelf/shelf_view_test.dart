@@ -13,6 +13,7 @@ import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/plank.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
+import 'package:mukihylly/ui/widgets/mug_image.dart';
 
 import '../../../helpers/fake_catalog.dart';
 
@@ -187,6 +188,41 @@ void main() {
         tester.getSize(find.byType(ShelfMug)).height,
         greaterThanOrEqualTo(ShelfMug.tagHeight),
       );
+    });
+
+    testWidgets('a name tag never overlaps the foot of its mug', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(
+            catalog: const Catalog(
+              version: 1,
+              mugs: [
+                Mug(id: 'a', name: 'Hi'),
+                Mug(id: 'b', name: 'A very long mug name that wraps'),
+                Mug(id: 'c', name: 'Kettle on the Stove'),
+              ],
+            ),
+          ),
+          collection: fakeCollection(
+            entries: {'a': owned(), 'b': owned(), 'c': owned()},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final id in ['a', 'b', 'c']) {
+        final mug = find.byKey(ValueKey(id));
+        final image = tester.getRect(
+          find.descendant(of: mug, matching: find.byType(MugImage)),
+        );
+        // The tag is tilted: its bounding box is the widest it gets.
+        final tag = tester.getRect(
+          find.descendant(of: mug, matching: find.byType(DecoratedBox)).last,
+        );
+        expect(tag.top, greaterThanOrEqualTo(image.bottom), reason: id);
+      }
     });
 
     testWidgets('a mug with extra copies shows the badge', (tester) async {

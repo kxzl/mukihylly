@@ -224,10 +224,8 @@ class _MarkButtons extends StatelessWidget {
                 children: [
                   MarkHop(
                     active: wished,
-                    child: Icon(
-                      wished ? Icons.favorite : Icons.favorite_border,
-                      size: 18,
-                    ),
+                    tag: const Icon(Icons.favorite, size: 18),
+                    child: const Icon(Icons.favorite_border, size: 18),
                   ),
                   const Flexible(
                     child: Text(

@@ -263,8 +263,11 @@ class _MugRow extends StatelessWidget {
           onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
           icon: MarkHop(
             active: wished,
+            // The outline stays; the filled heart is the tag that pops or
+            // fades in.
+            tag: Icon(Icons.favorite, color: colors.heart),
             child: Icon(
-              wished ? Icons.favorite : Icons.favorite_border,
+              Icons.favorite_border,
               color: wished ? colors.heart : colors.ink,
             ),
           ),

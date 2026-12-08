@@ -9,18 +9,28 @@ import 'motion_pose_box.dart';
 /// for example when a mug is marked owned. It does not play on the first
 /// build, and not when [active] turns false.
 ///
-/// With reduced motion the child fades in over `AppMotion.fade`
-/// instead.
-// TODO(design): In reduced motion the prototype fades the sticker in from
-// transparent, so it blinks. Is a blink the wanted signal for a mark, or
-// should the sticker stay and only the tag fade?
+/// The optional [tag] (the filled heart, an "owned" tag) is drawn over the
+/// child while [active] is true, and hops with it.
+///
+/// With reduced motion the sticker never moves and never fades: it stays
+/// visible, so a new mark does not blink. Only the [tag] fades in, over
+/// `AppMotion.fade`.
 class MarkHop extends StatefulWidget {
-  const MarkHop({super.key, required this.active, required this.child});
+  const MarkHop({
+    super.key,
+    required this.active,
+    required this.child,
+    this.tag,
+  });
 
   /// True while the mug is marked. The hop plays when this becomes true.
   final bool active;
 
+  /// The sticker. It is always painted, fully opaque.
   final Widget child;
+
+  /// Drawn over [child] while [active] is true, and the same size or smaller.
+  final Widget? tag;
 
   @override
   State<MarkHop> createState() => _MarkHopState();
@@ -31,12 +41,14 @@ class _MarkHopState extends State<MarkHop> with SingleTickerProviderStateMixin {
     ..addStatusListener(_onStatus);
   bool _playing = false;
   MotionPose _pose = const HopPose();
+  bool _reduced = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final AppMotion motion = AppMotion.of(context);
-    _pose = motion.reduced ? const FadePose() : HopPose(curve: motion.hopCurve);
+    _reduced = motion.reduced;
+    _pose = HopPose(curve: motion.hopCurve);
   }
 
   void _onStatus(AnimationStatus status) {
@@ -63,11 +75,33 @@ class _MarkHopState extends State<MarkHop> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final Widget? tag = widget.active ? widget.tag : null;
+    if (_reduced) {
+      // The sticker stays as it is. Only the tag fades in.
+      if (tag == null) return widget.child;
+      return Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          widget.child,
+          MotionPoseBox(
+            animation: _controller,
+            pose: const FadePose(),
+            mode: _playing ? MotionPoseMode.play : MotionPoseMode.rest,
+            child: tag,
+          ),
+        ],
+      );
+    }
     return MotionPoseBox(
       animation: _controller,
       pose: _pose,
       mode: _playing ? MotionPoseMode.play : MotionPoseMode.rest,
-      child: widget.child,
+      child: tag == null
+          ? widget.child
+          : Stack(
+              alignment: Alignment.center,
+              children: <Widget>[widget.child, tag],
+            ),
     );
   }
 }

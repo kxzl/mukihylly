@@ -6,10 +6,12 @@ import 'package:flutter/animation.dart';
 /// from `AppMotion`. Move these into `AppMotion` when it grows them, then
 /// delete this file.
 abstract final class MotionSpecs {
-  /// How long a toast stays before it peels off.
-  // TODO(design): The guide gives no hold time for a toast. The prototype
-  // uses 1800 ms. Is that right, and should errors stay longer?
+  /// How long an info toast stays before it peels off (owner decision,
+  /// 2026-12-08).
   static const Duration noteHold = Duration(milliseconds: 1800);
+
+  /// How long an error toast stays: longer, so the text can be read.
+  static const Duration noteHoldError = Duration(milliseconds: 4000);
 
   /// Sticky note peel-off (prototype `note-out`): ease-in, up and to the side.
   static const Curve noteOutCurve = Curves.easeIn;

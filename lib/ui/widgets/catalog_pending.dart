@@ -17,7 +17,10 @@ class CatalogPending extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.l),
-        child: Text(state.error ?? Strings.loading, textAlign: TextAlign.center),
+        child: Text(
+          state.error ?? Strings.loading,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }

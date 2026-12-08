@@ -26,7 +26,9 @@ void main() {
   });
 
   test('Only the rights line names Moomin; no em-dash', () {
-    final others = Strings.aboutParagraphs.where((p) => p != Strings.aboutRights);
+    final others = Strings.aboutParagraphs.where(
+      (p) => p != Strings.aboutRights,
+    );
     expect(others.join(' ').toLowerCase(), isNot(contains('moomin')));
     final all = Strings.aboutParagraphs.join(' ');
     expect(all, isNot(contains('—')));

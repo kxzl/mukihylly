@@ -146,7 +146,7 @@ void main() {
     // Retired AND (seasonal OR limited): the limited mug is in shops.
     expect(find.text(Strings.mugCount(1)), findsOneWidget);
 
-    // All is not lit while an edition filter is on, and it clears them all.
+    // All is lit only while the availability is All. It leaves the editions on.
     bool lit(String label) => tester
         .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label))
         .selected;
@@ -157,9 +157,12 @@ void main() {
     await tester.pump();
     expect(lit(Strings.filterAll), isTrue);
     expect(lit(Strings.filterRetired), isFalse);
-    expect(find.text('Alpha Mug'), findsOneWidget);
+    expect(lit(Strings.filterShops), isFalse);
+    // Seasonal OR limited, now in shops too: Beta and Gamma.
     expect(find.text('Beta Mug'), findsOneWidget);
     expect(find.text('Gamma Mug'), findsOneWidget);
+    expect(find.text('Alpha Mug'), findsNothing);
+    expect(find.text('Delta Mug'), findsNothing);
   });
 
   testWidgets('an empty filter result names the filters, not the search', (
@@ -179,24 +182,116 @@ void main() {
     expect(find.text(Strings.noMatch), findsOneWidget);
   });
 
-  testWidgets('every filter chip is on screen on a narrow phone', (
+  testWidgets('the chips sit in two rows that fit 360 dp or scroll alone', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(420, 640);
+    tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
+    // The test font (Ahem) is much wider than a phone font, so shrink it to
+    // about the width a real font has at the default size.
+    tester.platformDispatcher.textScaleFactorTestValue = 0.7;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     await pumpMissing(tester);
-    final width = tester.view.physicalSize.width;
+    expect(tester.takeException(), isNull);
+
+    Finder chip(String label) => find.widgetWithText(RawChip, label);
+    Finder row(String key) => find.byKey(ValueKey(key));
+    for (final label in [
+      Strings.filterAll,
+      Strings.filterShops,
+      Strings.filterRetired,
+    ]) {
+      expect(
+        find.descendant(of: row('chips-availability'), matching: chip(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    for (final label in [
+      Strings.filterSeasonal,
+      Strings.filterLimited,
+      Strings.filterWishlist,
+    ]) {
+      expect(
+        find.descendant(of: row('chips-edition'), matching: chip(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    // Each row is one line: its chips share a top, and row two is below row one.
+    double topOf(String label) => tester.getTopLeft(chip(label)).dy;
+    expect(topOf(Strings.filterAll), topOf(Strings.filterRetired));
+    expect(topOf(Strings.filterSeasonal), topOf(Strings.filterWishlist));
+    expect(
+      topOf(Strings.filterSeasonal),
+      greaterThan(topOf(Strings.filterAll)),
+    );
+
+    // Every chip can be reached, by scrolling its own row if need be.
     for (final label in [
       Strings.filterAll,
       Strings.filterShops,
       Strings.filterRetired,
       Strings.filterSeasonal,
       Strings.filterLimited,
+      Strings.filterWishlist,
     ]) {
-      final rect = tester.getRect(find.widgetWithText(RawChip, label));
-      expect(rect.right, lessThanOrEqualTo(width), reason: label);
+      await tester.ensureVisible(chip(label));
+      await tester.pump();
+      final rect = tester.getRect(chip(label));
+      expect(rect.left, greaterThanOrEqualTo(0), reason: label);
+      expect(rect.right, lessThanOrEqualTo(360), reason: label);
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Wishlist chip shows only wishlist mugs and ANDs the rest', (
+    tester,
+  ) async {
+    await pumpMissing(
+      tester,
+      store: fakeCollection(
+        entries: {'alpha': entry(Mark.wishlist), 'beta': entry(Mark.wishlist)},
+      ),
+    );
+    Finder wishChip() =>
+        find.widgetWithText(FilterChip, Strings.filterWishlist);
+    expect(tester.widget<FilterChip>(wishChip()).selected, isFalse);
+
+    await tester.tap(wishChip());
+    await tester.pump();
+    expect(tester.widget<FilterChip>(wishChip()).selected, isTrue);
+    expect(find.text(Strings.mugCount(2)), findsOneWidget);
+    expect(find.text('Alpha Mug'), findsOneWidget);
+    expect(find.text('Beta Mug'), findsOneWidget);
+
+    // AND with availability: only the retired wishlist mug is left.
+    await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterRetired));
+    await tester.pump();
+    expect(find.text('Beta Mug'), findsOneWidget);
+    expect(find.text('Alpha Mug'), findsNothing);
+
+    // Off again: every availability match is back.
+    await tester.tap(wishChip());
+    await tester.pump();
+    expect(find.text('Delta Mug'), findsOneWidget);
+  });
+
+  testWidgets('an empty list under the Wishlist chip names the filters', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+    await tester.tap(find.widgetWithText(FilterChip, Strings.filterWishlist));
+    await tester.pump();
+    expect(find.text(Strings.mugCount(0)), findsOneWidget);
+    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.noMatch), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('missing-search')), 'zzz');
+    await tester.pump();
+    expect(find.text(Strings.noMatch), findsOneWidget);
+    expect(find.text(Strings.noMatchFilters), findsNothing);
   });
 
   testWidgets('the heart marks the mug, hops, shows a note, and unmarks', (

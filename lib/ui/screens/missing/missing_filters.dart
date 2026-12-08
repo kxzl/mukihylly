@@ -6,16 +6,16 @@ import '../../../models/mug.dart';
 /// The availability filter of Not yet owned: pick one.
 enum Availability { all, shops, retired }
 
-/// The filters of Not yet owned: one availability, and any of the seasonal and
-/// limited editions. The two groups combine with AND; no edition chosen means
-/// every edition.
-// TODO(design): the prototype uses these two groups in one row, issue 14 says
-// two groups combined with AND (README "Not decided" 1). Which do we want?
+/// The filters of Not yet owned: one availability, any of the seasonal and
+/// limited editions, and whether to show only the wishlist. The three groups
+/// combine with AND (owner decisions 2026-12-08, Q7 and Q8). Inside the edition
+/// group the chosen editions are alternatives: none chosen means every edition.
 @immutable
 class MissingFilters {
   const MissingFilters({
     this.availability = Availability.all,
     this.editions = const {},
+    this.wishlistOnly = false,
   });
 
   final Availability availability;
@@ -23,11 +23,18 @@ class MissingFilters {
   /// Editions to show. Empty means all of them.
   final Set<MugEdition> editions;
 
-  /// True when no filter is on.
-  bool get isAll => availability == Availability.all && editions.isEmpty;
+  /// True shows only the mugs on the wishlist.
+  final bool wishlistOnly;
 
-  MissingFilters withAvailability(Availability next) =>
-      MissingFilters(availability: next, editions: editions);
+  /// True when no filter is on.
+  bool get isAll =>
+      availability == Availability.all && editions.isEmpty && !wishlistOnly;
+
+  MissingFilters withAvailability(Availability next) => MissingFilters(
+    availability: next,
+    editions: editions,
+    wishlistOnly: wishlistOnly,
+  );
 
   /// Adds [edition] to the chosen ones, or removes it if it is chosen.
   MissingFilters toggleEdition(MugEdition edition) => MissingFilters(
@@ -35,9 +42,20 @@ class MissingFilters {
     editions: editions.contains(edition)
         ? (Set.of(editions)..remove(edition))
         : {...editions, edition},
+    wishlistOnly: wishlistOnly,
   );
 
-  bool allows(Mug mug) {
+  /// Turns the wishlist filter on, or off if it is on.
+  MissingFilters toggleWishlist() => MissingFilters(
+    availability: availability,
+    editions: editions,
+    wishlistOnly: !wishlistOnly,
+  );
+
+  /// Whether [mug] passes every group. [wishlisted] says if it is on the
+  /// wishlist; it only matters when [wishlistOnly] is on.
+  bool allows(Mug mug, {bool wishlisted = false}) {
+    if (wishlistOnly && !wishlisted) return false;
     if (availability == Availability.shops && !mug.inShops) return false;
     if (availability == Availability.retired && mug.inShops) return false;
     return editions.isEmpty || editions.contains(mug.edition);

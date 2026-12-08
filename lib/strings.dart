@@ -451,6 +451,9 @@ abstract final class Strings {
   /// Filter chip: limited editions.
   static const String filterLimited = 'Limited';
 
+  /// Filter chip: only the mugs on the wishlist.
+  static const String filterWishlist = 'Wishlist';
+
   /// Tooltip of the heart on a mug that is not on the wishlist.
   static const String wishAdd = 'Add to wishlist';
 

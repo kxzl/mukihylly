@@ -15,6 +15,7 @@ import '../../routes.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/mug_image.dart';
 import '../../widgets/toggle_mark.dart';
+import 'missing_chips.dart';
 import 'missing_filters.dart';
 
 /// The Not yet owned page: the catalog without the owned mugs, in the order of
@@ -73,7 +74,9 @@ class _MissingBodyState extends State<MissingBody> {
       final lower = _query.trim().toLowerCase();
       final shown = [
         for (final m in base)
-          if (_filters.allows(m) && matchesQuery(m, lower)) m,
+          if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id)) &&
+              matchesQuery(m, lower))
+            m,
       ];
       content = Column(
         children: [
@@ -83,7 +86,7 @@ class _MissingBodyState extends State<MissingBody> {
             ),
           ),
           PopUp(
-            child: _FilterChips(
+            child: MissingFilterChips(
               filters: _filters,
               onChanged: (next) => setState(() => _filters = next),
             ),
@@ -143,60 +146,6 @@ class _SearchField extends StatelessWidget {
           hintText: Strings.searchHint,
           prefixIcon: Icon(Icons.search),
         ),
-      ),
-    );
-  }
-}
-
-class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.filters, required this.onChanged});
-
-  final MissingFilters filters;
-  final ValueChanged<MissingFilters> onChanged;
-
-  static const _availability = {
-    Availability.all: Strings.filterAll,
-    Availability.shops: Strings.filterShops,
-    Availability.retired: Strings.filterRetired,
-  };
-
-  static const _editions = {
-    MugEdition.seasonal: Strings.filterSeasonal,
-    MugEdition.limited: Strings.filterLimited,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    // A Wrap, so every chip is on screen on a narrow phone.
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
-      ),
-      child: Wrap(
-        spacing: AppSpacing.s,
-        runSpacing: AppSpacing.xs,
-        children: [
-          for (final entry in _availability.entries)
-            ChoiceChip(
-              label: Text(entry.value),
-              // All is lit only when no filter at all is on, and clears them.
-              selected: entry.key == Availability.all
-                  ? filters.isAll
-                  : filters.availability == entry.key,
-              onSelected: (_) => onChanged(
-                entry.key == Availability.all
-                    ? const MissingFilters()
-                    : filters.withAvailability(entry.key),
-              ),
-            ),
-          for (final entry in _editions.entries)
-            FilterChip(
-              label: Text(entry.value),
-              selected: filters.editions.contains(entry.key),
-              onSelected: (_) => onChanged(filters.toggleEdition(entry.key)),
-            ),
-        ],
       ),
     );
   }

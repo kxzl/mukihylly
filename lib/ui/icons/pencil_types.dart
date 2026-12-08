@@ -13,6 +13,13 @@ enum PencilGlyph {
   sort,
   filter,
   mug,
+  lock,
+  shuffle,
+  plus,
+  minus,
+
+  /// The empty circle: the off state that pairs with [owned] as a radio on.
+  radioOff,
 }
 
 /// A colour slot of a pencil icon. The painter maps each slot to a theme colour.

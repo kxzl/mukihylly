@@ -13,6 +13,10 @@ abstract final class MotionSpecs {
   /// How long an error toast stays: longer, so the text can be read.
   static const Duration noteHoldError = Duration(milliseconds: 4000);
 
+  /// How long a toast with an Undo button stays: long enough to notice it and
+  /// reach for it.
+  static const Duration noteHoldUndo = Duration(milliseconds: 4000);
+
   /// Sticky note peel-off (prototype `note-out`): ease-in, up and to the side.
   static const Curve noteOutCurve = Curves.easeIn;
 

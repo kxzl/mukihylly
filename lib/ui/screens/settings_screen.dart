@@ -7,6 +7,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../icons/pencil_icons.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/scenes.dart';
@@ -36,7 +37,7 @@ class _LinkRow extends StatelessWidget {
           ?.copyWith(color: colors.noteInkSoft),
       title: Text(title),
       subtitle: Text(state),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: PencilIcon(PencilGlyph.forward, ink: colors.noteInk),
       onTap: () => route == null
           ? showComingLater(context)
           : Navigator.of(context).pushNamed(route),

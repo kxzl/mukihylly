@@ -13,6 +13,7 @@ import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../motion/motion.dart';
 import '../../routes.dart';
+import '../../icons/pencil_icons.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_image.dart';
@@ -152,7 +153,12 @@ class _SearchField extends StatelessWidget {
         textInputAction: TextInputAction.search,
         decoration: const InputDecoration(
           hintText: Strings.searchHint,
-          prefixIcon: Icon(Icons.search),
+          // The field gives its prefix a 48 px box: centre the 24 px icon in it.
+          prefixIcon: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: PencilIcon(PencilGlyph.search),
+          ),
         ),
       ),
     );
@@ -168,7 +174,6 @@ class _MugRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final colors = context.appColors;
     final meta = Strings.mugMeta(mug.year, mug.series);
     final retired = mug.retired;
     return Row(
@@ -229,11 +234,8 @@ class _MugRow extends StatelessWidget {
             active: wished,
             // The outline stays; the filled heart is the tag that pops or
             // fades in.
-            tag: Icon(Icons.favorite, color: colors.heart),
-            child: Icon(
-              Icons.favorite_border,
-              color: wished ? colors.heart : colors.ink,
-            ),
+            tag: const PencilIcon(PencilGlyph.wishlistFilled),
+            child: const PencilIcon(PencilGlyph.wishlistOutline),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),

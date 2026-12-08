@@ -62,7 +62,8 @@ abstract final class Strings {
   static const List<String> allOwnedQuotes = [
     'Every mug found and home. Your shelf is now a museum, and you are the '
         'proud curator.',
-    'The catalog ran out of mugs before you ran out of thirst. Well done.',
+    'Full set! The kettle has been told, and it is already bracing for a lot of '
+        'overtime.',
     'Complete! The hard part now is choosing which mug gets the first '
         'coffee tomorrow.',
     'You have them all. Somewhere, a cupboard door is quietly begging for '
@@ -549,6 +550,15 @@ abstract final class Strings {
 
   /// Sticky note when a mug is put on the wishlist.
   static const String toastWishlist = 'Added to your wishlist.';
+
+  /// Sticky note when an owned mug was taken off the shelf.
+  static const String toastRemovedOwned = 'Taken off your shelf.';
+
+  /// Sticky note when a mug was taken off the wishlist.
+  static const String toastRemovedWishlist = 'Taken off your wishlist.';
+
+  /// The button on a sticky note that puts a removed mug back.
+  static const String undo = 'Undo';
 
   /// A day, as in "8 Dec 2026".
   static String date(DateTime day) =>

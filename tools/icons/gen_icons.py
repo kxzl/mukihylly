@@ -215,6 +215,21 @@ NAMES = [('overview', 'Overview'), ('settings', 'Settings'), ('heart', 'Wishlist
          ('sort', 'Sort'), ('filter', 'Filter'), ('mug', 'Mug')]
 
 
+def transform_path(d, scale, dx, dy):
+    """Scale path data (M, L, Q, C, Z) around the middle of the 24 grid, then move it by dx and dy."""
+    out = ''
+    k = 0
+    for t in re.findall(r'[MLQCZ]|-?\d*\.?\d+', d):
+        if t in 'MLQCZ':
+            out += t
+            k = 0
+        else:
+            c = (float(t) - 12) * scale + 12 + (dx if k % 2 == 0 else dy)
+            out += (' ' if k else '') + n(c)
+            k += 1
+    return out
+
+
 class Stroke:
     """One stroked path layer: a colour class, a width, an opacity and SVG path data."""
 
@@ -228,6 +243,11 @@ class Stroke:
 
 def S(d, cls, w, op=None):
     return Stroke(d, cls, w, op)
+
+
+def transform_stroke(st, scale, dx, dy):
+    """The same stroke with its path scaled and moved; the line width stays."""
+    return Stroke(transform_path(st.d, scale, dx, dy), st.cls, st.w, st.op)
 
 
 class Fill(Stroke):
@@ -452,6 +472,39 @@ def set_b2(big):
           L(h.smooth(MUG_HANDLE))]
     e += steam(h, w=1.3 if not big else 1.1, cls='lav', op=1)
     I['mug'] = e
+
+    # Glyphs added after the first eleven. They draw last, so the hand's random
+    # sequence for the glyphs above (and their data) stays exactly as it was.
+
+    # lock: a padlock, hatched body, a shackle, a keyhole
+    body = [rect_ring(5.8, 10.8, 18.2, 20.0)]
+    e = [H(body, 'cot', (0.8, 1.2))] + H2(body, 'lmp', 22, (0.8, 1.2))
+    e += [L(h.bowed([(5.8, 10.8), (18.2, 10.7), (18.3, 20.0), (5.7, 19.9)], 0.2, end='gap', ge=0.8)),
+          L(h.smooth([(8.7, 10.5), (8.5, 7.7), (10.1, 5.3), (12, 4.7), (13.9, 5.3), (15.5, 7.7), (15.3, 10.5)])),
+          L(h.bowed([(12, 14.2), (12, 16.6)], 0.1), O * 1.3)]
+    I['lock'] = e
+
+    # shuffle: two arrows that cross
+    s1 = [(4, 7.6), (8, 7.7), (12, 12), (16, 16.4), (19.2, 16.4)]
+    s2 = [(4, 16.4), (8, 16.3), (12, 12), (16, 7.7), (19.2, 7.6)]
+    ah1 = [(16.8, 13.8), (19.4, 16.4), (16.8, 19)]
+    ah2 = [(16.8, 5), (19.4, 7.6), (16.8, 10.2)]
+    I['shuffle'] = ([under(s1, 'lav', d=(0.3, 0.5)), under(s2, 'cot', d=(0.3, 0.5))]
+                    + [L(h.smooth(s1), O * 1.05), L(h.smooth(s2), O * 1.05),
+                       L(h.bowed(ah1, 0.15), O * 1.05), L(h.bowed(ah2, 0.15), O * 1.05)])
+
+    # plus and minus: ink strokes over a coloured under-stroke, like back and forward
+    pm_h = [(5.2, 12), (18.8, 11.9)]
+    pm_v = [(12, 5.2), (11.9, 18.8)]
+    I['plus'] = [under(pm_h), under(pm_v), L(h.bowed(pm_h, 0.2), O * 1.15), L(h.bowed(pm_v, 0.2), O * 1.15)]
+    I['minus'] = [under(pm_h), L(h.bowed(pm_h, 0.2), O * 1.15)]
+
+    # radioOff: the empty circle of the owned disc, for a radio button that is off
+    I['radioOff'] = [L(h.smooth(circ(12, 12, 8.7, -120, 372, 13, 0.4)))]
+
+    # Optical centring: the floor line pulls the overview low and small, so it
+    # is moved up to the middle of the grid and scaled up a little.
+    I['overview'] = [transform_stroke(st, 1.1, 0, -1.87) for st in I['overview']]
     return I
 
 
@@ -669,7 +722,9 @@ def dart_ops(d):
 HUES = {'k': 'ink', 'cot': 'cottage', 'lav': 'lavender', 'lmp': 'lamp', 'hrt': 'heart', 'cr': 'cream'}
 GLYPHS = [('overview', 'overview'), ('settings', 'settings'), ('heart', 'wishlistOutline'),
           ('heartf', 'wishlistFilled'), ('owned', 'owned'), ('back', 'back'), ('forward', 'forward'),
-          ('search', 'search'), ('sort', 'sort'), ('filter', 'filter'), ('mug', 'mug')]
+          ('search', 'search'), ('sort', 'sort'), ('filter', 'filter'), ('mug', 'mug'),
+          ('lock', 'lock'), ('shuffle', 'shuffle'), ('plus', 'plus'), ('minus', 'minus'),
+          ('radioOff', 'radioOff')]
 
 
 def dart_wrap(items, indent, width=78):

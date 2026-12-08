@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../icons/pencil_icons.dart';
 import 'missing_filters.dart';
 
 /// The two chip rows of Not yet owned. Row one is the availability: exactly
@@ -60,9 +61,12 @@ class MissingFilterChips extends StatelessWidget {
               ),
             FilterChip(
               label: const Text(Strings.filterWishlist),
-              avatar: Icon(
-                filters.wishlistOnly ? Icons.favorite : Icons.favorite_border,
-                color: filters.wishlistOnly ? colors.inkFixed : colors.heart,
+              avatar: PencilIcon(
+                filters.wishlistOnly
+                    ? PencilGlyph.wishlistFilled
+                    : PencilGlyph.wishlistOutline,
+                size: 18,
+                ink: filters.wishlistOnly ? colors.inkFixed : null,
               ),
               showCheckmark: false,
               selected: filters.wishlistOnly,

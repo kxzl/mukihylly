@@ -98,6 +98,110 @@ void main() {
     await tester.pumpAndSettle(ms(2000));
   });
 
+  group('a note with a button', () {
+    Future<StickyNoteToastHandle> showWithAction(
+      WidgetTester tester,
+      List<String> log,
+    ) async {
+      await pumpHost(tester);
+      final StickyNoteToastHandle handle = StickyNoteToast.show(
+        hostContext(tester),
+        message: text,
+        actionLabel: 'Undo',
+        onAction: () => log.add('undo'),
+      );
+      await tester.pump();
+      await tester.pump(ms(220));
+      await tester.pump(ms(1));
+      return handle;
+    }
+
+    testWidgets('a tap on the button runs it once and peels the note off', (
+      WidgetTester tester,
+    ) async {
+      final List<String> log = <String>[];
+      final StickyNoteToastHandle handle = await showWithAction(tester, log);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      expect(log, <String>['undo']);
+
+      await tester.pump(ms(181));
+      await tester.pump(ms(1));
+      expect(handle.isGone, isTrue);
+      expect(log, <String>['undo']);
+    });
+
+    testWidgets('the paper and the message take no touches', (
+      WidgetTester tester,
+    ) async {
+      final List<String> log = <String>[];
+      final StickyNoteToastHandle handle = await showWithAction(tester, log);
+
+      expect(find.text('Undo').hitTestable(), findsOneWidget);
+      expect(find.text(text).hitTestable(), findsNothing);
+
+      // A tap on the paper reaches the page below instead.
+      await tester.tap(find.text(text), warnIfMissed: false);
+      await tester.pump();
+      expect(log, isEmpty);
+      expect(handle.isGone, isFalse);
+      handle.dismiss();
+      await tester.pumpAndSettle(ms(200));
+    });
+
+    testWidgets('the button is tap sized and is a labelled button', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      final List<String> log = <String>[];
+      final StickyNoteToastHandle handle = await showWithAction(tester, log);
+
+      final Size size = tester.getSize(
+        find.ancestor(
+          of: find.text('Undo'),
+          matching: find.byType(GestureDetector),
+        ),
+      );
+      expect(size.width, greaterThanOrEqualTo(AppSizes.tap));
+      expect(size.height, greaterThanOrEqualTo(AppSizes.tap));
+      expect(
+        tester.getSemantics(find.text('Undo')),
+        matchesSemantics(label: 'Undo', isButton: true, hasTapAction: true),
+      );
+      handle.dismiss();
+      await tester.pumpAndSettle(ms(200));
+      semantics.dispose();
+    });
+
+    testWidgets('it stays 4 s, then peels off without running the button', (
+      WidgetTester tester,
+    ) async {
+      final List<String> log = <String>[];
+      final StickyNoteToastHandle handle = await showWithAction(tester, log);
+
+      await tester.pump(ms(3998));
+      expect(handle.isGone, isFalse);
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.pump(ms(2));
+      await tester.pump(ms(181));
+      await tester.pump(ms(1));
+      expect(handle.isGone, isTrue);
+      expect(log, isEmpty);
+    });
+
+    test('a label needs an action and the other way round', () {
+      expect(
+        () => StickyNoteToast(message: text, actionLabel: 'Undo'),
+        throwsAssertionError,
+      );
+      expect(
+        () => StickyNoteToast(message: text, onAction: () {}),
+        throwsAssertionError,
+      );
+    });
+  });
+
   testWidgets('a new note replaces the one that is showing', (
     WidgetTester tester,
   ) async {

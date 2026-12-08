@@ -58,14 +58,11 @@ void main() {
         await open(tester, route);
 
         expect(
-          find.descendant(
-            of: find.byType(AppBar),
-            matching: find.text(title),
-          ),
+          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
           findsOneWidget,
           reason: route,
         );
-        expect(find.text(Strings.tabShelf), findsNothing, reason: route);
+        expect(find.text(Strings.emptyShelfTitle), findsNothing, reason: route);
 
         await tester.tap(backButton);
         await tester.pumpAndSettle();
@@ -151,12 +148,15 @@ void main() {
       await tester.tap(backButton);
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.mugCount(sampleCatalog().mugs.length)),
-          findsOneWidget);
+      expect(
+        find.text(Strings.mugCount(sampleCatalog().mugs.length)),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Settings links open Scenery, Thanks and About, back returns',
-        (tester) async {
+    testWidgets('Settings links open Scenery, Thanks and About, back returns', (
+      tester,
+    ) async {
       await pumpApp(tester);
       await open(tester, AppRoutes.settings);
 
@@ -166,6 +166,8 @@ void main() {
         (Strings.aboutTitle, Strings.aboutTitle),
       ]) {
         await tester.scrollUntilVisible(find.text(row), 200);
+        await tester.ensureVisible(find.text(row));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(row));
         await tester.pumpAndSettle();
         expect(
@@ -186,7 +188,9 @@ void main() {
       await pumpApp(tester);
       await open(tester, AppRoutes.settings);
 
-      await tester.tap(find.text(Strings.themeTitle));
+      await tester.scrollUntilVisible(find.text(Strings.catalogTitle), 200);
+      await tester.ensureVisible(find.text(Strings.catalogTitle));
+      await tester.tap(find.text(Strings.catalogTitle));
       await tester.pump();
       expect(find.text(Strings.comingLater), findsOneWidget);
 
@@ -210,11 +214,12 @@ void main() {
       expect(find.text(Strings.comingLater), findsOneWidget);
     });
 
-    testWidgets('the scenery stub says Coming later', (tester) async {
+    testWidgets('the scenery screen lists the scenes', (tester) async {
       await pumpApp(tester);
       await open(tester, AppRoutes.scenery);
 
-      expect(find.text(Strings.comingLater), findsOneWidget);
+      expect(find.text(Strings.sceneryRandomTitle), findsOneWidget);
+      expect(find.text(Strings.comingLater), findsNothing);
     });
   });
 

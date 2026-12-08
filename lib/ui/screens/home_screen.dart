@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../../models/app_settings.dart';
 import '../catalog_scope.dart';
+import '../collection_scope.dart';
 import '../routes.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_image.dart';
@@ -13,6 +15,29 @@ import 'shelf/shelf_view.dart';
 
 /// The two pages of the home screen.
 enum HomeTab { shelf, missing }
+
+/// Home with the tab the "Opens with" setting names. The setting is read once,
+/// when the screen is first built, so changing it never flips a screen that is
+/// already open.
+class OpeningHome extends StatefulWidget {
+  const OpeningHome({super.key});
+
+  @override
+  State<OpeningHome> createState() => _OpeningHomeState();
+}
+
+class _OpeningHomeState extends State<OpeningHome> {
+  late final HomeTab _tab = switch (CollectionScope.storeOf(context)
+      .value
+      .settings
+      .homeView) {
+    HomeView.shelf => HomeTab.shelf,
+    HomeView.missing => HomeTab.missing,
+  };
+
+  @override
+  Widget build(BuildContext context) => HomeScreen(tab: _tab);
+}
 
 /// Home: the app bar with the Overview and Settings stickers, a switch between
 /// the Shelf and Not yet owned, and the list of the chosen tab.

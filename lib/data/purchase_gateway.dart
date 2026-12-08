@@ -103,8 +103,15 @@ abstract class PurchaseGateway {
   Future<bool> buy(TipProduct product);
 
   /// Asks the store for purchases this account has made before. They arrive
-  /// on [updates] as [PurchaseOutcome.restored].
-  Future<void> restore();
+  /// on [updates] as [PurchaseOutcome.restored]. False if the store could not
+  /// be asked.
+  Future<bool> restore();
+
+  /// A quiet look, at every start of the app, for purchases that were not
+  /// delivered yet (a slow payment that cleared while the app was closed).
+  /// They arrive on [updates]. Never shows anything to the user and never
+  /// throws.
+  Future<void> refresh();
 
   /// Tells the store that [update] has been delivered.
   Future<void> complete(PurchaseUpdate update);
@@ -126,7 +133,10 @@ class UnavailablePurchaseGateway implements PurchaseGateway {
   Future<bool> buy(TipProduct product) async => false;
 
   @override
-  Future<void> restore() async {}
+  Future<bool> restore() async => false;
+
+  @override
+  Future<void> refresh() async {}
 
   @override
   Future<void> complete(PurchaseUpdate update) async {}

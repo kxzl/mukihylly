@@ -15,7 +15,11 @@ Future<void> settle() => Future<void>.delayed(Duration.zero);
 
 SupportStore started(FakePurchaseGateway gateway, {AppSettings? settings}) {
   final collection = fakeCollection(settings: settings ?? const AppSettings());
-  final store = SupportStore(gateway: gateway, collection: collection)..start();
+  final store = SupportStore(
+    gateway: gateway,
+    collection: collection,
+    saveNow: () async => gateway.log.add('save'),
+  )..start();
   addTearDown(store.dispose);
   addTearDown(gateway.close);
   return store;
@@ -240,6 +244,129 @@ void main() {
     });
   });
 
+  group('what the real store sends', () {
+    test(
+      'a cancelled purchase with an empty product id still says so',
+      () async {
+        final gateway = FakePurchaseGateway(
+          buyOutcome: PurchaseOutcome.cancelled,
+          emptyIdOnError: true,
+        );
+        final store = started(gateway);
+        await store.buy(fakeTips.first);
+        await settle();
+
+        expect(store.notice, SupportNotice.cancelled);
+        expect(settingsOf(store).ownedTips, isEmpty);
+      },
+    );
+
+    test(
+      'a failed purchase with an empty id says so and restores once',
+      () async {
+        final gateway = FakePurchaseGateway(
+          buyOutcome: PurchaseOutcome.failed,
+          emptyIdOnError: true,
+          restoreProductIds: [TipIds.small],
+        );
+        final store = started(gateway);
+        await store.buy(fakeTips.first);
+        await settle();
+
+        // "Already owned": the restore brings the tip back and clears the line.
+        expect(gateway.restoreCalls, 1);
+        expect(settingsOf(store).ownedTips, [TipIds.small]);
+        expect(store.notice, SupportNotice.none);
+      },
+    );
+
+    test('a failed purchase with nothing to restore keeps the line', () async {
+      final gateway = FakePurchaseGateway(
+        buyOutcome: PurchaseOutcome.failed,
+        emptyIdOnError: true,
+      );
+      final store = started(gateway);
+      await store.buy(fakeTips.first);
+      await settle();
+
+      expect(store.notice, SupportNotice.failed);
+      expect(gateway.restoreCalls, 1);
+    });
+
+    test('an empty-id cancel frees a button that was waiting', () async {
+      final gateway = FakePurchaseGateway(buyOutcome: PurchaseOutcome.pending);
+      final store = started(gateway);
+      await store.buy(fakeTips.first);
+      await settle();
+      expect(store.isPending(TipIds.small), isTrue);
+
+      gateway.emit(
+        const PurchaseUpdate(productId: '', outcome: PurchaseOutcome.cancelled),
+      );
+      await settle();
+
+      expect(store.isPending(TipIds.small), isFalse);
+      expect(store.notice, SupportNotice.cancelled);
+    });
+
+    test(
+      'a purchase of a product we do not sell is not acknowledged',
+      () async {
+        final gateway = FakePurchaseGateway();
+        final store = started(gateway);
+        gateway.emit(
+          const PurchaseUpdate(
+            productId: 'renamed_tip',
+            outcome: PurchaseOutcome.purchased,
+            needsCompletion: true,
+          ),
+        );
+        await settle();
+
+        expect(settingsOf(store).ownedTips, isEmpty);
+        expect(gateway.completed, isEmpty);
+      },
+    );
+
+    test('the tip is saved before the store is told', () async {
+      final gateway = FakePurchaseGateway();
+      final store = started(gateway);
+      await store.buy(fakeTips.first);
+      await settle();
+
+      expect(gateway.log, ['save', 'complete']);
+    });
+  });
+
+  group('at the start of the app', () {
+    test(
+      'the store is asked quietly for purchases not delivered yet',
+      () async {
+        final gateway = FakePurchaseGateway(refreshProductIds: [TipIds.medium]);
+        final collection = fakeCollection();
+        final store = SupportStore(
+          gateway: gateway,
+          collection: collection,
+          saveNow: () async {},
+        );
+        addTearDown(store.dispose);
+        addTearDown(gateway.close);
+        expect(gateway.refreshCalls, 0);
+
+        store.start();
+        await settle();
+        store.start();
+
+        expect(gateway.refreshCalls, 1);
+        expect(gateway.loadCalls, 0);
+        // A payment that cleared while the app was closed is delivered and
+        // acknowledged without the Thanks screen being opened.
+        expect(settingsOf(store).ownedTips, [TipIds.medium]);
+        expect(gateway.completed.single.productId, TipIds.medium);
+      },
+    );
+  });
+
   group('restoring', () {
     test('a restored purchase unlocks a tip on a fresh store', () async {
       final gateway = FakePurchaseGateway(
@@ -277,6 +404,27 @@ void main() {
 
       expect(settingsOf(store).ownedTips, isEmpty);
     });
+
+    test('a restore that fails says so', () async {
+      final gateway = FakePurchaseGateway()..restoreOk = false;
+      final store = started(gateway);
+      await store.restore();
+
+      expect(store.notice, SupportNotice.failed);
+    });
+
+    test(
+      'a restore that failed at open is tried again at the next open',
+      () async {
+        final gateway = FakePurchaseGateway()..restoreOk = false;
+        final store = started(gateway);
+        await store.open();
+        gateway.restoreOk = true;
+        await store.open();
+
+        expect(gateway.restoreCalls, 2);
+      },
+    );
 
     test('no restore is tried when the store is not there', () async {
       final gateway = FakePurchaseGateway(result: ProductsResult.unavailable);
@@ -322,6 +470,44 @@ void main() {
       expect(store.chooseScene(tipScene.id), isTrue);
       expect(store.chooseScene(tipScene.id), isFalse);
       expect(settingsOf(store).unlockedScenes, [tipScene.id]);
+    });
+  });
+
+  group('when no tip scene is left', () {
+    test('tipping is off, and a kept credit is not lost', () {
+      final all = [for (final scene in tipScenes) scene.id];
+      final fresh = started(FakePurchaseGateway());
+      expect(fresh.canTip, isTrue);
+
+      final done = started(
+        FakePurchaseGateway(),
+        settings: AppSettings(
+          ownedTips: const [TipIds.small],
+          unlockedScenes: all,
+        ),
+      );
+      expect(done.canTip, isFalse);
+      expect(done.credits, 0);
+
+      final kept = started(
+        FakePurchaseGateway(),
+        settings: AppSettings(
+          ownedTips: const [TipIds.small, TipIds.medium],
+          unlockedScenes: all,
+        ),
+      );
+      expect(kept.canTip, isFalse);
+      expect(kept.credits, 1);
+      expect(kept.chooseScene(tipScene.id), isFalse);
+    });
+
+    test('one scene and one unused credit: no second tip is offered', () {
+      final store = started(
+        FakePurchaseGateway(),
+        settings: const AppSettings(ownedTips: [TipIds.small]),
+      );
+      expect(store.credits, 1);
+      expect(store.canTip, isFalse);
     });
   });
 

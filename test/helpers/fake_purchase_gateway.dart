@@ -18,6 +18,8 @@ class FakePurchaseGateway implements PurchaseGateway {
     this.buyOutcome = PurchaseOutcome.purchased,
     this.restoreProductIds = const [],
     this.needsCompletion = true,
+    this.emptyIdOnError = false,
+    this.refreshProductIds = const [],
   });
 
   /// What [loadProducts] answers.
@@ -29,6 +31,17 @@ class FakePurchaseGateway implements PurchaseGateway {
   /// Product ids that [restore] brings back.
   List<String> restoreProductIds;
 
+  /// Whether a cancelled or failed purchase arrives with an empty product id,
+  /// as it does on Android.
+  bool emptyIdOnError;
+
+  /// Product ids that [refresh] delivers as purchased (a payment that cleared
+  /// while the app was closed).
+  List<String> refreshProductIds;
+
+  /// Whether [restore] works.
+  bool restoreOk = true;
+
   /// Whether the updates ask for completion, as Play does until acknowledged.
   bool needsCompletion;
 
@@ -37,9 +50,13 @@ class FakePurchaseGateway implements PurchaseGateway {
 
   int loadCalls = 0;
   int restoreCalls = 0;
+  int refreshCalls = 0;
   bool buyStarts = true;
   final List<String> bought = [];
   final List<PurchaseUpdate> completed = [];
+
+  /// Calls in the order they happened, for tests of ordering.
+  final List<String> log = [];
 
   /// Whether anything listens to [updates] right now.
   bool get isListening => _controller.hasListener;
@@ -60,10 +77,13 @@ class FakePurchaseGateway implements PurchaseGateway {
   Future<bool> buy(TipProduct product) async {
     bought.add(product.id);
     if (!buyStarts) return false;
+    final isError =
+        buyOutcome == PurchaseOutcome.cancelled ||
+        buyOutcome == PurchaseOutcome.failed;
     scheduleMicrotask(
       () => emit(
         PurchaseUpdate(
-          productId: product.id,
+          productId: isError && emptyIdOnError ? '' : product.id,
           outcome: buyOutcome,
           needsCompletion: needsCompletion,
         ),
@@ -73,8 +93,23 @@ class FakePurchaseGateway implements PurchaseGateway {
   }
 
   @override
-  Future<void> restore() async {
+  Future<void> refresh() async {
+    refreshCalls++;
+    for (final id in refreshProductIds) {
+      emit(
+        PurchaseUpdate(
+          productId: id,
+          outcome: PurchaseOutcome.purchased,
+          needsCompletion: needsCompletion,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<bool> restore() async {
     restoreCalls++;
+    if (!restoreOk) return false;
     for (final id in restoreProductIds) {
       emit(
         PurchaseUpdate(
@@ -84,10 +119,14 @@ class FakePurchaseGateway implements PurchaseGateway {
         ),
       );
     }
+    return true;
   }
 
   @override
-  Future<void> complete(PurchaseUpdate update) async => completed.add(update);
+  Future<void> complete(PurchaseUpdate update) async {
+    log.add('complete');
+    completed.add(update);
+  }
 
   Future<void> close() => _controller.close();
 }

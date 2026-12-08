@@ -52,10 +52,11 @@ class _ThanksScreenState extends State<ThanksScreen> {
   Future<void> _pickScene() async {
     final store = _store;
     if (!mounted || store == null) return;
-    final scene = await showScenePicker(
-      context,
-      lockedTipScenes(CollectionScope.storeOf(context).value.settings),
+    final locked = lockedTipScenes(
+      CollectionScope.storeOf(context).value.settings,
     );
+    if (locked.isEmpty) return;
+    final scene = await showScenePicker(context, locked);
     if (scene == null || !mounted || !store.chooseScene(scene.id)) return;
     StickyNoteToast.show(
       context,
@@ -93,19 +94,24 @@ class _ThanksScreenState extends State<ThanksScreen> {
             const SizedBox(height: AppSpacing.m),
             Text(Strings.tipsThankYou, style: text.titleMedium),
           ],
-          if (store.credits > 0) ...[
-            const SizedBox(height: AppSpacing.s),
-            if (locked.isEmpty)
-              Text(Strings.tipsAllScenes, style: text.bodyMedium)
-            else
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton(
-                  onPressed: _pickScene,
-                  child: Text(Strings.tipChooseScene),
-                ),
+          const SizedBox(height: AppSpacing.s),
+          if (store.credits > 0 && locked.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: _pickScene,
+                child: Text(Strings.tipChooseScene),
               ),
-          ],
+            )
+          else if (locked.isEmpty)
+            // No tip scene is left. A tip that is paid for but not used is
+            // kept for the next scene; the tip buttons are off meanwhile.
+            Text(
+              store.credits > 0
+                  ? Strings.tipsCreditKept
+                  : Strings.tipsAllScenes,
+              style: text.bodyMedium,
+            ),
         ],
       ),
     );
@@ -183,7 +189,9 @@ class _TipButton extends StatelessWidget {
     return FilledButton(
       // A tip is a one-time product: once paid for, or while the store is
       // still confirming, the button is off.
-      onPressed: owned || waiting ? null : () => store.buy(product),
+      onPressed: owned || waiting || !store.canTip
+          ? null
+          : () => store.buy(product),
       child: Text(
         owned
             ? Strings.tipOwned(name)

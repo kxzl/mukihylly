@@ -13,6 +13,17 @@ import 'models/mug.dart';
 abstract final class Strings {
   static String _t(String key, String english) => L10n.text(key, english);
 
+  /// A translatable text with values: the translation of [key] (or [english])
+  /// with each `{name}` replaced by its value. A translator moves the
+  /// placeholders to fit the language.
+  static String _f(String key, String english, Map<String, Object> values) {
+    var text = L10n.text(key, english);
+    values.forEach(
+      (name, value) => text = text.replaceAll('{$name}', '$value'),
+    );
+    return text;
+  }
+
   /// The app name. The Android launcher label is set separately, in
   /// AndroidManifest.xml.
   static String get appName => _t('appName', 'Mukihylly');
@@ -506,19 +517,20 @@ abstract final class Strings {
   static String get tipBig => _t('tipBig', 'Large tip');
 
   /// Thanks: a tip button. [tier] is the tip name, [price] the store's price.
-  static String tipButton(String tier, String price) => '$tier, $price';
+  static String tipButton(String tier, String price) =>
+      _f('tipButton', '{tier}, {price}', {'tier': tier, 'price': price});
 
   /// Thanks: a tip that has been paid for. [tier] is the tip name.
-  static String tipOwned(String tier) => '$tier, thank you';
+  static String tipOwned(String tier) =>
+      _f('tipOwned', '{tier}, thank you', {'tier': tier});
 
   /// Thanks: a tip that the store is still confirming. [tier] is the tip name.
-  static String tipWaiting(String tier) => '$tier, waiting for the store';
+  static String tipWaiting(String tier) =>
+      _f('tipWaiting', '{tier}, waiting for the store', {'tier': tier});
 
   /// Thanks: while the store is asked for the tips.
-  static String get tipsLoading => _t(
-    'tipsLoading',
-    'Asking the store for the tips...',
-  );
+  static String get tipsLoading =>
+      _t('tipsLoading', 'Asking the store for the tips...');
 
   /// Thanks: no store, no network or no tip products. One line, no buttons.
   static String get tipsUnavailable => _t(
@@ -533,10 +545,8 @@ abstract final class Strings {
   );
 
   /// Thanks: the user closed the store dialog.
-  static String get tipNoticeCancelled => _t(
-    'tipNoticeCancelled',
-    'No tip made.',
-  );
+  static String get tipNoticeCancelled =>
+      _t('tipNoticeCancelled', 'No tip made.');
 
   /// Thanks: the store reported an error.
   static String get tipNoticeFailed => _t(
@@ -545,34 +555,27 @@ abstract final class Strings {
   );
 
   /// Thanks: line once at least one tip is paid for.
-  static String get tipsThankYou => _t(
-    'tipsThankYou',
-    'Thank you for your tip!',
-  );
+  static String get tipsThankYou =>
+      _t('tipsThankYou', 'Thank you for your tip!');
 
   /// Thanks: button that gets earlier tips back from the store.
-  static String get tipRestore => _t(
-    'tipRestore',
-    'Restore earlier tips',
-  );
+  static String get tipRestore => _t('tipRestore', 'Restore earlier tips');
 
   /// Thanks: button that opens the scene picker.
-  static String get tipChooseScene => _t(
-    'tipChooseScene',
-    'Choose your scene',
-  );
+  static String get tipChooseScene => _t('tipChooseScene', 'Choose your scene');
 
   /// Thanks: every tip scene is already unlocked.
-  static String get tipsAllScenes => _t(
-    'tipsAllScenes',
-    'Every tip scene is unlocked. More may come later.',
+  static String get tipsAllScenes =>
+      _t('tipsAllScenes', 'Every tip scene is unlocked. More may come later.');
+
+  /// Thanks: every tip scene is unlocked and a tip is still unused.
+  static String get tipsCreditKept => _t(
+    'tipsCreditKept',
+    'Every tip scene is unlocked. Your unused tip counts for the next one.',
   );
 
   /// Scene picker: title.
-  static String get tipPickerTitle => _t(
-    'tipPickerTitle',
-    'Pick a scene',
-  );
+  static String get tipPickerTitle => _t('tipPickerTitle', 'Pick a scene');
 
   /// Scene picker: line under the title.
   static String get tipPickerNote => _t(
@@ -581,8 +584,11 @@ abstract final class Strings {
   );
 
   /// Note after a scene is unlocked. [title] is the scene name.
-  static String tipSceneUnlocked(String title) =>
-      '$title is unlocked. Find it in Scenery.';
+  static String tipSceneUnlocked(String title) => _f(
+    'tipSceneUnlocked',
+    '{title} is unlocked. Find it in Scenery.',
+    {'title': title},
+  );
 
   // About.
 

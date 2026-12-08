@@ -40,12 +40,19 @@ enum SupportEvent {
 /// store keeps the purchases (they are non-consumable), so after a reinstall
 /// [restore] brings them back.
 class SupportStore extends ChangeNotifier {
-  SupportStore({required this.gateway, required this.collection});
+  SupportStore({
+    required this.gateway,
+    required this.collection,
+    Future<void> Function()? saveNow,
+  }) : _saveNow = saveNow ?? collection.flush;
 
   final PurchaseGateway gateway;
 
   /// Where the confirmed tips and the unlocked scenes are saved.
   final CollectionStore collection;
+
+  /// Writes the settings to disk. Tests pass a no-op, so no file is touched.
+  final Future<void> Function() _saveNow;
 
   SupportStatus _status = SupportStatus.idle;
   List<TipProduct> _products = const [];
@@ -55,6 +62,7 @@ class SupportStore extends ChangeNotifier {
   StreamSubscription<PurchaseUpdate>? _subscription;
   Future<void>? _loading;
   bool _restored = false;
+  bool _restoreOnFail = false;
   bool _disposed = false;
 
   SupportStatus get status => _status;
@@ -74,17 +82,30 @@ class SupportStore extends ChangeNotifier {
   /// Scenes the user may still pick.
   int get credits => tipCredits(collection.value.settings);
 
+  /// Whether another tip would unlock something: there is a tip scene left
+  /// that no unused credit already covers. When it is false the tip buttons
+  /// are off, so nobody pays for a scene that does not exist.
+  bool get canTip =>
+      lockedTipScenes(collection.value.settings).length > credits;
+
   /// Things the screen reacts to once.
   Stream<SupportEvent> get events => _events.stream;
 
   /// Starts listening to the store's purchase messages. Call it once, after
   /// the first frame: the store may hold a purchase from an earlier run (a
   /// slow card that has now cleared) and delivers it here.
+  ///
+  /// It also asks the store, quietly, for purchases that were not delivered:
+  /// a slow payment that cleared while the app was closed. Without this it
+  /// would only be acknowledged when the Thanks screen is opened, and Play
+  /// refunds a purchase that is not acknowledged within three days.
   void start() {
-    _subscription ??= gateway.updates.listen(
+    if (_subscription != null) return;
+    _subscription = gateway.updates.listen(
       (update) => unawaited(_handle(update)),
       onError: (Object _) {},
     );
+    unawaited(gateway.refresh());
   }
 
   /// Called when the Thanks screen opens: asks the store for the products
@@ -92,8 +113,7 @@ class SupportStore extends ChangeNotifier {
   Future<void> open() async {
     await load();
     if (_status == SupportStatus.ready && !_restored) {
-      _restored = true;
-      await gateway.restore();
+      _restored = await gateway.restore();
     }
   }
 
@@ -124,14 +144,20 @@ class SupportStore extends ChangeNotifier {
   /// through [start]'s listener.
   Future<void> buy(TipProduct product) async {
     _setNotice(SupportNotice.none);
+    // If the store refuses (for example "already owned" after a reinstall),
+    // one restore brings the purchase back.
+    _restoreOnFail = true;
     final started = await gateway.buy(product);
-    if (!started) _setNotice(SupportNotice.failed);
+    if (!started) {
+      _restoreOnFail = false;
+      _setNotice(SupportNotice.failed);
+    }
   }
 
   /// Asks the store for earlier purchases ("Restore" button).
   Future<void> restore() async {
     _setNotice(SupportNotice.none);
-    await gateway.restore();
+    if (!await gateway.restore()) _setNotice(SupportNotice.failed);
   }
 
   /// Unlocks the tip scene [sceneId] with one credit. False if there is no
@@ -150,12 +176,18 @@ class SupportStore extends ChangeNotifier {
   }
 
   Future<void> _handle(PurchaseUpdate update) async {
-    if (_disposed || !TipIds.all.contains(update.productId)) return;
+    if (_disposed) return;
+    final known = TipIds.all.contains(update.productId);
     switch (update.outcome) {
       case PurchaseOutcome.pending:
+        if (!known) return;
         _pending.add(update.productId);
         _setNotice(SupportNotice.pending);
       case PurchaseOutcome.purchased || PurchaseOutcome.restored:
+        // A product we do not sell (for example one renamed in Play Console)
+        // is neither delivered nor acknowledged: we cannot give anything for
+        // it, so Play refunds it after three days, which is the right end.
+        if (!known) return;
         _pending.remove(update.productId);
         final isNew = !isOwned(update.productId);
         if (isNew) {
@@ -163,22 +195,36 @@ class SupportStore extends ChangeNotifier {
             (s) => s.copyWith(ownedTips: [...s.ownedTips, update.productId]),
           );
         }
-        // Confirm to the store only after the tip is recorded.
-        if (update.needsCompletion) await gateway.complete(update);
+        if (update.needsCompletion) {
+          // Confirm to the store only after the tip is on disk, so a crash
+          // between the two cannot leave a paid tip that is not recorded.
+          await _saveNow();
+          if (_disposed) return;
+          await gateway.complete(update);
+        }
         if (_disposed) return;
+        _restoreOnFail = false;
         _setNotice(SupportNotice.none);
         if (isNew && update.outcome == PurchaseOutcome.purchased) {
           _events.add(SupportEvent.purchased);
         }
         notifyListeners();
-      case PurchaseOutcome.cancelled:
-        _pending.remove(update.productId);
-        _setNotice(SupportNotice.cancelled);
+      case PurchaseOutcome.cancelled || PurchaseOutcome.failed:
+        // On Android a cancelled or refused purchase often arrives with an
+        // empty product id: then nothing is pending any more.
+        if (known) {
+          _pending.remove(update.productId);
+        } else {
+          _pending.clear();
+        }
+        final failed = update.outcome == PurchaseOutcome.failed;
+        _setNotice(failed ? SupportNotice.failed : SupportNotice.cancelled);
         if (update.needsCompletion) await gateway.complete(update);
-      case PurchaseOutcome.failed:
-        _pending.remove(update.productId);
-        _setNotice(SupportNotice.failed);
-        if (update.needsCompletion) await gateway.complete(update);
+        if (failed && _restoreOnFail && !_disposed) {
+          _restoreOnFail = false;
+          unawaited(gateway.restore());
+        }
+        _restoreOnFail = false;
     }
   }
 

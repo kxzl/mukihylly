@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../models/app_settings.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../widgets/treat_message.dart';
 import '../icons/pencil_icons.dart';
 import '../widgets/sticker_button.dart';
 import 'missing/missing_body.dart';
@@ -80,17 +81,19 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(width: AppSpacing.s),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _TabSwitch(tab: tab),
-            Expanded(
-              child: switch (tab) {
-                HomeTab.shelf => ShelfView(series: series),
-                HomeTab.missing => MissingBody(wishlistOnly: wishlistOnly),
-              },
-            ),
-          ],
+      body: TreatMessageHost(
+        child: SafeArea(
+          child: Column(
+            children: [
+              _TabSwitch(tab: tab),
+              Expanded(
+                child: switch (tab) {
+                  HomeTab.shelf => ShelfView(series: series),
+                  HomeTab.missing => MissingBody(wishlistOnly: wishlistOnly),
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

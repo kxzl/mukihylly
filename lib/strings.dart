@@ -590,6 +590,36 @@ abstract final class Strings {
     {'title': title},
   );
 
+  /// Note shown once when the everyone's scene unlocks. [title] is the scene
+  /// name. It says nothing about ratings.
+  static String treatReady(String title) => _f(
+    'treatReady',
+    'A new scene is ready: {title}. Find it in Settings.',
+    {'title': title},
+  );
+
+  /// Scenery: the rule and the progress under the scene that use unlocks.
+  /// [mugs] is the number of owned mugs, [mugsNeeded] and [daysNeeded] the
+  /// rule, [daysLeft] the days still to wait. It says nothing about ratings.
+  static String treatProgress({
+    required int mugs,
+    required int mugsNeeded,
+    required int daysLeft,
+    required int daysNeeded,
+  }) => _f(
+    'treatProgress',
+    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock a scene: '
+        '{mugs} of {mugsNeeded} mugs, {left}',
+    {
+      'mugsNeeded': mugsNeeded,
+      'daysNeeded': daysNeeded,
+      'mugs': mugs,
+      'left': daysLeft == 1
+          ? _t('treatDayLeft', '1 day left')
+          : _f('treatDaysLeft', '{days} days left', {'days': daysLeft}),
+    },
+  );
+
   // About.
 
   /// About: what the app is.

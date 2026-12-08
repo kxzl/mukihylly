@@ -105,6 +105,48 @@ void main() {
     test('mug route names round trip through the encoder', () {
       expect(AppRoutes.mug('vd-1991-lantern'), '/mug/vd-1991-lantern');
     });
+
+    test('the filter routes carry the series and the wishlist flag', () {
+      expect(AppRoutes.missingWishlist, '/missing?wishlist=1');
+      final route = AppRoutes.shelfSeries('Fish & Chips 50%');
+      expect(Uri.parse(route).path, '/shelf');
+      expect(Uri.parse(route).queryParameters['series'], 'Fish & Chips 50%');
+    });
+
+    testWidgets('the wishlist route opens Not yet owned with the chip on', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.missingWishlist);
+
+      final chip = find.widgetWithText(FilterChip, Strings.filterWishlist);
+      expect(tester.widget<FilterChip>(chip).selected, isTrue);
+      expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    });
+
+    testWidgets('the plain missing route has the Wishlist chip off', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.missing);
+
+      final chip = find.widgetWithText(FilterChip, Strings.filterWishlist);
+      expect(tester.widget<FilterChip>(chip).selected, isFalse);
+    });
+
+    testWidgets('the shelf route with a series shows the series chip', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.shelfSeries('Valley Days'));
+
+      expect(
+        find.text(Strings.shelfSeriesFilter('Valley Days')),
+        findsOneWidget,
+      );
+      // Nothing is owned: the chip stays and says so.
+      expect(find.text(Strings.shelfSeriesEmpty), findsOneWidget);
+    });
   });
 
   group('links from the prototype', () {

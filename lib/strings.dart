@@ -80,6 +80,16 @@ abstract final class Strings {
   /// Sticker on a shelf mug that has extra copies: "x2" for two in all.
   static String copiesBadge(int copies) => 'x$copies';
 
+  /// The shelf is filtered to one series: the chip text.
+  static String shelfSeriesFilter(String series) => 'Series: $series';
+
+  /// Tooltip of the cross on the series chip.
+  static const String shelfSeriesClear = 'Show every series';
+
+  /// The shelf is filtered to a series the user owns no mug of.
+  static const String shelfSeriesEmpty =
+      'You do not own a mug from this series yet.';
+
   // Mug detail.
 
   /// Title of the mug detail screen.

@@ -41,9 +41,20 @@ class _OpeningHomeState extends State<OpeningHome> {
 // TODO(design): the scene art behind the app bar comes with the scenery task.
 // TODO(design): search over the list (not built yet).
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.tab});
+  const HomeScreen({
+    super.key,
+    required this.tab,
+    this.series,
+    this.wishlistOnly = false,
+  });
 
   final HomeTab tab;
+
+  /// The Shelf starts filtered to this series (from an Overview series bar).
+  final String? series;
+
+  /// Not yet owned starts with the Wishlist chip on (from the Overview tile).
+  final bool wishlistOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -74,8 +85,8 @@ class HomeScreen extends StatelessWidget {
             _TabSwitch(tab: tab),
             Expanded(
               child: switch (tab) {
-                HomeTab.shelf => const ShelfView(),
-                HomeTab.missing => const MissingBody(),
+                HomeTab.shelf => ShelfView(series: series),
+                HomeTab.missing => MissingBody(wishlistOnly: wishlistOnly),
               },
             ),
           ],

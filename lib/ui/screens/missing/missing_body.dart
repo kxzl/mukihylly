@@ -25,7 +25,10 @@ import 'missing_filters.dart';
 // the wishlist heart (README "Not decided" 5 and 6). Owning a mug takes the
 // detail screen.
 class MissingBody extends StatefulWidget {
-  const MissingBody({super.key});
+  const MissingBody({super.key, this.wishlistOnly = false});
+
+  /// Start with the Wishlist chip on.
+  final bool wishlistOnly;
 
   @override
   State<MissingBody> createState() => _MissingBodyState();
@@ -33,7 +36,9 @@ class MissingBody extends StatefulWidget {
 
 class _MissingBodyState extends State<MissingBody> {
   String _query = '';
-  MissingFilters _filters = const MissingFilters();
+  late MissingFilters _filters = MissingFilters(
+    wishlistOnly: widget.wishlistOnly,
+  );
 
   // The sorted list of not owned mugs is rebuilt only when its inputs change,
   // not on every wishlist tap.

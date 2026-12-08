@@ -9,6 +9,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/plank.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
@@ -321,6 +322,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ShelfMug).evaluate().length, lessThan(40));
       expect(find.byType(ShelfMug), findsWidgets);
+    });
+
+    group('series filter', () {
+      Future<void> openSeries(
+        WidgetTester tester,
+        CollectionStore collection,
+        String series,
+      ) async {
+        await pumpShelf(tester, collection);
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushReplacementNamed(AppRoutes.shelfSeries(series));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('shows only that series, with a chip that clears it', (
+        tester,
+      ) async {
+        await openSeries(tester, store(ownedIds: ids), 'Valley Days');
+        expect(shelfOrder(tester), ['Kettle on the Stove', 'Lantern Valley']);
+        expect(
+          find.text(Strings.shelfSeriesFilter('Valley Days')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byTooltip(Strings.shelfSeriesClear));
+        await tester.pumpAndSettle();
+        expect(shelfOrder(tester), hasLength(4));
+        expect(find.byKey(const ValueKey('series-filter')), findsNothing);
+      });
+
+      testWidgets('tapping the chip text clears it too', (tester) async {
+        await openSeries(tester, store(ownedIds: ids), 'Sea Breeze');
+        expect(shelfOrder(tester), ['Little Lighthouse', 'Paper Sailboat']);
+        await tester.tap(find.byKey(const ValueKey('series-filter')));
+        await tester.pumpAndSettle();
+        expect(shelfOrder(tester), hasLength(4));
+      });
+
+      testWidgets('a series with no owned mug says so and keeps the chip', (
+        tester,
+      ) async {
+        await openSeries(tester, store(ownedIds: ids), 'Winter Lights');
+        expect(find.byType(ShelfMug), findsNothing);
+        expect(find.text(Strings.shelfSeriesEmpty), findsOneWidget);
+        expect(find.byKey(const ValueKey('series-filter')), findsOneWidget);
+        expect(find.text(Strings.emptyShelfTitle), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('series-filter')));
+        await tester.pumpAndSettle();
+        expect(shelfOrder(tester), hasLength(4));
+      });
+
+      testWidgets('the filter follows the sort setting', (tester) async {
+        await openSeries(
+          tester,
+          store(ownedIds: ids, sort: SortOrder.year),
+          'Sea Breeze',
+        );
+        expect(shelfOrder(tester), ['Paper Sailboat', 'Little Lighthouse']);
+      });
     });
   });
 }

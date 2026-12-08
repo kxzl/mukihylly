@@ -3,7 +3,9 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../data/collection_store.dart';
 import '../../../models/mug.dart';
+import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
@@ -18,15 +20,18 @@ import 'shelf_order.dart';
 /// on a phone, in the order of the Sort setting. With none it shows
 /// [ShelfEmpty].
 ///
+/// It can be filtered to one series (from an Overview series bar): a chip
+/// above the planks names the series and clears the filter.
+///
 /// Each plank is one lazy list row, so a long collection builds only the rows
 /// on screen.
 // TODO(design): the scene art behind the shelf belongs to the home header
 // and comes with the scenery task. No scene assets are wired in yet.
-// TODO(design): README "Not decided" 5 and 6: a quick "I own it" action on the
-// shelf side (long press, or only on the detail screen)? The prototype has
-// none, so tap opens the detail and nothing else.
-class ShelfView extends StatelessWidget {
-  const ShelfView({super.key});
+class ShelfView extends StatefulWidget {
+  const ShelfView({super.key, this.series});
+
+  /// The series the shelf starts filtered to, or null for every mug.
+  final String? series;
 
   /// Mugs per plank on a phone.
   static const int phoneColumns = 3;
@@ -37,27 +42,96 @@ class ShelfView extends StatelessWidget {
   static const double _gap = 10;
 
   @override
+  State<ShelfView> createState() => _ShelfViewState();
+}
+
+class _ShelfViewState extends State<ShelfView> {
+  late String? _series = widget.series;
+
+  @override
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
     final catalog = state.catalog;
     if (catalog == null) return CatalogPending(state: state);
 
     final collection = CollectionScope.of(context);
-    final mugs = sortedOwnedMugs(
+    final owned = sortedOwnedMugs(
       catalog.mugs,
       collection.isOwned,
       collection.settings.sort,
     );
-    if (mugs.isEmpty) return const ShelfEmpty();
+    final series = _series;
+    if (owned.isEmpty && series == null) return const ShelfEmpty();
+    final mugs = series == null
+        ? owned
+        : [
+            for (final mug in owned)
+              if (mug.series == series) mug,
+          ];
 
+    return Column(
+      children: [
+        if (series != null)
+          _SeriesFilterBar(
+            series: series,
+            onClear: () => setState(() => _series = null),
+          ),
+        Expanded(
+          child: mugs.isEmpty
+              ? const Center(child: Text(Strings.shelfSeriesEmpty))
+              : _Planks(mugs: mugs, collection: collection),
+        ),
+      ],
+    );
+  }
+}
+
+/// The chip that says which series the shelf shows, and clears the filter.
+class _SeriesFilterBar extends StatelessWidget {
+  const _SeriesFilterBar({required this.series, required this.onClear});
+
+  final String series;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.m,
+        vertical: AppSpacing.xs,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: InputChip(
+          key: const ValueKey('series-filter'),
+          label: Text(Strings.shelfSeriesFilter(series)),
+          deleteButtonTooltipMessage: Strings.shelfSeriesClear,
+          onPressed: onClear,
+          onDeleted: onClear,
+        ),
+      ),
+    );
+  }
+}
+
+/// The planks of [mugs], one lazy list row per plank.
+class _Planks extends StatelessWidget {
+  const _Planks({required this.mugs, required this.collection});
+
+  final List<Mug> mugs;
+  final CollectionState collection;
+
+  @override
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width < phoneWidth
-            ? phoneColumns
-            : (width ~/ _targetCell).clamp(phoneColumns, 6);
+        final columns = width < ShelfView.phoneWidth
+            ? ShelfView.phoneColumns
+            : (width ~/ ShelfView._targetCell).clamp(ShelfView.phoneColumns, 6);
         final cell =
-            (width - 2 * AppSpacing.m - (columns - 1) * _gap) / columns;
+            (width - 2 * AppSpacing.m - (columns - 1) * ShelfView._gap) /
+            columns;
         final mugSize = math.max(48.0, math.min(cell * 0.7, 112.0));
         final rows = (mugs.length + columns - 1) ~/ columns;
         return PopUpScope(

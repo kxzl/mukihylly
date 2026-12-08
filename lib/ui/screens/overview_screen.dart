@@ -74,6 +74,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   currency: currency,
                   onOpenShelf: () => _open(AppRoutes.shelf),
                   onOpenMissing: () => _open(AppRoutes.missing),
+                  onOpenWishlist: () => _open(AppRoutes.missingWishlist),
                   onComingLater: () => showComingLater(context),
                 ),
               ),
@@ -93,7 +94,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     child: SeriesRow(
                       progress: series[i],
                       color: palette[(i + 1) % palette.length],
-                      onTap: () => showComingLater(context),
+                      onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
                     ),
                   ),
                 ),

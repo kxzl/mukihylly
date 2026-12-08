@@ -3,31 +3,34 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'data/catalog_repository.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
+import 'ui/catalog_scope.dart';
+import 'ui/routes.dart';
 
-/// Root widget. Starts straight into the empty home screen.
+/// Root widget. Opens on the home screen; every screen is a named route from
+/// [AppRoutes]. The caller starts the catalog load.
 class MukihyllyApp extends StatelessWidget {
-  const MukihyllyApp({super.key});
+  const MukihyllyApp({super.key, required this.repository});
+
+  /// The catalog the screens read.
+  final CatalogRepository repository;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: Strings.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      home: const HomeScreen(),
+    return CatalogScope(
+      repository: repository,
+      child: MaterialApp(
+        title: Strings.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        initialRoute: AppRoutes.home,
+        onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        onUnknownRoute: AppRoutes.onUnknownRoute,
+      ),
     );
-  }
-}
-
-/// Empty home screen: an app bar with the app name and nothing else.
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(appBar: AppBar(title: const Text(Strings.appName)));
   }
 }

@@ -1,0 +1,87 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import 'screens/about_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/mug_detail_screen.dart';
+import 'screens/overview_screen.dart';
+import 'screens/scenery_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/thanks_screen.dart';
+
+/// The one route table of the app. Every screen is reached by a name from
+/// here, and every route is built by [pageRoute], so a transition can be
+/// swapped in one place.
+abstract final class AppRoutes {
+  static const String shelf = '/shelf';
+  static const String missing = '/missing';
+  static const String overview = '/overview';
+  static const String settings = '/settings';
+  static const String scenery = '/settings/scenery';
+  static const String thanks = '/settings/thanks';
+  static const String about = '/settings/about';
+
+  /// The screen the app opens with and goes back to.
+  // TODO(design): The "Opens with" setting (Shelf or Not yet owned) is not
+  // built. Until then the app always opens on the Shelf.
+  static const String home = shelf;
+
+  /// The route name of the detail screen of the mug with [id].
+  static String mug(String id) => '/mug/${Uri.encodeComponent(id)}';
+
+  /// Builds the route for [settings], or null if the name is unknown.
+  static Route<void>? onGenerateRoute(RouteSettings settings) {
+    final page = _page(settings.name);
+    return page == null ? null : pageRoute(settings, page);
+  }
+
+  /// A name that matches no route opens the home screen.
+  static Route<void> onUnknownRoute(RouteSettings settings) =>
+      pageRoute(settings, const HomeScreen(tab: HomeTab.shelf));
+
+  /// The routes the app starts with: just one, never a stack built from the
+  /// parts of a nested name.
+  static List<Route<void>> onGenerateInitialRoutes(String name) => [
+    onGenerateRoute(RouteSettings(name: name)) ??
+        onUnknownRoute(const RouteSettings(name: home)),
+  ];
+
+  /// Wraps a screen in a route. The only place that picks a transition.
+  // TODO(motion): swap for the motion kit's page turn here.
+  static Route<void> pageRoute(RouteSettings settings, Widget page) =>
+      MaterialPageRoute<void>(settings: settings, builder: (_) => page);
+
+  /// Opens the detail screen of the mug with [id].
+  static Future<void> openMug(BuildContext context, String id) =>
+      Navigator.of(context).pushNamed(mug(id));
+
+  /// Swaps the current home tab for [route], so tabs never pile up.
+  static Future<void> switchHome(BuildContext context, String route) =>
+      Navigator.of(context).pushReplacementNamed(route);
+
+  /// Goes back one screen, or to [home] if nothing is below this screen.
+  static void back(BuildContext context) {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      navigator.pushReplacementNamed(home);
+    }
+  }
+
+  static Widget? _page(String? name) {
+    final segments = Uri.tryParse(name ?? '')?.pathSegments;
+    if (segments == null) return null;
+    return switch (segments) {
+      [] || ['shelf'] => const HomeScreen(tab: HomeTab.shelf),
+      ['missing'] => const HomeScreen(tab: HomeTab.missing),
+      ['overview'] => const OverviewScreen(),
+      ['mug', final id] => MugDetailScreen(mugId: id),
+      ['settings'] => const SettingsScreen(),
+      ['settings', 'scenery'] => const SceneryScreen(),
+      ['settings', 'thanks'] => const ThanksScreen(),
+      ['settings', 'about'] => const AboutScreen(),
+      _ => null,
+    };
+  }
+}

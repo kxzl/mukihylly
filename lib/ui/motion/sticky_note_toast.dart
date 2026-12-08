@@ -49,13 +49,20 @@ class StickyNoteToast extends StatefulWidget {
   /// it never covers the app bar title or the picture at the top of a page. A
   /// note that is still showing in the same overlay is replaced. The note
   /// takes no touches.
+  ///
+  /// The note stays [hold] after it has flipped down. Without [hold] an info
+  /// note stays `MotionSpecs.noteHold` (1.8 s) and an [isError] note
+  /// `MotionSpecs.noteHoldError` (4 s).
   static StickyNoteToastHandle show(
     BuildContext context, {
     required String message,
     StickyTint tint = StickyTint.lamp,
     double tiltDegrees = 0,
-    Duration hold = MotionSpecs.noteHold,
+    bool isError = false,
+    Duration? hold,
   }) {
+    final Duration holdFor =
+        hold ?? (isError ? MotionSpecs.noteHoldError : MotionSpecs.noteHold);
     final OverlayState overlay = Overlay.of(context);
     _shown[overlay]?._remove();
     final GlobalKey<StickyNoteToastState> key =
@@ -79,7 +86,7 @@ class StickyNoteToast extends StatefulWidget {
                 message: message,
                 tint: tint,
                 tiltDegrees: tiltDegrees,
-                hold: hold,
+                hold: holdFor,
                 onDismissed: () => handle._remove(),
               ),
             ),

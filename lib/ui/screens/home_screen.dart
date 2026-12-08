@@ -1,16 +1,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../../models/app_settings.dart';
-import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
-import '../widgets/catalog_pending.dart';
-import '../widgets/mug_image.dart';
 import '../widgets/sticker_button.dart';
+import 'missing/missing_body.dart';
 import 'shelf/shelf_view.dart';
 
 /// The two pages of the home screen.
@@ -78,7 +75,7 @@ class HomeScreen extends StatelessWidget {
             Expanded(
               child: switch (tab) {
                 HomeTab.shelf => const ShelfView(),
-                HomeTab.missing => const _MissingBody(),
+                HomeTab.missing => const MissingBody(),
               },
             ),
           ],
@@ -123,63 +120,6 @@ class _TabSwitch extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Every catalog mug that is not owned. With no marks yet, that is all of them.
-// TODO(design): filters. The prototype uses two groups in one row: availability
-// (one of all, in shops, retired) and edition (seasonal, limited, both can be
-// on). Issue 14 says two groups combined with AND (README "Not decided" 1).
-// TODO(design): sort by name, year or series (README "Not decided" 2).
-class _MissingBody extends StatelessWidget {
-  const _MissingBody();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = CatalogScope.of(context);
-    final catalog = state.catalog;
-    if (catalog == null) {
-      return CatalogPending(state: state);
-    }
-    final mugs = catalog.mugs;
-    if (mugs.isEmpty) {
-      return const Center(child: Text(Strings.allOwned));
-    }
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(Strings.mugCount(mugs.length)),
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: mugs.length,
-            itemBuilder: (context, index) =>
-                _MugRow(key: ValueKey(mugs[index].id), mug: mugs[index]),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MugRow extends StatelessWidget {
-  const _MugRow({super.key, required this.mug});
-
-  final Mug mug;
-
-  @override
-  Widget build(BuildContext context) {
-    final meta = Strings.mugMeta(mug.year, mug.series);
-    return ListTile(
-      leading: const MugImage(image: null, size: 48),
-      title: Text(mug.name),
-      subtitle: meta == null ? null : Text(meta),
-      onTap: () => AppRoutes.openMug(context, mug.id),
     );
   }
 }

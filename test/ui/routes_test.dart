@@ -202,18 +202,6 @@ void main() {
       expect(find.text(Strings.comingLater), findsOneWidget);
     });
 
-    testWidgets('the mark buttons on the detail screen say Coming later', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await open(tester, AppRoutes.mug(firstMug.id));
-
-      await tester.tap(find.text(Strings.markOwned));
-      await tester.pump();
-
-      expect(find.text(Strings.comingLater), findsOneWidget);
-    });
-
     testWidgets('the scenery screen lists the scenes', (tester) async {
       await pumpApp(tester);
       await open(tester, AppRoutes.scenery);

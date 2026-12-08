@@ -1,54 +1,104 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../data/catalog_repository.dart';
+import '../../data/collection_store.dart';
+import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
+import '../collection_scope.dart';
+import '../motion/pop_up.dart';
+import '../routes.dart';
+import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
+import 'overview/overview_stats.dart';
+import 'overview/overview_tiles.dart';
 
-/// The numbers of the collection: tiles with a big number and a label.
-// TODO(design): the numbers come from the collection task. "N of M from the
-// rough guide": M is the owned mugs, not the catalog (README "Not decided" 4).
-class OverviewScreen extends StatelessWidget {
+/// The numbers of the collection: tiles with a big number and a label, and
+/// the progress of each series.
+// TODO(design): "N of M from the rough guide": M is the owned mugs, not the
+// catalog (README "Not decided" 4). The issue text does not say.
+class OverviewScreen extends StatefulWidget {
   const OverviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final count = CatalogScope.of(context).catalog?.mugs.length ?? 0;
-    return SubPage(
-      title: Strings.overviewTitle,
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        children: [
-          const _Tile(big: Strings.comingLater, label: Strings.overviewWorth),
-          _Tile(big: Strings.number(0), label: Strings.overviewOwned),
-          _Tile(big: Strings.number(0), label: Strings.overviewCopies),
-          _Tile(big: Strings.number(0), label: Strings.overviewWishlist),
-          _Tile(big: Strings.number(count), label: Strings.overviewNotOwned),
-          _Tile(big: Strings.number(count), label: Strings.overviewCatalog),
-        ],
-      ),
-    );
-  }
+  State<OverviewScreen> createState() => _OverviewScreenState();
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({required this.big, required this.label});
+class _OverviewScreenState extends State<OverviewScreen> {
+  CatalogState? _catalog;
+  CollectionState? _collection;
+  OverviewStats _stats = const OverviewStats();
 
-  final String big;
-  final String label;
+  /// Counts again only when the catalog or the collection is a new object, so
+  /// `build` does no counting.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final catalog = CatalogScope.of(context);
+    final collection = CollectionScope.of(context);
+    if (identical(catalog, _catalog) && identical(collection, _collection)) {
+      return;
+    }
+    _catalog = catalog;
+    _collection = collection;
+    _stats = computeOverviewStats(
+      mugs: catalog.catalog?.mugs ?? const <Mug>[],
+      entries: collection.entries,
+      currency: collection.settings.currency,
+    );
+  }
+
+  /// Leaves the Overview for a home tab, so the back button does not return
+  /// to a stale page.
+  void _open(String route) =>
+      Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(big, style: text.headlineSmall),
-            Text(label, style: text.bodyMedium),
+    final stats = _stats;
+    final currency = _collection!.settings.currency;
+    final series = stats.series;
+    final palette = Theme.of(context).extension<AppColors>()!.series;
+    return SubPage(
+      title: Strings.overviewTitle,
+      body: PopUpScope(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.m),
+              sliver: SliverToBoxAdapter(
+                child: OverviewTiles(
+                  stats: stats,
+                  currency: currency,
+                  onOpenShelf: () => _open(AppRoutes.shelf),
+                  onOpenMissing: () => _open(AppRoutes.missing),
+                  onComingLater: () => showComingLater(context),
+                ),
+              ),
+            ),
+            if (series.isNotEmpty) ...[
+              const SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
+                sliver: SliverToBoxAdapter(child: SeriesHeading()),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.all(AppSpacing.m),
+                sliver: SliverList.separated(
+                  itemCount: series.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.s),
+                  itemBuilder: (context, i) => PopUp(
+                    child: SeriesRow(
+                      progress: series[i],
+                      color: palette[(i + 1) % palette.length],
+                      onTap: () => showComingLater(context),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

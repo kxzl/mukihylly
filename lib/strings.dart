@@ -1,3 +1,4 @@
+import 'models/app_settings.dart';
 import 'models/mug.dart';
 
 /// Every text the user can see. English only. Widgets read their text here.
@@ -131,6 +132,41 @@ abstract final class Strings {
 
   /// Overview tile for the total value.
   static const String overviewWorth = 'Roughly worth';
+
+  /// The total value on the worth tile, with [amount] from [money].
+  static String overviewAbout(String amount) => 'about $amount';
+
+  /// Under the tiles: how many of the [owned] mugs use the catalog range.
+  static String overviewFromGuide(int fromGuide, int owned) =>
+      '$fromGuide of $owned from the rough guide';
+
+  /// Under the tiles: owned mugs that add nothing to the total.
+  static String overviewNoValue(int count) => '$count with no value';
+
+  /// Under the tiles.
+  static const String overviewNote = 'Values are rough guides, not valuations.';
+
+  /// Heading of the list of series.
+  static const String overviewSeries = 'By series';
+
+  /// One series row: how many of its mugs the user owns.
+  static String overviewSeriesCount(int owned, int total) => '$owned of $total';
+
+  /// An amount of money, rounded to whole units, with thousands separated by
+  /// a comma. EUR gets its sign in front, the others their code.
+  static String money(num amount, DisplayCurrency currency) {
+    final digits = amount.round().abs().toString();
+    final grouped = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      grouped.write(digits[i]);
+    }
+    final sign = amount.round() < 0 ? '-' : '';
+    return switch (currency) {
+      DisplayCurrency.eur => '$sign€$grouped',
+      _ => '$sign${currency.code} $grouped',
+    };
+  }
 
   // Settings.
 

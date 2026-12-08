@@ -30,6 +30,7 @@ import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/image_pack_scope.dart';
 import 'ui/flush_on_pause.dart';
+import 'ui/glyph_warm_up.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
 import 'ui/support_scope.dart';
@@ -244,7 +245,8 @@ class _AppShellState extends State<_AppShell> {
         // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) => _withMotion(context, settings.motion, child),
+      builder: (context, child) =>
+          GlyphWarmUp(child: _withMotion(context, settings.motion, child)),
       initialRoute: AppRoutes.home,
       onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
       onGenerateRoute: AppRoutes.onGenerateRoute,

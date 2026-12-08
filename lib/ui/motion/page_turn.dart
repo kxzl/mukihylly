@@ -51,6 +51,12 @@ class _PageTurnTransitionState extends State<_PageTurnTransition> {
   late Animation<double> _animation;
   CurvedAnimation? _fade;
 
+  /// While the page turns, it is drawn from one picture taken when it first
+  /// shows. Impeller keeps no raster cache, so a page that turns in perspective
+  /// would draw all its glyphs again at a new size on every frame.
+  final SnapshotController _snapshot = SnapshotController();
+  Animation<double>? _watched;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -67,6 +73,9 @@ class _PageTurnTransitionState extends State<_PageTurnTransition> {
     final AppMotion motion = AppMotion.of(context);
     _fade?.dispose();
     _fade = null;
+    _watched?.removeStatusListener(_onTurnStatus);
+    _watched = widget.animation..addStatusListener(_onTurnStatus);
+    _onTurnStatus(widget.animation.status);
     if (motion.reduced) {
       // The route runs for the page turn time, the fade for `fade`. Going in
       // the fade is the first part of the run, going out it is the last part,
@@ -87,9 +96,20 @@ class _PageTurnTransitionState extends State<_PageTurnTransition> {
     }
   }
 
+  /// The picture is used only while the page is turning, and only for the
+  /// turn: a fade has no scale, so the page stays live.
+  void _onTurnStatus(AnimationStatus status) {
+    _snapshot.allowSnapshotting =
+        _fade == null &&
+        (status == AnimationStatus.forward ||
+            status == AnimationStatus.reverse);
+  }
+
   @override
   void dispose() {
+    _watched?.removeStatusListener(_onTurnStatus);
     _fade?.dispose();
+    _snapshot.dispose();
     super.dispose();
   }
 
@@ -100,7 +120,14 @@ class _PageTurnTransitionState extends State<_PageTurnTransition> {
       pose: _pose,
       child: _fade != null
           ? widget.child
-          : _EdgeLine(animation: _animation, child: widget.child),
+          : _EdgeLine(
+              animation: _animation,
+              child: SnapshotWidget(
+                controller: _snapshot,
+                mode: SnapshotMode.permissive,
+                child: widget.child,
+              ),
+            ),
     );
   }
 }

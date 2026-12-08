@@ -1,0 +1,150 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../../data/backup_service.dart';
+import '../../../strings.dart';
+import '../../../theme/app_theme.dart';
+import '../../backup_scope.dart';
+import '../../motion/sticky_note_toast.dart';
+
+/// What a backup problem says on a sticky note.
+String backupProblemText(BackupProblem problem) => switch (problem) {
+  BackupProblem.notAPack => Strings.importNotAPack,
+  BackupProblem.noCollection => Strings.importNoCollection,
+  BackupProblem.badCollection => Strings.importBadCollection,
+  BackupProblem.newerVersion => Strings.importNewer,
+  BackupProblem.unreadable => Strings.importUnreadable,
+};
+
+void _error(BuildContext context, String message) {
+  if (!context.mounted) return;
+  StickyNoteToast.show(
+    context,
+    message: message,
+    tint: StickyTint.heart,
+    isError: true,
+  );
+}
+
+/// The "Export my collection" row: writes the backup file and opens the share
+/// sheet. A second tap while the file is being made does nothing.
+Future<void> exportBackup(BuildContext context) async {
+  final service = BackupScope.of(context);
+  if (service.busy) return;
+  service.busy = true;
+  try {
+    await service.exportAndShare();
+  } on BackupException catch (e) {
+    if (context.mounted) _error(context, backupProblemText(e.problem));
+  } catch (_) {
+    if (context.mounted) _error(context, Strings.exportFailed);
+  } finally {
+    service.busy = false;
+  }
+}
+
+/// The "Import a backup" row: picks a file, checks it, asks before it replaces
+/// anything, then restores it. Any problem leaves the collection as it was
+/// and shows a message.
+Future<void> importBackup(BuildContext context) async {
+  final service = BackupScope.of(context);
+  if (service.busy) return;
+  service.busy = true;
+  try {
+    final file = await service.pickFile();
+    if (file == null || !context.mounted) return;
+    final preview = await service.inspect(file);
+    if (!context.mounted) return;
+    final result = await showDialog<_ImportResult>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _ImportDialog(service: service, preview: preview),
+    );
+    if (result == null || !context.mounted) return;
+    final problem = result.problem;
+    if (problem != null) {
+      _error(context, backupProblemText(problem));
+    } else if (result.failed) {
+      _error(context, Strings.importFailed);
+    } else {
+      StickyNoteToast.show(
+        context,
+        message: Strings.importDone(preview.mugs, preview.photos),
+      );
+    }
+  } on BackupException catch (e) {
+    _error(context, backupProblemText(e.problem));
+  } catch (_) {
+    _error(context, Strings.importUnreadable);
+  } finally {
+    service.busy = false;
+  }
+}
+
+/// How the confirm dialog ended. A null result means the user cancelled.
+class _ImportResult {
+  const _ImportResult({this.problem, this.failed = false});
+
+  final BackupProblem? problem;
+  final bool failed;
+}
+
+/// Says what will happen and waits for a yes. Nothing is replaced before the
+/// user taps Replace. While it restores, both buttons are off.
+class _ImportDialog extends StatefulWidget {
+  const _ImportDialog({required this.service, required this.preview});
+
+  final BackupService service;
+  final BackupPreview preview;
+
+  @override
+  State<_ImportDialog> createState() => _ImportDialogState();
+}
+
+class _ImportDialogState extends State<_ImportDialog> {
+  bool _working = false;
+
+  Future<void> _replace() async {
+    setState(() => _working = true);
+    _ImportResult result;
+    try {
+      await widget.service.apply(widget.preview);
+      result = const _ImportResult();
+    } on BackupException catch (e) {
+      result = _ImportResult(problem: e.problem);
+    } catch (_) {
+      result = const _ImportResult(failed: true);
+    }
+    if (mounted) Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = widget.preview;
+    final now = widget.service.store.value.entries.length;
+    return AlertDialog(
+      title: const Text(Strings.importConfirmTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(Strings.importConfirmBody),
+          const SizedBox(height: AppSpacing.s),
+          Text(Strings.importFileHas(preview.mugs, preview.photos)),
+          Text(Strings.importYouHave(now)),
+          if (_working) const Text(Strings.importWorking),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _working ? null : () => Navigator.of(context).pop(),
+          child: const Text(Strings.importCancel),
+        ),
+        TextButton(
+          onPressed: _working ? null : _replace,
+          child: const Text(Strings.importReplace),
+        ),
+      ],
+    );
+  }
+}

@@ -264,12 +264,7 @@ void main() {
     ) async {
       await pumpApp(tester, route: AppRoutes.settings);
 
-      for (final row in [
-        Strings.catalogTitle,
-        Strings.exportTitle,
-        Strings.importTitle,
-        Strings.picturesTitle,
-      ]) {
+      for (final row in [Strings.catalogTitle, Strings.picturesTitle]) {
         await tester.tap(find.text(row));
         await tester.pump();
         expect(find.text(Strings.comingLater), findsOneWidget, reason: row);

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/backup_service.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
@@ -13,6 +14,7 @@ import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
+import 'ui/backup_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/flush_on_pause.dart';
@@ -28,6 +30,7 @@ class MukihyllyApp extends StatefulWidget {
     required this.repository,
     required this.collection,
     this.random,
+    this.backup,
   });
 
   /// The catalog the screens read.
@@ -40,12 +43,18 @@ class MukihyllyApp extends StatefulWidget {
   /// seeded one; the app uses a fresh one.
   final Random? random;
 
+  /// Writes and reads backup files. Tests pass one with fake share and picker
+  /// functions; the app builds the real one for [collection].
+  final BackupService? backup;
+
   @override
   State<MukihyllyApp> createState() => _MukihyllyAppState();
 }
 
 class _MukihyllyAppState extends State<MukihyllyApp> {
   late final SceneSession _scenes = SceneSession(random: widget.random);
+  late final BackupService _backup =
+      widget.backup ?? BackupService.fromConfig(widget.collection);
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +66,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
           session: _scenes,
           child: CatalogScope(
             repository: widget.repository,
-            child: const _AppShell(),
+            child: BackupScope(service: _backup, child: const _AppShell()),
           ),
         ),
       ),

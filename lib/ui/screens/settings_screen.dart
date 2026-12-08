@@ -10,6 +10,7 @@ import '../routes.dart';
 import '../icons/pencil_icons.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
+import 'settings/backup_actions.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_row.dart';
@@ -17,14 +18,15 @@ import 'settings/setting_row.dart';
 /// The tints a note can have, in the order the notes use them.
 enum _Tint { lamp, lavender, spruce, heart }
 
-/// A link or stub line of a note. A row with a [route] opens a screen; any
-/// other row says Coming later.
+/// A link or stub line of a note. A row with a [route] opens a screen, a row
+/// with an [onTap] runs it, and any other row says Coming later.
 class _LinkRow extends StatelessWidget {
-  const _LinkRow(this.title, this.state, {this.route});
+  const _LinkRow(this.title, this.state, {this.route, this.onTap});
 
   final String title;
   final String state;
   final String? route;
+  final void Function(BuildContext context)? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +40,16 @@ class _LinkRow extends StatelessWidget {
       title: Text(title),
       subtitle: Text(state),
       trailing: PencilIcon(PencilGlyph.forward, ink: colors.noteInk),
-      onTap: () => route == null
-          ? showComingLater(context)
-          : Navigator.of(context).pushNamed(route),
+      onTap: () {
+        final onTap = this.onTap;
+        if (onTap != null) {
+          onTap(context);
+        } else if (route == null) {
+          showComingLater(context);
+        } else {
+          Navigator.of(context).pushNamed(route);
+        }
+      },
     );
   }
 }
@@ -192,8 +201,16 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
       _LinkRow(Strings.catalogTitle, Strings.catalogCheck),
     ]),
     _NoteData(Strings.groupBackup, _Tint.lamp, [
-      _LinkRow(Strings.exportTitle, Strings.exportState),
-      _LinkRow(Strings.importTitle, Strings.importState),
+      _LinkRow(
+        Strings.exportTitle,
+        Strings.exportState,
+        onTap: exportBackup,
+      ),
+      _LinkRow(
+        Strings.importTitle,
+        Strings.importState,
+        onTap: importBackup,
+      ),
     ]),
     _NoteData(Strings.groupPictures, _Tint.lavender, [
       _LinkRow(Strings.picturesTitle, Strings.picturesState),

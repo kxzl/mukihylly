@@ -1,0 +1,354 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:path_provider/path_provider.dart';
+
+import 'backup_platform.dart';
+import 'collection_store.dart';
+import 'pack_file.dart';
+
+/// Why a backup file could not be used. The screen turns each into a message.
+enum BackupProblem {
+  /// Not a pack file at all, or cut off.
+  notAPack,
+
+  /// A pack with no `collection.json`.
+  noCollection,
+
+  /// `collection.json` is not a collection this app can read.
+  badCollection,
+
+  /// `collection.json` comes from a newer version of the app.
+  newerVersion,
+
+  /// The file could not be read or written.
+  unreadable,
+}
+
+/// A backup file that cannot be used. Nothing was changed when this is thrown.
+class BackupException implements Exception {
+  const BackupException(this.problem);
+
+  final BackupProblem problem;
+
+  @override
+  String toString() => 'BackupException($problem)';
+}
+
+/// What a backup file holds, shown before anything is replaced.
+class BackupPreview {
+  const BackupPreview({
+    required this.path,
+    required this.mugs,
+    required this.owned,
+    required this.photos,
+  });
+
+  /// The pack file the preview was read from.
+  final String path;
+
+  /// Marked mugs in the file (owned and wishlist).
+  final int mugs;
+
+  /// Owned mugs in the file.
+  final int owned;
+
+  /// Photos in the file that the app will restore.
+  final int photos;
+}
+
+/// Runs [job] off the UI thread.
+typedef OffThread = Future<T> Function<T>(FutureOr<T> Function() job);
+
+Future<T> _isolateRun<T>(FutureOr<T> Function() job) => Isolate.run(job);
+
+/// Writes and reads the backup file: one pack with `collection.json` (the
+/// stored collection document, unchanged) and `photos/<mug id>.png`.
+/// Nothing leaves the phone: the user moves the file.
+class BackupService {
+  BackupService({
+    required this.store,
+    required this.documents,
+    required this.temp,
+    DateTime Function()? now,
+    OffThread? run,
+    this.shareFile = shareBackupFile,
+    this.pickFile = pickBackupFile,
+  }) : _now = now ?? DateTime.now,
+       _run = run ?? _isolateRun;
+
+  /// The name of the collection document inside a backup.
+  static const String collectionEntry = 'collection.json';
+
+  /// The folder prefix of photos inside a backup.
+  static const String photoPrefix = 'photos/';
+
+  static const String _photosFolder = 'photos';
+
+  /// The service the app uses: the real documents and temp folders, the system
+  /// share sheet and the system file picker.
+  factory BackupService.fromConfig(CollectionStore store) => BackupService(
+    store: store,
+    documents: getApplicationDocumentsDirectory,
+    temp: getTemporaryDirectory,
+  );
+
+  /// True while an export or import is running, so a second tap on a row does
+  /// nothing.
+  bool busy = false;
+
+  final CollectionStore store;
+
+  /// The app documents folder (`<documents>/photos/` holds the photos).
+  final Future<Directory> Function() documents;
+
+  /// The temp folder the backup file is written to before it is shared.
+  final Future<Directory> Function() temp;
+
+  /// Opens the share sheet for a file. Tests pass a fake.
+  final Future<void> Function(File file) shareFile;
+
+  /// Lets the user pick a backup file, or returns null if they cancel. Tests
+  /// pass a fake.
+  final Future<File?> Function() pickFile;
+
+  final DateTime Function() _now;
+  final OffThread _run;
+
+  /// The file name of a backup made on [day]: `mukihylly-backup-2026-12-08.mkh`.
+  static String fileName(DateTime day) =>
+      'mukihylly-backup-'
+      '${day.year.toString().padLeft(4, '0')}-'
+      '${day.month.toString().padLeft(2, '0')}-'
+      '${day.day.toString().padLeft(2, '0')}.mkh';
+
+  /// True for `photos/<id>.png`: one plain name, no folder, ends in `.png`.
+  static bool isPhotoEntry(String name) {
+    if (!name.startsWith(photoPrefix) || !name.endsWith('.png')) return false;
+    final id = name.substring(photoPrefix.length, name.length - 4);
+    return id.isNotEmpty && !id.contains('/');
+  }
+
+  // Export.
+
+  /// Writes a backup of the collection and the photos to the temp folder and
+  /// returns the file. Older backup files there are removed first. The pack is
+  /// built off the UI thread. Throws a [BackupException] if it cannot be
+  /// written.
+  Future<File> export() async {
+    try {
+      final document = await store.document();
+      final tempDir = await temp();
+      final photos = Directory('${(await documents()).path}/$_photosFolder');
+      final out = File('${tempDir.path}/${fileName(_now())}');
+      final outPath = out.path;
+      final photosPath = photos.path;
+      await tempDir.create(recursive: true);
+      await _run(() => _buildPack(document, photosPath, outPath));
+      return out;
+    } on FileSystemException {
+      throw const BackupException(BackupProblem.unreadable);
+    }
+  }
+
+  /// Writes a backup with [export] and hands it to the share sheet. Throws a
+  /// [BackupException] if the file cannot be written.
+  Future<void> exportAndShare() async => shareFile(await export());
+
+  // Import.
+
+  /// Reads [file] far enough to say what is in it, and changes nothing. Throws
+  /// a [BackupException] for a file that is not a pack, has no collection, has
+  /// a bad one or one from a newer app.
+  Future<BackupPreview> inspect(File file) async {
+    final path = file.path;
+    final read = await _run(() => _readCollection(path));
+    final state = _decodeChecked(read.document);
+    return BackupPreview(
+      path: path,
+      mugs: state.entries.length,
+      owned: state.ownedCount,
+      photos: read.photos,
+    );
+  }
+
+  /// Replaces the collection, the settings and the photos with the contents
+  /// of the file in [preview]. The file is checked again first. Photos are
+  /// copied to a side folder and swapped in only when the collection can be
+  /// written, and the old photos are put back if anything fails, so an error
+  /// changes nothing. Throws a [BackupException].
+  Future<void> apply(BackupPreview preview) async {
+    final root = (await documents()).path;
+    final photosPath = '$root/$_photosFolder';
+    final stagePath = '$root/$_photosFolder.import';
+    final oldPath = '$root/$_photosFolder.old';
+    final path = preview.path;
+    final String document;
+    try {
+      document = await _run(() => _stagePhotos(path, stagePath));
+    } on FileSystemException {
+      await _delete(stagePath);
+      throw const BackupException(BackupProblem.unreadable);
+    }
+    try {
+      final state = _decodeChecked(document);
+      await _delete(oldPath);
+      final photos = Directory(photosPath);
+      final hadPhotos = await photos.exists();
+      if (hadPhotos) await photos.rename(oldPath);
+      try {
+        await Directory(stagePath).rename(photosPath);
+        await store.replaceAll(state);
+      } catch (_) {
+        await _delete(photosPath);
+        if (hadPhotos) await Directory(oldPath).rename(photosPath);
+        rethrow;
+      }
+      await _delete(oldPath);
+    } on BackupException {
+      await _delete(stagePath);
+      rethrow;
+    } catch (_) {
+      await _delete(stagePath);
+      throw const BackupException(BackupProblem.unreadable);
+    }
+  }
+
+  CollectionState _decodeChecked(String document) {
+    final state = store.decode(document);
+    if (state == null) throw const BackupException(BackupProblem.badCollection);
+    return state;
+  }
+
+  static Future<void> _delete(String path) async {
+    try {
+      final dir = Directory(path);
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (_) {
+      // Best effort: a left-over side folder is replaced next time.
+    }
+  }
+}
+
+/// Runs in an isolate: builds the backup pack at [outPath].
+Future<void> _buildPack(
+  String document,
+  String photosPath,
+  String outPath,
+) async {
+  final out = File(outPath);
+  final folder = out.parent;
+  if (await folder.exists()) {
+    await for (final old in folder.list()) {
+      final name = old.uri.pathSegments.last;
+      if (old is File && name.startsWith('mukihylly-backup-')) {
+        await old.delete();
+      }
+    }
+  }
+  final writer = PackWriter()
+    ..addBytes(BackupService.collectionEntry, utf8.encode(document));
+  final photos = Directory(photosPath);
+  if (await photos.exists()) {
+    final files = [
+      await for (final f in photos.list())
+        if (f is File) f,
+    ]..sort((a, b) => a.path.compareTo(b.path));
+    for (final f in files) {
+      writer.addFile(
+        '${BackupService.photoPrefix}${f.uri.pathSegments.last}',
+        f,
+      );
+    }
+  }
+  await writer.writeTo(out);
+}
+
+/// What [_readCollection] found.
+class _CollectionRead {
+  const _CollectionRead(this.document, this.photos);
+
+  final String document;
+  final int photos;
+}
+
+/// The most `collection.json` bytes the app reads. A real collection is a few
+/// hundred kilobytes at most.
+const int _maxDocumentBytes = 20 * 1024 * 1024;
+
+/// Opens the pack at [path] and returns the text of `collection.json` and the
+/// number of photos, or throws a [BackupException]. Changes nothing.
+Future<_CollectionRead> _readCollection(String path) async {
+  final PackReader reader;
+  try {
+    reader = await PackReader.open(File(path));
+  } on FormatException {
+    throw const BackupException(BackupProblem.notAPack);
+  } on FileSystemException {
+    throw const BackupException(BackupProblem.unreadable);
+  }
+  if (!reader.contains(BackupService.collectionEntry)) {
+    throw const BackupException(BackupProblem.noCollection);
+  }
+  final length = reader.lengthOf(BackupService.collectionEntry)!;
+  if (length > _maxDocumentBytes) {
+    throw const BackupException(BackupProblem.badCollection);
+  }
+  final String document;
+  try {
+    final bytes = await reader.readBytes(BackupService.collectionEntry);
+    document = utf8.decode(bytes);
+  } on FormatException {
+    throw const BackupException(BackupProblem.badCollection);
+  } on FileSystemException {
+    throw const BackupException(BackupProblem.unreadable);
+  }
+  final Object? json;
+  try {
+    json = jsonDecode(document);
+  } on FormatException {
+    throw const BackupException(BackupProblem.badCollection);
+  }
+  if (json is! Map) throw const BackupException(BackupProblem.badCollection);
+  final schema = json['schema'];
+  if (schema is! int || schema < 1) {
+    throw const BackupException(BackupProblem.badCollection);
+  }
+  if (schema > CollectionStore.schema) {
+    throw const BackupException(BackupProblem.newerVersion);
+  }
+  return _CollectionRead(
+    document,
+    reader.names.where(BackupService.isPhotoEntry).length,
+  );
+}
+
+/// Runs in an isolate: checks the pack at [path] again, copies its photos to
+/// the empty folder [stagePath] and returns the text of `collection.json`.
+/// Entries that are not `photos/<id>.png` are skipped.
+Future<String> _stagePhotos(String path, String stagePath) async {
+  final read = await _readCollection(path);
+  final reader = await PackReader.open(File(path));
+  final stage = Directory(stagePath);
+  if (await stage.exists()) await stage.delete(recursive: true);
+  await stage.create(recursive: true);
+  try {
+    for (final name in reader.names.where(BackupService.isPhotoEntry)) {
+      final file = File(
+        '$stagePath/${name.substring(BackupService.photoPrefix.length)}',
+      );
+      final sink = file.openWrite();
+      try {
+        await sink.addStream(reader.openRead(name));
+      } finally {
+        await sink.close();
+      }
+    }
+  } on FormatException {
+    await stage.delete(recursive: true);
+    throw const BackupException(BackupProblem.notAPack);
+  }
+  return read.document;
+}

@@ -1,0 +1,350 @@
+import 'dart:convert';
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/pack_file.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+
+import '../../../helpers/fake_catalog.dart';
+
+/// A service whose checks and file work are scripted. It never touches a disk,
+/// a share sheet or a picker.
+class FakeBackup extends BackupService {
+  FakeBackup({
+    required super.store,
+    this.picked,
+    this.preview = const BackupPreview(
+      path: 'x.mkh',
+      mugs: 12,
+      owned: 9,
+      photos: 3,
+    ),
+    this.inspectError,
+    this.applyError,
+    this.exportError,
+  }) : super(
+         documents: () async => Directory.systemTemp,
+         temp: () async => Directory.systemTemp,
+       );
+
+  final File? picked;
+  final BackupPreview preview;
+  final Object? inspectError;
+  final Object? applyError;
+  final Object? exportError;
+  int picks = 0;
+  int inspects = 0;
+  int applies = 0;
+  int exports = 0;
+
+  @override
+  Future<File?> Function() get pickFile => () async {
+    picks++;
+    return picked;
+  };
+
+  @override
+  Future<void> exportAndShare() async {
+    exports++;
+    if (exportError != null) throw exportError!;
+  }
+
+  @override
+  Future<BackupPreview> inspect(File file) async {
+    inspects++;
+    if (inspectError != null) throw inspectError!;
+    return preview;
+  }
+
+  @override
+  Future<void> apply(BackupPreview preview) async {
+    applies++;
+    if (applyError != null) throw applyError!;
+  }
+}
+
+Future<(CollectionStore, FakeBackup)> pumpSettings(
+  WidgetTester tester, {
+  File? picked = const _Path('x.mkh'),
+  Object? inspectError,
+  Object? applyError,
+  Object? exportError,
+}) async {
+  tester.view.physicalSize = const Size(800, 4000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection(
+    entries: {
+      'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+      'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
+    },
+  );
+  final backup = FakeBackup(
+    store: store,
+    picked: picked,
+    inspectError: inspectError,
+    applyError: applyError,
+    exportError: exportError,
+  );
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: sampleCatalog()),
+      collection: store,
+      backup: backup,
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(AppRoutes.settings);
+  await tester.pumpAndSettle();
+  return (store, backup);
+}
+
+/// A file that only has a path: the fake service never opens it.
+class _Path implements File {
+  const _Path(this.path);
+
+  @override
+  final String path;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  group('Export my collection', () {
+    testWidgets('writes the backup and shares it', (tester) async {
+      final (_, backup) = await pumpSettings(tester);
+
+      await tester.tap(find.text(Strings.exportTitle));
+      await tester.pump();
+
+      expect(backup.exports, 1);
+      expect(find.text(Strings.comingLater), findsNothing);
+      expect(find.text(Strings.exportFailed), findsNothing);
+    });
+
+    testWidgets('says so when the file cannot be made', (tester) async {
+      final (_, backup) = await pumpSettings(
+        tester,
+        exportError: const FileSystemException('disk full'),
+      );
+
+      await tester.tap(find.text(Strings.exportTitle));
+      await tester.pump();
+      await tester.pump();
+
+      expect(backup.exports, 1);
+      expect(find.text(Strings.exportFailed), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('a service error with a reason shows that reason', (
+      tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        exportError: const BackupException(BackupProblem.unreadable),
+      );
+      await tester.tap(find.text(Strings.exportTitle));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(Strings.importUnreadable), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+  });
+
+  group('Import a backup', () {
+    testWidgets('asks first, with the counts, and Cancel changes nothing', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      final before = store.value;
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      expect(find.text(Strings.importConfirmBody), findsOneWidget);
+      expect(find.text(Strings.importFileHas(12, 3)), findsOneWidget);
+      expect(find.text(Strings.importYouHave(2)), findsOneWidget);
+      // Nothing is replaced while the dialog is up.
+      expect(backup.applies, 0);
+
+      await tester.tap(find.text(Strings.importCancel));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+      expect(backup.applies, 0);
+      expect(store.value, same(before));
+    });
+
+    testWidgets('Replace restores and says what came back', (tester) async {
+      final (_, backup) = await pumpSettings(tester);
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.importReplace));
+      await tester.pumpAndSettle();
+
+      expect(backup.applies, 1);
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+      expect(find.text(Strings.importDone(12, 3)), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('closing the file picker does nothing', (tester) async {
+      final (_, backup) = await pumpSettings(tester, picked: null);
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+
+      expect(backup.picks, 1);
+      expect(backup.inspects, 0);
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+    });
+
+    for (final problem in BackupProblem.values) {
+      testWidgets('a $problem file shows a message and no dialog', (
+        tester,
+      ) async {
+        final (_, backup) = await pumpSettings(
+          tester,
+          inspectError: BackupException(problem),
+        );
+
+        await tester.tap(find.text(Strings.importTitle));
+        await tester.pump();
+        await tester.pump();
+
+        final message = switch (problem) {
+          BackupProblem.notAPack => Strings.importNotAPack,
+          BackupProblem.noCollection => Strings.importNoCollection,
+          BackupProblem.badCollection => Strings.importBadCollection,
+          BackupProblem.newerVersion => Strings.importNewer,
+          BackupProblem.unreadable => Strings.importUnreadable,
+        };
+        expect(find.text(message), findsOneWidget);
+        expect(find.text(Strings.importConfirmTitle), findsNothing);
+        expect(backup.applies, 0);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+
+    testWidgets('a restore that fails says the collection is unchanged', (
+      tester,
+    ) async {
+      final (_, backup) = await pumpSettings(
+        tester,
+        applyError: StateError('boom'),
+      );
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.importReplace));
+      await tester.pumpAndSettle();
+
+      expect(backup.applies, 1);
+      expect(find.text(Strings.importFailed), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('a problem found while restoring shows its message', (
+      tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        applyError: const BackupException(BackupProblem.newerVersion),
+      );
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.importReplace));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.importNewer), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+  });
+
+  group('with the real service on real files', () {
+    late Directory root;
+
+    setUp(() => root = Directory.systemTemp.createTempSync('backup_ui'));
+    tearDown(() => root.deleteSync(recursive: true));
+
+    testWidgets('Cancel leaves the collection and the photos alone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final photos = Directory('${root.path}/documents/photos')
+        ..createSync(recursive: true);
+      File('${photos.path}/mine.png').writeAsBytesSync([1, 2, 3]);
+      final backupFile = File('${root.path}/in.mkh');
+      await tester.runAsync(
+        () =>
+            (PackWriter()
+                  ..addBytes(
+                    'collection.json',
+                    utf8.encode(jsonEncode({'schema': 1, 'entries': {}})),
+                  )
+                  ..addBytes('photos/theirs.png', [9]))
+                .writeTo(backupFile),
+      );
+
+      final store = fakeCollection(
+        entries: {
+          'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+        },
+      );
+      final service = BackupService(
+        store: store,
+        documents: () async => Directory('${root.path}/documents'),
+        temp: () async => Directory('${root.path}/temp'),
+        pickFile: () async => backupFile,
+      );
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+          backup: service,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.settings);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(Strings.importTitle));
+      // The file is checked in an isolate, which needs real time.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      expect(find.text(Strings.importFileHas(0, 1)), findsOneWidget);
+
+      await tester.tap(find.text(Strings.importCancel));
+      await tester.pumpAndSettle();
+
+      expect(store.value.entries.keys, ['a']);
+      expect(photos.listSync().map((e) => e.uri.pathSegments.last), [
+        'mine.png',
+      ]);
+      expect(
+        Directory('${root.path}/documents/photos.import').existsSync(),
+        isFalse,
+      );
+    });
+  });
+}

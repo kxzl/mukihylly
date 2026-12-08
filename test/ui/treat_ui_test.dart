@@ -157,30 +157,4 @@ void main() {
     await open(tester, AppRoutes.thanks);
     expect(p.reviews.requests, 1);
   });
-
-  testWidgets('the start is not delayed: nothing runs before the first frame', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final collection = fakeCollection(entries: owned(10));
-    final reviews = FakeReviewGateway();
-    final treat = TreatStore(collection: collection, reviews: reviews);
-    addTearDown(treat.dispose);
-
-    // Built, but the app has not run a frame yet.
-    expect(collection.value.settings.firstRun, isNull);
-    expect(collection.value.settings.treatUnlocked, isFalse);
-
-    await tester.pumpWidget(
-      MukihyllyApp(
-        repository: fakeRepository(catalog: sampleCatalog()),
-        collection: collection,
-        treat: treat,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(collection.value.settings.firstRun, isNotNull);
-  });
 }

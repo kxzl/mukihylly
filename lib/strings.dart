@@ -401,6 +401,9 @@ abstract final class Strings {
   /// Nothing in the list matches the search or the filters.
   static const String noMatch = 'No mugs match your search.';
 
+  /// Nothing in the list matches the filters, and the search is empty.
+  static const String noMatchFilters = 'No mugs match these filters.';
+
   /// Filter chip: no availability filter.
   static const String filterAll = 'All';
 

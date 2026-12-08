@@ -389,4 +389,94 @@ abstract final class Strings {
   static const String aboutText2 =
       'It is non-profit, free, and built with AI coding agents. Your data '
       'stays on your phone.';
+
+  // Not yet owned.
+
+  /// Hint inside the search field of Not yet owned.
+  static const String searchHint = 'Search by name';
+
+  /// Nothing in the list matches the search or the filters.
+  static const String noMatch = 'No mugs match your search.';
+
+  /// Filter chip: no availability filter.
+  static const String filterAll = 'All';
+
+  /// Filter chip: mugs that are still sold.
+  static const String filterShops = 'In shops now';
+
+  /// Filter chip: mugs that are no longer sold.
+  static const String filterRetired = 'Retired';
+
+  /// Filter chip: seasonal editions.
+  static const String filterSeasonal = 'Seasonal';
+
+  /// Filter chip: limited editions.
+  static const String filterLimited = 'Limited';
+
+  /// Tooltip of the heart on a mug that is not on the wishlist.
+  static const String wishAdd = 'Add to wishlist';
+
+  /// Tooltip of the heart on a mug that is on the wishlist.
+  static const String wishRemove = 'Remove from wishlist';
+
+  // Mug detail: marks, value and copies.
+
+  /// Fact label of the rough value from the catalog.
+  static const String detailGuide = 'Rough value';
+
+  /// A rough value range, both ends already formatted as money.
+  static String guideRange(String low, String high) => '$low to $high';
+
+  /// Under the facts when the rough value is shown.
+  static const String guideNote = 'A rough guide, not a valuation.';
+
+  /// Accessibility label of the two mark buttons.
+  static const String detailMark = 'My mark';
+
+  /// Label of the value the user types.
+  static const String detailValue = 'My value per copy';
+
+  /// Under the value label: the currency, and what an empty field means.
+  static String valueHint(String currencyCode) =>
+      'In $currencyCode. Empty uses the rough guide.';
+
+  /// Label of the copies stepper.
+  static const String detailCopies = 'Extra copies';
+
+  /// Under the copies label.
+  static const String copiesHint = 'Besides the first one';
+
+  /// Fact label of the day a mug was marked.
+  static const String detailAdded = 'Date added';
+
+  /// Tooltip of the plus button of the copies stepper.
+  static const String moreCopies = 'More copies';
+
+  /// Tooltip of the minus button of the copies stepper.
+  static const String fewerCopies = 'Fewer copies';
+
+  /// Sticky note when a mug is marked owned.
+  static const String toastOwned = 'On the shelf!';
+
+  /// Sticky note when a mug is put on the wishlist.
+  static const String toastWishlist = 'Added to your wishlist.';
+
+  /// A day, as in "8 Dec 2026".
+  static String date(DateTime day) =>
+      '${day.day} ${_months[day.month - 1]} ${day.year}';
+
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
 }

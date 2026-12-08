@@ -346,7 +346,7 @@ abstract final class Strings {
   static const String thanksTitle = 'Say thanks';
 
   /// Settings row state.
-  static const String thanksState = 'Optional tips, nothing is locked';
+  static const String thanksState = 'Optional tips, every feature is free';
 
   /// Settings row and screen title.
   static const String aboutTitle = 'About Mukihylly';

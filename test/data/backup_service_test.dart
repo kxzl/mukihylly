@@ -1,0 +1,516 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/collection_file.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/pack_file.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+
+/// A [CollectionFile] that cannot be written, for the rollback test.
+class _BrokenFile extends CollectionFile {
+  const _BrokenFile(super.documents);
+
+  @override
+  Future<void> write(String text) async =>
+      throw const FileSystemException('disk full');
+}
+
+/// One phone: a documents folder, a temp folder and a store on top of them.
+class Phone {
+  Phone(Directory root, {CollectionFile? file, List<String>? shared})
+    : documents = Directory('${root.path}/documents')..createSync(),
+      temp = Directory('${root.path}/temp')..createSync() {
+    store = CollectionStore(
+      file: file ?? CollectionFile(() async => documents),
+      saveDelay: const Duration(days: 1),
+    );
+    service = BackupService(
+      store: store,
+      documents: () async => documents,
+      temp: () async => temp,
+      now: () => DateTime(2026, 12, 8, 23, 59),
+      shareFile: (f) async => shared?.add(f.path),
+    );
+  }
+
+  final Directory documents;
+  final Directory temp;
+  late final CollectionStore store;
+  late final BackupService service;
+
+  Directory get photos => Directory('${documents.path}/photos');
+
+  void addPhoto(String name, List<int> bytes) {
+    photos.createSync(recursive: true);
+    File('${photos.path}/$name').writeAsBytesSync(bytes);
+  }
+
+  /// File names and bytes in the photos folder.
+  Map<String, List<int>> photoBytes() => {
+    if (photos.existsSync())
+      for (final f in photos.listSync().whereType<File>())
+        f.uri.pathSegments.last: f.readAsBytesSync(),
+  };
+
+  /// What is on disk beside photos: any side folder left behind.
+  List<String> leftovers() => [
+    for (final e in documents.listSync())
+      if (e.uri.pathSegments
+          .where((s) => s.isNotEmpty)
+          .last
+          .startsWith('photos.'))
+        e.path,
+  ];
+}
+
+/// A collection that uses every field, including one the app does not know.
+Map<String, CollectionEntry> richEntries() => {
+  'vd-1998-lantern': CollectionEntry(
+    mark: Mark.owned,
+    added: DateTime(2026, 12, 3),
+    value: 35.5,
+    currency: 'NOK',
+    duplicates: 2,
+    everOwned: true,
+    note: 'Gift from Aunt Liisa\nchipped handle',
+    extra: const {
+      'futureField': {
+        'a': [1, 2],
+      },
+      'tag': 'x',
+    },
+  ),
+  'wish-1': CollectionEntry(
+    mark: Mark.wishlist,
+    added: DateTime(2026, 1, 31),
+    value: 12,
+    everOwned: true,
+  ),
+  'id-not-in-catalog': CollectionEntry(mark: Mark.owned, added: DateTime(2025)),
+};
+
+void main() {
+  late Directory root;
+  late List<Phone> phones;
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('backup_test');
+    phones = [];
+  });
+  tearDown(() {
+    for (final p in phones) {
+      p.store.dispose();
+    }
+    root.deleteSync(recursive: true);
+  });
+
+  Phone newPhone({CollectionFile? file, List<String>? shared}) {
+    final dir = Directory('${root.path}/phone${phones.length}')..createSync();
+    final phone = Phone(dir, file: file, shared: shared);
+    phones.add(phone);
+    return phone;
+  }
+
+  /// A phone with the rich collection, some settings and three photos.
+  Phone seeded() {
+    final phone = newPhone();
+    phone.store.value = CollectionState(
+      entries: richEntries(),
+      settings: const AppSettings(
+        theme: ThemeSetting.dark,
+        sort: SortOrder.year,
+        currency: DisplayCurrency.nok,
+        unlockedScenes: ['porch'],
+      ),
+      loaded: true,
+    );
+    phone.addPhoto('vd-1998-lantern.png', [1, 2, 3, 4]);
+    phone.addPhoto('wish-1.png', List.filled(5000, 7));
+    phone.addPhoto('empty.png', const []);
+    return phone;
+  }
+
+  group('export', () {
+    test('writes mukihylly-backup-<date>.mkh and hands it to share', () async {
+      final shared = <String>[];
+      final phone = newPhone(shared: shared);
+      await phone.service.exportAndShare();
+      expect(shared, ['${phone.temp.path}/mukihylly-backup-2026-12-08.mkh']);
+      expect(File(shared.single).existsSync(), isTrue);
+    });
+
+    test('the pack holds collection.json and every photo', () async {
+      final phone = seeded();
+      final file = await phone.service.export();
+      final reader = await PackReader.open(file);
+      expect(reader.names, [
+        'collection.json',
+        'photos/empty.png',
+        'photos/vd-1998-lantern.png',
+        'photos/wish-1.png',
+      ]);
+      // The stored document, unchanged.
+      expect(
+        utf8.decode(await reader.readBytes('collection.json')),
+        CollectionStore.encode(phone.store.value),
+      );
+      expect(await reader.readBytes('photos/vd-1998-lantern.png'), [
+        1,
+        2,
+        3,
+        4,
+      ]);
+    });
+
+    test('an unsaved change is in the backup', () async {
+      final phone = newPhone();
+      phone.store.value = const CollectionState(loaded: true);
+      phone.store.mark('new-mug', Mark.owned);
+      final file = await phone.service.export();
+      final reader = await PackReader.open(file);
+      final doc = jsonDecode(
+        utf8.decode(await reader.readBytes('collection.json')),
+      );
+      expect((doc as Map)['entries'], contains('new-mug'));
+    });
+
+    test('works with no photos folder, and removes older backups', () async {
+      final phone = newPhone();
+      File('${phone.temp.path}/mukihylly-backup-2020-01-01.mkh')
+          .writeAsStringSync('old');
+      File('${phone.temp.path}/other.txt').writeAsStringSync('keep');
+      final file = await phone.service.export();
+      expect((await PackReader.open(file)).names, ['collection.json']);
+      expect(
+        File('${phone.temp.path}/mukihylly-backup-2020-01-01.mkh').existsSync(),
+        isFalse,
+      );
+      expect(File('${phone.temp.path}/other.txt').existsSync(), isTrue);
+    });
+
+    test('file name pads month and day', () {
+      expect(
+        BackupService.fileName(DateTime(2026, 3, 4)),
+        'mukihylly-backup-2026-03-04.mkh',
+      );
+    });
+  });
+
+  group('round trip', () {
+    test('export then import on a fresh phone restores everything', () async {
+      final a = seeded();
+      final file = await a.service.export();
+
+      final b = newPhone();
+      final preview = await b.service.inspect(file);
+      expect(preview.mugs, 3);
+      expect(preview.owned, 2);
+      expect(preview.photos, 3);
+      // Inspecting changes nothing.
+      expect(b.store.value.entries, isEmpty);
+      expect(b.photoBytes(), isEmpty);
+
+      await b.service.apply(preview);
+
+      expect(b.store.value.entries, a.store.value.entries);
+      final lantern = b.store.value.entries['vd-1998-lantern']!;
+      expect(lantern.value, 35.5);
+      expect(lantern.currency, 'NOK');
+      expect(lantern.duplicates, 2);
+      expect(lantern.added, DateTime(2026, 12, 3));
+      expect(lantern.everOwned, isTrue);
+      expect(lantern.note, 'Gift from Aunt Liisa\nchipped handle');
+      expect(lantern.extra, {
+        'futureField': {
+          'a': [1, 2],
+        },
+        'tag': 'x',
+      });
+      expect(b.store.value.entries['wish-1']!.mark, Mark.wishlist);
+      expect(b.store.value.settings, a.store.value.settings);
+      expect(b.photoBytes(), a.photoBytes());
+      expect(b.leftovers(), isEmpty);
+
+      // It is on disk, not only in memory: a new store reads it back.
+      final again = CollectionStore(
+        file: CollectionFile(() async => b.documents),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      expect(again.value.entries, a.store.value.entries);
+      expect(again.value.settings, a.store.value.settings);
+    });
+
+    test(
+      'a second export of the restored phone is byte for byte equal',
+      () async {
+        final a = seeded();
+        final first = await a.service.export();
+        final b = newPhone();
+        await b.service.apply(await b.service.inspect(first));
+        final second = await b.service.export();
+        expect(second.readAsBytesSync(), first.readAsBytesSync());
+      },
+    );
+
+    test('import replaces what was on the phone, photos included', () async {
+      final a = seeded();
+      final file = await a.service.export();
+
+      final b = newPhone();
+      b.store.value = CollectionState(
+        entries: {
+          'gone': CollectionEntry(mark: Mark.owned, added: DateTime(2020)),
+        },
+        loaded: true,
+      );
+      b.addPhoto('gone.png', [9]);
+      b.addPhoto('wish-1.png', [8, 8]);
+      await b.service.apply(await b.service.inspect(file));
+
+      expect(b.store.value.entries.keys, a.store.value.entries.keys);
+      expect(b.photoBytes().keys, unorderedEquals(a.photoBytes().keys));
+      expect(b.photoBytes(), a.photoBytes());
+      expect(b.leftovers(), isEmpty);
+    });
+
+    test('a pending save does not overwrite the restored collection', () async {
+      final a = seeded();
+      final file = await a.service.export();
+      final b = newPhone();
+      b.store.value = const CollectionState(loaded: true);
+      b.store.mark('later', Mark.owned); // schedules a save
+      await b.service.apply(await b.service.inspect(file));
+      await b.store.flush();
+      final again = CollectionStore(
+        file: CollectionFile(() async => b.documents),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      expect(again.value.entries.keys, a.store.value.entries.keys);
+    });
+  });
+
+  group('files with a problem change nothing', () {
+    late Phone phone;
+    late Map<String, CollectionEntry> before;
+    late Map<String, List<int>> photosBefore;
+
+    setUp(() {
+      phone = seeded();
+      before = phone.store.value.entries;
+      photosBefore = phone.photoBytes();
+    });
+
+    Future<File> pack(String name, void Function(PackWriter w) fill) async {
+      final writer = PackWriter();
+      fill(writer);
+      final out = File('${root.path}/$name');
+      await writer.writeTo(out);
+      return out;
+    }
+
+    Future<void> expectRefused(File file, BackupProblem problem) async {
+      await expectLater(
+        phone.service.inspect(file),
+        throwsA(
+          isA<BackupException>().having((e) => e.problem, 'problem', problem),
+        ),
+      );
+      // Even if the user got past the preview, apply refuses and changes nothing.
+      await expectLater(
+        phone.service.apply(
+          BackupPreview(path: file.path, mugs: 0, owned: 0, photos: 0),
+        ),
+        throwsA(
+          isA<BackupException>().having((e) => e.problem, 'problem', problem),
+        ),
+      );
+      expect(phone.store.value.entries, before);
+      expect(phone.photoBytes(), photosBefore);
+      expect(phone.leftovers(), isEmpty);
+      final onDisk = File('${phone.documents.path}/user_data.json');
+      expect(onDisk.existsSync(), isFalse);
+    }
+
+    Future<File> withDocument(String text) => pack(
+      'doc.mkh',
+      (w) => w
+        ..addBytes('collection.json', utf8.encode(text))
+        ..addBytes('photos/new.png', [1]),
+    );
+
+    test('a text file is not a pack', () async {
+      final file = File('${root.path}/notes.txt')
+        ..writeAsStringSync('hello, this is not a backup');
+      await expectRefused(file, BackupProblem.notAPack);
+    });
+
+    test('an empty file is not a pack', () async {
+      final file = File('${root.path}/empty.mkh')..writeAsBytesSync([]);
+      await expectRefused(file, BackupProblem.notAPack);
+    });
+
+    test('a pack cut off in the middle', () async {
+      final good = await phone.service.export();
+      final bytes = good.readAsBytesSync();
+      final cut = File('${root.path}/cut.mkh')
+        ..writeAsBytesSync(bytes.sublist(0, bytes.length - 3));
+      await expectRefused(cut, BackupProblem.notAPack);
+    });
+
+    test('a missing file', () async {
+      await expectRefused(
+        File('${root.path}/missing.mkh'),
+        BackupProblem.unreadable,
+      );
+    });
+
+    test('a pack with no collection.json', () async {
+      final file = await pack(
+        'nocol.mkh',
+        (w) => w.addBytes('photos/a.png', [1]),
+      );
+      await expectRefused(file, BackupProblem.noCollection);
+    });
+
+    test('a collection.json that is not JSON', () async {
+      await expectRefused(
+        await withDocument('{ not json'),
+        BackupProblem.badCollection,
+      );
+    });
+
+    test('a collection.json that is not valid UTF-8', () async {
+      final file = await pack(
+        'bytes.mkh',
+        (w) => w.addBytes('collection.json', [0xff, 0xfe, 0xfd]),
+      );
+      await expectRefused(file, BackupProblem.badCollection);
+    });
+
+    test('a collection.json that is a list', () async {
+      await expectRefused(
+        await withDocument('[1,2]'),
+        BackupProblem.badCollection,
+      );
+    });
+
+    test('a collection.json with no or a bad schema', () async {
+      await expectRefused(
+        await withDocument('{"entries":{}}'),
+        BackupProblem.badCollection,
+      );
+      await expectRefused(
+        await withDocument('{"schema":"1","entries":{}}'),
+        BackupProblem.badCollection,
+      );
+      await expectRefused(
+        await withDocument('{"schema":0,"entries":{}}'),
+        BackupProblem.badCollection,
+      );
+    });
+
+    test('a collection.json from a newer app', () async {
+      await expectRefused(
+        await withDocument(
+          '{"schema":${CollectionStore.schema + 1},"entries":{}}',
+        ),
+        BackupProblem.newerVersion,
+      );
+    });
+  });
+
+  group('old and odd but readable files', () {
+    test('a collection from before currency and notes imports', () async {
+      final doc = jsonEncode({
+        'schema': 1,
+        'entries': {
+          'old-mug': {
+            'mark': 'owned',
+            'value': 20,
+            'duplicates': 1,
+            'added': '2026-12-01',
+          },
+          'broken': {'mark': 'nonsense'},
+        },
+      });
+      final out = File('${root.path}/old.mkh');
+      await (PackWriter()..addBytes('collection.json', utf8.encode(doc)))
+          .writeTo(out);
+      final phone = newPhone();
+      final preview = await phone.service.inspect(out);
+      expect(preview.mugs, 1);
+      await phone.service.apply(preview);
+      final entry = phone.store.value.entries['old-mug']!;
+      expect(entry.value, 20);
+      expect(entry.currency, 'EUR');
+      expect(entry.note, isNull);
+      expect(phone.store.value.settings, const AppSettings());
+    });
+
+    test('only photos/<id>.png are restored, the rest is skipped', () async {
+      final doc = jsonEncode({'schema': 1, 'entries': {}});
+      final out = File('${root.path}/odd.mkh');
+      await (PackWriter()
+            ..addBytes('collection.json', utf8.encode(doc))
+            ..addBytes('photos/ok.png', [1])
+            ..addBytes('photos/sub/deep.png', [2])
+            ..addBytes('photos/pic.jpg', [3])
+            ..addBytes('photos/.png', [4])
+            ..addBytes('other/x.png', [5])
+            ..addBytes('notes.txt', [6]))
+          .writeTo(out);
+      final phone = newPhone();
+      final preview = await phone.service.inspect(out);
+      expect(preview.photos, 1);
+      await phone.service.apply(preview);
+      expect(phone.photoBytes(), {
+        'ok.png': [1],
+      });
+    });
+
+    test('isPhotoEntry', () {
+      expect(BackupService.isPhotoEntry('photos/a.png'), isTrue);
+      expect(BackupService.isPhotoEntry('photos/a.b.png'), isTrue);
+      expect(BackupService.isPhotoEntry('photos/.png'), isFalse);
+      expect(BackupService.isPhotoEntry('photos/a/b.png'), isFalse);
+      expect(BackupService.isPhotoEntry('photos/a.PNG'), isFalse);
+      expect(BackupService.isPhotoEntry('x/a.png'), isFalse);
+    });
+  });
+
+  test('a failed write puts the old photos and collection back', () async {
+    final a = seeded();
+    final file = await a.service.export();
+
+    final documents = Directory('${root.path}/broken/documents')
+      ..createSync(recursive: true);
+    final b = Phone(
+      Directory('${root.path}/broken'),
+      file: _BrokenFile(() async => documents),
+    );
+    phones.add(b);
+    b.store.value = CollectionState(
+      entries: {
+        'keep': CollectionEntry(mark: Mark.owned, added: DateTime(2020)),
+      },
+      loaded: true,
+    );
+    b.addPhoto('keep.png', [5, 5]);
+
+    final preview = await b.service.inspect(file);
+    await expectLater(
+      b.service.apply(preview),
+      throwsA(isA<BackupException>()),
+    );
+    expect(b.store.value.entries.keys, ['keep']);
+    expect(b.photoBytes(), {
+      'keep.png': [5, 5],
+    });
+    expect(b.leftovers(), isEmpty);
+  });
+}

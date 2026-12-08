@@ -7,12 +7,14 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   http: ^1.6.0
   path_provider: ^2.1.6
+  share_plus: ^13.3.1
 
 # 2.3.0 and later reach the documents folder through package:jni, which adds a
 # native library and a CMake build for one path lookup.

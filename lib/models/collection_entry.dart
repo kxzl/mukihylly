@@ -193,6 +193,24 @@ class CollectionEntry {
       Object.hash(mark, added, value, currency, duplicates, everOwned, note);
 
   static bool _sameMap(Map<String, Object?> a, Map<String, Object?> b) =>
-      a.length == b.length &&
-      a.entries.every((e) => b.containsKey(e.key) && b[e.key] == e.value);
+      _deepEqual(a, b);
+
+  /// JSON-style equality: maps and lists compare by content, so a nested
+  /// unknown field that was read twice is still equal.
+  static bool _deepEqual(Object? a, Object? b) {
+    if (a is Map && b is Map) {
+      return a.length == b.length &&
+          a.entries.every(
+            (e) => b.containsKey(e.key) && _deepEqual(e.value, b[e.key]),
+          );
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_deepEqual(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return a == b;
+  }
 }

@@ -350,6 +350,75 @@ abstract final class Strings {
   /// Settings row state.
   static String get importState => _t('importState', 'Bring a collection back');
 
+  /// Sticky note: the backup file could not be made.
+  static String get exportFailed =>
+      _t('exportFailed', 'The backup file could not be made.');
+
+  /// Sticky note: the picked file is not a backup.
+  static String get importNotAPack =>
+      _t('importNotAPack', 'This is not a Mukihylly backup file.');
+
+  /// Sticky note: the backup holds no collection.
+  static String get importNoCollection =>
+      _t('importNoCollection', 'This backup file has no collection in it.');
+
+  /// Sticky note: the collection in the backup cannot be read.
+  static String get importBadCollection => _t(
+    'importBadCollection',
+    'The collection in this backup file is damaged.',
+  );
+
+  /// Sticky note: the backup was made by a newer app.
+  static String get importNewer => _t(
+    'importNewer',
+    'This backup comes from a newer version of Mukihylly. Update the app to '
+        'open it.',
+  );
+
+  /// Sticky note: the file could not be read or written.
+  static String get importUnreadable =>
+      _t('importUnreadable', 'The file could not be read.');
+
+  /// Sticky note: restoring failed half way and the old data is back.
+  static String get importFailed => _t(
+    'importFailed',
+    'The backup could not be restored. Your collection is unchanged.',
+  );
+
+  /// Title of the confirm dialog of an import.
+  static String get importConfirmTitle =>
+      _t('importConfirmTitle', 'Replace your collection?');
+
+  /// Body of the confirm dialog of an import.
+  static String get importConfirmBody => _t(
+    'importConfirmBody',
+    'This replaces your collection and photos on this phone.',
+  );
+
+  /// Confirm dialog: what the file holds.
+  static String importFileHas(int mugs, int photos) =>
+      'The file has ${mugCount(mugs)} and ${photoCount(photos)}.';
+
+  /// Confirm dialog: what the phone holds now and will lose.
+  static String importYouHave(int mugs) =>
+      'This phone has ${mugCount(mugs)} now.';
+
+  /// How many photos.
+  static String photoCount(int n) => n == 1 ? '1 photo' : '$n photos';
+
+  /// Confirm dialog button that goes ahead.
+  static String get importReplace => _t('importReplace', 'Replace');
+
+  /// Confirm dialog button that stops.
+  static String get importCancel => _t('importCancel', 'Cancel');
+
+  /// Confirm dialog text while the backup is being restored.
+  static String get importWorking => _t('importWorking', 'Restoring...');
+
+  /// Sticky note after a restore.
+  static String importDone(int mugs, int photos) =>
+      'Backup restored: ${mugCount(mugs)}, ${photoCount(photos)}.';
+
   /// Settings row.
   static String get picturesTitle => _t('picturesTitle', 'Mug pictures');
 

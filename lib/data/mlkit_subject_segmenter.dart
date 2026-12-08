@@ -1,0 +1,135 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentation.dart'
+    as ml;
+
+import '../logic/png_encoder.dart';
+import '../logic/rgba_image.dart';
+import '../logic/subject_segmenter.dart';
+import 'photo_decode.dart';
+
+/// The Android cutout, on ML Kit Subject Segmentation (the community package
+/// `google_mlkit_subject_segmentation`: beta, no SLA, Android only). The model
+/// comes through Google Play services, not the APK. This is the only file that
+/// may import the plugin; callers use [SubjectSegmenter] only.
+class MlKitSubjectSegmenter implements SubjectSegmenter {
+  /// [maxSide] is the longest side a photo is scaled to before the cutout.
+  /// [isAndroid] is a seam for tests.
+  MlKitSubjectSegmenter({this.maxSide = 1024, bool? isAndroid})
+    : _isAndroid = isAndroid ?? Platform.isAndroid;
+
+  final int maxSide;
+  final bool _isAndroid;
+  ml.SubjectSegmenter? _client;
+
+  ml.SubjectSegmenter get _segmenter => _client ??= ml.SubjectSegmenter(
+    options: ml.SubjectSegmenterOptions(
+      enableForegroundBitmap: true,
+      enableForegroundConfidenceMask: false,
+      enableMultipleSubjects: ml.SubjectResultOptions(
+        enableConfidenceMask: false,
+        enableSubjectBitmap: false,
+      ),
+    ),
+  );
+
+  @override
+  Future<void> warmUp() async {
+    if (!_isAndroid) return;
+    try {
+      // A small grey square: enough to load the model.
+      final dummy = RgbaImage.blank(64, 64);
+      for (var i = 0; i < dummy.pixels.length; i += 4) {
+        dummy.pixels.setRange(i, i + 4, const [128, 128, 128, 255]);
+      }
+      final file = await _tempFile(encodePng(dummy));
+      try {
+        await _segmenter.processImage(ml.InputImage.fromFilePath(file.path));
+      } finally {
+        await _delete(file);
+      }
+    } catch (_) {
+      // A failed warm-up changes nothing: the first real cut reports it.
+    }
+  }
+
+  @override
+  Future<Cutout> cut(File photo) async {
+    if (!_isAndroid) {
+      throw const SegmenterUnavailable('ML Kit cutout is Android only');
+    }
+    final File small;
+    try {
+      final image = await decodeScaled(photo, maxSide: maxSide);
+      try {
+        small = await _tempFile(await toPng(image));
+      } finally {
+        image.dispose();
+      }
+    } catch (e) {
+      throw CutoutFailed('The photo could not be read: $e');
+    }
+    try {
+      final result = await _segmenter.processImage(
+        ml.InputImage.fromFilePath(small.path),
+      );
+      final bytes = result.foregroundBitmap;
+      if (bytes == null) throw const CutoutFailed('No subject found.');
+      return Cutout(await decodeToRgba(bytes));
+    } on SegmenterUnavailable {
+      rethrow;
+    } on CutoutFailed {
+      rethrow;
+    } catch (e) {
+      throw mapSegmenterError(e);
+    } finally {
+      await _delete(small);
+    }
+  }
+
+  /// Frees the native segmenter.
+  Future<void> close() async {
+    final client = _client;
+    _client = null;
+    try {
+      await client?.close();
+    } catch (_) {
+      // Nothing left to free.
+    }
+  }
+
+  static Future<File> _tempFile(Uint8List png) async {
+    final dir = await Directory.systemTemp.createTemp('cutout');
+    final file = File('${dir.path}/photo.png');
+    await file.writeAsBytes(png, flush: true);
+    return file;
+  }
+
+  static Future<void> _delete(File file) async {
+    try {
+      await file.parent.delete(recursive: true);
+    } catch (_) {
+      // The cache folder is cleaned by the system anyway.
+    }
+  }
+}
+
+/// Turns an error from the plugin into one of the two exceptions callers know.
+/// A missing plugin, or a model that Google Play services has not downloaded
+/// (or cannot download), means unavailable; anything else means this photo
+/// failed.
+Exception mapSegmenterError(Object error) {
+  if (error is MissingPluginException) {
+    return const SegmenterUnavailable('plugin missing');
+  }
+  if (error is PlatformException) {
+    final text = '${error.code} ${error.message}'.toLowerCase();
+    const markers = ['module', 'download', 'play services', 'apiexception'];
+    if (markers.any(text.contains)) {
+      return SegmenterUnavailable('${error.code}: ${error.message}');
+    }
+    return CutoutFailed('${error.code}: ${error.message}');
+  }
+  return CutoutFailed('$error');
+}

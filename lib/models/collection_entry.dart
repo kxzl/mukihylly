@@ -8,13 +8,21 @@ class CollectionEntry {
     required this.mark,
     required this.added,
     this.value,
+    this.currency = defaultCurrency,
     this.duplicates = 0,
     this.everOwned = false,
+    this.note,
     this.extra = const {},
   });
 
   /// The most extra copies the app lets the user count.
   static const int maxDuplicates = 99;
+
+  /// The most characters a note keeps.
+  static const int maxNoteLength = 1000;
+
+  /// The currency of a [value] saved before values carried their own currency.
+  static const String defaultCurrency = 'EUR';
 
   /// Reads one entry, or returns null if the mark is missing or unknown. Bad
   /// optional fields read as missing. Unknown fields are kept in [extra], so a
@@ -26,12 +34,19 @@ class CollectionEntry {
     final value = json['value'];
     final duplicates = json['duplicates'];
     final added = json['added'];
+    final currency = json['currency'];
+    final note = json['note'];
     return CollectionEntry(
       mark: mark,
       added: (added is String ? parseDate(added) : null) ?? today,
       value: value is num && value.isFinite && value >= 0 ? value : null,
+      // An old file has no currency: its values were all EUR.
+      currency: currency is String && currency.isNotEmpty
+          ? currency
+          : defaultCurrency,
       duplicates: duplicates is int ? duplicates.clamp(0, maxDuplicates) : 0,
       everOwned: json['everOwned'] == true,
+      note: note is String ? clipNote(note) : null,
       extra: {
         for (final e in json.entries)
           if (e.key is String && !_known.contains(e.key))
@@ -43,10 +58,20 @@ class CollectionEntry {
   static const Set<String> _known = {
     'mark',
     'value',
+    'currency',
     'duplicates',
     'added',
     'everOwned',
+    'note',
   };
+
+  /// [text] cut to [maxNoteLength], or null if it is empty or only spaces.
+  static String? clipNote(String text) {
+    if (text.trim().isEmpty) return null;
+    return text.length > maxNoteLength
+        ? text.substring(0, maxNoteLength)
+        : text;
+  }
 
   /// Owned or on the wishlist. No entry at all means no mark.
   final Mark mark;
@@ -54,9 +79,14 @@ class CollectionEntry {
   /// The day the mark was set (the time of day is always midnight).
   final DateTime added;
 
-  /// What the user thinks one copy is worth, in the catalog currency. Null
-  /// means "use the catalog range".
+  /// What the user thinks one copy is worth, in [currency]. Null means "use
+  /// the catalog range". A wishlist mug keeps its value, unseen, for when it is
+  /// owned again.
   final num? value;
+
+  /// The ISO code of the currency [value] was typed in. Only meaningful while
+  /// [value] is set; a value is never converted when it is stored.
+  final String currency;
 
   /// Copies beyond the first. Only owned mugs have any.
   final int duplicates;
@@ -65,32 +95,53 @@ class CollectionEntry {
   /// keeps [added] (the first time it was owned).
   final bool everOwned;
 
+  /// The user's free-text note on the mug, or null for none. Kept while the
+  /// mug is on the wishlist, and when it moves between owned and wishlist.
+  final String? note;
+
   /// Fields this app version does not know, written back unchanged.
   final Map<String, Object?> extra;
 
   /// The first copy plus [duplicates]. Zero for a wishlist mug.
   int get copies => mark == Mark.owned ? 1 + duplicates : 0;
 
-  /// Same entry with some fields changed. A null [value] keeps the old one;
-  /// use [withoutValue] to clear it.
+  /// Same entry with some fields changed. A null [value] or [note] keeps the
+  /// old one; use [withoutValue] or [withoutNote] to clear it.
   CollectionEntry copyWith({
     Mark? mark,
     DateTime? added,
     num? value,
+    String? currency,
     int? duplicates,
     bool? everOwned,
+    String? note,
   }) => CollectionEntry(
     mark: mark ?? this.mark,
     added: added ?? this.added,
     value: value ?? this.value,
+    currency: currency ?? this.currency,
     duplicates: duplicates ?? this.duplicates,
     everOwned: everOwned ?? this.everOwned,
+    note: note ?? this.note,
     extra: extra,
   );
 
+  /// Same entry with no value (and so back to the default currency).
   CollectionEntry withoutValue() => CollectionEntry(
     mark: mark,
     added: added,
+    duplicates: duplicates,
+    everOwned: everOwned,
+    note: note,
+    extra: extra,
+  );
+
+  /// Same entry with no note.
+  CollectionEntry withoutNote() => CollectionEntry(
+    mark: mark,
+    added: added,
+    value: value,
+    currency: currency,
     duplicates: duplicates,
     everOwned: everOwned,
     extra: extra,
@@ -100,9 +151,11 @@ class CollectionEntry {
     ...extra,
     'mark': mark.name,
     'value': ?value,
+    if (value != null) 'currency': currency,
     'duplicates': duplicates,
     'added': formatDate(added),
     if (everOwned) 'everOwned': true,
+    'note': ?note,
   };
 
   /// `yyyy-mm-dd`.
@@ -129,12 +182,15 @@ class CollectionEntry {
       other.mark == mark &&
       other.added == added &&
       other.value == value &&
+      other.currency == currency &&
       other.duplicates == duplicates &&
       other.everOwned == everOwned &&
+      other.note == note &&
       _sameMap(other.extra, extra);
 
   @override
-  int get hashCode => Object.hash(mark, added, value, duplicates, everOwned);
+  int get hashCode =>
+      Object.hash(mark, added, value, currency, duplicates, everOwned, note);
 
   static bool _sameMap(Map<String, Object?> a, Map<String, Object?> b) =>
       a.length == b.length &&

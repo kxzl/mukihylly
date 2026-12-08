@@ -105,6 +105,58 @@ void main() {
     );
   });
 
+  testWidgets(
+    'the Wishlist tile counts wishlist mugs apart from Not yet owned',
+    (tester) async {
+      final store = await pumpOverview(
+        tester,
+        entries: {
+          'sb-2003-tidepool': CollectionEntry(mark: Mark.wishlist, added: _day),
+          'sb-2005-lighthouse': CollectionEntry(
+            mark: Mark.wishlist,
+            added: _day,
+          ),
+        },
+      );
+      final all = sampleCatalog().mugs.length;
+      expect(bigOf(tester, Strings.overviewWishlist), '2');
+      // Wishlist mugs are not owned, so Not yet owned still counts them.
+      expect(bigOf(tester, Strings.overviewNotOwned), '$all');
+
+      store.mark('sb-2003-tidepool', Mark.owned);
+      await tester.pumpAndSettle();
+      expect(bigOf(tester, Strings.overviewWishlist), '1');
+      expect(bigOf(tester, Strings.overviewNotOwned), '${all - 1}');
+    },
+  );
+
+  testWidgets(
+    'the total converts each value from the currency it was typed in',
+    (tester) async {
+      await pumpOverview(
+        tester,
+        entries: {
+          'vd-1991-lantern': CollectionEntry(
+            mark: Mark.owned,
+            added: _day,
+            value: 1160,
+            currency: 'NOK',
+          ),
+          'vd-1996-footbridge': CollectionEntry(
+            mark: Mark.owned,
+            added: _day,
+            value: 50,
+          ),
+        },
+      );
+      // 1160 NOK is 100 EUR, plus 50 EUR.
+      expect(
+        bigOf(tester, Strings.overviewWorth),
+        Strings.overviewAbout(Strings.money(150, DisplayCurrency.eur)),
+      );
+    },
+  );
+
   testWidgets('updates when a mug is marked', (tester) async {
     final store = await pumpOverview(tester);
     store.mark('sb-2005-lighthouse', Mark.owned);

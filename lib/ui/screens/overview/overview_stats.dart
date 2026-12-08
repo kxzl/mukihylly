@@ -2,15 +2,31 @@ import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/mug.dart';
 
-/// Rough rates from EUR, the catalog currency. A value typed by the user is
-/// stored in EUR and shown in the chosen currency at these fixed rates.
-// TODO(design): the rates are fixed and rough, as in the prototype. Should a
-// typed value keep the currency it was typed in (README "Not decided" 3)?
+/// Rough rates from EUR, the catalog currency. They are fixed on purpose. A
+/// value typed by the user keeps the currency it was typed in (owner decision,
+/// 2026-12-08, Q11); these rates only convert it for the Overview total and
+/// for the catalog's rough guide.
 const Map<DisplayCurrency, double> eurRates = {
   DisplayCurrency.eur: 1,
   DisplayCurrency.nok: 11.6,
   DisplayCurrency.sek: 11.2,
 };
+
+/// The rate from EUR to the currency with ISO [code], or null if the app has
+/// no rate for it (a code a newer app version wrote).
+double? eurRateOf(String code) {
+  for (final c in DisplayCurrency.values) {
+    if (c.code == code) return eurRates[c];
+  }
+  return null;
+}
+
+/// [amount] in the currency [from] converted to EUR at the fixed rates, or
+/// null if there is no rate for [from].
+num? toEur(num amount, String from) {
+  final rate = eurRateOf(from);
+  return rate == null ? null : amount / rate;
+}
 
 /// The currency of the catalog's `value_hint`. Hints in another currency are
 /// ignored.
@@ -89,10 +105,12 @@ class OverviewStats {
 
 /// Counts the collection against the catalog (`docs/SPEC.md`, section 6).
 ///
-/// The value of one copy is the user's `value`, else the middle of the
-/// catalog `value_hint` (EUR hints only), else nothing. [total] is shown in
-/// [currency], converted from EUR at [eurRates]. Entries for ids that are not
-/// in [mugs] still count as owned or wishlist, with their own value only.
+/// The value of one copy is the user's `value` (in the currency it was typed
+/// in, converted at [eurRates]), else the middle of the catalog `value_hint`
+/// (EUR hints only), else nothing. A user value in a currency with no rate
+/// counts as no own value. [total] is shown in [currency]. Wishlist entries
+/// add nothing, whatever value they keep. Entries for ids that are not in
+/// [mugs] still count as owned or wishlist, with their own value only.
 OverviewStats computeOverviewStats({
   required List<Mug> mugs,
   required Map<String, CollectionEntry> entries,
@@ -127,9 +145,10 @@ OverviewStats computeOverviewStats({
       if (name != null) seriesOwned[name] = (seriesOwned[name] ?? 0) + 1;
     }
     final own = entry.value;
+    final ownEur = own == null ? null : toEur(own, entry.currency);
     final num? perCopy;
-    if (own != null) {
-      perCopy = own;
+    if (ownEur != null) {
+      perCopy = ownEur;
     } else {
       perCopy = mug == null ? null : _guideMiddle(mug.valueHint);
       if (perCopy != null) fromGuide += 1;

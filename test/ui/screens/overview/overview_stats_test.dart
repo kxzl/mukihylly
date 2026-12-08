@@ -143,6 +143,75 @@ void main() {
     expect(sek.total, closeTo(1120, 1e-9));
   });
 
+  test('a value counts in the currency it was typed in', () {
+    CollectionEntry own(num value, String currency, {int duplicates = 0}) =>
+        CollectionEntry(
+          mark: Mark.owned,
+          added: _day,
+          value: value,
+          currency: currency,
+          duplicates: duplicates,
+        );
+    final entries = {
+      'a1': own(100, 'EUR'),
+      'a2': own(1160, 'NOK'), // 100 EUR
+      'b1': own(1120, 'SEK', duplicates: 1), // 100 EUR x 2 copies
+    };
+    final eur = computeOverviewStats(mugs: mugs, entries: entries);
+    expect(eur.total, closeTo(400, 1e-9));
+    final nok = computeOverviewStats(
+      mugs: mugs,
+      entries: entries,
+      currency: DisplayCurrency.nok,
+    );
+    expect(nok.total, closeTo(4640, 1e-9));
+    expect(eur.noValue, 0);
+  });
+
+  test('a value in a currency with no rate falls back to the guide', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {
+        'a1': CollectionEntry(
+          mark: Mark.owned,
+          added: _day,
+          value: 999,
+          currency: 'XYZ',
+        ),
+      },
+    );
+    expect(s.total, 30);
+    expect(s.fromGuide, 1);
+  });
+
+  test('a wishlist mug keeps its value but adds nothing', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {
+        'a1': CollectionEntry(
+          mark: Mark.wishlist,
+          added: _day,
+          value: 500,
+          currency: 'NOK',
+          duplicates: 4,
+        ),
+      },
+    );
+    expect(s.total, 0);
+    expect(s.copies, 0);
+    expect(s.wishlist, 1);
+    expect(s.owned, 0);
+    expect(s.noValue, 0);
+  });
+
+  test('rates convert to EUR', () {
+    expect(toEur(116, 'NOK'), closeTo(10, 1e-9));
+    expect(toEur(5, 'EUR'), 5);
+    expect(toEur(5, 'XYZ'), isNull);
+    expect(eurRateOf('SEK'), 11.2);
+    expect(eurRateOf('usd'), isNull);
+  });
+
   test('ids that are not in the catalog still count', () {
     final s = computeOverviewStats(
       mugs: mugs,

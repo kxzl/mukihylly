@@ -473,6 +473,12 @@ abstract final class Strings {
   static String valueHint(String currencyCode) =>
       'In $currencyCode. Empty uses the rough guide.';
 
+  /// Label of the note field on the mug detail screen.
+  static const String detailNote = 'My note';
+
+  /// Hint inside the empty note field.
+  static const String noteHint = 'Where you found it, who gave it to you';
+
   /// Label of the copies stepper.
   static const String detailCopies = 'Extra copies';
 

@@ -122,6 +122,165 @@ void main() {
       expect(store.value.entryOf('a'), isNull);
     });
 
+    test('setValue keeps the currency it was typed in', () {
+      final store = newStore();
+      store.mark('a', Mark.owned);
+      store.setValue('a', 40);
+      expect(store.value.entryOf('a')!.currency, 'EUR');
+      store.setValue('a', 450, currency: 'NOK');
+      expect(store.value.entryOf('a')!.value, 450);
+      expect(store.value.entryOf('a')!.currency, 'NOK');
+      store.setValue('a', 460, currency: '');
+      expect(store.value.entryOf('a')!.value, 450);
+      store.setValue('a', null);
+      expect(store.value.entryOf('a')!.value, isNull);
+      expect(store.value.entryOf('a')!.currency, 'EUR');
+    });
+
+    test('setNote saves, clears blank text, and needs a mark', () {
+      final store = newStore();
+      store.setNote('a', 'hello');
+      expect(store.value.entryOf('a'), isNull);
+      store.mark('a', Mark.wishlist);
+      store.setNote('a', 'Find it in Helsinki');
+      expect(store.value.entryOf('a')!.note, 'Find it in Helsinki');
+      var heard = 0;
+      store.addListener(() => heard++);
+      store.setNote('a', 'Find it in Helsinki'); // no change
+      expect(heard, 0);
+      store.setNote('a', '  ');
+      expect(store.value.entryOf('a')!.note, isNull);
+      store.setNote('a', 'x' * 5000);
+      expect(
+        store.value.entryOf('a')!.note!.length,
+        CollectionEntry.maxNoteLength,
+      );
+      store.setNote('a', null);
+      expect(store.value.entryOf('a')!.note, isNull);
+    });
+
+    test('owned to wishlist keeps copies, value, currency, date and note', () {
+      var clock = DateTime(2026, 3, 1, 9);
+      final store = CollectionStore(
+        file: CollectionFile(() async => temp),
+        now: () => clock,
+      );
+      addTearDown(store.dispose);
+      store.mark('a', Mark.owned);
+      store.setValue('a', 450, currency: 'NOK');
+      store.setDuplicates('a', 3);
+      store.setNote('a', 'from Anna');
+      clock = DateTime(2026, 4, 5);
+      store.mark('a', Mark.wishlist);
+      final w = store.value.entryOf('a')!;
+      expect(w.mark, Mark.wishlist);
+      expect(w.value, 450);
+      expect(w.currency, 'NOK');
+      expect(w.duplicates, 3);
+      expect(w.note, 'from Anna');
+      expect(w.added, DateTime(2026, 3, 1));
+      expect(w.copies, 0);
+      clock = DateTime(2026, 5, 6);
+      store.mark('a', Mark.owned);
+      final o = store.value.entryOf('a')!;
+      expect(o.value, 450);
+      expect(o.currency, 'NOK');
+      expect(o.copies, 4);
+      expect(o.note, 'from Anna');
+      expect(o.added, DateTime(2026, 3, 1));
+    });
+
+    test(
+      'a wishlist mug keeps its data through a save and a restart',
+      () async {
+        final store = newStore();
+        store.mark('a', Mark.owned);
+        store.setValue('a', 450, currency: 'NOK');
+        store.setDuplicates('a', 3);
+        store.setNote('a', 'line one\nline two');
+        store.mark('a', Mark.wishlist);
+        await store.flush();
+
+        final onDisk =
+            (jsonDecode(saved.readAsStringSync()) as Map)['entries']['a']
+                as Map;
+        expect(onDisk, {
+          'mark': 'wishlist',
+          'value': 450,
+          'currency': 'NOK',
+          'duplicates': 3,
+          'added': '2026-12-08',
+          'everOwned': true,
+          'note': 'line one\nline two',
+        });
+
+        final again = newStore();
+        await again.load();
+        final w = again.value.entryOf('a')!;
+        expect(w.mark, Mark.wishlist);
+        expect(w.value, 450);
+        expect(w.currency, 'NOK');
+        expect(w.duplicates, 3);
+        expect(w.note, 'line one\nline two');
+        again.mark('a', Mark.owned);
+        expect(again.value.entryOf('a')!.copies, 4);
+        expect(again.value.entryOf('a')!.value, 450);
+      },
+    );
+
+    test('a file from before currencies and notes still loads', () async {
+      // The shape the app wrote before values carried a currency.
+      saved.writeAsStringSync(
+        jsonEncode({
+          'schema': 1,
+          'entries': {
+            'old-owned': {
+              'mark': 'owned',
+              'value': 35,
+              'duplicates': 2,
+              'added': '2026-11-20',
+            },
+            'old-wish': {
+              'mark': 'wishlist',
+              'value': 12.5,
+              'duplicates': 1,
+              'added': '2026-11-21',
+              'everOwned': true,
+            },
+            'bare': {'mark': 'owned', 'added': '2026-11-22'},
+          },
+          'settings': {'theme': 'dark', 'currency': 'NOK'},
+        }),
+      );
+      final store = newStore();
+      await store.load();
+      expect(store.value.loaded, isTrue);
+      expect(File('${saved.path}.bad').existsSync(), isFalse);
+      final owned = store.value.entryOf('old-owned')!;
+      expect(owned.value, 35);
+      expect(owned.currency, 'EUR');
+      expect(owned.copies, 3);
+      expect(owned.note, isNull);
+      expect(owned.added, DateTime(2026, 11, 20));
+      final wish = store.value.entryOf('old-wish')!;
+      expect(wish.mark, Mark.wishlist);
+      expect(wish.value, 12.5);
+      expect(wish.currency, 'EUR');
+      expect(wish.duplicates, 1);
+      expect(store.value.entryOf('bare')!.value, isNull);
+      expect(store.value.settings.currency, DisplayCurrency.nok);
+
+      // Saving it again adds the currency to values and nothing else.
+      store.setNote('bare', 'hi');
+      await store.flush();
+      final entries =
+          (jsonDecode(saved.readAsStringSync()) as Map)['entries'] as Map;
+      expect(entries['old-owned']['currency'], 'EUR');
+      expect(entries['old-owned']['value'], 35);
+      expect(entries['bare'].containsKey('currency'), isFalse);
+      expect(entries['bare']['note'], 'hi');
+    });
+
     test('the owned flag survives a restart', () async {
       final store = newStore();
       store.mark('a', Mark.owned);
@@ -194,7 +353,7 @@ void main() {
       // A newer app wrote a field this one does not know.
       final json = jsonDecode(saved.readAsStringSync()) as Map<String, dynamic>;
       expect(json['schema'], 1);
-      json['entries']['a']['note'] = 'keep me';
+      json['entries']['a']['sticker'] = 'keep me';
       saved.writeAsStringSync(jsonEncode(json));
 
       final again = newStore();
@@ -210,7 +369,8 @@ void main() {
       again.setDuplicates('a', 2);
       await again.flush();
       expect(
-        (jsonDecode(saved.readAsStringSync()) as Map)['entries']['a']['note'],
+        (jsonDecode(saved.readAsStringSync())
+            as Map)['entries']['a']['sticker'],
         'keep me',
       );
     });

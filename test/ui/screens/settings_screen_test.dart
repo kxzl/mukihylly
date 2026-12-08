@@ -7,12 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/image_pack_repository.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
+import 'package:mukihylly/ui/image_pack_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
@@ -60,14 +62,22 @@ Future<CollectionStore> pumpSettingsNarrow(
   final repository = fakeRepository(catalog: sampleCatalog());
   final refresh = CatalogRefresh(repository: repository, manifestUrl: '');
   addTearDown(refresh.dispose);
+  final pack = ImagePackRepository(
+    documents: () async => Directory.systemTemp,
+    refresh: refresh,
+  );
+  addTearDown(pack.dispose);
   await tester.pumpWidget(
     CollectionScope(
       store: store,
       child: CatalogRefreshScope(
         refresh: refresh,
-        child: MaterialApp(
-          theme: theme ?? AppTheme.light,
-          home: const SettingsScreen(),
+        child: ImagePackScope(
+          pack: pack,
+          child: MaterialApp(
+            theme: theme ?? AppTheme.light,
+            home: const SettingsScreen(),
+          ),
         ),
       ),
     ),
@@ -265,19 +275,6 @@ void main() {
       await pumpApp(tester, route: AppRoutes.settings);
 
       expect(find.text(Strings.groupLanguage), findsOneWidget);
-    });
-
-    testWidgets('rows with no store field still say Coming later', (
-      tester,
-    ) async {
-      await pumpApp(tester, route: AppRoutes.settings);
-
-      for (final row in [Strings.picturesTitle]) {
-        await tester.tap(find.text(row));
-        await tester.pump();
-        expect(find.text(Strings.comingLater), findsOneWidget, reason: row);
-        await tester.pump(const Duration(seconds: 6));
-      }
     });
   });
 

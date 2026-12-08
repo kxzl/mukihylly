@@ -12,6 +12,7 @@ import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
 import 'settings/catalog_row.dart';
+import 'settings/pictures_row.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_row.dart';
@@ -203,9 +204,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
       _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
     ]),
-    _NoteData(Strings.groupPictures, _Tint.lavender, [
-      _LinkRow(Strings.picturesTitle, Strings.picturesState),
-    ]),
+    _NoteData(Strings.groupPictures, _Tint.lavender, [PicturesRow()]),
     _NoteData(Strings.groupThanks, _Tint.heart, [
       _LinkRow(
         Strings.thanksTitle,

@@ -1,6 +1,7 @@
 // Flutter 3.50 deprecates this library in favour of the material_ui package.
 // The issue allows no extra packages, so we keep the SDK import for now.
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 // ignore: deprecated_member_use
@@ -10,6 +11,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/backup_service.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
+import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
 import 'data/purchase_gateway.dart';
@@ -23,6 +25,7 @@ import 'ui/backup_scope.dart';
 import 'ui/catalog_refresh_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
+import 'ui/image_pack_scope.dart';
 import 'ui/flush_on_pause.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
@@ -38,6 +41,7 @@ class MukihyllyApp extends StatefulWidget {
     required this.repository,
     required this.collection,
     this.refresh,
+    this.imagePack,
     this.random,
     this.backup,
     this.support,
@@ -53,6 +57,10 @@ class MukihyllyApp extends StatefulWidget {
   /// The catalog refresh the Settings row and the image kill switch read. Null
   /// means one that fetches nothing.
   final CatalogRefresh? refresh;
+
+  /// The image pack the Settings row and the pictures read. Null means one
+  /// that downloads nothing.
+  final ImagePackRepository? imagePack;
 
   /// The random source of the "change each time" scene pick. Tests pass a
   /// seeded one; the app uses a fresh one.
@@ -92,6 +100,13 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
       widget.refresh ??
       CatalogRefresh(repository: widget.repository, manifestUrl: '');
 
+  late final ImagePackRepository _pack =
+      widget.imagePack ??
+      ImagePackRepository(
+        documents: () async => throw const FileSystemException('no folder'),
+        refresh: _refresh,
+      );
+
   @override
   void initState() {
     super.initState();
@@ -109,6 +124,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
     if (widget.support == null) _support.dispose();
     _treat.dispose();
     if (widget.refresh == null) _refresh.dispose();
+    if (widget.imagePack == null) _pack.dispose();
     super.dispose();
   }
 
@@ -130,7 +146,10 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
                   service: _backup,
                   child: CatalogRefreshScope(
                     refresh: _refresh,
-                    child: const _AppShell(),
+                    child: ImagePackScope(
+                      pack: _pack,
+                      child: const _AppShell(),
+                    ),
                   ),
                 ),
               ),

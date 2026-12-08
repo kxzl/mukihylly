@@ -11,6 +11,7 @@ class NoteRow extends StatelessWidget {
     required this.title,
     required this.state,
     this.onTap,
+    this.error,
     this.actions = const [],
   });
 
@@ -19,6 +20,9 @@ class NoteRow extends StatelessWidget {
   /// What the row says now.
   final String state;
   final VoidCallback? onTap;
+
+  /// An error line under [state], or null.
+  final String? error;
 
   /// Buttons under the state line, for example Download and Cancel.
   final List<Widget> actions;
@@ -39,6 +43,16 @@ class NoteRow extends StatelessWidget {
           ),
           onTap: onTap,
         ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            child: Text(
+              error!,
+              style: text.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
         if (actions.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),

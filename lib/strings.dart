@@ -455,6 +455,99 @@ abstract final class Strings {
   /// Settings row state.
   static String get picturesState => _t('picturesState', 'Not downloaded');
 
+  /// Pictures row state when the pack can be downloaded. [size] is like
+  /// "6.3 MB".
+  static String picturesNotDownloaded(String size) => 'Not downloaded ($size)';
+
+  /// Pictures row state while the pack comes in.
+  static String picturesDownloading(int percent) => 'Downloading $percent%';
+
+  /// Pictures row state while the pack comes in and its size is not known.
+  static String get picturesDownloadingNoSize =>
+      _t('picturesDownloadingNoSize', 'Downloading');
+
+  /// Pictures row state when the pack is on the phone.
+  static String get picturesDownloaded =>
+      _t('picturesDownloaded', 'Downloaded');
+
+  /// Pictures row state when a newer pack can be downloaded. [size] is like
+  /// "6.3 MB".
+  static String picturesUpdateAvailable(String size) =>
+      'Update available ($size)';
+
+  /// Pictures row state when the catalog has switched the pictures off.
+  static String get picturesSwitchedOff =>
+      _t('picturesSwitchedOff', 'Switched off by the catalog');
+
+  /// Pictures row state when a newer pack can be downloaded and its size is
+  /// not known.
+  static String get picturesUpdateAvailableNoSize =>
+      _t('picturesUpdateAvailableNoSize', 'Update available');
+
+  /// Pictures row error line after a failed download.
+  static String get picturesDownloadFailed => _t(
+    'picturesDownloadFailed',
+    'Could not download the pictures. Nothing was changed.',
+  );
+
+  /// Pictures row error line after a failed removal.
+  static String get picturesRemoveFailed =>
+      _t('picturesRemoveFailed', 'Could not remove the pictures.');
+
+  /// Pictures row button.
+  static String get picturesDownloadButton =>
+      _t('picturesDownloadButton', 'Download');
+
+  /// Pictures row button.
+  static String get picturesUpdateButton =>
+      _t('picturesUpdateButton', 'Update');
+
+  /// Pictures row button while a download runs.
+  static String get picturesCancelButton =>
+      _t('picturesCancelButton', 'Cancel download');
+
+  /// Pictures row button.
+  static String get picturesRemoveButton =>
+      _t('picturesRemoveButton', 'Remove');
+
+  /// Title of the dialog that asks before a download.
+  static String get picturesDownloadAskTitle =>
+      _t('picturesDownloadAskTitle', 'Download mug pictures?');
+
+  /// Body of the dialog that asks before a download. [size] is like "6.3 MB".
+  static String picturesDownloadAsk(String size) =>
+      'The pictures are $size. Use Wi-Fi if you can.';
+
+  /// Body of the dialog that asks before a download, when the size is not
+  /// known.
+  static String get picturesDownloadAskNoSize => _t(
+    'picturesDownloadAskNoSize',
+    'The pictures are a large download. Use Wi-Fi if you can.',
+  );
+
+  /// Title of the dialog that asks before an update.
+  static String get picturesUpdateAskTitle =>
+      _t('picturesUpdateAskTitle', 'Update mug pictures?');
+
+  /// Title of the dialog that asks before the pictures are removed.
+  static String get picturesRemoveAskTitle =>
+      _t('picturesRemoveAskTitle', 'Remove mug pictures?');
+
+  /// Body of the dialog that asks before the pictures are removed.
+  static String get picturesRemoveAsk => _t(
+    'picturesRemoveAsk',
+    'They are deleted from this phone. You can download them again later.',
+  );
+
+  /// Button that closes a dialog without doing anything.
+  static String get dialogCancel => _t('dialogCancel', 'Cancel');
+
+  /// A file size for the user: kilobytes under one megabyte, else megabytes
+  /// with one decimal.
+  static String fileSize(int bytes) => bytes < 1000000
+      ? '${(bytes / 1000).ceil()} KB'
+      : '${(bytes / 1000000).toStringAsFixed(1)} MB';
+
   /// Settings row and screen title.
   static String get thanksTitle => _t('thanksTitle', 'Say thanks');
 

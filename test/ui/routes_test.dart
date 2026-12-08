@@ -224,21 +224,6 @@ void main() {
       }
     });
 
-    testWidgets('a stub row says Coming later', (tester) async {
-      await pumpApp(tester);
-      await open(tester, AppRoutes.settings);
-
-      await tester.scrollUntilVisible(find.text(Strings.picturesTitle), 200);
-      await tester.ensureVisible(find.text(Strings.picturesTitle));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.picturesTitle));
-      await tester.pump();
-      expect(find.text(Strings.comingLater), findsOneWidget);
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    });
-
     testWidgets('Thanks with no store says so, without a dead button', (
       tester,
     ) async {

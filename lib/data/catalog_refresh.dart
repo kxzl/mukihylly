@@ -208,7 +208,7 @@ class CatalogRefresh extends ChangeNotifier {
       return;
     }
 
-    final catalog = await _download(client, uri, manifest.catalog);
+    final catalog = await _download(client, manifest.catalog);
     await _stamp(etag: response.headers['etag']);
     repository.adopt(catalog);
     _set(
@@ -219,17 +219,21 @@ class CatalogRefresh extends ChangeNotifier {
     );
   }
 
+  /// The address of a file the manifest names, which is relative to the
+  /// manifest URL or absolute. Throws a [FormatException] for anything that is
+  /// not an http or https address.
+  Uri resolveUrl(String url) {
+    final uri = Uri.parse(manifestUrl).resolve(url);
+    if (uri.scheme != 'https' && uri.scheme != 'http') {
+      throw FormatException('Not a web address: $url');
+    }
+    return uri;
+  }
+
   /// Downloads the catalog file, checks it, caches it and returns it. The old
   /// cache stays until the new bytes have passed every check.
-  Future<Catalog> _download(
-    http.Client client,
-    Uri manifestUri,
-    ManifestFile file,
-  ) async {
-    final uri = manifestUri.resolve(file.url);
-    if (uri.scheme != 'https' && uri.scheme != 'http') {
-      throw FormatException('Not a web address: ${file.url}');
-    }
+  Future<Catalog> _download(http.Client client, ManifestFile file) async {
+    final uri = resolveUrl(file.url);
     final response = await client.get(uri).timeout(downloadTimeout);
     if (response.statusCode != 200) {
       throw http.ClientException('HTTP ${response.statusCode}', uri);

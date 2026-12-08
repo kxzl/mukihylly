@@ -1,0 +1,64 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../strings.dart';
+import '../../theme/app_theme.dart';
+import '../collection_scope.dart';
+
+/// A quiet line that says a mug can be pressed and held for quick actions. A
+/// list shows it the first [maxViews] times the user sees a mug list (the count
+/// is in the settings), then it is gone. Whether it shows is decided once, when
+/// the list appears, so it does not blink out during the visit that counted it.
+class LongPressHint extends StatefulWidget {
+  const LongPressHint({super.key});
+
+  /// How many list views show the hint.
+  static const int maxViews = 3;
+
+  @override
+  State<LongPressHint> createState() => _LongPressHintState();
+}
+
+class _LongPressHintState extends State<LongPressHint> {
+  late final bool _show =
+      CollectionScope.storeOf(context).value.settings.longPressHintViews <
+      LongPressHint.maxViews;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_show) return;
+    // After the first frame, so the settings change never lands mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      CollectionScope.storeOf(context).updateSettings(
+        (s) => s.copyWith(longPressHintViews: s.longPressHintViews + 1),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_show) return const SizedBox.shrink();
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.m,
+        vertical: AppSpacing.xs,
+      ),
+      child: Row(
+        spacing: AppSpacing.xs,
+        children: [
+          Icon(Icons.touch_app_outlined, size: 16, color: colors.inkSoft),
+          Expanded(
+            child: Text(
+              Strings.longPressHint,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: colors.inkSoft),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

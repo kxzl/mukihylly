@@ -26,6 +26,13 @@ abstract final class AppRoutes {
   /// with" setting.
   static const String home = '/';
 
+  /// Not yet owned with the Wishlist filter chip already on.
+  static const String missingWishlist = '/missing?wishlist=1';
+
+  /// The shelf filtered to the owned mugs of [series].
+  static String shelfSeries(String series) =>
+      Uri(path: shelf, queryParameters: {'series': series}).toString();
+
   /// The route name of the detail screen of the mug with [id].
   static String mug(String id) => '/mug/${Uri.encodeComponent(id)}';
 
@@ -70,12 +77,20 @@ abstract final class AppRoutes {
   }
 
   static Widget? _page(String? name) {
-    final segments = Uri.tryParse(name ?? '')?.pathSegments;
-    if (segments == null) return null;
+    final uri = Uri.tryParse(name ?? '');
+    final segments = uri?.pathSegments;
+    if (uri == null || segments == null) return null;
+    final series = uri.queryParameters['series'];
     return switch (segments) {
       [] => const OpeningHome(),
-      ['shelf'] => const HomeScreen(tab: HomeTab.shelf),
-      ['missing'] => const HomeScreen(tab: HomeTab.missing),
+      ['shelf'] => HomeScreen(
+        tab: HomeTab.shelf,
+        series: series == null || series.isEmpty ? null : series,
+      ),
+      ['missing'] => HomeScreen(
+        tab: HomeTab.missing,
+        wishlistOnly: uri.queryParameters['wishlist'] == '1',
+      ),
       ['overview'] => const OverviewScreen(),
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['settings'] => const SettingsScreen(),

@@ -1,0 +1,264 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
+import 'package:mukihylly/ui/widgets/long_press_hint.dart';
+
+import '../../helpers/fake_catalog.dart';
+import '../../helpers/fixture_catalog.dart';
+
+CollectionEntry entry(Mark mark) =>
+    CollectionEntry(mark: mark, added: DateTime(2026, 12, 1));
+
+Future<CollectionStore> pumpRoute(
+  WidgetTester tester,
+  String route,
+  CollectionStore store,
+) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: fixtureCatalog()),
+      collection: store,
+    ),
+  );
+  // The app opens on the Shelf; replacing it would count its hint twice.
+  if (route != AppRoutes.shelf) {
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushReplacementNamed(route);
+  }
+  await tester.pumpAndSettle();
+  return store;
+}
+
+Future<void> longPress(WidgetTester tester, Finder finder) async {
+  await tester.longPress(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('on the Shelf', () {
+    testWidgets('an owned mug offers move to wishlist and remove', (
+      tester,
+    ) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+
+      expect(find.text(Strings.menuMoveToWishlist), findsOneWidget);
+      expect(find.text(Strings.menuRemoveOwned), findsOneWidget);
+      expect(find.text(Strings.menuMarkOwned), findsNothing);
+
+      await tester.tap(find.text(Strings.menuMoveToWishlist));
+      await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), Mark.wishlist);
+      expect(find.byType(ShelfMug), findsNothing);
+    });
+
+    testWidgets('remove clears the mark', (tester) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(
+          entries: {'alpha': entry(Mark.owned), 'beta': entry(Mark.owned)},
+        ),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+      await tester.tap(find.text(Strings.menuRemoveOwned));
+      await tester.pumpAndSettle();
+
+      expect(store.value.markOf('alpha'), isNull);
+      expect(store.value.markOf('beta'), Mark.owned);
+      expect(find.text('Alpha Mug'), findsNothing);
+      expect(find.text('Beta Mug'), findsOneWidget);
+    });
+
+    testWidgets('a tap away closes the menu and changes nothing', (
+      tester,
+    ) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+      expect(find.text(Strings.menuRemoveOwned), findsOneWidget);
+
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.menuRemoveOwned), findsNothing);
+      expect(store.value.markOf('alpha'), Mark.owned);
+    });
+
+    testWidgets('a plain tap still opens the detail', (tester) async {
+      await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await tester.tap(find.text('Alpha Mug'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.detailTitle), findsOneWidget);
+    });
+
+    testWidgets('a screen reader gets the menu as a custom action', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      final node = tester.getSemantics(find.byType(ShelfMug));
+      final data = node.getSemanticsData();
+      final actions = [
+        for (final id in data.customSemanticsActionIds ?? <int>[])
+          CustomSemanticsAction.getAction(id)!.label,
+      ];
+      expect(actions, [Strings.menuAction]);
+      // The tap still works for a screen reader.
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+      tester.semantics.performAction(
+        find.semantics.byLabel('Alpha Mug'),
+        SemanticsAction.customAction,
+        args: CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: Strings.menuAction),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.menuRemoveOwned), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('on Not yet owned', () {
+    Finder row(String name) => find.text(name);
+
+    testWidgets('a mug with no mark offers owned and wishlist', (tester) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.missing,
+        fakeCollection(),
+      );
+      await longPress(tester, row('Alpha Mug'));
+      expect(find.text(Strings.menuMarkOwned), findsOneWidget);
+      expect(find.text(Strings.wishAdd), findsWidgets);
+      expect(find.text(Strings.menuRemoveOwned), findsNothing);
+
+      await tester.tap(find.text(Strings.menuMarkOwned));
+      await tester.pump();
+      expect(store.value.markOf('alpha'), Mark.owned);
+      expect(find.text(Strings.toastOwned), findsOneWidget);
+      await tester.pumpAndSettle();
+      // Owned, so it left the list.
+      expect(row('Alpha Mug'), findsNothing);
+    });
+
+    testWidgets('add to wishlist keeps the mug in the list', (tester) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.missing,
+        fakeCollection(),
+      );
+      await longPress(tester, row('Beta Mug'));
+      await tester.tap(find.text(Strings.wishAdd).last);
+      await tester.pumpAndSettle();
+      expect(store.value.markOf('beta'), Mark.wishlist);
+      expect(row('Beta Mug'), findsOneWidget);
+    });
+
+    testWidgets('a wishlist mug offers owned and remove from wishlist', (
+      tester,
+    ) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.missing,
+        fakeCollection(entries: {'alpha': entry(Mark.wishlist)}),
+      );
+      await longPress(tester, row('Alpha Mug'));
+      expect(find.text(Strings.menuMarkOwned), findsOneWidget);
+      expect(find.text(Strings.wishAdd), findsNothing);
+
+      await tester.tap(find.text(Strings.wishRemove).last);
+      await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), isNull);
+    });
+
+    testWidgets('a tap on a row still opens the detail', (tester) async {
+      await pumpRoute(tester, AppRoutes.missing, fakeCollection());
+      await tester.tap(row('Gamma Mug'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.detailTitle), findsOneWidget);
+    });
+
+    testWidgets('a screen reader gets the menu as a custom action', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpRoute(tester, AppRoutes.missing, fakeCollection());
+      final node = tester.getSemantics(find.text('Alpha Mug'));
+      final ids = node.getSemanticsData().customSemanticsActionIds ?? <int>[];
+      expect(
+        [for (final id in ids) CustomSemanticsAction.getAction(id)!.label],
+        [Strings.menuAction],
+      );
+      handle.dispose();
+    });
+  });
+
+  group('the hint', () {
+    Future<void> visit(WidgetTester tester, CollectionStore store) async {
+      await pumpRoute(tester, AppRoutes.missing, store);
+    }
+
+    testWidgets('shows the first times and counts each view', (tester) async {
+      final store = fakeCollection();
+      for (var i = 1; i <= LongPressHint.maxViews; i++) {
+        await visit(tester, store);
+        expect(find.text(Strings.longPressHint), findsOneWidget, reason: '$i');
+        expect(store.value.settings.longPressHintViews, i);
+      }
+      // The fourth visit is quiet and does not count further.
+      await visit(tester, store);
+      expect(find.text(Strings.longPressHint), findsNothing);
+      expect(store.value.settings.longPressHintViews, LongPressHint.maxViews);
+    });
+
+    testWidgets('stays during the visit that counted it', (tester) async {
+      final store = fakeCollection();
+      await visit(tester, store);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text(Strings.longPressHint), findsOneWidget);
+    });
+
+    testWidgets('shows on the Shelf too, once it holds a mug', (tester) async {
+      final store = fakeCollection(entries: {'alpha': entry(Mark.owned)});
+      await pumpRoute(tester, AppRoutes.shelf, store);
+      expect(find.text(Strings.longPressHint), findsOneWidget);
+      expect(store.value.settings.longPressHintViews, 1);
+    });
+
+    testWidgets('an empty shelf shows no hint and does not count', (
+      tester,
+    ) async {
+      final store = fakeCollection();
+      await pumpRoute(tester, AppRoutes.shelf, store);
+      expect(find.text(Strings.longPressHint), findsNothing);
+      expect(store.value.settings.longPressHintViews, 0);
+    });
+  });
+}

@@ -40,6 +40,7 @@ class AppSettings {
     this.sceneStyle = SceneStyleSet.pencil,
     this.language = 'en',
     this.unlockedScenes = const [],
+    this.longPressHintViews = 0,
   });
 
   /// [scenery] value for "a new scene each time".
@@ -54,6 +55,7 @@ class AppSettings {
     final scenery = json['scenery'];
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
+    final hintViews = json['longPressHintViews'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
       motion: pick(MotionSetting.values, 'motion', MotionSetting.system),
@@ -78,6 +80,7 @@ class AppSettings {
                 if (id is String && id.isNotEmpty) id,
             ]
           : const [],
+      longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
     );
   }
 
@@ -100,6 +103,10 @@ class AppSettings {
   /// Ids of the scenes a tip has unlocked.
   final List<String> unlockedScenes;
 
+  /// How many times a mug list has shown the "press and hold" hint. The hint
+  /// stops after a few times (`LongPressHint.maxViews`).
+  final int longPressHintViews;
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
@@ -110,6 +117,7 @@ class AppSettings {
     SceneStyleSet? sceneStyle,
     String? language,
     List<String>? unlockedScenes,
+    int? longPressHintViews,
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
@@ -120,6 +128,7 @@ class AppSettings {
     sceneStyle: sceneStyle ?? this.sceneStyle,
     language: language ?? this.language,
     unlockedScenes: unlockedScenes ?? this.unlockedScenes,
+    longPressHintViews: longPressHintViews ?? this.longPressHintViews,
   );
 
   Map<String, dynamic> toJson() => {
@@ -132,6 +141,7 @@ class AppSettings {
     'sceneStyle': sceneStyle.name,
     'language': language,
     'unlockedScenes': unlockedScenes,
+    'longPressHintViews': longPressHintViews,
   };
 
   @override
@@ -145,7 +155,8 @@ class AppSettings {
       other.scenery == scenery &&
       other.sceneStyle == sceneStyle &&
       other.language == language &&
-      _sameIds(other.unlockedScenes, unlockedScenes);
+      _sameIds(other.unlockedScenes, unlockedScenes) &&
+      other.longPressHintViews == longPressHintViews;
 
   @override
   int get hashCode => Object.hash(
@@ -158,6 +169,7 @@ class AppSettings {
     sceneStyle,
     language,
     Object.hashAll(unlockedScenes),
+    longPressHintViews,
   );
 }
 

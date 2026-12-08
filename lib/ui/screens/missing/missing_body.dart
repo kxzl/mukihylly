@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../models/app_settings.dart';
 import '../../../models/catalog.dart';
@@ -13,18 +14,23 @@ import '../../collection_scope.dart';
 import '../../motion/motion.dart';
 import '../../routes.dart';
 import '../../widgets/catalog_pending.dart';
+import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_image.dart';
+import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
+import 'all_owned.dart';
+import 'missing_chips.dart';
 import 'missing_filters.dart';
 
 /// The Not yet owned page: the catalog without the owned mugs, in the order of
 /// the sort setting, with a search over the names and the two filter groups.
-/// A mug on the wishlist stays in the list (README "Not decided" 5).
-// TODO(design): the prototype has no quick "I own it" action in the list, only
-// the wishlist heart (README "Not decided" 5 and 6). Owning a mug takes the
-// detail screen.
+/// A mug on the wishlist stays in the list. Pressing and holding a row opens
+/// the quick actions menu. When every mug is owned it shows [AllOwnedPanel].
 class MissingBody extends StatefulWidget {
-  const MissingBody({super.key});
+  const MissingBody({super.key, this.wishlistOnly = false});
+
+  /// Start with the Wishlist chip on.
+  final bool wishlistOnly;
 
   @override
   State<MissingBody> createState() => _MissingBodyState();
@@ -32,7 +38,9 @@ class MissingBody extends StatefulWidget {
 
 class _MissingBodyState extends State<MissingBody> {
   String _query = '';
-  MissingFilters _filters = const MissingFilters();
+  late MissingFilters _filters = MissingFilters(
+    wishlistOnly: widget.wishlistOnly,
+  );
 
   // The sorted list of not owned mugs is rebuilt only when its inputs change,
   // not on every wishlist tap.
@@ -68,12 +76,14 @@ class _MissingBodyState extends State<MissingBody> {
     final base = _base(catalog, collection);
     final Widget content;
     if (base.isEmpty) {
-      content = const Center(child: PopUp(child: Text(Strings.allOwned)));
+      content = const AllOwnedPanel();
     } else {
       final lower = _query.trim().toLowerCase();
       final shown = [
         for (final m in base)
-          if (_filters.allows(m) && matchesQuery(m, lower)) m,
+          if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id)) &&
+              matchesQuery(m, lower))
+            m,
       ];
       content = Column(
         children: [
@@ -83,7 +93,7 @@ class _MissingBodyState extends State<MissingBody> {
             ),
           ),
           PopUp(
-            child: _FilterChips(
+            child: MissingFilterChips(
               filters: _filters,
               onChanged: (next) => setState(() => _filters = next),
             ),
@@ -95,6 +105,7 @@ class _MissingBodyState extends State<MissingBody> {
               child: Text(Strings.mugCount(shown.length)),
             ),
           ),
+          const LongPressHint(),
           Expanded(
             child: shown.isEmpty
                 ? Center(
@@ -148,60 +159,6 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.filters, required this.onChanged});
-
-  final MissingFilters filters;
-  final ValueChanged<MissingFilters> onChanged;
-
-  static const _availability = {
-    Availability.all: Strings.filterAll,
-    Availability.shops: Strings.filterShops,
-    Availability.retired: Strings.filterRetired,
-  };
-
-  static const _editions = {
-    MugEdition.seasonal: Strings.filterSeasonal,
-    MugEdition.limited: Strings.filterLimited,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    // A Wrap, so every chip is on screen on a narrow phone.
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
-      ),
-      child: Wrap(
-        spacing: AppSpacing.s,
-        runSpacing: AppSpacing.xs,
-        children: [
-          for (final entry in _availability.entries)
-            ChoiceChip(
-              label: Text(entry.value),
-              // All is lit only when no filter at all is on, and clears them.
-              selected: entry.key == Availability.all
-                  ? filters.isAll
-                  : filters.availability == entry.key,
-              onSelected: (_) => onChanged(
-                entry.key == Availability.all
-                    ? const MissingFilters()
-                    : filters.withAvailability(entry.key),
-              ),
-            ),
-          for (final entry in _editions.entries)
-            FilterChip(
-              label: Text(entry.value),
-              selected: filters.editions.contains(entry.key),
-              onSelected: (_) => onChanged(filters.toggleEdition(entry.key)),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MugRow extends StatelessWidget {
   const _MugRow({required this.mug, required this.wished});
 
@@ -217,42 +174,49 @@ class _MugRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: InkWell(
-            onTap: () => AppRoutes.openMug(context, mug.id),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.m,
-                vertical: AppSpacing.s,
-              ),
-              child: Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  // TODO(design): mug pictures come with the image pack.
-                  const MugImage(image: null, size: 48),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: AppSpacing.xs,
-                      children: [
-                        Text(mug.name, style: text.titleSmall),
-                        if (meta != null) Text(meta, style: text.bodySmall),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            _Tag(
-                              retired == null
-                                  ? Strings.inShops
-                                  : Strings.retiredIn(retired),
-                            ),
-                            if (mug.isSeasonalOrLimited)
-                              _Tag(Strings.edition(mug.edition)),
-                          ],
-                        ),
-                      ],
+          child: Semantics(
+            customSemanticsActions: {
+              const CustomSemanticsAction(label: Strings.menuAction): () =>
+                  showMugMenu(context, mug),
+            },
+            child: InkWell(
+              onTap: () => AppRoutes.openMug(context, mug.id),
+              onLongPress: () => showMugMenu(context, mug),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.m,
+                  vertical: AppSpacing.s,
+                ),
+                child: Row(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    // TODO(design): mug pictures come with the image pack.
+                    const MugImage(image: null, size: 48),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.xs,
+                        children: [
+                          Text(mug.name, style: text.titleSmall),
+                          if (meta != null) Text(meta, style: text.bodySmall),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: [
+                              _Tag(
+                                retired == null
+                                    ? Strings.inShops
+                                    : Strings.retiredIn(retired),
+                              ),
+                              if (mug.isSeasonalOrLimited)
+                                _Tag(Strings.edition(mug.edition)),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

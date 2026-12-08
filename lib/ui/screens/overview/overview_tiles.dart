@@ -16,6 +16,7 @@ class OverviewTiles extends StatelessWidget {
     required this.currency,
     required this.onOpenShelf,
     required this.onOpenMissing,
+    required this.onOpenWishlist,
     required this.onComingLater,
   });
 
@@ -28,11 +29,11 @@ class OverviewTiles extends StatelessWidget {
   /// Not yet owned and the catalog open the Not yet owned tab.
   final VoidCallback onOpenMissing;
 
-  /// For the tiles whose target is not built yet (worth, wishlist).
-  // Owner decisions 2026-12-08, Q8 and Q16: the Wishlist tile is separate from
-  // Not yet owned and counts only wishlist mugs. The wishlist has no screen of
-  // its own: its target will be Not yet owned with the Wishlist filter chip,
-  // so until that chip exists the tile says "Coming later".
+  /// The Wishlist tile opens Not yet owned with the Wishlist chip on (owner
+  /// decisions 2026-12-08, Q8 and Q16: no screen of its own).
+  final VoidCallback onOpenWishlist;
+
+  /// For the tile whose target is not built yet (worth).
   final VoidCallback onComingLater;
 
   @override
@@ -77,7 +78,7 @@ class OverviewTiles extends StatelessWidget {
             label: Strings.overviewWishlist,
             fill: colors.tintHeart,
             ink: colors.inkFixed,
-            onTap: onComingLater,
+            onTap: onOpenWishlist,
           ),
           NumberTile(
             big: Strings.number(stats.notOwned),
@@ -203,9 +204,7 @@ class SeriesRow extends StatelessWidget {
   /// Colour of the filled part of the bar.
   final Color color;
 
-  /// Opens the series. Its target does not exist yet.
-  // TODO(design): a tap should filter the shelf by this series. There is no
-  // series filter yet (README "Not decided" 1), so it shows "Coming later".
+  /// Opens the shelf filtered to this series.
   final VoidCallback onTap;
 
   @override

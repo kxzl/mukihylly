@@ -55,6 +55,22 @@ abstract final class Strings {
   /// The whole catalog is owned.
   static const String allOwned = 'You own every mug in the catalog.';
 
+  /// Heading of the easter egg shown when the whole catalog is owned.
+  static const String allOwnedTitle = 'Collection complete!';
+
+  /// The easter egg shows one of these, picked at random.
+  static const List<String> allOwnedQuotes = [
+    'Every mug found and home. Your shelf is now a museum, and you are the '
+        'proud curator.',
+    'The catalog ran out of mugs before you ran out of thirst. Well done.',
+    'Complete! The hard part now is choosing which mug gets the first '
+        'coffee tomorrow.',
+    'You have them all. Somewhere, a cupboard door is quietly begging for '
+        'mercy.',
+    'Not a single mug left to hunt. Invite friends over and pretend you are '
+        'not watching how they hold the good ones.',
+  ];
+
   /// A number on screen. Locale formats come later.
   static String number(int n) => '$n';
 
@@ -79,6 +95,16 @@ abstract final class Strings {
 
   /// Sticker on a shelf mug that has extra copies: "x2" for two in all.
   static String copiesBadge(int copies) => 'x$copies';
+
+  /// The shelf is filtered to one series: the chip text.
+  static String shelfSeriesFilter(String series) => 'Series: $series';
+
+  /// Tooltip of the cross on the series chip.
+  static const String shelfSeriesClear = 'Show every series';
+
+  /// The shelf is filtered to a series the user owns no mug of.
+  static const String shelfSeriesEmpty =
+      'You do not own a mug from this series yet.';
 
   // Mug detail.
 
@@ -450,6 +476,25 @@ abstract final class Strings {
 
   /// Filter chip: limited editions.
   static const String filterLimited = 'Limited';
+
+  /// Filter chip: only the mugs on the wishlist.
+  static const String filterWishlist = 'Wishlist';
+
+  /// A quiet hint above a mug list, shown the first few times.
+  static const String longPressHint =
+      'Tip: press and hold a mug for quick actions.';
+
+  /// Screen reader action on a mug that opens the quick actions menu.
+  static const String menuAction = 'Quick actions';
+
+  /// Quick actions menu: own the mug.
+  static const String menuMarkOwned = 'Mark as owned';
+
+  /// Quick actions menu: an owned mug goes to the wishlist instead.
+  static const String menuMoveToWishlist = 'Move to wishlist';
+
+  /// Quick actions menu: take an owned mug off the shelf.
+  static const String menuRemoveOwned = 'Remove from my shelf';
 
   /// Tooltip of the heart on a mug that is not on the wishlist.
   static const String wishAdd = 'Add to wishlist';

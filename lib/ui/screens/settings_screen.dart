@@ -201,16 +201,8 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
       _LinkRow(Strings.catalogTitle, Strings.catalogCheck),
     ]),
     _NoteData(Strings.groupBackup, _Tint.lamp, [
-      _LinkRow(
-        Strings.exportTitle,
-        Strings.exportState,
-        onTap: exportBackup,
-      ),
-      _LinkRow(
-        Strings.importTitle,
-        Strings.importState,
-        onTap: importBackup,
-      ),
+      _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
+      _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
     ]),
     _NoteData(Strings.groupPictures, _Tint.lavender, [
       _LinkRow(Strings.picturesTitle, Strings.picturesState),

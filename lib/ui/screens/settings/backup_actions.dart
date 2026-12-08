@@ -123,26 +123,26 @@ class _ImportDialogState extends State<_ImportDialog> {
     final preview = widget.preview;
     final now = widget.service.store.value.entries.length;
     return AlertDialog(
-      title: const Text(Strings.importConfirmTitle),
+      title: Text(Strings.importConfirmTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(Strings.importConfirmBody),
+          Text(Strings.importConfirmBody),
           const SizedBox(height: AppSpacing.s),
           Text(Strings.importFileHas(preview.mugs, preview.photos)),
           Text(Strings.importYouHave(now)),
-          if (_working) const Text(Strings.importWorking),
+          if (_working) Text(Strings.importWorking),
         ],
       ),
       actions: [
         TextButton(
           onPressed: _working ? null : () => Navigator.of(context).pop(),
-          child: const Text(Strings.importCancel),
+          child: Text(Strings.importCancel),
         ),
         TextButton(
           onPressed: _working ? null : _replace,
-          child: const Text(Strings.importReplace),
+          child: Text(Strings.importReplace),
         ),
       ],
     );

@@ -351,37 +351,49 @@ abstract final class Strings {
   static String get importState => _t('importState', 'Bring a collection back');
 
   /// Sticky note: the backup file could not be made.
-  static const String exportFailed = 'The backup file could not be made.';
+  static String get exportFailed =>
+      _t('exportFailed', 'The backup file could not be made.');
 
   /// Sticky note: the picked file is not a backup.
-  static const String importNotAPack = 'This is not a Mukihylly backup file.';
+  static String get importNotAPack =>
+      _t('importNotAPack', 'This is not a Mukihylly backup file.');
 
   /// Sticky note: the backup holds no collection.
-  static const String importNoCollection =
-      'This backup file has no collection in it.';
+  static String get importNoCollection =>
+      _t('importNoCollection', 'This backup file has no collection in it.');
 
   /// Sticky note: the collection in the backup cannot be read.
-  static const String importBadCollection =
-      'The collection in this backup file is damaged.';
+  static String get importBadCollection => _t(
+    'importBadCollection',
+    'The collection in this backup file is damaged.',
+  );
 
   /// Sticky note: the backup was made by a newer app.
-  static const String importNewer =
-      'This backup comes from a newer version of Mukihylly. Update the app to '
-      'open it.';
+  static String get importNewer => _t(
+    'importNewer',
+    'This backup comes from a newer version of Mukihylly. Update the app to '
+        'open it.',
+  );
 
   /// Sticky note: the file could not be read or written.
-  static const String importUnreadable = 'The file could not be read.';
+  static String get importUnreadable =>
+      _t('importUnreadable', 'The file could not be read.');
 
   /// Sticky note: restoring failed half way and the old data is back.
-  static const String importFailed =
-      'The backup could not be restored. Your collection is unchanged.';
+  static String get importFailed => _t(
+    'importFailed',
+    'The backup could not be restored. Your collection is unchanged.',
+  );
 
   /// Title of the confirm dialog of an import.
-  static const String importConfirmTitle = 'Replace your collection?';
+  static String get importConfirmTitle =>
+      _t('importConfirmTitle', 'Replace your collection?');
 
   /// Body of the confirm dialog of an import.
-  static const String importConfirmBody =
-      'This replaces your collection and photos on this phone.';
+  static String get importConfirmBody => _t(
+    'importConfirmBody',
+    'This replaces your collection and photos on this phone.',
+  );
 
   /// Confirm dialog: what the file holds.
   static String importFileHas(int mugs, int photos) =>
@@ -395,13 +407,13 @@ abstract final class Strings {
   static String photoCount(int n) => n == 1 ? '1 photo' : '$n photos';
 
   /// Confirm dialog button that goes ahead.
-  static const String importReplace = 'Replace';
+  static String get importReplace => _t('importReplace', 'Replace');
 
   /// Confirm dialog button that stops.
-  static const String importCancel = 'Cancel';
+  static String get importCancel => _t('importCancel', 'Cancel');
 
   /// Confirm dialog text while the backup is being restored.
-  static const String importWorking = 'Restoring...';
+  static String get importWorking => _t('importWorking', 'Restoring...');
 
   /// Sticky note after a restore.
   static String importDone(int mugs, int photos) =>

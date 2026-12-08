@@ -897,6 +897,41 @@ abstract final class Strings {
   /// The button on a sticky note that puts a removed mug back.
   static String get undo => _t('undo', 'Undo');
 
+  // Guided capture.
+
+  /// Short reason under the capture screen while the camera starts (and the
+  /// phone may ask for permission).
+  static String get captureOpening => _t(
+    'captureOpening',
+    'Starting the camera. The photo stays on your phone.',
+  );
+
+  /// Hint under the mug outline on the capture screen.
+  static String get captureHint =>
+      _t('captureHint', 'Point the print at the camera, handle to the right.');
+
+  /// Label of the round shutter button.
+  static String get captureShutter => _t('captureShutter', 'Take photo');
+
+  /// Label of the close button on the capture screen.
+  static String get captureClose => _t('captureClose', 'Close');
+
+  /// The user said no to the camera permission.
+  static String get capturePermissionDenied => _t(
+    'capturePermissionDenied',
+    'The camera is switched off for this app. Turn it on in the phone settings to take a photo.',
+  );
+
+  /// The phone has no usable camera.
+  static String get captureNoCamera =>
+      _t('captureNoCamera', 'This phone has no camera we can use.');
+
+  /// The camera failed to start or to take the picture.
+  static String get captureError => _t(
+    'captureError',
+    'The camera did not work. Close this screen and try again.',
+  );
+
   /// A day, as in "8 Dec 2026".
   static String date(DateTime day) =>
       '${day.day} ${_months[day.month - 1]} ${day.year}';

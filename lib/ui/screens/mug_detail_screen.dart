@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion.dart';
+import '../icons/pencil_icons.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sub_page.dart';
@@ -229,8 +230,11 @@ class _MarkButtons extends StatelessWidget {
                 children: [
                   MarkHop(
                     active: wished,
-                    tag: const Icon(Icons.favorite, size: 18),
-                    child: const Icon(Icons.favorite_border, size: 18),
+                    tag: const PencilIcon(PencilGlyph.wishlistFilled, size: 20),
+                    child: const PencilIcon(
+                      PencilGlyph.wishlistOutline,
+                      size: 20,
+                    ),
                   ),
                   const Flexible(
                     child: Text(
@@ -462,7 +466,7 @@ class _CopiesStepper extends StatelessWidget {
           onPressed: count > 0
               ? () => store.setDuplicates(mugId, count - 1)
               : null,
-          icon: const Icon(Icons.remove),
+          icon: _Stepper(PencilGlyph.minus, enabled: count > 0),
         ),
         SizedBox(
           width: 32,
@@ -478,9 +482,27 @@ class _CopiesStepper extends StatelessWidget {
           onPressed: count < CollectionEntry.maxDuplicates
               ? () => store.setDuplicates(mugId, count + 1)
               : null,
-          icon: const Icon(Icons.add),
+          icon: _Stepper(
+            PencilGlyph.plus,
+            enabled: count < CollectionEntry.maxDuplicates,
+          ),
         ),
       ],
     );
+  }
+}
+
+/// The plus or minus of the copies row. Faint while the button is off, as a
+/// Material icon button would draw it; a pencil icon does not do that itself.
+class _Stepper extends StatelessWidget {
+  const _Stepper(this.glyph, {required this.enabled});
+
+  final PencilGlyph glyph;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = PencilIcon(glyph);
+    return enabled ? icon : Opacity(opacity: 0.38, child: icon);
   }
 }

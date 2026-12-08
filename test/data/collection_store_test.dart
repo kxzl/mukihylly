@@ -291,6 +291,51 @@ void main() {
       expect(again.value.entryOf('a')!.everOwned, isTrue);
     });
 
+    test('restore puts an unmarked entry back exactly as it was', () async {
+      final store = newStore();
+      final full = CollectionEntry(
+        mark: Mark.owned,
+        added: DateTime(2025, 3, 4),
+        value: 42.5,
+        currency: 'NOK',
+        duplicates: 2,
+        everOwned: true,
+        note: 'From the flea market',
+        extra: const {'future': 'kept'},
+      );
+      store.value = CollectionState(entries: {'a': full, 'b': full});
+      // Any change makes the store write its file.
+      store.updateSettings((s) => s.copyWith(sort: SortOrder.year));
+      await store.flush();
+      final before = saved.readAsStringSync();
+
+      store.unmark('a');
+      expect(store.value.entryOf('a'), isNull);
+      store.restore('a', full);
+
+      expect(store.value.entryOf('a'), full);
+      expect(store.value.entryOf('a')!.copies, 3);
+      await store.flush();
+      expect(jsonDecode(saved.readAsStringSync()), jsonDecode(before));
+    });
+
+    test('restore does not overwrite a mark made since the removal', () {
+      final store = newStore();
+      final old = CollectionEntry(
+        mark: Mark.owned,
+        added: DateTime(2025, 3, 4),
+        value: 9,
+      );
+      store.value = CollectionState(entries: {'a': old});
+      store.unmark('a');
+      store.mark('a', Mark.wishlist);
+      final newer = store.value.entryOf('a');
+
+      store.restore('a', old);
+
+      expect(store.value.entryOf('a'), newer);
+    });
+
     test('listeners hear each change', () {
       final store = newStore();
       var heard = 0;

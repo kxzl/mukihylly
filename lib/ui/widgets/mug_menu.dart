@@ -6,6 +6,7 @@ import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_motion.dart';
 import '../collection_scope.dart';
+import '../motion/sticky_note_toast.dart';
 import 'toggle_mark.dart';
 
 enum _MugAction { owned, wishlist, remove }
@@ -18,6 +19,9 @@ enum _MugAction { owned, wishlist, remove }
 /// - no mark: mark as owned, add to wishlist
 /// - on the wishlist: mark as owned, remove from wishlist
 /// - owned: move to wishlist, remove from my shelf
+///
+/// Removing pins a sticky note with an Undo button that puts the entry back
+/// exactly as it was (value, copies, date, note).
 Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
   final store = CollectionScope.storeOf(context);
   final mark = store.value.markOf(mug.id);
@@ -65,6 +69,18 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
     case _MugAction.wishlist:
       toggleMark(context, mug.id, Mark.wishlist);
     case _MugAction.remove:
+      final old = store.value.entryOf(mug.id);
       store.unmark(mug.id);
+      if (old == null) return;
+      // The same call, before the next frame, so [context] is still mounted.
+      StickyNoteToast.show(
+        context,
+        message: old.mark == Mark.owned
+            ? Strings.toastRemovedOwned
+            : Strings.toastRemovedWishlist,
+        tint: StickyTint.lavender,
+        actionLabel: Strings.undo,
+        onAction: () => store.restore(mug.id, old),
+      );
   }
 }

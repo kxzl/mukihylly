@@ -165,6 +165,14 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// Removes any mark from [mugId], with its value, copies and note.
   void unmark(String mugId) => _setEntry(mugId, null);
 
+  /// Puts [entry] back on [mugId] exactly as it was (value, currency, copies,
+  /// date added, note, extra fields): the undo of [unmark]. Does nothing if the
+  /// mug has been marked again since, so an undo never overwrites newer data.
+  void restore(String mugId, CollectionEntry entry) {
+    if (value.entries.containsKey(mugId)) return;
+    _setEntry(mugId, entry);
+  }
+
   /// Sets [mark] on [mugId], or removes it if the mug already has that mark.
   /// This is what the owned and wishlist buttons do.
   void toggle(String mugId, Mark mark) =>

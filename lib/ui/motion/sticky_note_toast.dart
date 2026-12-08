@@ -27,7 +27,9 @@ class StickyNoteToast extends StatefulWidget {
     this.tiltDegrees = 0,
     this.hold = MotionSpecs.noteHold,
     this.onDismissed,
-  });
+    this.actionLabel,
+    this.onAction,
+  }) : assert((actionLabel == null) == (onAction == null));
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
   final String message;
@@ -45,14 +47,23 @@ class StickyNoteToast extends StatefulWidget {
   /// Called once, after the note has peeled off.
   final VoidCallback? onDismissed;
 
+  /// The text of the one button on the note (from `lib/strings.dart`), or null
+  /// for a note with no button. Comes with [onAction].
+  final String? actionLabel;
+
+  /// Called when the button is tapped; the note then peels off at once.
+  final VoidCallback? onAction;
+
   /// Shows a note on the nearest [Overlay], near the bottom of the screen, so
   /// it never covers the app bar title or the picture at the top of a page. A
   /// note that is still showing in the same overlay is replaced. The note
-  /// takes no touches.
+  /// takes no touches, except that a note with an [actionLabel] and an
+  /// [onAction] has one button that does.
   ///
   /// The note stays [hold] after it has flipped down. Without [hold] an info
-  /// note stays `MotionSpecs.noteHold` (1.8 s) and an [isError] note
-  /// `MotionSpecs.noteHoldError` (4 s).
+  /// note stays `MotionSpecs.noteHold` (1.8 s), an [isError] note
+  /// `MotionSpecs.noteHoldError` (4 s) and a note with a button
+  /// `MotionSpecs.noteHoldUndo` (4 s).
   static StickyNoteToastHandle show(
     BuildContext context, {
     required String message,
@@ -60,9 +71,16 @@ class StickyNoteToast extends StatefulWidget {
     double tiltDegrees = 0,
     bool isError = false,
     Duration? hold,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     final Duration holdFor =
-        hold ?? (isError ? MotionSpecs.noteHoldError : MotionSpecs.noteHold);
+        hold ??
+        (onAction != null
+            ? MotionSpecs.noteHoldUndo
+            : isError
+            ? MotionSpecs.noteHoldError
+            : MotionSpecs.noteHold);
     final OverlayState overlay = Overlay.of(context);
     _shown[overlay]?._remove();
     final GlobalKey<StickyNoteToastState> key =
@@ -79,6 +97,7 @@ class StickyNoteToast extends StatefulWidget {
           left: 0,
           right: 0,
           child: IgnorePointer(
+            ignoring: onAction == null,
             child: Center(
               heightFactor: 1,
               child: StickyNoteToast(
@@ -88,6 +107,8 @@ class StickyNoteToast extends StatefulWidget {
                 tiltDegrees: tiltDegrees,
                 hold: holdFor,
                 onDismissed: () => handle._remove(),
+                actionLabel: actionLabel,
+                onAction: onAction,
               ),
             ),
           ),
@@ -176,6 +197,12 @@ class StickyNoteToastState extends State<StickyNoteToast>
     _holdTimer = Timer(widget.hold, dismiss);
   }
 
+  void _action() {
+    if (_leaving) return;
+    widget.onAction?.call();
+    dismiss();
+  }
+
   /// Peels the note off now. Does nothing if it is already leaving.
   void dismiss() {
     if (_leaving || !mounted) return;
@@ -213,14 +240,14 @@ class StickyNoteToastState extends State<StickyNoteToast>
       child: MotionPoseBox(
         animation: _controller,
         pose: _pose,
-        child: ExcludeSemantics(
-          child: _Note(
-            message: widget.message,
-            paper: paper,
-            ink: colors.inkFixed,
-            tape: colors.tape,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
+        child: _Note(
+          message: widget.message,
+          paper: paper,
+          ink: colors.inkFixed,
+          tape: colors.tape,
+          style: Theme.of(context).textTheme.labelLarge,
+          actionLabel: widget.actionLabel,
+          onAction: widget.onAction == null ? null : _action,
         ),
       ),
     );
@@ -235,6 +262,8 @@ class _Note extends StatelessWidget {
     required this.ink,
     required this.tape,
     required this.style,
+    this.actionLabel,
+    this.onAction,
   });
 
   static const double _width = 176;
@@ -246,9 +275,21 @@ class _Note extends StatelessWidget {
   final Color ink;
   final Color tape;
   final TextStyle? style;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    final String? label = actionLabel;
+    final VoidCallback? action = onAction;
+    // The message is read out by the live region around the note.
+    final Widget text = ExcludeSemantics(
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: style?.copyWith(color: ink),
+      ),
+    );
     return SizedBox(
       width: _width,
       child: Stack(
@@ -261,19 +302,31 @@ class _Note extends StatelessWidget {
               borderRadius: AppSticker.noteRadius,
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppSpacing.m,
                 AppSpacing.l,
                 AppSpacing.m,
-                AppSpacing.m,
+                // The button is a tap-sized box with its own air.
+                label == null ? AppSpacing.m : AppSpacing.xs,
               ),
-              child: Center(
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: style?.copyWith(color: ink),
-                ),
-              ),
+              child: label == null || action == null
+                  ? Center(child: text)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        // Only the button takes touches, not the paper.
+                        IgnorePointer(child: text),
+                        Align(
+                          child: _NoteAction(
+                            label: label,
+                            onPressed: action,
+                            ink: ink,
+                            style: style,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
           Positioned(
@@ -290,6 +343,55 @@ class _Note extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The one button of a note: flat ink text with an underline, in a tap-sized
+/// box. No fill, no shadow.
+class _NoteAction extends StatelessWidget {
+  const _NoteAction({
+    required this.label,
+    required this.onPressed,
+    required this.ink,
+    required this.style,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final Color ink;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: label,
+      onTap: onPressed,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: AppSizes.tap,
+            minHeight: AppSizes.tap,
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: style?.copyWith(
+                color: ink,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
+                decorationColor: ink,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

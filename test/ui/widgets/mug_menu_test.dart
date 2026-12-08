@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -83,6 +85,106 @@ void main() {
       expect(store.value.markOf('beta'), Mark.owned);
       expect(find.text('Alpha Mug'), findsNothing);
       expect(find.text('Beta Mug'), findsOneWidget);
+    });
+
+    testWidgets('undo after removing an owned mug restores the exact entry', (
+      tester,
+    ) async {
+      final full = CollectionEntry(
+        mark: Mark.owned,
+        added: DateTime(2025, 3, 4),
+        value: 42.5,
+        currency: 'NOK',
+        duplicates: 2,
+        everOwned: true,
+        note: 'From the flea market',
+      );
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': full, 'beta': entry(Mark.owned)}),
+      );
+      final before = jsonEncode(full.toJson());
+      await longPress(tester, find.text('Alpha Mug'));
+      await tester.tap(find.text(Strings.menuRemoveOwned));
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+
+      expect(store.value.markOf('alpha'), isNull);
+      expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
+      expect(find.text(Strings.undo), findsOneWidget);
+
+      await tester.tap(find.text(Strings.undo));
+      await tester.pumpAndSettle();
+
+      expect(store.value.entryOf('alpha'), full);
+      expect(jsonEncode(store.value.entryOf('alpha')!.toJson()), before);
+      expect(find.text('Alpha Mug'), findsOneWidget);
+      expect(find.text(Strings.toastRemovedOwned), findsNothing);
+    });
+
+    testWidgets('the undo note stays about 4 s, then removing stays removed', (
+      tester,
+    ) async {
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(
+          entries: {'alpha': entry(Mark.owned), 'beta': entry(Mark.owned)},
+        ),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+      await tester.tap(find.text(Strings.menuRemoveOwned));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.pump(const Duration(milliseconds: 3500));
+      expect(find.text(Strings.undo), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.undo), findsNothing);
+      expect(store.value.markOf('alpha'), isNull);
+    });
+
+    testWidgets('undo after removing from the wishlist restores the entry', (
+      tester,
+    ) async {
+      final wish = CollectionEntry(
+        mark: Mark.wishlist,
+        added: DateTime(2026, 2, 3),
+        value: 12,
+        everOwned: true,
+        note: 'Birthday idea',
+      );
+      final store = await pumpRoute(
+        tester,
+        AppRoutes.missing,
+        fakeCollection(entries: {'alpha': wish}),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+      await tester.tap(find.text(Strings.wishRemove).last);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+
+      expect(store.value.markOf('alpha'), isNull);
+      expect(find.text(Strings.toastRemovedWishlist), findsOneWidget);
+
+      await tester.tap(find.text(Strings.undo));
+      await tester.pumpAndSettle();
+
+      expect(store.value.entryOf('alpha'), wish);
+    });
+
+    testWidgets('moving to the wishlist shows no undo note', (tester) async {
+      await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+      await tester.tap(find.text(Strings.menuMoveToWishlist));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(Strings.undo), findsNothing);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a tap away closes the menu and changes nothing', (

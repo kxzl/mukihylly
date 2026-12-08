@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../models/app_settings.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../icons/pencil_icons.dart';
 import '../widgets/sticker_button.dart';
 import 'missing/missing_body.dart';
 import 'shelf/shelf_view.dart';
@@ -65,13 +66,13 @@ class HomeScreen extends StatelessWidget {
           // TODO(design): the stickers sit on a plain disc. Check them over
           // every scene, in pencil and ink, and in dark mode.
           StickerButton(
-            icon: Icons.bar_chart,
+            pencil: PencilGlyph.overview,
             label: Strings.navOverview,
             onPressed: () =>
                 Navigator.of(context).pushNamed(AppRoutes.overview),
           ),
           StickerButton(
-            icon: Icons.settings,
+            pencil: PencilGlyph.settings,
             label: Strings.navSettings,
             onPressed: () =>
                 Navigator.of(context).pushNamed(AppRoutes.settings),

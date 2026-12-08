@@ -7,19 +7,18 @@ import '../icons/pencil_icons.dart';
 /// A round icon button drawn as a sticker: a filled disc with a thick outline,
 /// so it stays readable on any picture behind it.
 ///
-/// Give it a [pencil] glyph. [icon] (a Material icon) is the old way and is
-/// being replaced screen by screen; exactly one of the two is needed.
+/// The [pencil] glyph is drawn in the middle of the disc. Glyphs are drawn
+/// optically centred on their grid (see `tools/icons/gen_icons.py`), so no
+/// offset is needed here.
 class StickerButton extends StatelessWidget {
   const StickerButton({
     super.key,
-    this.pencil,
-    this.icon,
+    required this.pencil,
     required this.label,
     required this.onPressed,
-  }) : assert((pencil == null) != (icon == null));
+  });
 
-  final PencilGlyph? pencil;
-  final IconData? icon;
+  final PencilGlyph pencil;
 
   /// What a screen reader says. Also the tooltip.
   final String label;
@@ -49,9 +48,7 @@ class StickerButton extends StatelessWidget {
               child: SizedBox(
                 width: AppSticker.iconStickerSize,
                 height: AppSticker.iconStickerSize,
-                child: pencil != null
-                    ? Center(child: PencilIcon(pencil!))
-                    : Icon(icon, color: colors.ink),
+                child: Center(child: PencilIcon(pencil)),
               ),
             ),
           ),

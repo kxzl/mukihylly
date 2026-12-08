@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/icons/pencil_types.dart';
 
 Widget host(ThemeData theme, Widget child) => MaterialApp(
   theme: theme,
@@ -50,6 +51,81 @@ void main() {
           expect(bounds.right, lessThan(25), reason: glyph.name);
           expect(bounds.bottom, lessThan(25), reason: glyph.name);
         }
+      }
+    }
+  });
+
+  Rect inkBounds(PencilGlyph glyph, {required bool rich}) =>
+      PencilPaths.layers(glyph, rich: rich)
+          .where((l) => l.hue == PencilHue.ink)
+          .map((l) => l.path.getBounds())
+          .reduce((a, b) => a.expandToInclude(b));
+
+  group('the glyphs added for the screens', () {
+    const added = [
+      PencilGlyph.lock,
+      PencilGlyph.shuffle,
+      PencilGlyph.plus,
+      PencilGlyph.minus,
+      PencilGlyph.radioOff,
+    ];
+
+    test('each has an ink outline in both drawings', () {
+      for (final glyph in added) {
+        for (final rich in [false, true]) {
+          expect(
+            PencilPaths.layers(
+              glyph,
+              rich: rich,
+            ).any((l) => l.hue == PencilHue.ink),
+            isTrue,
+            reason: '${glyph.name} rich=$rich',
+          );
+        }
+      }
+    });
+
+    test('radioOff is one empty ink circle, and owned is its filled pair', () {
+      final off = PencilPaths.layers(PencilGlyph.radioOff, rich: false);
+      expect(off, hasLength(1));
+      expect(off.single.hue, PencilHue.ink);
+      final box = off.single.path.getBounds();
+      expect(box.width, inInclusiveRange(16, 19));
+      expect(box.height, inInclusiveRange(16, 19));
+      expect(
+        PencilPaths.layers(PencilGlyph.owned, rich: false).length,
+        greaterThan(1),
+      );
+    });
+
+    test('plus is a cross, minus a flat bar, lock is taller than wide', () {
+      final plus = inkBounds(PencilGlyph.plus, rich: false);
+      expect((plus.width - plus.height).abs(), lessThan(1));
+      final minus = inkBounds(PencilGlyph.minus, rich: false);
+      expect(minus.width, greaterThan(10));
+      expect(minus.height, lessThan(2));
+      final lock = inkBounds(PencilGlyph.lock, rich: false);
+      expect(lock.height, greaterThan(lock.width));
+    });
+
+    test('shuffle has two arrows that cross in the middle', () {
+      final box = inkBounds(PencilGlyph.shuffle, rich: false);
+      expect(box.width, greaterThan(14));
+      expect(box.center.dy, closeTo(12, 1));
+    });
+  });
+
+  test('the glyphs of the sticker buttons are optically centred', () {
+    // The overview used to sit about 1.7 low because of its floor line.
+    for (final glyph in [
+      PencilGlyph.overview,
+      PencilGlyph.settings,
+      PencilGlyph.back,
+    ]) {
+      for (final rich in [false, true]) {
+        final c = inkBounds(glyph, rich: rich).center;
+        expect(c.dx, closeTo(12, 0.6), reason: '${glyph.name} rich=$rich');
+        expect(c.dy, closeTo(12, 0.6), reason: '${glyph.name} rich=$rich');
       }
     }
   });

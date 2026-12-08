@@ -6,6 +6,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../icons/pencil_icons.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
 import 'settings/scenes.dart';
@@ -130,7 +131,13 @@ class _RandomThumb extends StatelessWidget {
       height: SceneThumb.height,
       child: ColoredBox(
         color: colors.lavender,
-        child: Icon(Icons.shuffle, color: colors.inkFixed),
+        child: Center(
+          child: PencilIcon(
+            PencilGlyph.shuffle,
+            size: 32,
+            ink: colors.inkFixed,
+          ),
+        ),
       ),
     );
   }
@@ -183,12 +190,13 @@ class _Choice extends StatelessWidget {
             : thumb,
         title: Text(title),
         subtitle: Text(note),
-        trailing: Icon(
+        trailing: PencilIcon(
           locked
-              ? Icons.lock_outline
+              ? PencilGlyph.lock
               : selected
-              ? Icons.radio_button_checked
-              : Icons.radio_button_unchecked,
+              ? PencilGlyph.owned
+              : PencilGlyph.radioOff,
+          ink: locked ? colors.noteInkSoft : colors.noteInk,
         ),
         onTap: onTap,
       ),

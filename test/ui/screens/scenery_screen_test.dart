@@ -9,6 +9,7 @@ import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
@@ -43,6 +44,10 @@ Future<CollectionStore> pumpScenery(
   return store;
 }
 
+/// A pencil icon of [glyph].
+Finder pencil(PencilGlyph glyph) =>
+    find.byWidgetPredicate((w) => w is PencilIcon && w.glyph == glyph);
+
 Iterable<SettingSegment> styleSegments(WidgetTester tester) =>
     tester.widgetList<SettingSegment>(find.byType(SettingSegment)).toList();
 
@@ -67,10 +72,23 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey(AppSettings.randomScenery)),
-          matching: find.byIcon(Icons.shuffle),
+          matching: pencil(PencilGlyph.shuffle),
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the chosen scene shows the owned mark, the others an empty '
+        'circle', (tester) async {
+      await pumpScenery(tester);
+
+      final random = find.byKey(const ValueKey(AppSettings.randomScenery));
+      expect(
+        find.descendant(of: random, matching: pencil(PencilGlyph.owned)),
+        findsOneWidget,
+      );
+      expect(pencil(PencilGlyph.owned), findsOneWidget);
+      expect(pencil(PencilGlyph.radioOff), findsWidgets);
     });
 
     testWidgets('a thumbnail is dimmed in dark mode only', (tester) async {
@@ -183,7 +201,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: tile, matching: find.byIcon(Icons.lock_outline)),
+        find.descendant(of: tile, matching: pencil(PencilGlyph.lock)),
         findsOneWidget,
       );
       // Free scenes carry no hint.

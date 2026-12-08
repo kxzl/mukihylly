@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
@@ -55,12 +57,18 @@ Future<CollectionStore> pumpSettingsNarrow(
   addTearDown(tester.view.reset);
   final store = fakeCollection();
   addTearDown(store.dispose);
+  final repository = fakeRepository(catalog: sampleCatalog());
+  final refresh = CatalogRefresh(repository: repository, manifestUrl: '');
+  addTearDown(refresh.dispose);
   await tester.pumpWidget(
     CollectionScope(
       store: store,
-      child: MaterialApp(
-        theme: theme ?? AppTheme.light,
-        home: const SettingsScreen(),
+      child: CatalogRefreshScope(
+        refresh: refresh,
+        child: MaterialApp(
+          theme: theme ?? AppTheme.light,
+          home: const SettingsScreen(),
+        ),
       ),
     ),
   );
@@ -264,7 +272,7 @@ void main() {
     ) async {
       await pumpApp(tester, route: AppRoutes.settings);
 
-      for (final row in [Strings.catalogTitle, Strings.picturesTitle]) {
+      for (final row in [Strings.picturesTitle]) {
         await tester.tap(find.text(row));
         await tester.pump();
         expect(find.text(Strings.comingLater), findsOneWidget, reason: row);

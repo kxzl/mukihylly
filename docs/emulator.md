@@ -35,6 +35,10 @@ If `check` prints `No /dev/kvm: enable SVM Mode in BIOS (AMD) and reboot`, the B
     tools/emu.sh logs             # last 200 Flutter log lines
     tools/emu.sh stop
 
+`start` is safe to repeat: it does nothing when the emulator is booted, and waits when it is still booting.
+It pins the emulator to the port of `MUKI_SERIAL` (default `emulator-5554`). `stop` waits until the
+emulator process is gone.
+
 Other commands:
 
 - `status`: is the emulator up and booted. It does not lock the device.

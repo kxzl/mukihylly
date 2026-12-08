@@ -4,8 +4,9 @@
 # Usage: tools/emu.sh <command> [args]
 #
 #   check                       Report SDK tools, /dev/kvm and the AVD. Safe to run any time.
-#   start                       Boot AVD "muki" headless and wait up to 180 s for boot.
-#   stop                        Shut the emulator down.
+#   start                       Boot AVD "muki" headless and wait up to 180 s for boot. Does nothing if it is
+#                               already booted, and waits instead of starting a second one if it is booting.
+#   stop                        Shut the emulator down and wait until the process is gone.
 #   status                      Show whether the emulator is up and booted. Safe to run any time.
 #   install                     flutter build apk --debug, then adb install -r.
 #   launch                      Start the app on the emulator.
@@ -25,7 +26,8 @@
 #   FLUTTER        flutter binary (default $HOME/opt/flutter/bin/flutter, then PATH)
 #   MUKI_APP_ID    application id (default: applicationId in android/app/build.gradle.kts)
 #   MUKI_SHOTS     screenshot folder (default /tmp/muki-shots)
-#   MUKI_SERIAL    adb serial (default emulator-5554)
+#   MUKI_SERIAL    adb serial (default emulator-5554); start also uses its number as the emulator port
+#   MUKI_GPU       emulator -gpu mode (default host; the software modes crash, see docs/emulator.md)
 #
 # One driver at a time: every command that touches the device takes /tmp/muki-emu.lock and
 # waits up to 120 s for it, then fails with "busy". Boot log: /tmp/muki-emu.log.
@@ -150,27 +152,39 @@ cmd_status() {
   fi
 }
 
+# Is an emulator process for our AVD alive? (It may be booting, or adb may not see it yet.)
+emu_running() { pgrep -f -- "[q]emu-system[^ ]* -avd $AVD_NAME( |\$)" >/dev/null; }
+
 cmd_start() {
   [[ -x "$ANDROID_HOME/emulator/emulator" ]] || die "emulator binary missing: sdkmanager emulator"
   avd_exists || die "AVD $AVD_NAME missing in $AVD_HOME"
   require_kvm
   ensure_adb
+  local pid="" deadline=$((SECONDS + 180))
   if [[ "$(device_state)" == device && "$(boot_done)" == 1 ]]; then
     info "already booted: $SERIAL"
     return 0
+  else
+    if emu_running; then
+      info "emulator $AVD_NAME is already starting, waiting for boot"
+    else
+      [[ -z "$(device_state)" ]] || die "$SERIAL is attached but is not AVD $AVD_NAME (state $(device_state)). Run tools/emu.sh stop."
+      info "starting AVD $AVD_NAME headless, log: $EMU_LOG"
+      : > "$EMU_LOG"
+      # -port pins the serial. setsid + 9>&- keep the emulator alive after we exit and free of our lock.
+      setsid nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -port "${SERIAL#emulator-}" \
+        -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu "${MUKI_GPU:-host}" \
+        >>"$EMU_LOG" 2>&1 9>&- </dev/null &
+      pid=$!
+    fi
+    info "waiting for boot (up to 180 s)"
+    while (( SECONDS < deadline )); do
+      if [[ "$(device_state)" == device && "$(boot_done)" == 1 ]]; then break; fi
+      if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then die "emulator exited early. See $EMU_LOG"; fi
+      sleep 2
+    done
+    [[ "$(device_state)" == device && "$(boot_done)" == 1 ]] || die "not booted after 180 s. See $EMU_LOG"
   fi
-  info "starting AVD $AVD_NAME headless, log: $EMU_LOG"
-  : > "$EMU_LOG"
-  nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-window -no-audio -no-boot-anim \
-    -no-snapshot-save -gpu "${MUKI_GPU:-host}" >>"$EMU_LOG" 2>&1 9>&- </dev/null &
-  local pid=$! deadline=$((SECONDS + 180))
-  info "waiting for boot (up to 180 s)"
-  while (( SECONDS < deadline )); do
-    if [[ "$(device_state)" == device && "$(boot_done)" == 1 ]]; then break; fi
-    if ! kill -0 "$pid" 2>/dev/null; then die "emulator exited early. See $EMU_LOG"; fi
-    sleep 2
-  done
-  [[ "$(device_state)" == device && "$(boot_done)" == 1 ]] || die "not booted after 180 s. See $EMU_LOG"
   adb -s "$SERIAL" shell svc power stayon true >/dev/null
   adb -s "$SERIAL" shell settings put system screen_off_timeout 2147483647 >/dev/null
   info "booted: $SERIAL. Screen stays on, screen timeout off. Animations stay on."
@@ -178,21 +192,26 @@ cmd_start() {
 
 cmd_stop() {
   ensure_adb
-  if [[ -z "$(device_state)" ]]; then
+  if [[ -z "$(device_state)" ]] && ! emu_running; then
     info "not running"
     return 0
   fi
   adb -s "$SERIAL" emu kill >/dev/null 2>&1 || true
   local deadline=$((SECONDS + 60))
-  while [[ -n "$(device_state)" ]] && (( SECONDS < deadline )); do sleep 1; done
-  if [[ -n "$(device_state)" ]]; then die "emulator still attached after 60 s"; fi
+  while { [[ -n "$(device_state)" ]] || emu_running; } && (( SECONDS < deadline )); do sleep 1; done
+  if emu_running; then
+    pkill -f -- "[q]emu-system[^ ]* -avd $AVD_NAME( |\$)" || true
+    sleep 2
+  fi
+  if [[ -n "$(device_state)" ]] || emu_running; then die "emulator still running after 60 s"; fi
   info "stopped"
 }
 
 cmd_install() {
   [[ -n "$FLUTTER" && -x "$FLUTTER" ]] || die "flutter not found. Set FLUTTER=/path/to/flutter/bin/flutter"
   local apk="$ROOT/build/app/outputs/flutter-apk/app-debug.apk"
-  # Build first, unlocked: it does not touch the device and can take minutes.
+  need_device  # fail fast, before a long build
+  # Build unlocked: it does not touch the device and can take minutes.
   (cd "$ROOT" && "$FLUTTER" build apk --debug)
   [[ -s "$apk" ]] || die "APK not found: $apk"
   lock_device
@@ -218,8 +237,9 @@ cmd_shot() {
   need_device
   mkdir -p "$SHOTS"
   local out="$SHOTS/$name.png"
-  adb -s "$SERIAL" exec-out screencap -p > "$out"
-  [[ -s "$out" ]] || die "screenshot is empty: $out"
+  adb -s "$SERIAL" exec-out screencap -p > "$out.tmp" || { rm -f "$out.tmp"; die "screencap failed"; }
+  [[ -s "$out.tmp" ]] || { rm -f "$out.tmp"; die "screenshot is empty"; }
+  mv "$out.tmp" "$out"
   info "$out"
 }
 

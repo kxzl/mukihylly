@@ -2,15 +2,11 @@
 import 'package:flutter/material.dart';
 
 import '../../strings.dart';
+import '../motion/sticky_note_toast.dart';
 
-/// Tells the user that a feature is not built yet.
-// TODO(motion): the sticky-note toast from the motion kit replaces this.
+/// Tells the user that a feature is not built yet, on a sticky note.
 void showComingLater(BuildContext context) {
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(
-    const SnackBar(content: Text(Strings.comingLater)),
-  );
+  StickyNoteToast.show(context, message: Strings.comingLater);
 }
 
 /// A stub screen body for a feature that comes later.

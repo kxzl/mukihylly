@@ -55,6 +55,22 @@ abstract final class Strings {
   /// The whole catalog is owned.
   static const String allOwned = 'You own every mug in the catalog.';
 
+  /// Heading of the easter egg shown when the whole catalog is owned.
+  static const String allOwnedTitle = 'Collection complete!';
+
+  /// The easter egg shows one of these, picked at random.
+  static const List<String> allOwnedQuotes = [
+    'Every mug found and home. Your shelf is now a museum, and you are the '
+        'proud curator.',
+    'The catalog ran out of mugs before you ran out of thirst. Well done.',
+    'Complete! The hard part now is choosing which mug gets the first '
+        'coffee tomorrow.',
+    'You have them all. Somewhere, a cupboard door is quietly begging for '
+        'mercy.',
+    'Not a single mug left to hunt. Invite friends over and pretend you are '
+        'not watching how they hold the good ones.',
+  ];
+
   /// A number on screen. Locale formats come later.
   static String number(int n) => '$n';
 

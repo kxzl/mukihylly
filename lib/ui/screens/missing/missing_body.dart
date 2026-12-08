@@ -18,15 +18,14 @@ import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_image.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
+import 'all_owned.dart';
 import 'missing_chips.dart';
 import 'missing_filters.dart';
 
 /// The Not yet owned page: the catalog without the owned mugs, in the order of
 /// the sort setting, with a search over the names and the two filter groups.
-/// A mug on the wishlist stays in the list (README "Not decided" 5).
-// TODO(design): the prototype has no quick "I own it" action in the list, only
-// the wishlist heart (README "Not decided" 5 and 6). Owning a mug takes the
-// detail screen.
+/// A mug on the wishlist stays in the list. Pressing and holding a row opens
+/// the quick actions menu. When every mug is owned it shows [AllOwnedPanel].
 class MissingBody extends StatefulWidget {
   const MissingBody({super.key, this.wishlistOnly = false});
 
@@ -77,7 +76,7 @@ class _MissingBodyState extends State<MissingBody> {
     final base = _base(catalog, collection);
     final Widget content;
     if (base.isEmpty) {
-      content = const Center(child: PopUp(child: Text(Strings.allOwned)));
+      content = const AllOwnedPanel();
     } else {
       final lower = _query.trim().toLowerCase();
       final shown = [

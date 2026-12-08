@@ -1,0 +1,160 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
+
+import '../../../helpers/fake_catalog.dart';
+
+final _day = DateTime(2026, 12, 1);
+
+Future<CollectionStore> pumpOverview(
+  WidgetTester tester, {
+  Map<String, CollectionEntry> entries = const {},
+  AppSettings settings = const AppSettings(),
+  bool withCatalog = true,
+}) async {
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection(entries: entries, settings: settings);
+  addTearDown(store.dispose);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: withCatalog ? sampleCatalog() : null),
+      collection: store,
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(AppRoutes.overview);
+  await tester.pumpAndSettle();
+  return store;
+}
+
+/// The big number text inside the tile with [label].
+String bigOf(WidgetTester tester, String label) {
+  final tile = find.ancestor(
+    of: find.text(label),
+    matching: find.byType(Column),
+  );
+  final texts = find
+      .descendant(of: tile.first, matching: find.byType(Text))
+      .evaluate()
+      .map((e) => (e.widget as Text).data)
+      .toList();
+  return texts.first!;
+}
+
+void main() {
+  testWidgets('empty collection: zeros, catalog count, series at 0', (
+    tester,
+  ) async {
+    await pumpOverview(tester);
+    final all = sampleCatalog().mugs.length;
+    expect(bigOf(tester, Strings.overviewOwned), '0');
+    expect(bigOf(tester, Strings.overviewCopies), '0');
+    expect(bigOf(tester, Strings.overviewWishlist), '0');
+    expect(bigOf(tester, Strings.overviewNotOwned), '$all');
+    expect(bigOf(tester, Strings.overviewCatalog), '$all');
+    expect(
+      bigOf(tester, Strings.overviewWorth),
+      Strings.overviewAbout(Strings.money(0, DisplayCurrency.eur)),
+    );
+    expect(find.text(Strings.overviewFromGuide(0, 0)), findsOneWidget);
+    expect(find.text(Strings.overviewSeries), findsOneWidget);
+    expect(find.text('Valley Days'), findsOneWidget);
+    expect(find.text(Strings.overviewSeriesCount(0, 3)), findsWidgets);
+  });
+
+  testWidgets('shows real numbers and follows the currency setting', (
+    tester,
+  ) async {
+    final store = await pumpOverview(
+      tester,
+      entries: {
+        'vd-1991-lantern': CollectionEntry(
+          mark: Mark.owned,
+          added: _day,
+          value: 50,
+          duplicates: 1,
+        ),
+        'vd-1996-footbridge': CollectionEntry(mark: Mark.owned, added: _day),
+        'sb-2003-tidepool': CollectionEntry(mark: Mark.wishlist, added: _day),
+      },
+    );
+    final all = sampleCatalog().mugs.length;
+    expect(bigOf(tester, Strings.overviewOwned), '2');
+    expect(bigOf(tester, Strings.overviewCopies), '3');
+    expect(bigOf(tester, Strings.overviewWishlist), '1');
+    expect(bigOf(tester, Strings.overviewNotOwned), '${all - 2}');
+    expect(
+      bigOf(tester, Strings.overviewWorth),
+      Strings.overviewAbout(Strings.money(100, DisplayCurrency.eur)),
+    );
+    expect(find.textContaining(Strings.overviewNoValue(1)), findsOneWidget);
+    expect(find.text(Strings.overviewSeriesCount(2, 3)), findsOneWidget);
+
+    store.updateSettings((s) => s.copyWith(currency: DisplayCurrency.nok));
+    await tester.pumpAndSettle();
+    expect(
+      bigOf(tester, Strings.overviewWorth),
+      Strings.overviewAbout(Strings.money(1160, DisplayCurrency.nok)),
+    );
+  });
+
+  testWidgets('updates when a mug is marked', (tester) async {
+    final store = await pumpOverview(tester);
+    store.mark('sb-2005-lighthouse', Mark.owned);
+    await tester.pumpAndSettle();
+    expect(bigOf(tester, Strings.overviewOwned), '1');
+  });
+
+  testWidgets('without a catalog the numbers still show', (tester) async {
+    await pumpOverview(tester, withCatalog: false);
+    expect(bigOf(tester, Strings.overviewCatalog), '0');
+    expect(find.text(Strings.overviewSeries), findsNothing);
+  });
+
+  testWidgets('owned tile opens the shelf', (tester) async {
+    await pumpOverview(tester);
+    await tester.tap(find.text(Strings.overviewOwned));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+  });
+
+  testWidgets('not yet owned tile opens the Not yet owned tab', (tester) async {
+    await pumpOverview(tester);
+    await tester.tap(find.text(Strings.overviewNotOwned));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(
+      find.text(Strings.mugCount(sampleCatalog().mugs.length)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('wishlist, worth and series rows show Coming later', (
+    tester,
+  ) async {
+    await pumpOverview(tester);
+    for (final target in [
+      Strings.overviewWishlist,
+      Strings.overviewWorth,
+      'Valley Days',
+    ]) {
+      await tester.tap(find.text(target));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(Strings.comingLater), findsOneWidget, reason: target);
+      expect(find.text(Strings.overviewTitle), findsWidgets);
+      await tester.pump(const Duration(seconds: 10));
+    }
+  });
+}

@@ -1,0 +1,166 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/models/mug.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/screens/overview/overview_stats.dart';
+
+final _day = DateTime(2026, 12, 1);
+
+Mug _mug(String id, {String? series, ValueHint? hint}) =>
+    Mug(id: id, name: id, series: series, valueHint: hint);
+
+CollectionEntry _own({num? value, int duplicates = 0}) => CollectionEntry(
+  mark: Mark.owned,
+  added: _day,
+  value: value,
+  duplicates: duplicates,
+);
+
+CollectionEntry _wish() => CollectionEntry(mark: Mark.wishlist, added: _day);
+
+const _hint = ValueHint(low: 20, high: 40, currency: 'EUR');
+
+void main() {
+  final mugs = [
+    _mug('a1', series: 'Alpha', hint: _hint),
+    _mug('a2', series: 'Alpha'),
+    _mug('b1', series: 'beta'),
+    _mug('c1'),
+  ];
+
+  test('empty collection', () {
+    final s = computeOverviewStats(mugs: mugs, entries: const {});
+    expect(s.owned, 0);
+    expect(s.copies, 0);
+    expect(s.wishlist, 0);
+    expect(s.total, 0);
+    expect(s.fromGuide, 0);
+    expect(s.noValue, 0);
+    expect(s.catalog, 4);
+    expect(s.notOwned, 4);
+    expect(s.series, const [
+      SeriesProgress(name: 'Alpha', owned: 0, total: 2),
+      SeriesProgress(name: 'beta', owned: 0, total: 1),
+    ]);
+  });
+
+  test('empty catalog and empty collection', () {
+    final s = computeOverviewStats(mugs: const [], entries: const {});
+    expect(s.catalog, 0);
+    expect(s.notOwned, 0);
+    expect(s.series, isEmpty);
+  });
+
+  test('partial collection: counts, copies, wishlist, series', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {
+        'a1': _own(duplicates: 2),
+        'b1': _own(value: 10),
+        'c1': _wish(),
+      },
+    );
+    expect(s.owned, 2);
+    expect(s.copies, 4);
+    expect(s.wishlist, 1);
+    expect(s.catalog, 4);
+    // A wishlist mug is not owned.
+    expect(s.notOwned, 2);
+    expect(s.series, const [
+      SeriesProgress(name: 'Alpha', owned: 1, total: 2),
+      SeriesProgress(name: 'beta', owned: 1, total: 1),
+    ]);
+    expect(s.series[0].fraction, 0.5);
+    expect(s.series[1].fraction, 1);
+  });
+
+  test('all owned', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {for (final m in mugs) m.id: _own()},
+    );
+    expect(s.owned, 4);
+    expect(s.notOwned, 0);
+    expect(s.series.every((p) => p.owned == p.total), isTrue);
+  });
+
+  test('value: own value, else middle of the guide, else none', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {
+        'a1': _own(duplicates: 1), // guide 30 x 2 copies
+        'a2': _own(), // no value
+        'b1': _own(value: 5, duplicates: 2), // own 5 x 3 copies
+      },
+    );
+    expect(s.total, 60 + 15);
+    expect(s.fromGuide, 1);
+    expect(s.noValue, 1);
+  });
+
+  test('own value wins over the guide, and zero is a value', () {
+    final s = computeOverviewStats(mugs: mugs, entries: {'a1': _own(value: 0)});
+    expect(s.total, 0);
+    expect(s.fromGuide, 0);
+    expect(s.noValue, 0);
+  });
+
+  test('a hint in another currency is ignored', () {
+    final s = computeOverviewStats(
+      mugs: [
+        _mug('x', hint: const ValueHint(low: 100, high: 200, currency: 'USD')),
+      ],
+      entries: {'x': _own()},
+    );
+    expect(s.total, 0);
+    expect(s.noValue, 1);
+  });
+
+  test('all owned mugs without a value', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {'a2': _own(), 'b1': _own()},
+    );
+    expect(s.total, 0);
+    expect(s.noValue, 2);
+    expect(s.fromGuide, 0);
+  });
+
+  test('the total is converted to the display currency', () {
+    final entries = {'a1': _own(value: 100)};
+    final nok = computeOverviewStats(
+      mugs: mugs,
+      entries: entries,
+      currency: DisplayCurrency.nok,
+    );
+    expect(nok.total, closeTo(1160, 1e-9));
+    final sek = computeOverviewStats(
+      mugs: mugs,
+      entries: entries,
+      currency: DisplayCurrency.sek,
+    );
+    expect(sek.total, closeTo(1120, 1e-9));
+  });
+
+  test('ids that are not in the catalog still count', () {
+    final s = computeOverviewStats(
+      mugs: mugs,
+      entries: {'gone': _own(value: 7, duplicates: 1), 'gone2': _wish()},
+    );
+    expect(s.owned, 1);
+    expect(s.copies, 2);
+    expect(s.wishlist, 1);
+    expect(s.total, 14);
+    // An owned mug outside the catalog does not shrink "not yet owned".
+    expect(s.notOwned, 4);
+    expect(s.series.every((p) => p.owned == 0), isTrue);
+  });
+
+  test('money text', () {
+    expect(Strings.money(0, DisplayCurrency.eur), '€0');
+    expect(Strings.money(1234.4, DisplayCurrency.eur), '€1,234');
+    expect(Strings.money(1234567, DisplayCurrency.nok), 'NOK 1,234,567');
+    expect(Strings.money(999.5, DisplayCurrency.sek), 'SEK 1,000');
+  });
+}

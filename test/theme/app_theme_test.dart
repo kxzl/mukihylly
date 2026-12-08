@@ -203,7 +203,10 @@ void main() {
 
   testWidgets('the home screen is drawn with the theme, flat', (tester) async {
     await tester.pumpWidget(
-      MukihyllyApp(repository: fakeRepository(catalog: sampleCatalog())),
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: fakeCollection(),
+      ),
     );
 
     final context = tester.element(find.byType(HomeScreen));

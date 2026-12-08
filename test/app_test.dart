@@ -7,7 +7,10 @@ import 'helpers/fake_catalog.dart';
 void main() {
   testWidgets('shows the app name in the app bar and no error', (tester) async {
     await tester.pumpWidget(
-      MukihyllyApp(repository: fakeRepository(catalog: sampleCatalog())),
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: fakeCollection(),
+      ),
     );
 
     expect(find.text(Strings.appName), findsOneWidget);

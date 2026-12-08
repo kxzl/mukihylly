@@ -192,7 +192,7 @@ void main() {
       expect(store.value.markOf('alpha'), isNull);
     });
 
-    testWidgets('Owned replaces Wishlist, and Wishlist drops the copies', (
+    testWidgets('Owned replaces Wishlist, and Wishlist keeps the copies', (
       tester,
     ) async {
       final store = await pumpDetail(
@@ -209,7 +209,8 @@ void main() {
       await tester.tap(wishlist);
       await tester.pumpAndSettle();
       expect(store.value.markOf('alpha'), Mark.wishlist);
-      expect(store.value.entryOf('alpha')!.duplicates, 0);
+      expect(store.value.entryOf('alpha')!.duplicates, 3);
+      expect(store.value.entryOf('alpha')!.copies, 0);
     });
   });
 

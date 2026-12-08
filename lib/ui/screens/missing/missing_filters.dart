@@ -23,6 +23,9 @@ class MissingFilters {
   /// Editions to show. Empty means all of them.
   final Set<MugEdition> editions;
 
+  /// True when no filter is on.
+  bool get isAll => availability == Availability.all && editions.isEmpty;
+
   MissingFilters withAvailability(Availability next) =>
       MissingFilters(availability: next, editions: editions);
 

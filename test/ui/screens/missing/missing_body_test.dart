@@ -146,11 +146,57 @@ void main() {
     // Retired AND (seasonal OR limited): the limited mug is in shops.
     expect(find.text(Strings.mugCount(1)), findsOneWidget);
 
+    // All is not lit while an edition filter is on, and it clears them all.
+    bool lit(String label) => tester
+        .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label))
+        .selected;
+    expect(lit(Strings.filterAll), isFalse);
+    expect(lit(Strings.filterRetired), isTrue);
+
     await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterAll));
     await tester.pump();
+    expect(lit(Strings.filterAll), isTrue);
+    expect(lit(Strings.filterRetired), isFalse);
+    expect(find.text('Alpha Mug'), findsOneWidget);
     expect(find.text('Beta Mug'), findsOneWidget);
     expect(find.text('Gamma Mug'), findsOneWidget);
-    expect(find.text('Alpha Mug'), findsNothing);
+  });
+
+  testWidgets('an empty filter result names the filters, not the search', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+    await tester.tap(find.widgetWithText(FilterChip, Strings.filterLimited));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterRetired));
+    await tester.pump();
+    expect(find.text(Strings.mugCount(0)), findsOneWidget);
+    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.noMatch), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('missing-search')), 'zzz');
+    await tester.pump();
+    expect(find.text(Strings.noMatch), findsOneWidget);
+  });
+
+  testWidgets('every filter chip is on screen on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpMissing(tester);
+    final width = tester.view.physicalSize.width;
+    for (final label in [
+      Strings.filterAll,
+      Strings.filterShops,
+      Strings.filterRetired,
+      Strings.filterSeasonal,
+      Strings.filterLimited,
+    ]) {
+      final rect = tester.getRect(find.widgetWithText(RawChip, label));
+      expect(rect.right, lessThanOrEqualTo(width), reason: label);
+    }
   });
 
   testWidgets('the heart marks the mug, hops, shows a note, and unmarks', (

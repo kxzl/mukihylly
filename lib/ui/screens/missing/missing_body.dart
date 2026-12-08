@@ -97,7 +97,11 @@ class _MissingBodyState extends State<MissingBody> {
           ),
           Expanded(
             child: shown.isEmpty
-                ? const Center(child: Text(Strings.noMatch))
+                ? Center(
+                    child: Text(
+                      lower.isEmpty ? Strings.noMatchFilters : Strings.noMatch,
+                    ),
+                  )
                 : ListView.builder(
                     itemCount: shown.length,
                     itemBuilder: (context, index) {
@@ -163,22 +167,29 @@ class _FilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    // A Wrap, so every chip is on screen on a narrow phone.
+    return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
         vertical: AppSpacing.xs,
       ),
-      child: Row(
+      child: Wrap(
         spacing: AppSpacing.s,
+        runSpacing: AppSpacing.xs,
         children: [
           for (final entry in _availability.entries)
             ChoiceChip(
               label: Text(entry.value),
-              selected: filters.availability == entry.key,
-              onSelected: (_) => onChanged(filters.withAvailability(entry.key)),
+              // All is lit only when no filter at all is on, and clears them.
+              selected: entry.key == Availability.all
+                  ? filters.isAll
+                  : filters.availability == entry.key,
+              onSelected: (_) => onChanged(
+                entry.key == Availability.all
+                    ? const MissingFilters()
+                    : filters.withAvailability(entry.key),
+              ),
             ),
-          const SizedBox(width: AppSpacing.s),
           for (final entry in _editions.entries)
             FilterChip(
               label: Text(entry.value),

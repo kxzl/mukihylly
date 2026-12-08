@@ -137,20 +137,26 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   // Collection.
 
-  /// Gives [mugId] the [mark]. A new mark, or a changed one, sets the date to
-  /// today. Marking a mug with the mark it already has changes nothing. A mug
-  /// that moves to the wishlist loses its extra copies.
+  /// Gives [mugId] the [mark]. A new mark sets the date to today. Marking a
+  /// mug with the mark it already has changes nothing. Moving between owned
+  /// and wishlist keeps the value and the extra copies, and the date stays the
+  /// first time the mug was owned.
   void mark(String mugId, Mark mark) {
     final old = value.entries[mugId];
     if (old != null && old.mark == mark) return;
+    final wasOwned = old != null && (old.everOwned || old.mark == Mark.owned);
     _setEntry(
       mugId,
       old == null
-          ? CollectionEntry(mark: mark, added: _today())
-          : old.copyWith(
+          ? CollectionEntry(
               mark: mark,
               added: _today(),
-              duplicates: mark == Mark.wishlist ? 0 : null,
+              everOwned: mark == Mark.owned,
+            )
+          : old.copyWith(
+              mark: mark,
+              added: wasOwned ? old.added : _today(),
+              everOwned: wasOwned || mark == Mark.owned,
             ),
     );
   }

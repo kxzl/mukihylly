@@ -43,7 +43,9 @@ class OverviewTiles extends StatelessWidget {
       children: [
         PopUp(
           child: NumberTile(
-            big: Strings.overviewAbout(Strings.money(stats.total, currency)),
+            big: stats.total > 0
+                ? Strings.overviewAbout(Strings.money(stats.total, currency))
+                : Strings.overviewNoWorth,
             label: Strings.overviewWorth,
             fill: colors.lamp,
             ink: colors.inkFixed,

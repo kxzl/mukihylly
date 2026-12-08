@@ -95,7 +95,41 @@ void main() {
 
       store.mark('a', Mark.wishlist);
       expect(store.value.entryOf('a')!.copies, 0);
-      expect(store.value.entryOf('a')!.duplicates, 0);
+    });
+
+    test('owned to wishlist and back keeps value, copies and first date', () {
+      var clock = DateTime(2026, 3, 1, 9);
+      final store = CollectionStore(
+        file: CollectionFile(() async => temp),
+        now: () => clock,
+      );
+      addTearDown(store.dispose);
+      store.mark('a', Mark.owned);
+      store.setValue('a', 40);
+      store.setDuplicates('a', 2);
+      clock = DateTime(2026, 4, 5);
+      store.mark('a', Mark.wishlist);
+      clock = DateTime(2026, 5, 6);
+      store.mark('a', Mark.owned);
+      final e = store.value.entryOf('a')!;
+      expect(e.value, 40);
+      expect(e.duplicates, 2);
+      expect(e.added, DateTime(2026, 3, 1));
+      store.mark('a', Mark.wishlist);
+      expect(store.value.entryOf('a')!.value, 40);
+      expect(store.value.entryOf('a')!.copies, 0);
+      store.unmark('a');
+      expect(store.value.entryOf('a'), isNull);
+    });
+
+    test('the owned flag survives a restart', () async {
+      final store = newStore();
+      store.mark('a', Mark.owned);
+      store.mark('a', Mark.wishlist);
+      await store.flush();
+      final again = newStore();
+      await again.load();
+      expect(again.value.entryOf('a')!.everOwned, isTrue);
     });
 
     test('listeners hear each change', () {

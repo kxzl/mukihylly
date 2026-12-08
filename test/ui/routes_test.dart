@@ -1,0 +1,261 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+
+import '../helpers/fake_catalog.dart';
+
+final Finder backButton = find.byTooltip(Strings.back);
+
+Future<void> pumpApp(
+  WidgetTester tester, {
+  bool withCatalog = true,
+  String? error,
+}) async {
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(
+        catalog: withCatalog ? sampleCatalog() : null,
+        error: error,
+      ),
+    ),
+  );
+}
+
+NavigatorState navigator(WidgetTester tester) =>
+    tester.state<NavigatorState>(find.byType(Navigator));
+
+/// Opens [name] on top of the home screen, as a tap would.
+Future<void> open(WidgetTester tester, String name) async {
+  unawaitedPush(tester, name);
+  await tester.pumpAndSettle();
+}
+
+void unawaitedPush(WidgetTester tester, String name) {
+  navigator(tester).pushNamed(name);
+}
+
+void main() {
+  final firstMug = sampleCatalog().mugs.first;
+
+  group('route table', () {
+    testWidgets('every route opens with its title and goes back', (
+      tester,
+    ) async {
+      final routes = {
+        AppRoutes.overview: Strings.overviewTitle,
+        AppRoutes.settings: Strings.settingsTitle,
+        AppRoutes.scenery: Strings.sceneryTitle,
+        AppRoutes.thanks: Strings.thanksTitle,
+        AppRoutes.about: Strings.aboutTitle,
+        AppRoutes.mug(firstMug.id): Strings.detailTitle,
+      };
+      for (final MapEntry(key: route, value: title) in routes.entries) {
+        await pumpApp(tester);
+        await open(tester, route);
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(title),
+          ),
+          findsOneWidget,
+          reason: route,
+        );
+        expect(find.text(Strings.tabShelf), findsNothing, reason: route);
+
+        await tester.tap(backButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text(Strings.tabShelf), findsOneWidget, reason: route);
+        expect(backButton, findsNothing, reason: route);
+      }
+    });
+
+    testWidgets('both home tabs open', (tester) async {
+      await pumpApp(tester);
+      expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+
+      await tester.tap(find.text(Strings.tabMissing));
+      await tester.pumpAndSettle();
+      expect(find.text(firstMug.name), findsOneWidget);
+      expect(find.text(Strings.emptyShelfTitle), findsNothing);
+
+      await tester.tap(find.text(Strings.tabShelf));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+    });
+
+    testWidgets('an unknown name opens the home screen', (tester) async {
+      await pumpApp(tester);
+      await open(tester, '/nowhere/at/all');
+
+      expect(find.text(Strings.tabShelf), findsOneWidget);
+    });
+
+    testWidgets('a mug id with odd characters survives the route name', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.mug('a b/c'));
+
+      expect(find.text(Strings.mugNotFound), findsOneWidget);
+    });
+
+    test('mug route names round trip through the encoder', () {
+      expect(AppRoutes.mug('vd-1991-lantern'), '/mug/vd-1991-lantern');
+    });
+  });
+
+  group('links from the prototype', () {
+    testWidgets('app bar stickers open Overview and Settings', (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.byTooltip(Strings.navOverview));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.overviewOwned), findsOneWidget);
+      await tester.tap(backButton);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(Strings.navSettings));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.groupLook), findsOneWidget);
+    });
+
+    testWidgets('empty shelf button goes to Not yet owned', (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.text(Strings.emptyShelfButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(firstMug.name), findsOneWidget);
+    });
+
+    testWidgets('a mug in Not yet owned opens its detail, back returns', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.text(Strings.tabMissing));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(firstMug.name));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.detailTitle), findsOneWidget);
+      expect(find.text(firstMug.name), findsOneWidget);
+      expect(find.text(Strings.detailYear), findsOneWidget);
+
+      await tester.tap(backButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.mugCount(sampleCatalog().mugs.length)),
+          findsOneWidget);
+    });
+
+    testWidgets('Settings links open Scenery, Thanks and About, back returns',
+        (tester) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.settings);
+
+      for (final (row, title) in [
+        (Strings.sceneryTitle, Strings.sceneryTitle),
+        (Strings.thanksTitle, Strings.thanksTitle),
+        (Strings.aboutTitle, Strings.aboutTitle),
+      ]) {
+        await tester.scrollUntilVisible(find.text(row), 200);
+        await tester.tap(find.text(row));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+          findsOneWidget,
+          reason: row,
+        );
+
+        await tester.tap(backButton);
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.settingsTitle), findsOneWidget, reason: row);
+      }
+    });
+
+    testWidgets('a stub row and a stub button say Coming later', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.settings);
+
+      await tester.tap(find.text(Strings.themeTitle));
+      await tester.pump();
+      expect(find.text(Strings.comingLater), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await open(tester, AppRoutes.thanks);
+      await tester.tap(find.text(Strings.tipSmall));
+      await tester.pump();
+      expect(find.text(Strings.comingLater), findsOneWidget);
+    });
+
+    testWidgets('the mark buttons on the detail screen say Coming later', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.mug(firstMug.id));
+
+      await tester.tap(find.text(Strings.markOwned));
+      await tester.pump();
+
+      expect(find.text(Strings.comingLater), findsOneWidget);
+    });
+
+    testWidgets('the scenery stub says Coming later', (tester) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.scenery);
+
+      expect(find.text(Strings.comingLater), findsOneWidget);
+    });
+  });
+
+  group('mug detail', () {
+    testWidgets('an id that is not in the catalog says so', (tester) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.mug('no-such-mug'));
+
+      expect(find.text(Strings.mugNotFound), findsOneWidget);
+    });
+
+    testWidgets('without a catalog it shows the loading line', (tester) async {
+      await pumpApp(tester, withCatalog: false);
+      await open(tester, AppRoutes.mug(firstMug.id));
+
+      expect(find.text(Strings.loading), findsOneWidget);
+    });
+
+    testWidgets('without a catalog it shows the load error', (tester) async {
+      await pumpApp(
+        tester,
+        withCatalog: false,
+        error: Strings.catalogLoadFailed,
+      );
+      await tester.tap(find.text(Strings.tabMissing));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.catalogLoadFailed), findsOneWidget);
+    });
+  });
+
+  testWidgets('back on a screen with nothing below goes home', (tester) async {
+    await tester.pumpWidget(
+      MukihyllyApp(repository: fakeRepository(catalog: sampleCatalog())),
+    );
+    navigator(tester).pushReplacementNamed(AppRoutes.about);
+    await tester.pumpAndSettle();
+    expect(navigator(tester).canPop(), isFalse);
+
+    await tester.tap(backButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.tabShelf), findsOneWidget);
+  });
+}

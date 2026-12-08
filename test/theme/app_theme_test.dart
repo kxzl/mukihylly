@@ -8,6 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
+
+import '../helpers/fake_catalog.dart';
 
 const String themeFile = 'lib/theme/app_theme.dart';
 
@@ -199,7 +202,9 @@ void main() {
   }
 
   testWidgets('the home screen is drawn with the theme, flat', (tester) async {
-    await tester.pumpWidget(const MukihyllyApp());
+    await tester.pumpWidget(
+      MukihyllyApp(repository: fakeRepository(catalog: sampleCatalog())),
+    );
 
     final context = tester.element(find.byType(HomeScreen));
     expect(Theme.of(context).scaffoldBackgroundColor, AppColors.light.paper);

@@ -20,13 +20,10 @@ class StickerButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
-  /// Side of the disc. Also the touch target.
-  static const double _size = 44;
-  static const double _outline = 3;
-
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+    final sticker = context.appSticker;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xs),
       child: Semantics(
@@ -40,17 +37,14 @@ class StickerButton extends StatelessWidget {
             onTap: onPressed,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
+                color: colors.card,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: colors.surfaceContainerLowest,
-                  width: _outline,
-                ),
+                border: Border.fromBorderSide(sticker.outline),
               ),
               child: SizedBox(
-                width: _size,
-                height: _size,
-                child: Icon(icon, color: colors.onSurface),
+                width: AppSticker.iconStickerSize,
+                height: AppSticker.iconStickerSize,
+                child: Icon(icon, color: colors.ink),
               ),
             ),
           ),

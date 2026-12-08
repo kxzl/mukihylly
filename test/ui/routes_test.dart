@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
@@ -163,7 +164,7 @@ void main() {
         (Strings.thanksTitle, Strings.thanksTitle),
         (Strings.aboutTitle, Strings.aboutTitle),
       ]) {
-        await tester.ensureVisible(find.text(row));
+        await tester.scrollUntilVisible(find.text(row), 200);
         await tester.tap(find.text(row));
         await tester.pumpAndSettle();
         expect(

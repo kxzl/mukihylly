@@ -1,0 +1,279 @@
+import 'dart:async';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/screens/capture_screen.dart';
+import 'package:mukihylly/ui/widgets/mug_outline.dart';
+
+import '../../helpers/fake_camera_gateway.dart';
+
+/// Opens the capture screen from a button, and shows what it returned.
+class _Host extends StatefulWidget {
+  const _Host({required this.gateway});
+
+  final CameraGateway gateway;
+
+  @override
+  State<_Host> createState() => _HostState();
+}
+
+class _HostState extends State<_Host> {
+  Object? result = 'not closed';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          Text('result: $result'),
+          ElevatedButton(
+            onPressed: () async {
+              final value = await Navigator.of(context).push<String>(
+                MaterialPageRoute(
+                  builder: (_) => CaptureScreen(gateway: widget.gateway),
+                ),
+              );
+              setState(() => result = value);
+            },
+            child: const Text('open'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> openScreen(WidgetTester tester, CameraGateway gateway) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: _Host(gateway: gateway),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+final Finder shutter = find.byKey(const ValueKey('shutter'));
+final Finder problem = find.byKey(const ValueKey('capture-problem'));
+final Finder closeButton = find.byKey(const ValueKey('capture-close'));
+
+void main() {
+  testWidgets('shows the preview, the outline and the hint', (tester) async {
+    final camera = FakeCameraGateway();
+    await openScreen(tester, camera);
+
+    expect(find.byKey(const ValueKey('fake-preview')), findsOneWidget);
+    expect(find.byType(MugOutline), findsOneWidget);
+    expect(find.text(Strings.captureHint), findsOneWidget);
+    expect(shutter, findsOneWidget);
+    expect(camera.isOpen, isTrue);
+  });
+
+  testWidgets('the outline sits in its own repaint boundary', (tester) async {
+    await openScreen(tester, FakeCameraGateway());
+
+    expect(
+      find.descendant(
+        of: find.byType(MugOutline),
+        matching: find.byType(RepaintBoundary),
+      ),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('the shutter takes a picture and returns its path', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(photoPath: '/cache/shot-1.jpg');
+    await openScreen(tester, camera);
+
+    await tester.tap(shutter);
+    await tester.pumpAndSettle();
+
+    expect(camera.shots, 1);
+    expect(find.text('result: /cache/shot-1.jpg'), findsOneWidget);
+    expect(camera.isOpen, isFalse);
+  });
+
+  testWidgets('a second tap while the shot is taken does nothing', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway();
+    await openScreen(tester, camera);
+
+    await tester.tap(shutter);
+    await tester.tap(shutter, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(camera.shots, 1);
+  });
+
+  group('problems show a message and a way out', () {
+    for (final (failure, message) in [
+      (CameraFailure.permissionDenied, Strings.capturePermissionDenied),
+      (CameraFailure.noCamera, Strings.captureNoCamera),
+      (CameraFailure.error, Strings.captureError),
+    ]) {
+      testWidgets('on open: $failure', (tester) async {
+        final camera = FakeCameraGateway(
+          openFailure: CameraGatewayException(failure),
+        );
+        await openScreen(tester, camera);
+
+        expect(find.text(message), findsOneWidget);
+        expect(shutter, findsNothing);
+
+        await tester.tap(closeButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('result: null'), findsOneWidget);
+        expect(camera.isOpen, isFalse);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('an unexpected exception on open is a camera error', (
+      tester,
+    ) async {
+      await openScreen(tester, _ThrowingGateway());
+
+      expect(find.text(Strings.captureError), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed shot shows the camera error', (tester) async {
+      final camera = FakeCameraGateway(
+        shotFailure: const CameraGatewayException(CameraFailure.error),
+      );
+      await openScreen(tester, camera);
+
+      await tester.tap(shutter);
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.captureError), findsOneWidget);
+      expect(closeButton, findsOneWidget);
+    });
+  });
+
+  testWidgets('the camera is disposed when the screen is closed', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway();
+    await openScreen(tester, camera);
+    expect(camera.isOpen, isTrue);
+
+    await tester.tap(find.byTooltip(Strings.captureClose));
+    await tester.pumpAndSettle();
+
+    expect(camera.isOpen, isFalse);
+    expect(camera.disposes, 1);
+    expect(find.text('result: null'), findsOneWidget);
+  });
+
+  testWidgets('the camera is released on pause and reopened on resume', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway();
+    await openScreen(tester, camera);
+    expect(camera.opens, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
+    expect(camera.isOpen, isFalse);
+    expect(camera.disposes, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(camera.isOpen, isTrue);
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('a permission refusal is retried when the app comes back', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(
+      openFailure: const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    await openScreen(tester, camera);
+    expect(problem, findsOneWidget);
+
+    camera.openFailure = null;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(problem, findsNothing);
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('locks to portrait while open and lets go on close', (
+    tester,
+  ) async {
+    final calls = <List<dynamic>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          calls.add(call.arguments as List<dynamic>);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await openScreen(tester, FakeCameraGateway());
+    expect(calls.last, ['DeviceOrientation.portraitUp']);
+
+    await tester.tap(find.byTooltip(Strings.captureClose));
+    await tester.pumpAndSettle();
+    expect(calls.last, isEmpty);
+  });
+
+  testWidgets('the opening text says why the camera is needed', (tester) async {
+    final camera = _SlowGateway();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: CaptureScreen(gateway: camera),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(Strings.captureOpening), findsOneWidget);
+    expect(find.byTooltip(Strings.captureClose), findsOneWidget);
+
+    camera.finish();
+    await tester.pumpAndSettle();
+    expect(shutter, findsOneWidget);
+  });
+}
+
+class _ThrowingGateway extends FakeCameraGateway {
+  @override
+  Future<void> open() async => throw StateError('plugin broke');
+}
+
+/// Opens only after [finish] is called.
+class _SlowGateway extends FakeCameraGateway {
+  final Completer<void> _done = Completer<void>();
+
+  void finish() => _done.complete();
+
+  @override
+  Future<void> open() async {
+    await _done.future;
+    isOpen = true;
+  }
+}

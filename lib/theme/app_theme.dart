@@ -537,6 +537,12 @@ abstract final class AppSizes {
   /// Width of the thin line on the free edge of a turning page. A solid line,
   /// no shadow.
   static const double pageEdgeLine = 2;
+
+  /// Line width of the mug outline on the capture screen.
+  static const double outlineStroke = 4;
+
+  /// Diameter of the round shutter button.
+  static const double shutter = 72;
 }
 
 /// Corner radii (style guide section 4, prototype `--radius-*`).

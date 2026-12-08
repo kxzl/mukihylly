@@ -5,17 +5,16 @@ import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
+import '../routes.dart';
+import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 
 /// Settings, Scenery: which picture sits at the top of the shelf. A style for
-/// the changing scenes, then "change each time" or one named scene.
-// TODO(design): each choice shows a small thumbnail of its scene in the
-// prototype. The thumbnails come with the scenery task, which bundles the
-// pictures. Until then a plain mark shows what is picked.
-// TODO(design): the style choice only matters while "change each time" is on,
-// and the random pick itself is not built yet.
+/// the changing scenes, then "change each time" or one named scene. The style
+/// choice is greyed while one scene is fixed. A scene that a tip unlocks is
+/// listed greyed with a hint, and a tap on it opens Thanks.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
@@ -26,6 +25,10 @@ class SceneryScreen extends StatelessWidget {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
     final heading = text.titleMedium?.copyWith(color: colors.noteInk);
+    final fixed = sceneById(
+      settings.scenery,
+      unlocked: settings.unlockedScenes,
+    );
     return SubPage(
       title: Strings.sceneryTitle,
       body: ListView(
@@ -43,6 +46,7 @@ class SceneryScreen extends StatelessWidget {
                   Text(Strings.sceneryStyleHeading, style: heading),
                   const SizedBox(height: AppSpacing.s),
                   SettingSegments<SceneStyleSet>(
+                    enabled: fixed == null,
                     options: const [
                       SegmentOption(
                         SceneStyleSet.pencil,
@@ -55,31 +59,54 @@ class SceneryScreen extends StatelessWidget {
                     onChanged: (v) =>
                         store.updateSettings((s) => s.copyWith(sceneStyle: v)),
                   ),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
-                    Strings.sceneryStyleNote,
+                    fixed == null
+                        ? Strings.sceneryStyleNote
+                        : Strings.sceneryStyleFixedNote,
                     style: text.bodyMedium?.copyWith(color: colors.noteInkSoft),
                   ),
                   const SizedBox(height: AppSpacing.m),
                   Text(Strings.sceneryScenesHeading, style: heading),
                   _Choice(
                     key: const ValueKey(AppSettings.randomScenery),
+                    thumb: const _RandomThumb(),
                     title: Strings.sceneryRandomTitle,
                     note: Strings.sceneryRandomNote,
-                    selected: sceneById(settings.scenery) == null,
+                    selected: fixed == null,
                     onTap: () => store.updateSettings(
                       (s) => s.copyWith(scenery: AppSettings.randomScenery),
                     ),
                   ),
-                  for (final scene in scenes)
-                    _Choice(
-                      key: ValueKey(scene.id),
-                      title: scene.title,
-                      note: scene.styleNote,
-                      selected: settings.scenery == scene.id,
-                      onTap: () => store.updateSettings(
-                        (s) => s.copyWith(scenery: scene.id),
+                  for (final scene in allScenes)
+                    if (scene.isAvailable(settings.unlockedScenes))
+                      _Choice(
+                        key: ValueKey(scene.id),
+                        thumb: SceneThumb(
+                          sceneId: scene.id,
+                          style: scene.style,
+                        ),
+                        title: scene.title,
+                        note: scene.styleNote,
+                        selected: settings.scenery == scene.id,
+                        onTap: () => store.updateSettings(
+                          (s) => s.copyWith(scenery: scene.id),
+                        ),
+                      )
+                    else
+                      _Choice(
+                        key: ValueKey(scene.id),
+                        thumb: SceneThumb(
+                          sceneId: scene.id,
+                          style: scene.style,
+                        ),
+                        title: scene.title,
+                        note: Strings.sceneryLockedHint,
+                        selected: false,
+                        locked: true,
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(AppRoutes.thanks),
                       ),
-                    ),
                 ],
               ),
             ),
@@ -90,38 +117,79 @@ class SceneryScreen extends StatelessWidget {
   }
 }
 
-/// One line of the scene list: a radio mark, the title and a note.
+/// The picture slot of the "change each time" choice: a shuffle mark on a flat
+/// tile the size of a scene thumbnail.
+class _RandomThumb extends StatelessWidget {
+  const _RandomThumb();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return SizedBox(
+      width: SceneThumb.width,
+      height: SceneThumb.height,
+      child: ColoredBox(
+        color: colors.lavender,
+        child: Icon(Icons.shuffle, color: colors.inkFixed),
+      ),
+    );
+  }
+}
+
+/// One line of the scene list: a thumbnail, the title and a note, and a radio
+/// mark on the right. A [locked] line is faint, shows a lock and opens Thanks.
 class _Choice extends StatelessWidget {
   const _Choice({
     super.key,
+    required this.thumb,
     required this.title,
     required this.note,
     required this.selected,
     required this.onTap,
+    this.locked = false,
   });
 
+  final Widget thumb;
   final String title;
   final String note;
   final bool selected;
+  final bool locked;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final soft = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: colors.noteInkSoft);
     return Semantics(
-      inMutuallyExclusiveGroup: true,
+      inMutuallyExclusiveGroup: !locked,
       selected: selected,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
-        textColor: colors.noteInk,
-        iconColor: colors.noteInk,
-        subtitleTextStyle: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: colors.noteInkSoft),
-        leading: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-        ),
+        textColor: locked ? colors.noteInkSoft : colors.noteInk,
+        iconColor: locked ? colors.noteInkSoft : colors.noteInk,
+        subtitleTextStyle: soft,
+        leading: locked
+            ? Stack(
+                children: [
+                  thumb,
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: colors.noteLavender.withValues(alpha: .65),
+                    ),
+                  ),
+                ],
+              )
+            : thumb,
         title: Text(title),
         subtitle: Text(note),
+        trailing: Icon(
+          locked
+              ? Icons.lock_outline
+              : selected
+              ? Icons.radio_button_checked
+              : Icons.radio_button_unchecked,
+        ),
         onTap: onTap,
       ),
     );

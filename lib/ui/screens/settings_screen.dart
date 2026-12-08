@@ -85,7 +85,7 @@ class _NoteData {
 List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
   void change(AppSettings Function(AppSettings) edit) =>
       store.updateSettings(edit);
-  final scene = sceneById(settings.scenery);
+  final scene = sceneById(settings.scenery, unlocked: settings.unlockedScenes);
   return [
     _NoteData(Strings.groupLook, _Tint.lamp, [
       _LinkRow(

@@ -1,10 +1,13 @@
 // Flutter 3.50 deprecates this library in favour of the material_ui package.
 // The issue allows no extra packages, so we keep the SDK import for now.
+import 'dart:math';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
+import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
@@ -12,15 +15,17 @@ import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/flush_on_pause.dart';
 import 'ui/routes.dart';
+import 'ui/scene_scope.dart';
 
 /// Root widget. Opens on the home screen; every screen is a named route from
 /// [AppRoutes]. The caller starts the catalog load and loads [collection].
 /// The theme and motion settings in [collection] apply to the whole app.
-class MukihyllyApp extends StatelessWidget {
+class MukihyllyApp extends StatefulWidget {
   const MukihyllyApp({
     super.key,
     required this.repository,
     required this.collection,
+    this.random,
   });
 
   /// The catalog the screens read.
@@ -29,13 +34,30 @@ class MukihyllyApp extends StatelessWidget {
   /// The owned mugs and the settings the screens read and change.
   final CollectionStore collection;
 
+  /// The random source of the "change each time" scene pick. Tests pass a
+  /// seeded one; the app uses a fresh one.
+  final Random? random;
+
+  @override
+  State<MukihyllyApp> createState() => _MukihyllyAppState();
+}
+
+class _MukihyllyAppState extends State<MukihyllyApp> {
+  late final SceneSession _scenes = SceneSession(random: widget.random);
+
   @override
   Widget build(BuildContext context) {
     return FlushOnPause(
-      store: collection,
+      store: widget.collection,
       child: CollectionScope(
-        store: collection,
-        child: CatalogScope(repository: repository, child: const _AppShell()),
+        store: widget.collection,
+        child: SceneScope(
+          session: _scenes,
+          child: CatalogScope(
+            repository: widget.repository,
+            child: const _AppShell(),
+          ),
+        ),
       ),
     );
   }

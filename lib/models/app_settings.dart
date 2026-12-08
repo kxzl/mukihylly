@@ -39,6 +39,7 @@ class AppSettings {
     this.scenery = randomScenery,
     this.sceneStyle = SceneStyleSet.pencil,
     this.language = 'en',
+    this.unlockedScenes = const [],
   });
 
   /// [scenery] value for "a new scene each time".
@@ -52,6 +53,7 @@ class AppSettings {
         values.asNameMap()[json[key]] ?? fallback;
     final scenery = json['scenery'];
     final language = json['language'];
+    final unlocked = json['unlockedScenes'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
       motion: pick(MotionSetting.values, 'motion', MotionSetting.system),
@@ -70,6 +72,12 @@ class AppSettings {
         SceneStyleSet.pencil,
       ),
       language: language is String && language.isNotEmpty ? language : 'en',
+      unlockedScenes: unlocked is List
+          ? [
+              for (final id in unlocked)
+                if (id is String && id.isNotEmpty) id,
+            ]
+          : const [],
     );
   }
 
@@ -89,6 +97,9 @@ class AppSettings {
   // TODO(design): the Language row is English only until more languages exist.
   final String language;
 
+  /// Ids of the scenes a tip has unlocked.
+  final List<String> unlockedScenes;
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
@@ -98,6 +109,7 @@ class AppSettings {
     String? scenery,
     SceneStyleSet? sceneStyle,
     String? language,
+    List<String>? unlockedScenes,
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
@@ -107,6 +119,7 @@ class AppSettings {
     scenery: scenery ?? this.scenery,
     sceneStyle: sceneStyle ?? this.sceneStyle,
     language: language ?? this.language,
+    unlockedScenes: unlockedScenes ?? this.unlockedScenes,
   );
 
   Map<String, dynamic> toJson() => {
@@ -118,6 +131,7 @@ class AppSettings {
     'scenery': scenery,
     'sceneStyle': sceneStyle.name,
     'language': language,
+    'unlockedScenes': unlockedScenes,
   };
 
   @override
@@ -130,7 +144,8 @@ class AppSettings {
       other.currency == currency &&
       other.scenery == scenery &&
       other.sceneStyle == sceneStyle &&
-      other.language == language;
+      other.language == language &&
+      _sameIds(other.unlockedScenes, unlockedScenes);
 
   @override
   int get hashCode => Object.hash(
@@ -142,5 +157,14 @@ class AppSettings {
     scenery,
     sceneStyle,
     language,
+    Object.hashAll(unlockedScenes),
   );
+}
+
+bool _sameIds(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

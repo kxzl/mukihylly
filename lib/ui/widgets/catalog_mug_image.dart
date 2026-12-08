@@ -1,0 +1,22 @@
+import 'package:flutter/widgets.dart';
+
+import '../../models/mug.dart';
+import '../catalog_images_scope.dart';
+import 'mug_image.dart';
+
+/// The picture of [mug] in a square of [size]: its pack entry if there is one
+/// and catalog pictures are on, else the placeholder. It reads nothing itself:
+/// the provider reads the entry only when the image is built, so a list that
+/// builds only the visible tiles reads only their pictures.
+class CatalogMugImage extends StatelessWidget {
+  const CatalogMugImage({super.key, required this.mug, required this.size});
+
+  final Mug mug;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final images = CatalogImagesScope.maybeOf(context);
+    return MugImage(image: images?.forMug(mug), size: size);
+  }
+}

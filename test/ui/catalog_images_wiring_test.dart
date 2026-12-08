@@ -1,0 +1,272 @@
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/pack_image_provider.dart';
+import 'package:mukihylly/models/catalog.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/widgets/catalog_mug_image.dart';
+import 'package:mukihylly/ui/widgets/mug_image.dart';
+
+import '../helpers/fake_catalog.dart';
+import '../helpers/fake_pack.dart';
+
+CollectionEntry owned() =>
+    CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1));
+
+void main() {
+  late Directory temp;
+  late PackProbe probe;
+
+  setUp(() => temp = Directory.systemTemp.createTempSync('images_wiring'));
+  tearDown(() {
+    probe.dispose();
+    temp.deleteSync(recursive: true);
+  });
+
+  Future<CollectionStore> pumpAt(
+    WidgetTester tester,
+    String route, {
+    required Catalog catalog,
+    Map<String, CollectionEntry> entries = const {},
+  }) async {
+    final store = fakeCollection(entries: entries);
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: catalog),
+        collection: store,
+        refresh: probe.refresh,
+        imagePack: probe.pack,
+        images: probe.images,
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushReplacementNamed(route);
+    await tester.pumpAndSettle();
+    return store;
+  }
+
+  /// Writes a pack with the entries [indexes] and tells the probe it is on the
+  /// phone. The probe opens it in the real zone, where file I/O finishes.
+  Future<File> install(WidgetTester tester, List<int> indexes) async {
+    final file = await tester.runAsync(() async {
+      final file = await writePack(temp, indexes);
+      probe.install();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      return file;
+    });
+    return file!;
+  }
+
+  /// The names of the pack entries the screen has asked for, from the
+  /// `Image` widgets that are built.
+  List<String> shownEntries(WidgetTester tester) => [
+    for (final image in tester.widgetList<Image>(find.byType(Image)))
+      if (image.image case ResizeImage(imageProvider: PackImageProvider p))
+        p.name,
+  ];
+
+  Finder placeholders() => find.descendant(
+    of: find.byType(MugImage),
+    matching: find.byType(PencilIcon),
+  );
+
+  group('with a pack', () {
+    setUp(() => probe = PackProbe(temp));
+
+    testWidgets('the detail screen shows the entry named by the mug', (
+      tester,
+    ) async {
+      await install(tester, [1, 2]);
+
+      await pumpAt(
+        tester,
+        AppRoutes.mug('m1'),
+        catalog: catalogWithImages(4, noImage: {2}),
+      );
+      await settleImages(tester);
+
+      expect(shownEntries(tester), ['m1.webp']);
+      expect(probe.reads, ['m1.webp']);
+      expect(placeholders(), findsNothing);
+    });
+
+    testWidgets('a mug with no image shows the placeholder', (tester) async {
+      await install(tester, [1]);
+
+      await pumpAt(
+        tester,
+        AppRoutes.mug('m2'),
+        catalog: catalogWithImages(4, noImage: {2}),
+      );
+
+      expect(shownEntries(tester), isEmpty);
+      expect(placeholders(), findsOneWidget);
+      expect(probe.reads, isEmpty);
+    });
+
+    testWidgets('a name that is not in the pack shows the placeholder', (
+      tester,
+    ) async {
+      await install(tester, [1]);
+
+      await pumpAt(tester, AppRoutes.mug('m3'), catalog: catalogWithImages(4));
+
+      expect(shownEntries(tester), isEmpty);
+      expect(placeholders(), findsOneWidget);
+      expect(probe.reads, isEmpty);
+    });
+
+    testWidgets('a shelf tile shows its entry', (tester) async {
+      await install(tester, [0, 1, 2]);
+
+      await pumpAt(
+        tester,
+        AppRoutes.shelf,
+        catalog: catalogWithImages(3),
+        entries: {'m1': owned()},
+      );
+      await settleImages(tester);
+
+      expect(shownEntries(tester), ['m1.webp']);
+    });
+
+    testWidgets('a list row shows its entry', (tester) async {
+      await install(tester, [0, 1, 2]);
+
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));
+      await settleImages(tester);
+
+      expect(
+        shownEntries(tester),
+        unorderedEquals(['m0.webp', 'm1.webp', 'm2.webp']),
+      );
+    });
+
+    testWidgets('a failed entry read shows the placeholder, not an error', (
+      tester,
+    ) async {
+      final file = await install(tester, [0, 1]);
+      await tester.runAsync(() async {
+        final bytes = file.readAsBytesSync();
+        file.writeAsBytesSync(bytes.sublist(0, bytes.length - 20));
+      });
+
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(2));
+      await settleImages(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(placeholders(), findsWidgets);
+    });
+
+    testWidgets('a long catalog reads only the entries of the built rows', (
+      tester,
+    ) async {
+      await install(tester, List.generate(500, (i) => i));
+
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(500));
+      await settleImages(tester);
+
+      final built = shownEntries(tester);
+      expect(built, isNotEmpty);
+      // The rows on screen and the few the list builds just beyond them.
+      expect(probe.reads.length, lessThan(30));
+      expect(probe.reads.toSet().length, probe.reads.length);
+      expect(probe.reads.toSet().containsAll(built), isTrue);
+      expect(probe.reads, isNot(contains('m499.webp')));
+    });
+  });
+
+  group('the kill switch', () {
+    setUp(() => probe = PackProbe(temp, enabled: false));
+
+    testWidgets('shows only placeholders and reads nothing', (tester) async {
+      await install(tester, [0, 1, 2]);
+
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));
+      await settleImages(tester);
+
+      expect(shownEntries(tester), isEmpty);
+      expect(find.byType(Image), findsNothing);
+      expect(placeholders(), findsNWidgets(3));
+      expect(probe.opens, 0);
+      expect(probe.reads, isEmpty);
+    });
+
+    testWidgets('turned off, the pictures come back with no download', (
+      tester,
+    ) async {
+      await install(tester, [0, 1, 2]);
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));
+      expect(shownEntries(tester), isEmpty);
+
+      probe.refresh.setEnabled(true);
+      await settleImages(tester);
+
+      expect(shownEntries(tester), hasLength(3));
+      expect(probe.pack.value.downloading, isFalse);
+
+      probe.refresh.setEnabled(false);
+      await tester.pump();
+      expect(shownEntries(tester), isEmpty);
+      expect(placeholders(), findsNWidgets(3));
+    });
+  });
+
+  group('without a usable pack', () {
+    setUp(() => probe = PackProbe(temp));
+
+    testWidgets('no pack: placeholders, and nothing is opened', (tester) async {
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));
+      await settleImages(tester);
+
+      expect(find.byType(Image), findsNothing);
+      expect(placeholders(), findsNWidgets(3));
+      expect(probe.opens, 0);
+    });
+
+    testWidgets('a corrupt pack: placeholders and no error', (tester) async {
+      File('${temp.path}/image_pack/pack.mkh')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('this is not a pack');
+      await tester.runAsync(() async {
+        probe.install();
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
+
+      await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));
+      await settleImages(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Image), findsNothing);
+      expect(placeholders(), findsNWidgets(3));
+    });
+
+    testWidgets('a screen with no pictures scope shows the placeholder', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: CatalogMugImage(
+              mug: catalogWithImages(1).mugs.single,
+              size: 48,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(Image), findsNothing);
+      expect(placeholders(), findsOneWidget);
+    });
+  });
+}

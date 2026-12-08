@@ -11,7 +11,7 @@ import '../collection_scope.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../widgets/catalog_pending.dart';
-import '../widgets/mug_image.dart';
+import '../widgets/catalog_mug_image.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
 import 'overview/overview_stats.dart';
@@ -79,8 +79,7 @@ class _MugBody extends StatelessWidget {
             child: Center(
               child: MarkHop(
                 active: entry?.mark == Mark.owned,
-                // TODO(design): the mug picture comes with the image pack.
-                child: const MugImage(image: null, size: 160),
+                child: CatalogMugImage(mug: mug, size: 160),
               ),
             ),
           ),

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/backup_service.dart';
+import 'data/catalog_images.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
@@ -22,6 +23,7 @@ import 'models/app_settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
 import 'ui/backup_scope.dart';
+import 'ui/catalog_images_scope.dart';
 import 'ui/catalog_refresh_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
@@ -42,6 +44,7 @@ class MukihyllyApp extends StatefulWidget {
     required this.collection,
     this.refresh,
     this.imagePack,
+    this.images,
     this.random,
     this.backup,
     this.support,
@@ -61,6 +64,10 @@ class MukihyllyApp extends StatefulWidget {
   /// The image pack the Settings row and the pictures read. Null means one
   /// that downloads nothing.
   final ImagePackRepository? imagePack;
+
+  /// Where mug pictures come from. Null means the one built from the pack and
+  /// the refresh.
+  final CatalogImages? images;
 
   /// The random source of the "change each time" scene pick. Tests pass a
   /// seeded one; the app uses a fresh one.
@@ -107,6 +114,9 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
         refresh: _refresh,
       );
 
+  late final CatalogImages _images =
+      widget.images ?? CatalogImages(pack: _pack, refresh: _refresh);
+
   @override
   void initState() {
     super.initState();
@@ -123,6 +133,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   void dispose() {
     if (widget.support == null) _support.dispose();
     _treat.dispose();
+    if (widget.images == null) _images.dispose();
     if (widget.refresh == null) _refresh.dispose();
     if (widget.imagePack == null) _pack.dispose();
     super.dispose();
@@ -148,7 +159,10 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
                     refresh: _refresh,
                     child: ImagePackScope(
                       pack: _pack,
-                      child: const _AppShell(),
+                      child: CatalogImagesScope(
+                        images: _images,
+                        child: const _AppShell(),
+                      ),
                     ),
                   ),
                 ),

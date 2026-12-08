@@ -16,7 +16,7 @@ import '../../routes.dart';
 import '../../icons/pencil_icons.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
-import '../../widgets/mug_image.dart';
+import '../../widgets/catalog_mug_image.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
 import 'all_owned.dart';
@@ -195,8 +195,7 @@ class _MugRow extends StatelessWidget {
                 child: Row(
                   spacing: AppSpacing.sm,
                   children: [
-                    // TODO(design): mug pictures come with the image pack.
-                    const MugImage(image: null, size: 48),
+                    CatalogMugImage(mug: mug, size: 48),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

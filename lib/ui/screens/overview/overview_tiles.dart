@@ -29,8 +29,10 @@ class OverviewTiles extends StatelessWidget {
   final VoidCallback onOpenMissing;
 
   /// For the tiles whose target is not built yet (worth, wishlist).
-  // TODO(design): the wishlist has no screen of its own. Wishlist mugs show
-  // in Not yet owned (README "Not decided" 5), which holds all unowned mugs.
+  // Owner decisions 2026-12-08, Q8 and Q16: the Wishlist tile is separate from
+  // Not yet owned and counts only wishlist mugs. The wishlist has no screen of
+  // its own: its target will be Not yet owned with the Wishlist filter chip,
+  // so until that chip exists the tile says "Coming later".
   final VoidCallback onComingLater;
 
   @override

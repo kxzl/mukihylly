@@ -9,7 +9,8 @@ The SDK and the AVD are already set up on the desktop:
 
 - Emulator 37.3.10 and system image `system-images;android-36;google_apis;x86_64`, in the Android SDK at
   `$HOME/opt/android-sdk`.
-- AVD `muki`: Pixel 7 profile, 2048 MB RAM, 4 GB data partition, swiftshader GPU.
+- AVD `muki`: Pixel 7 profile, 2048 MB RAM, 4 GB data partition.
+- GPU: `-gpu host` (the real GPU, works headless). Override with `MUKI_GPU=<mode>`. Do not use `swiftshader_indirect`, `swiftshader`, `swangle_indirect` or `guest` on emulator 37.3.10: the host gfxstream renderer crashes (SIGSEGV at start, or SIGILL in the GLES decoder on the first Flutter frame).
 
 The emulator needs hardware virtualisation. On the AMD desktop, enable **SVM Mode** in the BIOS and reboot.
 Then check that `/dev/kvm` exists and that your user can use it:

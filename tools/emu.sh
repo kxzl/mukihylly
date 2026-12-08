@@ -162,7 +162,7 @@ cmd_start() {
   info "starting AVD $AVD_NAME headless, log: $EMU_LOG"
   : > "$EMU_LOG"
   nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-window -no-audio -no-boot-anim \
-    -no-snapshot-save -gpu swiftshader_indirect >>"$EMU_LOG" 2>&1 9>&- </dev/null &
+    -no-snapshot-save -gpu "${MUKI_GPU:-host}" >>"$EMU_LOG" 2>&1 9>&- </dev/null &
   local pid=$! deadline=$((SECONDS + 180))
   info "waiting for boot (up to 180 s)"
   while (( SECONDS < deadline )); do

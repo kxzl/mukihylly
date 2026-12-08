@@ -22,10 +22,9 @@ abstract final class AppRoutes {
   static const String thanks = '/settings/thanks';
   static const String about = '/settings/about';
 
-  /// The screen the app opens with and goes back to.
-  // TODO(design): The "Opens with" setting (Shelf or Not yet owned) is not
-  // built. Until then the app always opens on the Shelf.
-  static const String home = shelf;
+  /// The screen the app opens with and goes back to: the tab of the "Opens
+  /// with" setting.
+  static const String home = '/';
 
   /// The route name of the detail screen of the mug with [id].
   static String mug(String id) => '/mug/${Uri.encodeComponent(id)}';
@@ -74,7 +73,8 @@ abstract final class AppRoutes {
     final segments = Uri.tryParse(name ?? '')?.pathSegments;
     if (segments == null) return null;
     return switch (segments) {
-      [] || ['shelf'] => const HomeScreen(tab: HomeTab.shelf),
+      [] => const OpeningHome(),
+      ['shelf'] => const HomeScreen(tab: HomeTab.shelf),
       ['missing'] => const HomeScreen(tab: HomeTab.missing),
       ['overview'] => const OverviewScreen(),
       ['mug', final id] => MugDetailScreen(mugId: id),

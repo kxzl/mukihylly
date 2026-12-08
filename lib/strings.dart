@@ -164,38 +164,77 @@ abstract final class Strings {
   /// Settings row and screen title.
   static const String sceneryTitle = 'Scenery';
 
-  /// Settings row state.
-  static const String sceneryState = 'Changes each time';
+  /// Settings row state: the scene changes at each start.
+  static const String sceneryRandomState = 'Changes each time';
+
+  /// Settings row state: one scene is chosen. [name] is the scene title.
+  static String sceneryFixedState(String name) => 'Always $name';
 
   /// Settings row.
   static const String themeTitle = 'Theme';
 
-  /// Settings row state.
-  static const String themeState = 'Follows my phone';
+  /// Theme pill and state: follow the phone.
+  static const String themeSystem = 'System';
+  static const String themeSystemState = 'Follows my phone';
+
+  /// Theme pill and state: always light.
+  static const String themeLight = 'Light';
+  static const String themeLightState = 'Light paper';
+
+  /// Theme pill and state: always dark.
+  static const String themeDark = 'Dark';
+  static const String themeDarkState = 'Night paper';
 
   /// Settings row.
   static const String motionTitle = 'Motion';
 
-  /// Settings row state.
-  static const String motionState = 'Follows my phone';
+  /// Motion pill and state: follow the phone.
+  static const String motionSystem = 'System';
+  static const String motionSystemState = 'Follows my phone';
+
+  /// Motion pill and state: full movement even if the phone asks for less.
+  static const String motionFull = 'Full';
+  static const String motionFullState = 'Always full movement';
+
+  /// Motion pill and state: no movement, only fades.
+  static const String motionReduced = 'Reduced';
+  static const String motionReducedState = 'Calm, no movement';
 
   /// Settings row.
   static const String defaultViewTitle = 'Opens with';
 
-  /// Settings row state.
-  static const String defaultViewState = 'My shelf';
+  /// Opens-with pill and state: the shelf.
+  static const String defaultViewShelf = 'Shelf';
+  static const String defaultViewShelfState = 'My shelf';
+
+  /// Opens-with pill and state: Not yet owned.
+  static const String defaultViewMissing = 'Not yet owned';
+  static const String defaultViewMissingState = 'Mugs I do not have yet';
 
   /// Settings row.
   static const String sortTitle = 'Sort mugs by';
 
-  /// Settings row state.
-  static const String sortState = 'A to Z';
+  /// Sort pill and state: by name.
+  static const String sortName = 'Name';
+  static const String sortNameState = 'A to Z';
+
+  /// Sort pill and state: by year.
+  static const String sortYear = 'Year';
+  static const String sortYearState = 'Newest first';
+
+  /// Sort pill and state: by series.
+  static const String sortSeries = 'Series';
+  static const String sortSeriesState = 'Grouped by series';
 
   /// Settings row.
   static const String currencyTitle = 'Currency';
 
-  /// Settings row state.
-  static const String currencyState = 'Values shown in EUR';
+  /// Settings row state. [code] is the currency code, like EUR.
+  static String currencyState(String code) => 'Values shown in $code';
+
+  /// Small note under the Currency pills.
+  static const String currencyNote =
+      'Catalog values are in EUR and converted roughly.';
 
   /// Settings row.
   static const String languageTitle = 'Language';
@@ -203,6 +242,18 @@ abstract final class Strings {
   /// Settings row state.
   static const String languageState =
       'English. Norsk, Suomi and Svenska are coming later.';
+
+  /// Language pill. Only English can be picked so far.
+  static const String languageEnglish = 'English';
+
+  /// Language pill, not available yet.
+  static const String languageNorwegian = 'Norsk';
+
+  /// Language pill, not available yet.
+  static const String languageFinnish = 'Suomi';
+
+  /// Language pill, not available yet.
+  static const String languageSwedish = 'Svenska';
 
   /// Settings row.
   static const String catalogTitle = 'Mug catalog';
@@ -240,9 +291,36 @@ abstract final class Strings {
   /// Settings row state.
   static const String aboutState = 'An unofficial fan project';
 
-  /// Scenery screen text until the scene list exists.
-  static const String sceneryIntro =
-      'Pick the picture at the top of your shelf.';
+  /// Scenery screen: heading of the style pills.
+  static const String sceneryStyleHeading = 'Style for changing scenes';
+
+  /// Scenery screen: line under the style pills.
+  static const String sceneryStyleNote =
+      'Used when the scene changes each time.';
+
+  /// Scenery screen: style pill.
+  static const String sceneStylePencil = 'Pencil';
+
+  /// Scenery screen: style pill.
+  static const String sceneStyleInk = 'Ink';
+
+  /// Scenery screen: style pill.
+  static const String sceneStyleBoth = 'Both';
+
+  /// Scenery screen: heading of the scene list.
+  static const String sceneryScenesHeading = 'Scene';
+
+  /// Scenery screen: the choice that picks a scene at each start.
+  static const String sceneryRandomTitle = 'Change each time I open the app';
+
+  /// Scenery screen: line under the random choice.
+  static const String sceneryRandomNote = 'A new picture every start';
+
+  /// Scenery screen: line under a pencil scene.
+  static const String sceneryPencilNote = 'Coloured pencil';
+
+  /// Scenery screen: line under an ink scene.
+  static const String sceneryInkNote = 'Ink print';
 
   // Thanks.
 

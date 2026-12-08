@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';

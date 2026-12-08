@@ -30,7 +30,8 @@ class ShelfMug extends StatelessWidget {
   /// Place on the plank. The tags tilt a little differently along a plank.
   final int column;
 
-  /// Height of the tag area under a mug.
+  /// Least height of the tag area under a mug. The tag itself is as tall as
+  /// its text.
   static const double tagHeight = 38;
   static const List<double> _tagTilt = [-2, 1.5, -1];
 
@@ -56,11 +57,16 @@ class ShelfMug extends StatelessWidget {
                   MugImage(image: null, size: size),
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: tagHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: _Tag(
-                        name: mug.name,
-                        degrees: _tagTilt[column % _tagTilt.length],
+                    // Align lets the tag take the height of its text. The
+                    // minimum keeps the plank under the tags where it was.
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: _Tag(
+                          name: mug.name,
+                          degrees: _tagTilt[column % _tagTilt.length],
+                        ),
                       ),
                     ),
                   ),

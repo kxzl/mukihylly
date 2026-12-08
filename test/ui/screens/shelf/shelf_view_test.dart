@@ -159,6 +159,36 @@ void main() {
       expect(y[3], greaterThan(y[2]));
     });
 
+    testWidgets('a one-line name tag is as tall as its text', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(
+            catalog: const Catalog(
+              version: 1,
+              mugs: [Mug(id: 'short', name: 'Hi')],
+            ),
+          ),
+          collection: fakeCollection(entries: {'short': owned()}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tag = find.ancestor(
+        of: find.text('Hi'),
+        matching: find.byType(DecoratedBox),
+      );
+      // Text line, padding and border: well under the area kept for two lines.
+      expect(
+        tester.getSize(tag.first).height,
+        lessThan(ShelfMug.tagHeight - 12),
+      );
+      // The tag area keeps its height, so the plank stays under the tags.
+      expect(
+        tester.getSize(find.byType(ShelfMug)).height,
+        greaterThanOrEqualTo(ShelfMug.tagHeight),
+      );
+    });
+
     testWidgets('a mug with extra copies shows the badge', (tester) async {
       await pumpShelf(
         tester,

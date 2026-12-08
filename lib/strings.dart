@@ -275,9 +275,6 @@ abstract final class Strings {
   static const String currencyNote =
       'Catalog values are in EUR and converted roughly.';
 
-  /// Settings row.
-  static const String languageTitle = 'Language';
-
   /// Settings row state.
   static const String languageState =
       'English. Norsk, Suomi and Svenska are coming later.';
@@ -346,6 +343,10 @@ abstract final class Strings {
   /// Scenery screen: style pill.
   static const String sceneStyleBoth = 'Both';
 
+  /// Scenery screen: line under the style choice while one scene is fixed.
+  static const String sceneryStyleFixedNote =
+      'Not used while one scene is picked.';
+
   /// Scenery screen: heading of the scene list.
   static const String sceneryScenesHeading = 'Scene';
 
@@ -360,6 +361,10 @@ abstract final class Strings {
 
   /// Scenery screen: line under an ink scene.
   static const String sceneryInkNote = 'Ink print';
+
+  /// Scenery screen: hint on a scene that a tip unlocks.
+  static const String sceneryLockedHint =
+      'A tip on the Thanks screen unlocks this scene.';
 
   // Thanks.
 

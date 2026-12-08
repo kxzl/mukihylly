@@ -10,7 +10,7 @@ import '../routes.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/scenes.dart';
-import 'settings/setting_pills.dart';
+import 'settings/setting_segments.dart';
 import 'settings/setting_row.dart';
 
 /// The tints a note can have, in the order the notes use them.
@@ -30,10 +30,10 @@ class _LinkRow extends StatelessWidget {
     final colors = context.appColors;
     final route = this.route;
     return ListTile(
-      textColor: colors.inkFixed,
-      iconColor: colors.inkFixed,
+      textColor: colors.noteInk,
+      iconColor: colors.noteInk,
       subtitleTextStyle: Theme.of(context).textTheme.bodyMedium
-          ?.copyWith(color: colors.inkFixedSoft),
+          ?.copyWith(color: colors.noteInkSoft),
       title: Text(title),
       subtitle: Text(state),
       trailing: const Icon(Icons.chevron_right),
@@ -47,9 +47,9 @@ class _LinkRow extends StatelessWidget {
 /// Settings: the inside cover with one note per group. Every row that has a
 /// field in the store is a picker that saves at once.
 // TODO(design): the pin or tape on each note and the doodles come later.
-// TODO(design): rows with 2 to 4 options are inline pills, scenes open their
-// own screen (README "Not decided" 11). The final row list and order are
-// open too (PLAN step 2). The prototype's Motion has no Full pill.
+// TODO(design): the final row list and order are open (PLAN step 2). Rows with
+// 2 to 4 options are one joined segmented control; scenes open their own
+// screen.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -103,9 +103,9 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           ThemeSetting.dark => Strings.themeDarkState,
         },
         options: const [
-          PillOption(ThemeSetting.system, Strings.themeSystem),
-          PillOption(ThemeSetting.light, Strings.themeLight),
-          PillOption(ThemeSetting.dark, Strings.themeDark),
+          SegmentOption(ThemeSetting.system, Strings.themeSystem),
+          SegmentOption(ThemeSetting.light, Strings.themeLight),
+          SegmentOption(ThemeSetting.dark, Strings.themeDark),
         ],
         value: settings.theme,
         onChanged: (v) => change((s) => s.copyWith(theme: v)),
@@ -118,9 +118,9 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           MotionSetting.reduced => Strings.motionReducedState,
         },
         options: const [
-          PillOption(MotionSetting.system, Strings.motionSystem),
-          PillOption(MotionSetting.full, Strings.motionFull),
-          PillOption(MotionSetting.reduced, Strings.motionReduced),
+          SegmentOption(MotionSetting.system, Strings.motionSystem),
+          SegmentOption(MotionSetting.full, Strings.motionFull),
+          SegmentOption(MotionSetting.reduced, Strings.motionReduced),
         ],
         value: settings.motion,
         onChanged: (v) => change((s) => s.copyWith(motion: v)),
@@ -134,8 +134,8 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           HomeView.missing => Strings.defaultViewMissingState,
         },
         options: const [
-          PillOption(HomeView.shelf, Strings.defaultViewShelf),
-          PillOption(HomeView.missing, Strings.defaultViewMissing),
+          SegmentOption(HomeView.shelf, Strings.defaultViewShelf),
+          SegmentOption(HomeView.missing, Strings.defaultViewMissing),
         ],
         value: settings.homeView,
         onChanged: (v) => change((s) => s.copyWith(homeView: v)),
@@ -148,9 +148,9 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           SortOrder.series => Strings.sortSeriesState,
         },
         options: const [
-          PillOption(SortOrder.name, Strings.sortName),
-          PillOption(SortOrder.year, Strings.sortYear),
-          PillOption(SortOrder.series, Strings.sortSeries),
+          SegmentOption(SortOrder.name, Strings.sortName),
+          SegmentOption(SortOrder.year, Strings.sortYear),
+          SegmentOption(SortOrder.series, Strings.sortSeries),
         ],
         value: settings.sort,
         onChanged: (v) => change((s) => s.copyWith(sort: v)),
@@ -160,23 +160,22 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         state: Strings.currencyState(settings.currency.code),
         note: Strings.currencyNote,
         options: [
-          for (final c in DisplayCurrency.values) PillOption(c, c.code),
+          for (final c in DisplayCurrency.values) SegmentOption(c, c.code),
         ],
         value: settings.currency,
         onChanged: (v) => change((s) => s.copyWith(currency: v)),
       ),
     ]),
     _NoteData(Strings.groupLanguage, _Tint.spruce, [
-      // TODO(design): English only until more languages exist. The other
-      // pills are shown but cannot be picked.
+      // English only until more languages exist. The other segments are shown
+      // faint and cannot be picked. The note heading names the row.
       SettingRow<String>(
-        title: Strings.languageTitle,
         state: Strings.languageState,
         options: const [
-          PillOption('en', Strings.languageEnglish),
-          PillOption('nb', Strings.languageNorwegian, enabled: false),
-          PillOption('fi', Strings.languageFinnish, enabled: false),
-          PillOption('sv', Strings.languageSwedish, enabled: false),
+          SegmentOption('en', Strings.languageEnglish),
+          SegmentOption('nb', Strings.languageNorwegian, enabled: false),
+          SegmentOption('fi', Strings.languageFinnish, enabled: false),
+          SegmentOption('sv', Strings.languageSwedish, enabled: false),
         ],
         value: 'en',
         onChanged: (v) => change((s) => s.copyWith(language: v)),
@@ -226,12 +225,12 @@ class _Note extends StatelessWidget {
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
     final fill = switch (tint) {
-      _Tint.lamp => colors.tintLamp,
-      _Tint.lavender => colors.tintLavender,
-      _Tint.spruce => colors.tintSpruce,
-      _Tint.heart => colors.tintHeart,
+      _Tint.lamp => colors.noteLamp,
+      _Tint.lavender => colors.noteLavender,
+      _Tint.spruce => colors.noteSpruce,
+      _Tint.heart => colors.noteHeart,
     };
-    // Notes stay light in both themes, so their text uses the fixed inks.
+    // Notes are dimmed pastels in dark mode, so their text uses the note inks.
     return Transform.rotate(
       angle: AppSticker.tilt(_tilts[index % _tilts.length]),
       child: Card(
@@ -247,7 +246,7 @@ class _Note extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.s),
                 child: Text(
                   title,
-                  style: text.titleLarge?.copyWith(color: colors.inkFixed),
+                  style: text.titleLarge?.copyWith(color: colors.noteInk),
                 ),
               ),
               ...rows,

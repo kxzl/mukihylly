@@ -8,11 +8,14 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/theme/app_motion.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
+import 'package:mukihylly/ui/screens/settings_screen.dart';
 import 'package:mukihylly/ui/screens/settings/setting_row.dart';
+import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -40,10 +43,33 @@ Future<CollectionStore> pumpApp(
   return store;
 }
 
-/// The pill named [label] in the row titled [row].
+/// Opens only the Settings screen on a phone 360 dp wide. The screen under it
+/// in [pumpApp] is not part of what this checks.
+Future<CollectionStore> pumpSettingsNarrow(
+  WidgetTester tester, {
+  ThemeData? theme,
+}) async {
+  tester.view.physicalSize = const Size(360, 4000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection();
+  addTearDown(store.dispose);
+  await tester.pumpWidget(
+    CollectionScope(
+      store: store,
+      child: MaterialApp(
+        theme: theme ?? AppTheme.light,
+        home: const SettingsScreen(),
+      ),
+    ),
+  );
+  return store;
+}
+
+/// The segment named [label] in the row titled [row].
 Finder pill(String row, String label) => find.descendant(
   of: find.byWidgetPredicate((w) => w is SettingRow && w.title == row),
-  matching: find.widgetWithText(ChoiceChip, label),
+  matching: find.widgetWithText(SettingSegment, label),
 );
 
 Future<void> pick(WidgetTester tester, String row, String label) async {
@@ -55,6 +81,73 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
+  group('on a 360 dp phone', () {
+    testWidgets('no row overflows and no control wraps', (tester) async {
+      await pumpSettingsNarrow(tester);
+
+      expect(tester.takeException(), isNull);
+      // Each segmented control is one line: its labels are one line high.
+      for (final element in tester.widgetList<SettingRow>(
+        find.byType(SettingRow, skipOffstage: false),
+      )) {
+        expect(element.options.length, inInclusiveRange(2, 4));
+      }
+      for (final label in [
+        Strings.languageEnglish,
+        Strings.languageNorwegian,
+        Strings.languageFinnish,
+        Strings.languageSwedish,
+        Strings.motionSystem,
+        Strings.motionFull,
+        Strings.motionReduced,
+      ]) {
+        final text = find.descendant(
+          of: find.widgetWithText(SettingSegment, label).first,
+          matching: find.text(label),
+        );
+        expect(tester.getSize(text).height, lessThan(24), reason: label);
+      }
+    });
+
+    testWidgets('dark mode draws dimmed notes with cream text', (tester) async {
+      await pumpSettingsNarrow(tester, theme: AppTheme.dark);
+      const c = AppColors.dark;
+
+      final fills = {
+        for (final card in tester.widgetList<Card>(find.byType(Card)))
+          card.color,
+      };
+      expect(fills, {c.noteLamp, c.noteLavender, c.noteSpruce, c.noteHeart});
+      expect(
+        tester.widget<Text>(find.text(Strings.groupLook)).style?.color,
+        c.noteInk,
+      );
+    });
+
+    testWidgets('light mode keeps the pastel notes', (tester) async {
+      await pumpSettingsNarrow(tester);
+      const c = AppColors.light;
+
+      final fills = {
+        for (final card in tester.widgetList<Card>(find.byType(Card)))
+          card.color,
+      };
+      expect(fills, {c.tintLamp, c.tintLavender, c.tintSpruce, c.tintHeart});
+    });
+
+    testWidgets('Motion offers System, Full and Reduced', (tester) async {
+      await pumpSettingsNarrow(tester);
+
+      final row = tester.widget<SettingRow<MotionSetting>>(
+        find.byType(SettingRow<MotionSetting>),
+      );
+      expect(
+        [for (final o in row.options) o.label],
+        [Strings.motionSystem, Strings.motionFull, Strings.motionReduced],
+      );
+    });
+  });
+
   group('pickers change the store', () {
     testWidgets('theme, motion, opens with, sort and currency', (tester) async {
       final store = await pumpApp(tester, route: AppRoutes.settings);
@@ -92,12 +185,14 @@ void main() {
       expect(find.text(Strings.sortYearState), findsOneWidget);
       expect(find.text(Strings.currencyState('SEK')), findsOneWidget);
       expect(
-        tester.widget<ChoiceChip>(pill(Strings.sortTitle, Strings.sortYear)),
-        isA<ChoiceChip>().having((c) => c.selected, 'selected', isTrue),
+        tester
+            .widget<SettingSegment>(pill(Strings.sortTitle, Strings.sortYear))
+            .selected,
+        isTrue,
       );
       expect(
         tester
-            .widget<ChoiceChip>(pill(Strings.sortTitle, Strings.sortName))
+            .widget<SettingSegment>(pill(Strings.sortTitle, Strings.sortName))
             .selected,
         isFalse,
       );
@@ -118,18 +213,26 @@ void main() {
         Strings.languageFinnish,
         Strings.languageSwedish,
       ]) {
-        await tester.tap(pill(Strings.languageTitle, other));
+        final segment = find.widgetWithText(SettingSegment, other);
+        expect(tester.widget<SettingSegment>(segment).enabled, isFalse);
+        await tester.tap(segment);
         await tester.pumpAndSettle();
       }
       expect(store.value.settings.language, 'en');
       expect(
         tester
-            .widget<ChoiceChip>(
-              pill(Strings.languageTitle, Strings.languageEnglish),
+            .widget<SettingSegment>(
+              find.widgetWithText(SettingSegment, Strings.languageEnglish),
             )
             .selected,
         isTrue,
       );
+    });
+
+    testWidgets('the Language heading shows once', (tester) async {
+      await pumpApp(tester, route: AppRoutes.settings);
+
+      expect(find.text(Strings.groupLanguage), findsOneWidget);
     });
 
     testWidgets('rows with no store field still say Coming later', (
@@ -247,10 +350,14 @@ void main() {
       final store = await pumpApp(tester, route: AppRoutes.scenery);
       expect(store.value.settings.scenery, AppSettings.randomScenery);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, Strings.sceneStyleInk));
+      await tester.tap(
+        find.widgetWithText(SettingSegment, Strings.sceneStyleInk),
+      );
       await tester.pumpAndSettle();
       expect(store.value.settings.sceneStyle, SceneStyleSet.ink);
-      await tester.tap(find.widgetWithText(ChoiceChip, Strings.sceneStyleBoth));
+      await tester.tap(
+        find.widgetWithText(SettingSegment, Strings.sceneStyleBoth),
+      );
       await tester.pumpAndSettle();
       expect(store.value.settings.sceneStyle, SceneStyleSet.both);
 

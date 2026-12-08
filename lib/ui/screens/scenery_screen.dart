@@ -7,14 +7,14 @@ import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../widgets/sub_page.dart';
 import 'settings/scenes.dart';
-import 'settings/setting_pills.dart';
+import 'settings/setting_segments.dart';
 
 /// Settings, Scenery: which picture sits at the top of the shelf. A style for
 /// the changing scenes, then "change each time" or one named scene.
 // TODO(design): each choice shows a small thumbnail of its scene in the
 // prototype. The thumbnails come with the scenery task, which bundles the
 // pictures. Until then a plain mark shows what is picked.
-// TODO(design): the style pills only matter while "change each time" is on,
+// TODO(design): the style choice only matters while "change each time" is on,
 // and the random pick itself is not built yet.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
@@ -25,15 +25,14 @@ class SceneryScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
-    final heading = text.titleMedium?.copyWith(color: colors.inkFixed);
-    // The note stays light in both themes, so it uses the fixed inks.
+    final heading = text.titleMedium?.copyWith(color: colors.noteInk);
     return SubPage(
       title: Strings.sceneryTitle,
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
           Card(
-            color: colors.tintLavender,
+            color: colors.noteLavender,
             shape: context.appSticker.noteShape,
             margin: EdgeInsets.zero,
             child: Padding(
@@ -43,14 +42,14 @@ class SceneryScreen extends StatelessWidget {
                 children: [
                   Text(Strings.sceneryStyleHeading, style: heading),
                   const SizedBox(height: AppSpacing.s),
-                  SettingPills<SceneStyleSet>(
+                  SettingSegments<SceneStyleSet>(
                     options: const [
-                      PillOption(
+                      SegmentOption(
                         SceneStyleSet.pencil,
                         Strings.sceneStylePencil,
                       ),
-                      PillOption(SceneStyleSet.ink, Strings.sceneStyleInk),
-                      PillOption(SceneStyleSet.both, Strings.sceneStyleBoth),
+                      SegmentOption(SceneStyleSet.ink, Strings.sceneStyleInk),
+                      SegmentOption(SceneStyleSet.both, Strings.sceneStyleBoth),
                     ],
                     value: settings.sceneStyle,
                     onChanged: (v) =>
@@ -58,9 +57,7 @@ class SceneryScreen extends StatelessWidget {
                   ),
                   Text(
                     Strings.sceneryStyleNote,
-                    style: text.bodyMedium?.copyWith(
-                      color: colors.inkFixedSoft,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: colors.noteInkSoft),
                   ),
                   const SizedBox(height: AppSpacing.m),
                   Text(Strings.sceneryScenesHeading, style: heading),
@@ -116,10 +113,10 @@ class _Choice extends StatelessWidget {
       selected: selected,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
-        textColor: colors.inkFixed,
-        iconColor: colors.inkFixed,
+        textColor: colors.noteInk,
+        iconColor: colors.noteInk,
         subtitleTextStyle: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: colors.inkFixedSoft),
+            ?.copyWith(color: colors.noteInkSoft),
         leading: Icon(
           selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
         ),

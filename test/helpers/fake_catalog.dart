@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
 import 'package:mukihylly/data/collection_file.dart';
@@ -31,6 +32,9 @@ CatalogRepository fakeRepository({Catalog? catalog, String? error}) {
 
 /// A collection store that is already loaded, with nothing on disk. Its file
 /// points at a missing folder, and tests that change it never wait for a save.
+/// The store is disposed when the test ends, so a change that schedules a save
+/// (the list hint counts its views) leaves no timer behind. Call it inside a
+/// test or a `setUp`.
 CollectionStore fakeCollection({
   Map<String, CollectionEntry> entries = const {},
   AppSettings settings = const AppSettings(),
@@ -39,6 +43,7 @@ CollectionStore fakeCollection({
     file: CollectionFile(() async => Directory.systemTemp),
     saveDelay: const Duration(days: 1),
   );
+  addTearDown(store.dispose);
   store.value = CollectionState(
     entries: entries,
     settings: settings,

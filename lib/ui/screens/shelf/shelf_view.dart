@@ -11,6 +11,7 @@ import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../motion/pop_up.dart';
 import '../../widgets/catalog_pending.dart';
+import '../../widgets/long_press_hint.dart';
 import 'plank.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
@@ -79,7 +80,14 @@ class _ShelfViewState extends State<ShelfView> {
         Expanded(
           child: mugs.isEmpty
               ? const Center(child: Text(Strings.shelfSeriesEmpty))
-              : _Planks(mugs: mugs, collection: collection),
+              : Column(
+                  children: [
+                    const LongPressHint(),
+                    Expanded(
+                      child: _Planks(mugs: mugs, collection: collection),
+                    ),
+                  ],
+                ),
         ),
       ],
     );

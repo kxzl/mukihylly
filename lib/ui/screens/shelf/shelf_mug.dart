@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../models/mug.dart';
 import '../../../strings.dart';
@@ -7,9 +8,12 @@ import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../routes.dart';
 import '../../widgets/mug_image.dart';
+import '../../widgets/mug_menu.dart';
 
 /// One mug standing on a plank: the sticker, a paper name tag under it and, for
-/// extra copies, an "x2" badge. Tapping it opens the mug detail.
+/// extra copies, an "x2" badge. Tapping it opens the mug detail; pressing and
+/// holding it opens the quick actions menu (a screen reader gets the same as a
+/// custom action).
 class ShelfMug extends StatelessWidget {
   const ShelfMug({
     super.key,
@@ -47,9 +51,16 @@ class ShelfMug extends StatelessWidget {
         button: true,
         label: mug.name,
         excludeSemantics: true,
+        onTap: () => AppRoutes.openMug(context, mug.id),
+        customSemanticsActions: {
+          const CustomSemanticsAction(label: Strings.menuAction): () =>
+              showMugMenu(context, mug),
+        },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => AppRoutes.openMug(context, mug.id),
+          onLongPressStart: (press) =>
+              showMugMenu(context, mug, at: press.globalPosition),
           child: Stack(
             alignment: Alignment.topCenter,
             children: [

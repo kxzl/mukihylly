@@ -81,6 +81,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     _timer?.cancel();
     super.dispose();

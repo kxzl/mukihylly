@@ -465,7 +465,8 @@ abstract final class Strings {
   static const String filterWishlist = 'Wishlist';
 
   /// A quiet hint above a mug list, shown the first few times.
-  static const String longPressHint = 'Tip: press and hold a mug for quick actions.';
+  static const String longPressHint =
+      'Tip: press and hold a mug for quick actions.';
 
   /// Screen reader action on a mug that opens the quick actions menu.
   static const String menuAction = 'Quick actions';

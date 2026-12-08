@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../models/app_settings.dart';
 import '../../../models/catalog.dart';
@@ -13,7 +14,9 @@ import '../../collection_scope.dart';
 import '../../motion/motion.dart';
 import '../../routes.dart';
 import '../../widgets/catalog_pending.dart';
+import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_image.dart';
+import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
 import 'missing_chips.dart';
 import 'missing_filters.dart';
@@ -103,6 +106,7 @@ class _MissingBodyState extends State<MissingBody> {
               child: Text(Strings.mugCount(shown.length)),
             ),
           ),
+          const LongPressHint(),
           Expanded(
             child: shown.isEmpty
                 ? Center(
@@ -171,42 +175,49 @@ class _MugRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: InkWell(
-            onTap: () => AppRoutes.openMug(context, mug.id),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.m,
-                vertical: AppSpacing.s,
-              ),
-              child: Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  // TODO(design): mug pictures come with the image pack.
-                  const MugImage(image: null, size: 48),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: AppSpacing.xs,
-                      children: [
-                        Text(mug.name, style: text.titleSmall),
-                        if (meta != null) Text(meta, style: text.bodySmall),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            _Tag(
-                              retired == null
-                                  ? Strings.inShops
-                                  : Strings.retiredIn(retired),
-                            ),
-                            if (mug.isSeasonalOrLimited)
-                              _Tag(Strings.edition(mug.edition)),
-                          ],
-                        ),
-                      ],
+          child: Semantics(
+            customSemanticsActions: {
+              const CustomSemanticsAction(label: Strings.menuAction): () =>
+                  showMugMenu(context, mug),
+            },
+            child: InkWell(
+              onTap: () => AppRoutes.openMug(context, mug.id),
+              onLongPress: () => showMugMenu(context, mug),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.m,
+                  vertical: AppSpacing.s,
+                ),
+                child: Row(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    // TODO(design): mug pictures come with the image pack.
+                    const MugImage(image: null, size: 48),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.xs,
+                        children: [
+                          Text(mug.name, style: text.titleSmall),
+                          if (meta != null) Text(meta, style: text.bodySmall),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: [
+                              _Tag(
+                                retired == null
+                                    ? Strings.inShops
+                                    : Strings.retiredIn(retired),
+                              ),
+                              if (mug.isSeasonalOrLimited)
+                                _Tag(Strings.edition(mug.edition)),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

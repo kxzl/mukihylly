@@ -115,4 +115,20 @@ void main() {
     final e = _read({'mark': 'owned', 'sticker': 'star'})!;
     expect(e.toJson()['sticker'], 'star');
   });
+
+  test('entries with the same nested unknown fields are equal', () {
+    Map<String, Object?> json() => {
+      'mark': 'owned',
+      'future': {
+        'list': [1, 2],
+        'map': {'a': 'b'},
+      },
+    };
+    expect(_read(json()), _read(json()));
+    final other = json()
+      ..['future'] = {
+        'list': [1, 3],
+      };
+    expect(_read(json()) == _read(other), isFalse);
+  });
 }

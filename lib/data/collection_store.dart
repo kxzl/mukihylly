@@ -95,7 +95,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     final text = await file.read();
     var state = const CollectionState(loaded: true);
     if (text != null) {
-      final parsed = _decode(text);
+      final parsed = decode(text);
       if (parsed == null) {
         await file.keepBad();
       } else {
@@ -105,8 +105,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     if (!_disposed) value = state;
   }
 
-  /// Null if [text] is not a readable file of a schema this app knows.
-  CollectionState? _decode(String text) {
+  /// Null if [text] is not a readable file of a schema this app knows. The
+  /// backup uses it to check a file before anything is replaced.
+  CollectionState? decode(String text) {
     try {
       final json = jsonDecode(text);
       if (json is! Map || json['schema'] != schema) return null;
@@ -258,6 +259,38 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   // Saving.
 
+  /// The stored document for [state]: the text `user_data.json` holds, and the
+  /// `collection.json` of a backup.
+  static String encode(CollectionState state) => jsonEncode({
+    'schema': schema,
+    'entries': {for (final e in state.entries.entries) e.key: e.value.toJson()},
+    'settings': state.settings.toJson(),
+  });
+
+  /// The document as it is now, with any unsaved change included. Used by the
+  /// backup export.
+  Future<String> document() async {
+    await flush();
+    return encode(value);
+  }
+
+  /// Replaces the whole collection and the settings with [state] and writes
+  /// the file at once. Unlike [flush] it throws if the file cannot be written,
+  /// and then changes nothing, so a failed restore leaves the old data.
+  Future<void> replaceAll(CollectionState state) async {
+    await flush();
+    final next = CollectionState(
+      entries: Map.unmodifiable(state.entries),
+      settings: state.settings,
+      loaded: true,
+    );
+    await file.write(encode(next));
+    _timer?.cancel();
+    _timer = null;
+    _dirty = false;
+    if (!_disposed) value = next;
+  }
+
   /// Publishes [state] and saves it soon. Every change waits [saveDelay] after
   /// the last one, so a burst of taps is one write.
   void _publish(CollectionState state) {
@@ -275,13 +308,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     _timer = null;
     if (_dirty) {
       _dirty = false;
-      final text = jsonEncode({
-        'schema': schema,
-        'entries': {
-          for (final e in value.entries.entries) e.key: e.value.toJson(),
-        },
-        'settings': value.settings.toJson(),
-      });
+      final text = encode(value);
       _writing = _writing.then((_) async {
         try {
           await file.write(text);

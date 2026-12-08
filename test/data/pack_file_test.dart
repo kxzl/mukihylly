@@ -1,0 +1,349 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/pack_file.dart';
+
+/// A pack built by hand, so the reader is tested against the format and not
+/// only against our own writer.
+Uint8List rawPack({
+  List<int> magic = const [0x4d, 0x4b, 0x48, 0x50],
+  Object? header,
+  int? headerLength,
+  List<int> data = const [],
+}) {
+  final headerBytes = utf8.encode(jsonEncode(header ?? {'entries': []}));
+  final prefix = ByteData(8);
+  for (var i = 0; i < 4; i++) {
+    prefix.setUint8(i, magic[i]);
+  }
+  prefix.setUint32(4, headerLength ?? headerBytes.length);
+  return Uint8List.fromList([
+    ...prefix.buffer.asUint8List(),
+    ...headerBytes,
+    ...data,
+  ]);
+}
+
+void main() {
+  late Directory dir;
+
+  setUp(() => dir = Directory.systemTemp.createTempSync('pack_test'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  File fileWith(List<int> bytes, [String name = 'in.mkh']) =>
+      File('${dir.path}/$name')..writeAsBytesSync(bytes);
+
+  Future<PackReader> readRaw(Uint8List bytes) =>
+      PackReader.open(fileWith(bytes));
+
+  group('round trip', () {
+    test(
+      'names and bytes come back, with an empty entry and a slash',
+      () async {
+        final photo = File('${dir.path}/photo.png')
+          ..writeAsBytesSync([9, 8, 7, 6]);
+        final writer = PackWriter()
+          ..addBytes('a.txt', utf8.encode('hello'))
+          ..addBytes('empty', const [])
+          ..addBytes('photos/vd-1998-lantern.png', [1, 2, 3])
+          ..addFile('photos/from-file.png', photo);
+        final out = File('${dir.path}/out.mkh');
+        await writer.writeTo(out);
+
+        final reader = await PackReader.open(out);
+        expect(reader.names, [
+          'a.txt',
+          'empty',
+          'photos/vd-1998-lantern.png',
+          'photos/from-file.png',
+        ]);
+        expect(utf8.decode(await reader.readBytes('a.txt')), 'hello');
+        expect(await reader.readBytes('empty'), isEmpty);
+        expect(await reader.readBytes('photos/vd-1998-lantern.png'), [1, 2, 3]);
+        expect(await reader.readBytes('photos/from-file.png'), [9, 8, 7, 6]);
+        expect(reader.lengthOf('a.txt'), 5);
+        expect(reader.contains('nope'), isFalse);
+      },
+    );
+
+    test('an entry can be read as a stream', () async {
+      final writer = PackWriter()
+        ..addBytes('one', [1, 1])
+        ..addBytes('two', [2, 2, 2]);
+      final out = File('${dir.path}/out.mkh');
+      await writer.writeTo(out);
+      final reader = await PackReader.open(out);
+      final got = [
+        for (final chunk in await reader.openRead('two').toList()) ...chunk,
+      ];
+      expect(got, [2, 2, 2]);
+      expect(await reader.openRead('one').toList(), [
+        [1, 1],
+      ]);
+    });
+
+    test('an empty pack is valid and leaves no .part file', () async {
+      final out = File('${dir.path}/empty.mkh');
+      await PackWriter().writeTo(out);
+      expect((await PackReader.open(out)).names, isEmpty);
+      expect(File('${out.path}.part').existsSync(), isFalse);
+    });
+
+    test('the header is the documented JSON and the data follows it', () async {
+      final out = File('${dir.path}/out.mkh');
+      await (PackWriter()
+            ..addBytes('a', [1, 2])
+            ..addBytes('b', [3]))
+          .writeTo(out);
+      final bytes = out.readAsBytesSync();
+      expect(utf8.decode(bytes.sublist(0, 4)), 'MKHP');
+      final headerLength = ByteData.sublistView(bytes).getUint32(4);
+      final header = jsonDecode(
+        utf8.decode(bytes.sublist(8, 8 + headerLength)),
+      );
+      expect(header, {
+        'entries': [
+          {'name': 'a', 'offset': 0, 'length': 2},
+          {'name': 'b', 'offset': 2, 'length': 1},
+        ],
+      });
+      expect(bytes.sublist(8 + headerLength), [1, 2, 3]);
+    });
+  });
+
+  group('writer refuses', () {
+    for (final name in [
+      '',
+      '/abs',
+      'a/../b',
+      '..',
+      r'a\b',
+      'a//b',
+      './a',
+      'a/',
+      'a\u0000b',
+    ]) {
+      test('the name ${jsonEncode(name)}', () {
+        expect(
+          () => PackWriter().addBytes(name, const []),
+          throwsFormatException,
+        );
+      });
+    }
+
+    test('a repeated name', () {
+      final writer = PackWriter()..addBytes('a', const []);
+      expect(() => writer.addBytes('a', [1]), throwsFormatException);
+    });
+
+    test('a file that changes size while it is written', () async {
+      final file = fileWith([1, 2, 3], 'grow.bin');
+      final writer = PackWriter()..addFile('grow', file);
+      final lengthBefore = file.lengthSync();
+      expect(lengthBefore, 3);
+      // Shrinks after the length is taken: simulate with a short stream.
+      final out = File('${dir.path}/out.mkh');
+      final shrink = _ShrinkingFile(file.path);
+      final bad = PackWriter()..addFile('grow', shrink);
+      await expectLater(bad.writeTo(out), throwsA(isA<FileSystemException>()));
+      expect(out.existsSync(), isFalse);
+      expect(File('${out.path}.part').existsSync(), isFalse);
+      // A normal write still works.
+      await writer.writeTo(out);
+      expect(out.existsSync(), isTrue);
+    });
+  });
+
+  group('reader gives a FormatException for', () {
+    test('a bad magic', () {
+      expectLater(
+        readRaw(rawPack(magic: [0x50, 0x4b, 0x03, 0x04])),
+        throwsFormatException,
+      );
+    });
+
+    test('an empty file and a file cut inside the prefix', () async {
+      await expectLater(readRaw(Uint8List(0)), throwsFormatException);
+      await expectLater(
+        readRaw(Uint8List.fromList([0x4d, 0x4b, 0x48, 0x50, 0, 0])),
+        throwsFormatException,
+      );
+    });
+
+    test('a file cut inside the header', () async {
+      final full = rawPack(
+        header: {
+          'entries': [
+            {'name': 'a', 'offset': 0, 'length': 0},
+          ],
+        },
+      );
+      await expectLater(readRaw(full.sublist(0, 14)), throwsFormatException);
+    });
+
+    test('a header length larger than the file', () async {
+      await expectLater(
+        readRaw(rawPack(headerLength: 5000)),
+        throwsFormatException,
+      );
+      await expectLater(
+        readRaw(rawPack(headerLength: 0xffffffff)),
+        throwsFormatException,
+      );
+    });
+
+    test('a header that is not JSON or has no entry list', () async {
+      final prefix = ByteData(8)
+        ..setUint8(0, 0x4d)
+        ..setUint8(1, 0x4b)
+        ..setUint8(2, 0x48)
+        ..setUint8(3, 0x50)
+        ..setUint32(4, 3);
+      await expectLater(
+        readRaw(Uint8List.fromList([...prefix.buffer.asUint8List(), 1, 2, 3])),
+        throwsFormatException,
+      );
+      await expectLater(
+        readRaw(rawPack(header: {'nope': 1})),
+        throwsFormatException,
+      );
+      await expectLater(
+        readRaw(rawPack(header: {'entries': 'x'})),
+        throwsFormatException,
+      );
+      await expectLater(
+        readRaw(
+          rawPack(
+            header: {
+              'entries': [5],
+            },
+          ),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    for (final entry in [
+      {'name': 'a', 'offset': 0, 'length': 4},
+      {'name': 'a', 'offset': 3, 'length': 1},
+      {'name': 'a', 'offset': 99, 'length': 0},
+      {'name': 'a', 'offset': -1, 'length': 1},
+      {'name': 'a', 'offset': 0, 'length': -1},
+      {'name': 'a', 'offset': 9007199254740991, 'length': 9007199254740991},
+      {'name': 'a', 'offset': 1.5, 'length': 1},
+      {'name': 'a', 'offset': 0},
+      {'name': 7, 'offset': 0, 'length': 1},
+    ]) {
+      test('an entry ${jsonEncode(entry)} outside the file', () {
+        expectLater(
+          readRaw(
+            rawPack(
+              header: {
+                'entries': [entry],
+              },
+              data: [1, 2, 3],
+            ),
+          ),
+          throwsFormatException,
+        );
+      });
+    }
+
+    for (final name in ['../x', '/x', r'a\b', '']) {
+      test('a refused name ${jsonEncode(name)} in the header', () {
+        expectLater(
+          readRaw(
+            rawPack(
+              header: {
+                'entries': [
+                  {'name': name, 'offset': 0, 'length': 0},
+                ],
+              },
+            ),
+          ),
+          throwsFormatException,
+        );
+      });
+    }
+
+    test('a repeated name in the header', () {
+      expectLater(
+        readRaw(
+          rawPack(
+            header: {
+              'entries': [
+                {'name': 'a', 'offset': 0, 'length': 0},
+                {'name': 'a', 'offset': 0, 'length': 0},
+              ],
+            },
+          ),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('an entry that does not exist', () async {
+      final reader = await readRaw(rawPack());
+      await expectLater(reader.readBytes('x'), throwsFormatException);
+      await expectLater(reader.openRead('x').toList(), throwsFormatException);
+    });
+
+    test('a file cut short after it was opened', () async {
+      final file = fileWith(
+        rawPack(
+          header: {
+            'entries': [
+              {'name': 'a', 'offset': 0, 'length': 4},
+            ],
+          },
+          data: [1, 2, 3, 4],
+        ),
+      );
+      final reader = await PackReader.open(file);
+      file.writeAsBytesSync(
+        file.readAsBytesSync().sublist(0, file.lengthSync() - 2),
+      );
+      await expectLater(reader.readBytes('a'), throwsFormatException);
+      await expectLater(reader.openRead('a').toList(), throwsFormatException);
+    });
+  });
+
+  test('reading one entry of a 20 MB pack does not read the others', () async {
+    final big = Uint8List(10 * 1024 * 1024);
+    final writer = PackWriter()
+      ..addBytes('big-1', big)
+      ..addBytes('small', [4, 5, 6])
+      ..addBytes('big-2', big);
+    final out = File('${dir.path}/big.mkh');
+    await writer.writeTo(out);
+    expect(out.lengthSync(), greaterThan(20 * 1024 * 1024));
+
+    final reader = await PackReader.open(out);
+    // Opening reads the header only.
+    expect(reader.bytesRead, 0);
+    expect(await reader.readBytes('small'), [4, 5, 6]);
+    // bytesRead counts the bytes read from disk, so only the one entry.
+    expect(reader.bytesRead, 3);
+    await reader.openRead('small').drain<void>();
+    expect(reader.bytesRead, 6);
+  });
+}
+
+/// A file whose length says 3 but whose stream gives 2 bytes.
+class _ShrinkingFile implements File {
+  _ShrinkingFile(this.path);
+
+  @override
+  final String path;
+
+  @override
+  Future<int> length() async => 3;
+
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) => Stream.value([1, 2]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

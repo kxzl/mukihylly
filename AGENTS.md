@@ -22,7 +22,9 @@ text, and do not hand-edit `pubspec.lock`.
   2026-12-03:** catalog data may use the real mug names (mug names in catalog entries, ids and image file names in the
   catalog and image pack, and the display of those names in the app). The app name, icon, store title, UI chrome
   (strings, labels, screens), theme and scene names, class names and test fixtures stay free of Moomin names. Tests use
-  the invented names in `assets/catalog/sample.json`.
+  the invented names in `assets/catalog/sample.json`. **Second carve-out, decided by the owner on 2026-12-08:** the
+  rights disclaimer on the About screen (`Strings.aboutRights`) may name the rights holder "Moomin Characters". No
+  other UI text may.
 - **No network in tests.** Inject a fake `http.Client` (`MockClient`) or a fake data source. Tests read the bundled
   `assets/catalog/sample.json` or inline JSON. A test that opens a socket is a bug.
 - **No secrets, keys, tokens or personal data** in the repo. The catalog URL is a config value.

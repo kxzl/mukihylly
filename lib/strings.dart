@@ -932,6 +932,76 @@ abstract final class Strings {
     'The camera did not work. Close this screen and try again.',
   );
 
+  // My photo of a mug.
+
+  /// Button on the detail screen of an owned mug that has no photo yet.
+  static String get photoAdd => _t('photoAdd', 'Add my photo');
+
+  /// Button on the detail screen of a mug that already has a photo.
+  static String get photoReplace => _t('photoReplace', 'Retake my photo');
+
+  /// Button on the detail screen that deletes the photo.
+  static String get photoRemove => _t('photoRemove', 'Remove my photo');
+
+  /// Title of the confirm dialog for removing the photo.
+  static String get photoRemoveTitle =>
+      _t('photoRemoveTitle', 'Remove your photo?');
+
+  /// Text of the confirm dialog for removing the photo.
+  static String get photoRemoveBody => _t(
+    'photoRemoveBody',
+    'The photo is deleted from this phone. The catalog picture comes back.',
+  );
+
+  /// Confirm button of the remove dialog.
+  static String get photoRemoveConfirm => _t('photoRemoveConfirm', 'Remove');
+
+  /// Cancel button of the remove dialog.
+  static String get photoCancel => _t('photoCancel', 'Cancel');
+
+  /// Title of the my photo screen.
+  static String get photoTitle => _t('photoTitle', 'My photo');
+
+  /// Shown while the mug is cut out and the picture is made.
+  static String get photoWorking =>
+      _t('photoWorking', 'Making your picture. One moment.');
+
+  /// Saves the previewed picture.
+  static String get photoKeep => _t('photoKeep', 'Keep');
+
+  /// Throws the picture away and opens the camera again.
+  static String get photoRetake => _t('photoRetake', 'Retake');
+
+  /// Saves the photo without a cutout, cropped to a square.
+  static String get photoUseAsIs =>
+      _t('photoUseAsIs', 'Use the photo as it is');
+
+  /// This phone cannot cut a mug out of a picture.
+  static String get photoNoCutout => _t(
+    'photoNoCutout',
+    'This phone cannot cut the mug out of the picture. Retake the photo, or use it as it is.',
+  );
+
+  /// The cutout failed on this photo.
+  static String get photoCutoutFailed => _t(
+    'photoCutoutFailed',
+    'The mug could not be cut out of this photo. Retake it, or use it as it is.',
+  );
+
+  /// The cutout found no single clear mug (too small, too big or in pieces).
+  static String get photoRefused => _t(
+    'photoRefused',
+    'We could not see one clear mug. Try a plain, darker background away from windows, or use the photo as it is.',
+  );
+
+  /// The photo file could not be read or written.
+  static String get photoFailed =>
+      _t('photoFailed', 'The photo could not be saved. Please try again.');
+
+  /// Label of the picture preview, for a screen reader.
+  static String get photoPreviewLabel =>
+      _t('photoPreviewLabel', 'Preview of your photo');
+
   /// A day, as in "8 Dec 2026".
   static String date(DateTime day) =>
       '${day.day} ${_months[day.month - 1]} ${day.year}';

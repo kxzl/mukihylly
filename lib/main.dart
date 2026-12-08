@@ -1,12 +1,20 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'data/camera_gateway.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
+import 'data/mlkit_subject_segmenter.dart';
+import 'data/photo_pipeline.dart';
+import 'data/photo_store.dart';
+import 'logic/subject_segmenter.dart';
+import 'ui/capture_scope.dart';
 import 'data/review_gateway.dart';
 import 'data/store_purchase_gateway.dart';
 import 'data/support_store.dart';
@@ -24,9 +32,14 @@ Future<void> main() async {
   final imagePack = ImagePackRepository.fromConfig(refresh);
   unawaited(imagePack.restore());
   // A small file read that never throws: a missing or bad file gives defaults.
-  // It is awaited so the first frame already has the theme and the marks.
+  // It is awaited so the first frame already has the theme and the marks. The
+  // documents folder is asked at the same time: the shelf needs it to find
+  // the user's photos.
   final collection = CollectionStore.fromConfig();
-  await collection.load();
+  final (_, documents) = await (
+    collection.load(),
+    getApplicationDocumentsDirectory(),
+  ).wait;
   // Only builds the objects: the store is not asked anything until after the
   // first frame (listening) or until the Thanks screen opens (products).
   final support = SupportStore(
@@ -44,8 +57,19 @@ Future<void> main() async {
         reviews: StoreReviewGateway.forThisPhone(),
       ),
       imagePack: imagePack,
+      capture: _captureServices(documents),
     ),
   );
   // Waits for the first frame, never throws, and runs at most once a day.
   refresh.checkAfterFirstFrame();
 }
+
+/// The camera, cutout and photo storage. Creating them touches nothing: the
+/// camera opens and the segmenter loads only on the "my photo" screen.
+CaptureServices _captureServices(Directory documents) => CaptureServices(
+  photos: PhotoStore(documents),
+  pipeline: PhotoPipeline(
+    Platform.isAndroid ? MlKitSubjectSegmenter() : const NoSegmenter(),
+  ),
+  camera: PluginCameraGateway.new,
+);

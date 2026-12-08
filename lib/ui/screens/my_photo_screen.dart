@@ -1,0 +1,328 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../data/photo_pipeline.dart';
+import '../../strings.dart';
+import '../../theme/app_theme.dart';
+import '../capture_scope.dart';
+import '../collection_scope.dart';
+import '../motion/page_turn.dart';
+import '../routes.dart';
+import '../widgets/mug_image.dart';
+import '../widgets/sub_page.dart';
+import 'capture_screen.dart';
+
+/// The "my photo" flow for one owned mug: the guided camera, then the cutout
+/// and the normalized picture with a short working state, then a preview with
+/// Keep and Retake. If the cutout is unavailable or refused, the choice is
+/// Retake or "Use the photo as it is" (a centre-cropped square, no cutout, no
+/// shadow). Keep saves `photos/<mug id>.png`; the camera file is deleted
+/// whatever happens. Needs [CaptureScope] services.
+class MyPhotoScreen extends StatefulWidget {
+  const MyPhotoScreen({super.key, required this.mugId});
+
+  final String mugId;
+
+  /// Opens the flow for the mug with [mugId].
+  static Future<void> open(BuildContext context, String mugId) =>
+      Navigator.of(context).push(
+        AppRoutes.pageRoute(
+          const RouteSettings(name: '/photo'),
+          MyPhotoScreen(mugId: mugId),
+        ),
+      );
+
+  @override
+  State<MyPhotoScreen> createState() => _MyPhotoScreenState();
+}
+
+enum _Step { camera, working, choice, preview, saving }
+
+class _MyPhotoScreenState extends State<MyPhotoScreen> {
+  _Step _step = _Step.camera;
+
+  /// The photo the camera just took; deleted when it is no longer needed.
+  File? _shot;
+
+  /// The picture to keep, and whether it is a cutout (else the photo as it is).
+  Uint8List? _png;
+
+  /// Why the user is asked to choose, for [_Step.choice].
+  String _message = '';
+
+  /// False when the photo as it is cannot be offered (it could not be read).
+  bool _canUseAsIs = true;
+
+  CaptureServices? get _services => CaptureScope.of(context);
+
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame: the camera screen is pushed on top of this one,
+    // and the segmenter warms up while the user frames the mug.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_services?.pipeline.segmenter.warmUp());
+      _capture();
+    });
+  }
+
+  @override
+  void dispose() {
+    _forgetShot();
+    super.dispose();
+  }
+
+  void _forgetShot() {
+    final file = _shot;
+    _shot = null;
+    if (file != null) {
+      unawaited(file.delete().then<void>((_) {}, onError: (Object _) {}));
+    }
+  }
+
+  Future<void> _capture() async {
+    final services = _services;
+    if (services == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _step = _Step.camera);
+    final path = await Navigator.of(context).push<String>(
+      PageTurnRoute<String>(
+        settings: const RouteSettings(name: '/photo/camera'),
+        builder: (_) => CaptureScreen(gateway: services.camera()),
+      ),
+    );
+    if (!mounted) {
+      if (path != null) {
+        unawaited(
+          File(path).delete().then<void>((_) {}, onError: (Object _) {}),
+        );
+      }
+      return;
+    }
+    if (path == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    _shot = File(path);
+    await _process();
+  }
+
+  Future<void> _process() async {
+    final services = _services;
+    final shot = _shot;
+    if (services == null || shot == null) return;
+    setState(() => _step = _Step.working);
+    final result = await services.pipeline.makeStandard(shot);
+    if (!mounted) return;
+    switch (result) {
+      case PhotoReady(:final png):
+        setState(() {
+          _png = png;
+          _step = _Step.preview;
+        });
+      case PhotoRefused():
+        _choose(Strings.photoRefused);
+      case PhotoUnavailable():
+        _choose(Strings.photoNoCutout);
+      case PhotoFailed():
+        _choose(Strings.photoCutoutFailed);
+    }
+  }
+
+  void _choose(String message, {bool canUseAsIs = true}) {
+    setState(() {
+      _message = message;
+      _canUseAsIs = canUseAsIs;
+      _step = _Step.choice;
+    });
+  }
+
+  Future<void> _useAsIs() async {
+    final services = _services;
+    final shot = _shot;
+    if (services == null || shot == null) return;
+    setState(() => _step = _Step.working);
+    try {
+      final png = await services.pipeline.useAsItIs(shot);
+      if (!mounted) return;
+      setState(() {
+        _png = png;
+        _step = _Step.preview;
+      });
+    } catch (_) {
+      if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
+    }
+  }
+
+  Future<void> _retake() async {
+    _forgetShot();
+    _png = null;
+    await _capture();
+  }
+
+  Future<void> _keep() async {
+    final services = _services;
+    final png = _png;
+    if (services == null || png == null) return;
+    final store = CollectionScope.storeOf(context);
+    setState(() => _step = _Step.saving);
+    try {
+      final path = await services.photos.save(widget.mugId, png);
+      store.setPhoto(
+        widget.mugId,
+        path,
+        at: DateTime.now().millisecondsSinceEpoch,
+      );
+    } catch (_) {
+      if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
+      return;
+    }
+    _forgetShot();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final body = switch (_step) {
+      _Step.camera || _Step.working || _Step.saving => const _Working(),
+      _Step.choice => _Choice(
+        message: _message,
+        onRetake: _retake,
+        onUseAsIs: _canUseAsIs ? _useAsIs : null,
+      ),
+      _Step.preview => _Preview(png: _png!, onKeep: _keep, onRetake: _retake),
+    };
+    return SubPage(title: Strings.photoTitle, body: body);
+  }
+}
+
+class _Working extends StatelessWidget {
+  const _Working();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Text(
+          Strings.photoWorking,
+          key: const ValueKey('photo-working'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.message,
+    required this.onRetake,
+    required this.onUseAsIs,
+  });
+
+  final String message;
+  final VoidCallback onRetake;
+  final VoidCallback? onUseAsIs;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.m,
+          children: [
+            Text(
+              message,
+              key: const ValueKey('photo-message'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            FilledButton(
+              key: const ValueKey('photo-retake'),
+              onPressed: onRetake,
+              child: Text(Strings.photoRetake),
+            ),
+            if (onUseAsIs != null)
+              OutlinedButton(
+                key: const ValueKey('photo-as-is'),
+                onPressed: onUseAsIs,
+                child: Text(Strings.photoUseAsIs),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Preview extends StatelessWidget {
+  const _Preview({
+    required this.png,
+    required this.onKeep,
+    required this.onRetake,
+  });
+
+  final Uint8List png;
+  final VoidCallback onKeep;
+  final VoidCallback onRetake;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final size = (width - 2 * AppSpacing.xl).clamp(160.0, 340.0);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.l,
+          children: [
+            Center(
+              child: Semantics(
+                label: Strings.photoPreviewLabel,
+                image: true,
+                child: MugImage(
+                  key: const ValueKey('photo-preview'),
+                  image: MemoryImage(png),
+                  size: size,
+                ),
+              ),
+            ),
+            Row(
+              spacing: AppSpacing.m,
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    key: const ValueKey('photo-retake'),
+                    onPressed: onRetake,
+                    child: Text(Strings.photoRetake),
+                  ),
+                ),
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('photo-keep'),
+                    onPressed: onKeep,
+                    child: Text(Strings.photoKeep),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

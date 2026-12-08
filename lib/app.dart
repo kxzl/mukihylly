@@ -25,6 +25,7 @@ import 'theme/app_theme.dart';
 import 'ui/backup_scope.dart';
 import 'ui/catalog_images_scope.dart';
 import 'ui/catalog_refresh_scope.dart';
+import 'ui/capture_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/image_pack_scope.dart';
@@ -49,6 +50,7 @@ class MukihyllyApp extends StatefulWidget {
     this.backup,
     this.support,
     this.treat,
+    this.capture,
   });
 
   /// The catalog the screens read.
@@ -85,6 +87,11 @@ class MukihyllyApp extends StatefulWidget {
   /// it (tests) nothing is unlocked or asked for by itself, and the Scenery
   /// screen still shows the progress.
   final TreatStore? treat;
+
+  /// The camera, cutout and photo storage for "my photo". Null leaves the
+  /// feature out (no button, no photo on the shelf): tests that do not need it
+  /// pass nothing.
+  final CaptureServices? capture;
 
   @override
   State<MukihyllyApp> createState() => _MukihyllyAppState();
@@ -145,23 +152,26 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
       store: widget.collection,
       child: CollectionScope(
         store: widget.collection,
-        child: SceneScope(
-          session: _scenes,
-          child: SupportScope(
-            store: _support,
-            child: TreatScope(
-              store: _treat,
-              child: CatalogScope(
-                repository: widget.repository,
-                child: BackupScope(
-                  service: _backup,
-                  child: CatalogRefreshScope(
-                    refresh: _refresh,
-                    child: ImagePackScope(
-                      pack: _pack,
-                      child: CatalogImagesScope(
-                        images: _images,
-                        child: const _AppShell(),
+        child: CaptureScope(
+          services: widget.capture,
+          child: SceneScope(
+            session: _scenes,
+            child: SupportScope(
+              store: _support,
+              child: TreatScope(
+                store: _treat,
+                child: CatalogScope(
+                  repository: widget.repository,
+                  child: BackupScope(
+                    service: _backup,
+                    child: CatalogRefreshScope(
+                      refresh: _refresh,
+                      child: ImagePackScope(
+                        pack: _pack,
+                        child: CatalogImagesScope(
+                          images: _images,
+                          child: const _AppShell(),
+                        ),
                       ),
                     ),
                   ),

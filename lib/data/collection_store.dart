@@ -215,6 +215,24 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     );
   }
 
+  /// Records that the photo file of [mugId] was saved at [path] (relative to
+  /// the documents folder, see [CollectionEntry.photo]) at time [at]. Does
+  /// nothing for a mug that is not owned, or for a path that is not a photo
+  /// path. A second photo replaces the first.
+  void setPhoto(String mugId, String path, {required int at}) {
+    final old = value.entries[mugId];
+    if (old == null || old.mark != Mark.owned) return;
+    if (!CollectionEntry.isPhotoPath(path)) return;
+    _setEntry(mugId, old.withPhoto(path, at));
+  }
+
+  /// Forgets the photo of [mugId]. The file is the caller's to delete.
+  void clearPhoto(String mugId) {
+    final old = value.entries[mugId];
+    if (old == null || old.photo == null) return;
+    _setEntry(mugId, old.withoutPhoto());
+  }
+
   /// Sets the extra copies of an owned mug, between 0 and
   /// [CollectionEntry.maxDuplicates]. Does nothing for a mug that is not owned.
   void setDuplicates(String mugId, int count) {

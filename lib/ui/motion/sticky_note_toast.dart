@@ -45,9 +45,10 @@ class StickyNoteToast extends StatefulWidget {
   /// Called once, after the note has peeled off.
   final VoidCallback? onDismissed;
 
-  /// Shows a note on the nearest [Overlay], at the top of the screen. A note
-  /// that is still showing in the same overlay is replaced. The note takes no
-  /// touches.
+  /// Shows a note on the nearest [Overlay], near the bottom of the screen, so
+  /// it never covers the app bar title or the picture at the top of a page. A
+  /// note that is still showing in the same overlay is replaced. The note
+  /// takes no touches.
   static StickyNoteToastHandle show(
     BuildContext context, {
     required String message,
@@ -62,12 +63,17 @@ class StickyNoteToast extends StatefulWidget {
     late final StickyNoteToastHandle handle;
     final OverlayEntry entry = OverlayEntry(
       builder: (BuildContext context) {
+        final EdgeInsets inset = MediaQuery.paddingOf(context);
+        final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
         return Positioned(
-          top: MediaQuery.paddingOf(context).top + AppSpacing.s,
+          bottom:
+              (keyboard > inset.bottom ? keyboard : inset.bottom) +
+              AppSpacing.l,
           left: 0,
           right: 0,
           child: IgnorePointer(
             child: Center(
+              heightFactor: 1,
               child: StickyNoteToast(
                 key: key,
                 message: message,

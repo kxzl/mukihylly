@@ -251,4 +251,23 @@ void main() {
     await tester.pump(ms(1));
     await tester.pump(ms(400));
   });
+
+  testWidgets("a note sits in the lower half, clear of the app bar", (
+    WidgetTester tester,
+  ) async {
+    await pumpHost(tester);
+    final StickyNoteToastHandle note = StickyNoteToast.show(
+      hostContext(tester),
+      message: text,
+    );
+    await tester.pump();
+    await tester.pump(ms(220));
+    final Rect rect = tester.getRect(find.byType(StickyNoteToast));
+    final Size screen = tester.getSize(find.byType(Scaffold));
+    expect(rect.top, greaterThan(screen.height / 2));
+    expect(rect.bottom, lessThan(screen.height));
+    note.dismiss();
+    await tester.pump(ms(1));
+    await tester.pump(ms(400));
+  });
 }

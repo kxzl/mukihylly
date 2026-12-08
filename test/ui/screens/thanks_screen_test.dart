@@ -1,0 +1,340 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/purchase_gateway.dart';
+import 'package:mukihylly/data/support_store.dart';
+import 'package:mukihylly/logic/tip_credits.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/scenes.dart';
+import 'package:mukihylly/ui/screens/thanks/scene_picker.dart';
+
+import '../../helpers/fake_catalog.dart';
+import '../../helpers/fake_purchase_gateway.dart';
+
+final SceneInfo tipScene = tipScenes.first;
+
+class Harness {
+  Harness(this.gateway, this.collection, this.support);
+
+  final FakePurchaseGateway gateway;
+  final CollectionStore collection;
+  final SupportStore support;
+}
+
+Future<Harness> pumpThanks(
+  WidgetTester tester, {
+  FakePurchaseGateway? gateway,
+  AppSettings settings = const AppSettings(),
+}) async {
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final fake = gateway ?? FakePurchaseGateway();
+  final collection = fakeCollection(settings: settings);
+  final support = SupportStore(
+    gateway: fake,
+    collection: collection,
+    saveNow: () async {},
+  );
+  addTearDown(support.dispose);
+  addTearDown(fake.close);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: sampleCatalog()),
+      collection: collection,
+      support: support,
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(AppRoutes.thanks);
+  await tester.pumpAndSettle();
+  return Harness(fake, collection, support);
+}
+
+Finder tipButton(String name, String price) =>
+    find.text(Strings.tipButton(name, price));
+
+void main() {
+  testWidgets('the store is not asked before the Thanks screen opens', (
+    tester,
+  ) async {
+    final gateway = FakePurchaseGateway();
+    final collection = fakeCollection();
+    final support = SupportStore(
+      gateway: gateway,
+      collection: collection,
+      saveNow: () async {},
+    );
+    addTearDown(support.dispose);
+    addTearDown(gateway.close);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: collection,
+        support: support,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Listening starts after the first frame; products are not asked for.
+    expect(gateway.isListening, isTrue);
+    expect(gateway.loadCalls, 0);
+    expect(gateway.restoreCalls, 0);
+    // The one quiet look for undelivered purchases happens now too.
+    expect(gateway.refreshCalls, 1);
+  });
+
+  testWidgets('shows three tips with the store prices', (tester) async {
+    await pumpThanks(tester);
+
+    expect(tipButton(Strings.tipSmall, 'kr 15,00'), findsOneWidget);
+    expect(tipButton(Strings.tipMedium, 'kr 35,00'), findsOneWidget);
+    expect(tipButton(Strings.tipBig, 'kr 70,00'), findsOneWidget);
+    expect(find.text(Strings.tipRestore), findsOneWidget);
+    expect(find.text(Strings.tipsUnavailable), findsNothing);
+  });
+
+  testWidgets('a buy opens the picker, and a choice unlocks the scene', (
+    tester,
+  ) async {
+    final h = await pumpThanks(tester);
+
+    await tester.tap(tipButton(Strings.tipMedium, 'kr 35,00'));
+    await tester.pumpAndSettle();
+
+    expect(h.collection.value.settings.ownedTips, [TipIds.medium]);
+    expect(h.gateway.completed, hasLength(1));
+    expect(find.byType(ScenePicker), findsOneWidget);
+    expect(find.text(Strings.tipPickerTitle), findsOneWidget);
+    expect(h.collection.value.settings.unlockedScenes, isEmpty);
+
+    await tester.tap(find.byKey(ValueKey(tipScene.id)));
+    await tester.pumpAndSettle();
+
+    expect(h.collection.value.settings.unlockedScenes, [tipScene.id]);
+    expect(find.byType(ScenePicker), findsNothing);
+    expect(find.text(Strings.tipSceneUnlocked(tipScene.title)), findsOneWidget);
+    // The bought tier is off and thanked; the thank-you line shows.
+    expect(find.text(Strings.tipOwned(Strings.tipMedium)), findsOneWidget);
+    expect(find.text(Strings.tipsThankYou), findsOneWidget);
+    expect(find.text(Strings.tipChooseScene), findsNothing);
+    // The only tip scene is taken: no more tipping, and the screen says why.
+    expect(find.text(Strings.tipsAllScenes), findsOneWidget);
+  });
+
+  testWidgets('a closed picker keeps the credit and a button to use it', (
+    tester,
+  ) async {
+    final h = await pumpThanks(tester);
+    await tester.tap(tipButton(Strings.tipSmall, 'kr 15,00'));
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(const Offset(10, 10)); // the dim area closes the sheet
+    await tester.pumpAndSettle();
+    expect(find.byType(ScenePicker), findsNothing);
+    expect(h.collection.value.settings.unlockedScenes, isEmpty);
+
+    await tester.tap(find.text(Strings.tipChooseScene));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScenePicker), findsOneWidget);
+  });
+
+  testWidgets('a cancelled purchase shows a short line and changes nothing', (
+    tester,
+  ) async {
+    final h = await pumpThanks(
+      tester,
+      gateway: FakePurchaseGateway(buyOutcome: PurchaseOutcome.cancelled),
+    );
+
+    await tester.tap(tipButton(Strings.tipSmall, 'kr 15,00'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.tipNoticeCancelled), findsOneWidget);
+    expect(find.byType(ScenePicker), findsNothing);
+    expect(h.collection.value.settings.ownedTips, isEmpty);
+    // The button is still there for another try.
+    expect(tipButton(Strings.tipSmall, 'kr 15,00'), findsOneWidget);
+  });
+
+  testWidgets('a failed purchase shows a short line and changes nothing', (
+    tester,
+  ) async {
+    final h = await pumpThanks(
+      tester,
+      gateway: FakePurchaseGateway(buyOutcome: PurchaseOutcome.failed),
+    );
+
+    await tester.tap(tipButton(Strings.tipSmall, 'kr 15,00'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.tipNoticeFailed), findsOneWidget);
+    expect(h.collection.value.settings.ownedTips, isEmpty);
+  });
+
+  testWidgets('a pending purchase turns its button off and says why', (
+    tester,
+  ) async {
+    final h = await pumpThanks(
+      tester,
+      gateway: FakePurchaseGateway(buyOutcome: PurchaseOutcome.pending),
+    );
+
+    await tester.tap(tipButton(Strings.tipSmall, 'kr 15,00'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.tipNoticePending), findsOneWidget);
+    expect(find.text(Strings.tipWaiting(Strings.tipSmall)), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text(Strings.tipWaiting(Strings.tipSmall)),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+    expect(h.collection.value.settings.ownedTips, isEmpty);
+  });
+
+  testWidgets('earlier tips come back when the screen opens (reinstall)', (
+    tester,
+  ) async {
+    final h = await pumpThanks(
+      tester,
+      gateway: FakePurchaseGateway(restoreProductIds: [TipIds.large]),
+    );
+
+    expect(h.gateway.restoreCalls, 1);
+    expect(h.collection.value.settings.ownedTips, [TipIds.large]);
+    expect(find.text(Strings.tipOwned(Strings.tipBig)), findsOneWidget);
+    // No picker pops up for a restore, but the credit can be used.
+    expect(find.byType(ScenePicker), findsNothing);
+    expect(find.text(Strings.tipChooseScene), findsOneWidget);
+  });
+
+  testWidgets('the Restore button asks the store again', (tester) async {
+    final h = await pumpThanks(tester);
+    h.gateway.restoreProductIds = [TipIds.small];
+
+    await tester.tap(find.text(Strings.tipRestore));
+    await tester.pumpAndSettle();
+
+    expect(h.gateway.restoreCalls, 2);
+    expect(h.collection.value.settings.ownedTips, [TipIds.small]);
+  });
+
+  testWidgets('no store: one line, no tip button, no restore button', (
+    tester,
+  ) async {
+    await pumpThanks(
+      tester,
+      gateway: FakePurchaseGateway(result: ProductsResult.unavailable),
+    );
+
+    expect(find.text(Strings.tipsUnavailable), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.text(Strings.tipRestore), findsNothing);
+  });
+
+  testWidgets('tips not found in the store look the same as no store', (
+    tester,
+  ) async {
+    await pumpThanks(
+      tester,
+      gateway: FakePurchaseGateway(
+        result: const ProductsResult(notFound: TipIds.all),
+      ),
+    );
+
+    expect(find.text(Strings.tipsUnavailable), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('the app default has no store and says so', (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: fakeCollection(),
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.thanks);
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.tipsUnavailable), findsOneWidget);
+  });
+
+  testWidgets('the Thanks text keeps saying every feature is free', (
+    tester,
+  ) async {
+    await pumpThanks(tester);
+
+    expect(find.text(Strings.thanksText2), findsOneWidget);
+    expect(Strings.thanksText2, contains('No feature is ever locked'));
+  });
+
+  testWidgets('tip scenes stay greyed in Scenery until picked', (tester) async {
+    final h = await pumpThanks(
+      tester,
+      settings: const AppSettings(ownedTips: [TipIds.small]),
+    );
+    expect(h.support.credits, 1);
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.scenery);
+    await tester.pumpAndSettle();
+
+    // A paid tip alone is not an unlock: the scene is chosen first.
+    expect(find.text(Strings.sceneryLockedHint), findsOneWidget);
+  });
+
+  testWidgets('with no tip scene left the tier buttons are off', (
+    tester,
+  ) async {
+    final h = await pumpThanks(
+      tester,
+      settings: AppSettings(unlockedScenes: [tipScene.id]),
+    );
+
+    expect(find.text(Strings.tipsAllScenes), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text(Strings.tipButton(Strings.tipSmall, 'kr 15,00')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+    expect(h.gateway.bought, isEmpty);
+  });
+
+  testWidgets('a tip kept with no scene left says it is kept', (tester) async {
+    await pumpThanks(
+      tester,
+      settings: AppSettings(
+        ownedTips: const [TipIds.small, TipIds.large],
+        unlockedScenes: [tipScene.id],
+      ),
+    );
+
+    expect(find.text(Strings.tipsCreditKept), findsOneWidget);
+    expect(find.text(Strings.tipChooseScene), findsNothing);
+  });
+
+  testWidgets('a restore that fails shows the failure line', (tester) async {
+    final h = await pumpThanks(tester);
+    h.gateway.restoreOk = false;
+
+    await tester.tap(find.text(Strings.tipRestore));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.tipNoticeFailed), findsOneWidget);
+  });
+}

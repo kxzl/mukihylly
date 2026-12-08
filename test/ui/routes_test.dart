@@ -224,9 +224,7 @@ void main() {
       }
     });
 
-    testWidgets('a stub row and a stub button say Coming later', (
-      tester,
-    ) async {
+    testWidgets('a stub row says Coming later', (tester) async {
       await pumpApp(tester);
       await open(tester, AppRoutes.settings);
 
@@ -238,10 +236,17 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('Thanks with no store says so, without a dead button', (
+      tester,
+    ) async {
+      await pumpApp(tester);
       await open(tester, AppRoutes.thanks);
-      await tester.tap(find.text(Strings.tipSmall));
-      await tester.pump();
-      expect(find.text(Strings.comingLater), findsOneWidget);
+
+      expect(find.text(Strings.tipsUnavailable), findsOneWidget);
+      expect(find.text(Strings.tipSmall), findsNothing);
+      expect(find.text(Strings.comingLater), findsNothing);
     });
 
     testWidgets('the scenery screen lists the scenes', (tester) async {

@@ -84,10 +84,13 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
 
 ## Strings rules
 
-- All user-visible text lives in one place: `lib/strings.dart` (or `lib/l10n/` once localisation is added). No string
-  literals in widgets, except non-user-facing keys and test text.
-- English only for now. Write strings so they can be translated later: no sentence built from pieces, plural and
-  number formats through a function, not string concatenation.
+- All user-visible text lives in `lib/strings.dart`. No string literals in widgets, except non-user-facing keys and
+  test text.
+- Add each text as `static String get name => _t('name', 'English text');`, with the key equal to the getter name.
+  Never use `static const` for a text. A getter is not `const`, so a widget that reads one cannot be `const` either.
+- Translations live in `lib/l10n/strings_nb.dart`, `strings_fi.dart` and `strings_sv.dart`, keyed by the same name.
+  A missing key shows English. Run `dart run tools/l10n_strings.dart --check` before a pull request.
+- No sentence built from pieces: plural and number formats go through a function, not string concatenation.
 
 ## What a good pull request looks like
 

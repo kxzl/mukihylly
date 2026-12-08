@@ -1,0 +1,605 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/logic/png_encoder.dart';
+import 'package:mukihylly/logic/rgba_image.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/theme/photo_canvas.dart';
+import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/collection_scope.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/widgets/mug_image.dart';
+import 'package:mukihylly/ui/widgets/mug_picture.dart';
+
+import '../../helpers/fake_camera_gateway.dart';
+import '../../helpers/fake_catalog.dart';
+import '../../helpers/fake_pipeline.dart';
+import '../../helpers/fake_segmenter.dart';
+import '../../helpers/fixture_catalog.dart';
+
+final Finder add = find.byKey(const ValueKey('photo-add'));
+final Finder remove = find.byKey(const ValueKey('photo-remove'));
+final Finder keep = find.byKey(const ValueKey('photo-keep'));
+final Finder retake = find.byKey(const ValueKey('photo-retake'));
+final Finder asIs = find.byKey(const ValueKey('photo-as-is'));
+final Finder shutter = find.byKey(const ValueKey('shutter'));
+
+CollectionEntry owned() =>
+    CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1));
+
+/// A camera that writes its picture file only when a shot is taken, as a real
+/// camera does.
+class _ShotCamera extends FakeCameraGateway {
+  _ShotCamera(this.file, this.shotFiles) : super(photoPath: file.path);
+
+  final File file;
+  final List<File> shotFiles;
+
+  @override
+  Future<String> takePicture() async {
+    file.writeAsBytesSync(tinyPng());
+    shotFiles.add(file);
+    return super.takePicture();
+  }
+}
+
+/// One test's world: a temp documents folder, a folder for camera files, and
+/// fakes for the camera, the segmenter and the pipeline.
+class World {
+  World({PhotoPipeline? pipeline, Map<String, CollectionEntry>? entries})
+    : docs = Directory.systemTemp.createTempSync('docs'),
+      cameraDir = Directory.systemTemp.createTempSync('camera'),
+      store = fakeCollection(entries: entries ?? {'alpha': owned()}) {
+    photos = PhotoStore(docs);
+    this.pipeline = pipeline ?? FakePipeline();
+    services = CaptureServices(
+      photos: photos,
+      pipeline: this.pipeline,
+      camera: () {
+        final camera = _ShotCamera(
+          File('${cameraDir.path}/shot-${cameras.length}.jpg'),
+          shots,
+        );
+        cameras.add(camera);
+        return camera;
+      },
+    );
+  }
+
+  final Directory docs;
+  final Directory cameraDir;
+  final CollectionStore store;
+  late final PhotoStore photos;
+  late final PhotoPipeline pipeline;
+  late final CaptureServices services;
+  final List<FakeCameraGateway> cameras = [];
+  final List<File> shots = [];
+
+  void dispose() {
+    docs.deleteSync(recursive: true);
+    cameraDir.deleteSync(recursive: true);
+  }
+
+  /// Files left in the documents folder (all of them), by relative path.
+  List<String> savedFiles() => docs.existsSync()
+      ? [
+          for (final e in docs.listSync(recursive: true))
+            if (e is File) e.path.substring(docs.path.length + 1),
+        ]
+      : [];
+}
+
+Future<World> pumpDetail(
+  WidgetTester tester,
+  String id, {
+  World? world,
+  bool withServices = true,
+}) async {
+  final w = world ?? World();
+  addTearDown(w.dispose);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: fixtureCatalog()),
+      collection: w.store,
+      capture: withServices ? w.services : null,
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushReplacementNamed(AppRoutes.mug(id));
+  await tester.pumpAndSettle();
+  return w;
+}
+
+/// Taps "Add my photo" and the shutter, ending on whatever the flow shows.
+Future<void> takePhoto(WidgetTester tester) async {
+  await tester.tap(add);
+  await tester.pumpAndSettle();
+  await tester.tap(shutter);
+  await tester.pumpAndSettle();
+}
+
+/// Lets real async work (isolates, codecs) finish in a widget test.
+Future<void> settleReal(WidgetTester tester, Finder until) async {
+  for (var i = 0; i < 100 && until.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Waits a moment of real time, for file work that fake async cannot run.
+Future<void> realDelay(WidgetTester tester, [int ms = 80]) async {
+  await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+  await tester.pump();
+}
+
+/// Taps Keep and waits until the flow has saved the file and closed.
+Future<void> keepIt(WidgetTester tester) async {
+  await tester.tap(keep);
+  for (var i = 0; i < 150 && add.evaluate().isEmpty; i++) {
+    await realDelay(tester, 20);
+  }
+  await tester.pumpAndSettle();
+  await realDelay(tester, 150);
+}
+
+void main() {
+  group('the button', () {
+    testWidgets('shows on an owned mug only', (tester) async {
+      await pumpDetail(tester, 'alpha');
+      expect(add, findsOneWidget);
+      expect(find.text(Strings.photoAdd), findsOneWidget);
+    });
+
+    testWidgets('is not on a mug with no mark', (tester) async {
+      await pumpDetail(tester, 'alpha', world: World(entries: {}));
+      expect(add, findsNothing);
+    });
+
+    testWidgets('is not on a wishlist mug', (tester) async {
+      final world = World(
+        entries: {
+          'alpha': CollectionEntry(
+            mark: Mark.wishlist,
+            added: DateTime(2026, 12, 1),
+          ),
+        },
+      );
+      await pumpDetail(tester, 'alpha', world: world);
+      expect(add, findsNothing);
+    });
+
+    testWidgets('is not there without the capture services', (tester) async {
+      await pumpDetail(tester, 'alpha', withServices: false);
+      expect(add, findsNothing);
+    });
+
+    testWidgets('appears and disappears with the owned mark', (tester) async {
+      final world = await pumpDetail(tester, 'alpha');
+      expect(add, findsOneWidget);
+
+      world.store.toggle('alpha', Mark.owned);
+      await tester.pumpAndSettle();
+
+      expect(add, findsNothing);
+    });
+  });
+
+  group('keep', () {
+    testWidgets('writes photos/<id>.png and deletes the camera file', (
+      tester,
+    ) async {
+      final world = await pumpDetail(tester, 'alpha');
+      final pipeline = world.pipeline as FakePipeline;
+      pipeline.result = PhotoReady(tinyPng(width: 12, height: 12));
+
+      await takePhoto(tester);
+      expect(keep, findsOneWidget);
+      expect(retake, findsOneWidget);
+      // Nothing is saved before Keep.
+      expect(world.savedFiles(), isEmpty);
+
+      await keepIt(tester);
+
+      expect(world.savedFiles(), ['photos/alpha.png']);
+      expect(
+        File('${world.docs.path}/photos/alpha.png').readAsBytesSync(),
+        (pipeline.result as PhotoReady).png,
+      );
+      expect(world.shots.single.existsSync(), isFalse);
+      expect(world.cameraDir.listSync(), isEmpty);
+      final entry = world.store.value.entryOf('alpha')!;
+      expect(entry.photo, 'photos/alpha.png');
+      expect(entry.toJson()['photo'], 'photos/alpha.png');
+      // Back on the detail screen, which now offers a retake and a removal.
+      expect(find.text(Strings.photoReplace), findsOneWidget);
+      expect(remove, findsOneWidget);
+    });
+
+    testWidgets('the detail picture is the photo, at the size it is drawn', (
+      tester,
+    ) async {
+      final world = await pumpDetail(tester, 'alpha');
+      expect(
+        tester.widget<MugImage>(find.byType(MugImage)).image,
+        isNull,
+        reason: 'no photo yet: the placeholder',
+      );
+
+      await takePhoto(tester);
+      await keepIt(tester);
+
+      final image = tester.widget<MugImage>(find.byType(MugImage)).image;
+      expect(image, isA<PhotoFileImage>());
+      final inner = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(MugImage),
+          matching: find.byType(Image),
+        ),
+      );
+      // Decoded at the frame size, not at full size.
+      expect(inner.image, isA<ResizeImage>());
+      expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
+    });
+  });
+
+  group('retake', () {
+    testWidgets('on the preview deletes the shot and writes nothing', (
+      tester,
+    ) async {
+      final world = await pumpDetail(tester, 'alpha');
+      await takePhoto(tester);
+
+      await tester.tap(retake);
+      await tester.pumpAndSettle();
+      await realDelay(tester);
+
+      // The camera is open again with a second session; the first file is gone.
+      expect(world.cameras, hasLength(2));
+      expect(world.shots.first.existsSync(), isFalse);
+      expect(world.savedFiles(), isEmpty);
+
+      // Close the camera: the flow ends, nothing saved, nothing left over.
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+      await realDelay(tester);
+
+      expect(find.text(Strings.photoAdd), findsOneWidget);
+      expect(world.savedFiles(), isEmpty);
+      expect(world.cameraDir.listSync(), isEmpty);
+      expect(world.store.value.entryOf('alpha')!.photo, isNull);
+    });
+
+    testWidgets('leaving the preview with back deletes the camera file', (
+      tester,
+    ) async {
+      final world = await pumpDetail(tester, 'alpha');
+      await takePhoto(tester);
+
+      await tester.tap(find.byTooltip(Strings.back));
+      await tester.pumpAndSettle();
+      await realDelay(tester);
+
+      expect(world.savedFiles(), isEmpty);
+      expect(world.cameraDir.listSync(), isEmpty);
+      expect(find.text(Strings.photoAdd), findsOneWidget);
+    });
+
+    testWidgets('closing the camera at once ends the flow', (tester) async {
+      final world = await pumpDetail(tester, 'alpha');
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoAdd), findsOneWidget);
+      expect(world.pipeline, isA<FakePipeline>());
+      expect((world.pipeline as FakePipeline).made, 0);
+      expect(world.savedFiles(), isEmpty);
+    });
+
+    testWidgets('a second photo replaces the first', (tester) async {
+      final world = await pumpDetail(tester, 'alpha');
+      final pipeline = world.pipeline as FakePipeline;
+      pipeline.result = PhotoReady(tinyPng(width: 8, height: 8));
+      await takePhoto(tester);
+      await keepIt(tester);
+      final firstAt = world.store.value.entryOf('alpha')!.photoAt!;
+
+      pipeline.result = PhotoReady(tinyPng(width: 20, height: 20));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await takePhoto(tester);
+      await keepIt(tester);
+
+      expect(world.savedFiles(), ['photos/alpha.png']);
+      expect(
+        File('${world.docs.path}/photos/alpha.png').readAsBytesSync(),
+        (pipeline.result as PhotoReady).png,
+      );
+      expect(world.store.value.entryOf('alpha')!.photoAt, greaterThan(firstAt));
+      expect(world.cameraDir.listSync(), isEmpty);
+    });
+  });
+
+  group('no cutout', () {
+    for (final (name, result, message) in [
+      ('unavailable', const PhotoUnavailable(), Strings.photoNoCutout),
+      ('failed', const PhotoFailed(), Strings.photoCutoutFailed),
+      ('refused', FakePipeline.refused(), Strings.photoRefused),
+    ]) {
+      testWidgets('$name leads to Retake or Use the photo as it is', (
+        tester,
+      ) async {
+        final world = await pumpDetail(
+          tester,
+          'alpha',
+          world: World(pipeline: FakePipeline(result: result)),
+        );
+
+        await takePhoto(tester);
+
+        expect(find.text(message), findsOneWidget);
+        expect(retake, findsOneWidget);
+        expect(asIs, findsOneWidget);
+        expect(keep, findsNothing);
+        expect(world.savedFiles(), isEmpty);
+      });
+    }
+
+    testWidgets('Use the photo as it is previews, then Keep saves it', (
+      tester,
+    ) async {
+      final pipeline = FakePipeline(
+        result: const PhotoUnavailable(),
+        asItIs: tinyPng(width: 24, height: 24),
+      );
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: pipeline),
+      );
+      await takePhoto(tester);
+
+      await tester.tap(asIs);
+      await tester.pumpAndSettle();
+      expect(pipeline.asIsCalls, 1);
+      expect(keep, findsOneWidget);
+      await keepIt(tester);
+
+      expect(
+        File('${world.docs.path}/photos/alpha.png').readAsBytesSync(),
+        pipeline.asItIs,
+      );
+      expect(world.cameraDir.listSync(), isEmpty);
+    });
+
+    testWidgets('Retake from the choice opens the camera again', (
+      tester,
+    ) async {
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(result: const PhotoUnavailable())),
+      );
+      await takePhoto(tester);
+
+      await tester.tap(retake);
+      await tester.pumpAndSettle();
+      await realDelay(tester);
+
+      expect(world.cameras, hasLength(2));
+      expect(shutter, findsOneWidget);
+      expect(world.shots.first.existsSync(), isFalse);
+    });
+
+    testWidgets('the as-it-is path with the real pipeline saves a square', (
+      tester,
+    ) async {
+      // A real 300 by 200 photo on disk, a segmenter that is unavailable, and
+      // the real pipeline: the saved picture is canvas-sized.
+      final world = World(pipeline: PhotoPipeline(FakeSegmenter.unavailable()));
+      final photo = RgbaImage.blank(300, 200);
+      for (var i = 0; i < photo.pixels.length; i += 4) {
+        photo.pixels.setRange(i, i + 4, const [30, 120, 200, 255]);
+      }
+      final real = encodePng(photo);
+      final services = CaptureServices(
+        photos: world.photos,
+        pipeline: world.pipeline,
+        camera: () {
+          final shot = File('${world.cameraDir.path}/real.jpg')
+            ..writeAsBytesSync(real);
+          world.shots.add(shot);
+          return FakeCameraGateway(photoPath: shot.path);
+        },
+      );
+      addTearDown(world.dispose);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: fixtureCatalog()),
+          collection: world.store,
+          capture: services,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.mug('alpha'));
+      await tester.pumpAndSettle();
+
+      await takePhoto(tester);
+      await settleReal(tester, asIs);
+      await tester.tap(asIs);
+      await tester.pump();
+      await settleReal(tester, keep);
+      await keepIt(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+
+      final saved = File('${world.docs.path}/photos/alpha.png');
+      expect(saved.existsSync(), isTrue);
+      final size = await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(saved.readAsBytesSync());
+        final image = (await codec.getNextFrame()).image;
+        return (image.width, image.height);
+      });
+      expect(size, (PhotoCanvas.size, PhotoCanvas.size));
+      expect(world.shots.single.existsSync(), isFalse);
+    });
+  });
+
+  group('remove', () {
+    Future<World> withPhoto(WidgetTester tester) async {
+      final world = await pumpDetail(tester, 'alpha');
+      await takePhoto(tester);
+      await keepIt(tester);
+      return world;
+    }
+
+    testWidgets('asks first, and Cancel keeps the photo', (tester) async {
+      final world = await withPhoto(tester);
+
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('photo-remove-cancel')));
+      await tester.pumpAndSettle();
+
+      expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
+      expect(world.savedFiles(), ['photos/alpha.png']);
+    });
+
+    testWidgets('Remove deletes the file and brings the placeholder back', (
+      tester,
+    ) async {
+      final world = await withPhoto(tester);
+      expect(
+        tester.widget<MugImage>(find.byType(MugImage)).image,
+        isA<PhotoFileImage>(),
+      );
+
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('photo-remove-confirm')));
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+
+      expect(world.store.value.entryOf('alpha')!.photo, isNull);
+      expect(world.savedFiles(), isEmpty);
+      await tester.drag(find.byType(ListView), const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      expect(tester.widget<MugImage>(find.byType(MugImage)).image, isNull);
+      expect(find.text(Strings.photoAdd), findsOneWidget);
+      expect(remove, findsNothing);
+    });
+  });
+
+  group('where the photo shows', () {
+    Map<String, CollectionEntry> withPhotoEntry(Mark mark) => {
+      'alpha': CollectionEntry(
+        mark: mark,
+        added: DateTime(2026, 12, 1),
+        photo: 'photos/alpha.png',
+        photoAt: 3,
+      ),
+    };
+
+    testWidgets('on the shelf, in place of the placeholder', (tester) async {
+      final world = World(entries: withPhotoEntry(Mark.owned));
+      addTearDown(world.dispose);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: fixtureCatalog()),
+          collection: world.store,
+          capture: world.services,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.shelf);
+      await tester.pumpAndSettle();
+
+      final pictures = tester
+          .widgetList<MugImage>(find.byType(MugImage))
+          .map((m) => m.image)
+          .toList();
+      expect(pictures.whereType<PhotoFileImage>(), hasLength(1));
+    });
+
+    testWidgets('a wishlist mug keeps its file but shows no photo', (
+      tester,
+    ) async {
+      final world = World(entries: withPhotoEntry(Mark.wishlist));
+      await pumpDetail(tester, 'alpha', world: world);
+
+      expect(tester.widget<MugImage>(find.byType(MugImage)).image, isNull);
+      expect(world.store.value.entryOf('alpha')!.photo, 'photos/alpha.png');
+    });
+
+    testWidgets('only the tile of the changed mug rebuilds', (tester) async {
+      final world = World(entries: {'alpha': owned(), 'beta': owned()});
+      addTearDown(world.dispose);
+      await tester.pumpWidget(
+        CaptureScope(
+          services: world.services,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: CollectionScope(
+              store: world.store,
+              child: Column(
+                children: [
+                  MugPicture(mug: fixtureCatalog().mugs[0], size: 48),
+                  MugPicture(mug: fixtureCatalog().mugs[1], size: 48),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final before = tester
+          .widgetList<MugImage>(find.byType(MugImage))
+          .toList();
+
+      world.store.setPhoto('alpha', 'photos/alpha.png', at: 1);
+      await tester.pump();
+      final after = tester.widgetList<MugImage>(find.byType(MugImage)).toList();
+
+      expect(identical(before[0], after[0]), isFalse, reason: 'alpha rebuilt');
+      expect(after[0].image, isA<PhotoFileImage>());
+      expect(identical(before[1], after[1]), isTrue, reason: 'beta untouched');
+
+      // An unrelated change (a note on beta's neighbour) does not rebuild alpha.
+      final alphaNow = after[0];
+      world.store.setNote('beta', 'hello');
+      await tester.pump();
+      expect(
+        identical(
+          tester.widgetList<MugImage>(find.byType(MugImage)).first,
+          alphaNow,
+        ),
+        isTrue,
+      );
+    });
+  });
+}

@@ -7,13 +7,15 @@ import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
+import '../capture_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../widgets/catalog_pending.dart';
-import '../widgets/catalog_mug_image.dart';
+import '../widgets/mug_picture.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
+import 'my_photo_screen.dart';
 import 'overview/overview_stats.dart';
 
 /// The detail screen of one mug, found in the catalog by [mugId].
@@ -79,7 +81,9 @@ class _MugBody extends StatelessWidget {
             child: Center(
               child: MarkHop(
                 active: entry?.mark == Mark.owned,
-                child: CatalogMugImage(mug: mug, size: 160),
+                // The user's own photo when there is one, else the catalog
+                // picture, else the placeholder.
+                child: MugPicture(mug: mug, size: 160),
               ),
             ),
           ),
@@ -118,6 +122,10 @@ class _MugBody extends StatelessWidget {
                 spacing: AppSpacing.m,
                 children: [
                   _MarkButtons(mugId: mug.id, mark: entry?.mark),
+                  if (entry != null &&
+                      entry.mark == Mark.owned &&
+                      CaptureScope.of(context) != null)
+                    _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
                   if (entry != null && entry.mark == Mark.owned) ...[
                     _ValueField(
                       key: ValueKey('value-${mug.id}'),
@@ -270,6 +278,63 @@ class _MarkButton extends StatelessWidget {
       child: selected
           ? FilledButton(onPressed: onPressed, child: child)
           : OutlinedButton(onPressed: onPressed, child: child),
+    );
+  }
+}
+
+/// "Add my photo" (or "Retake my photo") and, when there is a photo, "Remove my
+/// photo" with a confirm. Only for owned mugs.
+class _PhotoButtons extends StatelessWidget {
+  const _PhotoButtons({required this.mugId, required this.hasPhoto});
+
+  final String mugId;
+  final bool hasPhoto;
+
+  Future<void> _remove(BuildContext context) async {
+    final store = CollectionScope.storeOf(context);
+    final photos = CaptureScope.of(context)?.photos;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(Strings.photoRemoveTitle),
+        content: Text(Strings.photoRemoveBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('photo-remove-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(Strings.photoCancel),
+          ),
+          TextButton(
+            key: const ValueKey('photo-remove-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(Strings.photoRemoveConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    store.clearPhoto(mugId);
+    await photos?.delete(mugId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s,
+      children: [
+        OutlinedButton(
+          key: const ValueKey('photo-add'),
+          onPressed: () => MyPhotoScreen.open(context, mugId),
+          child: Text(hasPhoto ? Strings.photoReplace : Strings.photoAdd),
+        ),
+        if (hasPhoto)
+          TextButton(
+            key: const ValueKey('photo-remove'),
+            onPressed: () => _remove(context),
+            child: Text(Strings.photoRemove),
+          ),
+      ],
     );
   }
 }

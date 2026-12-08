@@ -7,7 +7,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../routes.dart';
-import '../../widgets/catalog_mug_image.dart';
+import '../../widgets/mug_picture.dart';
 import '../../widgets/mug_menu.dart';
 
 /// One mug standing on a plank: the sticker, a paper name tag under it and, for
@@ -68,7 +68,9 @@ class ShelfMug extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const SizedBox(height: AppSpacing.s),
-                  CatalogMugImage(mug: mug, size: size),
+                  // The user's own photo when there is one, else the catalog
+                  // picture, else the placeholder.
+                  MugPicture(mug: mug, size: size),
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: tagHeight),
                     // Align lets the tag take the height of its text. The

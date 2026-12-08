@@ -1,0 +1,52 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/logic/mask_check.dart';
+import 'package:mukihylly/logic/png_encoder.dart';
+import 'package:mukihylly/logic/rgba_image.dart';
+
+import 'fake_segmenter.dart';
+
+/// A small valid PNG, for tests that only need some picture bytes.
+Uint8List tinyPng({int width = 8, int height = 8}) {
+  final image = RgbaImage.blank(width, height);
+  for (var i = 0; i < image.pixels.length; i += 4) {
+    image.pixels.setRange(i, i + 4, const [200, 80, 60, 255]);
+  }
+  return encodePng(image);
+}
+
+/// A pipeline that answers at once with [result], with no isolate, so a widget
+/// test needs no real async. [useAsItIs] returns [asItIs].
+class FakePipeline extends PhotoPipeline {
+  FakePipeline({
+    PhotoResult? result,
+    Uint8List? asItIs,
+    FakeSegmenter? segmenter,
+  }) : result = result ?? PhotoReady(tinyPng()),
+       asItIs = asItIs ?? tinyPng(width: 16, height: 16),
+       fakeSegmenter = segmenter ?? FakeSegmenter.unavailable(),
+       super(segmenter ?? FakeSegmenter.unavailable());
+
+  PhotoResult result;
+  final Uint8List asItIs;
+  final FakeSegmenter fakeSegmenter;
+
+  int made = 0;
+  int asIsCalls = 0;
+
+  @override
+  Future<PhotoResult> makeStandard(File photo) async {
+    made++;
+    return result;
+  }
+
+  @override
+  Future<Uint8List> useAsItIs(File photo) async {
+    asIsCalls++;
+    return asItIs;
+  }
+
+  static PhotoResult refused() => const PhotoRefused(MaskVerdict.tooSmall);
+}

@@ -12,6 +12,8 @@ class CollectionEntry {
     this.duplicates = 0,
     this.everOwned = false,
     this.note,
+    this.photo,
+    this.photoAt,
     this.extra = const {},
   });
 
@@ -36,6 +38,8 @@ class CollectionEntry {
     final added = json['added'];
     final currency = json['currency'];
     final note = json['note'];
+    final photo = json['photo'];
+    final photoAt = json['photoAt'];
     return CollectionEntry(
       mark: mark,
       added: (added is String ? parseDate(added) : null) ?? today,
@@ -47,6 +51,11 @@ class CollectionEntry {
       duplicates: duplicates is int ? duplicates.clamp(0, maxDuplicates) : 0,
       everOwned: json['everOwned'] == true,
       note: note is String ? clipNote(note) : null,
+      // A photo needs a safe relative path; anything else reads as no photo.
+      photo: photo is String && isPhotoPath(photo) ? photo : null,
+      photoAt: photo is String && isPhotoPath(photo) && photoAt is int
+          ? photoAt
+          : null,
       extra: {
         for (final e in json.entries)
           if (e.key is String && !_known.contains(e.key))
@@ -63,7 +72,16 @@ class CollectionEntry {
     'added',
     'everOwned',
     'note',
+    'photo',
+    'photoAt',
   };
+
+  /// True for the relative path of a photo file inside the documents folder:
+  /// `photos/<name>.png`, with no `..`, no backslash and no leading slash. The
+  /// backup reads the same folder.
+  static bool isPhotoPath(String path) =>
+      RegExp(r'^photos/[A-Za-z0-9._-]+\.png$').hasMatch(path) &&
+      !path.contains('..');
 
   /// [text] cut to [maxNoteLength], or null if it is empty or only spaces.
   static String? clipNote(String text) {
@@ -99,6 +117,15 @@ class CollectionEntry {
   /// mug is on the wishlist, and when it moves between owned and wishlist.
   final String? note;
 
+  /// Where the user's own photo of the mug is, relative to the app documents
+  /// folder (`photos/<mug id>.png`), or null for none. The picture is a file,
+  /// not part of this document; the backup copies the `photos/` folder.
+  final String? photo;
+
+  /// When the photo was saved, in milliseconds since the epoch. It tells the
+  /// image cache that the file at the same path changed. Null if no photo.
+  final int? photoAt;
+
   /// Fields this app version does not know, written back unchanged.
   final Map<String, Object?> extra;
 
@@ -123,6 +150,34 @@ class CollectionEntry {
     duplicates: duplicates ?? this.duplicates,
     everOwned: everOwned ?? this.everOwned,
     note: note ?? this.note,
+    photo: photo,
+    photoAt: photoAt,
+    extra: extra,
+  );
+
+  /// Same entry with the photo at [path] (see [photo]), saved at [at].
+  CollectionEntry withPhoto(String path, int at) => CollectionEntry(
+    mark: mark,
+    added: added,
+    value: value,
+    currency: currency,
+    duplicates: duplicates,
+    everOwned: everOwned,
+    note: note,
+    photo: path,
+    photoAt: at,
+    extra: extra,
+  );
+
+  /// Same entry with no photo.
+  CollectionEntry withoutPhoto() => CollectionEntry(
+    mark: mark,
+    added: added,
+    value: value,
+    currency: currency,
+    duplicates: duplicates,
+    everOwned: everOwned,
+    note: note,
     extra: extra,
   );
 
@@ -133,6 +188,8 @@ class CollectionEntry {
     duplicates: duplicates,
     everOwned: everOwned,
     note: note,
+    photo: photo,
+    photoAt: photoAt,
     extra: extra,
   );
 
@@ -144,6 +201,8 @@ class CollectionEntry {
     currency: currency,
     duplicates: duplicates,
     everOwned: everOwned,
+    photo: photo,
+    photoAt: photoAt,
     extra: extra,
   );
 
@@ -156,6 +215,8 @@ class CollectionEntry {
     'added': formatDate(added),
     if (everOwned) 'everOwned': true,
     'note': ?note,
+    'photo': ?photo,
+    'photoAt': ?photoAt,
   };
 
   /// `yyyy-mm-dd`.
@@ -186,11 +247,22 @@ class CollectionEntry {
       other.duplicates == duplicates &&
       other.everOwned == everOwned &&
       other.note == note &&
+      other.photo == photo &&
+      other.photoAt == photoAt &&
       _sameMap(other.extra, extra);
 
   @override
-  int get hashCode =>
-      Object.hash(mark, added, value, currency, duplicates, everOwned, note);
+  int get hashCode => Object.hash(
+    mark,
+    added,
+    value,
+    currency,
+    duplicates,
+    everOwned,
+    note,
+    photo,
+    photoAt,
+  );
 
   static bool _sameMap(Map<String, Object?> a, Map<String, Object?> b) =>
       _deepEqual(a, b);

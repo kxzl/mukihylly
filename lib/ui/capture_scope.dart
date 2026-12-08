@@ -1,0 +1,37 @@
+import 'package:flutter/widgets.dart';
+
+import '../data/camera_gateway.dart';
+import '../data/photo_pipeline.dart';
+import '../data/photo_store.dart';
+
+/// What the "my photo" feature needs: where photos are kept, the cutout and
+/// normalize pipeline, and a way to get a fresh camera. Tests give fakes.
+class CaptureServices {
+  const CaptureServices({
+    required this.photos,
+    required this.pipeline,
+    required this.camera,
+  });
+
+  final PhotoStore photos;
+  final PhotoPipeline pipeline;
+
+  /// Makes a new camera session. The capture screen opens and disposes it.
+  final CameraGateway Function() camera;
+}
+
+/// Gives the screens the [CaptureServices], or nothing: without services the
+/// photo feature is simply absent (no button, and the catalog picture shows).
+class CaptureScope extends InheritedWidget {
+  const CaptureScope({super.key, required this.services, required super.child});
+
+  final CaptureServices? services;
+
+  /// The services, or null. Does not rebuild [context] later: the services of
+  /// an app never change while it runs.
+  static CaptureServices? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<CaptureScope>()?.services;
+
+  @override
+  bool updateShouldNotify(CaptureScope old) => old.services != services;
+}

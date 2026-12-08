@@ -5,7 +5,13 @@ import '../../../strings.dart';
 /// `assets/scenes/scenes.json`. The pictures themselves come with the scenery
 /// task (the pictures are not in the app bundle yet).
 class SceneInfo {
-  const SceneInfo(this.id, this.title, this.style, {this.tipUnlocks = false, this.treatUnlocks = false});
+  const SceneInfo(
+    this.id,
+    this.title,
+    this.style, {
+    this.tipUnlocks = false,
+    this.treatUnlocks = false,
+  });
 
   final String id;
 

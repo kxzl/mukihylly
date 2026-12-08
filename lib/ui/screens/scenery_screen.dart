@@ -1,11 +1,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../logic/treat_rule.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../treat_scope.dart';
 import '../icons/pencil_icons.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
@@ -94,6 +96,21 @@ class SceneryScreen extends StatelessWidget {
                           (s) => s.copyWith(scenery: scene.id),
                         ),
                       )
+                    else if (scene.treatUnlocks)
+                      // Use unlocks this one for everyone: show the rule and
+                      // the progress. Nothing to tap.
+                      _Choice(
+                        key: ValueKey(scene.id),
+                        thumb: SceneThumb(
+                          sceneId: scene.id,
+                          style: scene.style,
+                        ),
+                        title: scene.title,
+                        note: _progressText(context),
+                        selected: false,
+                        locked: true,
+                        onTap: null,
+                      )
                     else
                       _Choice(
                         key: ValueKey(scene.id),
@@ -116,6 +133,17 @@ class SceneryScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The rule of the treat scene and how far the user is, in one line.
+String _progressText(BuildContext context) {
+  final progress = TreatScope.of(context).progress;
+  return Strings.treatProgress(
+    mugs: progress.ownedMugs,
+    mugsNeeded: treatMugs,
+    daysLeft: progress.daysLeft,
+    daysNeeded: treatDays,
+  );
 }
 
 /// The picture slot of the "change each time" choice: a shuffle mark on a flat
@@ -152,7 +180,7 @@ class _Choice extends StatelessWidget {
     required this.title,
     required this.note,
     required this.selected,
-    required this.onTap,
+    this.onTap,
     this.locked = false,
   });
 
@@ -161,7 +189,7 @@ class _Choice extends StatelessWidget {
   final String note;
   final bool selected;
   final bool locked;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

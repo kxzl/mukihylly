@@ -41,6 +41,10 @@ class AppSettings {
     this.language = 'en',
     this.unlockedScenes = const [],
     this.ownedTips = const [],
+    this.firstRun,
+    this.treatUnlocked = false,
+    this.treatMessageShown = false,
+    this.reviewAsked = false,
     this.longPressHintViews = 0,
   });
 
@@ -57,6 +61,7 @@ class AppSettings {
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
     final tips = json['ownedTips'];
+    final firstRun = json['firstRun'];
     final hintViews = json['longPressHintViews'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
@@ -88,6 +93,10 @@ class AppSettings {
                 if (id is String && id.isNotEmpty) id,
             }.toList()
           : const [],
+      firstRun: firstRun is String ? DateTime.tryParse(firstRun) : null,
+      treatUnlocked: json['treatUnlocked'] == true,
+      treatMessageShown: json['treatMessageShown'] == true,
+      reviewAsked: json['reviewAsked'] == true,
       longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
     );
   }
@@ -116,6 +125,20 @@ class AppSettings {
   /// have been picked. Only the Thanks screen reads this.
   final List<String> ownedTips;
 
+  /// The day of the first run, set once. The treat counts its days from here.
+  final DateTime? firstRun;
+
+  /// True once the everyone's-treat scene has unlocked (14 days or 10 owned
+  /// mugs). Stays true.
+  final bool treatUnlocked;
+
+  /// True once the message about the new scene has been shown.
+  final bool treatMessageShown;
+
+  /// True once the store's rating prompt has been requested. It is asked for
+  /// once per install.
+  final bool reviewAsked;
+
   /// How many times a mug list has shown the "press and hold" hint. The hint
   /// stops after a few times (`LongPressHint.maxViews`).
   final int longPressHintViews;
@@ -131,6 +154,10 @@ class AppSettings {
     String? language,
     List<String>? unlockedScenes,
     List<String>? ownedTips,
+    DateTime? firstRun,
+    bool? treatUnlocked,
+    bool? treatMessageShown,
+    bool? reviewAsked,
     int? longPressHintViews,
   }) => AppSettings(
     theme: theme ?? this.theme,
@@ -143,6 +170,10 @@ class AppSettings {
     language: language ?? this.language,
     unlockedScenes: unlockedScenes ?? this.unlockedScenes,
     ownedTips: ownedTips ?? this.ownedTips,
+    firstRun: firstRun ?? this.firstRun,
+    treatUnlocked: treatUnlocked ?? this.treatUnlocked,
+    treatMessageShown: treatMessageShown ?? this.treatMessageShown,
+    reviewAsked: reviewAsked ?? this.reviewAsked,
     longPressHintViews: longPressHintViews ?? this.longPressHintViews,
   );
 
@@ -157,6 +188,10 @@ class AppSettings {
     'language': language,
     'unlockedScenes': unlockedScenes,
     'ownedTips': ownedTips,
+    'firstRun': firstRun == null ? null : _day(firstRun!),
+    'treatUnlocked': treatUnlocked,
+    'treatMessageShown': treatMessageShown,
+    'reviewAsked': reviewAsked,
     'longPressHintViews': longPressHintViews,
   };
 
@@ -173,6 +208,10 @@ class AppSettings {
       other.language == language &&
       _sameIds(other.unlockedScenes, unlockedScenes) &&
       _sameIds(other.ownedTips, ownedTips) &&
+      other.firstRun == firstRun &&
+      other.treatUnlocked == treatUnlocked &&
+      other.treatMessageShown == treatMessageShown &&
+      other.reviewAsked == reviewAsked &&
       other.longPressHintViews == longPressHintViews;
 
   @override
@@ -187,6 +226,10 @@ class AppSettings {
     language,
     Object.hashAll(unlockedScenes),
     Object.hashAll(ownedTips),
+    firstRun,
+    treatUnlocked,
+    treatMessageShown,
+    reviewAsked,
     longPressHintViews,
   );
 }
@@ -198,3 +241,9 @@ bool _sameIds(List<String> a, List<String> b) {
   }
   return true;
 }
+
+/// A day as `2026-12-08`.
+String _day(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';

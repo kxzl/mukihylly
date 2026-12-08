@@ -5,8 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'app.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
+import 'data/review_gateway.dart';
 import 'data/store_purchase_gateway.dart';
 import 'data/support_store.dart';
+import 'data/treat_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +30,10 @@ Future<void> main() async {
       repository: repository,
       collection: collection,
       support: support,
+      treat: TreatStore(
+        collection: collection,
+        reviews: StoreReviewGateway.forThisPhone(),
+      ),
     ),
   );
 }

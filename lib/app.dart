@@ -1,5 +1,6 @@
 // Flutter 3.50 deprecates this library in favour of the material_ui package.
 // The issue allows no extra packages, so we keep the SDK import for now.
+import 'dart:async';
 import 'dart:math';
 
 // ignore: deprecated_member_use
@@ -12,6 +13,7 @@ import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
 import 'data/purchase_gateway.dart';
 import 'data/support_store.dart';
+import 'data/treat_store.dart';
 import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
@@ -23,6 +25,7 @@ import 'ui/flush_on_pause.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
 import 'ui/support_scope.dart';
+import 'ui/treat_scope.dart';
 
 /// Root widget. Opens on the home screen; every screen is a named route from
 /// [AppRoutes]. The caller starts the catalog load and loads [collection].
@@ -35,6 +38,7 @@ class MukihyllyApp extends StatefulWidget {
     this.random,
     this.backup,
     this.support,
+    this.treat,
   });
 
   /// The catalog the screens read.
@@ -55,6 +59,11 @@ class MukihyllyApp extends StatefulWidget {
   /// no store (tests, desktop) and the Thanks screen says tips are off.
   final SupportStore? support;
 
+  /// The everyone's treat and the rating request. The app passes one; without
+  /// it (tests) nothing is unlocked or asked for by itself, and the Scenery
+  /// screen still shows the progress.
+  final TreatStore? treat;
+
   @override
   State<MukihyllyApp> createState() => _MukihyllyAppState();
 }
@@ -69,18 +78,25 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
         gateway: const UnavailablePurchaseGateway(),
         collection: widget.collection,
       );
+  late final TreatStore _treat =
+      widget.treat ?? TreatStore(collection: widget.collection);
 
   @override
   void initState() {
     super.initState();
     // The store may hold a purchase from an earlier run. Listen to it only
     // after the first frame, so tips never delay the start.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _support.start());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _support.start();
+      // The treat and the rating request also wait for the first frame.
+      if (widget.treat != null) unawaited(_treat.start());
+    });
   }
 
   @override
   void dispose() {
     if (widget.support == null) _support.dispose();
+    _treat.dispose();
     super.dispose();
   }
 
@@ -94,9 +110,12 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
           session: _scenes,
           child: SupportScope(
             store: _support,
-            child: CatalogScope(
-              repository: widget.repository,
-              child: BackupScope(service: _backup, child: const _AppShell()),
+            child: TreatScope(
+              store: _treat,
+              child: CatalogScope(
+                repository: widget.repository,
+                child: BackupScope(service: _backup, child: const _AppShell()),
+              ),
             ),
           ),
         ),

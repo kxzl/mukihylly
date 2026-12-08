@@ -61,7 +61,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.appName),
+        title: Text(Strings.appName),
         actions: [
           // TODO(design): the stickers sit on a plain disc. Check them over
           // every scene, in pencil and ink, and in dark mode.
@@ -124,12 +124,12 @@ class _TabSwitch extends StatelessWidget {
         runSpacing: AppSpacing.xs,
         children: [
           ChoiceChip(
-            label: const Text(Strings.tabShelf),
+            label: Text(Strings.tabShelf),
             selected: tab == HomeTab.shelf,
             onSelected: (_) => _select(context, HomeTab.shelf),
           ),
           ChoiceChip(
-            label: const Text(Strings.tabMissing),
+            label: Text(Strings.tabMissing),
             selected: tab == HomeTab.missing,
             onSelected: (_) => _select(context, HomeTab.missing),
           ),

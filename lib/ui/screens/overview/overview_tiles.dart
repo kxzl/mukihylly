@@ -104,7 +104,7 @@ class OverviewTiles extends StatelessWidget {
             children: [
               Text(Strings.overviewFromGuide(stats.fromGuide, stats.owned)),
               Text(Strings.overviewNoValue(stats.noValue)),
-              const Text(Strings.overviewNote),
+              Text(Strings.overviewNote),
             ],
           ),
         ),

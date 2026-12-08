@@ -87,6 +87,17 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
   void change(AppSettings Function(AppSettings) edit) =>
       store.updateSettings(edit);
   final scene = sceneById(settings.scenery, unlocked: settings.unlockedScenes);
+  final languages = [
+    SegmentOption('en', Strings.languageEnglish),
+    SegmentOption('nb', Strings.languageNorwegian),
+    SegmentOption('fi', Strings.languageFinnish),
+    SegmentOption('sv', Strings.languageSwedish),
+  ];
+  // A code this app does not know is shown as English, as `L10n` reads it.
+  final language = languages.firstWhere(
+    (o) => o.value == settings.language,
+    orElse: () => languages.first,
+  );
   return [
     _NoteData(Strings.groupLook, _Tint.lamp, [
       _LinkRow(
@@ -103,7 +114,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           ThemeSetting.light => Strings.themeLightState,
           ThemeSetting.dark => Strings.themeDarkState,
         },
-        options: const [
+        options: [
           SegmentOption(ThemeSetting.system, Strings.themeSystem),
           SegmentOption(ThemeSetting.light, Strings.themeLight),
           SegmentOption(ThemeSetting.dark, Strings.themeDark),
@@ -118,7 +129,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           MotionSetting.full => Strings.motionFullState,
           MotionSetting.reduced => Strings.motionReducedState,
         },
-        options: const [
+        options: [
           SegmentOption(MotionSetting.system, Strings.motionSystem),
           SegmentOption(MotionSetting.full, Strings.motionFull),
           SegmentOption(MotionSetting.reduced, Strings.motionReduced),
@@ -134,7 +145,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           HomeView.shelf => Strings.defaultViewShelfState,
           HomeView.missing => Strings.defaultViewMissingState,
         },
-        options: const [
+        options: [
           SegmentOption(HomeView.shelf, Strings.defaultViewShelf),
           SegmentOption(HomeView.missing, Strings.defaultViewMissing),
         ],
@@ -148,7 +159,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
           SortOrder.year => Strings.sortYearState,
           SortOrder.series => Strings.sortSeriesState,
         },
-        options: const [
+        options: [
           SegmentOption(SortOrder.name, Strings.sortName),
           SegmentOption(SortOrder.year, Strings.sortYear),
           SegmentOption(SortOrder.series, Strings.sortSeries),
@@ -168,38 +179,33 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
       ),
     ]),
     _NoteData(Strings.groupLanguage, _Tint.spruce, [
-      // English only until more languages exist. The other segments are shown
-      // faint and cannot be picked. The note heading names the row.
+      // The note heading names the row. The state line repeats the chosen
+      // language, which every language writes the same way.
       SettingRow<String>(
-        state: Strings.languageState,
-        options: const [
-          SegmentOption('en', Strings.languageEnglish),
-          SegmentOption('nb', Strings.languageNorwegian, enabled: false),
-          SegmentOption('fi', Strings.languageFinnish, enabled: false),
-          SegmentOption('sv', Strings.languageSwedish, enabled: false),
-        ],
-        value: 'en',
+        state: language.label,
+        options: languages,
+        value: language.value,
         onChanged: (v) => change((s) => s.copyWith(language: v)),
       ),
     ]),
-    const _NoteData(Strings.groupCatalog, _Tint.heart, [
+    _NoteData(Strings.groupCatalog, _Tint.heart, [
       _LinkRow(Strings.catalogTitle, Strings.catalogCheck),
     ]),
-    const _NoteData(Strings.groupBackup, _Tint.lamp, [
+    _NoteData(Strings.groupBackup, _Tint.lamp, [
       _LinkRow(Strings.exportTitle, Strings.exportState),
       _LinkRow(Strings.importTitle, Strings.importState),
     ]),
-    const _NoteData(Strings.groupPictures, _Tint.lavender, [
+    _NoteData(Strings.groupPictures, _Tint.lavender, [
       _LinkRow(Strings.picturesTitle, Strings.picturesState),
     ]),
-    const _NoteData(Strings.groupThanks, _Tint.heart, [
+    _NoteData(Strings.groupThanks, _Tint.heart, [
       _LinkRow(
         Strings.thanksTitle,
         Strings.thanksState,
         route: AppRoutes.thanks,
       ),
     ]),
-    const _NoteData(Strings.groupAbout, _Tint.spruce, [
+    _NoteData(Strings.groupAbout, _Tint.spruce, [
       _LinkRow(Strings.aboutTitle, Strings.aboutState, route: AppRoutes.about),
     ]),
   ];

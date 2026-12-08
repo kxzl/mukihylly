@@ -22,13 +22,13 @@ class MissingFilterChips extends StatelessWidget {
   final MissingFilters filters;
   final ValueChanged<MissingFilters> onChanged;
 
-  static const _availability = {
+  static Map<Availability, String> get _availability => {
     Availability.all: Strings.filterAll,
     Availability.shops: Strings.filterShops,
     Availability.retired: Strings.filterRetired,
   };
 
-  static const _editions = {
+  static Map<MugEdition, String> get _editions => {
     MugEdition.seasonal: Strings.filterSeasonal,
     MugEdition.limited: Strings.filterLimited,
   };
@@ -60,7 +60,7 @@ class MissingFilterChips extends StatelessWidget {
                 onSelected: (_) => onChanged(filters.toggleEdition(entry.key)),
               ),
             FilterChip(
-              label: const Text(Strings.filterWishlist),
+              label: Text(Strings.filterWishlist),
               avatar: PencilIcon(
                 filters.wishlistOnly
                     ? PencilGlyph.wishlistFilled

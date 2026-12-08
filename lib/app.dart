@@ -4,9 +4,11 @@ import 'dart:math';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
+import 'l10n/l10n.dart';
 import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
@@ -64,12 +66,43 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
 }
 
 /// The MaterialApp. It sits below the scopes so a settings change rebuilds it.
-class _AppShell extends StatelessWidget {
+/// It also hands the Language setting to [L10n], which `Strings` reads.
+class _AppShell extends StatefulWidget {
   const _AppShell();
+
+  @override
+  State<_AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<_AppShell> {
+  String? _language;
+
+  /// Sets the language before any text is built, and when it changes after
+  /// the first frame, rebuilds every widget: most of them read `Strings` and
+  /// do not depend on anything that tells them the language changed.
+  void _applyLanguage(String code) {
+    L10n.setLanguage(code);
+    final previous = _language;
+    _language = L10n.language;
+    if (previous != null && previous != _language) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    }
+  }
+
+  void _rebuildAll() {
+    if (!mounted) return;
+    void visit(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
+  }
 
   @override
   Widget build(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
+    _applyLanguage(settings.language);
     return MaterialApp(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
@@ -80,6 +113,17 @@ class _AppShell extends StatelessWidget {
         ThemeSetting.light => ThemeMode.light,
         ThemeSetting.dark => ThemeMode.dark,
       },
+      locale: L10n.locale,
+      supportedLocales: [for (final code in L10n.supported) Locale(code)],
+      // The SDK texts of Material widgets (tooltips, dialogs, date pickers) in
+      // the same languages. Deprecated with the library, like the import.
+      localizationsDelegates: const [
+        // ignore: deprecated_member_use
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalCupertinoLocalizations.delegate,
+      ],
       builder: (context, child) => _withMotion(context, settings.motion, child),
       initialRoute: AppRoutes.home,
       onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,

@@ -5,7 +5,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 
-const _four = [
+final _four = [
   SegmentOption('en', Strings.languageEnglish),
   SegmentOption('nb', Strings.languageNorwegian, enabled: false),
   SegmentOption('fi', Strings.languageFinnish, enabled: false),

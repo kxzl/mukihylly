@@ -32,7 +32,7 @@ class MugDetailScreen extends StatelessWidget {
     } else {
       final mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
       body = mug == null
-          ? const Center(child: Text(Strings.mugNotFound))
+          ? Center(child: Text(Strings.mugNotFound))
           : _MugBody(mug: mug);
     }
     return SubPage(title: Strings.detailTitle, body: body);
@@ -216,7 +216,7 @@ class _MarkButtons extends StatelessWidget {
               key: const ValueKey('mark-owned'),
               selected: owned,
               onPressed: () => toggleMark(context, mugId, Mark.owned),
-              child: const Text(Strings.markOwned),
+              child: Text(Strings.markOwned),
             ),
           ),
           Expanded(
@@ -236,7 +236,7 @@ class _MarkButtons extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const Flexible(
+                  Flexible(
                     child: Text(
                       Strings.markWishlist,
                       overflow: TextOverflow.ellipsis,
@@ -428,7 +428,7 @@ class _NoteFieldState extends State<_NoteField> {
           inputFormatters: [
             LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
           ],
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
             hintText: Strings.noteHint,
           ),

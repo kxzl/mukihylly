@@ -97,8 +97,8 @@ void main() {
     }
   });
 
-  test('has the app name placeholder, as a constant', () {
-    const name = Strings.appName;
+  test('has the app name placeholder', () {
+    final name = Strings.appName;
 
     expect(name, 'Mukihylly');
   });

@@ -53,7 +53,7 @@ class ShelfMug extends StatelessWidget {
         excludeSemantics: true,
         onTap: () => AppRoutes.openMug(context, mug.id),
         customSemanticsActions: {
-          const CustomSemanticsAction(label: Strings.menuAction): () =>
+          CustomSemanticsAction(label: Strings.menuAction): () =>
               showMugMenu(context, mug),
         },
         child: GestureDetector(

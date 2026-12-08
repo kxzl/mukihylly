@@ -38,7 +38,7 @@ class ShelfEmpty extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () =>
                       AppRoutes.switchHome(context, AppRoutes.missing),
-                  child: const Text(Strings.emptyShelfButton),
+                  child: Text(Strings.emptyShelfButton),
                 ),
               ),
             ],

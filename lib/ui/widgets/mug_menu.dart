@@ -42,7 +42,7 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
     popUpAnimationStyle: AnimationStyle(duration: fade, reverseDuration: fade),
     items: [
       if (mark != Mark.owned)
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _MugAction.owned,
           child: Text(Strings.menuMarkOwned),
         ),

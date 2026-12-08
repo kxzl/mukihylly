@@ -383,15 +383,44 @@ abstract final class Strings {
 
   // About.
 
-  /// First paragraph of the About screen.
-  static const String aboutText1 =
-      'Mukihylly is an unofficial fan and passion project. It is not '
-      'affiliated with the maker of the mugs or with any rights holder.';
+  /// About: what the app is.
+  static const String aboutWhat =
+      'Mukihylly is a free, unofficial fan project for people who collect '
+      'Arabia character mugs. It is made with love, not for profit.';
 
-  /// Second paragraph of the About screen.
-  static const String aboutText2 =
-      'It is non-profit, free, and built with AI coding agents. Your data '
-      'stays on your phone.';
+  /// About: not affiliated, and who owns the names and characters. It does
+  /// not name the character rights holder: AGENTS.md keeps those names out
+  /// of the interface text.
+  static const String aboutRights =
+      'Mukihylly is not affiliated with, endorsed by or sponsored by Arabia, '
+      'Fiskars or any other rights holder, including the owners of the '
+      'characters on the mugs. All product names, characters and trademarks '
+      'belong to their owners. They appear here only to describe the mugs '
+      'that collectors own.';
+
+  /// About: the AI note.
+  static const String aboutAi =
+      'The app is built and maintained with the help of AI coding tools. A '
+      'human owner reviews the work and decides.';
+
+  /// About: privacy.
+  static const String aboutPrivacy =
+      'Your collection stays on your phone. There is no account and no '
+      'tracking.';
+
+  /// About: tips.
+  static const String aboutTips =
+      'Tips are optional and nothing is ever locked. A tip only unlocks a '
+      'small extra scene.';
+
+  /// The About paragraphs, in reading order.
+  static const List<String> aboutParagraphs = [
+    aboutWhat,
+    aboutRights,
+    aboutAi,
+    aboutPrivacy,
+    aboutTips,
+  ];
 
   // Not yet owned.
 

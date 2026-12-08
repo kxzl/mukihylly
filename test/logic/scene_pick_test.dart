@@ -1,0 +1,135 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/logic/scene_pick.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/ui/screens/settings/scenes.dart';
+
+Set<String> ids(Iterable<SceneInfo> list) => {for (final s in list) s.id};
+
+void main() {
+  group('randomCandidates', () {
+    test('pencil, ink and both narrow the free scenes by style', () {
+      final pencil = randomCandidates(SceneStyleSet.pencil, const []);
+      final ink = randomCandidates(SceneStyleSet.ink, const []);
+      final both = randomCandidates(SceneStyleSet.both, const []);
+
+      expect(pencil.every((s) => s.style == SceneStyleSet.pencil), isTrue);
+      expect(ink.every((s) => s.style == SceneStyleSet.ink), isTrue);
+      expect(pencil, isNotEmpty);
+      expect(ink, isNotEmpty);
+      expect(ids(both), ids(scenes));
+    });
+
+    test('a scene a tip unlocks joins only when it is unlocked', () {
+      final locked = tipScenes.first;
+
+      expect(
+        ids(randomCandidates(SceneStyleSet.both, const [])),
+        isNot(contains(locked.id)),
+      );
+      expect(
+        ids(randomCandidates(SceneStyleSet.both, [locked.id])),
+        contains(locked.id),
+      );
+      // It is an ink scene, so it joins the ink list but not the pencil list.
+      expect(
+        ids(randomCandidates(SceneStyleSet.ink, [locked.id])),
+        contains(locked.id),
+      );
+      expect(
+        ids(randomCandidates(SceneStyleSet.pencil, [locked.id])),
+        isNot(contains(locked.id)),
+      );
+    });
+  });
+
+  group('pickScene', () {
+    test('is deterministic for a seeded Random', () {
+      List<String> run() {
+        final r = Random(7);
+        return [
+          for (var i = 0; i < 10; i++)
+            pickScene(SceneStyleSet.both, const [], r).id,
+        ];
+      }
+
+      expect(run(), run());
+      expect(run().toSet().length, greaterThan(1), reason: 'it does vary');
+    });
+
+    test('only ever returns a scene of the chosen style', () {
+      final random = Random(1);
+      for (var i = 0; i < 50; i++) {
+        expect(
+          pickScene(SceneStyleSet.ink, const [], random).style,
+          SceneStyleSet.ink,
+        );
+        expect(
+          pickScene(SceneStyleSet.pencil, const [], random).style,
+          SceneStyleSet.pencil,
+        );
+      }
+    });
+  });
+
+  group('SceneSession', () {
+    test('picks once per start and keeps the scene', () {
+      final session = SceneSession(random: Random(3));
+      const settings = AppSettings(sceneStyle: SceneStyleSet.both);
+
+      final first = session.current(settings);
+      for (var i = 0; i < 20; i++) {
+        expect(session.current(settings), same(first));
+      }
+    });
+
+    test('two starts with the same seed give the same scene', () {
+      const settings = AppSettings(sceneStyle: SceneStyleSet.both);
+
+      expect(
+        SceneSession(random: Random(11)).current(settings),
+        SceneSession(random: Random(11)).current(settings),
+      );
+    });
+
+    test('a changed style that no longer fits picks again', () {
+      final session = SceneSession(random: Random(5));
+      final pencil = session.current(const AppSettings());
+      expect(pencil.style, SceneStyleSet.pencil);
+
+      final ink = session.current(
+        const AppSettings(sceneStyle: SceneStyleSet.ink),
+      );
+      expect(ink.style, SceneStyleSet.ink);
+      // A style that still fits keeps the scene.
+      expect(
+        session.current(const AppSettings(sceneStyle: SceneStyleSet.both)),
+        same(ink),
+      );
+    });
+
+    test('a fixed scene wins over the random pick', () {
+      final session = SceneSession(random: Random(5));
+
+      expect(
+        session.current(const AppSettings(scenery: 'ink-sea-rocks')).id,
+        'ink-sea-rocks',
+      );
+    });
+
+    test('a fixed scene that is still locked reads as random', () {
+      final session = SceneSession(random: Random(5));
+      final locked = tipScenes.first;
+
+      final shown = session.current(AppSettings(scenery: locked.id));
+      expect(shown.id, isNot(locked.id));
+      expect(
+        session.current(
+          AppSettings(scenery: locked.id, unlockedScenes: [locked.id]),
+        ),
+        locked,
+      );
+    });
+  });
+}

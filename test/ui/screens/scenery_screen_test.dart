@@ -1,0 +1,281 @@
+import 'dart:math';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/logic/scene_pick.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/scene_scope.dart';
+import 'package:mukihylly/ui/screens/settings/scenes.dart';
+import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
+import 'package:mukihylly/ui/screens/thanks_screen.dart';
+import 'package:mukihylly/ui/widgets/scene_dim.dart';
+import 'package:mukihylly/ui/widgets/scene_thumb.dart';
+
+import '../../helpers/fake_catalog.dart';
+
+Future<CollectionStore> pumpScenery(
+  WidgetTester tester, {
+  AppSettings settings = const AppSettings(),
+  Random? random,
+}) async {
+  tester.view.physicalSize = const Size(800, 4000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection(settings: settings);
+  addTearDown(store.dispose);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: sampleCatalog()),
+      collection: store,
+      random: random,
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(AppRoutes.scenery);
+  await tester.pumpAndSettle();
+  return store;
+}
+
+Iterable<SettingSegment> styleSegments(WidgetTester tester) =>
+    tester.widgetList<SettingSegment>(find.byType(SettingSegment)).toList();
+
+void main() {
+  group('thumbnails', () {
+    testWidgets('every listed scene has one, and the random choice a mark', (
+      tester,
+    ) async {
+      await pumpScenery(tester);
+
+      expect(find.byType(SceneThumb), findsNWidgets(allScenes.length));
+      for (final scene in allScenes) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey(scene.id)),
+            matching: find.byType(SceneThumb),
+          ),
+          findsOneWidget,
+          reason: scene.id,
+        );
+      }
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey(AppSettings.randomScenery)),
+          matching: find.byIcon(Icons.shuffle),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a thumbnail is dimmed in dark mode only', (tester) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(theme: ThemeSetting.dark),
+      );
+
+      final dimmed = find.descendant(
+        of: find.byType(SceneThumb).first,
+        matching: find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == AppColors.dark.sceneDim,
+        ),
+      );
+      expect(dimmed, findsOneWidget);
+    });
+  });
+
+  group('style choice', () {
+    testWidgets('works while the scene changes each time', (tester) async {
+      final store = await pumpScenery(tester);
+
+      for (final label in [
+        Strings.sceneStylePencil,
+        Strings.sceneStyleInk,
+        Strings.sceneStyleBoth,
+      ]) {
+        expect(
+          tester
+              .widget<SettingSegment>(
+                find.widgetWithText(SettingSegment, label),
+              )
+              .enabled,
+          isTrue,
+          reason: label,
+        );
+      }
+      expect(find.text(Strings.sceneryStyleNote), findsOneWidget);
+      await tester.tap(find.text(Strings.sceneStyleInk));
+      await tester.pump();
+      expect(store.value.settings.sceneStyle, SceneStyleSet.ink);
+    });
+
+    testWidgets('is greyed and cannot change while a scene is fixed', (
+      tester,
+    ) async {
+      final store = await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-sea-rocks'),
+      );
+
+      for (final label in [
+        Strings.sceneStylePencil,
+        Strings.sceneStyleInk,
+        Strings.sceneStyleBoth,
+      ]) {
+        expect(
+          tester
+              .widget<SettingSegment>(
+                find.widgetWithText(SettingSegment, label),
+              )
+              .enabled,
+          isFalse,
+          reason: label,
+        );
+      }
+      expect(find.text(Strings.sceneryStyleFixedNote), findsOneWidget);
+      await tester.tap(find.text(Strings.sceneStyleInk));
+      await tester.pump();
+      expect(store.value.settings.sceneStyle, SceneStyleSet.pencil);
+    });
+
+    testWidgets('wakes up again when "change each time" is picked', (
+      tester,
+    ) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-sea-rocks'),
+      );
+      await tester.tap(find.byKey(const ValueKey(AppSettings.randomScenery)));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<SettingSegment>(
+              find.widgetWithText(SettingSegment, Strings.sceneStyleInk),
+            )
+            .enabled,
+        isTrue,
+      );
+    });
+  });
+
+  group('scenes that a tip unlocks', () {
+    final locked = tipScenes.first;
+
+    testWidgets('are listed greyed with a hint', (tester) async {
+      await pumpScenery(tester);
+
+      final tile = find.byKey(ValueKey(locked.id));
+      expect(
+        find.descendant(of: tile, matching: find.text(locked.title)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: tile,
+          matching: find.text(Strings.sceneryLockedHint),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: tile, matching: find.byIcon(Icons.lock_outline)),
+        findsOneWidget,
+      );
+      // Free scenes carry no hint.
+      expect(find.text(Strings.sceneryLockedHint), findsOneWidget);
+    });
+
+    testWidgets('open Thanks on a tap and do not change the scene', (
+      tester,
+    ) async {
+      final store = await pumpScenery(tester);
+
+      await tester.tap(find.byKey(ValueKey(locked.id)));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ThanksScreen), findsOneWidget);
+      expect(store.value.settings.scenery, AppSettings.randomScenery);
+    });
+
+    testWidgets('are picked like any scene once unlocked', (tester) async {
+      final store = await pumpScenery(
+        tester,
+        settings: AppSettings(unlockedScenes: [locked.id]),
+      );
+
+      expect(find.text(Strings.sceneryLockedHint), findsNothing);
+      await tester.tap(find.byKey(ValueKey(locked.id)));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ThanksScreen), findsNothing);
+      expect(store.value.settings.scenery, locked.id);
+    });
+  });
+
+  group('the random pick', () {
+    testWidgets('uses the injected Random and the style choice', (
+      tester,
+    ) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(sceneStyle: SceneStyleSet.ink),
+        random: Random(42),
+      );
+
+      final session = SceneScope.of(tester.element(find.byType(Scaffold).last));
+      final shown = session.current(
+        const AppSettings(sceneStyle: SceneStyleSet.ink),
+      );
+      expect(shown.style, SceneStyleSet.ink);
+      expect(
+        shown,
+        SceneSession(random: Random(42))
+            .current(const AppSettings(sceneStyle: SceneStyleSet.ink)),
+      );
+    });
+  });
+
+  group('SceneDim', () {
+    Future<void> pumpDim(WidgetTester tester, ThemeData theme) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const SceneDim(child: SizedBox(width: 20, height: 20)),
+        ),
+      );
+    }
+
+    testWidgets('lays one flat colour over the scene in dark mode', (
+      tester,
+    ) async {
+      await pumpDim(tester, AppTheme.dark);
+
+      final box = tester.widget<ColoredBox>(
+        find.descendant(
+          of: find.byType(SceneDim),
+          matching: find.byType(ColoredBox),
+        ),
+      );
+      expect(box.color, AppColors.dark.sceneDim);
+      expect(find.byType(Opacity), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+
+    testWidgets('adds nothing in light mode', (tester) async {
+      await pumpDim(tester, AppTheme.light);
+
+      expect(
+        find.descendant(
+          of: find.byType(SceneDim),
+          matching: find.byType(ColoredBox),
+        ),
+        findsNothing,
+      );
+    });
+  });
+}

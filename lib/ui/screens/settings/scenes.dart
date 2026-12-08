@@ -5,7 +5,7 @@ import '../../../strings.dart';
 /// `assets/scenes/scenes.json`. The pictures themselves come with the scenery
 /// task (the pictures are not in the app bundle yet).
 class SceneInfo {
-  const SceneInfo(this.id, this.title, this.style);
+  const SceneInfo(this.id, this.title, this.style, {this.tipUnlocks = false});
 
   final String id;
 
@@ -15,17 +15,23 @@ class SceneInfo {
   /// [SceneStyleSet.pencil] or [SceneStyleSet.ink].
   final SceneStyleSet style;
 
+  /// True for a scene that a tip unlocks (Q22). It is listed greyed until its
+  /// id is in [AppSettings.unlockedScenes].
+  final bool tipUnlocks;
+
   /// The line under the title: what kind of picture it is.
   String get styleNote => switch (style) {
     SceneStyleSet.ink => Strings.sceneryInkNote,
     _ => Strings.sceneryPencilNote,
   };
+
+  /// Whether the user can pick this scene, given the [unlocked] ids.
+  bool isAvailable(Iterable<String> unlocked) =>
+      !tipUnlocks || unlocked.contains(id);
 }
 
 /// The scenes that are free to pick. A test checks this list against
 /// `assets/scenes/scenes.json`.
-// TODO(design): scenes that a tip unlocks are never listed (prototype), so
-// this list holds only the free ones.
 const List<SceneInfo> scenes = [
   SceneInfo('pencil-snowy-pond', 'Snowy Pond', SceneStyleSet.pencil),
   SceneInfo('pencil-meadow-day', 'Meadow Day', SceneStyleSet.pencil),
@@ -36,10 +42,28 @@ const List<SceneInfo> scenes = [
   SceneInfo('ink-starry-verandah', 'Starry Verandah', SceneStyleSet.ink),
 ];
 
-/// The scene with [id], or null for the random choice or an id that is gone.
-SceneInfo? sceneById(String id) {
-  for (final scene in scenes) {
-    if (scene.id == id) return scene;
+/// The scenes that a tip unlocks. They are not in `assets/scenes/scenes.json`
+/// yet: this one is a placeholder entry, so the greyed listing can be built and
+/// tested before the tip scene is drawn.
+// TODO(design): replace the placeholder with the real tip scenes when they are
+// drawn and listed in scenes.json with an "unlock" field (owner Q23).
+const List<SceneInfo> tipScenes = [
+  SceneInfo(
+    'ink-northern-lights',
+    'Northern Lights',
+    SceneStyleSet.ink,
+    tipUnlocks: true,
+  ),
+];
+
+/// Every scene the Scenery screen lists: the free ones, then the tip ones.
+const List<SceneInfo> allScenes = [...scenes, ...tipScenes];
+
+/// The scene with [id] that the user can pick given the [unlocked] ids, or
+/// null for the random choice, an id that is gone or a scene still locked.
+SceneInfo? sceneById(String id, {Iterable<String> unlocked = const []}) {
+  for (final scene in allScenes) {
+    if (scene.id == id && scene.isAvailable(unlocked)) return scene;
   }
   return null;
 }

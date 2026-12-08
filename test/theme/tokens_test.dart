@@ -81,6 +81,96 @@ void main() {
       }
     });
 
+    test('note ink and soft note ink on every settings note are 4.5:1', () {
+      for (final c in [AppColors.light, AppColors.dark]) {
+        for (final note in [
+          c.noteLamp,
+          c.noteLavender,
+          c.noteSpruce,
+          c.noteHeart,
+        ]) {
+          expect(contrast(c.noteInk, note), greaterThanOrEqualTo(4.5));
+          expect(contrast(c.noteInkSoft, note), greaterThanOrEqualTo(4.5));
+        }
+      }
+    });
+
+    test('the lines of a note are at least 3:1 on every note', () {
+      for (final c in [AppColors.light, AppColors.dark]) {
+        for (final note in [
+          c.noteLamp,
+          c.noteLavender,
+          c.noteSpruce,
+          c.noteHeart,
+        ]) {
+          expect(contrast(c.notePencil, note), greaterThanOrEqualTo(3));
+        }
+      }
+    });
+
+    test(
+      'fixed dark ink on lavender is about 4.2:1 in light, more in dark',
+      () {
+        // Owner decision on bug 2: dark ink on lavender, about 4.2 to 1.
+        expect(
+          contrast(AppColors.light.inkFixed, AppColors.light.lavender),
+          greaterThanOrEqualTo(4.1),
+        );
+        expect(
+          contrast(AppColors.dark.inkFixed, AppColors.dark.lavender),
+          greaterThanOrEqualTo(4.5),
+        );
+      },
+    );
+
+    test('light notes keep the pastels, dark notes are dimmed pastels', () {
+      const light = AppColors.light;
+      const dark = AppColors.dark;
+      expect(light.noteLamp, light.tintLamp);
+      expect(light.noteLavender, light.tintLavender);
+      expect(light.noteSpruce, light.tintSpruce);
+      expect(light.noteHeart, light.tintHeart);
+      expect(light.noteInk, light.inkFixed);
+      // Dimmed: clearly darker than the pastel, but lighter than the cover so
+      // the notes still stand out.
+      for (final (note, tint) in [
+        (dark.noteLamp, dark.tintLamp),
+        (dark.noteLavender, dark.tintLavender),
+        (dark.noteSpruce, dark.tintSpruce),
+        (dark.noteHeart, dark.tintHeart),
+      ]) {
+        expect(note.computeLuminance(), lessThan(tint.computeLuminance() / 3));
+        expect(
+          note.computeLuminance(),
+          greaterThan(dark.cover.computeLuminance()),
+        );
+      }
+      // The toast and overview tints keep fixed ink, so they stay as they were.
+      expect(dark.tintLamp, light.tintLamp);
+    });
+
+    test('the scene dim is clear in light and a dark veil in dark mode', () {
+      expect(AppColors.light.sceneDim.a, 0);
+      expect(AppColors.dark.sceneDim.a, inExclusiveRange(0.2, 0.7));
+      expect(AppColors.dark.sceneDim.computeLuminance(), lessThan(0.02));
+    });
+
+    test('every scene has a preview palette', () {
+      for (final id in const [
+        'pencil-snowy-pond',
+        'pencil-meadow-day',
+        'pencil-sea-rocks',
+        'ink-spruce-wood',
+        'ink-sea-rocks',
+        'ink-meadow-day',
+        'ink-starry-verandah',
+        'ink-northern-lights',
+      ]) {
+        expect(ScenePalettes.byId, contains(id));
+      }
+      expect(ScenePalettes.of('gone'), ScenePalettes.fallback);
+    });
+
     test('text on paper and cards is at least 4.5:1 in both themes', () {
       for (final c in [AppColors.light, AppColors.dark]) {
         for (final text in [c.ink, c.inkSoft]) {

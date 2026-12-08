@@ -49,6 +49,14 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.danger,
     required this.onDanger,
     required this.dangerTint,
+    required this.noteLamp,
+    required this.noteLavender,
+    required this.noteSpruce,
+    required this.noteHeart,
+    required this.noteInk,
+    required this.noteInkSoft,
+    required this.notePencil,
+    required this.sceneDim,
   });
 
   /// Page surface: cream paper, or night paper in dark.
@@ -64,8 +72,6 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color cover;
 
   /// Flat fill shown where a scene picture is missing.
-  // TODO(design): the scene art is bright in dark mode. Dim it, or pick only
-  // darker scenes (for example Starry Verandah)?
   final Color sceneFallback;
 
   /// Text, pencil lines and icons.
@@ -131,9 +137,8 @@ class AppColors extends ThemeExtension<AppColors> {
   // Check it on a real phone in sun.
   final Color outline;
 
-  /// Sticky note tints. Notes stay light in dark mode, with fixed dark ink.
-  // TODO(design): the guide does not say what dark-mode notes look like.
-  // The prototype keeps the light tints so they glow on the night cover.
+  /// Sticky note tints for stickers and toasts. These stay light in dark mode,
+  /// with fixed dark ink. Settings notes use the `note*` colours below.
   final Color tintLamp;
   final Color tintLavender;
   final Color tintSpruce;
@@ -154,6 +159,26 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Error container.
   final Color dangerTint;
+
+  /// Settings note fills. Light: the same pastels as the tints. Dark: the
+  /// pastels dimmed, so the notes do not glow on the night cover.
+  final Color noteLamp;
+  final Color noteLavender;
+  final Color noteSpruce;
+  final Color noteHeart;
+
+  /// Text on a settings note: dark ink on light notes, cream on dimmed notes.
+  final Color noteInk;
+
+  /// Soft text on a settings note.
+  final Color noteInkSoft;
+
+  /// Pencil lines on a settings note (segment borders).
+  final Color notePencil;
+
+  /// Flat colour laid over every scene picture. Clear in light, a dark veil in
+  /// dark mode (owner decision Q25). A solid fill, never blur or Opacity.
+  final Color sceneDim;
 
   /// Fully transparent, for shadow and tint slots that must stay off.
   static const Color transparent = Color(0x00000000);
@@ -198,6 +223,14 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFB8473A),
     onDanger: Color(0xFFFBF8F1),
     dangerTint: Color(0xFFF9DEDC),
+    noteLamp: Color(0xFFF7E3A8),
+    noteLavender: Color(0xFFDEDCEE),
+    noteSpruce: Color(0xFFD5E4D6),
+    noteHeart: Color(0xFFF5D4D6),
+    noteInk: Color(0xFF2E2A3A),
+    noteInkSoft: Color(0xFF5E586E),
+    notePencil: Color(0xFF6F6985),
+    sceneDim: Color(0x00000000),
   );
 
   /// Night paper. Accents are lifted about 10 percent.
@@ -238,6 +271,14 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFE07A6C),
     onDanger: Color(0xFF2E2A3A),
     dangerTint: Color(0xFF5A2D33),
+    noteLamp: Color(0xFF585029),
+    noteLavender: Color(0xFF46446A),
+    noteSpruce: Color(0xFF365541),
+    noteHeart: Color(0xFF62424A),
+    noteInk: Color(0xFFF1EAD8),
+    noteInkSoft: Color(0xFFD3CCBC),
+    notePencil: Color(0xFFA9A5C4),
+    sceneDim: Color(0x66101420),
   );
 
   @override
@@ -278,6 +319,14 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? danger,
     Color? onDanger,
     Color? dangerTint,
+    Color? noteLamp,
+    Color? noteLavender,
+    Color? noteSpruce,
+    Color? noteHeart,
+    Color? noteInk,
+    Color? noteInkSoft,
+    Color? notePencil,
+    Color? sceneDim,
   }) {
     return AppColors(
       paper: paper ?? this.paper,
@@ -316,6 +365,14 @@ class AppColors extends ThemeExtension<AppColors> {
       danger: danger ?? this.danger,
       onDanger: onDanger ?? this.onDanger,
       dangerTint: dangerTint ?? this.dangerTint,
+      noteLamp: noteLamp ?? this.noteLamp,
+      noteLavender: noteLavender ?? this.noteLavender,
+      noteSpruce: noteSpruce ?? this.noteSpruce,
+      noteHeart: noteHeart ?? this.noteHeart,
+      noteInk: noteInk ?? this.noteInk,
+      noteInkSoft: noteInkSoft ?? this.noteInkSoft,
+      notePencil: notePencil ?? this.notePencil,
+      sceneDim: sceneDim ?? this.sceneDim,
     );
   }
 
@@ -360,8 +417,83 @@ class AppColors extends ThemeExtension<AppColors> {
       danger: mix(danger, other.danger),
       onDanger: mix(onDanger, other.onDanger),
       dangerTint: mix(dangerTint, other.dangerTint),
+      noteLamp: mix(noteLamp, other.noteLamp),
+      noteLavender: mix(noteLavender, other.noteLavender),
+      noteSpruce: mix(noteSpruce, other.noteSpruce),
+      noteHeart: mix(noteHeart, other.noteHeart),
+      noteInk: mix(noteInk, other.noteInk),
+      noteInkSoft: mix(noteInkSoft, other.noteInkSoft),
+      notePencil: mix(notePencil, other.notePencil),
+      sceneDim: mix(sceneDim, other.sceneDim),
     );
   }
+}
+
+/// Three flat colours that stand in for a scene picture until the scene art is
+/// bundled: the sky, the ground and one accent (sun, moon, pond or rock).
+@immutable
+class ScenePalette {
+  const ScenePalette(this.sky, this.ground, this.accent);
+
+  final Color sky;
+  final Color ground;
+  final Color accent;
+}
+
+/// The flat preview colours of each scene, by scene id. Pencil scenes are soft
+/// and pale, ink scenes are inky and darker.
+abstract final class ScenePalettes {
+  static const ScenePalette fallback = ScenePalette(
+    Color(0xFFCFCDE3),
+    Color(0xFFB8B5D4),
+    Color(0xFFFBF8F1),
+  );
+
+  static const Map<String, ScenePalette> byId = {
+    'pencil-snowy-pond': ScenePalette(
+      Color(0xFFCFD8EA),
+      Color(0xFFF1F3F8),
+      Color(0xFF8FB3D9),
+    ),
+    'pencil-meadow-day': ScenePalette(
+      Color(0xFFBFDDF0),
+      Color(0xFF9CC48A),
+      Color(0xFFF1D56B),
+    ),
+    'pencil-sea-rocks': ScenePalette(
+      Color(0xFFD8E4EA),
+      Color(0xFF7FA3B5),
+      Color(0xFF8C8A8F),
+    ),
+    'ink-spruce-wood': ScenePalette(
+      Color(0xFFE6E0CE),
+      Color(0xFF3E5A4A),
+      Color(0xFF2C3E36),
+    ),
+    'ink-sea-rocks': ScenePalette(
+      Color(0xFFE3E0D6),
+      Color(0xFF4B6275),
+      Color(0xFF2F3744),
+    ),
+    'ink-meadow-day': ScenePalette(
+      Color(0xFFEDE6CF),
+      Color(0xFF6E8C5A),
+      Color(0xFF2F3A2B),
+    ),
+    'ink-starry-verandah': ScenePalette(
+      Color(0xFF2B3050),
+      Color(0xFF4A3F36),
+      Color(0xFFF1D56B),
+    ),
+    'ink-northern-lights': ScenePalette(
+      Color(0xFF1F2A44),
+      Color(0xFF2F4F4A),
+      Color(0xFF7FD6A8),
+    ),
+  };
+
+  /// The palette of scene [id], or [fallback].
+  static ScenePalette of(String id) => byId[id] ?? fallback;
 }
 
 /// Text sizes in logical pixels (style guide section 5, prototype `--font-*`).

@@ -11,6 +11,7 @@ import '../icons/pencil_icons.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
+import 'settings/catalog_row.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_row.dart';
@@ -197,9 +198,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(language: v)),
       ),
     ]),
-    _NoteData(Strings.groupCatalog, _Tint.heart, [
-      _LinkRow(Strings.catalogTitle, Strings.catalogCheck),
-    ]),
+    _NoteData(Strings.groupCatalog, _Tint.heart, [CatalogRow()]),
     _NoteData(Strings.groupBackup, _Tint.lamp, [
       _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),

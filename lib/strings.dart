@@ -349,6 +349,25 @@ abstract final class Strings {
   /// Settings row state.
   static String get catalogCheck => _t('catalogCheck', 'Check for new mugs');
 
+  /// Settings row state while the check runs.
+  static String get catalogChecking =>
+      _t('catalogChecking', 'Checking for new mugs');
+
+  /// Settings row state after a check that found nothing new.
+  static String get catalogUpToDate => _t('catalogUpToDate', 'Up to date');
+
+  /// Settings row state after a check that brought in a new catalog.
+  /// [date] is the publish date.
+  static String catalogUpdatedTo(String date) => 'Updated to $date';
+
+  /// Settings row state after a new catalog came in and the manifest has no
+  /// date.
+  static String get catalogUpdated => _t('catalogUpdated', 'Updated');
+
+  /// Settings row state when this build has no catalog address.
+  static String get catalogNoSource =>
+      _t('catalogNoSource', 'This build has no catalog address.');
+
   /// Settings row.
   static String get exportTitle => _t('exportTitle', 'Export my collection');
 

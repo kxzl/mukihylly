@@ -1,0 +1,269 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
+
+import '../config.dart';
+import '../models/catalog.dart';
+import '../models/manifest.dart';
+import '../strings.dart';
+import 'catalog_cache.dart';
+import 'catalog_repository.dart';
+
+/// Where a refresh stands.
+enum RefreshPhase { idle, running, upToDate, updated, failed }
+
+/// The result of the last refresh, for the Settings row.
+@immutable
+class RefreshState {
+  const RefreshState(this.phase, {this.updated, this.error});
+
+  static const RefreshState idle = RefreshState(RefreshPhase.idle);
+
+  final RefreshPhase phase;
+
+  /// The publish date of the new catalog, after [RefreshPhase.updated].
+  final String? updated;
+
+  /// A message for the user, after [RefreshPhase.failed].
+  final String? error;
+}
+
+/// Checks the manifest and brings in a newer catalog (`docs/SPEC.md`, section
+/// 6, Manifest). It runs on request, never as a service: [checkDaily] after
+/// the first frame and [checkNow] from Settings.
+///
+/// It also holds the last manifest, so the rest of the app can read the
+/// image kill switch ([imagesEnabled]) and the image pack entry. The manifest
+/// is kept on the phone, so both still hold after a restart with no network.
+class CatalogRefresh extends ChangeNotifier {
+  /// An empty [manifestUrl] means nothing is fetched.
+  CatalogRefresh({
+    required this.repository,
+    required this.manifestUrl,
+    this.newClient = http.Client.new,
+    this.now = DateTime.now,
+    this.manifestTimeout = const Duration(seconds: 10),
+    this.downloadTimeout = const Duration(seconds: 30),
+    this.minInterval = const Duration(hours: 24),
+  });
+
+  /// The refresh the app uses.
+  factory CatalogRefresh.fromConfig(CatalogRepository repository) =>
+      CatalogRefresh(repository: repository, manifestUrl: AppConfig.catalogUrl);
+
+  final CatalogRepository repository;
+
+  /// The address of `manifest.json`.
+  final String manifestUrl;
+
+  /// Makes the client for one check. It is closed afterwards, which also drops
+  /// a request that timed out.
+  final http.Client Function() newClient;
+
+  /// The clock, so tests can move time.
+  final DateTime Function() now;
+  final Duration manifestTimeout;
+  final Duration downloadTimeout;
+
+  /// The shortest time between two automatic checks.
+  final Duration minInterval;
+
+  CatalogCache get _cache => repository.cache;
+
+  RefreshState _state = RefreshState.idle;
+  Manifest? _manifest;
+  bool _restored = false;
+  Future<RefreshState>? _running;
+  bool _disposed = false;
+
+  /// The result of the last refresh.
+  RefreshState get state => _state;
+
+  /// The last manifest seen, from this run or the stored copy. Null before
+  /// [restore] has finished or when there never was one.
+  Manifest? get manifest => _manifest;
+
+  /// True once [restore] has read the stored manifest.
+  bool get restored => _restored;
+
+  /// The kill switch. Only `false` in the manifest turns it off, so this is
+  /// true until a manifest says otherwise.
+  bool get imagesEnabled => _manifest?.imagesEnabled ?? true;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _set({RefreshState? state, Manifest? manifest}) {
+    if (_disposed) return;
+    if (state != null) _state = state;
+    if (manifest != null) _manifest = manifest;
+    notifyListeners();
+  }
+
+  /// Reads the stored manifest. Never throws: none, or a bad one, leaves the
+  /// manifest null.
+  Future<void> restore() async {
+    try {
+      final bytes = await _cache.readManifest();
+      if (bytes != null) _manifest = await _parseManifest(bytes);
+    } catch (_) {
+      _manifest = null;
+    }
+    _restored = true;
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Starts [checkDaily] once the first frame is on screen, so the cached
+  /// catalog is never held up. Call it after `runApp`.
+  void checkAfterFirstFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => checkDaily());
+  }
+
+  /// A check unless the last good one was less than [minInterval] ago, in which
+  /// case it sends no request and the state stays as it is.
+  Future<RefreshState> checkDaily() => _start(force: false);
+
+  /// A check that ignores [minInterval]. A call during a running check joins
+  /// it.
+  Future<RefreshState> checkNow() => _start(force: true);
+
+  Future<RefreshState> _start({required bool force}) =>
+      _running ??= _check(force).whenComplete(() => _running = null);
+
+  /// Never throws: a failure ends up in [state] and the old files stay.
+  Future<RefreshState> _check(bool force) async {
+    if (!_restored) await restore();
+    if (manifestUrl.isEmpty) {
+      if (force) _fail(Strings.catalogNoSource);
+      return _state;
+    }
+    // The local catalog must be in, so its version can be compared.
+    await repository.load();
+    final stamp = await _cache.readStamp();
+    final checked = stamp.checked;
+    if (!force && checked != null) {
+      final age = now().difference(checked);
+      if (!age.isNegative && age < minInterval) return _state;
+    }
+    _set(state: const RefreshState(RefreshPhase.running));
+    http.Client? client;
+    try {
+      client = newClient();
+      await _run(client, stamp);
+    } on UnsupportedManifestSchema {
+      _fail(Strings.catalogNeedsNewApp);
+    } on UnsupportedCatalogSchema {
+      _fail(Strings.catalogNeedsNewApp);
+    } catch (_) {
+      _fail(Strings.catalogLoadFailed);
+    } finally {
+      client?.close();
+    }
+    return _state;
+  }
+
+  void _fail(String message) =>
+      _set(state: RefreshState(RefreshPhase.failed, error: message));
+
+  Future<void> _run(http.Client client, RefreshStamp stamp) async {
+    final uri = Uri.parse(manifestUrl);
+    // The ETag belongs to the stored manifest: without one, ask for it all.
+    final etag = stamp.etag;
+    final response = await client
+        .get(
+          uri,
+          headers: {'If-None-Match': ?(_manifest == null ? null : etag)},
+        )
+        .timeout(manifestTimeout);
+
+    if (response.statusCode == 304) {
+      await _stamp(etag: etag);
+      _set(state: const RefreshState(RefreshPhase.upToDate));
+      return;
+    }
+    if (response.statusCode != 200) {
+      throw http.ClientException('HTTP ${response.statusCode}', uri);
+    }
+
+    final manifest = await _parseManifest(response.bodyBytes);
+    // The manifest is kept at once, so a kill switch works even if the catalog
+    // download below fails. Its ETag is kept only after the catalog is in.
+    try {
+      await _cache.writeManifest(response.bodyBytes);
+    } catch (_) {
+      // Still good for this run.
+    }
+    _set(manifest: manifest);
+
+    final shown = repository.value.catalog;
+    if (shown != null && shown.version >= manifest.version) {
+      await _stamp(etag: response.headers['etag']);
+      _set(state: const RefreshState(RefreshPhase.upToDate));
+      return;
+    }
+
+    final catalog = await _download(client, uri, manifest.catalog);
+    await _stamp(etag: response.headers['etag']);
+    repository.adopt(catalog);
+    _set(
+      state: RefreshState(
+        RefreshPhase.updated,
+        updated: manifest.updated ?? catalog.updated,
+      ),
+    );
+  }
+
+  /// Downloads the catalog file, checks it, caches it and returns it. The old
+  /// cache stays until the new bytes have passed every check.
+  Future<Catalog> _download(
+    http.Client client,
+    Uri manifestUri,
+    ManifestFile file,
+  ) async {
+    final uri = manifestUri.resolve(file.url);
+    if (uri.scheme != 'https' && uri.scheme != 'http') {
+      throw FormatException('Not a web address: ${file.url}');
+    }
+    final response = await client.get(uri).timeout(downloadTimeout);
+    if (response.statusCode != 200) {
+      throw http.ClientException('HTTP ${response.statusCode}', uri);
+    }
+    final bytes = response.bodyBytes;
+    if (file.bytes != null && file.bytes != bytes.length) {
+      throw const FormatException('Catalog has the wrong size');
+    }
+    if (sha256.convert(bytes).toString() != file.sha256) {
+      throw const FormatException('Catalog hash does not match');
+    }
+    final catalog = await CatalogRepository.parse(bytes);
+    try {
+      await _cache.write(bytes);
+    } catch (_) {
+      // The new catalog is still good for this run; the old cache stays.
+    }
+    return catalog;
+  }
+
+  Future<void> _stamp({required String? etag}) async {
+    try {
+      await _cache.writeStamp(RefreshStamp(checked: now(), etag: etag));
+    } catch (_) {
+      // The next start just checks again.
+    }
+  }
+
+  /// The manifest is a few hundred bytes, so it is parsed here.
+  static Future<Manifest> _parseManifest(Uint8List bytes) async {
+    final json = jsonDecode(utf8.decode(bytes));
+    if (json is! Map<String, dynamic>) {
+      throw const FormatException('Manifest is not a JSON object');
+    }
+    return Manifest.fromJson(json);
+  }
+}

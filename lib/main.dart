@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
+import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
 import 'data/review_gateway.dart';
@@ -15,6 +16,9 @@ Future<void> main() async {
   final repository = CatalogRepository.fromConfig();
   // The repository never throws: a failure ends up in its state.
   unawaited(repository.load());
+  // Reads the stored manifest, so the image kill switch holds with no network.
+  final refresh = CatalogRefresh.fromConfig(repository);
+  unawaited(refresh.restore());
   // A small file read that never throws: a missing or bad file gives defaults.
   // It is awaited so the first frame already has the theme and the marks.
   final collection = CollectionStore.fromConfig();
@@ -29,6 +33,7 @@ Future<void> main() async {
     MukihyllyApp(
       repository: repository,
       collection: collection,
+      refresh: refresh,
       support: support,
       treat: TreatStore(
         collection: collection,
@@ -36,4 +41,6 @@ Future<void> main() async {
       ),
     ),
   );
+  // Waits for the first frame, never throws, and runs at most once a day.
+  refresh.checkAfterFirstFrame();
 }

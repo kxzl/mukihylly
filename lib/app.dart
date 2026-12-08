@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/backup_service.dart';
+import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
@@ -19,6 +20,7 @@ import 'models/app_settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
 import 'ui/backup_scope.dart';
+import 'ui/catalog_refresh_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/flush_on_pause.dart';
@@ -35,6 +37,7 @@ class MukihyllyApp extends StatefulWidget {
     super.key,
     required this.repository,
     required this.collection,
+    this.refresh,
     this.random,
     this.backup,
     this.support,
@@ -46,6 +49,10 @@ class MukihyllyApp extends StatefulWidget {
 
   /// The owned mugs and the settings the screens read and change.
   final CollectionStore collection;
+
+  /// The catalog refresh the Settings row and the image kill switch read. Null
+  /// means one that fetches nothing.
+  final CatalogRefresh? refresh;
 
   /// The random source of the "change each time" scene pick. Tests pass a
   /// seeded one; the app uses a fresh one.
@@ -81,6 +88,10 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   late final TreatStore _treat =
       widget.treat ?? TreatStore(collection: widget.collection);
 
+  late final CatalogRefresh _refresh =
+      widget.refresh ??
+      CatalogRefresh(repository: widget.repository, manifestUrl: '');
+
   @override
   void initState() {
     super.initState();
@@ -97,6 +108,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   void dispose() {
     if (widget.support == null) _support.dispose();
     _treat.dispose();
+    if (widget.refresh == null) _refresh.dispose();
     super.dispose();
   }
 
@@ -114,7 +126,13 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
               store: _treat,
               child: CatalogScope(
                 repository: widget.repository,
-                child: BackupScope(service: _backup, child: const _AppShell()),
+                child: BackupScope(
+                  service: _backup,
+                  child: CatalogRefreshScope(
+                    refresh: _refresh,
+                    child: const _AppShell(),
+                  ),
+                ),
               ),
             ),
           ),

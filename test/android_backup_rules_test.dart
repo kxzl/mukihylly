@@ -8,12 +8,19 @@ const String docs = 'app_flutter';
 
 const Set<String> included = {'$docs/user_data.json', '$docs/photos/'};
 
-const Set<String> excluded = {
+/// Left out of backup because they can be downloaded or rebuilt. With an
+/// include present, anything not included is left out, and lint rejects an
+/// exclude that is not inside an include, so these are not listed as excludes.
+const List<String> notBackedUp = [
   '$docs/catalog/',
   '$docs/image_pack/',
   '$docs/vectors/',
   '$docs/models/',
-};
+];
+
+/// Whether an include [path] (a file or a folder ending in `/`) covers [target].
+bool covers(String path, String target) =>
+    path.endsWith('/') ? target.startsWith(path) : target == path;
 
 /// `(tag, path)` pairs of every include and exclude element in [xml].
 List<(String, String)> rules(String xml) => [
@@ -29,10 +36,11 @@ void expectExactRules(String xml) {
     for (final r in all)
       if (r.$1 == 'include') r.$2,
   }, included);
-  expect({
-    for (final r in all)
-      if (r.$1 == 'exclude') r.$2,
-  }, excluded);
+  // No exclude (lint FullBackupContent: an exclude must sit inside an include).
+  expect(all.where((r) => r.$1 == 'exclude'), isEmpty);
+  for (final target in notBackedUp) {
+    expect(all.any((r) => covers(r.$2, target)), isFalse, reason: target);
+  }
   // No other include or exclude element, in any other form.
   expect(RegExp(r'<(include|exclude)\b').allMatches(xml).length, all.length);
 }

@@ -310,15 +310,19 @@ class _MarkButtons extends StatelessWidget {
         label: Strings.markOwned,
         onPressed: () => toggleMark(context, mugId, Mark.owned),
       ),
-      _MarkButton(
-        key: const ValueKey('mark-wishlist'),
-        selected: wished,
-        index: 1,
-        label: Strings.markWishlist,
-        glyph: wished
-            ? PencilGlyph.wishlistFilled
-            : PencilGlyph.wishlistOutline,
-        onPressed: () => toggleMark(context, mugId, Mark.wishlist),
+      // The stars play once when a tap fills the heart (decision N).
+      PencilStarBurst(
+        filled: wished,
+        child: _MarkButton(
+          key: const ValueKey('mark-wishlist'),
+          selected: wished,
+          index: 1,
+          label: Strings.markWishlist,
+          glyph: wished
+              ? PencilGlyph.wishlistFilled
+              : PencilGlyph.wishlistOutline,
+          onPressed: () => toggleMark(context, mugId, Mark.wishlist),
+        ),
       ),
     ];
     return Semantics(

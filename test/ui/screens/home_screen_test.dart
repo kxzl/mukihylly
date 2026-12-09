@@ -11,6 +11,7 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -73,6 +74,22 @@ void main() {
       );
     });
   }
+
+  testWidgets('the Overview reads the nav inset: its last row scrolls clear '
+      'of the strip', (tester) async {
+    await pumpHome(tester, AppRoutes.overview);
+    final strip = find.byType(PencilNavStrip);
+    final inset = HomeNavInset.of(tester.element(find.byType(OverviewTiles)));
+    expect(inset, greaterThan(0));
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    final last = find.byType(SeriesRow).last;
+    expect(
+      tester.getRect(last).bottom,
+      lessThanOrEqualTo(tester.getRect(strip).top),
+    );
+  });
 
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);

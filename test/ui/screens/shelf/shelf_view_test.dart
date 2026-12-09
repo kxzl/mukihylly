@@ -594,4 +594,30 @@ void main() {
       });
     });
   });
+
+  testWidgets('placeholder colours step along a plank of one series '
+      '(decision O)', (tester) async {
+    // Three Valley Days mugs: one plank, one series.
+    await pumpShelf(
+      tester,
+      store(
+        ownedIds: ['vd-1991-lantern', 'vd-1996-footbridge', 'vd-1998-kettle'],
+      ),
+    );
+    final shown = tester.widgetList<ShelfMug>(find.byType(ShelfMug)).toList();
+    expect(shown, hasLength(3));
+    final expected = MugPicture.placeholderSlots([
+      for (final m in shown) m.mug,
+    ]);
+    expect([for (final m in shown) m.placeholderSlot], expected);
+    final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
+    final drawn = [
+      for (final m in tester.widgetList<PencilMug>(find.byType(PencilMug)))
+        m.color,
+    ];
+    expect(drawn, [for (final slot in expected) colors[slot]]);
+    for (var i = 1; i < drawn.length; i++) {
+      expect(drawn[i], isNot(drawn[i - 1]), reason: 'mug $i');
+    }
+  });
 }

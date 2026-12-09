@@ -7,11 +7,14 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/widgets/mug_picture.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
+import 'package:mukihylly/ui/screens/missing/missing_filters.dart';
 
 import '../../../helpers/fake_catalog.dart';
 import '../../../helpers/fixture_catalog.dart';
@@ -612,5 +615,93 @@ void main() {
 
     expect(find.byType(PopUpScope), findsOneWidget);
     expect(find.byType(PopUp), findsWidgets);
+  });
+
+  group('placeholder colour by series (decision O)', () {
+    Catalog sameSeries() => Catalog.fromJson({
+      'version': 1,
+      'mugs': [
+        for (final n in ['a', 'b', 'c', 'd'])
+          {'id': n, 'name': 'Mug $n', 'series': 'Brook'},
+        {'id': 'e', 'name': 'Mug e', 'series': 'Acorn'},
+      ],
+    });
+
+    List<Color> drawn(WidgetTester tester) => [
+      for (final m in tester.widgetList<PencilMug>(find.byType(PencilMug)))
+        m.color,
+    ];
+
+    testWidgets('rows of one series step along the whole sorted list', (
+      tester,
+    ) async {
+      final catalog = sameSeries();
+      await pumpMissing(tester, catalog: catalog);
+      final slots = MugPicture.placeholderSlots(
+        sortedMugs(catalog.mugs, SortOrder.name),
+      );
+      final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
+      final all = drawn(tester);
+      expect(all, [for (final s in slots) colors[s]]);
+      for (var i = 1; i < all.length; i++) {
+        expect(all[i], isNot(all[i - 1]), reason: 'row $i');
+      }
+    });
+
+    testWidgets('a search keeps the colours the rows had', (tester) async {
+      final catalog = sameSeries();
+      await pumpMissing(tester, catalog: catalog);
+      final before = {
+        for (final m in tester.widgetList<MugPicture>(find.byType(MugPicture)))
+          m.mug.id: m.placeholderSlot,
+      };
+      final search = find.byKey(const ValueKey('missing-search'));
+      await tester.enterText(
+        find.descendant(of: search, matching: find.byType(EditableText)),
+        'Mug d',
+      );
+      await tester.pumpAndSettle();
+      final pictures = tester
+          .widgetList<MugPicture>(find.byType(MugPicture))
+          .toList();
+      expect(pictures, hasLength(1));
+      expect(pictures.single.placeholderSlot, before['d']);
+    });
+  });
+
+  group('star burst (decision N)', () {
+    final stars = find.byKey(const ValueKey('pencil-star-burst'));
+
+    testWidgets('a tap that fills the heart plays the stars; filling it '
+        'from elsewhere or emptying it does not', (tester) async {
+      final store = await pumpMissing(tester);
+      expect(stars, findsNothing, reason: 'none at rest');
+
+      final button = find.descendant(
+        of: heart('alpha'),
+        matching: find.byType(PencilStickerButton),
+      );
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump();
+      expect(store.value.markOf('alpha'), Mark.wishlist);
+      expect(stars, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(stars, findsNothing, reason: 'one-shot');
+
+      // Emptying: no stars.
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing);
+      await tester.pumpAndSettle();
+
+      // A fill that is not a tap on the heart (a menu, a sync): no stars.
+      store.mark('beta', Mark.wishlist);
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing);
+      await tester.pumpAndSettle();
+    });
   });
 }

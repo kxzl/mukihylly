@@ -25,6 +25,7 @@ class ShelfMug extends StatelessWidget {
     required this.column,
     this.index,
     this.steam = false,
+    this.placeholderSlot,
   });
 
   final Mug mug;
@@ -44,6 +45,10 @@ class ShelfMug extends StatelessWidget {
 
   /// A curl of steam over the mouth of the mug: the one just added.
   final bool steam;
+
+  /// The placeholder colour slot from `MugPicture.placeholderSlots` of the
+  /// whole plank, so neighbours on it differ.
+  final int? placeholderSlot;
 
   /// How far the steam rises above the top of the card, into the gap over
   /// it. The rest of it lies over the mug picture, above the mouth.
@@ -99,6 +104,7 @@ class ShelfMug extends StatelessWidget {
                           mug: mug,
                           size: size,
                           pencilPlaceholder: true,
+                          placeholderSlot: placeholderSlot,
                         ),
                       ),
                     ),

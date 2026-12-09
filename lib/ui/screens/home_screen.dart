@@ -144,12 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _page(HomeTab tab) => switch (tab) {
     HomeTab.shelf => ShelfView(series: widget.series),
     HomeTab.missing => MissingBody(wishlistOnly: widget.wishlistOnly),
-    // TODO(design): OverviewBody does not read [HomeNavInset] yet (it is in
-    // another package), so it is padded here and stops short of the strip.
-    HomeTab.overview => Padding(
-      padding: EdgeInsets.only(bottom: _navInset),
-      child: const OverviewBody(),
-    ),
+    HomeTab.overview => const OverviewBody(),
   };
 
   @override

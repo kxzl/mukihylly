@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
 import '../collection_scope.dart';
 import '../motion/page_turn.dart';
+import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sub_page.dart';
@@ -202,7 +203,10 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       ),
       _Step.preview => _Preview(png: _png!, onKeep: _keep, onRetake: _retake),
     };
-    return SubPage(title: Strings.photoTitle, body: body);
+    return SubPage(
+      title: Strings.photoTitle,
+      body: PaperPage(child: body),
+    );
   }
 }
 
@@ -213,12 +217,15 @@ class _Working extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Text(
-          Strings.photoWorking,
-          key: const ValueKey('photo-working'),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyLarge,
+        padding: const EdgeInsets.all(AppSpacing.l),
+        child: PencilCard(
+          padding: const EdgeInsets.all(AppSpacing.l),
+          child: Text(
+            Strings.photoWorking,
+            key: const ValueKey('photo-working'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
         ),
       ),
     );
@@ -239,29 +246,35 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.l),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.m,
+          spacing: AppSpacing.l,
           children: [
-            Text(
-              message,
-              key: const ValueKey('photo-message'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
+            PencilCard(
+              padding: const EdgeInsets.all(AppSpacing.l),
+              child: Text(
+                message,
+                key: const ValueKey('photo-message'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
             ),
-            FilledButton(
+            // Retaking is the main tap; the photo as it is is the other way.
+            PencilButton(
               key: const ValueKey('photo-retake'),
               onPressed: onRetake,
-              child: Text(Strings.photoRetake),
+              label: Strings.photoRetake,
             ),
             if (onUseAsIs != null)
-              OutlinedButton(
+              PencilButton(
                 key: const ValueKey('photo-as-is'),
+                index: 1,
+                primary: false,
                 onPressed: onUseAsIs,
-                child: Text(Strings.photoUseAsIs),
+                label: Strings.photoUseAsIs,
               ),
           ],
         ),
@@ -284,45 +297,62 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final size = (width - 2 * AppSpacing.xl).clamp(160.0, 340.0);
+    // The picture sits on a card: the card's padding comes off its side.
+    final size = (width - 2 * AppSpacing.l - 2 * AppSpacing.m).clamp(
+      160.0,
+      340.0,
+    );
+    final stack =
+        MediaQuery.textScalerOf(context).scale(AppTextSizes.button) >
+        AppTextSizes.button * 1.3;
+    final retake = PencilButton(
+      key: const ValueKey('photo-retake'),
+      primary: false,
+      onPressed: onRetake,
+      label: Strings.photoRetake,
+    );
+    final keep = PencilButton(
+      key: const ValueKey('photo-keep'),
+      index: 1,
+      onPressed: onKeep,
+      label: Strings.photoKeep,
+    );
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.l),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.l,
           children: [
             Center(
-              child: Semantics(
-                label: Strings.photoPreviewLabel,
-                image: true,
-                child: MugImage(
-                  key: const ValueKey('photo-preview'),
-                  image: MemoryImage(png),
-                  size: size,
+              child: PencilCard(
+                carriesText: false,
+                child: Semantics(
+                  label: Strings.photoPreviewLabel,
+                  image: true,
+                  child: MugImage(
+                    key: const ValueKey('photo-preview'),
+                    image: MemoryImage(png),
+                    size: size,
+                  ),
                 ),
               ),
             ),
-            Row(
-              spacing: AppSpacing.m,
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: const ValueKey('photo-retake'),
-                    onPressed: onRetake,
-                    child: Text(Strings.photoRetake),
-                  ),
-                ),
-                Expanded(
-                  child: FilledButton(
-                    key: const ValueKey('photo-keep'),
-                    onPressed: onKeep,
-                    child: Text(Strings.photoKeep),
-                  ),
-                ),
-              ],
-            ),
+            if (stack)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.s,
+                children: [keep, retake],
+              )
+            else
+              Row(
+                spacing: AppSpacing.m,
+                children: [
+                  Expanded(child: retake),
+                  Expanded(child: keep),
+                ],
+              ),
           ],
         ),
       ),

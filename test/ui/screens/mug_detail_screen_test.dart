@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
 import '../../helpers/fake_catalog.dart';
@@ -331,7 +334,7 @@ void main() {
       );
       final fewer = find.byKey(const ValueKey('copies-fewer'));
       final more = find.byKey(const ValueKey('copies-more'));
-      expect(tester.widget<IconButton>(fewer).onPressed, isNull);
+      expect(tester.widget<PencilStickerButton>(fewer).onPressed, isNull);
 
       await tester.ensureVisible(more);
       await tester.pump();
@@ -363,7 +366,9 @@ void main() {
 
       expect(
         tester
-            .widget<IconButton>(find.byKey(const ValueKey('copies-more')))
+            .widget<PencilStickerButton>(
+              find.byKey(const ValueKey('copies-more')),
+            )
             .onPressed,
         isNull,
       );
@@ -456,5 +461,112 @@ void main() {
       expect(find.text('my note'), findsOneWidget);
       expect(e.added, DateTime(2026, 12, 1));
     });
+  });
+
+  group('pencil kit', () {
+    testWidgets('the picture sits on a straight card, in its own Hero', (
+      tester,
+    ) async {
+      await pumpDetail(tester, 'alpha');
+      final card = find.ancestor(
+        of: find.byType(MugHero),
+        matching: find.byType(PencilCard),
+      );
+      expect(card, findsOneWidget);
+      // No index, so no tilt: the flight lands on the rectangle the picture has.
+      expect(tester.widget<PencilCard>(card).index, isNull);
+      final box = tester.getRect(card);
+      final hero = tester.getRect(find.byType(MugHero));
+      expect(hero.center, box.center);
+      expect(hero.size, const Size.square(160));
+    });
+
+    testWidgets('edition and status are name tags, a retired mug is accented', (
+      tester,
+    ) async {
+      await pumpDetail(tester, 'beta');
+      PencilTag tag(String label) =>
+          tester.widget<PencilTag>(find.widgetWithText(PencilTag, label));
+      expect(tag(Strings.edition(MugEdition.seasonal)).accent, isNull);
+      expect(tag(Strings.retiredIn(2015)).accent, isNotNull);
+
+      await pumpDetail(tester, 'gamma');
+      expect(tag(Strings.edition(MugEdition.limited)).accent, isNull);
+      expect(tag(Strings.inShops).accent, isNull);
+    });
+
+    testWidgets('the chosen mark is the washed button, the other is paper', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      expect(
+        tester
+            .widget<PencilButton>(
+              find.descendant(of: owned, matching: find.byType(PencilButton)),
+            )
+            .primary,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<PencilButton>(
+              find.descendant(
+                of: wishlist,
+                matching: find.byType(PencilButton),
+              ),
+            )
+            .primary,
+        isFalse,
+      );
+      final handle = tester.ensureSemantics();
+      final data = tester.getSemantics(owned).getSemanticsData();
+      expect(data.flagsCollection.isSelected, Tristate.isTrue);
+      handle.dispose();
+    });
+
+    for (final (language, scale) in [
+      ('en', 1.0),
+      ('nb', 1.0),
+      ('fi', 2.0),
+      ('nb', 2.0),
+    ]) {
+      testWidgets('owned mug in $language at text scale $scale: no overflow', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+        tester.view.devicePixelRatio = 2;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpDetail(
+          tester,
+          'gamma',
+          store: fakeCollection(
+            entries: {
+              'gamma': CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                value: 25,
+                currency: 'NOK',
+                note: 'A long note that has to wrap on a small screen',
+              ),
+            },
+            settings: AppSettings(language: language),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('copies-more')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(tester.takeException(), isNull);
+        expect(owned, findsOneWidget);
+      });
+    }
   });
 }

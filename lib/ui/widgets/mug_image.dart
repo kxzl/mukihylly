@@ -6,7 +6,8 @@ import '../icons/pencil_icons.dart';
 
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
-/// A `null` [image] or one that fails to load shows a flat placeholder.
+/// A `null` [image] or one that fails to load shows a flat placeholder. The
+/// frame has no fill, so the picture sits on whatever paper is under it.
 /// With gaplessPlayback on, a recycled tile can briefly show the previous
 /// picture, so callers key tiles by mug id.
 class MugImage extends StatelessWidget {
@@ -26,7 +27,6 @@ class MugImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final placeholder = Center(
       child: PencilIcon(PencilGlyph.mug, size: size / 2),
     );
@@ -43,10 +43,9 @@ class MugImage extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: 1,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
-              borderRadius: _corners,
-            ),
+            // No tile colour of its own: the mug is a cut-out that sits on the
+            // paper or on a kit card, never a second frame inside one.
+            decoration: const BoxDecoration(borderRadius: _corners),
             child: source == null
                 ? placeholder
                 // A hard edge: no anti-aliased clip on scrolling content.

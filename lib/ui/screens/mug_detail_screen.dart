@@ -11,6 +11,7 @@ import '../capture_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
+import '../pencil/pencil.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/sub_page.dart';
@@ -73,54 +74,76 @@ class _MugBody extends StatelessWidget {
         ? money(hint.low)
         : Strings.guideRange(money(hint.low), money(hint.high));
     final mid = _guideMid();
-    return PopUpScope(
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        children: [
-          // The picture does not pop up: the mug card flies into this place
-          // from the shelf (MugFlightRoute), then the rest pops up.
-          Center(
-            child: MarkHop(
-              active: entry?.mark == Mark.owned,
-              child: MugHero(
-                mugId: mug.id,
-                spot: MugHeroSpot.page,
-                // The user's own photo when there is one, else the catalog
-                // picture, else the placeholder.
-                child: MugPicture(mug: mug, size: 160),
+    final c = context.pencil.colors;
+    return PaperPage(
+      child: PopUpScope(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.m),
+          children: [
+            // The picture does not pop up: the mug card flies into this place
+            // from the shelf (MugFlightRoute), then the rest pops up. The card
+            // under it is straight (no tilt), so the flight lands on the same
+            // rectangle the picture has.
+            Center(
+              child: PencilCard(
+                carriesText: false,
+                padding: const EdgeInsets.all(AppSpacing.m),
+                child: MarkHop(
+                  active: entry?.mark == Mark.owned,
+                  child: MugHero(
+                    mugId: mug.id,
+                    spot: MugHeroSpot.page,
+                    // The user's own photo when there is one, else the catalog
+                    // picture, else the placeholder.
+                    child: MugPicture(mug: mug, size: _pictureSize),
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          PopUp(
-            child: Text(
-              mug.name,
-              style: text.headlineMedium,
-              textAlign: TextAlign.center,
+            const SizedBox(height: AppSpacing.m),
+            PopUp(
+              child: Text(
+                mug.name,
+                style: text.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          PopUp(
-            child: _Panel(
-              child: Column(
+            const SizedBox(height: AppSpacing.s),
+            PopUp(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.m,
+                runSpacing: AppSpacing.s,
                 children: [
-                  if (year != null) _Fact(Strings.detailYear, '$year'),
-                  if (series != null) _Fact(Strings.detailSeries, series),
-                  _Fact(Strings.detailEdition, Strings.edition(mug.edition)),
-                  _Fact(
-                    Strings.detailStatus,
-                    retired == null
+                  PencilTag(label: Strings.edition(mug.edition), index: 0),
+                  PencilTag(
+                    label: retired == null
                         ? Strings.inShops
                         : Strings.retiredIn(retired),
+                    index: 1,
+                    // A retired mug is the one state worth a colour.
+                    accent: retired == null ? null : c.lamp,
                   ),
-                  if (guide != null) _Fact(Strings.detailGuide, guide),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          PopUp(
-            child: _Panel(
+            if (year != null || series != null || guide != null) ...[
+              const SizedBox(height: AppSpacing.m),
+              PopUp(
+                child: PencilCard(
+                  index: 2,
+                  child: Column(
+                    children: [
+                      if (year != null) _Fact(Strings.detailYear, '$year'),
+                      if (series != null) _Fact(Strings.detailSeries, series),
+                      if (guide != null) _Fact(Strings.detailGuide, guide),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.m),
+            PopUp(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.m,
@@ -156,33 +179,26 @@ class _MugBody extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          if (guide != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.m),
-              child: Text(Strings.guideNote, style: text.bodySmall),
-            ),
-        ],
+            if (guide != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.m),
+                child: Text(Strings.guideNote, style: text.bodySmall),
+              ),
+          ],
+        ),
       ),
     );
   }
+
+  /// Side of the mug picture, and of the Hero the card flies into.
+  static const double _pictureSize = 160;
 }
 
-/// A card of the detail screen.
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return DecoratedBox(
-      decoration: context.appSticker.decoration(colors.card),
-      child: Padding(padding: const EdgeInsets.all(AppSpacing.m), child: child),
-    );
-  }
-}
+/// True when the text is large enough that a row of two buttons or a label
+/// beside a field no longer fits: the pieces stack instead.
+bool _stack(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(AppTextSizes.button) >
+    AppTextSizes.button * 1.3;
 
 class _Fact extends StatelessWidget {
   const _Fact(this.label, this.value);
@@ -196,9 +212,15 @@ class _Fact extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: AppSpacing.s,
         children: [
-          Expanded(child: Text(label, style: text.bodySmall)),
-          Text(value, style: text.bodyLarge),
+          Flexible(child: Text(label, style: text.bodySmall)),
+          Flexible(
+            child: Text(value, style: text.bodyLarge, textAlign: TextAlign.end),
+          ),
         ],
       ),
     );
@@ -206,6 +228,7 @@ class _Fact extends StatelessWidget {
 }
 
 /// Owned and Wishlist: a tap sets the mark, a tap on the chosen one removes it.
+/// The chosen one is the washed (primary) button, the other is paper only.
 class _MarkButtons extends StatelessWidget {
   const _MarkButtons({required this.mugId, required this.mark});
 
@@ -216,49 +239,35 @@ class _MarkButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final owned = mark == Mark.owned;
     final wished = mark == Mark.wishlist;
+    final buttons = [
+      _MarkButton(
+        key: const ValueKey('mark-owned'),
+        selected: owned,
+        index: 0,
+        label: Strings.markOwned,
+        onPressed: () => toggleMark(context, mugId, Mark.owned),
+      ),
+      _MarkButton(
+        key: const ValueKey('mark-wishlist'),
+        selected: wished,
+        index: 1,
+        label: Strings.markWishlist,
+        onPressed: () => toggleMark(context, mugId, Mark.wishlist),
+      ),
+    ];
     return Semantics(
       container: true,
       label: Strings.detailMark,
-      child: Row(
-        spacing: AppSpacing.s,
-        children: [
-          Expanded(
-            child: _MarkButton(
-              key: const ValueKey('mark-owned'),
-              selected: owned,
-              onPressed: () => toggleMark(context, mugId, Mark.owned),
-              child: Text(Strings.markOwned),
+      child: _stack(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.s,
+              children: buttons,
+            )
+          : Row(
+              spacing: AppSpacing.m,
+              children: [for (final b in buttons) Expanded(child: b)],
             ),
-          ),
-          Expanded(
-            child: _MarkButton(
-              key: const ValueKey('mark-wishlist'),
-              selected: wished,
-              onPressed: () => toggleMark(context, mugId, Mark.wishlist),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: AppSpacing.xs,
-                children: [
-                  MarkHop(
-                    active: wished,
-                    tag: const PencilIcon(PencilGlyph.wishlistFilled, size: 20),
-                    child: const PencilIcon(
-                      PencilGlyph.wishlistOutline,
-                      size: 20,
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      Strings.markWishlist,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -267,21 +276,26 @@ class _MarkButton extends StatelessWidget {
   const _MarkButton({
     super.key,
     required this.selected,
+    required this.index,
+    required this.label,
     required this.onPressed,
-    required this.child,
   });
 
   final bool selected;
+  final int index;
+  final String label;
   final VoidCallback onPressed;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
-      child: selected
-          ? FilledButton(onPressed: onPressed, child: child)
-          : OutlinedButton(onPressed: onPressed, child: child),
+      child: PencilButton(
+        label: label,
+        index: index,
+        primary: selected,
+        onPressed: onPressed,
+      ),
     );
   }
 }
@@ -299,22 +313,7 @@ class _PhotoButtons extends StatelessWidget {
     final photos = CaptureScope.of(context)?.photos;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(Strings.photoRemoveTitle),
-        content: Text(Strings.photoRemoveBody),
-        actions: [
-          TextButton(
-            key: const ValueKey('photo-remove-cancel'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(Strings.photoCancel),
-          ),
-          TextButton(
-            key: const ValueKey('photo-remove-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(Strings.photoRemoveConfirm),
-          ),
-        ],
-      ),
+      builder: (context) => const _RemoveDialog(),
     );
     if (confirmed != true) return;
     store.clearPhoto(mugId);
@@ -327,18 +326,208 @@ class _PhotoButtons extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s,
       children: [
-        OutlinedButton(
+        PencilButton(
           key: const ValueKey('photo-add'),
+          index: 2,
+          primary: false,
           onPressed: () => MyPhotoScreen.open(context, mugId),
-          child: Text(hasPhoto ? Strings.photoReplace : Strings.photoAdd),
+          label: hasPhoto ? Strings.photoReplace : Strings.photoAdd,
         ),
         if (hasPhoto)
-          TextButton(
+          PencilButton(
             key: const ValueKey('photo-remove'),
+            index: 3,
+            primary: false,
             onPressed: () => _remove(context),
-            child: Text(Strings.photoRemove),
+            label: Strings.photoRemove,
           ),
       ],
+    );
+  }
+}
+
+/// The confirm for removing the photo: a cut-out card on the dimmed page, the
+/// choice as two kit buttons (the removal is the main tap).
+class _RemoveDialog extends StatelessWidget {
+  const _RemoveDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    // Paper at no alpha: the dialog's own sheet is invisible.
+    final clear = context.pencil.colors.paper.withAlpha(0);
+    final cancel = PencilButton(
+      key: const ValueKey('photo-remove-cancel'),
+      index: 0,
+      primary: false,
+      onPressed: () => Navigator.of(context).pop(false),
+      label: Strings.photoCancel,
+    );
+    final confirm = PencilButton(
+      key: const ValueKey('photo-remove-confirm'),
+      index: 1,
+      onPressed: () => Navigator.of(context).pop(true),
+      label: Strings.photoRemoveConfirm,
+    );
+    return Dialog(
+      backgroundColor: clear,
+      elevation: 0,
+      shadowColor: clear,
+      surfaceTintColor: clear,
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        label: Strings.photoRemoveTitle,
+        explicitChildNodes: true,
+        child: SingleChildScrollView(
+          // Large text on a short screen: the card scrolls, nothing is cut.
+          padding: const EdgeInsets.all(AppSpacing.xs),
+          child: PencilCard(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.m,
+              children: [
+                Text(Strings.photoRemoveTitle, style: text.titleLarge),
+                Text(Strings.photoRemoveBody, style: text.bodyLarge),
+                if (_stack(context))
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.s,
+                    children: [confirm, cancel],
+                  )
+                else
+                  Row(
+                    spacing: AppSpacing.m,
+                    children: [
+                      Expanded(child: cancel),
+                      Expanded(child: confirm),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A text field on a cut-out paper strip: a real [TextField] with no border of
+/// its own, the hint as plain text behind it while it is empty (Material's
+/// hint fades through an opacity layer). The kit's own field is one line with
+/// no keyboard type, so the value and the note are built here from the same
+/// pieces. [fieldKey] goes on the [TextField].
+class _PaperField extends StatefulWidget {
+  const _PaperField({
+    required this.fieldKey,
+    required this.controller,
+    required this.onChanged,
+    this.hint,
+    this.suffix,
+    this.keyboardType,
+    this.inputFormatters,
+    this.textAlign = TextAlign.start,
+    this.textCapitalization = TextCapitalization.none,
+    this.minLines,
+    this.maxLines = 1,
+    this.index = 0,
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final String? hint;
+
+  /// The currency code after the number.
+  final String? suffix;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextAlign textAlign;
+  final TextCapitalization textCapitalization;
+  final int? minLines;
+  final int? maxLines;
+  final int index;
+
+  @override
+  State<_PaperField> createState() => _PaperFieldState();
+}
+
+class _PaperFieldState extends State<_PaperField> {
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pencil.colors;
+    final hint = widget.hint;
+    final suffix = widget.suffix;
+    final end = widget.textAlign == TextAlign.end;
+    TextStyle style(Color color) => pencilLabelStyle(
+      context,
+      AppTextSizes.field,
+      color,
+      weight: AppFontWeights.body,
+    );
+    return PencilCard(
+      index: widget.index,
+      carriesText: false,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.m,
+        vertical: AppSpacing.sm,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.tap - 2 * 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.s,
+          children: [
+            Expanded(
+              child: MergeSemantics(
+                child: Stack(
+                  alignment: end
+                      ? AlignmentDirectional.topEnd
+                      : AlignmentDirectional.topStart,
+                  children: [
+                    if (hint != null)
+                      ListenableBuilder(
+                        listenable: widget.controller,
+                        builder: (context, _) => widget.controller.text.isEmpty
+                            ? Text(
+                                hint,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: style(c.inkSoft),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    TextField(
+                      key: widget.fieldKey,
+                      controller: widget.controller,
+                      onChanged: widget.onChanged,
+                      keyboardType: widget.keyboardType,
+                      inputFormatters: widget.inputFormatters,
+                      textAlign: widget.textAlign,
+                      textCapitalization: widget.textCapitalization,
+                      minLines: widget.minLines,
+                      maxLines: widget.maxLines,
+                      style: style(c.ink),
+                      cursorColor: c.ink,
+                      decoration: const InputDecoration(
+                        isCollapsed: true,
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 2),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (suffix != null) Text(suffix, style: style(c.inkSoft)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -419,34 +608,36 @@ class _ValueFieldState extends State<_ValueField> {
     final placeholder = guide == null || rate == null
         ? null
         : (guide * rate).round();
+    final label = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(Strings.detailValue, style: text.labelLarge),
+        Text(Strings.valueHint(_currency), style: text.bodySmall),
+      ],
+    );
+    final field = _PaperField(
+      fieldKey: const ValueKey('value-input'),
+      controller: _controller,
+      onChanged: _changed,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [_allowed],
+      textAlign: TextAlign.end,
+      hint: placeholder == null ? null : '$placeholder',
+      suffix: _currency,
+      index: 4,
+    );
+    if (_stack(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s,
+        children: [label, field],
+      );
+    }
     return Row(
       spacing: AppSpacing.m,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(Strings.detailValue, style: text.labelLarge),
-              Text(Strings.valueHint(_currency), style: text.bodySmall),
-            ],
-          ),
-        ),
-        SizedBox(
-          width: 112,
-          child: TextField(
-            key: const ValueKey('value-input'),
-            controller: _controller,
-            onChanged: _changed,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [_allowed],
-            textAlign: TextAlign.end,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: placeholder == null ? null : '$placeholder',
-              suffixText: _currency,
-            ),
-          ),
-        ),
+        Expanded(child: label),
+        SizedBox(width: 136, child: field),
       ],
     );
   }
@@ -480,12 +671,12 @@ class _NoteFieldState extends State<_NoteField> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.xs,
       children: [
         Text(Strings.detailNote, style: text.labelLarge),
-        TextField(
-          key: const ValueKey('note-input'),
+        _PaperField(
+          fieldKey: const ValueKey('note-input'),
           controller: _controller,
           onChanged: (t) =>
               CollectionScope.storeOf(context).setNote(widget.mugId, t),
@@ -496,10 +687,8 @@ class _NoteFieldState extends State<_NoteField> {
           inputFormatters: [
             LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
           ],
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: Strings.noteHint,
-          ),
+          hint: Strings.noteHint,
+          index: 5,
         ),
       ],
     );
@@ -518,6 +707,7 @@ class _CopiesStepper extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final store = CollectionScope.storeOf(context);
     return Row(
+      spacing: AppSpacing.xs,
       children: [
         Expanded(
           child: Column(
@@ -528,48 +718,33 @@ class _CopiesStepper extends StatelessWidget {
             ],
           ),
         ),
-        IconButton(
+        PencilStickerButton(
           key: const ValueKey('copies-fewer'),
-          tooltip: Strings.fewerCopies,
+          glyph: PencilGlyph.minus,
+          label: Strings.fewerCopies,
+          index: 0,
           onPressed: count > 0
               ? () => store.setDuplicates(mugId, count - 1)
               : null,
-          icon: _Stepper(PencilGlyph.minus, enabled: count > 0),
         ),
-        SizedBox(
-          width: 32,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 32),
           child: Text(
             Strings.number(count),
             textAlign: TextAlign.center,
             style: text.titleMedium,
           ),
         ),
-        IconButton(
+        PencilStickerButton(
           key: const ValueKey('copies-more'),
-          tooltip: Strings.moreCopies,
+          glyph: PencilGlyph.plus,
+          label: Strings.moreCopies,
+          index: 1,
           onPressed: count < CollectionEntry.maxDuplicates
               ? () => store.setDuplicates(mugId, count + 1)
               : null,
-          icon: _Stepper(
-            PencilGlyph.plus,
-            enabled: count < CollectionEntry.maxDuplicates,
-          ),
         ),
       ],
     );
-  }
-}
-
-/// The plus or minus of the copies row. Drawn in the disabled ink while the
-/// button is off, as a Material icon button would draw it.
-class _Stepper extends StatelessWidget {
-  const _Stepper(this.glyph, {required this.enabled});
-
-  final PencilGlyph glyph;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return PencilIcon(glyph, disabled: !enabled);
   }
 }

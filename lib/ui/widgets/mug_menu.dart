@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import '../../models/collection_entry.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
-import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../motion/sticky_note_toast.dart';
+import '../pencil/pencil.dart';
 import 'toggle_mark.dart';
 
 enum _MugAction { owned, wishlist, remove }
@@ -34,31 +35,43 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
     Offset.zero & overlay.size,
   );
   final fade = AppMotion.of(context).fade;
+  // Paper at no alpha: the route's own sheet is invisible.
+  final clear = context.pencil.colors.paper.withAlpha(0);
   final action = await showMenu<_MugAction>(
     context: context,
     position: position,
+    // The menu is a few cut-out cards on the page: the route's own paper is
+    // transparent, with no outline, shadow or tint.
     elevation: 0,
+    color: clear,
+    shadowColor: clear,
+    surfaceTintColor: clear,
+    shape: const RoundedRectangleBorder(),
+    menuPadding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
     semanticLabel: mug.name,
     popUpAnimationStyle: AnimationStyle(duration: fade, reverseDuration: fade),
     items: [
       if (mark != Mark.owned)
-        PopupMenuItem(
+        _MenuCard(
           value: _MugAction.owned,
-          child: Text(Strings.menuMarkOwned),
+          label: Strings.menuMarkOwned,
+          index: 0,
         ),
       if (mark != Mark.wishlist)
-        PopupMenuItem(
+        _MenuCard(
           value: _MugAction.wishlist,
-          child: Text(
-            mark == Mark.owned ? Strings.menuMoveToWishlist : Strings.wishAdd,
-          ),
+          label: mark == Mark.owned
+              ? Strings.menuMoveToWishlist
+              : Strings.wishAdd,
+          index: 1,
         ),
       if (mark != null)
-        PopupMenuItem(
+        _MenuCard(
           value: _MugAction.remove,
-          child: Text(
-            mark == Mark.owned ? Strings.menuRemoveOwned : Strings.wishRemove,
-          ),
+          label: mark == Mark.owned
+              ? Strings.menuRemoveOwned
+              : Strings.wishRemove,
+          index: 2,
         ),
     ],
   );
@@ -82,5 +95,53 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
         actionLabel: Strings.undo,
         onAction: () => store.restore(mug.id, old),
       );
+  }
+}
+
+/// One action of the menu: a tappable paper card with its label as real text.
+class _MenuCard extends PopupMenuEntry<_MugAction> {
+  const _MenuCard({
+    required this.value,
+    required this.label,
+    required this.index,
+  });
+
+  final _MugAction value;
+  final String label;
+  final int index;
+
+  @override
+  double get height => AppSizes.tap;
+
+  @override
+  bool represents(_MugAction? value) => value == this.value;
+
+  @override
+  State<_MenuCard> createState() => _MenuCardState();
+}
+
+class _MenuCardState extends State<_MenuCard> {
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s,
+        vertical: AppSpacing.xs,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: PencilCard(
+          index: widget.index,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.m,
+            vertical: AppSpacing.sm,
+          ),
+          semanticLabel: widget.label,
+          onTap: () => Navigator.of(context).pop(widget.value),
+          child: Text(widget.label, style: text.bodyLarge),
+        ),
+      ),
+    );
   }
 }

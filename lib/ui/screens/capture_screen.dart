@@ -6,8 +6,8 @@ import '../../data/camera_gateway.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
+import '../pencil/pencil.dart';
 import '../widgets/mug_outline.dart';
-import '../widgets/sticker_button.dart';
 
 /// Guided capture: a full-screen camera preview with the mug outline in the
 /// middle and a round shutter. Closing returns null; a photo returns the path
@@ -164,7 +164,6 @@ class _Viewfinder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final text = Theme.of(context).textTheme;
     return Stack(
       fit: StackFit.expand,
@@ -192,21 +191,16 @@ class _Viewfinder extends StatelessWidget {
                   spacing: AppSpacing.m,
                   children: [
                     MugOutline(width: width),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.inkFixed,
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                    PencilCard(
+                      carriesText: false,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.m,
+                        vertical: AppSpacing.s,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.m,
-                          vertical: AppSpacing.s,
-                        ),
-                        child: Text(
-                          Strings.captureHint,
-                          textAlign: TextAlign.center,
-                          style: text.bodyMedium?.copyWith(color: colors.cream),
-                        ),
+                      child: Text(
+                        Strings.captureHint,
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium,
                       ),
                     ),
                   ],
@@ -219,10 +213,14 @@ class _Viewfinder extends StatelessWidget {
           alignment: Alignment.topLeft,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s),
-            child: StickerButton(
-              pencil: PencilGlyph.back,
-              label: Strings.captureClose,
-              onPressed: onClose,
+            child: Tooltip(
+              message: Strings.captureClose,
+              excludeFromSemantics: true,
+              child: PencilStickerButton(
+                glyph: PencilGlyph.back,
+                label: Strings.captureClose,
+                onPressed: onClose,
+              ),
             ),
           ),
         ),
@@ -291,17 +289,18 @@ class _Opening extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     return Stack(
       children: [
         Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Text(
-              Strings.captureOpening,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: colors.cream),
+            child: PencilCard(
+              padding: const EdgeInsets.all(AppSpacing.l),
+              child: Text(
+                Strings.captureOpening,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
             ),
           ),
         ),
@@ -309,10 +308,14 @@ class _Opening extends StatelessWidget {
           alignment: Alignment.topLeft,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s),
-            child: StickerButton(
-              pencil: PencilGlyph.back,
-              label: Strings.captureClose,
-              onPressed: onClose,
+            child: Tooltip(
+              message: Strings.captureClose,
+              excludeFromSemantics: true,
+              child: PencilStickerButton(
+                glyph: PencilGlyph.back,
+                label: Strings.captureClose,
+                onPressed: onClose,
+              ),
             ),
           ),
         ),
@@ -330,30 +333,31 @@ class _Problem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final message = switch (failure) {
       CameraFailure.permissionDenied => Strings.capturePermissionDenied,
       CameraFailure.noCamera => Strings.captureNoCamera,
       CameraFailure.error => Strings.captureError,
     };
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.l,
           children: [
-            Text(
-              message,
-              key: const ValueKey('capture-problem'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: colors.cream),
+            PencilCard(
+              padding: const EdgeInsets.all(AppSpacing.l),
+              child: Text(
+                message,
+                key: const ValueKey('capture-problem'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
             ),
-            FilledButton(
+            PencilButton(
               key: const ValueKey('capture-close'),
               onPressed: onClose,
-              child: Text(Strings.captureClose),
+              label: Strings.captureClose,
             ),
           ],
         ),

@@ -505,16 +505,9 @@
           "y": 0.0,
           "x": 0.0,
           "w": 1.0
-        },
-        {
-          "file": "ink-starry-verandah/strip-5-day.webp",
-          "anchor": "bottom",
-          "y": 0.0,
-          "x": -0.02222,
-          "w": 0.04444
         }
       ],
-      "front": 4
+      "front": 3
     },
     "diorama_dark": {
       "sky": "ink-starry-verandah/sky-tall.webp",
@@ -546,16 +539,9 @@
           "y": 0.0,
           "x": 0.0,
           "w": 1.0
-        },
-        {
-          "file": "ink-starry-verandah/strip-5.webp",
-          "anchor": "bottom",
-          "y": 0.0,
-          "x": -0.02222,
-          "w": 0.04444
         }
       ],
-      "front": 4
+      "front": 3
     }
   }
 ]

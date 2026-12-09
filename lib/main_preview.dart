@@ -30,6 +30,8 @@ Future<void> main() async {
   if (Uri.base.fragment.startsWith('/kit')) {
     runApp(
       KitGalleryApp(
+        // `#/kit2`: the second page (the round 2 pieces).
+        page: Uri.base.fragment.startsWith('/kit2') ? 2 : 1,
         dark: config.theme == ThemeSetting.dark,
         reduced: config.motion != MotionSetting.full,
       ),

@@ -90,6 +90,32 @@ void main() {
 
   for (final dark in [false, true]) {
     final theme = dark ? 'dark' : 'light';
+    testWidgets('gallery page 2 (notes, photo plates, doodles, radio marks, '
+        'tinted cards) has no offscreen layer, $theme', (tester) async {
+      await pumpGallery(tester, dark: dark, reduced: false, page: 2);
+      _noLayerMakers();
+      expect(_badLayers(_rootLayer(tester)), isEmpty, reason: 'at rest');
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Wished')),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_badLayers(_rootLayer(tester)), isEmpty, reason: 'pressed');
+      await press.up();
+      await tester.pumpAndSettle();
+      // The photo plates clip with a hard edge only.
+      final plates = find.descendant(
+        of: find.byType(PencilPhotoPlate),
+        matching: find.byType(ClipPath),
+      );
+      expect(plates, findsNWidgets(3));
+      for (final clip in tester.widgetList<ClipPath>(plates)) {
+        expect(clip.clipBehavior, Clip.hardEdge);
+      }
+    });
+  }
+
+  for (final dark in [false, true]) {
+    final theme = dark ? 'dark' : 'light';
     testWidgets(
       'gallery at rest, pressed and focused has no offscreen layer, $theme',
       (tester) async {
@@ -161,18 +187,24 @@ void main() {
           }
         }
       }
-      expect(drawn, 150, reason: '50 variants at 3 sizes');
+      expect(drawn, 207, reason: '69 variants at 3 sizes');
     });
   }
 
-  testWidgets('every painter kind on the gallery page is in the variants', (
+  testWidgets('every painter kind on the gallery pages is in the variants', (
     tester,
   ) async {
-    await pumpGallery(tester, dark: false);
-    final shown = {
-      for (final w in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
-        if (w.painter is PencilPainter) w.painter.runtimeType,
-    };
+    final shown = <Type>{};
+    for (final page in [1, 2]) {
+      await pumpGallery(tester, dark: false, page: page);
+      for (final w in tester.widgetList<CustomPaint>(
+        find.byType(CustomPaint),
+      )) {
+        for (final p in [w.painter, w.foregroundPainter]) {
+          if (p is PencilPainter) shown.add(p.runtimeType);
+        }
+      }
+    }
     final covered = {
       for (final (base, _) in painterVariants(PencilStyle.light).values)
         base.runtimeType,

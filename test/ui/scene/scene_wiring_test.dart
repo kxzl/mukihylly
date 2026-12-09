@@ -10,6 +10,8 @@ import 'package:mukihylly/data/scene_art_source.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
 
@@ -118,7 +120,9 @@ void main() {
     await open(tester, AppRoutes.shelf, scenery: 'ink-starry-verandah');
     final files = sceneFiles(tester).toList();
     expect(files.first, 'assets/scenes/ink-starry-verandah/sky-tall-day.webp');
-    expect(files, hasLength(6));
+    // The sky and four strips: the narrow post is left out (art pass, 16).
+    expect(files, hasLength(5));
+    expect(files.any((f) => f.contains('strip-5')), isFalse);
   });
 
   testWidgets('a mark does not rebuild the scene, a new scenery changes it', (
@@ -215,8 +219,32 @@ void main() {
     });
   }
 
-  testWidgets('Settings has no diorama yet', (tester) async {
-    await open(tester, AppRoutes.settings);
-    expect(find.byType(SceneDiorama), findsNothing);
-  });
+  for (final route in [
+    AppRoutes.settings,
+    AppRoutes.scenery,
+    AppRoutes.thanks,
+    AppRoutes.about,
+  ]) {
+    testWidgets('$route stands on the same scene under a flat paper wash', (
+      tester,
+    ) async {
+      await open(tester, route, theme: ThemeSetting.dark);
+      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(
+        sceneFiles(tester).first,
+        'assets/scenes/pencil-meadow-day/sky-tall-dark.webp',
+      );
+      final wash = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.foregroundPainter)
+          .whereType<PaperPainter>()
+          .single;
+      expect(wash.wash, PencilTokens.sceneWash);
+      expect(identical(wash.style, PencilStyle.dark), isTrue);
+      expect(find.byType(PaperPage), findsNothing);
+      for (final (name, finder) in layerMakers) {
+        expect(finder, findsNothing, reason: '$name on $route');
+      }
+    });
+  }
 }

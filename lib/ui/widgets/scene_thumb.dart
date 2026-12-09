@@ -3,32 +3,29 @@ import 'package:flutter/material.dart';
 
 import '../../models/app_settings.dart';
 import '../../theme/app_theme.dart';
+import '../pencil/pencil.dart';
 import 'scene_dim.dart';
 
-/// The frame of a scene thumbnail: a pencil line round [child], on the size of
-/// [SceneThumb]. A flat border, no clip and no shadow.
+/// The frame of a scene thumbnail, on the size of [SceneThumb]: [child] cut
+/// out as a kit photo plate (scissor edge, pencil line, its own sliver; a
+/// hard-edged clip, no shadow). [index] seeds the cut.
 class SceneThumbFrame extends StatelessWidget {
-  const SceneThumbFrame({super.key, required this.child});
+  const SceneThumbFrame({super.key, required this.child, this.index = 0});
 
   final Widget child;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: SceneThumb.width,
       height: SceneThumb.height,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border.all(color: context.pencil.colors.ink, width: 1.4),
-        ),
-        child: child,
-      ),
+      child: PencilPhotoPlate(index: index, child: child),
     );
   }
 }
 
-/// A small flat preview of a scene, in a pencil frame: sky, ground and one accent, drawn in code
+/// A small flat preview of a scene, as a photo plate: sky, ground and one accent, drawn in code
 /// from the scene's colours in [ScenePalettes]. It stands in until the scene
 /// pictures are bundled, and is dimmed in dark mode like the real pictures.
 class SceneThumb extends StatelessWidget {
@@ -47,6 +44,7 @@ class SceneThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SceneThumbFrame(
+      index: pencilHashText(sceneId),
       child: SceneDim(
         child: RepaintBoundary(
           child: CustomPaint(

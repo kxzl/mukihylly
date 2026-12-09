@@ -467,7 +467,8 @@ def set_b2(big):
 
     I['filter'] = [H([FUNNEL], 'lav', (0.9, 1.4)), L(h.bowed(FUNNEL, 0.25, end='gap', ge=0.8))]
 
-    e = [H([MUG_BODY], 'cot', (0.9, 1.3))] + H2([MUG_BODY], 'lmp', 26, (0.9, 1.3))
+    # The mug is decoration, not a tap target: no cottage red (art pass, finding 7).
+    e = [H([MUG_BODY], 'lmp', (0.9, 1.3))] + H2([MUG_BODY], 'lav', 26, (0.9, 1.3))
     e += [L(h.smooth(MUG_BODY)), L(h.bowed([(4.8, 8.5), (10.6, 8.0), (16.2, 8.5)], 0.15), O * 0.9),
           L(h.smooth(MUG_HANDLE))]
     e += steam(h, w=1.3 if not big else 1.1, cls='lav', op=1)

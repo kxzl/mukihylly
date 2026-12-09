@@ -4,16 +4,26 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/strings_nb.dart';
+import '../models/app_settings.dart';
 import '../theme/app_theme.dart';
 import '../ui/icons/pencil_icons.dart';
 import '../ui/pencil/pencil.dart';
+import '../ui/widgets/scene_thumb.dart';
 
-/// Every kit widget on one phone page, in the theme of [dark]. Shoot it with
-/// `tools/preview.sh <port> /kit` (docs/preview.md).
+/// Every kit widget on two phone pages, in the theme of [dark]. Shoot them
+/// with `tools/preview.sh <port> /kit /kit2` (docs/preview.md).
 class KitGalleryApp extends StatelessWidget {
-  const KitGalleryApp({super.key, required this.dark, this.reduced = true});
+  const KitGalleryApp({
+    super.key,
+    required this.dark,
+    this.reduced = true,
+    this.page = 1,
+  });
 
   final bool dark;
+
+  /// 1: the first kit; 2: the round 2 pieces.
+  final int page;
 
   /// Reduced motion (the preview default), so a shot never catches a lift.
   final bool reduced;
@@ -26,7 +36,7 @@ class KitGalleryApp extends StatelessWidget {
       data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
       child: child!,
     ),
-    home: const Scaffold(body: KitGallery()),
+    home: Scaffold(body: page == 2 ? const KitGallery2() : const KitGallery()),
   );
 }
 
@@ -300,4 +310,243 @@ class _ShelfRow extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Sample text of the second page (a design tool, not UI strings).
+const String _longName = 'Kettle on the Stove';
+const String _tooLongName = 'Little Lighthouse on the Far Northern Shore';
+
+/// The second gallery page: the round 2 pieces (art pass, WP1). A leading
+/// glyph on a button and a chip, the radio mark, the section title, tinted
+/// cards, plain and two-line tags, photo plates, the three doodles, a note
+/// and the confirm dialog's note.
+class KitGallery2 extends StatefulWidget {
+  const KitGallery2({super.key});
+
+  @override
+  State<KitGallery2> createState() => _KitGallery2State();
+}
+
+class _KitGallery2State extends State<KitGallery2> {
+  bool _wish = true;
+  int _radio = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    final c = style.colors;
+    final body = pencilLabelStyle(
+      context,
+      AppTextSizes.body,
+      c.ink,
+      weight: AppFontWeights.body,
+    );
+    Widget stat(PencilTint tint, String n, String label, int i) => Expanded(
+      child: PencilCard(
+        tint: tint,
+        index: 20 + i,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              n,
+              style: PencilStyle.hand(
+                Theme.of(context).textTheme.displayMedium!,
+                AppTextSizes.display,
+                c.ink,
+              ),
+            ),
+            Text(label, style: body),
+          ],
+        ),
+      ),
+    );
+    return PaperPage(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  PencilButton(
+                    label: 'Wish',
+                    primary: false,
+                    glyph: PencilGlyph.wishlistOutline,
+                    onPressed: () {},
+                  ),
+                  const SizedBox(width: 8),
+                  PencilButton(
+                    label: 'Wished',
+                    primary: false,
+                    index: 1,
+                    glyph: PencilGlyph.wishlistFilled,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  PencilChip(
+                    label: 'Wishlist',
+                    selected: _wish,
+                    glyph: _wish
+                        ? PencilGlyph.wishlistFilled
+                        : PencilGlyph.wishlistOutline,
+                    onSelected: (v) => setState(() => _wish = v),
+                  ),
+                  const Spacer(),
+                  for (var i = 0; i < 2; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _radio = i),
+                        child: PencilRadioMark(selected: _radio == i),
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+              const PencilSectionTitle('By series'),
+              Row(
+                children: [
+                  stat(PencilTint.lamp, '12', 'Owned', 0),
+                  const SizedBox(width: 6),
+                  stat(PencilTint.lavender, '3', 'Wanted', 1),
+                  const SizedBox(width: 6),
+                  stat(PencilTint.spruce, '40', 'Shops', 2),
+                  const SizedBox(width: 6),
+                  stat(PencilTint.heart, '2', 'Twice', 3),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PencilTag(label: '7 mugs', hanging: false),
+                  SizedBox(width: 16),
+                  SizedBox(
+                    width: 104,
+                    child: Center(
+                      child: PencilTag(label: _longName, maxLines: 2),
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  SizedBox(
+                    width: 104,
+                    child: Center(
+                      child: PencilTag(
+                        label: _tooLongName,
+                        maxLines: 2,
+                        index: 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const SizedBox(
+                    width: 96,
+                    height: 96,
+                    child: PencilPhotoPlate(child: _TestPhoto()),
+                  ),
+                  const SizedBox(width: 12),
+                  const Column(
+                    children: [
+                      SceneThumb(
+                        sceneId: 'pencil-meadow-day',
+                        style: SceneStyleSet.pencil,
+                      ),
+                      SizedBox(height: 8),
+                      SceneThumb(
+                        sceneId: 'ink-spruce-wood',
+                        style: SceneStyleSet.ink,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 12),
+                  const PencilDoodle.steam(),
+                  const SizedBox(width: 8),
+                  const PencilDoodle.stars(),
+                  const Spacer(),
+                  const PencilDoodle.sleepyMug(),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: PencilNoteDialog(
+                  title: 'Replace your shelf?',
+                  tint: PencilTint.lavender,
+                  content: const Text('This replaces the mugs on this phone.'),
+                  actions: [
+                    PencilButton(
+                      label: 'Keep',
+                      primary: false,
+                      index: 1,
+                      onPressed: () {},
+                    ),
+                    PencilButton(label: 'Replace', onPressed: () {}),
+                  ],
+                ),
+              ),
+              const Center(
+                child: SizedBox(
+                  width: 176,
+                  child: PencilNote(
+                    tint: PencilTint.spruce,
+                    child: Text('On the shelf!', textAlign: TextAlign.center),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A stand-in photo for the plate, drawn in code (no image file): a window,
+/// a shelf and a mug in flat colour.
+class _TestPhoto extends StatelessWidget {
+  const _TestPhoto();
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _TestPhotoPainter(context.pencil.colors));
+}
+
+class _TestPhotoPainter extends CustomPainter {
+  const _TestPhotoPainter(this.c);
+
+  final AppColors c;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = c.tintLavender);
+    canvas.drawRect(
+      Rect.fromLTWH(0, h * 0.7, w, h * 0.3),
+      Paint()..color = c.plank,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.3, h * 0.28, w * 0.34, h * 0.42),
+      Paint()..color = c.cottage,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.64, h * 0.36, w * 0.1, h * 0.2),
+      Paint()..color = c.cottage,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TestPhotoPainter old) => old.c != c;
 }

@@ -78,6 +78,18 @@ void main() {
         p.name,
   ];
 
+  /// Every built [Image] but the scene behind the page (its layers are
+  /// pictures too, and are not mug pictures).
+  Finder mugImages() => find.byWidgetPredicate((w) {
+    if (w is! Image) return false;
+    final provider = w.image;
+    return !(provider is ResizeImage &&
+        provider.imageProvider is AssetImage &&
+        (provider.imageProvider as AssetImage).assetName.startsWith(
+          'assets/scenes/',
+        ));
+  });
+
   Finder placeholders() => find.descendant(
     of: find.byType(MugImage),
     matching: find.byType(PencilIcon),
@@ -203,7 +215,7 @@ void main() {
       await settleImages(tester);
 
       expect(shownEntries(tester), isEmpty);
-      expect(find.byType(Image), findsNothing);
+      expect(mugImages(), findsNothing);
       expect(pencilMugs(), findsNWidgets(3));
       expect(probe.opens, 0);
       expect(probe.reads, isEmpty);
@@ -241,7 +253,7 @@ void main() {
       await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));
       await settleImages(tester);
 
-      expect(find.byType(Image), findsNothing);
+      expect(mugImages(), findsNothing);
       expect(pencilMugs(), findsNWidgets(3));
       expect(probe.opens, 0);
     });
@@ -260,7 +272,7 @@ void main() {
       await settleImages(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(Image), findsNothing);
+      expect(mugImages(), findsNothing);
       expect(pencilMugs(), findsNWidgets(3));
     });
 
@@ -279,7 +291,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(Image), findsNothing);
+      expect(mugImages(), findsNothing);
       expect(placeholders(), findsOneWidget);
     });
   });

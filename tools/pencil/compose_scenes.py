@@ -388,7 +388,13 @@ def main():
         strips, notes = [], []
         built = []
         for n, layer in enumerate(layers[1:], start=1):
-            built.append((n, *build_strip(layer, n == len(layers) - 1)))
+            strip = build_strip(layer, n == len(layers) - 1)
+            if strip[2]:
+                # A narrow upright cut by the layer top (the verandah post): on a phone taller than the page
+                # it stops short of the top and reads as a layout bug down the left edge (art pass, 16).
+                notes.append(f"layer {n} is a narrow post: left out")
+                continue
+            built.append((n, *strip))
         q = 80
         while True:
             total = 0

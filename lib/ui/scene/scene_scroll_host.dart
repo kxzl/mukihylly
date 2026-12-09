@@ -7,10 +7,13 @@ import 'scene_diorama.dart';
 /// hands its scroll offset to the scene, so the layers can slide. Only the
 /// layers listen: the page below is not rebuilt by a scroll.
 class SceneScrollHost extends StatefulWidget {
-  const SceneScrollHost({super.key, required this.child});
+  const SceneScrollHost({super.key, required this.child, this.wash = 0});
 
   /// The page. It should be see-through where the scene is to show.
   final Widget child;
+
+  /// Alpha of a flat paper wash over the scene (see [SceneBackdrop.wash]).
+  final double wash;
 
   @override
   State<SceneScrollHost> createState() => _SceneScrollHostState();
@@ -40,7 +43,9 @@ class _SceneScrollHostState extends State<SceneScrollHost> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Positioned.fill(child: SceneBackdrop(scroll: _scroll)),
+        Positioned.fill(
+          child: SceneBackdrop(scroll: _scroll, wash: widget.wash),
+        ),
         NotificationListener<ScrollNotification>(
           onNotification: _onScroll,
           child: widget.child,

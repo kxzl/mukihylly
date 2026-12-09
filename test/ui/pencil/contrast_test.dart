@@ -85,30 +85,49 @@ void main() {
     'Shelf': 3, // sign title: large hand lettering (WCAG large text)
   };
 
-  for (final dark in [false, true]) {
-    final theme = dark ? 'dark' : 'light';
-    testWidgets('kit text reaches its contrast on the real pixels, $theme', (
-      tester,
-    ) async {
-      await pumpGallery(tester, dark: dark);
-      final boxes = {for (final t in texts.keys) t: _textBox(tester, t)};
-      debugPencilHideText = true;
-      addTearDown(() => debugPencilHideText = false);
-      await tester.pumpWidget(const SizedBox());
-      await pumpGallery(tester, dark: dark);
-      final img = await shoot(tester, 2);
-      final px = (await tester.runAsync(() => img.toByteData()))!;
-      final lines = <String>[];
-      for (final MapEntry(key: text, value: (box, color)) in boxes.entries) {
-        final worst = _worst(px, img, box, color, 2);
-        lines.add('$text ${worst.toStringAsFixed(1)}:1');
-        expect(
-          worst,
-          greaterThanOrEqualTo(texts[text]!),
-          reason: '$text on $theme: ${lines.last}',
-        );
-      }
-      debugPrint('contrast $theme: ${lines.join(', ')}');
-    });
+  const texts2 = {
+    'Wish': 4.5, // secondary button with a heart
+    'Wishlist': 4.5, // selected chip with a filled heart
+    'By series': 4.5, // section title (22 dp is not large text)
+    'Owned': 4.5, // lamp card
+    'Wanted': 4.5, // lavender card
+    'Shops': 4.5, // spruce card
+    'Twice': 4.5, // heart card
+    '40': 3, // big number on a tinted card (large text)
+    '7 mugs': 4.5, // label tag, no string
+    'Kettle on the Stove': 4.5, // two-line tag
+    'Replace your shelf?': 4.5, // note dialog title
+    'This replaces the mugs on this phone.': 4.5, // note dialog body
+    'Keep': 4.5, // secondary button on a note
+    'Replace': 4.5, // primary button on a note
+    'On the shelf!': 4.5, // spruce note (the toast)
+  };
+
+  for (final (page, want) in [(1, texts), (2, texts2)]) {
+    for (final dark in [false, true]) {
+      final theme = dark ? 'dark' : 'light';
+      testWidgets('kit text reaches its contrast on the real pixels, page '
+          '$page, $theme', (tester) async {
+        await pumpGallery(tester, dark: dark, page: page);
+        final boxes = {for (final t in want.keys) t: _textBox(tester, t)};
+        debugPencilHideText = true;
+        addTearDown(() => debugPencilHideText = false);
+        await tester.pumpWidget(const SizedBox());
+        await pumpGallery(tester, dark: dark, page: page);
+        final img = await shoot(tester, 2);
+        final px = (await tester.runAsync(() => img.toByteData()))!;
+        final lines = <String>[];
+        for (final MapEntry(key: text, value: (box, color)) in boxes.entries) {
+          final worst = _worst(px, img, box, color, 2);
+          lines.add('$text ${worst.toStringAsFixed(1)}:1');
+          expect(
+            worst,
+            greaterThanOrEqualTo(want[text]!),
+            reason: '$text on $theme: ${lines.last}',
+          );
+        }
+        debugPrint('contrast page $page $theme: ${lines.join(', ')}');
+      });
+    }
   }
 }

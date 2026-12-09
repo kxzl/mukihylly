@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../pencil/pencil_note.dart';
+import '../pencil/pencil_widgets.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
@@ -11,9 +13,20 @@ import 'motion_specs.dart';
 const MotionPose _reducedPose = FadeInOutPose();
 
 /// The soft paper tints of a sticky note (style guide section 3).
-enum StickyTint { lamp, lavender, spruce, heart }
+enum StickyTint {
+  lamp(PencilTint.lamp),
+  lavender(PencilTint.lavender),
+  spruce(PencilTint.spruce),
+  heart(PencilTint.heart);
 
-/// A toast as a sticky note: it flips down from its top edge, stays for
+  const StickyTint(this.pencil);
+
+  /// The same tint in the pencil kit.
+  final PencilTint pencil;
+}
+
+/// A toast as a sticky note (a kit [PencilNote]: scissor cut, pencil line,
+/// tape, the dimmed note tint at night): it flips down from its top edge, stays for
 /// [hold], then peels off up and to the side. With reduced motion it fades in
 /// and out over `AppMotion.fade` each.
 ///
@@ -224,13 +237,6 @@ class StickyNoteToastState extends State<StickyNoteToast>
 
   @override
   Widget build(BuildContext context) {
-    final AppColors colors = context.appColors;
-    final Color paper = switch (widget.tint) {
-      StickyTint.lamp => colors.tintLamp,
-      StickyTint.lavender => colors.tintLavender,
-      StickyTint.spruce => colors.tintSpruce,
-      StickyTint.heart => colors.tintHeart,
-    };
     // A live region, so a screen reader reads the note out when it appears,
     // as it did for the snack bar this replaces.
     return Semantics(
@@ -242,9 +248,8 @@ class StickyNoteToastState extends State<StickyNoteToast>
         pose: _pose,
         child: _Note(
           message: widget.message,
-          paper: paper,
-          ink: colors.inkFixed,
-          tape: colors.tape,
+          tint: widget.tint.pencil,
+          ink: context.pencil.colors.noteInk,
           style: Theme.of(context).textTheme.labelLarge,
           actionLabel: widget.actionLabel,
           onAction: widget.onAction == null ? null : _action,
@@ -254,26 +259,23 @@ class StickyNoteToastState extends State<StickyNoteToast>
   }
 }
 
-/// The paper of the note, with a strip of tape on top. Flat: solid fills.
+/// The paper of the note: a kit note with its strip of tape, the message
+/// and, when there is one, the one button.
 class _Note extends StatelessWidget {
   const _Note({
     required this.message,
-    required this.paper,
+    required this.tint,
     required this.ink,
-    required this.tape,
     required this.style,
     this.actionLabel,
     this.onAction,
   });
 
   static const double _width = 176;
-  static const double _tapeWidth = 56;
-  static const double _tapeHeight = 18;
 
   final String message;
-  final Color paper;
+  final PencilTint tint;
   final Color ink;
-  final Color tape;
   final TextStyle? style;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -292,106 +294,33 @@ class _Note extends StatelessWidget {
     );
     return SizedBox(
       width: _width,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: <Widget>[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: paper,
-              borderRadius: AppSticker.noteRadius,
-            ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.m,
-                AppSpacing.l,
-                AppSpacing.m,
-                // The button is a tap-sized box with its own air.
-                label == null ? AppSpacing.m : AppSpacing.xs,
-              ),
-              child: label == null || action == null
-                  ? Center(child: text)
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        // Only the button takes touches, not the paper.
-                        IgnorePointer(child: text),
-                        Align(
-                          child: _NoteAction(
-                            label: label,
-                            onPressed: action,
-                            ink: ink,
-                            style: style,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-          Positioned(
-            top: -_tapeHeight / 2,
-            child: SizedBox(
-              width: _tapeWidth,
-              height: _tapeHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tape,
-                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The one button of a note: flat ink text with an underline, in a tap-sized
-/// box. No fill, no shadow.
-class _NoteAction extends StatelessWidget {
-  const _NoteAction({
-    required this.label,
-    required this.onPressed,
-    required this.ink,
-    required this.style,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final Color ink;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      excludeSemantics: true,
-      label: label,
-      onTap: onPressed,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: AppSizes.tap,
-            minHeight: AppSizes.tap,
-          ),
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: style?.copyWith(
-                color: ink,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationColor: ink,
-              ),
-            ),
-          ),
+      child: PencilNote(
+        tint: tint,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          // The button is a tap-sized piece with its own air.
+          label == null ? AppSpacing.m : AppSpacing.s,
         ),
+        child: label == null || action == null
+            ? Center(child: text)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  // Only the button takes touches, not the paper.
+                  IgnorePointer(child: text),
+                  const SizedBox(height: AppSpacing.s),
+                  Align(
+                    child: PencilButton(
+                      label: label,
+                      primary: false,
+                      onPressed: action,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

@@ -190,6 +190,21 @@ void main() {
       }
     });
 
+    testWidgets('a warm repaint of gallery page 2 records nothing, $theme', (
+      tester,
+    ) async {
+      PencilPictureCache.clear();
+      await pumpGallery(tester, dark: dark, page: 2);
+      final cold = PencilPictureCache.misses;
+      expect(cold, greaterThan(10));
+      for (var r = 0; r < 5; r++) {
+        _repaintAll(tester);
+        await tester.pump();
+      }
+      expect(PencilPictureCache.misses, cold);
+      report.writeln('== gallery page 2, $theme: $cold pictures ==');
+    });
+
     testWidgets('a warm repaint of the gallery records nothing, $theme', (
       tester,
     ) async {

@@ -295,8 +295,9 @@ class PencilChip extends StatelessWidget {
   });
 
   /// The wash of the selected chip, from `context.pencil.colors` (the
-  /// snapped palette), or null for lavender. On a lavender note pass spruce:
-  /// lamp keeps the label at only 3.9:1 at night (`contrast_test.dart`).
+  /// snapped palette), or null for lavender. On a lavender note pass spruce
+  /// (checked in `contrast_test.dart`); lamp is too light for the cream
+  /// label at night.
   final Color? selectedTint;
 
   final String label;
@@ -1312,8 +1313,11 @@ class PencilRadioMark extends StatelessWidget {
 
 /// A small drawn touch (style guide section 8): steam over a mug that was
 /// just added, stars round a heart that has just filled, a sleepy mug on an
-/// empty shelf. At most [PencilTokens.doodlesPerScreen] per screen, and only
-/// where they mean something. Each is a cached picture; decoration only.
+/// empty shelf: at most [PencilTokens.doodlesPerScreen] of these per screen,
+/// and only where they mean something. The note doodles
+/// ([PencilDoodle.note]) are labels of the settings notes, one per note, and
+/// do not count against that limit. Each is a cached picture; decoration
+/// only.
 class PencilDoodle extends StatelessWidget {
   /// Two loose curls of steam, [PencilTokens.steamSize]. Put it just above
   /// the mug's mouth.
@@ -1336,7 +1340,9 @@ class PencilDoodle extends StatelessWidget {
   /// (mountain for Look, box for Backup, cup for Collection, globe for
   /// Language, book for Catalog, frame for Pictures, flower for Say thanks,
   /// letter for About).
-  const PencilDoodle.note(this.kind, {super.key}) : color = null;
+  PencilDoodle.note(this.kind, {super.key})
+    : assert(PencilDoodleKind.notes.contains(kind), 'not a note doodle'),
+      color = null;
 
   final PencilDoodleKind kind;
   final Color? color;
@@ -1355,7 +1361,14 @@ class PencilDoodle extends StatelessWidget {
           PencilDoodleKind.steam => _T.steamSize,
           PencilDoodleKind.stars => _T.starsSize,
           PencilDoodleKind.sleepyFace => _T.sleepyMugSize,
-          _ => _T.noteDoodleSize,
+          PencilDoodleKind.mountain ||
+          PencilDoodleKind.box ||
+          PencilDoodleKind.cup ||
+          PencilDoodleKind.globe ||
+          PencilDoodleKind.book ||
+          PencilDoodleKind.frame ||
+          PencilDoodleKind.flower ||
+          PencilDoodleKind.letter => _T.noteDoodleSize,
         },
         child: kind != PencilDoodleKind.sleepyFace
             ? face

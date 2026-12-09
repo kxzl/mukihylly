@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil_note.dart';
 import '../pencil/pencil_widgets.dart';
-import '../screens/home_screen.dart' show HomeNavInset;
+import '../widgets/page_insets.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
@@ -100,8 +100,7 @@ class StickyNoteToast extends StatefulWidget {
     final OverlayState overlay = Overlay.of(context);
     // On Home the note stands above the nav strip, never over its tabs (art
     // pass 3, finding 10). Read once: the strip does not move while it shows.
-    final double nav =
-        context.getInheritedWidgetOfExactType<HomeNavInset>()?.bottom ?? 0;
+    final double nav = HomeNavInset.read(context);
     _shown[overlay]?._remove();
     final GlobalKey<StickyNoteToastState> key =
         GlobalKey<StickyNoteToastState>();

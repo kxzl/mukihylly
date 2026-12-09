@@ -1734,7 +1734,13 @@ class DoodlePainter extends PencilPiecePainter {
         _plate(canvas, _ring(centre, w * 0.4, h * 0.4, 24), c.spruce, s);
         _ink(canvas, p(0.12, 0.5), p(0.88, 0.5), s + 4);
         final meridian = _ring(centre, w * 0.16, h * 0.4, 16);
-        _curve(canvas, [...meridian, meridian.first], 1.1, s + 6, 0.9);
+        _curve(
+          canvas,
+          [...meridian, meridian.first],
+          1.1,
+          s + 6,
+          style.lineAlpha,
+        );
       case PencilDoodleKind.book:
         _plate(
           canvas,
@@ -1746,7 +1752,8 @@ class DoodlePainter extends PencilPiecePainter {
             p(0.5, 0.94),
             p(0.02, 0.88),
           ],
-          c.lavender,
+          // Cottage, not lavender: the book stands on a lavender note.
+          c.cottage,
           s,
         );
         _plate(

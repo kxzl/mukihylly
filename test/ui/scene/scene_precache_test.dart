@@ -567,14 +567,16 @@ void main() {
   testWidgets('a back and a front part arrive in one frame and stand up as '
       'one scene (owner decision Q)', (tester) async {
     final bundle = SlowSkyBundle(id);
+    final extent = SceneFrontExtent();
+    addTearDown(extent.dispose);
     await pumpBackdrop(
       tester,
       bundle,
-      home: const Stack(
+      home: Stack(
         fit: StackFit.expand,
         children: [
-          SceneBackdrop(layers: SceneLayers.back),
-          SceneFront(),
+          const SceneBackdrop(layers: SceneLayers.back),
+          SceneFront(extent: extent),
         ],
       ),
     );

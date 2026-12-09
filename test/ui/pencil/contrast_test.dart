@@ -102,6 +102,7 @@ void main() {
     'Keep': 4.5, // secondary button on a note
     'Replace': 4.5, // primary button on a note
     'On the shelf!': 4.5, // spruce note (the toast)
+    'From the guide': 4.5, // soft note text on the lamp note
   };
 
   for (final (page, want) in [(1, texts), (2, texts2)]) {

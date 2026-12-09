@@ -36,7 +36,7 @@ enum SubPageBackdrop {
 /// grows the sign and never clips it.
 ///
 /// Without a scene session above it (a widget test) the page is plain paper.
-class SubPage extends StatelessWidget {
+class SubPage extends StatefulWidget {
   const SubPage({
     super.key,
     required this.title,
@@ -69,7 +69,23 @@ class SubPage extends StatelessWidget {
   static const double _signString = 12;
 
   @override
+  State<SubPage> createState() => _SubPageState();
+}
+
+class _SubPageState extends State<SubPage> {
+  /// How far up the front reaches, measured by the [SceneFront].
+  final SceneFrontExtent _extent = SceneFrontExtent();
+
+  @override
+  void dispose() {
+    _extent.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final SubPage(:title, :body, :backdrop) = widget;
+    const side = SubPage._side;
     final page = SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,12 +114,12 @@ class SubPage extends StatelessWidget {
                 child: Center(
                   child: PencilSignTitle(
                     title,
-                    size: _signSize,
-                    stringLength: _signString,
+                    size: SubPage._signSize,
+                    stringLength: SubPage._signString,
                   ),
                 ),
               ),
-              const SizedBox(width: _side),
+              const SizedBox(width: side),
             ],
           ),
           Expanded(child: body),
@@ -120,7 +136,7 @@ class SubPage extends StatelessWidget {
     // front of the body (owner decision Q).
     final palette = context.appColors;
     final at = AlwaysStoppedAnimation(SceneScope.of(context).scroll);
-    final front = this.front && backdrop == SubPageBackdrop.scene;
+    final front = widget.front && backdrop == SubPageBackdrop.scene;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -137,18 +153,18 @@ class SubPage extends StatelessWidget {
           backgroundColor: palette.paper.withValues(alpha: 0),
           body: front
               ? SceneFrontInset(
-                  // The body ends at the safe area, the front at the page
-                  // bottom.
-                  bottom: math.max(
-                    0,
-                    SceneFront.reserveFor(MediaQuery.sizeOf(context)) -
-                        MediaQuery.paddingOf(context).bottom,
+                  extent: _extent,
+                  // The body ends at the safe area (or above the keyboard,
+                  // which hides the front), the front at the page bottom.
+                  below: math.max(
+                    MediaQuery.paddingOf(context).bottom,
+                    MediaQuery.viewInsetsOf(context).bottom,
                   ),
                   child: page,
                 )
               : page,
         ),
-        if (front) const Positioned.fill(child: SceneFront()),
+        if (front) Positioned.fill(child: SceneFront(extent: _extent)),
       ],
     );
   }

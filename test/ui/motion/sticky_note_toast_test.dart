@@ -5,7 +5,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/pencil/pencil_painters.dart';
-import 'package:mukihylly/ui/screens/home_screen.dart' show HomeNavInset;
+import 'package:mukihylly/ui/widgets/page_insets.dart';
 
 import 'motion_test_utils.dart';
 

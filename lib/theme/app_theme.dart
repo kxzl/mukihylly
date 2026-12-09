@@ -311,8 +311,10 @@ class AppColors extends ThemeExtension<AppColors> {
     onDanger: Color(0xFF2E2A3A),
     dangerTint: Color(0xFF5A2D33),
     // A warm amber, not a dull brown (art pass 3, finding 6): saturation
-    // 0.60, cream text 6.0:1, soft text 4.5:1 (the floor keeps it this deep).
-    noteLamp: Color(0xFF70521C),
+    // 0.60, cream text 7.6:1, soft text 5.7:1, the pencil 3.8:1 as flat
+    // colours. The drawn note's grain costs soft text about a sixth, so it
+    // is this deep: 4.7:1 on real pixels (`contrast_test.dart`, page 2).
+    noteLamp: Color(0xFF5E4417),
     noteLavender: Color(0xFF46446A),
     noteSpruce: Color(0xFF365541),
     noteHeart: Color(0xFF62424A),
@@ -1266,7 +1268,9 @@ abstract final class PencilTokens {
   // The radio mark (`PencilRadioMark`).
   static const double radioSize = 28;
 
-  // Doodles (style guide section 8). At most [doodlesPerScreen] per screen.
+  // Doodles (style guide section 8). At most [doodlesPerScreen] steam, stars
+  // or sleepy mugs per screen; the note doodles (labels, one per settings
+  // note) do not count.
   static const int doodlesPerScreen = 3;
   static const Size steamSize = Size(26, 34);
   static const Size starsSize = Size(52, 34);

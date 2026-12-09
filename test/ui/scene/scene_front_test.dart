@@ -1,17 +1,16 @@
 // The scene's front layer in front of the page body (art pass 3, finding 1;
 // owner decision Q): the split of the diorama, SubPage's placing of
-// SceneFront, its bottom inset, its tap and layer rules, and the shipped
-// front strips staying inside the reserve.
-import 'dart:convert';
+// SceneFront, its measured bottom inset on phones, tablets and landscape,
+// and its tap and layer rules. The real scene pictures are decoded.
 import 'dart:io';
 import 'dart:math';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mukihylly/data/scene_art_source.dart';
 import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/scene_art.dart';
@@ -73,52 +72,62 @@ Future<void> _pumpDiorama(WidgetTester tester, SceneLayers layers) async {
   );
 }
 
-/// Serves the real `scenes.json`; every picture is missing (draws nothing).
-class _SceneListBundle extends CachingAssetBundle {
+/// Serves the real `scenes.json` and the real scene pictures from disk.
+class _SceneBundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async {
     if (key == 'AssetManifest.bin') {
       return const StandardMessageCodec().encodeMessage(<String, Object>{})!;
     }
-    if (key != sceneListAsset) throw FlutterError('No asset $key in a test');
+    if (!key.startsWith('assets/scenes/')) {
+      throw FlutterError('No asset $key in a test');
+    }
     return ByteData.sublistView(File(key).readAsBytesSync());
   }
 }
 
-/// A [SubPage] with [backdrop] on a 400 x 800 phone with the session scene,
-/// its body a full-page button at the foot that counts taps.
+/// A [SubPage] with [backdrop] on a [page] sized phone (bottom safe area
+/// [safe]) with [scenery], its body a button at the foot that counts taps
+/// and reports [SceneFront.insetOf] to [onInset]. The pictures decode.
 Future<List<int>> _pumpSubPage(
   WidgetTester tester,
   SubPageBackdrop backdrop, {
   bool front = true,
-  void Function(BuildContext body)? onBody,
+  Size page = const Size(400, 800),
+  double safe = 0,
+  String scenery = 'pencil-snowy-pond',
+  void Function(double inset)? onInset,
 }) async {
-  tester.view.physicalSize = const Size(400, 800);
+  tester.view.physicalSize = page;
   tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(bottom: safe);
   addTearDown(tester.view.reset);
+  imageCache.clear();
   final taps = <int>[0];
   await tester.pumpWidget(
     DefaultAssetBundle(
-      bundle: _SceneListBundle(),
+      bundle: _SceneBundle(),
       child: CollectionScope(
-        store: fakeCollection(
-          settings: const AppSettings(scenery: 'pencil-snowy-pond'),
-        ),
+        store: fakeCollection(settings: AppSettings(scenery: scenery)),
         child: SceneScope(
           session: SceneSession(random: Random(1)),
           child: MaterialApp(
             theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
             home: SubPage(
               title: 'Page',
               backdrop: backdrop,
               front: front,
               body: Builder(
                 builder: (context) {
-                  onBody?.call(context);
+                  onInset?.call(SceneFront.insetOf(context));
                   return Align(
                     alignment: Alignment.bottomCenter,
                     child: SizedBox(
-                      height: 60,
+                      height: 40,
                       width: double.infinity,
                       child: GestureDetector(
                         key: const ValueKey('foot'),
@@ -135,27 +144,33 @@ Future<List<int>> _pumpSubPage(
       ),
     ),
   );
+  // Real decodes take real time.
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  }
   await tester.pumpAndSettle();
   return taps;
 }
 
-/// Width and height of a WebP file, read from its header.
-(int, int) _webpSize(String path) {
-  final d = File(path).readAsBytesSync();
-  final chunk = ascii.decode(d.sublist(12, 16));
-  int le(int at, int n) {
-    var v = 0;
-    for (var i = n - 1; i >= 0; i--) {
-      v = v << 8 | d[at + i];
-    }
-    return v;
+/// The highest point of the front strips as drawn, from the page bottom.
+double _drawnFront(WidgetTester tester, Size page) {
+  final pictures = find.descendant(
+    of: find.byType(SceneFront),
+    matching: find.byType(RawImage),
+  );
+  expect(pictures, findsWidgets);
+  var most = 0.0;
+  for (final e in pictures.evaluate()) {
+    final raw = e.widget as RawImage;
+    expect(raw.image, isNotNull, reason: 'the front picture decoded');
+    final box = e.renderObject! as RenderBox;
+    final top = box.localToGlobal(Offset.zero).dy;
+    most = math.max(most, page.height - top);
   }
-
-  return switch (chunk) {
-    'VP8X' => (le(24, 3) + 1, le(27, 3) + 1),
-    'VP8L' => ((le(21, 4) & 0x3fff) + 1, ((le(21, 4) >> 14) & 0x3fff) + 1),
-    _ => (le(26, 2) & 0x3fff, le(28, 2) & 0x3fff),
-  };
+  return most;
 }
 
 void main() {
@@ -213,11 +228,11 @@ void main() {
     ) async {
       final taps = await _pumpSubPage(tester, SubPageBackdrop.scene);
       expect(find.byType(SceneFront), findsOneWidget);
-      // The page foot, where the front layer stands.
+      // The page foot, under the drawn front picture.
       final foot = tester.getCenter(find.byKey(const ValueKey('foot')));
       expect(
         foot.dy,
-        greaterThan(800 - SceneFront.reserveFor(const Size(400, 800))),
+        greaterThan(800 - _drawnFront(tester, const Size(400, 800))),
       );
       await tester.tapAt(foot);
       expect(taps.single, 1);
@@ -279,15 +294,63 @@ void main() {
       expect(images.every((i) => i.opacity == null), isTrue);
     });
 
-    testWidgets('the body gets the front inset: the reserve less the safe '
-        'area', (tester) async {
-      double? inset;
-      await _pumpSubPage(
-        tester,
-        SubPageBackdrop.scene,
-        onBody: (body) => inset = SceneFront.insetOf(body),
+    // Short 16:9 phones, tall phones, a tablet and landscape: the front's
+    // height follows the page width, so the inset is measured, not a share
+    // of the height (review of #115, must-fix 1).
+    for (final (page, safe) in const [
+      (Size(360, 640), 0.0),
+      (Size(375, 667), 0.0),
+      (Size(393, 852), 34.0),
+      (Size(411, 914), 24.0),
+      (Size(768, 1024), 20.0),
+      (Size(1280, 800), 0.0),
+      (Size(800, 360), 0.0),
+    ]) {
+      for (final scenery in ['pencil-snowy-pond', 'pencil-sea-rocks']) {
+        testWidgets('$scenery on $page, safe area $safe: the inset is the '
+            'drawn front less the safe area', (tester) async {
+          double? inset;
+          await _pumpSubPage(
+            tester,
+            SubPageBackdrop.scene,
+            page: page,
+            safe: safe,
+            scenery: scenery,
+            onInset: (v) => inset = v,
+          );
+          final drawn = _drawnFront(tester, page);
+          expect(drawn, greaterThan(safe));
+          expect(inset, moreOrLessEquals(drawn - safe, epsilon: 1e-6));
+        });
+      }
+    }
+
+    testWidgets('no front drawn yet, no inset', (tester) async {
+      final extent = SceneFrontExtent();
+      addTearDown(extent.dispose);
+      late double inset;
+      await tester.pumpWidget(
+        SceneFrontInset(
+          extent: extent,
+          below: 34,
+          child: Builder(
+            builder: (context) {
+              inset = SceneFront.insetOf(context);
+              return const SizedBox();
+            },
+          ),
+        ),
       );
-      expect(inset, 800 * SceneFront.reserve);
+      expect(inset, 0);
+      extent.report(3, 20);
+      await tester.pump();
+      expect(inset, 0, reason: 'under the safe area');
+      extent.report(3, 150);
+      await tester.pump();
+      expect(inset, 116);
+      extent.forget(3);
+      await tester.pump();
+      expect(inset, 0);
     });
 
     for (final (backdrop, front) in [
@@ -301,7 +364,7 @@ void main() {
           tester,
           backdrop,
           front: front,
-          onBody: (body) => inset = SceneFront.insetOf(body),
+          onInset: (v) => inset = v,
         );
         expect(find.byType(SceneFront), findsNothing);
         expect(inset, 0);
@@ -318,31 +381,5 @@ void main() {
       await open(tester, AppRoutes.mug(sampleCatalog().mugs.first.id));
       expect(find.byType(SceneFront), findsNothing);
     });
-  });
-
-  test('every shipped front strip stays inside the reserve on a phone', () {
-    final list = parseSceneArt(File(sceneListAsset).readAsStringSync());
-    expect(list, isNotEmpty);
-    for (final page in const [
-      Size(360, 800),
-      Size(393, 852),
-      Size(411, 914),
-      Size(430, 932),
-    ]) {
-      for (final MapEntry(key: id, value: set) in list.entries) {
-        for (final scene in [set.day, set.dark]) {
-          for (var i = scene.front; i < scene.strips.length; i++) {
-            final strip = scene.strips[i];
-            final (w, h) = _webpSize('assets/scenes/${strip.file}');
-            final top = strip.y * page.height + h / w * strip.w * page.width;
-            expect(
-              top,
-              lessThanOrEqualTo(SceneFront.reserveFor(page) + 0.5),
-              reason: '$id ${strip.file} on $page',
-            );
-          }
-        }
-      }
-    }
   });
 }

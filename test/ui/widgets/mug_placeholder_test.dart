@@ -124,32 +124,62 @@ void main() {
       }
     });
 
-    test('five mugs of one series: the fifth starts again, neighbours '
-        'still differ', () {
-      final five = Catalog(
-        version: 1,
-        mugs: [
-          for (var i = 0; i < 5; i++) Mug(id: 'm$i', name: 'M $i', series: 'S'),
-        ],
-      );
-      final patterns = [
-        for (final m in five.mugs) MugPicture.patternOf(m, five),
-      ];
-      expect(patterns.last, PencilMugPattern.plain);
-      for (var i = 1; i < patterns.length; i++) {
-        expect(patterns[i], isNot(patterns[i - 1]));
-      }
+    /// Fourteen mugs of one series in a shuffled year order, plus a second
+    /// series, as a catalog.
+    Catalog dozen() => Catalog(
+      version: 1,
+      mugs: [
+        for (var i = 0; i < 14; i++)
+          Mug(
+            id: 's-$i',
+            name: 'Mug ${String.fromCharCode(65 + i)}',
+            series: 'Shore',
+            year: 1990 + (i * 5) % 14,
+          ),
+        for (var i = 0; i < 3; i++)
+          Mug(id: 'o-$i', name: 'Other $i', series: 'Other', year: 2000 + i),
+      ],
+    );
+
+    (PencilMugShape, PencilMugPattern) look(Mug m, Catalog c) =>
+        (MugPicture.shapeOf(m, c), MugPicture.patternOf(m, c));
+
+    test('the first twelve mugs of a series all look different; the '
+        'thirteenth repeats the first', () {
+      final c = dozen();
+      final shore = c.mugs.where((m) => m.series == 'Shore').toList();
+      final looks = [for (final m in shore) look(m, c)];
+      expect(looks.take(12).toSet(), hasLength(12));
+      expect(looks[12], looks[0]);
+      expect(looks[13], looks[1]);
     });
 
-    test('a mug looks the same everywhere: its pattern depends only on the '
-        'mug and the catalog, not on the list it stands in', () {
-      final mug = catalog.mugs[1];
-      final a = MugPicture.patternOf(mug, catalog);
-      final b = MugPicture.patternOf(
-        Mug(id: mug.id, name: mug.name, series: mug.series),
-        catalog,
+    test('an owned subset sorted by year: two mugs of one series side by '
+        'side never look the same', () {
+      final c = dozen();
+      // Every third mug is not owned, then newest first, as the shelf and
+      // Not yet owned sort by year.
+      final shown = [
+        for (final (i, m) in c.mugs.indexed)
+          if (i % 3 != 2 && MugPicture.seriesRank(m, c)! < 12) m,
+      ]..sort((a, b) => b.year!.compareTo(a.year!));
+      var pairs = 0;
+      var patternOnlyFails = 0;
+      for (var i = 1; i < shown.length; i++) {
+        final (a, b) = (shown[i - 1], shown[i]);
+        if (a.series != b.series) continue;
+        pairs++;
+        expect(look(a, c), isNot(look(b, c)), reason: '${a.id} ${b.id}');
+        if (MugPicture.patternOf(a, c) == MugPicture.patternOf(b, c)) {
+          patternOnlyFails++;
+        }
+      }
+      expect(pairs, greaterThan(3));
+      expect(
+        patternOnlyFails,
+        greaterThan(0),
+        reason: 'the list has a pair that only the shape tells apart',
       );
-      expect(a, b);
     });
 
     test('no series or no catalog: the pattern its id hashes to', () {
@@ -162,6 +192,52 @@ void main() {
         PencilMugPattern.values,
         contains(MugPicture.patternOf(loose, null)),
       );
+    });
+
+    testWidgets('a mug looks the same in two lists with other neighbours '
+        'and another order', (tester) async {
+      final c = dozen();
+      final shore = c.mugs.where((m) => m.series == 'Shore').toList();
+      final mug = shore[5];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: CatalogScope(
+            repository: fakeRepository(catalog: c),
+            child: CollectionScope(
+              store: fakeCollection(),
+              child: Column(
+                children: [
+                  Row(
+                    key: const ValueKey('a'),
+                    children: [
+                      for (final m in [shore[4], mug, shore[6]])
+                        MugPicture(mug: m, size: 40, pencilPlaceholder: true),
+                    ],
+                  ),
+                  Row(
+                    key: const ValueKey('b'),
+                    children: [
+                      for (final m in [c.mugs.last, shore[11], mug])
+                        MugPicture(mug: m, size: 40, pencilPlaceholder: true),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      PencilMug drawn(String row, int i) => tester
+          .widgetList<PencilMug>(
+            find.descendant(
+              of: find.byKey(ValueKey(row)),
+              matching: find.byType(PencilMug),
+            ),
+          )
+          .elementAt(i);
+      final (a, b) = (drawn('a', 1), drawn('b', 2));
+      expect((a.color, a.shape, a.pattern), (b.color, b.shape, b.pattern));
     });
 
     testWidgets('MugPicture reads the catalog itself: callers pass no id or '
@@ -194,7 +270,7 @@ void main() {
       );
       expect(
         [for (final m in drawn) m.shape],
-        [for (final m in mugs) MugPicture.shapeOf(m)],
+        [for (final m in mugs) MugPicture.shapeOf(m, catalog)],
       );
       final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
       expect(drawn.map((m) => m.color).toSet(), {

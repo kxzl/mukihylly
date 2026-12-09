@@ -37,7 +37,11 @@ class SceneBackdrop extends StatefulWidget {
     this.scroll,
     this.wash = 0,
     this.layers = SceneLayers.all,
+    this.frontExtent,
   });
+
+  /// Passed on to [SceneDiorama.frontExtent] (a [SceneFront]).
+  final SceneFrontExtent? frontExtent;
 
   /// Which layers of the scene to draw.
   final SceneLayers layers;
@@ -128,6 +132,7 @@ class _SceneBackdropState extends State<SceneBackdrop> {
           art: set.forBrightness(dark: dark),
           scroll: widget.scroll,
           layers: widget.layers,
+          frontExtent: widget.frontExtent,
         );
       },
     );

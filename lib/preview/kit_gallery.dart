@@ -339,6 +339,7 @@ const String _longName = 'Kettle on the Stove';
 const String _tooLongName = 'Little Lighthouse on the Far Northern Shore';
 const String _dialogText = 'This replaces the mugs on this phone.';
 const String _toastText = 'On the shelf!';
+const String _softText = 'From the guide';
 
 /// The second gallery page: the round 2 pieces (art pass, WP1). A leading
 /// glyph on a button and a chip, the radio mark, the section title, tinted
@@ -533,14 +534,35 @@ class _KitGallery2State extends State<KitGallery2> {
                   ],
                 ),
               ),
-              const Center(
-                child: SizedBox(
-                  width: 176,
-                  child: PencilNote(
-                    tint: PencilTint.spruce,
-                    child: Text(_toastText, textAlign: TextAlign.center),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  const SizedBox(
+                    width: 150,
+                    child: PencilNote(
+                      tint: PencilTint.spruce,
+                      child: Text(_toastText, textAlign: TextAlign.center),
+                    ),
                   ),
-                ),
+                  // Soft note text on the lamp note: its night tint is set
+                  // by this contrast (art pass 3, finding 6).
+                  SizedBox(
+                    width: 150,
+                    child: PencilNote(
+                      tint: PencilTint.lamp,
+                      child: Text(
+                        _softText,
+                        textAlign: TextAlign.center,
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.body,
+                          c.noteInkSoft,
+                          weight: AppFontWeights.body,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
             ],

@@ -66,6 +66,13 @@ void main() {
   });
 
   group('note doodles', () {
+    test('a kind that is not a note doodle is refused', () {
+      expect(
+        () => PencilDoodle.note(PencilDoodleKind.steam),
+        throwsAssertionError,
+      );
+    });
+
     test('eight, one per settings note, none of the older three', () {
       expect(PencilDoodleKind.notes, hasLength(8));
       expect(PencilDoodleKind.notes.toSet(), hasLength(8));

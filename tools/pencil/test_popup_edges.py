@@ -130,6 +130,20 @@ class SyntheticScene(unittest.TestCase):
             self.assertNotEqual(ap, ai)
 
 
+class DifferentNight(unittest.TestCase):
+    def test_night_with_other_size_gets_its_own_mask(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = make_scene(Path(tmp), "ink")
+            blob(360, 92).save(folder / "strip-2-dark.webp", quality=80, alpha_quality=100)
+            run(folder)
+            entry = json.loads((folder / "entry.json").read_text())
+            self.assertEqual(entry["diorama"]["strips"][1]["shadow"], "ink-test/shadow-2.webp")
+            self.assertEqual(entry["diorama_dark"]["strips"][1]["shadow"], "ink-test/shadow-2-dark.webp")
+            self.assertEqual(entry["diorama"]["strips"][0]["shadow"], entry["diorama_dark"]["strips"][0]["shadow"])
+            for b in BLOCKS:
+                self.assertTrue((Path(tmp) / entry[b]["strips"][1]["shadow"]).is_file())
+
+
 class RepoScenes(unittest.TestCase):
     def test_budgets_and_entries(self):
         scenes = json.loads((SCENES / "scenes.json").read_text())

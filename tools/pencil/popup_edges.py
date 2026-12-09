@@ -23,7 +23,8 @@ For every strip of both blocks (`diorama` = day paper, `diorama_dark` = night pa
     8 px, so the strip file gets bigger; `x` and `w` in the json are adjusted so the picture keeps its scale and place.
   * faint pixels (alpha up to 64 of 255: steam, haze) get no ring; the ring follows the solid parts only.
   * `shadow-<n>.webp` (n from `strip-<n>`): the dilated alpha as one flat ink colour, half resolution, same box as the
-    strip. One mask serves the day and the night strip of the same n. The app draws it offset, at one fixed alpha, and
+    strip. One mask serves the day and the night strip of the same n; if they differ (other alpha or size) the night strip
+    gets `shadow-<n>-dark.webp`. The app draws it offset, at one fixed alpha, and
     upscales it bilinear, which gives a paper-soft edge without a blur.
   * `"shadow": "<id>/shadow-<n>.webp"` is added after `file` in every strip entry. Other fields stay as they are.
 
@@ -220,14 +221,20 @@ def process_entry(entry, root, only_check=False):
         new_w = round(img.width * scale, 5)
         for d in dicts:
             d["x"], d["w"] = new_x, new_w
-        results[file] = (img, outer, n)
-    # masks: one per n, must agree between day and night
-    masks = {}
-    for file, (img, outer, n) in results.items():
-        m = mask_from(outer)
-        if n in masks and masks[n].tobytes() != m.tobytes():
-            raise SystemExit(f"{sid}: day and night strip {n} give different masks (different alpha?)")
-        masks[n] = m
+        results[file] = (img, outer, n, night)
+    # masks: one per strip number, shared by day and night when both come out the same (usual: the night strip
+    # is the day strip regraded). Otherwise (other alpha or size) the night block gets `shadow-<n>-dark.webp`.
+    by_n = {}
+    for file, (img, outer, n, night) in results.items():
+        by_n.setdefault(n, {})[night] = mask_from(outer)
+    masks = {}                                  # file name (without folder) -> mask
+    names = {}                                  # (n, night) -> file name
+    for n, pair in sorted(by_n.items()):
+        same = len(pair) == 1 or (pair[False].size == pair[True].size and pair[False].tobytes() == pair[True].tobytes())
+        for night, m in pair.items():
+            name = f"shadow-{n}.webp" if (same or not night) else f"shadow-{n}-dark.webp"
+            names[(n, night)] = name
+            masks[name] = m
     for b in BLOCKS:
         for s in entry[b]["strips"]:
             n = strip_number(s["file"])
@@ -235,7 +242,7 @@ def process_entry(entry, root, only_check=False):
             for k, v in s.items():
                 new[k] = v
                 if k == "file":
-                    new["shadow"] = f"{sid}/shadow-{n}.webp"
+                    new["shadow"] = f"{sid}/{names[(n, b == 'diorama_dark')]}"
             s.clear()
             s.update(new)
     return results, masks
@@ -261,13 +268,13 @@ def write_entry(entry, root, results, masks):
             break
     if chosen is None:
         raise SystemExit(f"{sid}: strips do not fit {STRIPS_BUDGET} bytes per block even at quality {QUALITIES[-1]}")
-    mask_bytes = {n: _encoded(m, 80) for n, m in masks.items()}
+    mask_bytes = {name: _encoded(m, 80) for name, m in masks.items()}
     if sum(len(v) for v in mask_bytes.values()) > MASKS_BUDGET:
         raise SystemExit(f"{sid}: masks exceed {MASKS_BUDGET} bytes")
     for f, data in sizes.items():
         (root / f).write_bytes(data)
-    for n, data in mask_bytes.items():
-        (root / sid / f"shadow-{n}.webp").write_bytes(data)
+    for name, data in mask_bytes.items():
+        (root / sid / name).write_bytes(data)
     return chosen
 
 
@@ -384,7 +391,7 @@ def main():
                 results, masks = process_entry(entry, root)
                 q = write_entry(entry, root, results, masks)
                 sizes = {b: sum((root / s["file"]).stat().st_size for s in entry[b]["strips"]) for b in BLOCKS}
-                msize = sum((root / sid / f"shadow-{n}.webp").stat().st_size for n in masks)
+                msize = sum((root / sid / name).stat().st_size for name in masks)
                 print(f"{sid}: q{q}, strips day {sizes['diorama']} B, night {sizes['diorama_dark']} B, masks {msize} B")
             if args.preview_dir:
                 write_previews(entry, root, args.preview_dir)

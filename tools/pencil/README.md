@@ -117,7 +117,8 @@ and `evening_scenes` rebuild the strips and the `diorama` blocks without edges.
   edge (`x` = 0 or `x + w` = 1). Free sides and the top grow by 8 px, so the file is bigger; `x` and `w` are adjusted
   so scale and place do not change. `y` and the other fields stay.
 - `shadow-<n>.webp` per strip number: the dilated alpha as one ink colour (`#2E2A3A`), half resolution, same box as the
-  strip, shared by the day and the night strip. The app draws it at one fixed alpha and upscales it bilinear. A
+  strip, shared by the day and the night strip (when their alpha differs, as in some new scenes, the night strip gets
+  `shadow-<n>-dark.webp`). The app draws it at one fixed alpha and upscales it bilinear. A
   `"shadow": "<id>/shadow-<n>.webp"` entry follows `file` in every strip.
 - Budgets: strips of one block under 200 KB (WebP quality 85, lowered in steps of 5 if needed), masks under 40 KB per
   scene. Output is deterministic (seed per scene id and strip number).

@@ -37,13 +37,16 @@ void main() {
     }
   });
 
-  test('day and night strip n share one mask', () {
+  test('a shadow is named after its strip number', () {
     for (final scene in scenes) {
-      final day = scene['diorama']['strips'] as List;
-      final night = scene['diorama_dark']['strips'] as List;
-      expect(day.length, night.length, reason: scene['id']);
-      for (var i = 0; i < day.length; i++) {
-        expect(day[i]['shadow'], night[i]['shadow'], reason: scene['id']);
+      for (final key in ['diorama', 'diorama_dark']) {
+        for (final strip in scene[key]['strips'] as List) {
+          final n = RegExp(r'strip-(\d+)').firstMatch(strip['file'] as String)!;
+          expect(
+            strip['shadow'],
+            matches('^${scene['id']}/shadow-${n[1]}(-dark)?\\.webp\$'),
+          );
+        }
       }
     }
   });

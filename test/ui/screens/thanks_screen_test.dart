@@ -348,6 +348,7 @@ void main() {
     final card = tester.widget<PencilCard>(find.byKey(ValueKey(tipScene.id)));
     expect(card.onTap, isNotNull);
     expect(card.semanticLabel, contains(tipScene.title));
+    expect(card.semanticLabel, contains(tipScene.styleNote));
   });
 
   testWidgets('tips and the picker hold text scale 2.0 without overflow', (

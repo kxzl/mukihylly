@@ -42,61 +42,30 @@ void main() {
       );
     });
 
-    test('neighbours on a plank never share a colour: the second steps on', () {
-      final plank = [
-        _mug('a', 'Sea Breeze'),
-        _mug('b', 'Sea Breeze'),
-        _mug('c', 'Sea Breeze'),
-        _mug('d', 'Winter Lights'),
-      ];
-      final slots = MugPicture.placeholderSlots(plank);
-      final base = MugPicture.seriesSlot(plank.first);
-      expect(slots[0], base);
-      expect(slots[1], (base + 1) % MugPicture.placeholderColorCount);
-      expect(slots[2], base, reason: 'only the one before counts');
-      for (var i = 1; i < slots.length; i++) {
-        expect(slots[i], isNot(slots[i - 1]), reason: 'mug $i');
-      }
-      expect(MugPicture.placeholderSlots(const []), isEmpty);
-    });
-
     test('the colours are the six mug papers of the theme', () {
       final c = PencilStyle.dark.colors;
       expect(MugPicture.placeholderColors(c), hasLength(6));
       expect(MugPicture.placeholderColors(c).toSet(), c.series.toSet());
     });
 
-    testWidgets('MugPicture draws the placeholder in its slot colour', (
+    testWidgets('MugPicture draws the placeholder in its series colour', (
       tester,
     ) async {
       final mug = _mug('zz-1', 'Sea Breeze');
-      final own = MugPicture.seriesSlot(mug);
-      final stepped = (own + 1) % MugPicture.placeholderColorCount;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
           home: CollectionScope(
             store: fakeCollection(),
-            child: Row(
-              children: [
-                MugPicture(mug: mug, size: 48, pencilPlaceholder: true),
-                MugPicture(
-                  mug: mug,
-                  size: 48,
-                  pencilPlaceholder: true,
-                  placeholderSlot: stepped,
-                ),
-              ],
-            ),
+            child: MugPicture(mug: mug, size: 48, pencilPlaceholder: true),
           ),
         ),
       );
       final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
-      final mugs = tester
-          .widgetList<PencilMug>(find.byType(PencilMug))
-          .toList();
-      expect(mugs[0].color, colors[own]);
-      expect(mugs[1].color, colors[stepped]);
+      expect(
+        tester.widget<PencilMug>(find.byType(PencilMug)).color,
+        colors[MugPicture.seriesSlot(mug)],
+      );
     });
   });
 

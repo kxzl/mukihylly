@@ -40,8 +40,7 @@ abstract final class AppRoutes {
 
   /// Builds the route for [settings], or null if the name is unknown.
   static Route<void>? onGenerateRoute(RouteSettings settings) {
-    final args = settings.arguments;
-    final page = _page(settings.name, args is int ? args : null);
+    final page = _page(settings.name);
     return page == null ? null : pageRoute(settings, page);
   }
 
@@ -64,16 +63,10 @@ abstract final class AppRoutes {
       ? MugFlightRoute<void>(settings: settings, builder: (_) => page)
       : PageTurnRoute<void>(settings: settings, builder: (_) => page);
 
-  /// Opens the detail screen of the mug with [id]. [placeholderSlot] is the
-  /// colour slot the mug's cut-paper placeholder has in the list it was
-  /// opened from (`MugPicture.placeholderSlots`), sent as the route's
-  /// arguments so the mug that flies in keeps its colour. A deep link or an
-  /// open with no slot shows the mug's own series slot.
-  static Future<void> openMug(
-    BuildContext context,
-    String id, {
-    int? placeholderSlot,
-  }) => Navigator.of(context).pushNamed(mug(id), arguments: placeholderSlot);
+  /// Opens the detail screen of the mug with [id]. The mug looks the same
+  /// there as in the list: colour, pattern and shape come from the mug.
+  static Future<void> openMug(BuildContext context, String id) =>
+      Navigator.of(context).pushNamed(mug(id));
 
   /// Swaps the current screen for [route]. Inside Home a tab switches in place
   /// instead (see `HomeTabs`).
@@ -90,7 +83,7 @@ abstract final class AppRoutes {
     }
   }
 
-  static Widget? _page(String? name, [int? placeholderSlot]) {
+  static Widget? _page(String? name) {
     final uri = Uri.tryParse(name ?? '');
     final segments = uri?.pathSegments;
     if (uri == null || segments == null) return null;
@@ -106,10 +99,7 @@ abstract final class AppRoutes {
         wishlistOnly: uri.queryParameters['wishlist'] == '1',
       ),
       ['overview'] => const HomeScreen(tab: HomeTab.overview),
-      ['mug', final id] => MugDetailScreen(
-        mugId: id,
-        placeholderSlot: placeholderSlot,
-      ),
+      ['mug', final id] => MugDetailScreen(mugId: id),
       ['settings'] => const SettingsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
       ['settings', 'thanks'] => const ThanksScreen(),

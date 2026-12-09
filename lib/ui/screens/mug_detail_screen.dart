@@ -21,13 +21,9 @@ import 'overview/overview_stats.dart';
 
 /// The detail screen of one mug, found in the catalog by [mugId].
 class MugDetailScreen extends StatelessWidget {
-  const MugDetailScreen({super.key, required this.mugId, this.placeholderSlot});
+  const MugDetailScreen({super.key, required this.mugId});
 
   final String mugId;
-
-  /// The placeholder colour slot the mug had in the list it was opened from,
-  /// or null for its own series slot (a deep link).
-  final int? placeholderSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +41,7 @@ class MugDetailScreen extends StatelessWidget {
         body = Center(child: Text(Strings.mugNotFound));
       } else {
         title = mug.name;
-        body = _MugBody(mug: mug, placeholderSlot: placeholderSlot);
+        body = _MugBody(mug: mug);
       }
     }
     // The pop-up spread: the full scene, no wash (art pass, finding 1).
@@ -54,10 +50,9 @@ class MugDetailScreen extends StatelessWidget {
 }
 
 class _MugBody extends StatelessWidget {
-  const _MugBody({required this.mug, this.placeholderSlot});
+  const _MugBody({required this.mug});
 
   final Mug mug;
-  final int? placeholderSlot;
 
   /// The middle of the catalog range in EUR, or null. A range in another
   /// currency is ignored.
@@ -120,7 +115,6 @@ class _MugBody extends StatelessWidget {
                     mug: mug,
                     size: _pictureSize,
                     pencilPlaceholder: true,
-                    placeholderSlot: placeholderSlot,
                   ),
                 ),
               ),

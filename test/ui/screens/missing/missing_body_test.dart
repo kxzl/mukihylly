@@ -17,7 +17,6 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
-import 'package:mukihylly/ui/screens/missing/missing_filters.dart';
 
 import '../../../helpers/fake_catalog.dart';
 import '../../../helpers/fixture_catalog.dart';
@@ -620,7 +619,7 @@ void main() {
     expect(find.byType(PopUp), findsWidgets);
   });
 
-  group('placeholder colour by series (decision O)', () {
+  group('placeholder look by series and place (decision P)', () {
     Catalog sameSeries() => Catalog.fromJson({
       'version': 1,
       'mugs': [
@@ -630,45 +629,40 @@ void main() {
       ],
     });
 
-    List<Color> drawn(WidgetTester tester) => [
-      for (final m in tester.widgetList<PencilMug>(find.byType(PencilMug)))
-        m.color,
-    ];
+    List<PencilMug> drawn(WidgetTester tester) =>
+        tester.widgetList<PencilMug>(find.byType(PencilMug)).toList();
 
-    testWidgets('rows of one series step along the whole sorted list', (
+    testWidgets('rows of one series share a colour and differ by pattern', (
       tester,
     ) async {
       final catalog = sameSeries();
       await pumpMissing(tester, catalog: catalog);
-      final slots = MugPicture.placeholderSlots(
-        sortedMugs(catalog.mugs, SortOrder.name),
-      );
       final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
-      final all = drawn(tester);
-      expect(all, [for (final s in slots) colors[s]]);
-      for (var i = 1; i < all.length; i++) {
-        expect(all[i], isNot(all[i - 1]), reason: 'row $i');
+      final brookColor = colors[MugPicture.seriesSlot(catalog.mugs.first)];
+      final brook = [
+        for (final m in drawn(tester))
+          if (m.color == brookColor) m,
+      ];
+      expect(brook, hasLength(4));
+      for (var i = 1; i < brook.length; i++) {
+        expect(brook[i].pattern, isNot(brook[i - 1].pattern), reason: '$i');
       }
     });
 
-    testWidgets('a search keeps the colours the rows had', (tester) async {
-      final catalog = sameSeries();
-      await pumpMissing(tester, catalog: catalog);
-      final before = {
-        for (final m in tester.widgetList<MugPicture>(find.byType(MugPicture)))
-          m.mug.id: m.placeholderSlot,
-      };
+    testWidgets('a search keeps the look the rows had', (tester) async {
+      await pumpMissing(tester, catalog: sameSeries());
+      final before = drawn(tester)[3];
       final search = find.byKey(const ValueKey('missing-search'));
       await tester.enterText(
         find.descendant(of: search, matching: find.byType(EditableText)),
         'Mug d',
       );
       await tester.pumpAndSettle();
-      final pictures = tester
-          .widgetList<MugPicture>(find.byType(MugPicture))
-          .toList();
-      expect(pictures, hasLength(1));
-      expect(pictures.single.placeholderSlot, before['d']);
+      final now = drawn(tester);
+      expect(now, hasLength(1));
+      expect(now.single.color, before.color);
+      expect(now.single.pattern, before.pattern);
+      expect(now.single.shape, before.shape);
     });
   });
 
@@ -708,8 +702,8 @@ void main() {
     });
   });
 
-  testWidgets('a row opens the detail with the colour it has in the list '
-      '(decision O)', (tester) async {
+  testWidgets('a row opens the detail with the same colour, pattern and '
+      'shape (decision P)', (tester) async {
     final catalog = Catalog.fromJson({
       'version': 1,
       'mugs': [
@@ -718,20 +712,28 @@ void main() {
       ],
     });
     await pumpMissing(tester, catalog: catalog);
-    final row = tester
-        .widgetList<MugPicture>(find.byType(MugPicture))
-        .firstWhere((p) => p.mug.id == 'b');
-    expect(row.placeholderSlot, isNot(MugPicture.seriesSlot(row.mug)));
+    final inList = tester.widget<PencilMug>(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Mug b'),
+          matching: find.byType(PencilCard),
+        ),
+        matching: find.byType(PencilMug),
+      ),
+    );
 
     await tester.tap(find.text('Mug b'));
     await tester.pumpAndSettle();
 
-    final detail = find.byType(MugDetailScreen);
-    final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
-    final mug = tester.widget<PencilMug>(
-      find.descendant(of: detail, matching: find.byType(PencilMug)),
+    final onDetail = tester.widget<PencilMug>(
+      find.descendant(
+        of: find.byType(MugDetailScreen),
+        matching: find.byType(PencilMug),
+      ),
     );
-    expect(mug.color, colors[row.placeholderSlot!]);
+    expect(onDetail.color, inList.color);
+    expect(onDetail.pattern, inList.pattern);
+    expect(onDetail.shape, inList.shape);
   });
 
   group('the rows are loose cut-outs, not a uniform list', () {

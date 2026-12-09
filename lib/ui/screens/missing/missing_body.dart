@@ -22,7 +22,7 @@ import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
-import '../home_screen.dart';
+import '../../widgets/page_insets.dart';
 import 'all_owned.dart';
 import 'missing_chips.dart';
 import 'missing_filters.dart';
@@ -54,11 +54,6 @@ class _MissingBodyState extends State<MissingBody> {
   SortOrder? _forSort;
   List<Mug> _notOwned = const [];
 
-  // The placeholder colour of each mug of [_notOwned], by id. From the whole
-  // sorted list, never from the rows a filter or the lazy list shows, so a
-  // mug keeps its colour while the user searches or scrolls (decision O).
-  Map<String, int> _slots = const {};
-
   List<Mug> _base(Catalog catalog, CollectionState collection) {
     final owned = collection.ownedIds.toSet();
     final sort = collection.settings.sort;
@@ -73,10 +68,6 @@ class _MissingBodyState extends State<MissingBody> {
         catalog.mugs.where((m) => !owned.contains(m.id)),
         sort,
       );
-      final slots = MugPicture.placeholderSlots(_notOwned);
-      _slots = {
-        for (var i = 0; i < slots.length; i++) _notOwned[i].id: slots[i],
-      };
     }
     return _notOwned;
   }
@@ -136,7 +127,7 @@ class _MissingBodyState extends State<MissingBody> {
                     // The nav strip lies over the page: the rows slide under
                     // it, and the last one scrolls clear of it.
                     padding: EdgeInsets.only(
-                      bottom: math.max(HomeNavInset.of(context), AppSpacing.l),
+                      bottom: math.max(pageBottomInset(context), AppSpacing.l),
                     ),
                     itemCount: shown.length,
                     itemBuilder: (context, index) {
@@ -147,7 +138,6 @@ class _MissingBodyState extends State<MissingBody> {
                           mug: mug,
                           index: index,
                           wished: collection.isWishlisted(mug.id),
-                          slot: _slots[mug.id],
                         ),
                       );
                     },
@@ -214,21 +204,13 @@ const double _mugSlot = _mugSize - _mugRise - _cardPadV;
 const double _heartSpace = AppSizes.tap + AppSpacing.m;
 
 class _MugRow extends StatelessWidget {
-  const _MugRow({
-    required this.mug,
-    required this.index,
-    required this.wished,
-    this.slot,
-  });
+  const _MugRow({required this.mug, required this.index, required this.wished});
 
   final Mug mug;
 
   /// The place in the list: seeds the cut of the card, so it stays on scroll.
   final int index;
   final bool wished;
-
-  /// The placeholder colour slot of the mug in the whole sorted list.
-  final int? slot;
 
   @override
   Widget build(BuildContext context) {
@@ -286,8 +268,7 @@ class _MugRow extends StatelessWidget {
                     _heartSpace,
                     _cardPadV,
                   ),
-                  onTap: () =>
-                      AppRoutes.openMug(context, mug.id, placeholderSlot: slot),
+                  onTap: () => AppRoutes.openMug(context, mug.id),
                   // One button: the name, then what the row shows below it.
                   semanticLabel: [mug.name, ?meta, status, ?edition].join(', '),
                   child: Transform.rotate(
@@ -318,7 +299,6 @@ class _MugRow extends StatelessWidget {
                                     mug: mug,
                                     size: _mugSize,
                                     pencilPlaceholder: true,
-                                    placeholderSlot: slot,
                                   ),
                                 ),
                               ),

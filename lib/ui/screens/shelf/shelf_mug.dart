@@ -25,7 +25,6 @@ class ShelfMug extends StatelessWidget {
     required this.column,
     this.index,
     this.steam = false,
-    this.placeholderSlot,
   });
 
   final Mug mug;
@@ -46,10 +45,6 @@ class ShelfMug extends StatelessWidget {
   /// A curl of steam over the mouth of the mug: the one just added.
   final bool steam;
 
-  /// The placeholder colour slot from `MugPicture.placeholderSlots` of the
-  /// whole plank, so neighbours on it differ.
-  final int? placeholderSlot;
-
   /// How far the steam rises above the top of the card, into the gap over
   /// it. The rest of it lies over the mug picture, above the mouth.
   static const double _steamRise = 12;
@@ -69,11 +64,7 @@ class ShelfMug extends StatelessWidget {
         button: true,
         label: mug.name,
         excludeSemantics: true,
-        onTap: () => AppRoutes.openMug(
-          context,
-          mug.id,
-          placeholderSlot: placeholderSlot,
-        ),
+        onTap: () => AppRoutes.openMug(context, mug.id),
         customSemanticsActions: {
           CustomSemanticsAction(label: Strings.menuAction): () =>
               showMugMenu(context, mug),
@@ -82,11 +73,7 @@ class ShelfMug extends StatelessWidget {
           // Behind the card: the tag and the gaps open the mug too. The card
           // takes its own tap (it lifts), and this one takes the long press.
           behavior: HitTestBehavior.opaque,
-          onTap: () => AppRoutes.openMug(
-            context,
-            mug.id,
-            placeholderSlot: placeholderSlot,
-          ),
+          onTap: () => AppRoutes.openMug(context, mug.id),
           onLongPressStart: (press) =>
               showMugMenu(context, mug, at: press.globalPosition),
           child: Column(
@@ -101,11 +88,7 @@ class ShelfMug extends StatelessWidget {
                       index: place,
                       carriesText: false,
                       padding: const EdgeInsets.all(cardPad),
-                      onTap: () => AppRoutes.openMug(
-                        context,
-                        mug.id,
-                        placeholderSlot: placeholderSlot,
-                      ),
+                      onTap: () => AppRoutes.openMug(context, mug.id),
                       semanticLabel: mug.name,
                       // The user's own photo when there is one, else the
                       // catalog picture, else the cut-paper placeholder.
@@ -116,7 +99,6 @@ class ShelfMug extends StatelessWidget {
                           mug: mug,
                           size: size,
                           pencilPlaceholder: true,
-                          placeholderSlot: placeholderSlot,
                         ),
                       ),
                     ),

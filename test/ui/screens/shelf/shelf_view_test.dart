@@ -10,6 +10,7 @@ import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_empty.dart';
@@ -595,8 +596,8 @@ void main() {
     });
   });
 
-  testWidgets('placeholder colours step along a plank of one series '
-      '(decision O)', (tester) async {
+  testWidgets('a plank of one series shares a colour and its mugs differ '
+      'by pattern (decision P)', (tester) async {
     // Three Valley Days mugs: one plank, one series.
     await pumpShelf(
       tester,
@@ -604,53 +605,45 @@ void main() {
         ownedIds: ['vd-1991-lantern', 'vd-1996-footbridge', 'vd-1998-kettle'],
       ),
     );
-    final shown = tester.widgetList<ShelfMug>(find.byType(ShelfMug)).toList();
-    expect(shown, hasLength(3));
-    final expected = MugPicture.placeholderSlots([
-      for (final m in shown) m.mug,
-    ]);
-    expect([for (final m in shown) m.placeholderSlot], expected);
+    final drawn = tester.widgetList<PencilMug>(find.byType(PencilMug)).toList();
+    expect(drawn, hasLength(3));
     final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
-    final drawn = [
-      for (final m in tester.widgetList<PencilMug>(find.byType(PencilMug)))
-        m.color,
-    ];
-    expect(drawn, [for (final slot in expected) colors[slot]]);
+    for (final m in drawn) {
+      expect(m.color, colors[MugPicture.seriesSlot(byId('vd-1991-lantern'))]);
+    }
     for (var i = 1; i < drawn.length; i++) {
-      expect(drawn[i], isNot(drawn[i - 1]), reason: 'mug $i');
+      expect(drawn[i].pattern, isNot(drawn[i - 1].pattern), reason: 'mug $i');
     }
   });
 
-  testWidgets('a stepped shelf mug opens its detail with the same colour '
-      '(decision O)', (tester) async {
-    // Three Valley Days mugs on one plank: the second is stepped on.
+  testWidgets('a shelf mug opens its detail with the same colour, pattern '
+      'and shape (decision P)', (tester) async {
     await pumpShelf(
       tester,
       store(
         ownedIds: ['vd-1991-lantern', 'vd-1996-footbridge', 'vd-1998-kettle'],
       ),
     );
-    final shown = tester.widgetList<ShelfMug>(find.byType(ShelfMug)).toList();
-    final second = shown[1];
-    expect(
-      second.placeholderSlot,
-      isNot(MugPicture.seriesSlot(second.mug)),
-      reason: 'the test needs a mug whose slot was stepped',
+    final id = 'vd-1996-footbridge';
+    final onShelf = tester.widget<PencilMug>(
+      find.descendant(
+        of: find.byKey(ValueKey(id)),
+        matching: find.byType(PencilMug),
+      ),
     );
-    final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
 
-    await tester.tap(find.byKey(ValueKey(second.mug.id)));
+    await tester.tap(find.byKey(ValueKey(id)));
     await tester.pumpAndSettle();
 
-    final detail = find.byType(MugDetailScreen);
-    expect(
-      tester.widget<MugDetailScreen>(detail).placeholderSlot,
-      second.placeholderSlot,
+    final onDetail = tester.widget<PencilMug>(
+      find.descendant(
+        of: find.byType(MugDetailScreen),
+        matching: find.byType(PencilMug),
+      ),
     );
-    final mug = tester.widget<PencilMug>(
-      find.descendant(of: detail, matching: find.byType(PencilMug)),
-    );
-    expect(mug.color, colors[second.placeholderSlot!]);
+    expect(onDetail.color, onShelf.color);
+    expect(onDetail.pattern, onShelf.pattern);
+    expect(onDetail.shape, onShelf.shape);
   });
 
   testWidgets('a mug opened by a deep link keeps its series colour', (
@@ -668,7 +661,6 @@ void main() {
         .pushNamed(AppRoutes.mug('vd-1996-footbridge'));
     await tester.pumpAndSettle();
     final detail = find.byType(MugDetailScreen);
-    expect(tester.widget<MugDetailScreen>(detail).placeholderSlot, isNull);
     final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
     final mug = tester.widget<PencilMug>(
       find.descendant(of: detail, matching: find.byType(PencilMug)),
@@ -677,5 +669,87 @@ void main() {
       mug.color,
       colors[MugPicture.seriesSlot(byId('vd-1996-footbridge'))],
     );
+  });
+
+  group('planks stand on the ground when they fit (decision R)', () {
+    Finder planks() => find.byType(PencilPlank);
+    Finder grounded() => find.ancestor(
+      of: planks().last,
+      matching: find.byType(SingleChildScrollView),
+    );
+
+    testWidgets('two planks: the last one stands just above the nav room, '
+        'the sky is over the first', (tester) async {
+      await pumpShelf(tester, store(ownedIds: ids));
+      expect(planks(), findsNWidgets(2));
+      expect(grounded(), findsOneWidget);
+
+      final area = tester.getRect(grounded());
+      final inset = HomeNavInset.of(tester.element(find.byType(ShelfView)));
+      final last = tester.getRect(planks().last);
+      // The row's gap under the plank is the only room below it.
+      expect(last.bottom, closeTo(area.bottom - inset - ShelfView.rowGap, 1.5));
+      // The first plank is well below the top: empty sky above it.
+      final first = tester.getRect(planks().first);
+      expect(first.top - area.top, greaterThan(100));
+      // And the rows are in order, top to bottom.
+      expect(first.top, lessThan(last.top));
+    });
+
+    testWidgets('one plank also stands on the ground', (tester) async {
+      await pumpShelf(tester, store(ownedIds: ids.sublist(0, 2)));
+      final area = tester.getRect(grounded());
+      final inset = HomeNavInset.of(tester.element(find.byType(ShelfView)));
+      expect(
+        tester.getRect(planks().last).bottom,
+        closeTo(area.bottom - inset - ShelfView.rowGap, 1.5),
+      );
+    });
+
+    testWidgets('when they do not fit it is the lazy list from the top, as '
+        'before', (tester) async {
+      tester.view.physicalSize = const Size(400, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store(ownedIds: ids),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(grounded(), findsNothing);
+      final list = find.descendant(
+        of: find.byType(ShelfView),
+        matching: find.byType(ListView),
+      );
+      expect(list, findsOneWidget);
+      final top = tester.getRect(list).top;
+      expect(
+        tester.getRect(planks().first).top - top,
+        lessThan(AppSpacing.m + 200),
+      );
+      expect(tester.getRect(find.byType(ShelfMug).first).top, greaterThan(top));
+      await tester.drag(list, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(planks().evaluate(), isNotEmpty);
+    });
+
+    testWidgets('big text: no overflow, and it scrolls from the top if the '
+        'rows grow past the page', (tester) async {
+      phone(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store(ownedIds: ids),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(byId('vd-1991-lantern').name), findsOneWidget);
+    });
   });
 }

@@ -258,7 +258,7 @@ system's reduced-motion setting: then every motion is a 150 ms fade.
 |---|---|---|
 | Scene rise | once per session at first show, as issue 12 (layers rise back to front) | as issue 12 |
 | Page change | the scene stays; the new page swings in around its left edge (the spine) with perspective, a thin pencil edge line on the free edge while it turns, no shadow; pop runs it backwards; the page below stays still (what `lib/ui/motion/page_turn.dart` does; Q29) | 280 ms (`AppMotion.pageTurn`); the pop-up items then settle within 300 ms |
-| Mug route | the mug cut-out is a Hero: it pops out of the shelf into the detail page and flies back on pop. Only the mug route does this; every other route keeps the page turn (Q29 amended 2026-12-09) | within the page turn time |
+| Mug route | the mug cut-out is a Hero: it lifts off the shelf (a little bigger, tipped, a flat paper-edge sliver grows under it), flies on an arc into the detail page and settles with one small spring overshoot, while the page fades in under it; then the facts pop up. It flies back on pop, and a faint outline marks its spot meanwhile. Only the mug route does this; every other route keeps the page turn (Q29 amended 2026-12-09). What `lib/ui/motion/mug_flight.dart` does | 280 ms in, 240 ms back (`AppMotion.mugFlight`, `mugFlightBack`) |
 | Pop-up | a cut-out rises from its bottom edge: scale from 0.9, from 4 degrees back to 0, opacity 0 to 1, overshoot `Cubic(0.22, 1.2, 0.36, 1)` | 220 ms per item, stagger shrinks so all items settle within 300 ms |
 | Sticky note | flips down around its top edge (X axis), settles at its tilt, later peels off up and to the side | 220 ms in, 180 ms out |
 | Mark a mug | the cut-out hops (scale 1 to 1.12 to 1) and the heart or tag pops | 200 ms |

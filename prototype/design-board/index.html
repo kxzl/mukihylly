@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mukihylly design board</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Mukihylly design board</h1>
+    <p class="lead">Four ways to dress the same app, side by side, so you can pick one. Each row shows the Shelf, the Mug detail, Settings and the "On the shelf!" toast, built from the real pencil kit and the real scenes. Below the rows, every key element (button, card edge, bottom navigation, page title, line weight) comes in three versions, so you can mix: for example suggestion C with button 2 and nav 3. All mug names are invented.</p>
+    <div class="legend" id="legend"></div>
+  </header>
+
+  <div class="controls" id="controls">
+    <div class="grp"><span class="lbl">Scene</span><span id="scene-btns" class="grp"></span></div>
+    <div class="grp"><span class="lbl">Mode</span><button id="b-light" aria-pressed="true">Light</button><button id="b-dark" aria-pressed="false">Dark</button></div>
+    <div class="grp"><span class="lbl">Size</span><button id="b-full" aria-pressed="false">Show at 100%</button></div>
+    <div class="grp"><span class="lbl">Photos</span><button id="b-real" aria-pressed="false" disabled>Real mug photos (local only)</button><span class="note" id="real-note"></span></div>
+  </div>
+
+  <div id="suggestions"></div>
+
+  <h2>Element alternatives</h2>
+  <p class="lead">Pick a number for each row. Drawn in the same pencil hand as the kit: 1.4 px line, two passes, soft flat washes, light hatching at minus 20 degrees. The panels use the scene chosen above.</p>
+  <div class="alts" id="alts"></div>
+</main>
+<script src="board.js"></script>
+</body>
+</html>

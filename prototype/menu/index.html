@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mukihylly prototype</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="phone" id="phone" data-nav="off">
+    <div id="scenebox" class="scenebox" aria-hidden="true"></div>
+    <main id="app" class="screen-host" aria-live="polite"></main>
+    <div id="frontbox" class="frontbox" aria-hidden="true"></div>
+    <nav id="nav" class="nav cut bgm" aria-label="Main" hidden></nav>
+    <div id="toast" class="toast cut" role="status" hidden></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

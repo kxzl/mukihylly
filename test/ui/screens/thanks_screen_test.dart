@@ -149,6 +149,11 @@ void main() {
     );
     expect(note, findsOneWidget);
     expect(tester.widget<PencilNote>(note).tint, PencilTint.heart);
+    final doodle = find.descendant(
+      of: note,
+      matching: find.byType(PencilDoodle),
+    );
+    expect(tester.widget<PencilDoodle>(doodle).kind, PencilDoodleKind.flower);
     expect(
       find.descendant(of: note, matching: find.text(Strings.thanksText2)),
       findsOneWidget,

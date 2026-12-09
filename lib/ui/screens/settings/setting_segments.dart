@@ -29,12 +29,17 @@ class SettingSegments<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.enabled = true,
+    this.selectedTint,
   });
 
   final List<SegmentOption<T>> options;
   final T value;
   final ValueChanged<T> onChanged;
   final bool enabled;
+
+  /// The wash of the selected chip, for a group on a lavender note (the
+  /// default wash is lavender too). From `context.pencil.colors`.
+  final Color? selectedTint;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +53,7 @@ class SettingSegments<T> extends StatelessWidget {
             selected: options[i].value == value,
             enabled: enabled && options[i].enabled,
             index: i,
+            selectedTint: selectedTint,
             onTap: () => onChanged(options[i].value),
           ),
       ],
@@ -65,10 +71,14 @@ class SettingSegment extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     this.index = 0,
+    this.selectedTint,
   });
 
   final String label;
   final bool selected;
+
+  /// See [SettingSegments.selectedTint].
+  final Color? selectedTint;
   final bool enabled;
   final VoidCallback onTap;
 
@@ -81,6 +91,7 @@ class SettingSegment extends StatelessWidget {
       label: label,
       selected: selected,
       index: index,
+      selectedTint: selectedTint,
       onSelected: enabled ? (_) => onTap() : null,
     );
     if (enabled) return chip;

@@ -108,6 +108,18 @@ void main() {
     final series = catalog.mugs.firstWhere((m) => m.series == progress.name);
     expect(progress.slot, MugPicture.seriesSlot(series));
     expect(find.byType(PencilPlank), findsAtLeastNWidgets(1));
+    // Shape and pattern are the shelf's: from the mug's place in its series.
+    final looks = tester
+        .widgetList<PencilMug>(mugs)
+        .map((m) => (m.shape, m.pattern))
+        .toList();
+    expect(looks, [
+      for (final m in progress.mugs)
+        (
+          MugPicture.shapeOf(m.mug, catalog),
+          MugPicture.patternOf(m.mug, catalog),
+        ),
+    ]);
   });
 
   testWidgets('an empty collection draws every mug as an outline and shows '

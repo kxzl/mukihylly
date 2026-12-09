@@ -192,6 +192,39 @@ void main() {
       }
     });
 
+    testWidgets('each note has its doodle by the title', (tester) async {
+      await pumpSettingsNarrow(tester);
+
+      final kinds = [
+        for (final d in tester.widgetList<PencilDoodle>(
+          find.byType(PencilDoodle, skipOffstage: false),
+        ))
+          d.kind,
+      ];
+      // In the order of the notes on the page: Look, Collection, Language,
+      // Catalog, Backup, Pictures, Say thanks, About.
+      expect(kinds, [
+        PencilDoodleKind.mountain,
+        PencilDoodleKind.cup,
+        PencilDoodleKind.globe,
+        PencilDoodleKind.book,
+        PencilDoodleKind.box,
+        PencilDoodleKind.frame,
+        PencilDoodleKind.flower,
+        PencilDoodleKind.letter,
+      ]);
+      expect(kinds.toSet(), PencilDoodleKind.notes.toSet());
+      // The first doodle stands by the Look heading, inside its note.
+      final look = find.ancestor(
+        of: find.text(Strings.groupLook),
+        matching: find.byType(PencilNote),
+      );
+      expect(
+        find.descendant(of: look, matching: find.byType(PencilDoodle)),
+        findsOneWidget,
+      );
+    });
+
     for (final (name, theme, colors) in [
       ('light', AppTheme.light, AppColors.light),
       ('dark', AppTheme.dark, AppColors.dark),

@@ -3,8 +3,10 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../models/catalog.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../catalog_scope.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/mug_picture.dart';
 import '../settings/setting_text.dart'
@@ -81,6 +83,15 @@ class _Planks extends StatelessWidget {
       ? [for (final m in progress.mugs) m.owned]
       : [for (var i = 0; i < progress.total; i++) i < progress.owned];
 
+  /// Shape and pattern of mug [i], as on the shelf; plain without the list.
+  (PencilMugShape, PencilMugPattern) _look(int i, Catalog? catalog) =>
+      i < progress.mugs.length
+      ? (
+          MugPicture.shapeOf(progress.mugs[i].mug, catalog),
+          MugPicture.patternOf(progress.mugs[i].mug, catalog),
+        )
+      : (PencilMugShape.values[i % 3], PencilMugPattern.plain);
+
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
@@ -88,6 +99,7 @@ class _Planks extends StatelessWidget {
       c,
     )[progress.slot % MugPicture.placeholderColorCount];
     final have = _have;
+    final catalog = CatalogScope.of(context).catalog;
     return LayoutBuilder(
       builder: (context, box) {
         const cell = SeriesRow.mugSize + SeriesRow._gap;
@@ -106,7 +118,14 @@ class _Planks extends StatelessWidget {
                   start,
                   math.min(start + perRow, have.length),
                 ),
-                first: start,
+                looks: [
+                  for (
+                    var i = start;
+                    i < math.min(start + perRow, have.length);
+                    i++
+                  )
+                    _look(i, catalog),
+                ],
               ),
           ],
         );
@@ -120,12 +139,14 @@ class _PlankRow extends StatelessWidget {
   const _PlankRow({
     required this.color,
     required this.have,
-    required this.first,
+    required this.looks,
   });
 
   final Color color;
   final List<bool> have;
-  final int first;
+
+  /// The shape and pattern of each mug, as on the shelf.
+  final List<(PencilMugShape, PencilMugPattern)> looks;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -144,7 +165,8 @@ class _PlankRow extends StatelessWidget {
                 child: PencilMug(
                   // A missing mug is the outline only: no paper.
                   color: have[i] ? color : color.withValues(alpha: 0),
-                  shape: PencilMugShape.values[(first + i) % 3],
+                  shape: looks[i].$1,
+                  pattern: looks[i].$2,
                 ),
               ),
           ],

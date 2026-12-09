@@ -12,6 +12,7 @@ import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_empty.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -205,7 +206,9 @@ void main() {
       }
     });
 
-    testWidgets('a long name is cut to fit its tag', (tester) async {
+    testWidgets('a long name wraps on a two-line tag at the one size', (
+      tester,
+    ) async {
       phone(tester);
       const name = 'A very long mug name that cannot fit on one small tag';
       await tester.pumpWidget(
@@ -221,10 +224,51 @@ void main() {
       );
       await tester.pumpAndSettle();
       final tag = tester.widget<PencilTag>(find.byType(PencilTag));
-      expect(tag.label, endsWith('\u2026'));
-      expect(name, startsWith(tag.label.substring(0, tag.label.length - 1)));
+      // The name is handed to the kit whole: it wraps to two lines and
+      // only then ends in an ellipsis. It is never shrunk.
+      expect(tag.label, name);
+      expect(tag.maxLines, 2);
+      expect(
+        find.ancestor(
+          of: find.byType(PencilTag),
+          matching: find.byType(FittedBox),
+        ),
+        findsNothing,
+      );
       // The full name stays the label of the card for a screen reader.
       expect(find.bySemanticsLabel(name), findsOneWidget);
+    });
+
+    testWidgets('a short and a long name on one plank share one plank', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(
+            catalog: const Catalog(
+              version: 1,
+              mugs: [
+                Mug(id: 'a', name: 'Lamp'),
+                Mug(id: 'b', name: 'Kettle on the Stove by the Window'),
+                Mug(id: 'c', name: 'Little Lighthouse'),
+              ],
+            ),
+          ),
+          collection: fakeCollection(
+            entries: {'a': owned(), 'b': owned(), 'c': owned()},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // One plank, as tall as the tallest tag needs.
+      expect(find.byType(PencilPlank), findsOneWidget);
+      final plank = tester.getRect(find.byType(PencilPlank));
+      for (final tag in tester.widgetList<PencilTag>(find.byType(PencilTag))) {
+        expect(tag.maxLines, 2);
+      }
+      final tags = tester.getRect(find.byType(PencilTag).at(1));
+      expect(plank.bottom, greaterThanOrEqualTo(tags.bottom - 4));
     });
 
     testWidgets('the rows leave no empty band between planks', (tester) async {
@@ -246,7 +290,10 @@ void main() {
       expect(gap, greaterThan(0));
       expect(gap, lessThan(ShelfView.rowGap + 8));
       // A plank is about as tall as its tags, not a deep band.
-      expect(planks[0].height, lessThan(PencilTokens.plankHeight + 12));
+      expect(
+        planks[0].height,
+        lessThan(PencilTokens.plankHeight + 12 + AppTextSizes.tag * 1.4),
+      );
     });
 
     testWidgets('lays out at text scale 2.0 and 360 dp without an overflow', (
@@ -353,6 +400,29 @@ void main() {
       expect(
         tester.getSize(card).height,
         greaterThan(tester.getSize(button).height),
+      );
+    });
+
+    testWidgets('the empty shelf has one steam doodle over the mug card', (
+      tester,
+    ) async {
+      await pumpShelf(tester, fakeCollection());
+      final steam = find.byType(PencilDoodle);
+      expect(steam, findsOneWidget);
+      final card = find.descendant(
+        of: find.byType(ShelfEmpty),
+        matching: find.byType(PencilCard),
+      );
+      // Over the mug card (the first card), clear of every text and button.
+      expect(
+        tester.getRect(steam).bottom,
+        lessThanOrEqualTo(tester.getRect(card.first).top + 1),
+      );
+      expect(
+        tester.getRect(steam).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.text(Strings.emptyShelfTitle)).top,
+        ),
       );
     });
 

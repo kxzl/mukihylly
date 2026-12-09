@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/pop_up.dart';
+import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
@@ -121,6 +122,42 @@ class _OverviewBodyState extends State<OverviewBody> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The fine print of the Overview (how many values come from the rough guide,
+/// how many mugs have none, the note on the guide) on a sticky note, so no
+/// text stands straight on the scene.
+///
+/// Not wired in yet: `OverviewTiles` (lib/ui/screens/overview/, package C)
+/// still draws the same three lines under the tiles. Once it stops, put
+/// `PopUp(child: OverviewNotes(stats: stats))` in a padded sliver after the
+/// tiles in [OverviewBody].
+class OverviewNotes extends StatelessWidget {
+  const OverviewNotes({super.key, required this.stats});
+
+  final OverviewStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+    return PencilNote(
+      tint: PencilTint.lamp,
+      index: 3,
+      child: DefaultTextStyle.merge(
+        textAlign: TextAlign.center,
+        style: style?.copyWith(color: context.pencil.colors.noteInk),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.xs,
+          children: [
+            Text(Strings.overviewFromGuide(stats.fromGuide, stats.owned)),
+            Text(Strings.overviewNoValue(stats.noValue)),
+            Text(Strings.overviewNote),
+          ],
+        ),
       ),
     );
   }

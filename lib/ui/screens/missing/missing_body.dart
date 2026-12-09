@@ -102,9 +102,18 @@ class _MissingBodyState extends State<MissingBody> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: PencilTag(label: Strings.mugCount(shown.length)),
+            child: Row(
+              children: [
+                PencilTag(
+                  label: Strings.mugCount(shown.length),
+                  hanging: false,
+                ),
+                const Spacer(),
+                // Night only, in the empty corner of the count row: clear of
+                // the chips above and of the first row under it.
+                if (Theme.of(context).brightness == Brightness.dark)
+                  const PencilDoodle.stars(),
+              ],
             ),
           ),
           const LongPressHint(),
@@ -248,9 +257,14 @@ class _MugRow extends StatelessWidget {
                               ),
                             ),
                             if (meta != null) Text(meta, style: text.bodySmall),
-                            // Plain text: a bordered box inside the card
-                            // would be a second frame.
-                            Text(statusLine, style: text.labelSmall),
+                            // A label tag with no string; it wraps to a
+                            // second line at big text sizes.
+                            PencilTag(
+                              label: statusLine,
+                              index: index,
+                              hanging: false,
+                              maxLines: 2,
+                            ),
                           ],
                         ),
                       ),

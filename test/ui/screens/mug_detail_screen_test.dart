@@ -247,6 +247,9 @@ void main() {
         ),
       );
       expect(find.text('NOK'), findsOneWidget);
+      // The hint names the currency of the field, not a fixed EUR.
+      expect(find.text(Strings.valueHint('NOK')), findsOneWidget);
+      expect(find.text(Strings.valueHint('EUR')), findsNothing);
 
       await tester.enterText(valueField, '232');
       final e = store.value.entryOf('alpha')!;
@@ -304,6 +307,7 @@ void main() {
       );
       expect(find.text('25.5'), findsOneWidget);
       expect(find.text('SEK'), findsOneWidget);
+      expect(find.text(Strings.valueHint('SEK')), findsOneWidget);
     });
 
     testWidgets('letters and minus signs cannot be typed', (tester) async {

@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart';
 
 /// The user's own photos of their mugs: one PNG per mug, at
 /// `<documents>/photos/<mug id>.png`. The collection entry holds that relative
-/// path ([CollectionEntry.photo]); the backup copies the folder.
+/// path (`CollectionEntry.photo`); the backup copies the folder.
 class PhotoStore {
   /// [documents] is the app documents folder.
   const PhotoStore(this.documents);
@@ -16,6 +16,7 @@ class PhotoStore {
   static const String folder = 'photos';
 
   static final RegExp _safeId = RegExp(r'^[a-z0-9-]+$');
+  static final RegExp _canonicalPath = RegExp(r'^photos/[a-z0-9-]+\.png$');
 
   /// The relative path of the photo of [mugId], as stored in the entry.
   /// Throws [ArgumentError] for an id that is not lowercase letters, digits and
@@ -26,6 +27,12 @@ class PhotoStore {
     }
     return '$folder/$mugId.png';
   }
+
+  /// Whether [path] has exactly the form [relativePath] produces: lowercase
+  /// letters, digits and hyphens. A file system that ignores case (iOS) maps
+  /// `photos/Alpha.png` to the same file as `photos/alpha.png`, so only this
+  /// form is ever deleted.
+  static bool isCanonicalPath(String path) => _canonicalPath.hasMatch(path);
 
   /// The file a stored relative [path] stands for.
   File file(String path) => File('${documents.path}/$path');
@@ -47,6 +54,18 @@ class PhotoStore {
   Future<void> delete(String mugId) async {
     try {
       await file(relativePath(mugId)).delete();
+    } on PathNotFoundException {
+      // Already gone.
+    }
+  }
+
+  /// Deletes the file a stored relative [path] stands for. Nothing happens if
+  /// there is none, or if [path] is not in the form [relativePath] produces
+  /// (see [isCanonicalPath]).
+  Future<void> deleteAt(String path) async {
+    if (!isCanonicalPath(path)) return;
+    try {
+      await file(path).delete();
     } on PathNotFoundException {
       // Already gone.
     }

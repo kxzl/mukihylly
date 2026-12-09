@@ -1,6 +1,7 @@
 // Entry point of the web preview, a design tool: not part of the app. Never imported by `lib/main.dart`;
 // build it with `flutter build web -t lib/main_preview.dart` (`tools/preview.sh`).
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
@@ -13,6 +14,7 @@ import 'models/app_settings.dart';
 import 'preview/kit_gallery.dart';
 import 'preview/memory_collection_file.dart';
 import 'ui/pencil/pencil.dart';
+import 'ui/scene/scene_precache.dart';
 import 'preview/preview_config.dart';
 
 /// Runs the real [MukihyllyApp] in a browser, with the bundled sample catalog
@@ -57,5 +59,32 @@ Future<void> main() async {
     settings: config.settings,
     loaded: true,
   );
-  runApp(MukihyllyApp(repository: repository, collection: collection));
+  // Holds the first frame until the scene is decoded, so a shot taken at any
+  // time (Chrome's virtual time never lets the stand-up play) shows the scene
+  // at rest. Only here: the app's own start-up (`main.dart`) draws paper
+  // first. The seed stays below 2^31 (`1 << 32` is 0 on the web).
+  final sceneSeed = Random().nextInt(0x7fffffff);
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  if (view != null) {
+    final binding = WidgetsBinding.instance;
+    unawaited(
+      ScenePrecache.holdFirstFrame(
+        ScenePrecache.warmStart(
+          settings: collection.value.settings,
+          random: Random(sceneSeed),
+          view: view,
+        ),
+        cap: const Duration(seconds: 5),
+        defer: binding.deferFirstFrame,
+        allow: binding.allowFirstFrame,
+      ),
+    );
+  }
+  runApp(
+    MukihyllyApp(
+      repository: repository,
+      collection: collection,
+      random: Random(sceneSeed),
+    ),
+  );
 }

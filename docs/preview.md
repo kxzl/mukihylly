@@ -25,6 +25,14 @@ The route is the hash, the rest are query parameters:
 Parameters: `theme` (light, dark), `lang` (en, nb, fi, sv), `owned` (none, some, all), `scene`, `unlocked=1`,
 `motion` (reduced is the default, so a shot never catches a half-played animation).
 
+## The scene in shots
+
+`tools/preview.sh` shoots in Chrome virtual time, where the scene's stand-up never plays, so a shot taken the
+way the app starts would be bare paper. `lib/main_preview.dart` therefore warms the scene
+(`ScenePrecache.warmStart`) and holds the first frame until it has decoded (`ScenePrecache.holdFirstFrame`, at
+most 5 s): shots show the scene at rest. Only the preview does this. The app's own start-up (`lib/main.dart`)
+still draws paper first and stands the scene up. To see that start-up, capture in real time, not with this script.
+
 ## Limits
 
 - Not wired: camera, "my photo" (so the button is missing and its screens cannot be opened), photo storage, the

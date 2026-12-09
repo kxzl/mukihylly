@@ -416,6 +416,32 @@ void main() {
     await first.timeout(const Duration(seconds: 2));
   });
 
+  testWidgets('a widget whose warm-up was let go before the decode listens '
+      'to the fresh one and draws the scene (finding 15)', (tester) async {
+    final bundle = SlowSkyBundle(id);
+    // Reduced motion: no stand-up animation to rebuild the widget on its own.
+    await pumpBackdrop(tester, bundle, reduced: true);
+    await decode(tester);
+    expect(drawn(tester).values.where((on) => on), isEmpty);
+
+    // Three keys in all: the widget's own warm-up is the oldest and goes.
+    final art = parseSceneArt(_sceneList([id]))[id]!.day;
+    ScenePrecache.warm(art, width: 11, ratio: 1, bundle: bundle);
+    ScenePrecache.warm(art, width: 12, ratio: 1, bundle: bundle);
+    // The let-go future completes, the widget builds again and warms anew.
+    await tester.pump();
+    await tester.pump();
+
+    bundle.releaseSkies();
+    await decode(tester);
+    expect(drawn(tester), {
+      'sky.png': true,
+      'strip-1.png': true,
+      'strip-2.png': true,
+      'strip-3.png': true,
+    });
+  });
+
   /// The stand-up boxes of the scene's layers now drawn, and their modes.
   /// The layers that rise in the stand-up: one pose box per strip, none for
   /// the sky and none at rest.

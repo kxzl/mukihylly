@@ -16,7 +16,7 @@ bool _largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(AppTextSizes.bodySmall) >
     AppTextSizes.bodySmall * 1.4;
 
-/// The six number tiles and the fine print under them, as in the prototype:
+/// The six number tiles, as in the prototype:
 /// the worth tile, owned and copies, wishlist and not yet owned, the catalog.
 class OverviewTiles extends StatelessWidget {
   const OverviewTiles({
@@ -47,10 +47,6 @@ class OverviewTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The snapped palette: appColors blends through the theme fade and would
-    // record a new picture on every frame of it.
-    final soft = context.pencil.colors.inkSoft;
-    final text = Theme.of(context).textTheme;
     final stacked = _largeText(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,21 +103,6 @@ class OverviewTiles extends StatelessWidget {
             label: Strings.overviewCatalog,
             tint: PencilTint.spruce,
             onTap: onOpenMissing,
-          ),
-        ),
-        // The fine print sits on a plain card: Overview shows the full scene
-        // behind it, and text goes on paper, not on the sky.
-        PencilCard(
-          child: DefaultTextStyle.merge(
-            textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: soft),
-            child: Column(
-              children: [
-                Text(Strings.overviewFromGuide(stats.fromGuide, stats.owned)),
-                Text(Strings.overviewNoValue(stats.noValue)),
-                Text(Strings.overviewNote),
-              ],
-            ),
           ),
         ),
       ],

@@ -99,6 +99,12 @@ class _OverviewBodyState extends State<OverviewBody> {
               ),
             ),
           ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            sliver: SliverToBoxAdapter(
+              child: PopUp(child: OverviewNotes(stats: stats)),
+            ),
+          ),
           if (series.isNotEmpty) ...[
             const SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -130,11 +136,6 @@ class _OverviewBodyState extends State<OverviewBody> {
 /// The fine print of the Overview (how many values come from the rough guide,
 /// how many mugs have none, the note on the guide) on a sticky note, so no
 /// text stands straight on the scene.
-///
-/// Not wired in yet: `OverviewTiles` (lib/ui/screens/overview/, package C)
-/// still draws the same three lines under the tiles. Once it stops, put
-/// `PopUp(child: OverviewNotes(stats: stats))` in a padded sliver after the
-/// tiles in [OverviewBody].
 class OverviewNotes extends StatelessWidget {
   const OverviewNotes({super.key, required this.stats});
 

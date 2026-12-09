@@ -10,6 +10,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
+import 'package:mukihylly/ui/screens/overview_screen.dart';
 import 'package:mukihylly/ui/screens/overview/series_bar.dart';
 
 import '../../../helpers/bundled_fonts.dart';
@@ -109,6 +110,29 @@ void main() {
       (w) => w is PencilCard && w.tint == null,
     );
     expect(plain, findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('the fine print is drawn once, inside the lamp note', (
+    tester,
+  ) async {
+    await pump(tester);
+    for (final line in [Strings.overviewNote]) {
+      expect(find.text(line), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(OverviewNotes),
+          matching: find.text(line),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(
+        of: find.byType(OverviewTiles),
+        matching: find.text(Strings.overviewNote),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('the bar caches one picture per colour and percent', (

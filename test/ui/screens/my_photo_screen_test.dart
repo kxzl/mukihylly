@@ -524,7 +524,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(remove);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PencilButton, Strings.photoRemoveConfirm));
+      await tester.tap(
+        find.widgetWithText(PencilButton, Strings.photoRemoveConfirm),
+      );
       await tester.pumpAndSettle();
       await realUntil(
         tester,
@@ -718,7 +720,10 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text(Strings.photoRemoveBody), findsOneWidget);
       final cancel = find.widgetWithText(PencilButton, Strings.photoCancel);
-      final confirm = find.widgetWithText(PencilButton, Strings.photoRemoveConfirm);
+      final confirm = find.widgetWithText(
+        PencilButton,
+        Strings.photoRemoveConfirm,
+      );
       expect(tester.widget<PencilButton>(cancel).primary, isFalse);
       expect(tester.widget<PencilButton>(confirm).primary, isTrue);
       expect(tester.takeException(), isNull);

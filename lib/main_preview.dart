@@ -1,0 +1,39 @@
+// Entry point of the web preview, a design tool: not part of the app. Never imported by `lib/main.dart`;
+// build it with `flutter build web -t lib/main_preview.dart` (`tools/preview.sh`).
+import 'package:flutter/widgets.dart';
+
+import 'app.dart';
+import 'data/catalog_cache.dart';
+import 'data/catalog_repository.dart';
+import 'data/collection_store.dart';
+import 'preview/memory_collection_file.dart';
+import 'preview/preview_config.dart';
+
+/// Runs the real [MukihyllyApp] in a browser, with the bundled sample catalog
+/// and an in-memory collection. The page address chooses what it shows: the
+/// route as the hash (`#/missing`), the rest as query parameters (see
+/// [PreviewConfig]). No camera, photo storage, store or network is wired.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = PreviewConfig.fromQuery(Uri.base.queryParameters);
+  final repository = CatalogRepository(
+    cache: CatalogCache(
+      () => Future.error(
+        UnsupportedError('The preview has no documents folder.'),
+      ),
+    ),
+  );
+  // Reads the bundled sample catalog: the cache has nothing.
+  await repository.load();
+  final catalog = repository.value.catalog;
+  final collection = CollectionStore(
+    file: MemoryCollectionFile(),
+    saveDelay: const Duration(days: 1),
+  );
+  collection.value = CollectionState(
+    entries: catalog == null ? const {} : config.entries(catalog),
+    settings: config.settings,
+    loaded: true,
+  );
+  runApp(MukihyllyApp(repository: repository, collection: collection));
+}

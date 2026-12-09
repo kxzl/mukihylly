@@ -55,3 +55,6 @@ app.*.map.json
 
 # Owner local test photos
 prototype/spike-bottom/
+
+# Screenshots of tools/preview.sh
+/preview-shots/

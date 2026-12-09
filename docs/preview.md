@@ -1,0 +1,32 @@
+# Web preview for design work
+
+A fast way to see the real screens in a browser and take screenshots. It runs the real `MukihyllyApp` with the
+bundled sample catalog and an in-memory collection (`lib/main_preview.dart`, `lib/preview/`). It is a design check:
+text and fonts are close to Android but not pixel exact. The final check is still the Android emulator.
+
+## Use
+
+1. `tools/preview.sh 8796` builds (about 30 s), serves on that port, and writes a PNG for every route in light and
+   dark to `preview-shots/` (git-ignored). Use your own port.
+2. Read the PNGs with the Read tool. Phone size is 411x914 at 2x.
+3. After a change: `tools/preview.sh 8796 /missing /settings` rebuilds and shoots only those routes.
+   `--no-build` skips the build, `--keep` leaves the server running at `http://127.0.0.1:8796/phone.html#/shelf`.
+
+Environment variables: `THEMES="light dark"`, `LANGS="en nb"`, `OWNED=none|some|all`,
+`EXTRA="scene=<scene id>&unlocked=1"`, `WIDTH=360`, `HEIGHT=800`, `OUT=<folder>`.
+
+## Choose what to show
+
+The route is the hash, the rest are query parameters:
+`http://127.0.0.1:8796/phone.html?theme=dark&lang=nb&owned=all#/mug/vd-1991-lantern`.
+Parameters: `theme` (light, dark), `lang` (en, nb, fi, sv), `owned` (none, some, all), `scene`, `unlocked=1`,
+`motion` (reduced is the default, so a shot never catches a half-played animation).
+
+## Limits
+
+- Not wired: camera, "my photo" (so the button is missing and its screens cannot be opened), photo storage, the
+  store, the image pack (mug pictures show the placeholder), backup and share, and the network.
+- Changes made in the page live in memory only and are lost on reload.
+- A route that is not in `lib/ui/routes.dart` opens the shelf.
+- The preview is a separate `-t` target. `lib/main.dart` does not import it, so it is never in the app.
+- `web/index.html` exists only so `flutter build web` works. The app itself is not a web app.

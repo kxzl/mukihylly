@@ -11,6 +11,8 @@ Before the pull request, also run `flutter build apk --debug`, and put the test 
     flutter analyze
     flutter test
 
+If you touch `android/` (manifest, `res/xml`, Gradle), also run `flutter build apk --release`: it runs Android lint, which debug builds and CI skip.
+
 CI also runs `flutter build apk --debug`. If you add a dependency or touch `android/`, make sure it still builds.
 Your environment may not reach pub.dev: if `flutter pub get` fails for lack of network, say so in the pull request
 text, and do not hand-edit `pubspec.lock`.

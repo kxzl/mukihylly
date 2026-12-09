@@ -1,21 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and newer: the same rules for cloud backup and for moving to a
-     new phone. See backup_rules.xml. -->
+     new phone. See backup_rules.xml for why there are no excludes. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="app_flutter/user_data.json"/>
         <include domain="root" path="app_flutter/photos/"/>
-        <exclude domain="root" path="app_flutter/catalog/"/>
-        <exclude domain="root" path="app_flutter/image_pack/"/>
-        <exclude domain="root" path="app_flutter/vectors/"/>
-        <exclude domain="root" path="app_flutter/models/"/>
     </cloud-backup>
     <device-transfer>
         <include domain="root" path="app_flutter/user_data.json"/>
         <include domain="root" path="app_flutter/photos/"/>
-        <exclude domain="root" path="app_flutter/catalog/"/>
-        <exclude domain="root" path="app_flutter/image_pack/"/>
-        <exclude domain="root" path="app_flutter/vectors/"/>
-        <exclude domain="root" path="app_flutter/models/"/>
     </device-transfer>
 </data-extraction-rules>

@@ -502,6 +502,16 @@ def set_b2(big):
     # radioOff: the empty circle of the owned disc, for a radio button that is off
     I['radioOff'] = [L(h.smooth(circ(12, 12, 8.7, -120, 372, 13, 0.4)))]
 
+    # touch: a fingertip pressing down, with two short press marks above it
+    finger = [(9.2, 19.6), (9.2, 12), (10.2, 9.4), (12, 8.6), (13.8, 9.4), (14.8, 12), (14.8, 19.6)]
+    mark_l = [(6.6, 8.2), (4.6, 6.2)]
+    mark_r = [(17.4, 8.2), (19.4, 6.2)]
+    e = [H([finger], 'cot', (0.9, 1.3))] + H2([finger], 'lmp', 24, (0.9, 1.3))
+    e += [L(h.smooth(finger + [finger[0]]))]
+    e += [under(mark_l, 'lmp', 0.1, (0.3, 0.3)), under(mark_r, 'lmp', 0.1, (0.3, 0.3)),
+          L(h.bowed(mark_l, 0.1), O * 1.05), L(h.bowed(mark_r, 0.1), O * 1.05)]
+    I['touch'] = e
+
     # Optical centring: the floor line pulls the overview low and small, so it
     # is moved up to the middle of the grid and scaled up a little.
     I['overview'] = [transform_stroke(st, 1.1, 0, -1.87) for st in I['overview']]
@@ -724,7 +734,7 @@ GLYPHS = [('overview', 'overview'), ('settings', 'settings'), ('heart', 'wishlis
           ('heartf', 'wishlistFilled'), ('owned', 'owned'), ('back', 'back'), ('forward', 'forward'),
           ('search', 'search'), ('sort', 'sort'), ('filter', 'filter'), ('mug', 'mug'),
           ('lock', 'lock'), ('shuffle', 'shuffle'), ('plus', 'plus'), ('minus', 'minus'),
-          ('radioOff', 'radioOff')]
+          ('radioOff', 'radioOff'), ('touch', 'touch')]
 
 
 def dart_wrap(items, indent, width=78):

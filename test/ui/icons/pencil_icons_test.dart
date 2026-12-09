@@ -68,6 +68,7 @@ void main() {
       PencilGlyph.plus,
       PencilGlyph.minus,
       PencilGlyph.radioOff,
+      PencilGlyph.touch,
     ];
 
     test('each has an ink outline in both drawings', () {
@@ -106,6 +107,15 @@ void main() {
       expect(minus.height, lessThan(2));
       final lock = inkBounds(PencilGlyph.lock, rich: false);
       expect(lock.height, greaterThan(lock.width));
+    });
+
+    test('touch is a fingertip under two press marks, centred', () {
+      final box = inkBounds(PencilGlyph.touch, rich: false);
+      expect(box.center.dx, closeTo(12, 1));
+      // The marks sit above the fingertip, which ends near the bottom of the grid.
+      expect(box.top, lessThan(8));
+      expect(box.bottom, inInclusiveRange(19.5, 21.5));
+      expect(box.width, greaterThan(12));
     });
 
     test('shuffle has two arrows that cross in the middle', () {

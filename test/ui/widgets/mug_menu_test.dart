@@ -8,6 +8,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/widgets/long_press_hint.dart';
@@ -352,6 +353,25 @@ void main() {
       await pumpRoute(tester, AppRoutes.shelf, store);
       expect(find.text(Strings.longPressHint), findsOneWidget);
       expect(store.value.settings.longPressHintViews, 1);
+    });
+
+    testWidgets('is drawn with the pencil touch glyph, not a Material icon', (
+      tester,
+    ) async {
+      await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      final hint = find.byType(LongPressHint);
+      final icon = tester.widget<PencilIcon>(
+        find.descendant(of: hint, matching: find.byType(PencilIcon)),
+      );
+      expect(icon.glyph, PencilGlyph.touch);
+      expect(
+        find.descendant(of: hint, matching: find.byType(Icon)),
+        findsNothing,
+      );
     });
 
     testWidgets('an empty shelf shows no hint and does not count', (

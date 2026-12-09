@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
+import '../icons/pencil_icons.dart';
 
 /// A quiet line that says a mug can be pressed and held for quick actions. A
 /// list shows it the first [maxViews] times the user sees a mug list (the count
@@ -49,7 +50,7 @@ class _LongPressHintState extends State<LongPressHint> {
       child: Row(
         spacing: AppSpacing.xs,
         children: [
-          Icon(Icons.touch_app_outlined, size: 16, color: colors.inkSoft),
+          PencilIcon(PencilGlyph.touch, size: 16, ink: colors.inkSoft),
           Expanded(
             child: Text(
               Strings.longPressHint,

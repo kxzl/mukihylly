@@ -628,6 +628,15 @@ abstract final class Strings {
       ? _t('sceneryLockedDayOne', '1 day left')
       : _f('sceneryLockedDaysMany', '{days} days left', {'days': daysLeft});
 
+  /// Scenery screen: the unlock rule, once on a small paper tag above the
+  /// first group with a locked plate. [mugsNeeded] and [daysNeeded] are the
+  /// rule. It says nothing about ratings.
+  static String sceneryUnlockRule(int mugsNeeded, int daysNeeded) => _f(
+    'sceneryUnlockRule',
+    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock a scene',
+    {'mugsNeeded': mugsNeeded, 'daysNeeded': daysNeeded},
+  );
+
   /// Scenery screen: line under a pencil scene.
   static String get sceneryPencilNote =>
       _t('sceneryPencilNote', 'Coloured pencil');

@@ -542,4 +542,88 @@ void main() {
       );
     });
   });
+
+  group('unlock rule', () {
+    final rule = Strings.sceneryUnlockRule(10, 14);
+
+    testWidgets('shows once, on a paper tag above the pencil group, while '
+        'a plate is locked; the plates keep their lines', (tester) async {
+      await pumpScenery(tester);
+
+      expect(rule, 'Add 10 mugs or wait 14 days to unlock a scene');
+      final tag = find.byWidgetPredicate(
+        (w) => w is PencilTag && w.label == rule && !w.hanging,
+      );
+      expect(tag, findsOneWidget);
+      // Above the first group title, which holds the locked treat plate.
+      final title = find.text(Strings.sceneryPencilNote);
+      expect(
+        tester.getRect(tag).bottom,
+        lessThanOrEqualTo(tester.getRect(title).top + 4),
+      );
+      expect(
+        tester.getRect(tag).top,
+        greaterThan(
+          tester.getRect(find.text(Strings.sceneryPlateRandomTitle)).bottom,
+        ),
+      );
+      expect(find.text(Strings.sceneryLockedMugs(0, 10)), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is PencilTag && w.label.startsWith('0 of 10 mugs'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is hidden when every plate is unlocked', (tester) async {
+      await pumpScenery(
+        tester,
+        settings: AppSettings(
+          unlockedScenes: [for (final s in allScenes) s.id],
+        ),
+      );
+
+      expect(
+        find.byWidgetPredicate((w) => w is PencilTag && w.label == rule),
+        findsNothing,
+      );
+    });
+
+    testWidgets('stays inside the page at text scale 2.0', (tester) async {
+      tester.view.physicalSize = const Size(360, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = fakeCollection();
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.scenery);
+      await tester.pumpAndSettle();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final tag = find.byWidgetPredicate(
+        (w) => w is PencilTag && w.label == rule,
+      );
+      expect(tag, findsOneWidget);
+      final r = tester.getRect(tag);
+      expect(r.left, greaterThanOrEqualTo(0));
+      expect(r.right, lessThanOrEqualTo(360));
+      expect(
+        tester.getRect(tag).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.text(Strings.sceneryPencilNote)).top + 4,
+        ),
+      );
+    });
+  });
 }

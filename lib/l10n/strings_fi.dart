@@ -106,6 +106,9 @@ const Map<String, String> stringsFi = {
   'sceneryLockedMugs': '{mugs} / {mugsNeeded} mukia',
   'sceneryLockedDayOne': '1 päivä jäljellä',
   'sceneryLockedDaysMany': '{days} päivää jäljellä',
+  'sceneryUnlockRule':
+      'Lisää {mugsNeeded} mukia tai odota {daysNeeded} päivää avataksesi '
+      'maiseman',
   'sceneryPencilNote': 'Värikynä',
   'sceneryInkNote': 'Mustepainatus',
   'sceneryLockedHint': 'Tippi Sano kiitos -näytöllä avaa tämän maiseman.',

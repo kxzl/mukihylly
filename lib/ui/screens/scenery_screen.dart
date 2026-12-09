@@ -24,7 +24,9 @@ import 'settings/setting_text.dart';
 /// under a tag title (no text stands straight on the washed scene), as a
 /// two-column grid of photo plates with their names on tags. A scene that a
 /// tip or use unlocks is a locked plate (its picture under a paper wash, the
-/// lock badge) with a hint; a tap on a tip scene opens Thanks.
+/// lock badge) with a hint; a tap on a tip scene opens Thanks. While a use
+/// scene is locked, the rule ("Add 10 mugs or wait 14 days...") shows once on
+/// a paper tag above its group.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
@@ -36,6 +38,12 @@ class SceneryScreen extends StatelessWidget {
       settings.scenery,
       unlocked: settings.unlockedScenes,
     );
+    // The group whose locked plate the use rule unlocks; null when none is
+    // locked, so the rule shows once or not at all.
+    final ruleStyle = allScenes
+        .where((s) => s.treatUnlocks && !s.isAvailable(settings.unlockedScenes))
+        .map((s) => s.style)
+        .firstOrNull;
     return SubPage(
       title: Strings.sceneryTitle,
       body: ListView(
@@ -94,6 +102,8 @@ class SceneryScreen extends StatelessWidget {
             (Strings.sceneryPencilNote, SceneStyleSet.pencil),
             (Strings.sceneryInkNote, SceneStyleSet.ink),
           ]) ...[
+            // The rule once, above the first group with a locked use plate.
+            if (style == ruleStyle) const _UnlockRule(),
             PencilSectionTitle(group, onScene: true),
             _Grid(
               plates: [
@@ -143,6 +153,23 @@ Widget _plate(
     onTap: scene.treatUnlocks
         ? null
         : () => Navigator.of(context).pushNamed(AppRoutes.thanks),
+  );
+}
+
+/// The unlock rule on a small paper tag, left-aligned above a group title.
+/// The tag is its own paper, so no text stands straight on the washed scene.
+class _UnlockRule extends StatelessWidget {
+  const _UnlockRule();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: PencilTag(
+      label: Strings.sceneryUnlockRule(treatMugs, treatDays),
+      index: 3,
+      hanging: false,
+      maxLines: 4,
+    ),
   );
 }
 

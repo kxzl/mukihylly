@@ -49,6 +49,10 @@ Future<void> longPress(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// The sign of a sub-page, by its text (a mug page carries the mug's name).
+Finder signTitle(String name) =>
+    find.byWidgetPredicate((w) => w is PencilSignTitle && w.text == name);
+
 void main() {
   group('on the Shelf', () {
     testWidgets('the menu is one paper card per action, no Material sheet', (
@@ -247,7 +251,7 @@ void main() {
       );
       await tester.tap(find.text('Alpha Mug'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.detailTitle), findsOneWidget);
+      expect(signTitle('Alpha Mug'), findsOneWidget);
     });
 
     testWidgets('a screen reader gets the menu as a custom action', (
@@ -339,7 +343,7 @@ void main() {
       await pumpRoute(tester, AppRoutes.missing, fakeCollection());
       await tester.tap(row('Gamma Mug'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.detailTitle), findsOneWidget);
+      expect(signTitle('Gamma Mug'), findsOneWidget);
     });
 
     testWidgets('a screen reader gets the menu as a custom action', (

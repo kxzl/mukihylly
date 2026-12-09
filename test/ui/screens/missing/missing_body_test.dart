@@ -435,7 +435,12 @@ void main() {
     await tester.tap(find.text('Gamma Mug'));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.detailTitle), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is PencilSignTitle && w.text == 'Gamma Mug',
+      ),
+      findsOneWidget,
+    );
     expect(find.text(Strings.markOwned), findsOneWidget);
   });
 

@@ -15,7 +15,9 @@ For every scene in assets/scenes/scenes.json it writes into assets/scenes/<id>/:
                   chunks, random horizontal roll, 180 degree turn) on top of the continued top colour,
                   fading to lighter, calmer, more bare paper toward the page top (AIRY_* constants).
                   Scenes with "calm" in CFG (Meadow Day) use calm_extension instead: the stroke layer thins out into
-                  scattered streaks and the colour lightens to a pale sky (CALM_* constants), the paper grain stays.
+                  scattered streaks and the colour lightens to a pale sky (CALM_* constants), the paper grain stays. The sky
+                  rows of layer 0 itself are calmed the same way (calm_layer0, CALM_T0 at the ground line; clouds and
+                  the last rows above the ground as drawn) in the output only: layer-0.webp is never changed.
                   Flat (ink) scenes: flat colour. Clouds and stars of layer 0 are cut out and scattered
                   over the new area, so the tall sky is not empty.
   strip-<n>.webp  layer n (1..) cropped to its non-transparent box, alpha kept.
@@ -48,6 +50,7 @@ CALM_PALE = (232, 239, 241)     # pale sky: lighter than the sky, still bluer th
 CALM_RISE = 650                 # rows above the join over which the sky lightens and calms
 CALM_GRAIN = 0.85               # share of the fine paper grain kept at the page top
 CALM_STROKE_AMP = 0.50          # stroke contrast left in a surviving streak at the page top
+CALM_T0 = 0.35                  # calm level at the horizon (0 = layer 0 as drawn, 1 = page top): the drawn band calms too
 
 REPO = Path(__file__).resolve().parents[2]
 SCENES = REPO / "assets" / "scenes"
@@ -182,35 +185,79 @@ def smoothstep(t):
     return t * t * (3 - 2 * t)
 
 
-def streak_field(seed):
-    """EXT rows by PAGE_W of 0..255: wide, low streaks (long in x, short in y), values spread over the whole range."""
+def streak_field(seed, rows):
+    """rows by PAGE_W of 0..255: wide, low streaks (long in x, short in y), values spread over the whole range."""
     r = random.Random(f"streaks-{seed}")
     small = Image.new("L", (6, 60))
     small.putdata([r.randint(0, 255) for _ in range(6 * 60)])
-    f = small.resize((PAGE_W, EXT), Image.BICUBIC)
+    f = small.resize((PAGE_W, rows), Image.BICUBIC)
     lo, hi = f.getextrema()
     return f.point(lambda v: round(255 * (v - lo) / max(1, hi - lo)))
 
 
-def calm_extension(base, detail_tall, scene_id):
+def stroke_amp(field, y0, horizon):
+    """L image of the share of the strokes that survive, for the field rows y0.. (page rows), see calm_extension.
+    horizon: page row of the ground line. Calm is CALM_T0 there and 1 at CALM_RISE rows above the layer 0 top."""
+    rows = field.height - y0
+    fdata = field.tobytes()
+    adata = bytearray(PAGE_W * rows)
+    reach = CALM_RISE + (horizon - EXT)
+    for row in range(rows):
+        t = CALM_T0 + (1 - CALM_T0) * smoothstep((horizon - (y0 + row)) / reach)
+        thr = -0.15 + 1.15 * t ** 0.45        # share of the field that is bare paper
+        top = 1.0 - (1.0 - CALM_STROKE_AMP) * t
+        base = (y0 + row) * PAGE_W
+        for x in range(PAGE_W):
+            v = fdata[base + x] / 255
+            adata[row * PAGE_W + x] = round(255 * top * smoothstep((v - thr) / 0.25))
+    amp = Image.new("L", (PAGE_W, rows))
+    amp.frombytes(bytes(adata))
+    return amp.filter(ImageFilter.GaussianBlur(3))
+
+
+def calm_layer0(layer0, g, scene_id):
+    """Layer 0 with calmer sky strokes above the ground line g (the drawn band between the clouds and the trees
+    read as a lake): same stroke/grain split and same amplitude function as the extension, so the two match at the
+    join. The clouds and the last rows above the ground are kept as drawn."""
+    sky = layer0.crop((0, 0, PAGE_W, g))
+    grown = sprite_mask(sky, False).filter(ImageFilter.MaxFilter(21))
+    md = grown.tobytes()
+    chans = [c.tobytes() for c in sky.split()]
+    means = [Image.new("L", (PAGE_W, g)) for _ in chans]
+    for ci, data in enumerate(chans):
+        rowsb = bytearray(PAGE_W * g)
+        for row in range(g):
+            xs = [x for x in range(PAGE_W) if not md[row * PAGE_W + x]]
+            m = sum(data[row * PAGE_W + x] for x in xs) / len(xs) if xs else None
+            for x in range(PAGE_W):
+                rowsb[row * PAGE_W + x] = round(m) if m is not None else data[row * PAGE_W + x]
+        means[ci].frombytes(bytes(rowsb))
+    base = Image.merge("RGB", means)
+    detail = sub128(sky, base)
+    strokes = detail.resize((PAGE_W // 8, g), Image.BOX).resize((PAGE_W, g), Image.BILINEAR)
+    grain = sub128(detail, strokes)
+    field = streak_field(scene_id, EXT + g)
+    amp = stroke_amp(field, EXT, EXT + g)
+    gray = Image.new("RGB", (PAGE_W, g), (128, 128, 128))
+    calmed = add128(base, add128(Image.composite(strokes, gray, amp), grain))
+    keep = grown.filter(ImageFilter.GaussianBlur(5))
+    feather = Image.new("L", (PAGE_W, g), 0)
+    ramp = Image.linear_gradient("L").resize((PAGE_W, 14))
+    feather.paste(ramp, (0, g - 14))
+    keep = ImageChops.lighter(keep, feather)
+    out = layer0.copy()
+    out.paste(Image.composite(sky, calmed, keep), (0, 0))
+    return out
+
+
+def calm_extension(base, detail_tall, scene_id, horizon):
     """Calm recipe: the stroke layer (long horizontal marks) thins out into a few scattered streaks and loses
     contrast toward the page top; the fine paper grain stays, so it is still pencil on paper; the colour lightens."""
     gray = Image.new("RGB", (PAGE_W, EXT), (128, 128, 128))
     # strokes = detail averaged along x (long horizontal marks survive, speckle does not); grain = the rest
     strokes = detail_tall.resize((PAGE_W // 8, EXT), Image.BOX).resize((PAGE_W, EXT), Image.BILINEAR)
     grain = sub128(detail_tall, strokes)
-    field = streak_field(scene_id)
-    amp = Image.new("L", (PAGE_W, EXT))
-    fdata, adata = field.tobytes(), bytearray(PAGE_W * EXT)
-    for row in range(EXT):
-        t = smoothstep((EXT - 1 - row) / CALM_RISE)
-        thr = -0.15 + 1.15 * t ** 0.45        # share of the field that is bare paper
-        top = 1.0 - (1.0 - CALM_STROKE_AMP) * t
-        for x in range(PAGE_W):
-            v = fdata[row * PAGE_W + x] / 255
-            adata[row * PAGE_W + x] = round(255 * top * smoothstep((v - thr) / 0.25))
-    amp.frombytes(bytes(adata))
-    amp = amp.filter(ImageFilter.GaussianBlur(3))
+    amp = stroke_amp(streak_field(scene_id, horizon), 0, horizon).crop((0, 0, PAGE_W, EXT))
     strokes = Image.composite(strokes, gray, amp)
     ramp = Image.new("L", (1, EXT))
     for row in range(EXT):
@@ -250,7 +297,7 @@ def hatch_extension(layer0, rows, rng, calm=None):
         y -= h
         detail_tall.paste(chunk, (0, y))
     if calm:
-        return calm_extension(base, detail_tall, calm)
+        return calm_extension(base, detail_tall, calm, EXT + rows + 8)
     # Storybook feel: calmer and lighter toward the top of the page, more bare paper, fewer strokes.
     # t = 0 at the join with layer 0, 1 at the page top (smoothstep over the first 650 rows).
     ramp = Image.new("L", (1, EXT))
@@ -321,7 +368,7 @@ def build_sky(scene, layer0, rng):
     scatter(ext, sprites, rng, flat)
     tall = Image.new("RGB", (PAGE_W, PAGE_H))
     tall.paste(ext, (0, 0))
-    tall.paste(layer0, (0, EXT))
+    tall.paste(calm_layer0(layer0, g, scene["id"]) if cfg.get("calm") and g else layer0, (0, EXT))
     # soften the join: blend 8 rows over it, pencil only (flat colour needs none)
     if not flat:
         join = 8

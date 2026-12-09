@@ -319,6 +319,9 @@ abstract final class BookMotion {
   /// The old page's pieces fold flat, front first, each [foldStagger] after
   /// the one in front of it.
   static const int foldStart = 0, foldEnd = 140, foldStagger = 20;
+
+  /// How long one piece takes to fold flat, at most.
+  static const int foldPiece = 80;
   static const Curve foldCurve = Curves.easeIn;
 
   /// The old page (one snapshot) turns away on the spine, 0 to
@@ -341,6 +344,10 @@ abstract final class BookMotion {
 
   /// The whole change.
   static const int total = 580;
+
+  /// A page under a pushed page folds flat in this first part of the push's
+  /// turn (the route's secondary animation).
+  static const double coverFold = 0.5;
 
   /// The page change under reduced motion: a fade of the page.
   static const int reducedFade = 150;

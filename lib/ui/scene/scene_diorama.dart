@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 // ignore: deprecated_member_use
@@ -6,6 +8,8 @@ import 'package:flutter/material.dart';
 import '../../data/scene_art_source.dart';
 import '../../models/scene_art.dart';
 import '../../theme/app_theme.dart';
+import '../book/paper_shadow.dart';
+import '../book/stand_up.dart';
 import '../motion/motion_pose.dart';
 import '../motion/motion_pose_box.dart';
 
@@ -21,6 +25,21 @@ enum SceneLayers {
   /// Only [SceneArt.front] and the strips after it, without the sky: the
   /// part a `SceneFront` draws in front of the page body.
   front,
+
+  /// Only the sky: a book page's back wall (`BookPage`).
+  wall,
+
+  /// The strips before [SceneArt.front], without the sky, each standing up
+  /// as a pop-up piece (`StandUp`, far then mid) with its book parallax,
+  /// lean and flat shadow mask: the stage of a book page.
+  strips,
+
+  /// [strips] with every strip, for a page whose front does not fit in
+  /// front of the body (wide, landscape).
+  allStrips;
+
+  /// True for the parts of a book page, where strips stand up as pieces.
+  bool get isBook => this == wall || this == strips || this == allStrips;
 }
 
 /// The pop-up diorama of one scene in one mode: the sky, then the strips from
@@ -58,10 +77,17 @@ class SceneDiorama extends StatelessWidget {
 
   /// True when this diorama draws strip [index] of [art].
   bool drawsStrip(int index) => switch (layers) {
-    SceneLayers.all => true,
-    SceneLayers.back => index < art.front,
+    SceneLayers.all || SceneLayers.allStrips => true,
+    SceneLayers.back || SceneLayers.strips => index < art.front,
     SceneLayers.front => index >= art.front,
+    SceneLayers.wall => false,
   };
+
+  /// True when this diorama draws the sky.
+  bool get drawsSky =>
+      layers == SceneLayers.all ||
+      layers == SceneLayers.back ||
+      layers == SceneLayers.wall;
 
   /// The layers to draw, from [SceneArtSet.forBrightness].
   final SceneArt art;
@@ -244,7 +270,7 @@ class SceneDiorama extends StatelessWidget {
               fit: StackFit.expand,
               clipBehavior: Clip.hardEdge,
               children: [
-                if (layers != SceneLayers.front)
+                if (drawsSky)
                   Positioned.fill(
                     key: const ValueKey('diorama-sky'),
                     child: _layer(
@@ -287,6 +313,9 @@ class SceneDiorama extends StatelessWidget {
   ) {
     final strip = art.strips[index];
     final stripWidth = strip.w * width;
+    if (layers.isBook) {
+      return _bookStrip(context, index, width, height, ratio, listenable);
+    }
     final picture = _layer(
       context,
       index + 1,
@@ -309,6 +338,146 @@ class SceneDiorama extends StatelessWidget {
                 child: child,
               ),
             ),
+    );
+  }
+}
+
+/// One strip of a book page's stage: a pop-up piece standing on the crease
+/// (the box's bottom), with its flat shadow mask behind it, sliding at its
+/// depth's parallax and leaning back as the floor covers the stage.
+extension on SceneDiorama {
+  Widget _bookStrip(
+    BuildContext context,
+    int index,
+    double width,
+    double height,
+    double ratio,
+    ValueListenable<double>? listenable,
+  ) {
+    final strip = art.strips[index];
+    final depth = index == 0 ? BookDepth.far : BookDepth.mid;
+    final shadowFile = strip.shadow;
+    Widget piece = StandUp(
+      depth: depth,
+      shadow: const PaperShadow.none(),
+      child: _Picture(
+        image: SceneDiorama.stripImage(art, index, width, ratio),
+        fit: BoxFit.fitWidth,
+      ),
+    );
+    if (shadowFile != null) {
+      piece = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: _MaskShadow(
+              image: ResizeImage(
+                AssetImage(SceneDiorama.assetPath(shadowFile)),
+                width: (strip.w * width * ratio / 2).ceil(),
+              ),
+              steps: depth.shadowSteps,
+            ),
+          ),
+          piece,
+        ],
+      );
+    }
+    return Positioned(
+      key: ValueKey('diorama-strip-$index'),
+      left: strip.x * width,
+      bottom: strip.y * height,
+      width: strip.w * width,
+      child: listenable == null
+          ? piece
+          : _BookStripScroll(
+              scroll: listenable,
+              factor: depth.parallax,
+              child: piece,
+            ),
+    );
+  }
+}
+
+/// Slides a book strip up by [factor] of the clamped scroll and, with
+/// `BookTokens.lean`, tips it back on its base up to
+/// `BookTokens.leanDegrees` as the floor comes up over the stage. Only the
+/// transform changes; the strip is not rebuilt.
+class _BookStripScroll extends StatelessWidget {
+  const _BookStripScroll({
+    required this.scroll,
+    required this.factor,
+    required this.child,
+  });
+
+  final ValueListenable<double> scroll;
+  final double factor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: scroll,
+    child: child,
+    builder: (context, offset, child) {
+      final at = SceneDiorama.clampScroll(offset);
+      if (at == 0) return child!;
+      // Tipped back (negative X, see `applyPerspective`) as the floor rises.
+      final lean = BookTokens.lean
+          ? -BookTokens.leanDegrees *
+                math.pi /
+                180 *
+                at /
+                SceneDiorama.maxScroll
+          : 0.0;
+      return Transform(
+        alignment: Alignment.bottomCenter,
+        transform: Matrix4.translationValues(0, -at * factor, 0)
+          ..multiply(
+            Matrix4.identity()
+              ..setEntry(3, 2, 1 / BookTokens.perspective)
+              ..rotateX(lean),
+          ),
+        child: child,
+      );
+    },
+  );
+}
+
+/// A strip's baked shadow mask, drawn with the shadow alpha as its paint
+/// alpha (no layer, no filter), offset by how far the page's pieces stand.
+class _MaskShadow extends StatelessWidget {
+  const _MaskShadow({required this.image, required this.steps});
+
+  final ImageProvider image;
+  final double steps;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final stand = BookStandUpScope.maybeOf(context);
+    final picture = RepaintBoundary(
+      child: Image(
+        image: image,
+        fit: BoxFit.fitWidth,
+        alignment: Alignment.bottomCenter,
+        opacity: AlwaysStoppedAnimation(BookTokens.shadowAlpha(dark: dark)),
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      ),
+    );
+    if (stand == null || context.appMotion.reduced) {
+      return Transform.translate(
+        offset: PaperShadow.offsetFor(steps, 1),
+        child: picture,
+      );
+    }
+    return AnimatedBuilder(
+      animation: stand,
+      child: picture,
+      builder: (context, child) => Transform.translate(
+        offset: PaperShadow.offsetFor(steps, stand.value),
+        child: child,
+      ),
     );
   }
 }

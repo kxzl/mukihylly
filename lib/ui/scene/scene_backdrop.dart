@@ -136,7 +136,12 @@ class _SceneBackdropState extends State<SceneBackdrop> {
         );
       },
     );
-    if (widget.layers == SceneLayers.front) return IgnorePointer(child: scene);
+    // The parts drawn over something else have no paper of their own.
+    if (widget.layers == SceneLayers.front ||
+        widget.layers == SceneLayers.strips ||
+        widget.layers == SceneLayers.allStrips) {
+      return IgnorePointer(child: scene);
+    }
     return IgnorePointer(
       child: ColoredBox(
         color: colors.paper,

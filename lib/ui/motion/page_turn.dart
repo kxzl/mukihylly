@@ -222,27 +222,20 @@ class PageTurnRoute<T> extends PageRouteBuilder<T> {
        );
 }
 
-/// The route of every pushed book page except the mug (owner decision D3):
-/// the new page turns in on the spine, then its pieces stand up (the page
-/// waits for this route's animation, see `BookPage`). Each push counts as a
-/// page change for the gag seed (`BookGag.turns`).
-///
-/// A1 turns like [PageTurnRoute]; A2 also folds the old page flat on
-/// `secondaryAnimation`. It replaces [PageTurnRoute] once every page is a
-/// book page.
-class BookTurnRoute<T> extends PageRouteBuilder<T> {
+/// The route of every pushed page except the mug (owner decision D3): the
+/// new page turns in on the spine (the [PageTurnRoute] turn), then its
+/// pieces stand up (a `BookPage` waits for this route's animation). The page
+/// under it folds flat in the first half of the turn, driven by its own
+/// route's `secondaryAnimation` (`BookPage` listens), and stands up again
+/// on the way back. Each push counts as a page change for the gag seed
+/// (`BookGag.turns`). Pages that are not book pages yet just turn.
+class BookTurnRoute<T> extends PageTurnRoute<T> {
   BookTurnRoute({
-    required WidgetBuilder builder,
+    required super.builder,
     super.settings,
     super.fullscreenDialog,
     super.maintainState,
-  }) : super(
-         pageBuilder: (context, animation, secondaryAnimation) =>
-             builder(context),
-         transitionsBuilder: buildPageTurnTransition,
-         transitionDuration: AppMotion.standard.pageTurn,
-         reverseTransitionDuration: AppMotion.standard.pageTurn,
-       );
+  });
 
   @override
   TickerFuture didPush() {

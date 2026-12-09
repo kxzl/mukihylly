@@ -20,8 +20,9 @@ class BookTabItem {
 /// paper. Each is at least `BookTokens.tabMinHeight` tall, its label wraps to
 /// two lines and the tab grows for it, so nothing clips at text scale 2.0.
 ///
-/// A1 draws the raised tab still; A2 springs it on the tap
-/// (`BookMotion.tabSpringCurve`).
+/// A newly selected tab springs up with one overshoot
+/// (`BookMotion.tabSpringCurve`, `tabSpringEnd`); the one it replaces drops
+/// back. A transform only: no layout moves. Reduced motion: it jumps.
 class BookTabs extends StatelessWidget {
   const BookTabs({
     super.key,
@@ -59,58 +60,61 @@ class BookTabs extends StatelessWidget {
             for (var i = 0; i < items.length; i++)
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(
-                    top: i == selected ? 0 : BookTokens.tabSpring,
+                  padding: const EdgeInsets.only(
+                    top: BookTokens.tabSpring,
                     left: AppSpacing.xs / 2,
                     right: AppSpacing.xs / 2,
                   ),
-                  child: PencilPressable(
-                    onTap: () => onSelected(i),
-                    selected: i == selected,
-                    semanticLabel: items[i].label,
-                    builder: (context, press, lift, focused) => CustomPaint(
-                      painter: IndexTabPainter(
-                        fill: i == selected
-                            ? c.noteFill(items[i].tint)
-                            : c.card,
-                        line: c.pencil,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: BookTokens.tabMinHeight,
+                  child: _TabRise(
+                    up: i == selected,
+                    child: PencilPressable(
+                      onTap: () => onSelected(i),
+                      selected: i == selected,
+                      semanticLabel: items[i].label,
+                      builder: (context, press, lift, focused) => CustomPaint(
+                        painter: IndexTabPainter(
+                          fill: i == selected
+                              ? c.noteFill(items[i].tint)
+                              : c.card,
+                          line: c.pencil,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.xs,
-                            AppSpacing.xs,
-                            AppSpacing.xs,
-                            AppSpacing.xs,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: BookTokens.tabMinHeight,
                           ),
-                          child: ExcludeSemantics(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                PencilIcon(
-                                  items[i].glyph,
-                                  size: 20,
-                                  ink: i == selected ? c.noteInk : c.ink,
-                                ),
-                                Text(
-                                  items[i].label,
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: pencilLabelStyle(
-                                    context,
-                                    AppTextSizes.caption,
-                                    i == selected ? c.noteInk : c.ink,
-                                    weight: i == selected
-                                        ? AppFontWeights.title
-                                        : AppFontWeights.label,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.xs,
+                              AppSpacing.xs,
+                              AppSpacing.xs,
+                              AppSpacing.xs,
+                            ),
+                            child: ExcludeSemantics(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  PencilIcon(
+                                    items[i].glyph,
+                                    size: 20,
+                                    ink: i == selected ? c.noteInk : c.ink,
                                   ),
-                                ),
-                              ],
+                                  Text(
+                                    items[i].label,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: pencilLabelStyle(
+                                      context,
+                                      AppTextSizes.caption,
+                                      i == selected ? c.noteInk : c.ink,
+                                      weight: i == selected
+                                          ? AppFontWeights.title
+                                          : AppFontWeights.label,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -171,4 +175,60 @@ class IndexTabPainter extends CustomPainter {
   @override
   bool shouldRepaint(IndexTabPainter old) =>
       old.fill != fill || old.line != line;
+}
+
+/// Raises its tab by `BookTokens.tabSpring` when [up], with the spring.
+class _TabRise extends StatefulWidget {
+  const _TabRise({required this.up, required this.child});
+
+  final bool up;
+  final Widget child;
+
+  @override
+  State<_TabRise> createState() => _TabRiseState();
+}
+
+class _TabRiseState extends State<_TabRise>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _rise = AnimationController(
+    vsync: this,
+    duration: const Duration(
+      milliseconds: BookMotion.tabSpringEnd - BookMotion.tabSpringStart,
+    ),
+    value: widget.up ? 1 : 0,
+  );
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _rise,
+    curve: BookMotion.tabSpringCurve,
+    reverseCurve: Curves.easeIn,
+  );
+
+  @override
+  void didUpdateWidget(_TabRise oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.up == widget.up) return;
+    if (AppMotion.of(context).reduced) {
+      _rise.value = widget.up ? 1 : 0;
+    } else if (widget.up) {
+      _rise.forward();
+    } else {
+      _rise.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _rise.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _curve,
+    child: widget.child,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(0, -BookTokens.tabSpring * _curve.value),
+      child: child,
+    ),
+  );
 }

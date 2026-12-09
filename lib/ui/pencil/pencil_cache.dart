@@ -83,6 +83,78 @@ abstract final class PencilPictureCache {
   }
 }
 
+/// The image tier of the picture cache: a kit piece that moves in 3D (a
+/// `StandUp` while it stands up or folds) draws one raster image instead
+/// of its recorded picture, because Impeller keeps no raster cache and
+/// would draw every hatch stroke again on each frame at the new scale.
+/// Rendered once per key (kind, size bucket, pixel ratio, theme: never a
+/// mug id) with `toImageSync`, least recently used first out, at most
+/// [maxBytes] (`BookTokens.imageCacheBytes`). At rest a piece draws its
+/// picture again, sharp at any scale.
+abstract final class PencilImageCache {
+  static final Map<Object, ui.Image> _m = {};
+  static int _bytes = 0;
+
+  /// The byte cap.
+  static int maxBytes = BookTokens.imageCacheBytes;
+
+  /// Counters for tests and the perf notes.
+  static int hits = 0, misses = 0;
+
+  /// Bytes held now (4 per pixel).
+  static int get bytes => _bytes;
+
+  /// Number of images held.
+  static int get length => _m.length;
+
+  /// The image of [picture] (recorded at logical [size]) at pixel ratio
+  /// [dpr], for [key]. [picture] is only called on a miss.
+  static ui.Image get(
+    Object key,
+    Size size,
+    double dpr,
+    ui.Picture Function() picture,
+  ) {
+    final full = (key, size, dpr);
+    final hit = _m.remove(full);
+    if (hit != null) {
+      hits++;
+      _m[full] = hit;
+      return hit;
+    }
+    misses++;
+    final w = math.max(1, (size.width * dpr).ceil());
+    final h = math.max(1, (size.height * dpr).ceil());
+    final rec = ui.PictureRecorder();
+    Canvas(rec)
+      ..scale(dpr)
+      ..drawPicture(picture());
+    final scaled = rec.endRecording();
+    final image = scaled.toImageSync(w, h);
+    scaled.dispose();
+    _m[full] = image;
+    _bytes += w * h * 4;
+    while (_bytes > maxBytes && _m.length > 1) {
+      final oldest = _m.keys.first;
+      final gone = _m.remove(oldest)!;
+      _bytes -= gone.width * gone.height * 4;
+      gone.dispose();
+    }
+    return image;
+  }
+
+  /// Empties the cache and the counters (tests, hot reload).
+  static void clear() {
+    for (final image in _m.values) {
+      image.dispose();
+    }
+    _m.clear();
+    _bytes = 0;
+    hits = 0;
+    misses = 0;
+  }
+}
+
 /// Base of every kit painter: draws once per (kind, [cacheKey], size
 /// bucket, grain ready) into a cached picture and replays it. Repaints by
 /// itself when the grain tile arrives.
@@ -149,6 +221,34 @@ abstract class PencilPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// Paints the piece from the image tier ([PencilImageCache]) at pixel
+  /// ratio [dpr], with its sliver as a flat path: for a piece that moves in
+  /// 3D. The image is shared by every piece with the same key and size.
+  void paintImage(Canvas canvas, Size size, double dpr, {Offset? sliver}) {
+    if (size.isEmpty) return;
+    final b = bucketed(size);
+    final rec = record(size);
+    canvas.save();
+    if (b != size) canvas.scale(size.width / b.width, size.height / b.height);
+    final s = rec.silhouette;
+    if (s != null && sliver != null) {
+      paintSliver(canvas, s, sliver, sliverColor);
+    }
+    final image = PencilImageCache.get(
+      (runtimeType, cacheKey, PencilGrain.ready.value),
+      b,
+      dpr,
+      () => rec.picture,
+    );
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      Offset.zero & b,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    canvas.restore();
+  }
+
   @override
   void paint(Canvas canvas, Size size) =>
       paintPiece(canvas, size, sliver: sliverOffset);
@@ -164,5 +264,6 @@ abstract class PencilPainter extends CustomPainter {
 /// only); it is cheap to call more than once.
 void pencilReassemble() {
   PencilPictureCache.clear();
+  PencilImageCache.clear();
   PencilGrain.clearTints();
 }

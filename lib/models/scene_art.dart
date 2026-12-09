@@ -7,10 +7,16 @@ class SceneStrip {
     required this.y,
     required this.x,
     required this.w,
+    this.shadow,
   });
 
   /// Path under `assets/scenes/`.
   final String file;
+
+  /// Path of the strip's flat shadow mask under `assets/scenes/` (same
+  /// anchor and box as the strip, half resolution, one ink colour), or null
+  /// for no shadow (owner decision D4).
+  final String? shadow;
 
   /// Height of the strip's bottom edge above the page bottom, as a fraction of
   /// the page height. Negative when the strip reaches below the page.
@@ -61,6 +67,7 @@ class SceneArt {
           y: _number(item['y'], 0),
           x: _number(item['x'], 0),
           w: _number(item['w'], 1),
+          shadow: item['shadow'] is String ? item['shadow'] as String : null,
         ),
       );
     }

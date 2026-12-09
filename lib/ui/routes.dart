@@ -57,11 +57,12 @@ abstract final class AppRoutes {
 
   /// Wraps a screen in a route. The only place that picks a transition: the
   /// mug detail opens like a pop-up card (the mug flies off the shelf, owner
-  /// decision 2026-12-09), every other screen turns the page (Q29).
+  /// decision 2026-12-09), every other screen turns the page (Q29) as a book page
+  /// ([BookTurnRoute], owner decision D3).
   static Route<void> pageRoute(RouteSettings settings, Widget page) =>
       page is MugDetailScreen
       ? MugFlightRoute<void>(settings: settings, builder: (_) => page)
-      : PageTurnRoute<void>(settings: settings, builder: (_) => page);
+      : BookTurnRoute<void>(settings: settings, builder: (_) => page);
 
   /// Opens the detail screen of the mug with [id]. The mug looks the same
   /// there as in the list: colour, pattern and shape come from the mug.

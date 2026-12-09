@@ -311,6 +311,27 @@ void main() {
       expect(find.byType(ValueListenableBuilder<double>), findsNothing);
     });
   });
+
+  test('the book layers: the wall is only the sky, the strips stand in '
+      'front of it', () {
+    const wall = SceneDiorama(art: art, layers: SceneLayers.wall);
+    const strips = SceneDiorama(art: art, layers: SceneLayers.strips);
+    const every = SceneDiorama(art: art, layers: SceneLayers.allStrips);
+    expect(wall.drawsSky, isTrue);
+    expect([
+      for (var i = 0; i < 4; i++) wall.drawsStrip(i),
+    ], everyElement(false));
+    expect(strips.drawsSky, isFalse);
+    expect(
+      [for (var i = 0; i < 4; i++) strips.drawsStrip(i)],
+      [true, true, true, false],
+    );
+    expect([
+      for (var i = 0; i < 4; i++) every.drawsStrip(i),
+    ], everyElement(true));
+    expect(SceneLayers.strips.isBook, isTrue);
+    expect(SceneLayers.back.isBook, isFalse);
+  });
 }
 
 /// A notifier that counts its listeners.

@@ -10,6 +10,7 @@ import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
@@ -643,10 +644,33 @@ void main() {
           tester.widget<PencilTag>(find.widgetWithText(PencilTag, label));
       expect(tag(Strings.edition(MugEdition.seasonal)).accent, isNull);
       expect(tag(Strings.retiredIn(2015)).accent, isNotNull);
+      // Labels of the page hang from nothing: no string, no hole.
+      expect(tag(Strings.edition(MugEdition.seasonal)).hanging, isFalse);
+      expect(tag(Strings.retiredIn(2015)).hanging, isFalse);
 
       await pumpDetail(tester, 'gamma');
       expect(tag(Strings.edition(MugEdition.limited)).accent, isNull);
       expect(tag(Strings.inShops).accent, isNull);
+    });
+
+    testWidgets('the Wishlist button has a heart, filled when on', (
+      tester,
+    ) async {
+      PencilButton button() => tester.widget<PencilButton>(
+        find.descendant(of: wishlist, matching: find.byType(PencilButton)),
+      );
+      await pumpDetail(tester, 'alpha');
+      expect(button().glyph, PencilGlyph.wishlistOutline);
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.wishlist)}),
+      );
+      expect(button().glyph, PencilGlyph.wishlistFilled);
+      final ownedButton = tester.widget<PencilButton>(
+        find.descendant(of: owned, matching: find.byType(PencilButton)),
+      );
+      expect(ownedButton.glyph, isNull);
     });
 
     testWidgets('the chosen mark is the washed button, the other is paper', (

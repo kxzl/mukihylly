@@ -503,7 +503,7 @@ void main() {
       await tester.tap(remove);
       await tester.pumpAndSettle();
       expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('photo-remove-cancel')));
+      await tester.tap(find.widgetWithText(PencilButton, Strings.photoCancel));
       await tester.pumpAndSettle();
 
       expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
@@ -524,7 +524,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(remove);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('photo-remove-confirm')));
+      await tester.tap(find.widgetWithText(PencilButton, Strings.photoRemoveConfirm));
       await tester.pumpAndSettle();
       await realUntil(
         tester,
@@ -692,7 +692,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the remove confirm is a card with two kit buttons', (
+    testWidgets('the remove confirm is a kit note with two kit buttons', (
       tester,
     ) async {
       bigText(tester);
@@ -714,8 +714,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
-      final cancel = find.byKey(const ValueKey('photo-remove-cancel'));
-      final confirm = find.byKey(const ValueKey('photo-remove-confirm'));
+      expect(find.byType(PencilNoteDialog), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(Strings.photoRemoveBody), findsOneWidget);
+      final cancel = find.widgetWithText(PencilButton, Strings.photoCancel);
+      final confirm = find.widgetWithText(PencilButton, Strings.photoRemoveConfirm);
       expect(tester.widget<PencilButton>(cancel).primary, isFalse);
       expect(tester.widget<PencilButton>(confirm).primary, isTrue);
       expect(tester.takeException(), isNull);

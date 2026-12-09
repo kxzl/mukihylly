@@ -11,7 +11,7 @@ import '../pencil/pencil.dart';
 /// list shows it the first [maxViews] times the user sees a mug list (the count
 /// is in the settings), then it is gone. Whether it shows is decided once, when
 /// the list appears, so it does not blink out during the visit that counted it.
-/// It sits on a small paper card, so the scene behind never runs under it.
+/// It is printed flat on the page: no card.
 class LongPressHint extends StatefulWidget {
   const LongPressHint({super.key});
 
@@ -51,32 +51,22 @@ class _LongPressHintState extends State<LongPressHint> {
         AppSpacing.m,
         AppSpacing.xs,
       ),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: PencilCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.m,
-            vertical: AppSpacing.xs,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.xs,
-            children: [
-              PencilIcon(PencilGlyph.touch, size: 16, ink: ink),
-              Flexible(
-                child: Text(
-                  Strings.longPressHint,
-                  style: pencilLabelStyle(
-                    context,
-                    AppTextSizes.tag,
-                    ink,
-                    weight: AppFontWeights.body,
-                  ),
-                ),
+      child: Row(
+        spacing: AppSpacing.xs,
+        children: [
+          PencilIcon(PencilGlyph.touch, size: 16, ink: ink),
+          Flexible(
+            child: Text(
+              Strings.longPressHint,
+              style: pencilLabelStyle(
+                context,
+                AppTextSizes.tag,
+                ink,
+                weight: AppFontWeights.body,
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

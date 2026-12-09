@@ -3,117 +3,88 @@ import 'package:flutter/material.dart';
 
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
-import '../../motion/pop_up.dart';
+import '../../book/book.dart';
+import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
 import '../home_screen.dart';
-import '../../widgets/page_insets.dart';
+import 'book_seams.dart';
 
-/// The shelf with no mug on it: an empty plank with one sleepy paper mug (the
-/// screen's one doodle), a warm line on a paper card and a way to the mugs the
-/// user does not own yet.
+/// The shelf with no mug on it: one empty step with a sleepy critter on it
+/// (the page's one doodle), a warm line printed on the page, the way to the
+/// mugs the user does not own yet and a printed arrow down to its tab.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
 class ShelfEmpty extends StatelessWidget {
   const ShelfEmpty({super.key});
 
-  /// The mug card on the plank.
-  static const double _card = 112;
-
-  /// The message card is this wide at most, so a sentence wraps in it.
+  /// The step is this wide at most, and the message wraps in
+  /// [_messageWidth].
+  static const double _stepWidth = 200;
   static const double _messageWidth = 260;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
-    const card = _card;
-    return PopUpScope(
-      child: Center(
-        child: SingleChildScrollView(
-          // Clear of the nav strip that lies over the page.
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.l,
-            AppSpacing.l,
-            AppSpacing.l,
-            AppSpacing.l + pageBottomInset(context),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.m,
-            children: [
-              PopUp(
-                child: SizedBox(
-                  width: card + 2 * AppSpacing.xl,
-                  height: card + PencilTokens.plankHeight - 4,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: card - 4,
-                        child: const PencilPlank(),
-                      ),
-                      Positioned(
-                        top: 0,
-                        left: AppSpacing.xl,
-                        child: SizedBox.square(
-                          dimension: card,
-                          child: PencilCard(
-                            index: 1,
-                            carriesText: false,
-                            padding: const EdgeInsets.all(8),
-                            // The one doodle: the sleepy mug asleep on its
-                            // plank (it is already hidden from a screen
-                            // reader).
-                            child: const Center(
-                              child: PencilDoodle.sleepyMug(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.m,
+        children: [
+          StandUp(
+            depth: BookDepth.floor,
+            child: SizedBox(
+              width: _stepWidth,
+              height: PencilTokens.sleepyMugSize.height + 24,
+              child: const Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ShelfStep(),
                   ),
-                ),
-              ),
-              // A card, not a pill: narrow and roomy, so the text wraps on
-              // paper and cannot be taken for a button.
-              PopUp(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _messageWidth),
-                  child: PencilCard(
-                    index: 2,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.l,
-                      vertical: AppSpacing.m,
-                    ),
-                    child: Text(
-                      Strings.emptyShelfTitle,
-                      style: pencilLabelStyle(
-                        context,
-                        AppTextSizes.field,
-                        c.ink,
-                        weight: AppFontWeights.body,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+                  Positioned(
+                    bottom: PencilTokens.plankHeight - 4,
+                    child: ShelfCritter(ShelfCritterKind.catSleeping),
                   ),
-                ),
+                ],
               ),
-              PopUp(
-                child: PencilButton(
-                  label: Strings.emptyShelfButton,
-                  onPressed: () {
-                    final tabs = HomeTabs.maybeOf(context);
-                    tabs == null
-                        ? AppRoutes.switchHome(context, AppRoutes.missing)
-                        : tabs.select(HomeTab.missing);
-                  },
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          // Printed on the page: no card, so it cannot be taken for a button.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _messageWidth),
+            child: Text(
+              Strings.emptyShelfTitle,
+              style: pencilLabelStyle(
+                context,
+                AppTextSizes.field,
+                c.ink,
+                weight: AppFontWeights.body,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          PencilButton(
+            label: Strings.emptyShelfButton,
+            onPressed: () {
+              final tabs = HomeTabs.maybeOf(context);
+              tabs == null
+                  ? AppRoutes.switchHome(context, AppRoutes.missing)
+                  : tabs.select(HomeTab.missing);
+            },
+          ),
+          // A printed arrow towards the Not yet owned tab at the foot.
+          ExcludeSemantics(
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: PencilIcon(PencilGlyph.forward, size: 28, ink: c.ink),
+            ),
+          ),
+        ],
       ),
     );
   }

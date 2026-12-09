@@ -52,9 +52,9 @@ Future<void> main() async {
   ).wait;
   // The scene Home opens on starts decoding now, while the app builds. The
   // app's scene pick gets a random source from the same seed, so it picks
-  // the scene warmed here. With `ScenePrecache.startHold` at zero, Home's
-  // first frame shows paper and the whole scene lands a moment later;
-  // above zero the splash stays until the scene is ready, at most that long.
+  // the scene warmed here. The splash is not held (`startHold` is zero):
+  // Home's first frame shows paper, and the whole scene stands up as a
+  // pop-up page when it is ready (`SceneWhenReady`).
   final sceneSeed = Random().nextInt(1 << 32);
   final view = WidgetsBinding.instance.platformDispatcher.implicitView;
   if (view != null) {

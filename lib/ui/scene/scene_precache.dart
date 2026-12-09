@@ -12,6 +12,8 @@ import '../../data/scene_art_source.dart';
 import '../../logic/scene_pick.dart';
 import '../../models/app_settings.dart';
 import '../../models/scene_art.dart';
+import '../../theme/app_motion.dart';
+import '../motion/motion_pose_box.dart';
 import 'scene_diorama.dart';
 
 /// Decodes every layer of a scene before any of them is drawn (art pass 2,
@@ -208,7 +210,12 @@ class _Warm {
 /// never the strips on bare paper. Until then it draws the scene it drew
 /// before (a theme or scenery change swaps the whole scene at once), or
 /// nothing on the first load, so the paper behind shows. A scene that is
-/// warm already draws in the first frame.
+/// warm already draws in the first frame, at rest.
+///
+/// When the first scene becomes ready after the page is up (a cold start),
+/// it does not pop in: it stands up as a pop-up page at that moment
+/// ([SceneDiorama.standUp], under `AppMotion.popSettle`). Under reduced
+/// motion it just appears.
 class SceneWhenReady extends StatefulWidget {
   const SceneWhenReady({super.key, required this.art, this.scroll});
 
@@ -222,7 +229,39 @@ class SceneWhenReady extends StatefulWidget {
   State<SceneWhenReady> createState() => _SceneWhenReadyState();
 }
 
-class _SceneWhenReadyState extends State<SceneWhenReady> {
+class _SceneWhenReadyState extends State<SceneWhenReady>
+    with SingleTickerProviderStateMixin {
+  /// The stand-up of a scene that became ready after the first frame.
+  AnimationController? _standUp;
+  MotionPoseMode _standUpMode = MotionPoseMode.play;
+
+  /// True once a scene has been drawn (or was ready in the first build):
+  /// later scenes swap without a stand-up.
+  bool _stood = false;
+
+  @override
+  void dispose() {
+    _standUp?.dispose();
+    super.dispose();
+  }
+
+  /// The first scene is ready now, after the page was up: stand it up.
+  void _arrived() {
+    _stood = true;
+    final motion = AppMotion.of(context);
+    if (motion.reduced) return;
+    final controller = _standUp = AnimationController(
+      vsync: this,
+      duration: SceneDiorama.standUpDuration(widget.art, motion),
+    );
+    controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _standUpMode = MotionPoseMode.rest);
+      }
+    });
+    controller.forward();
+  }
+
   /// The scene drawn now: [SceneWhenReady.art] once it is ready.
   SceneArt? _shown;
 
@@ -253,18 +292,27 @@ class _SceneWhenReadyState extends State<SceneWhenReady> {
         )) {
           _shown = art;
           _waiting = null;
+          _stood = true;
         } else {
           final waiting = (art, width, ratio);
           if (waiting != _waiting) {
             _waiting = waiting;
             warm.then((_) {
-              if (mounted && _waiting == waiting) setState(() {});
+              if (!mounted || _waiting != waiting) return;
+              setState(() {
+                if (!_stood) _arrived();
+              });
             });
           }
         }
         final shown = _shown;
         if (shown == null) return const SizedBox.expand();
-        return SceneDiorama(art: shown, scroll: widget.scroll);
+        return SceneDiorama(
+          art: shown,
+          scroll: widget.scroll,
+          standUp: _standUp,
+          standUpMode: _standUpMode,
+        );
       },
     );
   }

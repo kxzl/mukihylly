@@ -13,6 +13,7 @@ import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
+import 'package:mukihylly/ui/motion/motion_pose_box.dart';
 import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
 import 'package:mukihylly/ui/scene/scene_precache.dart';
@@ -131,6 +132,7 @@ Future<void> pumpBackdrop(
   Key? key,
   String? scenery,
   int seed = 1,
+  bool reduced = false,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -151,6 +153,10 @@ Future<void> pumpBackdrop(
             themeMode: theme == ThemeSetting.dark
                 ? ThemeMode.dark
                 : ThemeMode.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+              child: child!,
+            ),
             home: SceneBackdrop(key: key),
           ),
         ),
@@ -405,5 +411,80 @@ void main() {
     ScenePrecache.warm(art, width: 20, ratio: 1, bundle: bundle);
     ScenePrecache.warm(art, width: 30, ratio: 1, bundle: bundle);
     await first.timeout(const Duration(seconds: 2));
+  });
+
+  /// The stand-up boxes of the scene's layers now drawn, and their modes.
+  List<MotionPoseMode> standUp(WidgetTester tester) => [
+    for (final box in tester.widgetList<MotionPoseBox>(
+      find.descendant(
+        of: find.byType(SceneDiorama),
+        matching: find.byType(MotionPoseBox),
+      ),
+    ))
+      box.mode,
+  ];
+
+  /// Lets real time pass in small steps, one plain frame each, until the
+  /// scene is drawn. Returns the frames it took.
+  Future<int> untilDrawn(WidgetTester tester) async {
+    for (var i = 1; i <= 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      if (drawn(tester).isNotEmpty) return i;
+    }
+    fail('the scene never arrived');
+  }
+
+  testWidgets('a cold start stands the scene up when it is ready, not at the '
+      'first frame (owner, S3)', (tester) async {
+    final bundle = SlowSkyBundle(id);
+    await pumpBackdrop(tester, bundle);
+    await decode(tester);
+    // Paper so far: nothing drawn, nothing playing.
+    expect(drawn(tester), isEmpty);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    bundle.releaseSkies();
+    await untilDrawn(tester);
+    // The whole scene, in its stand-up: the sky and the three strips.
+    expect(drawn(tester).values, everyElement(isTrue));
+    expect(standUp(tester), List.filled(4, MotionPoseMode.play));
+    expect(tester.hasRunningAnimations, isTrue);
+    final motion = AppMotion.of(tester.element(find.byType(SceneDiorama)));
+    expect(motion.popUpTotal(4), lessThanOrEqualTo(motion.popSettle));
+
+    await tester.pump(motion.popSettle);
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(standUp(tester), List.filled(4, MotionPoseMode.rest));
+  });
+
+  testWidgets('a warm scene and a later swap do not stand up', (tester) async {
+    final bundle = SlowSkyBundle(id)..releaseSkies();
+    await pumpBackdrop(tester, bundle);
+    await untilDrawn(tester);
+    await tester.pump(const Duration(seconds: 1));
+    // A pushed page over Home: warm, drawn at rest in its first frame.
+    await pumpBackdrop(tester, bundle, key: UniqueKey());
+    expect(drawn(tester).values, everyElement(isTrue));
+    expect(standUp(tester), isEmpty);
+    expect(tester.hasRunningAnimations, isFalse);
+    // A theme switch swaps the whole scene, no stand-up.
+    await pumpBackdrop(tester, bundle, theme: ThemeSetting.dark);
+    await decode(tester);
+    expect(drawn(tester).keys, contains('sky-dark.png'));
+    expect(standUp(tester).where((m) => m == MotionPoseMode.play), isEmpty);
+  });
+
+  testWidgets('under reduced motion the scene just appears', (tester) async {
+    final bundle = SlowSkyBundle(id);
+    await pumpBackdrop(tester, bundle, reduced: true);
+    await decode(tester);
+    bundle.releaseSkies();
+    await untilDrawn(tester);
+    expect(drawn(tester).values, everyElement(isTrue));
+    expect(standUp(tester), isEmpty);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }

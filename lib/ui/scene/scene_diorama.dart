@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../data/scene_art_source.dart';
 import '../../models/scene_art.dart';
 import '../../theme/app_theme.dart';
+import '../motion/motion_pose.dart';
+import '../motion/motion_pose_box.dart';
 
 /// The pop-up diorama of one scene in one mode: the sky, then the strips from
 /// back to front, each anchored as the scene list says. It fills the space it
@@ -19,7 +21,13 @@ import '../../theme/app_theme.dart';
 /// The layers are children of the [ValueListenableBuilder]s, so a scroll moves
 /// the layers but rebuilds no list and no picture.
 class SceneDiorama extends StatelessWidget {
-  const SceneDiorama({super.key, required this.art, this.scroll});
+  const SceneDiorama({
+    super.key,
+    required this.art,
+    this.scroll,
+    this.standUp,
+    this.standUpMode = MotionPoseMode.play,
+  });
 
   /// The layers to draw, from [SceneArtSet.forBrightness].
   final SceneArt art;
@@ -27,6 +35,53 @@ class SceneDiorama extends StatelessWidget {
   /// The scroll offset of the page's list, in logical pixels, or null for a
   /// still scene.
   final ValueListenable<double>? scroll;
+
+  /// With an animation, the scene stands up as a pop-up page: the sky fades
+  /// in and the strips rise from the fold one after the other, back to
+  /// front, as the pop-up items do ([standUpTiming]). Transform and opacity
+  /// only. Null draws the scene at rest.
+  final Animation<double>? standUp;
+
+  /// [MotionPoseMode.rest] once [standUp] has finished: the layers draw as
+  /// plain children.
+  final MotionPoseMode standUpMode;
+
+  /// How long the stand-up of [art] takes with [motion]: the pop-up stagger
+  /// over the sky and every strip, done within `AppMotion.popSettle`.
+  static Duration standUpDuration(SceneArt art, AppMotion motion) =>
+      motion.popUpTotal(art.strips.length + 1);
+
+  /// The part of the stand-up that layer [layer] (0 the sky, then the strips
+  /// from back to front) plays in, with the pop-up curve.
+  static Curve standUpTiming(SceneArt art, int layer, AppMotion motion) {
+    final count = art.strips.length + 1;
+    final total = motion.popUpTotal(count).inMicroseconds;
+    final delay = motion.popUpDelay(layer, count).inMicroseconds;
+    final end = delay + motion.popUp.inMicroseconds;
+    return Interval(
+      delay / total,
+      end >= total ? 1.0 : end / total,
+      curve: motion.popCurve,
+    );
+  }
+
+  /// [child] (layer [layer]) in its stand-up pose, or as it is at rest.
+  Widget _standing(BuildContext context, int layer, Widget child) {
+    final animation = standUp;
+    if (animation == null) return child;
+    final motion = AppMotion.of(context);
+    final timing = standUpTiming(art, layer, motion);
+    return MotionPoseBox(
+      animation: animation,
+      // The sky only fades: a full-page sky that tips reads as the page
+      // moving, not as a cut-out standing up.
+      pose: layer == 0
+          ? FadePose(end: timing is Interval ? timing.end : 1)
+          : PopUpPose(timing),
+      mode: standUpMode,
+      child: child,
+    );
+  }
 
   /// The scroll offset after which the layers stop sliding.
   static const double maxScroll = 400;
@@ -114,13 +169,17 @@ class SceneDiorama extends StatelessWidget {
               children: [
                 Positioned.fill(
                   key: const ValueKey('diorama-sky'),
-                  child: _Picture(
-                    image: skyImage(art, width, ratio),
-                    fit: BoxFit.cover,
+                  child: _standing(
+                    context,
+                    0,
+                    _Picture(
+                      image: skyImage(art, width, ratio),
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 for (var i = 0; i < art.strips.length; i++)
-                  _strip(i, width, height, ratio, listenable),
+                  _strip(context, i, width, height, ratio, listenable),
               ],
             );
           },
@@ -130,6 +189,7 @@ class SceneDiorama extends StatelessWidget {
   }
 
   Widget _strip(
+    BuildContext context,
     int index,
     double width,
     double height,
@@ -138,9 +198,13 @@ class SceneDiorama extends StatelessWidget {
   ) {
     final strip = art.strips[index];
     final stripWidth = strip.w * width;
-    final picture = _Picture(
-      image: stripImage(art, index, width, ratio),
-      fit: BoxFit.fitWidth,
+    final picture = _standing(
+      context,
+      index + 1,
+      _Picture(
+        image: stripImage(art, index, width, ratio),
+        fit: BoxFit.fitWidth,
+      ),
     );
     final factor = parallaxFactor(art, index);
     return Positioned(

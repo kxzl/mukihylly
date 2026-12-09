@@ -92,9 +92,11 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
   neighbours never share a colour (the second steps to the next paper).
 - The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through.
 - The scene behind a page arrives whole: the sky and the strips are decoded first and drawn in one frame
-  (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). With
-  `ScenePrecache.startHold` at zero, Home's first frame shows paper and the whole scene lands a moment later; above
-  zero the native splash stays until the scene is ready, at most that long.
+  (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). The splash is not
+  held (`ScenePrecache.startHold` is zero, owner 2026-12-09): Home's first frame shows paper, and when the whole
+  scene is ready it stands up as a pop-up page at that moment (the sky fades in, the strips rise from the fold back to
+  front, with the pop-up stagger and curve, done within 300 ms). Under reduced motion it just appears. A scene that
+  is already decoded (a pushed page, a theme or scenery swap) draws at once, at rest.
 
 **Parameters** (dp, light / dark where they differ):
 

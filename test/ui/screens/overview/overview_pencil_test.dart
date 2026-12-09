@@ -18,7 +18,7 @@ Future<void> pump(
   WidgetTester tester, {
   String language = 'en',
   double textScale = 1,
-  Size size = const Size(360, 780),
+  Size size = const Size(360, 900),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;

@@ -12,21 +12,33 @@ import '../motion/pop_up.dart';
 import '../routes.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
+import 'home_screen.dart';
 import 'overview/overview_stats.dart';
 import 'overview/overview_tiles.dart';
 
-/// The numbers of the collection: tiles with a big number and a label, and
-/// the progress of each series.
-// TODO(design): "N of M from the rough guide": M is the owned mugs, not the
-// catalog (README "Not decided" 4). The issue text does not say.
-class OverviewScreen extends StatefulWidget {
+/// The Overview as a page of its own, under a sign: the body and a back
+/// button. Home shows [OverviewBody] as its third tab.
+class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key});
 
   @override
-  State<OverviewScreen> createState() => _OverviewScreenState();
+  Widget build(BuildContext context) =>
+      SubPage(title: Strings.overviewTitle, body: const OverviewBody());
 }
 
-class _OverviewScreenState extends State<OverviewScreen> {
+/// The numbers of the collection: tiles with a big number and a label, and
+/// the progress of each series. It has no page of its own: it sits under a
+/// header, on the Home tab or in [OverviewScreen].
+// TODO(design): "N of M from the rough guide": M is the owned mugs, not the
+// catalog (README "Not decided" 4). The issue text does not say.
+class OverviewBody extends StatefulWidget {
+  const OverviewBody({super.key});
+
+  @override
+  State<OverviewBody> createState() => _OverviewBodyState();
+}
+
+class _OverviewBodyState extends State<OverviewBody> {
   CatalogState? _catalog;
   CollectionState? _collection;
   OverviewStats _stats = const OverviewStats();
@@ -55,6 +67,13 @@ class _OverviewScreenState extends State<OverviewScreen> {
   void _open(String route) =>
       Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
 
+  /// Opens a home tab with no filter. On Home it is a switch in place, which
+  /// keeps the other tabs as they are; anywhere else it is [_open].
+  void _openTab(HomeTab tab, String route) {
+    final tabs = HomeTabs.maybeOf(context);
+    tabs == null ? _open(route) : tabs.select(tab);
+  }
+
   @override
   Widget build(BuildContext context) {
     final stats = _stats;
@@ -62,48 +81,46 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final series = stats.series;
     // The snapped palette: appColors blends through the theme fade.
     final palette = context.pencil.colors.series;
-    return SubPage(
-      title: Strings.overviewTitle,
-      body: PopUpScope(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.all(AppSpacing.m),
-              sliver: SliverToBoxAdapter(
-                child: OverviewTiles(
-                  stats: stats,
-                  currency: currency,
-                  onOpenShelf: () => _open(AppRoutes.shelf),
-                  onOpenMissing: () => _open(AppRoutes.missing),
-                  onOpenWishlist: () => _open(AppRoutes.missingWishlist),
-                  onComingLater: () => showComingLater(context),
-                ),
+    return PopUpScope(
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.all(AppSpacing.m),
+            sliver: SliverToBoxAdapter(
+              child: OverviewTiles(
+                stats: stats,
+                currency: currency,
+                onOpenShelf: () => _openTab(HomeTab.shelf, AppRoutes.shelf),
+                onOpenMissing: () =>
+                    _openTab(HomeTab.missing, AppRoutes.missing),
+                onOpenWishlist: () => _open(AppRoutes.missingWishlist),
+                onComingLater: () => showComingLater(context),
               ),
             ),
-            if (series.isNotEmpty) ...[
-              const SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
-                sliver: SliverToBoxAdapter(child: SeriesHeading()),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.all(AppSpacing.m),
-                sliver: SliverList.separated(
-                  itemCount: series.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.s),
-                  itemBuilder: (context, i) => PopUp(
-                    child: SeriesRow(
-                      progress: series[i],
-                      index: i,
-                      color: palette[(i + 1) % palette.length],
-                      onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
-                    ),
+          ),
+          if (series.isNotEmpty) ...[
+            const SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
+              sliver: SliverToBoxAdapter(child: SeriesHeading()),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.m),
+              sliver: SliverList.separated(
+                itemCount: series.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.s),
+                itemBuilder: (context, i) => PopUp(
+                  child: SeriesRow(
+                    progress: series[i],
+                    index: i,
+                    color: palette[(i + 1) % palette.length],
+                    onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

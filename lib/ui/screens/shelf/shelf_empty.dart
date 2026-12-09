@@ -6,6 +6,7 @@ import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
+import '../home_screen.dart';
 
 /// The shelf with no mug on it: an empty plank with one sleepy paper mug, a
 /// warm line on a paper card and a way to the mugs the user does not own yet.
@@ -16,6 +17,9 @@ class ShelfEmpty extends StatelessWidget {
 
   /// The mug card on the plank.
   static const double _card = 112;
+
+  /// The message card is this wide at most, so a sentence wraps in it.
+  static const double _messageWidth = 260;
 
   @override
   Widget build(BuildContext context) {
@@ -65,26 +69,39 @@ class ShelfEmpty extends StatelessWidget {
                   ),
                 ),
               ),
+              // A card, not a pill: narrow and roomy, so the text wraps on
+              // paper and cannot be taken for a button.
               PopUp(
-                child: PencilCard(
-                  index: 2,
-                  child: Text(
-                    Strings.emptyShelfTitle,
-                    style: pencilLabelStyle(
-                      context,
-                      AppTextSizes.field,
-                      c.ink,
-                      weight: AppFontWeights.body,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _messageWidth),
+                  child: PencilCard(
+                    index: 2,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.l,
+                      vertical: AppSpacing.m,
                     ),
-                    textAlign: TextAlign.center,
+                    child: Text(
+                      Strings.emptyShelfTitle,
+                      style: pencilLabelStyle(
+                        context,
+                        AppTextSizes.field,
+                        c.ink,
+                        weight: AppFontWeights.body,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),
               PopUp(
                 child: PencilButton(
                   label: Strings.emptyShelfButton,
-                  onPressed: () =>
-                      AppRoutes.switchHome(context, AppRoutes.missing),
+                  onPressed: () {
+                    final tabs = HomeTabs.maybeOf(context);
+                    tabs == null
+                        ? AppRoutes.switchHome(context, AppRoutes.missing)
+                        : tabs.select(HomeTab.missing);
+                  },
                 ),
               ),
             ],

@@ -377,6 +377,61 @@ void main() {
     );
   });
 
+  testWidgets('a row shows the cut-paper mug, a 18 dp name and plain status', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+
+    final rows = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(PencilCard),
+    );
+    final mug = find.descendant(
+      of: rows.first,
+      matching: find.byType(PencilMug),
+    );
+    expect(mug, findsOneWidget);
+    expect(tester.getSize(mug).shortestSide, 64);
+
+    final name = tester.widget<Text>(
+      find.descendant(of: rows.first, matching: find.text('Alpha Mug')),
+    );
+    expect(name.style?.fontSize, 18);
+    expect(name.style?.fontWeight, FontWeight.w700);
+
+    // The status is text: no bordered box inside the card.
+    expect(
+      find.descendant(
+        of: rows.first,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).border != null,
+        ),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: rows.first,
+        matching: find.textContaining(Strings.inShops),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the filter chips start at the left edge, like the tabs', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+
+    for (final label in [Strings.filterAll, Strings.filterSeasonal]) {
+      final left = tester.getTopLeft(find.widgetWithText(PencilChip, label)).dx;
+      expect(left, lessThan(24), reason: label);
+    }
+  });
+
   testWidgets('rows have room between them', (tester) async {
     await pumpMissing(tester);
 

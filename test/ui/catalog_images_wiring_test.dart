@@ -83,7 +83,8 @@ void main() {
     matching: find.byType(PencilIcon),
   );
 
-  /// The cut-paper mug the detail page draws where there is no picture.
+  /// The cut-paper mugs: what the detail page and a Not yet owned row draw
+  /// where there is no picture.
   Finder pencilMugs() => find.byType(PencilMug);
 
   group('with a pack', () {
@@ -203,7 +204,7 @@ void main() {
 
       expect(shownEntries(tester), isEmpty);
       expect(find.byType(Image), findsNothing);
-      expect(placeholders(), findsNWidgets(3));
+      expect(pencilMugs(), findsNWidgets(3));
       expect(probe.opens, 0);
       expect(probe.reads, isEmpty);
     });
@@ -229,7 +230,7 @@ void main() {
       probe.refresh.setEnabled(false);
       await tester.pump();
       expect(shownEntries(tester), isEmpty);
-      expect(placeholders(), findsNWidgets(3));
+      expect(pencilMugs(), findsNWidgets(3));
     });
   });
 
@@ -241,7 +242,7 @@ void main() {
       await settleImages(tester);
 
       expect(find.byType(Image), findsNothing);
-      expect(placeholders(), findsNWidgets(3));
+      expect(pencilMugs(), findsNWidgets(3));
       expect(probe.opens, 0);
     });
 
@@ -260,7 +261,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(Image), findsNothing);
-      expect(placeholders(), findsNWidgets(3));
+      expect(pencilMugs(), findsNWidgets(3));
     });
 
     testWidgets('a screen with no pictures scope shows the placeholder', (

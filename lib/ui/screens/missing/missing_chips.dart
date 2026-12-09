@@ -38,6 +38,8 @@ class MissingFilterChips extends StatelessWidget {
   Widget build(BuildContext context) {
     var index = 0;
     return Column(
+      // Full width, so the rows sit at the left edge like the page title.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ChipRow(
           key: const ValueKey('chips-availability'),

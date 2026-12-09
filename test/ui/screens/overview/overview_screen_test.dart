@@ -9,7 +9,6 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/routes.dart';
-import 'package:mukihylly/ui/screens/settings/setting_text.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 
@@ -56,13 +55,13 @@ String bigOf(WidgetTester tester, String label) {
 }
 
 void main() {
-  testWidgets('the series heading is the shared section title: hand '
-      'lettering, as Settings and Scenery use', (tester) async {
+  testWidgets('the series heading is the kit section title, as Settings and '
+      'Scenery use', (tester) async {
     await pumpOverview(tester);
     final heading = tester.widget<Text>(find.text(Strings.overviewSeries));
     final context = tester.element(find.text(Strings.overviewSeries));
-    expect(heading.style, settingHeading(context));
-    expect(heading.style!.fontSize, AppTextSizes.title);
+    expect(heading.style, context.pencil.sectionTitle);
+    expect(find.byType(PencilSectionTitle), findsOneWidget);
     expect(
       find.ancestor(
         of: find.text(Strings.overviewSeries),

@@ -82,18 +82,19 @@ class PicturesRow extends StatelessWidget {
     required bool update,
   }) async {
     final size = entry.bytes;
-    final confirmed = await _confirm(
+    final confirmed = await showPencilConfirm(
       context,
       title: update
           ? Strings.picturesUpdateAskTitle
           : Strings.picturesDownloadAskTitle,
       // With no size in the manifest the dialog still says what happens.
-      body: size == null
+      message: size == null
           ? Strings.picturesDownloadAskNoSize
           : Strings.picturesDownloadAsk(Strings.fileSize(size)),
-      confirm: update
+      confirmLabel: update
           ? Strings.picturesUpdateButton
           : Strings.picturesDownloadButton,
+      cancelLabel: Strings.dialogCancel,
     );
     if (confirmed) pack.download();
   }
@@ -102,38 +103,13 @@ class PicturesRow extends StatelessWidget {
     BuildContext context,
     ImagePackRepository pack,
   ) async {
-    final confirmed = await _confirm(
+    final confirmed = await showPencilConfirm(
       context,
       title: Strings.picturesRemoveAskTitle,
-      body: Strings.picturesRemoveAsk,
-      confirm: Strings.picturesRemoveButton,
+      message: Strings.picturesRemoveAsk,
+      confirmLabel: Strings.picturesRemoveButton,
+      cancelLabel: Strings.dialogCancel,
     );
     if (confirmed) pack.remove();
-  }
-
-  static Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String body,
-    required String confirm,
-  }) async {
-    final answer = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(Strings.dialogCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(confirm),
-          ),
-        ],
-      ),
-    );
-    return answer ?? false;
   }
 }

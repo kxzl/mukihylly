@@ -32,10 +32,6 @@ class SceneryScreen extends StatelessWidget {
       settings.scenery,
       unlocked: settings.unlockedScenes,
     );
-    Widget heading(String text) => Semantics(
-      header: true,
-      child: Text(text, style: settingHeading(context)),
-    );
     return SubPage(
       title: Strings.sceneryTitle,
       body: ListView(
@@ -46,8 +42,7 @@ class SceneryScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                heading(Strings.sceneryStyleHeading),
-                const SizedBox(height: AppSpacing.s),
+                PencilSectionTitle(Strings.sceneryStyleHeading, first: true),
                 SettingSegments<SceneStyleSet>(
                   enabled: fixed == null,
                   options: [
@@ -72,9 +67,7 @@ class SceneryScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.m),
-          heading(Strings.sceneryScenesHeading),
-          const SizedBox(height: AppSpacing.s),
+          PencilSectionTitle(Strings.sceneryScenesHeading),
           _Choice(
             key: const ValueKey(AppSettings.randomScenery),
             index: 1,
@@ -233,14 +226,10 @@ class _Choice extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.s),
-              _InkIcon(
-                locked
-                    ? PencilGlyph.lock
-                    : selected
-                    ? PencilGlyph.owned
-                    : PencilGlyph.radioOff,
-                ink: ink,
-              ),
+              if (locked)
+                _InkIcon(PencilGlyph.lock, ink: ink)
+              else
+                PencilRadioMark(selected: selected),
             ],
           ),
         ),
@@ -250,9 +239,8 @@ class _Choice extends StatelessWidget {
 }
 
 /// A [PencilIcon] whose red hatch is drawn in ink: red is only for the main
-/// tap action, so the selected check, the lock and the shuffle arrows stay
-/// ink. Only the theme's `cottage` is swapped, for this icon.
-// TODO(design): the lavender radio mark replaces the check after the kit adds it.
+/// tap action, so the lock and the shuffle arrows stay ink. Only the theme's
+/// `cottage` is swapped, for this icon.
 class _InkIcon extends StatelessWidget {
   const _InkIcon(this.glyph, {required this.ink, this.size = 24});
 

@@ -252,7 +252,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(PencilNoteDialog),
         matching: text(Strings.picturesDownloadButton),
       ),
     );
@@ -274,7 +274,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(PencilNoteDialog),
         matching: text(Strings.picturesUpdateButton),
       ),
     );
@@ -302,12 +302,51 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(PencilNoteDialog),
         matching: text(Strings.picturesRemoveButton),
       ),
     );
     await tester.pumpAndSettle();
     expect(pack.removes, 1);
+  });
+
+  testWidgets('every ask is a sticky note: a tap outside or Back is a No', (
+    tester,
+  ) async {
+    await pumpRow(
+      tester,
+      held: manifest(version: 2),
+      state: const ImagePackState(installedVersion: 1),
+    );
+
+    for (final button in [
+      Strings.picturesUpdateButton,
+      Strings.picturesRemoveButton,
+    ]) {
+      await tester.tap(text(button));
+      await tester.pumpAndSettle();
+      expect(find.byType(PencilNoteDialog), findsOneWidget);
+      // The dialog holds two kit buttons: Cancel and the confirm.
+      expect(
+        find.descendant(
+          of: find.byType(PencilNoteDialog),
+          matching: find.byType(PencilButton),
+        ),
+        findsNWidgets(2),
+      );
+
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(PencilNoteDialog), findsNothing);
+
+      await tester.tap(text(button));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(PencilNoteDialog), findsNothing);
+    }
+    expect(pack.downloads, 0);
+    expect(pack.removes, 0);
   });
 
   testWidgets('a new manifest changes the row', (tester) async {

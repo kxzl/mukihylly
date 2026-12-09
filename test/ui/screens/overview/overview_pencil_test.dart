@@ -6,9 +6,11 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
+import 'package:mukihylly/ui/screens/overview_screen.dart';
 import 'package:mukihylly/ui/screens/overview/series_bar.dart';
 
 import '../../../helpers/bundled_fonts.dart';
@@ -60,7 +62,15 @@ void main() {
     // Six tiles plus one card per series (rows build lazily: at least the
     // first fits on a tall phone).
     expect(find.byType(PencilCard), findsAtLeastNWidgets(7));
-    expect(find.byType(PencilBar), findsAtLeastNWidgets(7));
+    // The bars are the series progress only: the tiles carry no swatch.
+    expect(find.byType(PencilBar), findsAtLeastNWidgets(1));
+    expect(
+      find.descendant(
+        of: find.byType(NumberTile),
+        matching: find.byType(PencilBar),
+      ),
+      findsNothing,
+    );
     expect(series, greaterThan(0));
     final handle = tester.ensureSemantics();
     expect(
@@ -70,6 +80,59 @@ void main() {
       findsOneWidget,
     );
     handle.dispose();
+  });
+
+  testWidgets('the six stat tiles are tinted cards in the four note tints', (
+    tester,
+  ) async {
+    await pump(tester);
+    final tiles = find.byType(NumberTile);
+    expect(tiles, findsNWidgets(6));
+    final tints = {
+      for (final e in tiles.evaluate())
+        find
+            .descendant(
+              of: find.byWidget(e.widget),
+              matching: find.byType(PencilCard),
+            )
+            .evaluate()
+            .map((c) => (c.widget as PencilCard).tint)
+            .single,
+    };
+    expect(tints, {
+      PencilTint.lamp,
+      PencilTint.lavender,
+      PencilTint.spruce,
+      PencilTint.heart,
+    });
+    // The series cards stay paper.
+    final plain = find.byWidgetPredicate(
+      (w) => w is PencilCard && w.tint == null,
+    );
+    expect(plain, findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('the fine print is drawn once, inside the lamp note', (
+    tester,
+  ) async {
+    await pump(tester);
+    for (final line in [Strings.overviewNote]) {
+      expect(find.text(line), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(OverviewNotes),
+          matching: find.text(line),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(
+        of: find.byType(OverviewTiles),
+        matching: find.text(Strings.overviewNote),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('the bar caches one picture per colour and percent', (

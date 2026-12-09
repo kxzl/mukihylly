@@ -6,6 +6,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
 import '../../motion/sticky_note_toast.dart';
+import '../../pencil/pencil.dart';
 
 /// What a backup problem says on a sticky note.
 String backupProblemText(BackupProblem problem) => switch (problem) {
@@ -55,8 +56,8 @@ Future<void> importBackup(BuildContext context) async {
     if (file == null || !context.mounted) return;
     final preview = await service.inspect(file);
     if (!context.mounted) return;
-    final result = await showDialog<_ImportResult>(
-      context: context,
+    final result = await showPencilDialog<_ImportResult>(
+      context,
       barrierDismissible: false,
       builder: (_) => _ImportDialog(service: service, preview: preview),
     );
@@ -89,7 +90,7 @@ class _ImportResult {
   final bool failed;
 }
 
-/// Says what will happen and waits for a yes. Nothing is replaced before the
+/// Says what will happen on a sticky note and waits for a yes. Nothing is replaced before the
 /// user taps Replace. While it restores, both buttons are off.
 class _ImportDialog extends StatefulWidget {
   const _ImportDialog({required this.service, required this.preview});
@@ -122,29 +123,35 @@ class _ImportDialogState extends State<_ImportDialog> {
   Widget build(BuildContext context) {
     final preview = widget.preview;
     final now = widget.service.store.value.entries.length;
-    return AlertDialog(
-      title: Text(Strings.importConfirmTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(Strings.importConfirmBody),
-          const SizedBox(height: AppSpacing.s),
-          Text(Strings.importFileHas(preview.mugs, preview.photos)),
-          Text(Strings.importYouHave(now)),
-          if (_working) Text(Strings.importWorking),
+    return PopScope(
+      // Back does not close the note while it restores: the restore pops it.
+      canPop: !_working,
+      child: PencilNoteDialog(
+        title: Strings.importConfirmTitle,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(Strings.importConfirmBody),
+            const SizedBox(height: AppSpacing.s),
+            Text(Strings.importFileHas(preview.mugs, preview.photos)),
+            Text(Strings.importYouHave(now)),
+            if (_working) Text(Strings.importWorking),
+          ],
+        ),
+        actions: [
+          PencilButton(
+            label: Strings.importCancel,
+            primary: false,
+            index: 1,
+            onPressed: _working ? null : () => Navigator.of(context).pop(),
+          ),
+          PencilButton(
+            label: Strings.importReplace,
+            onPressed: _working ? null : _replace,
+          ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _working ? null : () => Navigator.of(context).pop(),
-          child: Text(Strings.importCancel),
-        ),
-        TextButton(
-          onPressed: _working ? null : _replace,
-          child: Text(Strings.importReplace),
-        ),
-      ],
     );
   }
 }

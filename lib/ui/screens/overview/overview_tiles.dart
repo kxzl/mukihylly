@@ -6,8 +6,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
-import '../settings/setting_text.dart'
-    show settingHeading, settingState, settingTitle;
+import '../settings/setting_text.dart' show settingState, settingTitle;
 import 'overview_stats.dart';
 import 'series_bar.dart';
 
@@ -17,7 +16,7 @@ bool _largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(AppTextSizes.bodySmall) >
     AppTextSizes.bodySmall * 1.4;
 
-/// The six number tiles and the fine print under them, as in the prototype:
+/// The six number tiles, as in the prototype:
 /// the worth tile, owned and copies, wishlist and not yet owned, the catalog.
 class OverviewTiles extends StatelessWidget {
   const OverviewTiles({
@@ -48,11 +47,6 @@ class OverviewTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The snapped palette: appColors blends through the theme fade and would
-    // record a new picture on every frame of it.
-    final colors = context.pencil.colors;
-    final soft = colors.inkSoft;
-    final text = Theme.of(context).textTheme;
     final stacked = _largeText(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,7 +59,7 @@ class OverviewTiles extends StatelessWidget {
                 ? Strings.overviewAbout(Strings.money(stats.total, currency))
                 : Strings.overviewNoWorth,
             label: Strings.overviewWorth,
-            accent: colors.lamp,
+            tint: PencilTint.lamp,
             wide: true,
             onTap: onComingLater,
           ),
@@ -75,14 +69,14 @@ class OverviewTiles extends StatelessWidget {
             index: 1,
             big: Strings.number(stats.owned),
             label: Strings.overviewOwned,
-            accent: colors.spruce,
+            tint: PencilTint.spruce,
             onTap: onOpenShelf,
           ),
           NumberTile(
             index: 2,
             big: Strings.number(stats.copies),
             label: Strings.overviewCopies,
-            accent: colors.lavender,
+            tint: PencilTint.lavender,
             onTap: onOpenShelf,
           ),
         ]),
@@ -91,14 +85,14 @@ class OverviewTiles extends StatelessWidget {
             index: 3,
             big: Strings.number(stats.wishlist),
             label: Strings.overviewWishlist,
-            accent: colors.pencil,
+            tint: PencilTint.heart,
             onTap: onOpenWishlist,
           ),
           NumberTile(
             index: 4,
             big: Strings.number(stats.notOwned),
             label: Strings.overviewNotOwned,
-            accent: colors.lamp,
+            tint: PencilTint.lamp,
             onTap: onOpenMissing,
           ),
         ]),
@@ -107,19 +101,8 @@ class OverviewTiles extends StatelessWidget {
             index: 5,
             big: Strings.number(stats.catalog),
             label: Strings.overviewCatalog,
-            accent: colors.spruce,
+            tint: PencilTint.spruce,
             onTap: onOpenMissing,
-          ),
-        ),
-        DefaultTextStyle.merge(
-          textAlign: TextAlign.center,
-          style: text.bodyMedium?.copyWith(color: soft),
-          child: Column(
-            children: [
-              Text(Strings.overviewFromGuide(stats.fromGuide, stats.owned)),
-              Text(Strings.overviewNoValue(stats.noValue)),
-              Text(Strings.overviewNote),
-            ],
           ),
         ),
       ],
@@ -143,14 +126,14 @@ class OverviewTiles extends StatelessWidget {
         ];
 }
 
-/// A paper card with a big number, a label and a small hatched swatch of
-/// [accent]. Tapping it calls [onTap]. [index] seeds its cut and tilt.
+/// A card in a note [tint] with a big number and a label. Tapping it calls
+/// [onTap]. [index] seeds its cut and tilt.
 class NumberTile extends StatelessWidget {
   const NumberTile({
     super.key,
     required this.big,
     required this.label,
-    required this.accent,
+    required this.tint,
     required this.onTap,
     this.index = 0,
     this.wide = false,
@@ -159,8 +142,8 @@ class NumberTile extends StatelessWidget {
   final String big;
   final String label;
 
-  /// A kit palette colour for the swatch.
-  final Color accent;
+  /// The note tint of the card (ink text keeps full contrast on all four).
+  final PencilTint tint;
   final int index;
 
   /// The one wide tile has a bigger number.
@@ -170,9 +153,10 @@ class NumberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ink = context.pencil.colors.ink;
+    final ink = context.pencil.colors.noteInk;
     return PencilCard(
       index: index,
+      tint: tint,
       onTap: onTap,
       semanticLabel: label,
       // One button: the card reads its label, then the number. The label text
@@ -197,28 +181,19 @@ class NumberTile extends StatelessWidget {
           ExcludeSemantics(
             child: Text(label, style: text.labelLarge!.copyWith(color: ink)),
           ),
-          SizedBox(
-            width: 44,
-            child: PencilBar(color: accent, height: 12, seed: index + 2),
-          ),
         ],
       ),
     );
   }
 }
 
-/// The heading above the series list, in the section title style shared
-/// with Settings and Scenery (hand lettering, ink).
+/// The heading above the series list: the kit's section title.
 class SeriesHeading extends StatelessWidget {
   const SeriesHeading({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(Strings.overviewSeries, style: settingHeading(context)),
-    );
-  }
+  Widget build(BuildContext context) =>
+      PencilSectionTitle(Strings.overviewSeries);
 }
 
 /// One series on a paper card: its name, "N of M", and a pencil bar.

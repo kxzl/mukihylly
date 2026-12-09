@@ -181,12 +181,19 @@ void main() {
       ('light', AppTheme.light, AppColors.light),
       ('dark', AppTheme.dark, AppColors.dark),
     ]) {
-      testWidgets('headings are ink hand lettering ($name)', (tester) async {
+      testWidgets('headings are kit section titles ($name)', (tester) async {
         await pumpSettingsNarrow(tester, theme: theme);
 
         final heading = tester.widget<Text>(find.text(Strings.groupLook));
         expect(heading.style?.color, colors.ink);
-        expect(heading.style?.fontSize, AppTextSizes.title);
+        expect(heading.style?.fontSize, AppTextSizes.section);
+        expect(
+          find.ancestor(
+            of: find.text(Strings.groupLook),
+            matching: find.byType(PencilSectionTitle),
+          ),
+          findsOneWidget,
+        );
         final state = tester.widget<Text>(
           find.text(Strings.sceneryRandomState),
         );

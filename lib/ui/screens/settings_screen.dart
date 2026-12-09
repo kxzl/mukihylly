@@ -17,7 +17,6 @@ import 'settings/pictures_row.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_row.dart';
 import 'settings/setting_segments.dart';
-import 'settings/setting_text.dart';
 
 /// A link or stub line of a group. A row with a [route] opens a screen, a row
 /// with an [onTap] runs it, and any other row says Coming later.
@@ -225,13 +224,10 @@ class _Group extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: settingHeading(context)),
-            ),
-            for (final row in rows) ...[
-              const SizedBox(height: AppSpacing.sm),
-              row,
+            PencilSectionTitle(title, first: true),
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              rows[i],
             ],
           ],
         ),

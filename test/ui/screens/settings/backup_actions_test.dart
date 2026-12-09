@@ -10,6 +10,7 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -172,6 +173,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      // A sticky note with two kit buttons, not a Material dialog.
+      expect(find.byType(PencilNoteDialog), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(PencilButton), findsAtLeastNWidgets(2));
       expect(find.text(Strings.importConfirmBody), findsOneWidget);
       expect(find.text(Strings.importFileHas(12, 3)), findsOneWidget);
       expect(find.text(Strings.importYouHave(2)), findsOneWidget);
@@ -184,6 +189,34 @@ void main() {
       expect(find.text(Strings.importConfirmTitle), findsNothing);
       expect(backup.applies, 0);
       expect(store.value, same(before));
+    });
+
+    testWidgets('Back and a tap outside do not replace anything', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      final before = store.value;
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+      expect(backup.applies, 0);
+      expect(store.value, same(before));
+
+      // The note is not dismissed by a tap outside: only Cancel or Replace.
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      expect(backup.applies, 0);
+      await tester.tap(find.text(Strings.importCancel));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+      expect(backup.applies, 0);
     });
 
     testWidgets('Replace restores and says what came back', (tester) async {

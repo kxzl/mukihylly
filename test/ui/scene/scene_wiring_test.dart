@@ -85,11 +85,15 @@ Iterable<String> sceneFiles(WidgetTester tester) => [
     ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
 ];
 
+/// Where strip [i] stands (its outermost repaint boundary: after a cold
+/// load the strip keeps its stand-up box at rest around its picture).
 Offset strip(WidgetTester tester, int i) => tester.getTopLeft(
-  find.descendant(
-    of: find.byKey(ValueKey('diorama-strip-$i')),
-    matching: find.byType(RepaintBoundary),
-  ),
+  find
+      .descendant(
+        of: find.byKey(ValueKey('diorama-strip-$i')),
+        matching: find.byType(RepaintBoundary),
+      )
+      .first,
 );
 
 void main() {

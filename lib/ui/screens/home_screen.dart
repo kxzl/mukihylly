@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../models/app_settings.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../scene/scene_scroll_host.dart';
 import '../widgets/treat_message.dart';
 import '../icons/pencil_icons.dart';
 import '../widgets/sticker_button.dart';
@@ -40,7 +41,8 @@ class _OpeningHomeState extends State<OpeningHome> {
 
 /// Home: the app bar with the Overview and Settings stickers, a switch between
 /// the Shelf and Not yet owned, and the list of the chosen tab.
-// TODO(design): the scene art behind the app bar comes with the scenery task.
+/// The scene of the session stands behind all of it, app bar included, and
+/// its middle layers slide a little as the list scrolls.
 // TODO(design): search over the list (not built yet).
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -60,39 +62,46 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(Strings.appName),
-        actions: [
-          // TODO(design): the stickers sit on a plain disc. Check them over
-          // every scene, in pencil and ink, and in dark mode.
-          StickerButton(
-            pencil: PencilGlyph.overview,
-            label: Strings.navOverview,
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.overview),
-          ),
-          StickerButton(
-            pencil: PencilGlyph.settings,
-            label: Strings.navSettings,
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.settings),
-          ),
-          const SizedBox(width: AppSpacing.s),
-        ],
-      ),
-      body: TreatMessageHost(
-        child: SafeArea(
-          child: Column(
-            children: [
-              _TabSwitch(tab: tab),
-              Expanded(
-                child: switch (tab) {
-                  HomeTab.shelf => ShelfView(series: series),
-                  HomeTab.missing => MissingBody(wishlistOnly: wishlistOnly),
-                },
-              ),
-            ],
+    final colors = context.appColors;
+    // The scene is the page: the page and the bar let it show through.
+    final seeThrough = colors.paper.withValues(alpha: 0);
+    return SceneScrollHost(
+      child: Scaffold(
+        backgroundColor: seeThrough,
+        appBar: AppBar(
+          backgroundColor: seeThrough,
+          title: Text(Strings.appName),
+          actions: [
+            // TODO(design): the stickers sit on a plain disc. Check them over
+            // every scene, in pencil and ink, and in dark mode.
+            StickerButton(
+              pencil: PencilGlyph.overview,
+              label: Strings.navOverview,
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.overview),
+            ),
+            StickerButton(
+              pencil: PencilGlyph.settings,
+              label: Strings.navSettings,
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.settings),
+            ),
+            const SizedBox(width: AppSpacing.s),
+          ],
+        ),
+        body: TreatMessageHost(
+          child: SafeArea(
+            child: Column(
+              children: [
+                _TabSwitch(tab: tab),
+                Expanded(
+                  child: switch (tab) {
+                    HomeTab.shelf => ShelfView(series: series),
+                    HomeTab.missing => MissingBody(wishlistOnly: wishlistOnly),
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

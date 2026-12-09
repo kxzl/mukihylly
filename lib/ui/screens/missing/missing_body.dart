@@ -103,7 +103,13 @@ class _MissingBodyState extends State<MissingBody> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(Strings.mugCount(shown.length)),
+              child: _Plate(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 1,
+                ),
+                child: Text(Strings.mugCount(shown.length)),
+              ),
             ),
           ),
           const LongPressHint(),
@@ -147,17 +153,19 @@ class _SearchField extends StatelessWidget {
         horizontal: AppSpacing.m,
         vertical: AppSpacing.xs,
       ),
-      child: TextField(
-        key: const ValueKey('missing-search'),
-        onChanged: onChanged,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: Strings.searchHint,
-          // The field gives its prefix a 48 px box: centre the 24 px icon in it.
-          prefixIcon: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: PencilIcon(PencilGlyph.search),
+      child: _Plate(
+        child: TextField(
+          key: const ValueKey('missing-search'),
+          onChanged: onChanged,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: Strings.searchHint,
+            // The field gives its prefix a 48 px box: centre the 24 px icon in it.
+            prefixIcon: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: PencilIcon(PencilGlyph.search),
+            ),
           ),
         ),
       ),
@@ -176,73 +184,106 @@ class _MugRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final meta = Strings.mugMeta(mug.year, mug.series);
     final retired = mug.retired;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            customSemanticsActions: {
-              CustomSemanticsAction(label: Strings.menuAction): () =>
-                  showMugMenu(context, mug),
-            },
-            child: InkWell(
-              onTap: () => AppRoutes.openMug(context, mug.id),
-              onLongPress: () => showMugMenu(context, mug),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.m,
-                  vertical: AppSpacing.s,
-                ),
-                child: Row(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    MugHero(
-                      mugId: mug.id,
-                      spot: MugHeroSpot.list,
-                      child: CatalogMugImage(mug: mug, size: 48),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpacing.xs,
-                        children: [
-                          Text(mug.name, style: text.titleSmall),
-                          if (meta != null) Text(meta, style: text.bodySmall),
-                          Wrap(
-                            spacing: AppSpacing.xs,
-                            runSpacing: AppSpacing.xs,
-                            children: [
-                              _Tag(
-                                retired == null
-                                    ? Strings.inShops
-                                    : Strings.retiredIn(retired),
-                              ),
-                              if (mug.isSeasonalOrLimited)
-                                _Tag(Strings.edition(mug.edition)),
-                            ],
-                          ),
-                        ],
+    return _Plate(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.m, vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              customSemanticsActions: {
+                CustomSemanticsAction(label: Strings.menuAction): () =>
+                    showMugMenu(context, mug),
+              },
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadii.m),
+                onTap: () => AppRoutes.openMug(context, mug.id),
+                onLongPress: () => showMugMenu(context, mug),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.m,
+                    vertical: AppSpacing.xs + 2,
+                  ),
+                  child: Row(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      MugHero(
+                        mugId: mug.id,
+                        spot: MugHeroSpot.list,
+                        child: CatalogMugImage(mug: mug, size: 48),
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: AppSpacing.xs,
+                          children: [
+                            Text(mug.name, style: text.titleSmall),
+                            if (meta != null) Text(meta, style: text.bodySmall),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: [
+                                _Tag(
+                                  retired == null
+                                      ? Strings.inShops
+                                      : Strings.retiredIn(retired),
+                                ),
+                                if (mug.isSeasonalOrLimited)
+                                  _Tag(Strings.edition(mug.edition)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        IconButton(
-          key: ValueKey('wish-${mug.id}'),
-          tooltip: wished ? Strings.wishRemove : Strings.wishAdd,
-          onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
-          icon: MarkHop(
-            active: wished,
-            // The outline stays; the filled heart is the tag that pops or
-            // fades in.
-            tag: const PencilIcon(PencilGlyph.wishlistFilled),
-            child: const PencilIcon(PencilGlyph.wishlistOutline),
+          IconButton(
+            key: ValueKey('wish-${mug.id}'),
+            tooltip: wished ? Strings.wishRemove : Strings.wishAdd,
+            onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
+            icon: MarkHop(
+              active: wished,
+              // The outline stays; the filled heart is the tag that pops or
+              // fades in.
+              tag: const PencilIcon(PencilGlyph.wishlistFilled),
+              child: const PencilIcon(PencilGlyph.wishlistOutline),
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-      ],
+          const SizedBox(width: AppSpacing.xs),
+        ],
+      ),
+    );
+  }
+}
+
+/// A paper plate behind text that sits on a scene: card paper at 88 percent
+/// (the theme's `plate`), a flat colour with rounded corners. It is a [Material],
+/// so the ripple of a row inside it draws on top of the plate.
+class _Plate extends StatelessWidget {
+  const _Plate({
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.margin = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: colors.plate,
+        borderRadius: BorderRadius.circular(AppRadii.m),
+        clipBehavior: Clip.none,
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }

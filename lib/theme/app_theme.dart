@@ -191,6 +191,14 @@ class AppColors extends ThemeExtension<AppColors> {
   /// (style guide: under cream pieces by day, the night edge in dark mode).
   final Color paperEdge;
 
+  /// How opaque a [plate] is.
+  static const double plateAlpha = 0.88;
+
+  /// The backing of text and controls that sit on a scene: card paper at 88
+  /// percent, as a flat colour (not an `Opacity` widget). It reads as a
+  /// paper cut-out and keeps the text above 4.5:1 over any scene.
+  Color get plate => card.withValues(alpha: plateAlpha);
+
   /// Fully transparent, for shadow and tint slots that must stay off.
   static const Color transparent = Color(0x00000000);
 

@@ -39,6 +39,77 @@ flutter:
     - assets/catalog/
     - assets/fonts/OFL-PatrickHand.txt
     - assets/fonts/OFL-Nunito.txt
+    # The scene list and the pictures it names in its diorama blocks. Not the
+    # header, splash or layer files: the app does not draw those.
+    - assets/scenes/scenes.json
+    - assets/scenes/ink-meadow-day/sky-tall-dark.webp
+    - assets/scenes/ink-meadow-day/sky-tall.webp
+    - assets/scenes/ink-meadow-day/strip-1-dark.webp
+    - assets/scenes/ink-meadow-day/strip-1.webp
+    - assets/scenes/ink-meadow-day/strip-2-dark.webp
+    - assets/scenes/ink-meadow-day/strip-2.webp
+    - assets/scenes/ink-meadow-day/strip-3-dark.webp
+    - assets/scenes/ink-meadow-day/strip-3.webp
+    - assets/scenes/ink-meadow-day/strip-4-dark.webp
+    - assets/scenes/ink-meadow-day/strip-4.webp
+    - assets/scenes/ink-sea-rocks/sky-tall-dark.webp
+    - assets/scenes/ink-sea-rocks/sky-tall.webp
+    - assets/scenes/ink-sea-rocks/strip-1-dark.webp
+    - assets/scenes/ink-sea-rocks/strip-1.webp
+    - assets/scenes/ink-sea-rocks/strip-2-dark.webp
+    - assets/scenes/ink-sea-rocks/strip-2.webp
+    - assets/scenes/ink-sea-rocks/strip-3-dark.webp
+    - assets/scenes/ink-sea-rocks/strip-3.webp
+    - assets/scenes/ink-sea-rocks/strip-4-dark.webp
+    - assets/scenes/ink-sea-rocks/strip-4.webp
+    - assets/scenes/ink-spruce-wood/sky-tall-dark.webp
+    - assets/scenes/ink-spruce-wood/sky-tall.webp
+    - assets/scenes/ink-spruce-wood/strip-1-dark.webp
+    - assets/scenes/ink-spruce-wood/strip-1.webp
+    - assets/scenes/ink-spruce-wood/strip-2-dark.webp
+    - assets/scenes/ink-spruce-wood/strip-2.webp
+    - assets/scenes/ink-spruce-wood/strip-3-dark.webp
+    - assets/scenes/ink-spruce-wood/strip-3.webp
+    - assets/scenes/ink-spruce-wood/strip-4-dark.webp
+    - assets/scenes/ink-spruce-wood/strip-4.webp
+    - assets/scenes/ink-starry-verandah/sky-tall-day.webp
+    - assets/scenes/ink-starry-verandah/sky-tall.webp
+    - assets/scenes/ink-starry-verandah/strip-1-day.webp
+    - assets/scenes/ink-starry-verandah/strip-1.webp
+    - assets/scenes/ink-starry-verandah/strip-2-day.webp
+    - assets/scenes/ink-starry-verandah/strip-2.webp
+    - assets/scenes/ink-starry-verandah/strip-3-day.webp
+    - assets/scenes/ink-starry-verandah/strip-3.webp
+    - assets/scenes/ink-starry-verandah/strip-4-day.webp
+    - assets/scenes/ink-starry-verandah/strip-4.webp
+    - assets/scenes/ink-starry-verandah/strip-5-day.webp
+    - assets/scenes/ink-starry-verandah/strip-5.webp
+    - assets/scenes/pencil-meadow-day/sky-tall-dark.webp
+    - assets/scenes/pencil-meadow-day/sky-tall.webp
+    - assets/scenes/pencil-meadow-day/strip-1-dark.webp
+    - assets/scenes/pencil-meadow-day/strip-1.webp
+    - assets/scenes/pencil-meadow-day/strip-2-dark.webp
+    - assets/scenes/pencil-meadow-day/strip-2.webp
+    - assets/scenes/pencil-meadow-day/strip-3-dark.webp
+    - assets/scenes/pencil-meadow-day/strip-3.webp
+    - assets/scenes/pencil-meadow-day/strip-4-dark.webp
+    - assets/scenes/pencil-meadow-day/strip-4.webp
+    - assets/scenes/pencil-sea-rocks/sky-tall-dark.webp
+    - assets/scenes/pencil-sea-rocks/sky-tall.webp
+    - assets/scenes/pencil-sea-rocks/strip-1-dark.webp
+    - assets/scenes/pencil-sea-rocks/strip-1.webp
+    - assets/scenes/pencil-sea-rocks/strip-2-dark.webp
+    - assets/scenes/pencil-sea-rocks/strip-2.webp
+    - assets/scenes/pencil-sea-rocks/strip-3-dark.webp
+    - assets/scenes/pencil-sea-rocks/strip-3.webp
+    - assets/scenes/pencil-snowy-pond/sky-tall-dark.webp
+    - assets/scenes/pencil-snowy-pond/sky-tall.webp
+    - assets/scenes/pencil-snowy-pond/strip-1-dark.webp
+    - assets/scenes/pencil-snowy-pond/strip-1.webp
+    - assets/scenes/pencil-snowy-pond/strip-2-dark.webp
+    - assets/scenes/pencil-snowy-pond/strip-2.webp
+    - assets/scenes/pencil-snowy-pond/strip-3-dark.webp
+    - assets/scenes/pencil-snowy-pond/strip-3.webp
   # Bundled by owner decision 2026-12-09 (AGENTS.md). Both are SIL OFL 1.1: the
   # licences sit beside the files and main.dart adds them to the licence page.
   # Rebuild with tools/fonts/make_fonts.sh.

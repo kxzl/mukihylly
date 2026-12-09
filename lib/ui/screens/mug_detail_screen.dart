@@ -91,7 +91,7 @@ class _MugBody extends StatelessWidget {
           PopUp(
             child: Text(
               mug.name,
-              style: text.headlineSmall,
+              style: text.headlineMedium,
               textAlign: TextAlign.center,
             ),
           ),

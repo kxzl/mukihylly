@@ -515,7 +515,9 @@ abstract final class AppTextSizes {
   static const double caption = 12;
   static const double bodySmall = 14;
   static const double body = 15;
-  static const double title = 18;
+
+  /// Hand-lettered text starts at 20 (style guide section 6).
+  static const double title = 20;
   static const double headline = 24;
 
   /// Big numbers on the overview (the guide says 40 and up).
@@ -525,12 +527,27 @@ abstract final class AppTextSizes {
   static const double displayLarge = 52;
 }
 
+/// The bundled font families (`assets/fonts`, `pubspec.yaml`), by owner
+/// decision 2026-12-09. Only this file names them: widgets read the theme.
+abstract final class AppFonts {
+  /// Titles, the page tag and the big numbers (style guide section 6). Patrick
+  /// Hand has one weight, so its styles ask for [AppFontWeights.hand].
+  static const String hand = 'PatrickHand';
+
+  /// Body, labels and mug names. One variable font, wght 400 to 800.
+  static const String body = 'Nunito';
+}
+
 /// Font weights (style guide section 5): titles 800, labels and numbers 700,
-/// body 600.
+/// body 600. The weights belong to Nunito; Patrick Hand has only [hand].
 abstract final class AppFontWeights {
   static const FontWeight title = FontWeight.w800;
   static const FontWeight label = FontWeight.w700;
   static const FontWeight body = FontWeight.w600;
+
+  /// The one weight of Patrick Hand. Asking for more would have the engine
+  /// smear the glyphs to fake a bold.
+  static const FontWeight hand = FontWeight.w400;
 }
 
 /// Gaps and paddings.
@@ -738,59 +755,36 @@ abstract final class AppTheme {
   }
 
   static TextTheme _text(AppColors c) {
+    // Hand-lettered: the big numbers, the headline and the page and note titles.
+    TextStyle hand(double size, Color color, {double? height}) => TextStyle(
+      fontFamily: AppFonts.hand,
+      fontSize: size,
+      fontWeight: AppFontWeights.hand,
+      height: height,
+      color: color,
+    );
+    TextStyle nunito(double size, FontWeight weight, Color color) => TextStyle(
+      fontFamily: AppFonts.body,
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+    );
     return TextTheme(
-      displayLarge: TextStyle(
-        fontSize: AppTextSizes.displayLarge,
-        fontWeight: AppFontWeights.title,
-        height: 1,
-        color: c.ink,
+      displayLarge: hand(AppTextSizes.displayLarge, c.ink, height: 1),
+      displayMedium: hand(AppTextSizes.display, c.ink, height: 1),
+      headlineMedium: nunito(
+        AppTextSizes.headline,
+        AppFontWeights.title,
+        c.ink,
       ),
-      displayMedium: TextStyle(
-        fontSize: AppTextSizes.display,
-        fontWeight: AppFontWeights.title,
-        height: 1,
-        color: c.ink,
-      ),
-      headlineSmall: TextStyle(
-        fontSize: AppTextSizes.headline,
-        fontWeight: AppFontWeights.title,
-        color: c.ink,
-      ),
-      titleLarge: TextStyle(
-        fontSize: AppTextSizes.title,
-        fontWeight: AppFontWeights.title,
-        color: c.ink,
-      ),
-      titleMedium: TextStyle(
-        fontSize: AppTextSizes.body,
-        fontWeight: AppFontWeights.title,
-        color: c.ink,
-      ),
-      bodyLarge: TextStyle(
-        fontSize: AppTextSizes.body,
-        fontWeight: AppFontWeights.body,
-        color: c.ink,
-      ),
-      bodyMedium: TextStyle(
-        fontSize: AppTextSizes.bodySmall,
-        fontWeight: AppFontWeights.body,
-        color: c.ink,
-      ),
-      bodySmall: TextStyle(
-        fontSize: AppTextSizes.caption,
-        fontWeight: AppFontWeights.body,
-        color: c.inkSoft,
-      ),
-      labelLarge: TextStyle(
-        fontSize: AppTextSizes.bodySmall,
-        fontWeight: AppFontWeights.label,
-        color: c.ink,
-      ),
-      labelSmall: TextStyle(
-        fontSize: AppTextSizes.caption,
-        fontWeight: AppFontWeights.label,
-        color: c.ink,
-      ),
+      headlineSmall: hand(AppTextSizes.headline, c.ink),
+      titleLarge: hand(AppTextSizes.title, c.ink),
+      titleMedium: nunito(AppTextSizes.body, AppFontWeights.title, c.ink),
+      bodyLarge: nunito(AppTextSizes.body, AppFontWeights.body, c.ink),
+      bodyMedium: nunito(AppTextSizes.bodySmall, AppFontWeights.body, c.ink),
+      bodySmall: nunito(AppTextSizes.caption, AppFontWeights.body, c.inkSoft),
+      labelLarge: nunito(AppTextSizes.bodySmall, AppFontWeights.label, c.ink),
+      labelSmall: nunito(AppTextSizes.caption, AppFontWeights.label, c.ink),
     );
   }
 
@@ -844,6 +838,8 @@ abstract final class AppTheme {
     return ThemeData(
       brightness: brightness,
       colorScheme: _scheme(c, brightness),
+      // Slots the text theme leaves out (titleSmall, labelMedium) get Nunito.
+      fontFamily: AppFonts.body,
       textTheme: text,
       scaffoldBackgroundColor: c.paper,
       canvasColor: c.paper,

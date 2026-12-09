@@ -25,6 +25,24 @@ void main() {
     expect(Strings.aboutAi, contains('AI coding tools'));
   });
 
+  testWidgets('About names the fonts and opens the licence page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const AboutScreen()),
+    );
+
+    expect(Strings.aboutFonts, contains('Patrick Hand'));
+    expect(Strings.aboutFonts, contains('Nunito'));
+    expect(Strings.aboutFonts, contains('SIL Open Font License'));
+    await tester.tap(find.text(Strings.aboutLicenses));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
   test('Only the rights line names Moomin; no em-dash', () {
     final others = Strings.aboutParagraphs.where(
       (p) => p != Strings.aboutRights,

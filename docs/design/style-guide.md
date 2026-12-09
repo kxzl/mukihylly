@@ -215,7 +215,8 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 - Titles, the page tag and big numbers: a hand-lettered font. First choice Patrick Hand (SIL Open Font Licence);
   backup Kalam 700. Body, labels, mug names: Nunito 600, 700 and 800.
 - Hand-lettered text at 20 dp and up only. Nothing smaller than 20 dp uses it.
-- Font files are binaries: the owner bundles them. Until then the system font is the fallback.
+- Bundled in `assets/fonts` (owner decision 2026-12-09): Patrick Hand and Nunito (variable, wght 400 to 800), both SIL OFL 1.1,
+  cut to Latin glyphs. `tools/fonts/make_fonts.sh` rebuilds them. The theme sets the families; widgets never name a font.
 
 ## 7. Icons
 

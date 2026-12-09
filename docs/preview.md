@@ -31,5 +31,6 @@ Parameters: `theme` (light, dark), `lang` (en, nb, fi, sv), `owned` (none, some,
   store, the image pack (mug pictures show the placeholder), backup and share, and the network.
 - Changes made in the page live in memory only and are lost on reload.
 - A route that is not in `lib/ui/routes.dart` opens the shelf.
+- `main_preview.dart` calls `registerFontLicenses()` too, so the licence page from About lists the bundled fonts.
 - The preview is a separate `-t` target. `lib/main.dart` does not import it, so it is never in the app.
 - `web/index.html` exists only so `flutter build web` works. The app itself is not a web app.

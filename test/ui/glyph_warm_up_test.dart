@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/glyph_warm_up.dart';
 
+import '../helpers/bundled_fonts.dart';
+
 Widget app({Widget body = const Text('page')}) => MaterialApp(
   theme: AppTheme.light,
   builder: (context, child) => GlyphWarmUp(child: child!),
@@ -20,6 +22,8 @@ Future<void> warmFrame(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(loadBundledFonts);
+
   const idle = Duration(milliseconds: 500);
 
   testWidgets('nothing is drawn on the first frame', (tester) async {
@@ -83,5 +87,32 @@ void main() {
     final before = tester.getRect(find.text('page'));
     await warmFrame(tester);
     expect(tester.getRect(find.text('page')), before);
+  });
+
+  testWidgets('it warms both bundled fonts, every Nunito weight of the theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await warmFrame(tester);
+    final styles = [
+      for (final line in tester.widgetList<Text>(warmLines)) line.style!,
+    ];
+    final families = styles.map((s) => s.fontFamily).toSet();
+    expect(families, {AppFonts.hand, AppFonts.body});
+    final nunitoWeights = {
+      for (final s in styles)
+        if (s.fontFamily == AppFonts.body) s.fontWeight,
+    };
+    expect(
+      nunitoWeights,
+      containsAll([
+        AppFontWeights.body,
+        AppFontWeights.label,
+        AppFontWeights.title,
+      ]),
+    );
+    // The big numbers are drawn too, in Patrick Hand.
+    final digits = tester.widgetList<Text>(find.text(GlyphWarmUp.digits));
+    expect(digits.map((t) => t.style!.fontFamily), everyElement(AppFonts.hand));
   });
 }

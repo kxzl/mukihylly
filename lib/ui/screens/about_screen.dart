@@ -21,6 +21,17 @@ class AboutScreen extends StatelessWidget {
             Text(paragraph, style: text.bodyLarge),
             const SizedBox(height: AppSpacing.m),
           ],
+          // The licence page lists the packages and the two bundled fonts.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: Strings.appName,
+              ),
+              child: Text(Strings.aboutLicenses),
+            ),
+          ),
         ],
       ),
     );

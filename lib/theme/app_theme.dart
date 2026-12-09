@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -1098,6 +1100,9 @@ abstract final class PencilTokens {
   static const double plankGrainAmp = 0.3;
   static const double plankGrainSpacing = 4.6;
 
+  /// An on switch gets this share of the knock-out specks.
+  static const double switchToothShare = 0.7;
+
   /// Height of the darker front band of a plank.
   static const double plankFront = 10;
 
@@ -1164,7 +1169,40 @@ abstract final class PencilTokens {
   static const double navMark = 30;
   static const double plankHeight = 50;
 
-  /// Hand lettering gets its per-glyph jitter from this size up.
+  /// The nav strip grows with the text, up to this share of its width.
+  static const double navMaxGrow = 1.4;
+  static const double navPadSide = 10;
+  static const double navPadTop = 6;
+  static const double navPadBottom = 8;
+
+  /// Pencil icons in the field and the nav strip; the tick on a chip.
+  static const double iconSize = 22;
+  static const double tickSize = 14;
+
+  /// Text field: side padding, the gap after the icon, the room under the
+  /// text for the underline, and the padding above and below the text
+  /// (13 + 18 + 13 makes a 44 dp tap target).
+  static const double fieldPadSide = 14;
+  static const double fieldIconGap = 10;
+  static const double fieldUnderline = 5;
+  static const double fieldTextPad = 13;
+
+  /// Tag body: the least height and the padding beside the name.
+  static const double tagBodyHeight = 36;
+  static const double tagSidePad = 13;
+
+  /// Labels sit this much above centre on a pill, disc or badge (the
+  /// sliver below makes the optical centre lower).
+  static const double labelLift = 2;
+
+  /// Sign board padding around the lettering.
+  static const double signPadSide = 14;
+  static const double signPadTop = 5;
+  static const double signPadBottom = 8;
+  static const double signMinText = 24;
+
+  /// Hand lettering tilts each word up to [glyphTilt] degrees and lifts it
+  /// up to [glyphRise] dp, from [handJitterFrom] dp text size up.
   static const double handJitterFrom = 28;
   static const double glyphTilt = 2;
   static const double glyphRise = 0.8;
@@ -1175,7 +1213,10 @@ abstract final class PencilTokens {
 /// itself is [colors]; read the style with `context.pencil`.
 ///
 /// Two instances exist ([light] and [dark]); [lerp] snaps between them, so the
-/// picture cache never sees a blend.
+/// picture cache never sees a blend. The cache keys on the style by identity
+/// (no value equality): never call [copyWith] in a build method, or every
+/// build records new pictures. Make a variant once, as a constant or a
+/// field.
 @immutable
 class PencilStyle extends ThemeExtension<PencilStyle> {
   const PencilStyle({
@@ -1289,7 +1330,31 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
 
   /// Hand lettering: [base] (the theme's Patrick Hand) at [size] in [color].
   static TextStyle hand(TextStyle base, double size, Color color) =>
-      base.copyWith(fontSize: size, color: color, height: 1.1);
+      base.copyWith(
+        fontSize: size,
+        color: kDebugMode && debugPencilHideText
+            ? AppColors.transparent
+            : color,
+        height: 1.1,
+      );
+
+  /// Text colour on a [wash] of [accent] over card paper: the theme ink or
+  /// the fixed dark ink, whichever stands out more (a light wash at night
+  /// needs the dark ink).
+  Color inkOnWash(Color accent, double wash) {
+    final bg = Color.alphaBlend(
+      accent.withValues(alpha: wash),
+      colors.card,
+    ).computeLuminance();
+    double ratio(Color c) {
+      final l = c.computeLuminance();
+      return (math.max(l, bg) + 0.05) / (math.min(l, bg) + 0.05);
+    }
+
+    return ratio(colors.ink) >= ratio(colors.inkFixed)
+        ? colors.ink
+        : colors.inkFixed;
+  }
 
   /// Label colour on the primary wash: ink by day, cream at night.
   Color get onPrimaryWash => isDark ? colors.onPrimary : colors.ink;

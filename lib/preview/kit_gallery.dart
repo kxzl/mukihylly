@@ -3,6 +3,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../l10n/strings_nb.dart';
 import '../theme/app_theme.dart';
 import '../ui/icons/pencil_icons.dart';
 import '../ui/pencil/pencil.dart';
@@ -48,7 +49,9 @@ class _KitGalleryState extends State<KitGallery> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.appColors;
+    // The snapped palette: appColors blends through the theme fade, and a
+    // blended mug colour would record a new picture every frame.
+    final c = context.pencil.colors;
     final mugs = [
       (c.cottage, PencilMugShape.straight, PencilMugPattern.band),
       (c.spruce, PencilMugShape.belly, PencilMugPattern.dots),
@@ -102,6 +105,7 @@ class _KitGalleryState extends State<KitGallery> {
                       PencilButton(
                         label: 'Cancel',
                         primary: false,
+                        index: 1,
                         onPressed: () {},
                       ),
                       const Spacer(),
@@ -126,6 +130,7 @@ class _KitGalleryState extends State<KitGallery> {
                       const SizedBox(width: 8),
                       PencilChip(
                         label: 'Wishlist',
+                        index: 1,
                         selected: !_chip,
                         onSelected: (v) => setState(() => _chip = !v),
                       ),
@@ -178,10 +183,21 @@ class _KitGalleryState extends State<KitGallery> {
                 child: PencilNavStrip(
                   selected: _nav,
                   onSelected: (i) => setState(() => _nav = i),
-                  items: const [
-                    PencilNavItem(PencilGlyph.mug, 'Shelf'),
-                    PencilNavItem(PencilGlyph.wishlistOutline, 'Missing'),
-                    PencilNavItem(PencilGlyph.overview, 'Overview'),
+                  // The Norwegian labels: the longest the strip must hold.
+                  items: [
+                    PencilNavItem(PencilGlyph.mug, stringsNb['tabShelf']!),
+                    PencilNavItem(
+                      PencilGlyph.wishlistOutline,
+                      stringsNb['tabMissing']!,
+                    ),
+                    PencilNavItem(
+                      PencilGlyph.overview,
+                      stringsNb['navOverview']!,
+                    ),
+                    PencilNavItem(
+                      PencilGlyph.settings,
+                      stringsNb['navSettings']!,
+                    ),
                   ],
                 ),
               ),
@@ -268,7 +284,14 @@ class _ShelfRow extends StatelessWidget {
                           ),
                       ],
                     ),
-                    PencilTag(label: _names[first + i], index: first + i),
+                    PencilTag(
+                      label: _names[first + i],
+                      index: first + i,
+                      // One tag that marks a state, for the contrast check.
+                      accent: first + i == 4
+                          ? context.pencil.colors.lamp
+                          : null,
+                    ),
                   ],
                 ),
             ],

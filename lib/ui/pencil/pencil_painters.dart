@@ -37,10 +37,14 @@ abstract class PencilPiecePainter extends PencilPainter {
       paintPiece(canvas, size, sliver: sliverOffset);
       return;
     }
+    // The spring back dips under 0; the sliver never shrinks past rest
+    // (a night small piece has none, and must not show one top-left).
     paintPiece(
       canvas,
       size,
-      sliver: (sliverOffset ?? Offset.zero) + AppMotion.pressSliverGrow * t,
+      sliver:
+          (sliverOffset ?? Offset.zero) +
+          AppMotion.pressSliverGrow * math.max(0, t),
       lift: lift ? AppMotion.pressLift * t : 0,
     );
   }
@@ -108,6 +112,11 @@ class PaperPainter extends PencilPiecePainter {
 
   @override
   Object get cacheKey => style;
+
+  /// Two draws: not worth a cached picture per page size (the keyboard
+  /// changes the size every frame).
+  @override
+  void paint(Canvas canvas, Size size) => draw(canvas, size);
 
   @override
   Path? draw(Canvas canvas, Size size) {
@@ -1166,7 +1175,7 @@ class SwitchTrackPainter extends PencilPiecePainter {
         canvas,
         washPath,
         style.colors.card,
-        style.knockCoverage * 0.7,
+        style.knockCoverage * PencilTokens.switchToothShare,
       );
     }
     outline(canvas, poly, seed: seed + 1, amp: _T.wobbleSmallMin);
@@ -1209,67 +1218,6 @@ class ThumbPainter extends PencilPiecePainter {
       gaps: false,
     );
     return fill;
-  }
-}
-
-/// Hand lettering: Patrick Hand laid out once per string, each glyph with a
-/// small seeded tilt and rise when [jitter] is on (28 dp and up). Recorded
-/// into the cache like any piece.
-class HandLetteringPainter extends PencilPainter {
-  HandLetteringPainter(
-    this.text,
-    this.style,
-    this.scaler, {
-    required this.jitter,
-  });
-
-  final String text;
-  final TextStyle style;
-  final TextScaler scaler;
-  final bool jitter;
-
-  @override
-  Object get cacheKey => (text, style, scaler, jitter, debugPencilHideText);
-
-  @override
-  Color get sliverColor => style.color!;
-
-  /// The size of [text] in [style].
-  static Size measure(String text, TextStyle style, TextScaler scaler) {
-    final tp = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    final size = Size(tp.width + 2, tp.height);
-    tp.dispose();
-    return size;
-  }
-
-  @override
-  Path? draw(Canvas canvas, Size size) {
-    if (debugPencilHideText) return null;
-    final r = PencilRandom(text.hashCode);
-    var x = 1.0;
-    final tilt = PencilTokens.glyphTilt * math.pi / 180;
-    for (final rune in text.runes) {
-      final tp = TextPainter(
-        text: TextSpan(text: String.fromCharCode(rune), style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
-      canvas.save();
-      canvas.translate(
-        x + tp.width / 2,
-        size.height / 2 + (jitter ? r.signed() * PencilTokens.glyphRise : 0),
-      );
-      canvas.rotate(jitter ? r.signed() * tilt : 0);
-      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-      canvas.restore();
-      x += tp.width;
-      tp.dispose();
-    }
-    return null;
   }
 }
 

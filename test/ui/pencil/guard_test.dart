@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 
 import '../../helpers/bundled_fonts.dart';
@@ -53,10 +54,13 @@ void _noLayerMakers() {
   }
 }
 
-/// A canvas that records every call by name and the clip anti-aliasing.
+/// A canvas that records every call by name, the clip anti-aliasing and
+/// any paint that carries a filter (a colour, image or mask filter is an
+/// offscreen pass or a blur on some backends).
 class _SpyCanvas implements Canvas {
   final calls = <String>[];
   final aaClips = <String>[];
+  final filtered = <String>[];
 
   @override
   dynamic noSuchMethod(Invocation i) {
@@ -67,6 +71,14 @@ class _SpyCanvas implements Canvas {
     calls.add(name);
     if (name.startsWith('clip') && i.namedArguments[#doAntiAlias] != false) {
       aaClips.add(name);
+    }
+    for (final a in [...i.positionalArguments, ...i.namedArguments.values]) {
+      if (a is Paint &&
+          (a.colorFilter != null ||
+              a.imageFilter != null ||
+              a.maskFilter != null)) {
+        filtered.add(name);
+      }
     }
     if (name == 'getSaveCount') return 1;
     return null;
@@ -116,38 +128,79 @@ void main() {
     );
   }
 
-  testWidgets('no painter calls saveLayer or an anti-aliased clip', (
+  for (final dark in [false, true]) {
+    testWidgets('no painter branch calls saveLayer, an anti-aliased clip or '
+        'a filtered paint, ${dark ? 'dark' : 'light'}', (tester) async {
+      await tester.runAsync(PencilGrain.ensure);
+      await tester.pump();
+      expect(PencilGrain.ready.value, isTrue, reason: 'grain branches run');
+      final style = dark ? PencilStyle.dark : PencilStyle.light;
+      var drawn = 0;
+      for (final MapEntry(key: kind, value: (base, variants))
+          in painterVariants(style).entries) {
+        for (final (field, p) in [('base', base), ...variants]) {
+          for (final size in const [
+            Size(120, 60),
+            Size(44, 44),
+            Size(300, 66),
+          ]) {
+            final name = '$kind $field $size';
+            final spy = _SpyCanvas();
+            p.draw(spy, size);
+            drawn++;
+            expect(spy.calls, isNot(contains('saveLayer')), reason: name);
+            expect(spy.aaClips, isEmpty, reason: name);
+            expect(spy.filtered, isEmpty, reason: name);
+            expect(
+              spy.calls.where(
+                (c) => c.contains('Shadow') || c.contains('Blur'),
+              ),
+              isEmpty,
+              reason: name,
+            );
+          }
+        }
+      }
+      expect(drawn, 150, reason: '50 variants at 3 sizes');
+    });
+  }
+
+  testWidgets('every painter kind on the gallery page is in the variants', (
     tester,
   ) async {
     await pumpGallery(tester, dark: false);
-    final painters = <String, CustomPainter>{};
-    for (final w in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) {
-      final p = w.painter;
-      if (p is PencilPainter) painters['${p.runtimeType}'] = p;
-    }
-    expect(
-      painters.length,
-      greaterThanOrEqualTo(14),
-      reason: '${painters.keys}',
-    );
-    for (final MapEntry(key: name, value: p) in painters.entries) {
-      final spy = _SpyCanvas();
-      (p as PencilPainter).draw(spy, const Size(120, 60));
-      expect(spy.calls, isNot(contains('saveLayer')), reason: name);
-      expect(spy.aaClips, isEmpty, reason: name);
-      expect(
-        spy.calls.where((c) => c.contains('Shadow') || c.contains('Blur')),
-        isEmpty,
-        reason: name,
-      );
-    }
+    final shown = {
+      for (final w in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+        if (w.painter is PencilPainter) w.painter.runtimeType,
+    };
+    final covered = {
+      for (final (base, _) in painterVariants(PencilStyle.light).values)
+        base.runtimeType,
+    };
+    expect(covered.containsAll(shown), isTrue, reason: '$shown');
   });
 
-  test('the spy sees a saveLayer (it is not blind)', () {
-    final spy = _SpyCanvas();
-    spy.saveLayer(null, ui.Paint());
-    spy.clipRect(Rect.zero);
-    expect(spy.calls, contains('saveLayer'));
-    expect(spy.aaClips, ['clipRect']);
-  });
+  test(
+    'the spy sees a saveLayer, an AA clip and a filter (it is not blind)',
+    () {
+      final spy = _SpyCanvas();
+      spy.saveLayer(null, ui.Paint());
+      spy.clipRect(Rect.zero);
+      spy.drawRect(
+        Rect.zero,
+        ui.Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+      );
+      spy.drawRect(
+        Rect.zero,
+        ui.Paint()
+          ..colorFilter = const ColorFilter.mode(
+            Color(0xFF000000),
+            BlendMode.srcIn,
+          ),
+      );
+      expect(spy.calls, contains('saveLayer'));
+      expect(spy.aaClips, ['clipRect']);
+      expect(spy.filtered, ['drawRect', 'drawRect']);
+    },
+  );
 }

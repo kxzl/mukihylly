@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../theme/app_theme.dart';
+import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
 
 /// Pixels of the grain tile (experiment 02's paper height field): five
@@ -115,113 +117,206 @@ Uint8List makeGrainPixels(({int size, int seed}) a) {
   return px;
 }
 
-/// The one paper grain tile, made in code (no binary) and drawn through a
-/// paint-level colour filter on an image shader: no layer, no saveLayer.
+/// The one paper grain tile, made in code (no binary).
 ///
-/// Start it once with [ensure] (the app does at start-up, off the UI thread).
-/// Until it is ready the kit draws plain paper; [ready] tells the painters to
-/// repaint when it arrives.
+/// The tile is generated in an isolate, decoded once, and then tinted once
+/// per (kind, colour, amount) into its own image: the draws use a plain
+/// image shader, never a colour filter, so nothing renders offscreen per
+/// frame. The tints of both themes are made when the tile arrives; a tint
+/// the theme does not know (a custom mug colour) is made on first use.
+///
+/// Start it with [ensure] (the app does, after `runApp`). Until it is ready
+/// the kit draws plain paper. [ready] turns true from an idle task, so the
+/// one repaint it causes never lands inside a running animation.
 abstract final class PencilGrain {
-  static ui.Image? _tile;
+  static ui.Image? _mask;
   static Future<void>? _loading;
-  static ui.ImageShader? _shader;
-  static final Map<Object, Paint> _paints = {};
+  static final Map<Object, (ui.Image, Paint)> _tints = {};
+
+  /// The most tinted tiles kept (256 px each); least recently used out.
+  static const int maxTints = 48;
 
   /// Turns true when the tile is ready. Kit painters repaint on it.
   static final ValueNotifier<bool> ready = ValueNotifier<bool>(false);
 
   /// Makes the tile (pixels in an isolate, one decode). Safe to call often.
-  static Future<void> ensure() => _loading ??= _load();
-
-  static Future<void> _load() async {
-    final px = await compute(makeGrainPixels, (
-      size: PencilTokens.grainTileSize,
-      seed: PencilTokens.grainSeed,
-    ));
-    final done = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      px,
-      PencilTokens.grainTileSize,
-      PencilTokens.grainTileSize,
-      ui.PixelFormat.rgba8888,
-      done.complete,
-    );
-    _tile = await done.future;
-    ready.value = true;
+  /// Never throws: on failure it logs, the kit keeps plain paper, and a
+  /// later call tries again.
+  static Future<void> ensure() {
+    if (_failed) {
+      _failed = false;
+      _loading = null;
+    }
+    return _loading ??= _load();
   }
 
-  /// Drops the tile (tests).
+  static bool _failed = false;
+
+  /// Makes the next load fail once (tests of the failure path).
+  @visibleForTesting
+  static bool debugFailNextLoad = false;
+
+  static Future<void> _load() async {
+    try {
+      if (debugFailNextLoad) {
+        debugFailNextLoad = false;
+        throw StateError('debugFailNextLoad');
+      }
+      const size = PencilTokens.grainTileSize;
+      final px = await compute(makeGrainPixels, (
+        size: size,
+        seed: PencilTokens.grainSeed,
+      ));
+      final buffer = await ui.ImmutableBuffer.fromUint8List(px);
+      final descriptor = ui.ImageDescriptor.raw(
+        buffer,
+        width: size,
+        height: size,
+        pixelFormat: ui.PixelFormat.rgba8888,
+      );
+      final codec = await descriptor.instantiateCodec();
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      descriptor.dispose();
+      buffer.dispose();
+      _mask = frame.image;
+      final done = Completer<void>();
+      SchedulerBinding.instance.scheduleTask(() {
+        for (final style in [PencilStyle.light, PencilStyle.dark]) {
+          warm(style);
+        }
+        // Pictures recorded without grain are dead now: drop them.
+        PencilPictureCache.clear();
+        ready.value = true;
+        done.complete();
+      }, Priority.idle);
+      await done.future;
+    } catch (e, st) {
+      debugPrint('PencilGrain: no grain tile ($e)\n$st');
+      _failed = true;
+    }
+  }
+
+  /// Makes the tints [style]'s pieces use, so no tint is made mid-scroll.
+  static void warm(PencilStyle style) {
+    if (_mask == null) return;
+    final c = style.colors;
+    _dust(c.ink, style.grainAlpha);
+    _speck(c.card, style.knockCoverage);
+    _speck(c.card, style.knockCoverage * PencilTokens.switchToothShare);
+    _speck(c.plank, style.knockCoverage);
+    for (final m in c.series) {
+      _speck(style.toothOn(m), style.plateToothCoverage);
+    }
+  }
+
+  /// Drops the tile and every tint (tests).
   @visibleForTesting
   static void reset() {
-    _tile = null;
+    _mask?.dispose();
+    _mask = null;
     _loading = null;
-    _shader = null;
-    _paints.clear();
+    _failed = false;
+    clearTints();
     ready.value = false;
   }
 
-  static ui.ImageShader get _sh => _shader ??= ui.ImageShader(
-    _tile!,
-    TileMode.repeated,
-    TileMode.repeated,
-    Matrix4.diagonal3Values(
-      PencilTokens.grainDpPerPixel,
-      PencilTokens.grainDpPerPixel,
-      1,
-    ).storage,
-    filterQuality: FilterQuality.low,
-  );
+  /// Drops the tinted tiles (hot reload, tests). They are made again.
+  static void clearTints() {
+    for (final (image, _) in _tints.values) {
+      image.dispose();
+    }
+    _tints.clear();
+  }
 
-  /// Shows [tint] where the tile's rank is above 1 - [coverage], with soft
-  /// speck edges.
-  static Paint _speckPaint(Color tint, double coverage) =>
-      _paints.putIfAbsent(('speck', tint, coverage), () {
+  /// Number of tinted tiles held (tests).
+  @visibleForTesting
+  static int get tintCount => _tints.length;
+
+  static final Float64List _scale = Matrix4.diagonal3Values(
+    PencilTokens.grainDpPerPixel,
+    PencilTokens.grainDpPerPixel,
+    1,
+  ).storage;
+
+  /// A plain paint with the tile tinted by [matrix], made once per [key].
+  static Paint _tinted(Object key, List<double> Function() matrix) {
+    final hit = _tints.remove(key);
+    if (hit != null) {
+      _tints[key] = hit;
+      return hit.$2;
+    }
+    const size = PencilTokens.grainTileSize;
+    final mask = _mask!;
+    final rec = ui.PictureRecorder();
+    Canvas(rec).drawImage(
+      mask,
+      Offset.zero,
+      Paint()..colorFilter = ColorFilter.matrix(matrix()),
+    );
+    final pic = rec.endRecording();
+    final image = pic.toImageSync(size, size);
+    pic.dispose();
+    final paint = Paint()
+      ..shader = ui.ImageShader(
+        image,
+        TileMode.repeated,
+        TileMode.repeated,
+        _scale,
+        filterQuality: FilterQuality.low,
+      );
+    _tints[key] = (image, paint);
+    while (_tints.length > maxTints) {
+      _tints.remove(_tints.keys.first)!.$1.dispose();
+    }
+    return paint;
+  }
+
+  /// [tint] where the tile's rank is above 1 - [coverage], soft-edged.
+  static Paint _speck(Color tint, double coverage) =>
+      _tinted(('speck', tint, coverage), () {
         const s = 16.0;
         final bias = -s * (1 - coverage) * 255;
-        return Paint()
-          ..shader = _sh
-          ..colorFilter = ColorFilter.matrix(<double>[
-            0, 0, 0, 0, tint.r * 255, //
-            0, 0, 0, 0, tint.g * 255,
-            0, 0, 0, 0, tint.b * 255,
-            0, 0, 0, s * tint.a, bias * tint.a,
-          ]);
+        return <double>[
+          0, 0, 0, 0, tint.r * 255, //
+          0, 0, 0, 0, tint.g * 255,
+          0, 0, 0, 0, tint.b * 255,
+          0, 0, 0, s * tint.a, bias * tint.a,
+        ];
       });
 
   /// Dusty ink: [tint] at up to [alpha] (half of it on average).
-  static Paint _dustPaint(Color tint, double alpha) =>
-      _paints.putIfAbsent(('dust', tint, alpha), () {
-        return Paint()
-          ..shader = _sh
-          ..colorFilter = ColorFilter.matrix(<double>[
-            0, 0, 0, 0, tint.r * 255, //
-            0, 0, 0, 0, tint.g * 255,
-            0, 0, 0, 0, tint.b * 255,
-            0, 0, 0, alpha, 0,
-          ]);
-      });
+  static Paint _dust(Color tint, double alpha) => _tinted(
+    ('dust', tint, alpha),
+    () => <double>[
+      0, 0, 0, 0, tint.r * 255, //
+      0, 0, 0, 0, tint.g * 255,
+      0, 0, 0, 0, tint.b * 255,
+      0, 0, 0, alpha, 0,
+    ],
+  );
 
   /// Faint ink grain over [rect] (paper or a card).
   static void drawGrain(Canvas canvas, Rect rect, Color ink, double alpha) {
-    if (_tile == null) return;
-    canvas.drawRect(rect, _dustPaint(ink, alpha));
+    if (_mask == null) return;
+    canvas.drawRect(rect, _dust(ink, alpha));
   }
 
   /// Ink grain inside [clip] (a hard-edged clip, no anti-aliasing).
   static void grainIn(Canvas canvas, Path clip, Color ink, double alpha) {
-    if (_tile == null) return;
+    if (_mask == null) return;
     canvas.save();
     canvas.clipPath(clip, doAntiAlias: false);
-    canvas.drawRect(clip.getBounds(), _dustPaint(ink, alpha));
+    canvas.drawRect(clip.getBounds(), _dust(ink, alpha));
     canvas.restore();
   }
 
   /// Tooth specks of [tint] inside [clip], on [coverage] of the area.
   static void toothIn(Canvas canvas, Path clip, Color tint, double coverage) {
-    if (_tile == null) return;
+    if (_mask == null) return;
     canvas.save();
     canvas.clipPath(clip, doAntiAlias: false);
-    canvas.drawRect(clip.getBounds(), _speckPaint(tint, coverage));
+    canvas.drawRect(clip.getBounds(), _speck(tint, coverage));
     canvas.restore();
   }
 }

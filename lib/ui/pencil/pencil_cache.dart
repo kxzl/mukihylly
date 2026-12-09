@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -32,7 +33,10 @@ abstract final class PencilPictureCache {
   /// Counters for tests and the perf notes.
   static int hits = 0, misses = 0;
 
-  /// Recording time in microseconds per painter kind (debug and profile).
+  static const int _maxSamples = 200;
+
+  /// Recording time in microseconds per painter kind (debug and profile,
+  /// the first 200 per kind).
   static final Map<String, List<int>> recordMicros = {};
 
   /// The record for [key], drawn by [draw] on a miss.
@@ -53,7 +57,8 @@ abstract final class PencilPictureCache {
     final silhouette = draw(Canvas(rec));
     final entry = PencilRecord(rec.endRecording(), silhouette);
     if (!kReleaseMode) {
-      (recordMicros[kind] ??= []).add(sw.elapsedMicroseconds);
+      final list = recordMicros[kind] ??= [];
+      if (list.length < _maxSamples) list.add(sw.elapsedMicroseconds);
     }
     _m[key] = entry;
     while (_m.length > maxSize) {
@@ -67,7 +72,6 @@ abstract final class PencilPictureCache {
   static int get length => _m.length;
 
   /// Empties the cache and the counters (tests).
-  @visibleForTesting
   static void clear() {
     for (final e in _m.values) {
       e.picture.dispose();
@@ -114,8 +118,8 @@ abstract class PencilPainter extends CustomPainter {
   Size bucketed(Size s) => bucket <= 1
       ? s
       : Size(
-          (s.width / bucket).round() * bucket,
-          (s.height / bucket).round() * bucket,
+          math.max(bucket, (s.width / bucket).round() * bucket),
+          math.max(bucket, (s.height / bucket).round() * bucket),
         );
 
   /// The cached record for a box of [size].
@@ -153,4 +157,12 @@ abstract class PencilPainter extends CustomPainter {
   bool shouldRepaint(PencilPainter oldDelegate) =>
       oldDelegate.runtimeType != runtimeType ||
       oldDelegate.cacheKey != cacheKey;
+}
+
+/// Drops every cached picture and grain tint, so edited painters and tokens
+/// show after a hot reload. Kit states call it from `reassemble` (debug
+/// only); it is cheap to call more than once.
+void pencilReassemble() {
+  PencilPictureCache.clear();
+  PencilGrain.clearTints();
 }

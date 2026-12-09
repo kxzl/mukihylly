@@ -10,7 +10,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
-import 'package:mukihylly/ui/pencil/pencil.dart';
 
 import '../../helpers/bundled_fonts.dart';
 import 'kit_helpers.dart';
@@ -79,8 +78,11 @@ void main() {
     'Wishlist': 4.5, // chip
     'Search mugs': 4.5, // text field hint
     'Rowanberry': 4.5, // name tag
+    'Rosehip': 4.5, // name tag with a lamp accent wash
     'x2': 4.5, // badge
-    'Shelf': 4.5, // nav label (the sign title is a picture, checked below)
+    'Hylle': 4.5, // nav label
+    'A card with text keeps a calm core of solid paper.': 4.5, // card body
+    'Shelf': 3, // sign title: large hand lettering (WCAG large text)
   };
 
   for (final dark in [false, true]) {
@@ -90,22 +92,12 @@ void main() {
     ) async {
       await pumpGallery(tester, dark: dark);
       final boxes = {for (final t in texts.keys) t: _textBox(tester, t)};
-      // The sign title is hand lettering in ink, drawn into a picture.
-      final sign = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(PencilSignTitle),
-              matching: find.byType(CustomPaint),
-            )
-            .last,
-      );
       debugPencilHideText = true;
       addTearDown(() => debugPencilHideText = false);
       await tester.pumpWidget(const SizedBox());
       await pumpGallery(tester, dark: dark);
       final img = await shoot(tester, 2);
       final px = (await tester.runAsync(() => img.toByteData()))!;
-      final ink = (dark ? AppColors.dark : AppColors.light).ink;
       final lines = <String>[];
       for (final MapEntry(key: text, value: (box, color)) in boxes.entries) {
         final worst = _worst(px, img, box, color, 2);
@@ -116,9 +108,6 @@ void main() {
           reason: '$text on $theme: ${lines.last}',
         );
       }
-      final title = _worst(px, img, sign, ink, 2);
-      expect(title, greaterThanOrEqualTo(3), reason: 'sign title on $theme');
-      lines.add('sign title ${title.toStringAsFixed(1)}:1');
       debugPrint('contrast $theme: ${lines.join(', ')}');
     });
   }

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import 'pencil_cache.dart';
 
 /// Builds a pressable kit piece from the press animation (0 at rest, 1
 /// lifted), whether the piece may move (false under reduced motion) and
@@ -68,6 +69,12 @@ class _PencilPressableState extends State<PencilPressable>
   bool get _enabled => widget.onTap != null;
 
   @override
+  void reassemble() {
+    super.reassemble();
+    pencilReassemble();
+  }
+
+  @override
   void dispose() {
     _press.dispose();
     super.dispose();
@@ -123,7 +130,10 @@ class _PencilPressableState extends State<PencilPressable>
             onTapUp: _enabled ? (_) => _up() : null,
             onTapCancel: _enabled ? _up : null,
             onTap: widget.onTap,
-            child: widget.builder(context, _press, lift, _focused),
+            // The press repaints only this piece, not the whole page.
+            child: RepaintBoundary(
+              child: widget.builder(context, _press, lift, _focused),
+            ),
           ),
         ),
       ),

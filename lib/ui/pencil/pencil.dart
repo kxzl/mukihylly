@@ -5,9 +5,12 @@
 /// theme; widgets read only the theme.
 library;
 
-export 'pencil_cache.dart' show PencilPictureCache, PencilPainter;
-export 'pencil_geometry.dart' show pencilHash, pencilTilt;
+export 'pencil_cache.dart'
+    show PencilPictureCache, PencilPainter, pencilReassemble;
+export 'pencil_geometry.dart' show pencilHash, pencilHashText, pencilTilt;
 export 'pencil_grain.dart' show PencilGrain;
-export 'pencil_painters.dart' show PencilMugShape, PencilMugPattern;
+// The card look around content a screen draws itself (a photo, a flight).
+export 'pencil_painters.dart'
+    show PencilMugShape, PencilMugPattern, PencilPiecePainter, CardPainter;
 export 'pencil_press.dart';
 export 'pencil_widgets.dart';

@@ -64,13 +64,14 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 | Wash | primary button 45 % / 50 % cottage, chip 40 % / 45 % lavender, tag 60 % / 85 %, badge 75 % / 92 %, switch 50 % / 70 % |
 | Hatch | minus 20 degrees, spacing 3.1, width 1.35, alpha 62 % (plus 10 points at night), 1 to 3 pieces, 12 % of ends short. Mugs: from 42 % of the light diagonal, cross at plus 40 degrees from 62 % at half alpha. Bands: button 7, chip and tag 4.5 |
 | Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10 |
-| Tooth | one 256 px tile made in code at start-up (isolate), 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 8 % in a tint 35 % toward paper, never bare paper. Ink grain 6 % / 8 % at its peak |
+| Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 8 % in a tint 35 % toward paper, never bare paper. Ink grain 6 % / 8 % at its peak |
 | Off-register | plate offset (1.2, 0.9), jitter 0.3, never over 1.6. Mugs, coloured icons, tags, badge, washes. Never text |
 | Rotation | cards 0.6 to 1.2 degrees (0.3 to 0.6 with text), tags 2 to 4, badge 2.5 to 3, buttons and fields 0, from the list-index hash |
 | Highlight | one unfilled stroke 3.6 wide, 46 % of the mug height, on the lit side: paper by day, the mug colour 25 % lighter at night |
 | Calm area | solid paper 8 beyond the text box at the sides and 6 above and below; button labels at least 8 inside the hatch band |
-| Press | the piece rises 2 and its sliver grows by (2, 3) in 90 ms, springs back in 180 ms with one small overshoot. Reduced motion: nothing moves, the sliver jumps |
-| Cache | one picture per kind, shape, colour, size bucket (4 dp; tags 16 dp of width), seed and theme, never per mug id; at most 192, least recently used out. 500 mugs need about 53 |
+| Press | the piece rises 2 and its sliver grows by (2, 3) in 90 ms, springs back in 180 ms with one small overshoot. Reduced motion: nothing moves, the sliver jumps. Each pressable is its own repaint boundary. The one exception to "text-bearing motion plays from a snapshot" (`research-popup-animation.md`): a 2 dp translation only, under 300 ms, so the label moves live and its glyphs are not rasterised again. Any scale or rotation on text needs a `SnapshotWidget` |
+| Cache | one picture per kind, shape, colour, size bucket (4 dp; tags 16 dp of width), seed and theme, never per mug id; at most 192, least recently used out. 500 mugs need about 53. Emptied on hot reload (debug) |
+| Large text | pieces grow with the text: buttons, chips, tags and the field from a minimum height; the nav strip up to 1.4 times as wide, then a label shrinks to fit; the sign title wraps at word breaks. Never clipped |
 
 **Do:**
 
@@ -78,7 +79,12 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - Keep text as real `Text` on calm paper, Nunito below 20 dp, Patrick Hand from 20 dp.
 - Give each list item its index, so cut, seed and tilt stay put on scroll.
 - Measure contrast on the rendered pixels (`test/ui/pencil/contrast_test.dart`): body 4.5:1, hand lettering 3:1.
-- Keep every tap target at 44 dp or more, with a label for icon-only pieces.
+- Keep every tap target at 44 dp or more, with a label for icon-only pieces. A tappable `PencilCard` needs a
+  `semanticLabel` (debug assert); `PencilSwitch` always takes one.
+- Pass palette colours from `context.pencil.colors` (snapped to light or dark), not `context.appColors`, which
+  blends through the theme fade and would record a picture per frame.
+- Leave about 4 dp of room around a pressable: the focus ring draws up to 3.5 dp outside it, and a parent clip
+  cuts it.
 
 **Do not:**
 
@@ -87,7 +93,9 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - A cross-hatch mesh over a whole fill, or dense scribble.
 - Hatching or specks behind a label; red titles or red decoration (red is for tapping).
 - A button made of two shapes, gloss ellipses or highlight bars.
-- Hand lettering under 20 dp; text baked into a picture.
+- Hand lettering under 20 dp; text baked into a picture (the sign title is real `Text`, a small tilt per word).
+- A tappable child inside a tappable card: it merges into the card and a screen reader cannot reach it.
+- `PencilStyle.copyWith` in a build method: the cache keys on the style instance.
 - `Opacity`, `saveLayer`, `ShaderMask`, filters, blur, `BoxShadow` or anti-aliased clips. The kit has a test that
   fails on any of them (`test/ui/pencil/guard_test.dart`).
 - Animations other than press-and-lift and the switch thumb inside the kit; anything that repaints per frame at rest.

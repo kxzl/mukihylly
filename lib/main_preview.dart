@@ -1,5 +1,7 @@
 // Entry point of the web preview, a design tool: not part of the app. Never imported by `lib/main.dart`;
 // build it with `flutter build web -t lib/main_preview.dart` (`tools/preview.sh`).
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
@@ -21,8 +23,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
   final config = PreviewConfig.fromQuery(Uri.base.queryParameters);
-  // The pencil kit's grain tile, as the app makes it at start-up.
-  await PencilGrain.ensure();
+  // The pencil kit's grain tile, as the app makes it at start-up: never
+  // awaited, the kit draws plain paper until it is ready.
+  unawaited(PencilGrain.ensure());
   // `#/kit`: the kit gallery instead of the app.
   if (Uri.base.fragment.startsWith('/kit')) {
     runApp(

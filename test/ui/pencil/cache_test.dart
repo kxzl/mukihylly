@@ -1,11 +1,13 @@
 // The picture cache: bounded, keyed without mug ids, and quiet on a warm
 // repaint. With PENCIL_OUT set it also writes the perf numbers.
 import 'dart:io';
+import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/preview/kit_gallery.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 
@@ -64,6 +66,7 @@ class _Shelf extends StatelessWidget {
                               index: i,
                               carriesText: false,
                               onTap: () {},
+                              semanticLabel: _names[i % _names.length],
                               child: PencilMug(
                                 color: colours[i % 5],
                                 shape: PencilMugShape.values[i ~/ 5 % 3],
@@ -118,7 +121,8 @@ void main() {
 
   for (final dark in [false, true]) {
     final theme = dark ? 'dark' : 'light';
-    testWidgets('500 mugs share at most 60 pictures, $theme', (tester) async {
+    testWidgets('500 mugs fit a working set of 60 pictures (a budget, not '
+        'the cache limit), $theme', (tester) async {
       tester.view.physicalSize = kitPage * 2;
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
@@ -167,7 +171,7 @@ void main() {
 
       report.writeln('== 500 mugs, $theme ==');
       report.writeln(
-        'cached pictures after scrolling the whole list: $pictures (limit 60), replays ${PencilPictureCache.hits}',
+        'cached pictures after scrolling the whole list: $pictures (working-set budget 60; cache limit ${PencilPictureCache.maxSize}), replays ${PencilPictureCache.hits}',
       );
       report.writeln(
         'whole scroll from a cold cache (debug JIT, test host): $scrollMs ms',
@@ -213,7 +217,7 @@ void main() {
     });
   }
 
-  testWidgets('the grain tile arrives once and the kit repaints with it', (
+  testWidgets('the grain tile arrives once, tinted for both themes', (
     tester,
   ) async {
     PencilGrain.reset();
@@ -221,9 +225,115 @@ void main() {
     final sw = Stopwatch()..start();
     await tester.runAsync(PencilGrain.ensure);
     report.writeln(
-      'grain tile 256 px in an isolate (debug JIT): ${sw.elapsedMilliseconds} ms',
+      'grain tile 256 px in an isolate, plus the tints of both themes '
+      '(debug JIT): ${sw.elapsedMilliseconds} ms, '
+      '${PencilGrain.tintCount} tints',
     );
     expect(PencilGrain.ready.value, isTrue);
+    expect(PencilGrain.tintCount, greaterThan(10));
+    expect(PencilGrain.tintCount, lessThanOrEqualTo(PencilGrain.maxTints));
+  });
+
+  testWidgets('a grain failure is logged, keeps plain paper, and can retry', (
+    tester,
+  ) async {
+    PencilGrain.reset();
+    PencilGrain.debugFailNextLoad = true;
+    final logged = <String?>[];
+    final old = debugPrint;
+    debugPrint = (m, {wrapWidth}) => logged.add(m);
+    try {
+      await tester.runAsync(PencilGrain.ensure);
+    } finally {
+      debugPrint = old;
+    }
+    expect(PencilGrain.ready.value, isFalse);
+    expect(logged.join(), contains('PencilGrain'));
+    await tester.runAsync(PencilGrain.ensure);
+    expect(PencilGrain.ready.value, isTrue, reason: 'the retry works');
+  });
+
+  testWidgets('every painter field is in its cache key', (tester) async {
+    for (final style in [PencilStyle.light, PencilStyle.dark]) {
+      PencilPictureCache.clear();
+      final canvas = Canvas(ui.PictureRecorder());
+      const size = Size(120, 60);
+      for (final MapEntry(key: kind, value: (base, variants))
+          in painterVariants(style).entries) {
+        if (kind == 'paper') continue; // drawn directly, never cached
+        base.paint(canvas, size);
+        final misses = PencilPictureCache.misses;
+        base.paint(canvas, size);
+        expect(PencilPictureCache.misses, misses, reason: '$kind replays');
+        for (final (field, p) in variants) {
+          final before = PencilPictureCache.misses;
+          p.paint(canvas, size);
+          expect(
+            PencilPictureCache.misses,
+            before + 1,
+            reason: '$kind: a new $field must record a new picture',
+          );
+        }
+      }
+    }
+    // The theme itself is part of every key.
+    PencilPictureCache.clear();
+    final canvas = Canvas(ui.PictureRecorder());
+    CardPainter(PencilStyle.light).paint(canvas, const Size(120, 60));
+    CardPainter(PencilStyle.dark).paint(canvas, const Size(120, 60));
+    expect(PencilPictureCache.misses, 2);
+  });
+
+  testWidgets('light to dark on a running app records dark pictures only', (
+    tester,
+  ) async {
+    tester.view.physicalSize = kitPage * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(PencilGrain.ensure);
+    final dark = ValueNotifier(false);
+    addTearDown(dark.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder<bool>(
+        valueListenable: dark,
+        builder: (context, d, _) => MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: d ? ThemeMode.dark : ThemeMode.light,
+          home: const Scaffold(body: KitGallery()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    List<PencilStyle> styles() => [
+      for (final w in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+        if (w.painter case final PencilPiecePainter p) p.style,
+    ];
+    expect(styles().every((s) => identical(s, PencilStyle.light)), isTrue);
+
+    final missesBefore = PencilPictureCache.misses;
+    dark.value = true;
+    // Through the theme animation every piece is one theme or the other,
+    // never a blend that would record its own picture.
+    for (var t = 0; t < 15; t++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      for (final s in styles()) {
+        expect(
+          identical(s, PencilStyle.light) || identical(s, PencilStyle.dark),
+          isTrue,
+        );
+      }
+    }
+    await tester.pumpAndSettle();
+    expect(styles().every((s) => identical(s, PencilStyle.dark)), isTrue);
+    // The fade recorded each dark picture once and nothing else: as many
+    // as a cold start of the dark page records.
+    final recorded = PencilPictureCache.misses - missesBefore;
+    PencilPictureCache.clear();
+    _repaintAll(tester);
+    await tester.pump();
+    expect(recorded, PencilPictureCache.misses);
+    expect(recorded, greaterThan(10));
   });
 
   tearDownAll(() {

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/preview/kit_gallery.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 
 /// Phone size of the kit renders.
 const Size kitPage = Size(412, 914);
@@ -61,4 +62,147 @@ Future<void> savePng(WidgetTester tester, ui.Image img, String name) async {
     Directory(out).createSync(recursive: true);
     File('$out/$name').writeAsBytesSync(bd!.buffer.asUint8List());
   });
+}
+
+/// Every kit painter in [style]: per kind, a base and one variant per
+/// constructor field, each with only that field changed. The guard test
+/// draws them all; the cache test expects each variant to be a new picture.
+Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
+  PencilStyle style,
+) {
+  final c = style.colors;
+  return {
+    'paper': (PaperPainter(style), const []),
+    'card': (
+      CardPainter(style),
+      [
+        ('seed', CardPainter(style, seed: 2)),
+        ('radius', CardPainter(style, radius: 20)),
+        ('rim', CardPainter(style, rim: 0.8)),
+        ('focused', CardPainter(style, focused: true)),
+      ],
+    ),
+    'pill': (
+      PillPainter(style),
+      [
+        ('accent', PillPainter(style, accent: c.primary)),
+        ('wash', PillPainter(style, wash: 0.3)),
+        ('band', PillPainter(style, band: 4)),
+        ('seed', PillPainter(style, seed: 2)),
+        ('focused', PillPainter(style, focused: true)),
+        (
+          'accent+wash+focused',
+          PillPainter(style, accent: c.lavender, wash: 0.4, focused: true),
+        ),
+      ],
+    ),
+    'disc': (
+      DiscPainter(style),
+      [
+        ('star', DiscPainter(style, star: true)),
+        ('seed', DiscPainter(style, seed: 4)),
+        ('focused', DiscPainter(style, focused: true)),
+      ],
+    ),
+    'plank': (PlankPainter(style), [('seed', PlankPainter(style, seed: 6))]),
+    'tag': (
+      TagPainter(style),
+      [
+        ('stringLength', TagPainter(style, stringLength: 30)),
+        ('twoStrings', TagPainter(style, twoStrings: true)),
+        ('seed', TagPainter(style, seed: 8)),
+        ('accent', TagPainter(style, accent: c.lamp)),
+        ('radius', TagPainter(style, radius: 9)),
+      ],
+    ),
+    'badge': (BadgePainter(style), [('seed', BadgePainter(style, seed: 13))]),
+    'mug': (
+      MugPainter(
+        style,
+        shape: PencilMugShape.straight,
+        color: c.cottage,
+        patternColor: c.lamp,
+      ),
+      [
+        for (final shape in [PencilMugShape.belly, PencilMugShape.taper])
+          (
+            'shape $shape',
+            MugPainter(
+              style,
+              shape: shape,
+              color: c.cottage,
+              patternColor: c.lamp,
+            ),
+          ),
+        (
+          'color',
+          MugPainter(
+            style,
+            shape: PencilMugShape.straight,
+            color: c.spruce,
+            patternColor: c.lamp,
+          ),
+        ),
+        for (final pattern in [PencilMugPattern.band, PencilMugPattern.dots])
+          (
+            'pattern $pattern',
+            MugPainter(
+              style,
+              shape: PencilMugShape.straight,
+              color: c.cottage,
+              pattern: pattern,
+              patternColor: c.lamp,
+            ),
+          ),
+        (
+          'patternColor',
+          MugPainter(
+            style,
+            shape: PencilMugShape.straight,
+            color: c.cottage,
+            pattern: PencilMugPattern.band,
+            patternColor: c.heart,
+          ),
+        ),
+      ],
+    ),
+    'field': (
+      FieldPainter(style),
+      [
+        ('seed', FieldPainter(style, seed: 3)),
+        ('focused', FieldPainter(style, focused: true)),
+      ],
+    ),
+    'navStrip': (
+      NavStripPainter(style),
+      [('seed', NavStripPainter(style, seed: 5))],
+    ),
+    'navMark': (
+      NavMarkPainter(style),
+      [('seed', NavMarkPainter(style, seed: 9))],
+    ),
+    'switch': (
+      SwitchTrackPainter(style, on: false, accent: c.spruce),
+      [
+        ('on', SwitchTrackPainter(style, on: true, accent: c.spruce)),
+        ('accent', SwitchTrackPainter(style, on: false, accent: c.lavender)),
+        (
+          'seed',
+          SwitchTrackPainter(style, on: false, accent: c.spruce, seed: 5),
+        ),
+        (
+          'focused',
+          SwitchTrackPainter(style, on: false, accent: c.spruce, focused: true),
+        ),
+      ],
+    ),
+    'thumb': (
+      ThumbPainter(style, accent: c.spruce),
+      [
+        ('accent', ThumbPainter(style, accent: c.lavender)),
+        ('seed', ThumbPainter(style, accent: c.spruce, seed: 7)),
+      ],
+    ),
+    'tick': (TickPainter(style), const []),
+  };
 }

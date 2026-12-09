@@ -59,11 +59,26 @@ class PencilNoise {
 /// A stable hash of a list index: rotations and seeds that do not change on
 /// scroll.
 int pencilHash(int i) {
-  var x = (i + 1) * 0x9E3779B1 & 0xFFFFFFFF;
+  var x = _mul32((i + 1) & 0xFFFFFFFF, 0x9E3779B1);
   x ^= x >> 15;
-  x = (x * 0x85EBCA6B) & 0xFFFFFFFF;
+  x = _mul32(x, 0x85EBCA6B);
   x ^= x >> 13;
   return x & 0x7FFFFFFF;
+}
+
+/// [a] * [b] modulo 2^32 for 32-bit [a] and [b], in 16-bit halves so no
+/// product passes 2^53: the same on the VM and on the web.
+int _mul32(int a, int b) =>
+    ((a & 0xFFFF) * b + ((((a >> 16) * b) & 0xFFFF) << 16)) & 0xFFFFFFFF;
+
+/// [pencilHash] over the code units of [text]: stable on every platform,
+/// unlike `String.hashCode`.
+int pencilHashText(String text) {
+  var h = 17;
+  for (final u in text.codeUnits) {
+    h = pencilHash(h ^ u);
+  }
+  return h;
 }
 
 /// A small seeded rotation in radians for item [index]: size between [min]

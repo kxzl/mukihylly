@@ -80,32 +80,33 @@ void main() {
       );
     });
 
-    testWidgets('the chosen scene shows the owned mark, the others an empty '
-        'circle', (tester) async {
+    testWidgets('the chosen scene shows a selected radio mark, the others an '
+        'empty one', (tester) async {
       await pumpScenery(tester);
 
+      bool selectedIn(Finder card) => tester
+          .widget<PencilRadioMark>(
+            find.descendant(of: card, matching: find.byType(PencilRadioMark)),
+          )
+          .selected;
       final random = find.byKey(const ValueKey(AppSettings.randomScenery));
-      expect(
-        find.descendant(of: random, matching: pencil(PencilGlyph.owned)),
-        findsOneWidget,
-      );
-      expect(pencil(PencilGlyph.owned), findsOneWidget);
-      expect(pencil(PencilGlyph.radioOff), findsWidgets);
+      expect(selectedIn(random), isTrue);
+      final marks = find
+          .byType(PencilRadioMark)
+          .evaluate()
+          .map((e) => (e.widget as PencilRadioMark).selected);
+      expect(marks.where((s) => s), hasLength(1));
+      expect(marks.where((s) => !s), isNotEmpty);
     });
 
-    testWidgets('the shuffle arrows, the check and the lock hatch in ink, not '
+    testWidgets('the shuffle arrows and the lock hatch in ink, not '
         'red', (tester) async {
       await pumpScenery(
         tester,
         settings: const AppSettings(scenery: 'pencil-meadow-day'),
       );
 
-      for (final glyph in [
-        PencilGlyph.shuffle,
-        PencilGlyph.owned,
-        PencilGlyph.radioOff,
-        PencilGlyph.lock,
-      ]) {
+      for (final glyph in [PencilGlyph.shuffle, PencilGlyph.lock]) {
         final icons = find.byWidgetPredicate(
           (w) => w is PencilIcon && w.glyph == glyph,
         );
@@ -121,10 +122,6 @@ void main() {
       expect(
         tester.element(find.byType(SceneryScreen)).appColors.cottage,
         isNot(tester.element(find.byType(SceneryScreen)).appColors.ink),
-      );
-      expect(
-        tester.element(find.byType(SceneryScreen)).appColors.cottage,
-        isNot(tester.widget<PencilIcon>(pencil(PencilGlyph.owned)).ink),
       );
     });
 

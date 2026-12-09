@@ -7,25 +7,21 @@ import '../../pencil/pencil.dart';
 import '../../widgets/scene_thumb.dart';
 import '../settings/scenes.dart';
 
-/// Shows the scenes a tip can unlock and returns the one the user taps, or
-/// null if the sheet is closed. The caller records the choice.
+/// Shows the scenes a tip can unlock on a sticky note and returns the one the
+/// user taps, or null if the note is closed (a tap outside, or Back). The
+/// caller records the choice.
 Future<SceneInfo?> showScenePicker(
   BuildContext context,
   List<SceneInfo> choices,
 ) {
-  return showModalBottomSheet<SceneInfo>(
-    context: context,
-    isScrollControlled: true,
-    // Paper under the kit cards; the hard clip keeps the paper inside the
-    // sheet's rounded top.
-    backgroundColor: context.pencil.colors.paper,
-    clipBehavior: Clip.hardEdge,
+  return showPencilDialog<SceneInfo>(
+    context,
     builder: (context) => ScenePicker(choices: choices),
   );
 }
 
-/// The contents of the picker sheet: a title, a line of explanation and one
-/// kit card per scene. It is all one list, so it scrolls at large text sizes.
+/// The contents of the picker note: a title, a line of explanation and one
+/// kit card per scene. The note scrolls at large text sizes.
 class ScenePicker extends StatelessWidget {
   const ScenePicker({super.key, required this.choices});
 
@@ -33,7 +29,6 @@ class ScenePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final c = context.pencil.colors;
     final title = pencilLabelStyle(
       context,
@@ -47,57 +42,42 @@ class ScenePicker extends StatelessWidget {
       c.inkSoft,
       weight: AppFontWeights.body,
     );
-    return PaperPage(
-      child: SafeArea(
-        child: ListView.builder(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(AppSpacing.m),
-          // Row 0 is the header, then one row per scene.
-          itemCount: choices.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.m),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(Strings.tipPickerTitle, style: text.titleLarge),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(Strings.tipPickerNote, style: text.bodyMedium),
-                  ],
-                ),
-              );
-            }
-            final scene = choices[index - 1];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    return PencilNoteDialog(
+      title: Strings.tipPickerTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(Strings.tipPickerNote),
+          for (var i = 0; i < choices.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: PencilCard(
-                key: ValueKey(scene.id),
-                index: index,
+                key: ValueKey(choices[i].id),
+                index: i + 1,
                 semanticLabel: Strings.tipSceneLabel(
-                  scene.title,
-                  scene.styleNote,
+                  choices[i].title,
+                  choices[i].styleNote,
                 ),
-                onTap: () => Navigator.of(context).pop(scene),
+                onTap: () => Navigator.of(context).pop(choices[i]),
                 child: Row(
                   children: [
-                    SceneThumb(sceneId: scene.id, style: scene.style),
+                    SceneThumb(sceneId: choices[i].id, style: choices[i].style),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(scene.title, style: title),
-                          Text(scene.styleNote, style: note),
+                          Text(choices[i].title, style: title),
+                          Text(choices[i].styleNote, style: note),
                         ],
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          },
-        ),
+            ),
+        ],
       ),
     );
   }

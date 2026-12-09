@@ -162,6 +162,9 @@ void main() {
     expect(h.collection.value.settings.ownedTips, [TipIds.medium]);
     expect(h.gateway.completed, hasLength(1));
     expect(find.byType(ScenePicker), findsOneWidget);
+    // The picker is a sticky note, not a bottom sheet.
+    expect(find.byType(PencilNoteDialog), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.text(Strings.tipPickerTitle), findsOneWidget);
     expect(h.collection.value.settings.unlockedScenes, isEmpty);
 
@@ -186,7 +189,7 @@ void main() {
     await tester.tap(tipButton(Strings.tipSmall, 'kr 15,00'));
     await tester.pumpAndSettle();
 
-    await tester.tapAt(const Offset(10, 10)); // the dim area closes the sheet
+    await tester.tapAt(const Offset(10, 10)); // the dim area closes the note
     await tester.pumpAndSettle();
     expect(find.byType(ScenePicker), findsNothing);
     expect(h.collection.value.settings.unlockedScenes, isEmpty);
@@ -194,6 +197,12 @@ void main() {
     await tester.tap(find.text(Strings.tipChooseScene));
     await tester.pumpAndSettle();
     expect(find.byType(ScenePicker), findsOneWidget);
+
+    // Back closes it too, and nothing is unlocked.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ScenePicker), findsNothing);
+    expect(h.collection.value.settings.unlockedScenes, isEmpty);
   });
 
   testWidgets('a cancelled purchase shows a short line and changes nothing', (

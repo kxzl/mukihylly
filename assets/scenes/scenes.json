@@ -16,6 +16,7 @@
       "strips": [
         {
           "file": "pencil-snowy-pond/strip-1.webp",
+          "shadow": "pencil-snowy-pond/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.10641,
           "x": 0.0,
@@ -23,6 +24,7 @@
         },
         {
           "file": "pencil-snowy-pond/strip-2.webp",
+          "shadow": "pencil-snowy-pond/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.02436,
           "x": 0.0,
@@ -30,6 +32,7 @@
         },
         {
           "file": "pencil-snowy-pond/strip-3.webp",
+          "shadow": "pencil-snowy-pond/shadow-3.webp",
           "anchor": "bottom",
           "y": -0.06769,
           "x": 0.0,
@@ -43,6 +46,7 @@
       "strips": [
         {
           "file": "pencil-snowy-pond/strip-1-dark.webp",
+          "shadow": "pencil-snowy-pond/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.10641,
           "x": 0.0,
@@ -50,6 +54,7 @@
         },
         {
           "file": "pencil-snowy-pond/strip-2-dark.webp",
+          "shadow": "pencil-snowy-pond/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.02436,
           "x": 0.0,
@@ -57,6 +62,7 @@
         },
         {
           "file": "pencil-snowy-pond/strip-3-dark.webp",
+          "shadow": "pencil-snowy-pond/shadow-3.webp",
           "anchor": "bottom",
           "y": -0.06769,
           "x": 0.0,
@@ -84,6 +90,7 @@
       "strips": [
         {
           "file": "pencil-meadow-day/strip-1.webp",
+          "shadow": "pencil-meadow-day/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.10897,
           "x": 0.0,
@@ -91,6 +98,7 @@
         },
         {
           "file": "pencil-meadow-day/strip-2.webp",
+          "shadow": "pencil-meadow-day/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.05256,
           "x": 0.0,
@@ -98,6 +106,7 @@
         },
         {
           "file": "pencil-meadow-day/strip-3.webp",
+          "shadow": "pencil-meadow-day/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -105,6 +114,7 @@
         },
         {
           "file": "pencil-meadow-day/strip-4.webp",
+          "shadow": "pencil-meadow-day/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -118,6 +128,7 @@
       "strips": [
         {
           "file": "pencil-meadow-day/strip-1-dark.webp",
+          "shadow": "pencil-meadow-day/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.10897,
           "x": 0.0,
@@ -125,6 +136,7 @@
         },
         {
           "file": "pencil-meadow-day/strip-2-dark.webp",
+          "shadow": "pencil-meadow-day/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.05256,
           "x": 0.0,
@@ -132,6 +144,7 @@
         },
         {
           "file": "pencil-meadow-day/strip-3-dark.webp",
+          "shadow": "pencil-meadow-day/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -139,6 +152,7 @@
         },
         {
           "file": "pencil-meadow-day/strip-4-dark.webp",
+          "shadow": "pencil-meadow-day/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -165,6 +179,7 @@
       "strips": [
         {
           "file": "pencil-sea-rocks/strip-1.webp",
+          "shadow": "pencil-sea-rocks/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -172,17 +187,19 @@
         },
         {
           "file": "pencil-sea-rocks/strip-2.webp",
+          "shadow": "pencil-sea-rocks/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.04103,
-          "x": 0.55833,
-          "w": 0.44167
+          "x": 0.54722,
+          "w": 0.45278
         },
         {
           "file": "pencil-sea-rocks/strip-3.webp",
+          "shadow": "pencil-sea-rocks/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
-          "w": 0.73056
+          "w": 0.74167
         }
       ],
       "front": 2
@@ -192,6 +209,7 @@
       "strips": [
         {
           "file": "pencil-sea-rocks/strip-1-dark.webp",
+          "shadow": "pencil-sea-rocks/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -199,17 +217,19 @@
         },
         {
           "file": "pencil-sea-rocks/strip-2-dark.webp",
+          "shadow": "pencil-sea-rocks/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.04103,
-          "x": 0.55833,
-          "w": 0.44167
+          "x": 0.54722,
+          "w": 0.45278
         },
         {
           "file": "pencil-sea-rocks/strip-3-dark.webp",
+          "shadow": "pencil-sea-rocks/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
-          "w": 0.73056
+          "w": 0.74167
         }
       ],
       "front": 2
@@ -233,6 +253,7 @@
       "strips": [
         {
           "file": "ink-spruce-wood/strip-1.webp",
+          "shadow": "ink-spruce-wood/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0859,
           "x": 0.0,
@@ -240,6 +261,7 @@
         },
         {
           "file": "ink-spruce-wood/strip-2.webp",
+          "shadow": "ink-spruce-wood/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.05705,
           "x": 0.0,
@@ -247,6 +269,7 @@
         },
         {
           "file": "ink-spruce-wood/strip-3.webp",
+          "shadow": "ink-spruce-wood/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -254,6 +277,7 @@
         },
         {
           "file": "ink-spruce-wood/strip-4.webp",
+          "shadow": "ink-spruce-wood/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -267,6 +291,7 @@
       "strips": [
         {
           "file": "ink-spruce-wood/strip-1-dark.webp",
+          "shadow": "ink-spruce-wood/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0859,
           "x": 0.0,
@@ -274,6 +299,7 @@
         },
         {
           "file": "ink-spruce-wood/strip-2-dark.webp",
+          "shadow": "ink-spruce-wood/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.05705,
           "x": 0.0,
@@ -281,6 +307,7 @@
         },
         {
           "file": "ink-spruce-wood/strip-3-dark.webp",
+          "shadow": "ink-spruce-wood/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -288,6 +315,7 @@
         },
         {
           "file": "ink-spruce-wood/strip-4-dark.webp",
+          "shadow": "ink-spruce-wood/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -315,6 +343,7 @@
       "strips": [
         {
           "file": "ink-sea-rocks/strip-1.webp",
+          "shadow": "ink-sea-rocks/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -322,20 +351,23 @@
         },
         {
           "file": "ink-sea-rocks/strip-2.webp",
+          "shadow": "ink-sea-rocks/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.02949,
           "x": 0.0,
-          "w": 0.39028
+          "w": 0.40139
         },
         {
           "file": "ink-sea-rocks/strip-3.webp",
+          "shadow": "ink-sea-rocks/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.00641,
-          "x": 0.54722,
-          "w": 0.45278
+          "x": 0.53611,
+          "w": 0.46389
         },
         {
           "file": "ink-sea-rocks/strip-4.webp",
+          "shadow": "ink-sea-rocks/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -349,6 +381,7 @@
       "strips": [
         {
           "file": "ink-sea-rocks/strip-1-dark.webp",
+          "shadow": "ink-sea-rocks/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -356,20 +389,23 @@
         },
         {
           "file": "ink-sea-rocks/strip-2-dark.webp",
+          "shadow": "ink-sea-rocks/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.02949,
           "x": 0.0,
-          "w": 0.39028
+          "w": 0.40139
         },
         {
           "file": "ink-sea-rocks/strip-3-dark.webp",
+          "shadow": "ink-sea-rocks/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.00641,
-          "x": 0.54722,
-          "w": 0.45278
+          "x": 0.53611,
+          "w": 0.46389
         },
         {
           "file": "ink-sea-rocks/strip-4-dark.webp",
+          "shadow": "ink-sea-rocks/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -397,6 +433,7 @@
       "strips": [
         {
           "file": "ink-meadow-day/strip-1.webp",
+          "shadow": "ink-meadow-day/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.09808,
           "x": 0.0,
@@ -404,6 +441,7 @@
         },
         {
           "file": "ink-meadow-day/strip-2.webp",
+          "shadow": "ink-meadow-day/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.06731,
           "x": 0.0,
@@ -411,6 +449,7 @@
         },
         {
           "file": "ink-meadow-day/strip-3.webp",
+          "shadow": "ink-meadow-day/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -418,6 +457,7 @@
         },
         {
           "file": "ink-meadow-day/strip-4.webp",
+          "shadow": "ink-meadow-day/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -431,6 +471,7 @@
       "strips": [
         {
           "file": "ink-meadow-day/strip-1-dark.webp",
+          "shadow": "ink-meadow-day/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.09808,
           "x": 0.0,
@@ -438,6 +479,7 @@
         },
         {
           "file": "ink-meadow-day/strip-2-dark.webp",
+          "shadow": "ink-meadow-day/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.06731,
           "x": 0.0,
@@ -445,6 +487,7 @@
         },
         {
           "file": "ink-meadow-day/strip-3-dark.webp",
+          "shadow": "ink-meadow-day/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -452,6 +495,7 @@
         },
         {
           "file": "ink-meadow-day/strip-4-dark.webp",
+          "shadow": "ink-meadow-day/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -480,6 +524,7 @@
       "strips": [
         {
           "file": "ink-starry-verandah/strip-1-day.webp",
+          "shadow": "ink-starry-verandah/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0391,
           "x": 0.0,
@@ -487,13 +532,15 @@
         },
         {
           "file": "ink-starry-verandah/strip-2-day.webp",
+          "shadow": "ink-starry-verandah/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.10128,
-          "x": 0.30694,
-          "w": 0.25833
+          "x": 0.29583,
+          "w": 0.28055
         },
         {
           "file": "ink-starry-verandah/strip-3-day.webp",
+          "shadow": "ink-starry-verandah/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.00833,
           "x": 0.0,
@@ -501,6 +548,7 @@
         },
         {
           "file": "ink-starry-verandah/strip-4-day.webp",
+          "shadow": "ink-starry-verandah/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
@@ -514,6 +562,7 @@
       "strips": [
         {
           "file": "ink-starry-verandah/strip-1.webp",
+          "shadow": "ink-starry-verandah/shadow-1.webp",
           "anchor": "bottom",
           "y": 0.0391,
           "x": 0.0,
@@ -521,13 +570,15 @@
         },
         {
           "file": "ink-starry-verandah/strip-2.webp",
+          "shadow": "ink-starry-verandah/shadow-2.webp",
           "anchor": "bottom",
           "y": 0.10128,
-          "x": 0.30694,
-          "w": 0.25833
+          "x": 0.29583,
+          "w": 0.28055
         },
         {
           "file": "ink-starry-verandah/strip-3.webp",
+          "shadow": "ink-starry-verandah/shadow-3.webp",
           "anchor": "bottom",
           "y": 0.00833,
           "x": 0.0,
@@ -535,6 +586,7 @@
         },
         {
           "file": "ink-starry-verandah/strip-4.webp",
+          "shadow": "ink-starry-verandah/shadow-4.webp",
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,

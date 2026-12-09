@@ -403,27 +403,81 @@ void main() {
       );
     });
 
-    testWidgets('the empty shelf has one steam doodle over the mug card', (
+    testWidgets('the empty shelf has one sleepy mug doodle on its card', (
       tester,
     ) async {
       await pumpShelf(tester, fakeCollection());
-      final steam = find.byType(PencilDoodle);
-      expect(steam, findsOneWidget);
+      final sleepy = find.byType(PencilDoodle);
+      expect(sleepy, findsOneWidget);
+      expect(
+        tester.widget<PencilDoodle>(sleepy).kind,
+        PencilDoodleKind.sleepyFace,
+      );
       final card = find.descendant(
         of: find.byType(ShelfEmpty),
         matching: find.byType(PencilCard),
       );
-      // Over the mug card (the first card), clear of every text and button.
+      // Inside the mug card (the first card), clear of every text.
+      final box = tester.getRect(card.first);
+      expect(tester.getRect(sleepy).top, greaterThanOrEqualTo(box.top));
+      expect(tester.getRect(sleepy).bottom, lessThanOrEqualTo(box.bottom));
       expect(
-        tester.getRect(steam).bottom,
-        lessThanOrEqualTo(tester.getRect(card.first).top + 1),
-      );
-      expect(
-        tester.getRect(steam).bottom,
+        tester.getRect(sleepy).bottom,
         lessThanOrEqualTo(
           tester.getRect(find.text(Strings.emptyShelfTitle)).top,
         ),
       );
+      expect(find.byType(PencilMug), findsOneWidget, reason: 'the sleepy one');
+    });
+
+    testWidgets('the newest mug has steam over it, and nothing else does', (
+      tester,
+    ) async {
+      await pumpShelf(
+        tester,
+        fakeCollection(
+          entries: {
+            ids[0]: CollectionEntry(
+              mark: Mark.owned,
+              added: DateTime(2026, 3, 1),
+            ),
+            ids[1]: CollectionEntry(
+              mark: Mark.owned,
+              added: DateTime(2026, 5, 9),
+            ),
+            ids[2]: CollectionEntry(
+              mark: Mark.owned,
+              added: DateTime(2026, 4, 2),
+            ),
+          },
+        ),
+      );
+      final steam = find.byType(PencilDoodle);
+      expect(steam, findsOneWidget);
+      expect(tester.widget<PencilDoodle>(steam).kind, PencilDoodleKind.steam);
+      final newest = find.byWidgetPredicate(
+        (w) => w is ShelfMug && w.mug.id == ids[1],
+      );
+      expect(newest, findsOneWidget);
+      expect(
+        find.descendant(of: newest, matching: find.byType(PencilDoodle)),
+        findsOneWidget,
+      );
+      // Over the mouth of the mug, inside the width of its card.
+      final card = tester.getRect(
+        find.descendant(of: newest, matching: find.byType(PencilCard)),
+      );
+      final rect = tester.getRect(steam);
+      expect(rect.left, greaterThanOrEqualTo(card.left));
+      expect(rect.right, lessThanOrEqualTo(card.right));
+      expect(rect.top, lessThan(card.top));
+    });
+
+    testWidgets('mugs added the same day get one steam doodle in all', (
+      tester,
+    ) async {
+      await pumpShelf(tester, store(ownedIds: ids));
+      expect(find.byType(PencilDoodle), findsOneWidget);
     });
 
     testWidgets('owned ids that are not in the catalog show the empty shelf', (

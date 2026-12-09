@@ -130,9 +130,7 @@ void main() {
       expect(art.right, lessThanOrEqualTo(360));
     });
 
-    testWidgets('the art is a cut-paper mug under the stars doodle', (
-      tester,
-    ) async {
+    testWidgets('the art is a cut-paper mug with no doodle', (tester) async {
       await tester.pumpWidget(panel());
       await tester.pumpAndSettle();
       final art = find.byKey(const ValueKey('all-owned-art'));
@@ -140,24 +138,8 @@ void main() {
         find.descendant(of: art, matching: find.byType(PencilMug)),
         findsOneWidget,
       );
-      final stars = find.descendant(
-        of: art,
-        matching: find.byType(PencilDoodle),
-      );
-      expect(stars, findsOneWidget);
-      expect(find.byType(PencilDoodle), findsOneWidget);
-      // The stars float above the mug and the title, not over them.
-      expect(
-        tester.getRect(stars).bottom,
-        lessThanOrEqualTo(
-          tester.getRect(find.byType(PencilMug)).top +
-              PencilTokens.starsSize.height,
-        ),
-      );
-      expect(
-        tester.getRect(stars).bottom,
-        lessThanOrEqualTo(tester.getRect(find.text(Strings.allOwnedTitle)).top),
-      );
+      // Stars come only as a one-shot when a heart fills, never standing.
+      expect(find.byType(PencilDoodle), findsNothing);
     });
 
     testWidgets('the art is hidden from a screen reader', (tester) async {

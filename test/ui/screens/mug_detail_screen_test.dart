@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
@@ -704,6 +705,60 @@ void main() {
       final data = tester.getSemantics(owned).getSemanticsData();
       expect(data.flagsCollection.isSelected, Tristate.isTrue);
       handle.dispose();
+    });
+
+    for (final language in ['en', 'nb', 'fi', 'sv']) {
+      testWidgets('at 360 dp the mark buttons never cut a label ($language)', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(360 * 2, 780 * 2);
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.reset);
+        await pumpDetail(
+          tester,
+          'gamma',
+          store: fakeCollection(settings: AppSettings(language: language)),
+        );
+        expect(tester.takeException(), isNull);
+        for (final button in [owned, wishlist]) {
+          final label = find.descendant(
+            of: button,
+            matching: find.byType(RichText),
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(label.first);
+          expect(paragraph.didExceedMaxLines, isFalse);
+        }
+        // Either side by side or stacked, but never overlapping.
+        final a = tester.getRect(owned);
+        final b = tester.getRect(wishlist);
+        expect(a.overlaps(b), isFalse);
+        if ((a.top - b.top).abs() > 1) {
+          // Stacked: full width, one above the other.
+          expect(a.width, b.width);
+          expect(a.bottom, lessThanOrEqualTo(b.top));
+        }
+      });
+    }
+
+    testWidgets('the mark buttons stack when they do not fit, side by side '
+        'when they do', (tester) async {
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpDetail(tester, 'gamma');
+      expect(
+        (tester.getRect(owned).top - tester.getRect(wishlist).top).abs(),
+        lessThan(1),
+      );
+
+      tester.view.physicalSize = const Size(240, 1600);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(owned).bottom,
+        lessThanOrEqualTo(tester.getRect(wishlist).top),
+      );
+      expect(tester.getRect(owned).width, tester.getRect(wishlist).width);
     });
 
     for (final (language, scale) in [

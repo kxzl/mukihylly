@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../../models/mug.dart';
 import '../../../strings.dart';
+import '../../../theme/app_theme.dart';
 import '../../motion/mug_flight.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
@@ -23,6 +24,7 @@ class ShelfMug extends StatelessWidget {
     required this.copies,
     required this.column,
     this.index,
+    this.steam = false,
   });
 
   final Mug mug;
@@ -39,6 +41,13 @@ class ShelfMug extends StatelessWidget {
   /// Place in the whole shelf: seeds the cut and the tilt of the card and the
   /// tag, so they stay put on scroll. Defaults to [column].
   final int? index;
+
+  /// A curl of steam over the mouth of the mug: the one just added.
+  final bool steam;
+
+  /// How far the steam rises above the top of the card, into the gap over
+  /// it. The rest of it lies over the mug picture, above the mouth.
+  static const double _steamRise = 12;
 
   /// Paper between the card edge and the picture.
   static const double cardPad = 8;
@@ -94,6 +103,12 @@ class ShelfMug extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (steam)
+                    Positioned(
+                      top: -_steamRise,
+                      left: card * 0.42 - PencilTokens.steamSize.width / 2,
+                      child: const IgnorePointer(child: PencilDoodle.steam()),
+                    ),
                   if (copies > 1)
                     Positioned(
                       top: -10,

@@ -324,17 +324,54 @@ class _MarkButtons extends StatelessWidget {
     return Semantics(
       container: true,
       label: Strings.detailMark,
-      child: _stack(context)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.s,
-              children: buttons,
-            )
-          : Row(
-              spacing: AppSpacing.m,
-              children: [for (final b in buttons) Expanded(child: b)],
-            ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final cell = (constraints.maxWidth - _markGap) / 2;
+          final fits =
+              !_stack(context) &&
+              _markWidth(context, Strings.markOwned, false) <= cell &&
+              _markWidth(context, Strings.markWishlist, true) <= cell;
+          return fits
+              ? Row(
+                  spacing: _markGap,
+                  children: [for (final b in buttons) Expanded(child: b)],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s,
+                  children: buttons,
+                );
+        },
+      ),
     );
+  }
+
+  /// The gap between the two buttons side by side.
+  static const double _markGap = AppSpacing.m;
+
+  /// The width a button needs to show [label] whole: the text, the heart if
+  /// there is one, and the paper band and calm area at both ends. A button
+  /// never ellipsizes its label, so when this does not fit the buttons stack.
+  static double _markWidth(BuildContext context, String label, bool glyph) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: pencilLabelStyle(
+          context,
+          AppTextSizes.button,
+          context.pencil.colors.ink,
+          weight: AppFontWeights.title,
+        ),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width +
+        (glyph ? PencilTokens.buttonGlyph + AppSpacing.xs + 2 : 0) +
+        2 * (PencilTokens.buttonBand + PencilTokens.calmSide + AppSpacing.m);
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -20,6 +22,7 @@ import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
+import '../home_screen.dart';
 import 'all_owned.dart';
 import 'missing_chips.dart';
 import 'missing_filters.dart';
@@ -109,10 +112,6 @@ class _MissingBodyState extends State<MissingBody> {
                   hanging: false,
                 ),
                 const Spacer(),
-                // Night only, in the empty corner of the count row: clear of
-                // the chips above and of the first row under it.
-                if (Theme.of(context).brightness == Brightness.dark)
-                  const PencilDoodle.stars(),
               ],
             ),
           ),
@@ -125,7 +124,11 @@ class _MissingBodyState extends State<MissingBody> {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.l),
+                    // The nav strip lies over the page: the rows slide under
+                    // it, and the last one scrolls clear of it.
+                    padding: EdgeInsets.only(
+                      bottom: math.max(HomeNavInset.of(context), AppSpacing.l),
+                    ),
                     itemCount: shown.length,
                     itemBuilder: (context, index) {
                       final mug = shown[index];
@@ -173,7 +176,7 @@ class _SearchField extends StatelessWidget {
 /// air like the gallery's cards.
 const double _rowGap = 6;
 
-/// Between the status and the edition in a row (a middle dot).
+/// Between the year, series, status and edition in a row (a middle dot).
 const String _statusJoin = ' \u00b7 ';
 
 /// The picture of a row: the same mug as on the shelf, a little smaller.
@@ -202,7 +205,14 @@ class _MugRow extends StatelessWidget {
     final edition = mug.isSeasonalOrLimited
         ? Strings.edition(mug.edition)
         : null;
-    final statusLine = [status, ?edition].join(_statusJoin);
+    // The status is a quiet part of the meta line, not a tag: a tag in every
+    // row reads as a button.
+    final metaLine = [
+      if (mug.year != null) '${mug.year}',
+      ?mug.series,
+      status,
+      ?edition,
+    ].join(_statusJoin);
     // The heart sits over the end of the card, not inside it: a button inside
     // a tappable card cannot be reached on its own.
     return Padding(
@@ -256,15 +266,7 @@ class _MugRow extends StatelessWidget {
                                 context.pencil.colors.ink,
                               ),
                             ),
-                            if (meta != null) Text(meta, style: text.bodySmall),
-                            // A label tag with no string; it wraps to a
-                            // second line at big text sizes.
-                            PencilTag(
-                              label: statusLine,
-                              index: index,
-                              hanging: false,
-                              maxLines: 2,
-                            ),
+                            Text(metaLine, style: text.bodySmall),
                           ],
                         ),
                       ),

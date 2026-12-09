@@ -378,54 +378,73 @@ void main() {
     );
   });
 
-  testWidgets('a row shows the cut-paper mug, a 18 dp name and a status tag', (
+  testWidgets(
+    'a row shows the cut-paper mug, a 18 dp name and the status in the meta line',
+    (tester) async {
+      await pumpMissing(tester);
+
+      final rows = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(PencilCard),
+      );
+      final mug = find.descendant(
+        of: rows.first,
+        matching: find.byType(PencilMug),
+      );
+      expect(mug, findsOneWidget);
+      expect(tester.getSize(mug).shortestSide, 64);
+
+      final name = tester.widget<Text>(
+        find.descendant(of: rows.first, matching: find.text('Alpha Mug')),
+      );
+      expect(name.style?.fontSize, 18);
+      expect(name.style?.fontWeight, FontWeight.w700);
+
+      // The status is quiet text in the meta line (decision L): no tag, no
+      // bordered box in the card, so a row has nothing that looks like a button
+      // besides the heart.
+      expect(
+        find.descendant(of: rows.first, matching: find.byType(PencilTag)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: rows.first,
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).border != null,
+          ),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: rows.first,
+          matching: find.textContaining(Strings.inShops),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('the meta line holds year, series, status and edition', (
     tester,
   ) async {
     await pumpMissing(tester);
-
     final rows = find.descendant(
       of: find.byType(ListView),
       matching: find.byType(PencilCard),
     );
-    final mug = find.descendant(
-      of: rows.first,
-      matching: find.byType(PencilMug),
-    );
-    expect(mug, findsOneWidget);
-    expect(tester.getSize(mug).shortestSide, 64);
-
-    final name = tester.widget<Text>(
-      find.descendant(of: rows.first, matching: find.text('Alpha Mug')),
-    );
-    expect(name.style?.fontSize, 18);
-    expect(name.style?.fontWeight, FontWeight.w700);
-
-    // The status is a kit tag with no string; no bordered box in the card.
-    final status = find.descendant(
-      of: rows.first,
-      matching: find.byType(PencilTag),
-    );
-    expect(status, findsOneWidget);
-    expect(tester.widget<PencilTag>(status).hanging, isFalse);
-    expect(
-      find.descendant(
-        of: rows.first,
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).border != null,
-        ),
-      ),
-      findsNothing,
-    );
-    expect(
+    final line = tester.widget<Text>(
       find.descendant(
         of: rows.first,
         matching: find.textContaining(Strings.inShops),
       ),
-      findsOneWidget,
     );
+    expect(line.data, contains(' \u00b7 '));
+    expect(line.style?.fontSize, lessThan(18));
   });
 
   testWidgets(
@@ -449,7 +468,7 @@ void main() {
     },
   );
 
-  testWidgets('stars sit by the count at night only, and one per screen', (
+  testWidgets('there is no standing doodle, by day or at night', (
     tester,
   ) async {
     await pumpMissing(tester);
@@ -464,15 +483,7 @@ void main() {
         settings: const AppSettings(theme: ThemeSetting.dark),
       ),
     );
-    expect(find.byType(PencilDoodle), findsOneWidget);
-    // Clear of the count tag, the chips and the rows.
-    final stars = tester.getRect(find.byType(PencilDoodle));
-    final tag = tester.getRect(
-      find.widgetWithText(PencilTag, Strings.mugCount(4)),
-    );
-    expect(stars.left, greaterThanOrEqualTo(tag.right));
-    final chips = tester.getRect(find.byKey(const ValueKey('chips-edition')));
-    expect(stars.top, greaterThanOrEqualTo(chips.bottom - 1));
+    expect(find.byType(PencilDoodle), findsNothing);
   });
 
   testWidgets('the filter chips start at the left edge, like the tabs', (

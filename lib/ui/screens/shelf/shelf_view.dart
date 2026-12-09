@@ -12,6 +12,7 @@ import '../../collection_scope.dart';
 import '../../motion/pop_up.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../pencil/pencil.dart';
+import '../home_screen.dart';
 import '../../widgets/long_press_hint.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
@@ -138,6 +139,21 @@ class _Planks extends StatelessWidget {
   final List<Mug> mugs;
   final CollectionState collection;
 
+  /// The id of the mug added last: the one doodle on the screen (steam over
+  /// it). The first of them on the shelf when several came the same day.
+  String? _newest(List<Mug> mugs) {
+    String? newest;
+    DateTime? when;
+    for (final mug in mugs) {
+      final added = collection.entryOf(mug.id)?.added;
+      if (added != null && (when == null || added.isAfter(when))) {
+        newest = mug.id;
+        when = added;
+      }
+    }
+    return newest;
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -155,10 +171,15 @@ class _Planks extends StatelessWidget {
           math.min(cell - 2 * ShelfMug.cardPad, 112.0),
         );
         final rows = (mugs.length + columns - 1) ~/ columns;
+        final steamId = _newest(mugs);
         return PopUpScope(
           child: ListView.builder(
-            // Room above the first row for the badges of its cards.
-            padding: const EdgeInsets.only(top: AppSpacing.m),
+            // Room above the first row for the badges of its cards, and at
+            // the foot for the nav strip that lies over the page.
+            padding: EdgeInsets.only(
+              top: AppSpacing.m,
+              bottom: HomeNavInset.of(context),
+            ),
             itemCount: rows,
             itemBuilder: (context, row) {
               final from = row * columns;
@@ -169,6 +190,7 @@ class _Planks extends StatelessWidget {
                 mugSize: mugSize,
                 first: from,
                 mugs: mugs.sublist(from, to),
+                steamId: steamId,
                 copies: [
                   for (final mug in mugs.sublist(from, to))
                     1 + (collection.entryOf(mug.id)?.duplicates ?? 0),
@@ -194,6 +216,7 @@ class _PlankRow extends StatelessWidget {
     required this.first,
     required this.mugs,
     required this.copies,
+    required this.steamId,
   });
 
   final int columns;
@@ -203,6 +226,9 @@ class _PlankRow extends StatelessWidget {
   final int first;
   final List<Mug> mugs;
   final List<int> copies;
+
+  /// The mug that gets the steam doodle, or null.
+  final String? steamId;
 
   /// How far the cards overlap the top of the plank.
   static const double _overlap = 4;
@@ -244,6 +270,7 @@ class _PlankRow extends StatelessWidget {
                             copies: copies[i],
                             column: i,
                             index: first + i,
+                            steam: mugs[i].id == steamId,
                           )
                         : const SizedBox.shrink(),
                   ),

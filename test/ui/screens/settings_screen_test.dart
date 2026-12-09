@@ -151,7 +151,7 @@ void main() {
       });
     }
 
-    testWidgets('each group is one pencil card with a heading', (tester) async {
+    testWidgets('each group is one tinted note with a heading', (tester) async {
       await pumpSettingsNarrow(tester);
 
       for (final heading in [
@@ -162,12 +162,22 @@ void main() {
         expect(
           find.ancestor(
             of: find.text(heading),
-            matching: find.byType(PencilCard),
+            matching: find.byType(PencilNote),
           ),
           findsOneWidget,
           reason: heading,
         );
       }
+      // The groups take the four note tints in turn.
+      expect(
+        [
+          for (final n in tester.widgetList<PencilNote>(
+            find.byType(PencilNote, skipOffstage: false),
+          ))
+            n.tint,
+        ].take(5),
+        [...PencilTint.values, PencilTint.lamp],
+      );
       // No card is tappable: a row inside it is, and a tappable child inside
       // a tappable card could not be reached by a screen reader.
       for (final card in tester.widgetList<PencilCard>(
@@ -185,7 +195,7 @@ void main() {
         await pumpSettingsNarrow(tester, theme: theme);
 
         final heading = tester.widget<Text>(find.text(Strings.groupLook));
-        expect(heading.style?.color, colors.ink);
+        expect(heading.style?.color, colors.noteInk);
         expect(heading.style?.fontSize, AppTextSizes.section);
         expect(
           find.ancestor(
@@ -197,7 +207,7 @@ void main() {
         final state = tester.widget<Text>(
           find.text(Strings.sceneryRandomState),
         );
-        expect(state.style?.color, colors.inkSoft);
+        expect(state.style?.color, colors.noteInkSoft);
       });
     }
 

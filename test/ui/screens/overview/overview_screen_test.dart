@@ -55,13 +55,15 @@ String bigOf(WidgetTester tester, String label) {
 }
 
 void main() {
-  testWidgets('the series heading is the kit section title, as Settings and '
-      'Scenery use', (tester) async {
+  testWidgets('the series heading stands on a non-hanging tag, not straight on '
+      'the scene', (tester) async {
     await pumpOverview(tester);
-    final heading = tester.widget<Text>(find.text(Strings.overviewSeries));
-    final context = tester.element(find.text(Strings.overviewSeries));
-    expect(heading.style, context.pencil.sectionTitle);
-    expect(find.byType(PencilSectionTitle), findsOneWidget);
+    final tag = find.ancestor(
+      of: find.text(Strings.overviewSeries),
+      matching: find.byType(PencilTag),
+    );
+    expect(tag, findsOneWidget);
+    expect(tester.widget<PencilTag>(tag).hanging, isFalse);
     expect(
       find.ancestor(
         of: find.text(Strings.overviewSeries),
@@ -71,6 +73,15 @@ void main() {
       ),
       findsWidgets,
     );
+  });
+
+  testWidgets('the fine print is on a lavender note', (tester) async {
+    await pumpOverview(tester);
+    final note = find.ancestor(
+      of: find.text(Strings.overviewNote),
+      matching: find.byType(PencilNote),
+    );
+    expect(tester.widget<PencilNote>(note).tint, PencilTint.lavender);
   });
 
   testWidgets('empty collection: zeros, catalog count, series at 0', (

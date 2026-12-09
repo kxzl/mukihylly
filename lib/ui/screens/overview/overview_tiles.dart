@@ -6,6 +6,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
+import '../scene_title_tag.dart';
 import '../settings/setting_text.dart' show settingState, settingTitle;
 import 'overview_stats.dart';
 import 'series_bar.dart';
@@ -187,13 +188,13 @@ class NumberTile extends StatelessWidget {
   }
 }
 
-/// The heading above the series list: the kit's section title.
+/// The heading above the series list, on a non-hanging tag: the Overview
+/// stands on the scene, and no text stands straight on it.
 class SeriesHeading extends StatelessWidget {
   const SeriesHeading({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      PencilSectionTitle(Strings.overviewSeries);
+  Widget build(BuildContext context) => SceneTitleTag(Strings.overviewSeries);
 }
 
 /// One series on a paper card: its name, "N of M", and a pencil bar.

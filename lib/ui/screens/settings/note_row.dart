@@ -6,7 +6,8 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import 'setting_text.dart';
 
-/// A row of a settings group with a title, a line of state and optional
+/// A row of a settings group (it sits on a tinted note, so its text reads in
+/// the note ink) with a title, a line of state and optional
 /// [actions] under it. With an [onTap] the row is one button that lifts when
 /// pressed (a [PencilPressable], as the group card itself is not tappable);
 /// [arrow] adds the forward mark of a row that opens a screen.
@@ -48,14 +49,14 @@ class NoteRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: settingTitle(context)),
-                Text(state, style: settingState(context)),
+                Text(title, style: settingTitle(context, onNote: true)),
+                Text(state, style: settingState(context, onNote: true)),
               ],
             ),
           ),
           if (arrow) ...[
             const SizedBox(width: AppSpacing.s),
-            PencilIcon(PencilGlyph.forward, ink: c.ink),
+            PencilIcon(PencilGlyph.forward, ink: c.noteInk),
           ],
         ],
       ),
@@ -74,7 +75,7 @@ class NoteRow extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: focused ? c.ink : c.ink.withValues(alpha: 0),
+                    color: focused ? c.noteInk : c.noteInk.withValues(alpha: 0),
                     width: 1.5,
                   ),
                 ),
@@ -85,7 +86,7 @@ class NoteRow extends StatelessWidget {
         if (error != null) ...[
           const SizedBox(height: AppSpacing.xs),
           // Red is for things you tap: an error reads in bold ink.
-          Text(error!, style: settingError(context)),
+          Text(error!, style: settingError(context, onNote: true)),
         ],
         if (actions.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.s),

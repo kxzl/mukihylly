@@ -222,38 +222,18 @@ void main() {
       expect(store.value.settings.sceneStyle, SceneStyleSet.ink);
     });
 
-    testWidgets('is greyed and cannot change while a scene is fixed', (
-      tester,
-    ) async {
+    testWidgets('is hidden while a scene is fixed', (tester) async {
       final store = await pumpScenery(
         tester,
         settings: const AppSettings(scenery: 'pencil-sea-rocks'),
       );
 
-      for (final label in [
-        Strings.sceneStylePencil,
-        Strings.sceneStyleInk,
-        Strings.sceneStyleBoth,
-      ]) {
-        expect(
-          tester
-              .widget<SettingSegment>(
-                find.widgetWithText(SettingSegment, label),
-              )
-              .enabled,
-          isFalse,
-          reason: label,
-        );
-      }
-      expect(find.text(Strings.sceneryStyleFixedNote), findsOneWidget);
-      await tester.tap(find.text(Strings.sceneStyleInk));
-      await tester.pump();
+      expect(find.byType(SettingSegment), findsNothing);
+      expect(find.text(Strings.sceneryStyleHeading), findsNothing);
       expect(store.value.settings.sceneStyle, SceneStyleSet.pencil);
     });
 
-    testWidgets('wakes up again when "change each time" is picked', (
-      tester,
-    ) async {
+    testWidgets('shows when "change each time" is picked', (tester) async {
       await pumpScenery(
         tester,
         settings: const AppSettings(scenery: 'pencil-sea-rocks'),
@@ -261,6 +241,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey(AppSettings.randomScenery)));
       await tester.pumpAndSettle();
 
+      expect(find.text(Strings.sceneryStyleHeading), findsOneWidget);
       expect(
         tester
             .widget<SettingSegment>(
@@ -268,6 +249,45 @@ void main() {
             )
             .enabled,
         isTrue,
+      );
+    });
+  });
+
+  group('groups', () {
+    testWidgets('two groups by style, each title on a non-hanging tag', (
+      tester,
+    ) async {
+      await pumpScenery(tester);
+
+      for (final title in [Strings.sceneryPencilNote, Strings.sceneryInkNote]) {
+        final tag = find.ancestor(
+          of: find.text(title),
+          matching: find.byType(PencilTag),
+        );
+        expect(tag, findsOneWidget, reason: title);
+        expect(tester.widget<PencilTag>(tag).hanging, isFalse);
+      }
+      // The pencil scenes come before the ink title, the ink scenes after.
+      final inkY = tester.getTopLeft(find.text(Strings.sceneryInkNote)).dy;
+      for (final scene in allScenes) {
+        final y = tester.getTopLeft(find.byKey(ValueKey(scene.id))).dy;
+        expect(
+          scene.style == SceneStyleSet.ink ? y > inkY : y < inkY,
+          isTrue,
+          reason: scene.id,
+        );
+      }
+    });
+
+    testWidgets('a free scene has no second line', (tester) async {
+      await pumpScenery(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pencil-snowy-pond')),
+          matching: find.byType(Text),
+        ),
+        findsOneWidget,
       );
     });
   });

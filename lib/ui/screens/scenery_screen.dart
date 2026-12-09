@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../data/collection_store.dart';
 import '../../logic/treat_rule.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
@@ -12,15 +13,16 @@ import '../routes.dart';
 import '../treat_scope.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
+import 'scene_title_tag.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_text.dart';
 
-/// Settings, Scenery: which picture sits at the top of the shelf. A style for
-/// the changing scenes on one pencil card, then "change each time" or one named
-/// scene, each on its own card with its thumbnail. The style choice is greyed
-/// while one scene is fixed. A scene that a tip unlocks is listed faint with a
-/// hint, and a tap on it opens Thanks.
+/// Settings, Scenery: which picture sits at the top of the shelf. "Change each
+/// time" comes first; its style card (pencil, ink or both) shows only while it
+/// is on. Then the scenes in two groups, coloured pencil and ink print, each
+/// under a tag title (no text stands straight on the washed scene). A scene
+/// that a tip unlocks is listed faint with a hint, and a tap on it opens Thanks.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
@@ -37,37 +39,6 @@ class SceneryScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          PencilCard(
-            index: 0,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PencilSectionTitle(Strings.sceneryStyleHeading, first: true),
-                SettingSegments<SceneStyleSet>(
-                  enabled: fixed == null,
-                  options: [
-                    SegmentOption(
-                      SceneStyleSet.pencil,
-                      Strings.sceneStylePencil,
-                    ),
-                    SegmentOption(SceneStyleSet.ink, Strings.sceneStyleInk),
-                    SegmentOption(SceneStyleSet.both, Strings.sceneStyleBoth),
-                  ],
-                  value: settings.sceneStyle,
-                  onChanged: (v) =>
-                      store.updateSettings((s) => s.copyWith(sceneStyle: v)),
-                ),
-                const SizedBox(height: AppSpacing.s),
-                Text(
-                  fixed == null
-                      ? Strings.sceneryStyleNote
-                      : Strings.sceneryStyleFixedNote,
-                  style: settingState(context),
-                ),
-              ],
-            ),
-          ),
-          PencilSectionTitle(Strings.sceneryScenesHeading),
           _Choice(
             key: const ValueKey(AppSettings.randomScenery),
             index: 1,
@@ -79,56 +50,98 @@ class SceneryScreen extends StatelessWidget {
               (s) => s.copyWith(scenery: AppSettings.randomScenery),
             ),
           ),
-          for (var i = 0; i < allScenes.length; i++)
-            if (allScenes[i].isAvailable(settings.unlockedScenes))
-              _Choice(
-                key: ValueKey(allScenes[i].id),
-                index: i + 2,
-                thumb: SceneThumb(
-                  sceneId: allScenes[i].id,
-                  style: allScenes[i].style,
+          if (fixed == null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: PencilCard(
+                index: 0,
+                tint: PencilTint.lavender,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PencilSectionTitle(
+                      Strings.sceneryStyleHeading,
+                      first: true,
+                    ),
+                    SettingSegments<SceneStyleSet>(
+                      options: [
+                        SegmentOption(
+                          SceneStyleSet.pencil,
+                          Strings.sceneStylePencil,
+                        ),
+                        SegmentOption(SceneStyleSet.ink, Strings.sceneStyleInk),
+                        SegmentOption(
+                          SceneStyleSet.both,
+                          Strings.sceneStyleBoth,
+                        ),
+                      ],
+                      value: settings.sceneStyle,
+                      onChanged: (v) => store.updateSettings(
+                        (s) => s.copyWith(sceneStyle: v),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s),
+                    Text(
+                      Strings.sceneryStyleNote,
+                      style: settingState(context),
+                    ),
+                  ],
                 ),
-                title: allScenes[i].title,
-                note: allScenes[i].styleNote,
-                selected: settings.scenery == allScenes[i].id,
-                onTap: () => store.updateSettings(
-                  (s) => s.copyWith(scenery: allScenes[i].id),
-                ),
-              )
-            else if (allScenes[i].treatUnlocks)
-              // Use unlocks this one for everyone: show the rule and the
-              // progress. Nothing to tap.
-              _Choice(
-                key: ValueKey(allScenes[i].id),
-                index: i + 2,
-                thumb: SceneThumb(
-                  sceneId: allScenes[i].id,
-                  style: allScenes[i].style,
-                ),
-                title: allScenes[i].title,
-                note: _progressText(context),
-                selected: false,
-                locked: true,
-                onTap: null,
-              )
-            else
-              _Choice(
-                key: ValueKey(allScenes[i].id),
-                index: i + 2,
-                thumb: SceneThumb(
-                  sceneId: allScenes[i].id,
-                  style: allScenes[i].style,
-                ),
-                title: allScenes[i].title,
-                note: Strings.sceneryLockedHint,
-                selected: false,
-                locked: true,
-                onTap: () => Navigator.of(context).pushNamed(AppRoutes.thanks),
               ),
+            ),
+          for (final (group, style) in [
+            (Strings.sceneryPencilNote, SceneStyleSet.pencil),
+            (Strings.sceneryInkNote, SceneStyleSet.ink),
+          ]) ...[
+            SceneTitleTag(group, index: style.index),
+            for (var i = 0; i < allScenes.length; i++)
+              if (allScenes[i].style == style)
+                _sceneChoice(context, allScenes[i], i + 2, settings, store),
+          ],
         ],
       ),
     );
   }
+}
+
+/// One scene as a choice card. A scene a tip or use has not unlocked is a
+/// faint locked card: with the progress when use unlocks it, with a hint
+/// that opens Thanks when a tip does. An open scene needs no second line:
+/// its group title already says the style.
+Widget _sceneChoice(
+  BuildContext context,
+  SceneInfo scene,
+  int index,
+  AppSettings settings,
+  CollectionStore store,
+) {
+  final thumb = SceneThumb(sceneId: scene.id, style: scene.style);
+  if (scene.isAvailable(settings.unlockedScenes)) {
+    return _Choice(
+      key: ValueKey(scene.id),
+      index: index,
+      thumb: thumb,
+      title: scene.title,
+      selected: settings.scenery == scene.id,
+      onTap: () => store.updateSettings((s) => s.copyWith(scenery: scene.id)),
+    );
+  }
+  return _Choice(
+    key: ValueKey(scene.id),
+    index: index,
+    thumb: thumb,
+    title: scene.title,
+    // Use unlocks this one for everyone: show the rule and the progress and
+    // leave nothing to tap. A tip scene opens Thanks.
+    note: scene.treatUnlocks
+        ? _progressText(context)
+        : Strings.sceneryLockedHint,
+    selected: false,
+    locked: true,
+    onTap: scene.treatUnlocks
+        ? null
+        : () => Navigator.of(context).pushNamed(AppRoutes.thanks),
+  );
 }
 
 /// The rule of the treat scene and how far the user is, in one line.
@@ -170,7 +183,7 @@ class _Choice extends StatelessWidget {
     required this.index,
     required this.thumb,
     required this.title,
-    required this.note,
+    this.note,
     required this.selected,
     this.onTap,
     this.locked = false,
@@ -179,7 +192,7 @@ class _Choice extends StatelessWidget {
   final int index;
   final Widget thumb;
   final String title;
-  final String note;
+  final String? note;
   final bool selected;
   final bool locked;
   final VoidCallback? onTap;
@@ -196,7 +209,7 @@ class _Choice extends StatelessWidget {
         child: PencilCard(
           index: index,
           onTap: onTap,
-          semanticLabel: settingLabel(title, note),
+          semanticLabel: note == null ? title : settingLabel(title, note!),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.m,
             vertical: AppSpacing.sm,
@@ -221,7 +234,7 @@ class _Choice extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: settingTitle(context, soft: locked)),
-                    Text(note, style: settingState(context)),
+                    if (note != null) Text(note!, style: settingState(context)),
                   ],
                 ),
               ),

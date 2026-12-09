@@ -20,6 +20,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.sceneFallback,
     required this.ink,
     required this.inkSoft,
+    required this.inkDisabled,
     required this.line,
     required this.pencil,
     required this.inkFixed,
@@ -79,6 +80,11 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Secondary text.
   final Color inkSoft;
+
+  /// Pencil glyphs of a disabled control (a stepper at its limit): the
+  /// lavender pencil at 38 percent over paper, as a flat colour. WCAG exempts
+  /// disabled controls from the 4.5:1 rule.
+  final Color inkDisabled;
 
   /// Dashed rules and card borders.
   final Color line;
@@ -197,6 +203,7 @@ class AppColors extends ThemeExtension<AppColors> {
     sceneFallback: Color(0xFFCFCDE3),
     ink: Color(0xFF2E2A3A),
     inkSoft: Color(0xFF5E586E),
+    inkDisabled: Color(0xFFCEC9D4),
     line: Color(0xFFCFC6B2),
     pencil: Color(0xFF7A7390),
     inkFixed: Color(0xFF2E2A3A),
@@ -245,6 +252,7 @@ class AppColors extends ThemeExtension<AppColors> {
     sceneFallback: Color(0xFF343A55),
     ink: Color(0xFFF1EAD8),
     inkSoft: Color(0xFFBDB7AA),
+    inkDisabled: Color(0xFF51536C),
     line: Color(0xFF4A5170),
     pencil: Color(0xFF8E96B5),
     inkFixed: Color(0xFF2E2A3A),
@@ -293,6 +301,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? sceneFallback,
     Color? ink,
     Color? inkSoft,
+    Color? inkDisabled,
     Color? line,
     Color? pencil,
     Color? inkFixed,
@@ -339,6 +348,7 @@ class AppColors extends ThemeExtension<AppColors> {
       sceneFallback: sceneFallback ?? this.sceneFallback,
       ink: ink ?? this.ink,
       inkSoft: inkSoft ?? this.inkSoft,
+      inkDisabled: inkDisabled ?? this.inkDisabled,
       line: line ?? this.line,
       pencil: pencil ?? this.pencil,
       inkFixed: inkFixed ?? this.inkFixed,
@@ -391,6 +401,7 @@ class AppColors extends ThemeExtension<AppColors> {
       sceneFallback: mix(sceneFallback, other.sceneFallback),
       ink: mix(ink, other.ink),
       inkSoft: mix(inkSoft, other.inkSoft),
+      inkDisabled: mix(inkDisabled, other.inkDisabled),
       line: mix(line, other.line),
       pencil: mix(pencil, other.pencil),
       inkFixed: mix(inkFixed, other.inkFixed),

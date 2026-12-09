@@ -115,6 +115,18 @@ void main() {
       });
     });
 
+    test('disabled ink is dimmer than body ink, but still visible ($mode)', () {
+      final colors = mode == 'light' ? AppColors.light : AppColors.dark;
+      final paper = theme.scaffoldBackgroundColor;
+      // Disabled controls are exempt from the 4.5:1 rule. The floor only
+      // keeps a disabled stepper glyph visible on the paper.
+      expect(contrast(colors.inkDisabled, paper), greaterThanOrEqualTo(1.4));
+      expect(
+        contrast(colors.inkDisabled, paper),
+        lessThan(contrast(colors.inkSoft, paper)),
+      );
+    });
+
     group('contrast is at least 4.5:1 ($mode)', () {
       final colors = theme.colorScheme;
       test('for text styles on the background and on cards', () {

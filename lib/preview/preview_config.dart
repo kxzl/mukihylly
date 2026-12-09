@@ -1,0 +1,95 @@
+import '../models/app_settings.dart';
+import '../models/catalog.dart';
+import '../models/collection_entry.dart';
+import '../ui/screens/settings/scenes.dart';
+
+/// What the web preview shows, read from the URL query parameters.
+///
+/// `?theme=light|dark`, `?lang=en|nb|fi|sv`, `?owned=none|some|all`,
+/// `?scene=<scene id>`, `?unlocked=1` (every tip and treat scene unlocked),
+/// `?motion=reduced|full`. The route is the hash: `#/missing`. The real app
+/// has none of this: it is read only by `lib/main_preview.dart`.
+class PreviewConfig {
+  const PreviewConfig({
+    this.theme = ThemeSetting.light,
+    this.language = 'en',
+    this.owned = PreviewOwned.some,
+    this.scene,
+    this.unlocked = false,
+    this.motion = MotionSetting.reduced,
+  });
+
+  /// Reads [query], the query parameters of the page address.
+  factory PreviewConfig.fromQuery(Map<String, String> query) {
+    T pick<T extends Enum>(List<T> values, String key, T fallback) =>
+        values.asNameMap()[query[key]] ?? fallback;
+    return PreviewConfig(
+      theme: pick(ThemeSetting.values, 'theme', ThemeSetting.light),
+      language: query['lang'] ?? 'en',
+      owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
+      scene: query['scene'],
+      unlocked: query['unlocked'] == '1',
+      motion: pick(MotionSetting.values, 'motion', MotionSetting.reduced),
+    );
+  }
+
+  final ThemeSetting theme;
+  final String language;
+  final PreviewOwned owned;
+
+  /// A scene id, or null for the app's own "change each time" pick.
+  final String? scene;
+
+  /// True to unlock the scenes a tip or the treat unlocks.
+  final bool unlocked;
+
+  /// Reduced by default, so a screenshot never catches a half-played motion.
+  final MotionSetting motion;
+
+  /// The settings these parameters stand for.
+  AppSettings get settings => AppSettings(
+    theme: theme,
+    language: language,
+    motion: motion,
+    scenery: scene ?? AppSettings.randomScenery,
+    unlockedScenes: unlocked
+        ? [
+            for (final s in allScenes)
+              if (s.tipUnlocks || s.treatUnlocks) s.id,
+          ]
+        : const [],
+    treatUnlocked: unlocked,
+    // The hint has been shown enough times: it would sit over every list.
+    longPressHintViews: 99,
+  );
+
+  /// The sample entries these parameters stand for: owned mugs with a value,
+  /// a duplicate and a note, and a few on the wishlist.
+  Map<String, CollectionEntry> entries(Catalog catalog) {
+    final added = DateTime(2026, 11, 1);
+    final ids = [for (final mug in catalog.mugs) mug.id];
+    CollectionEntry ownedEntry(int i) => CollectionEntry(
+      mark: Mark.owned,
+      added: added,
+      everOwned: true,
+      value: i.isEven ? 20 + i * 5 : null,
+      duplicates: i == 1 ? 2 : 0,
+      note: i == 0 ? 'Found at a market, chipped handle.' : null,
+    );
+    CollectionEntry wishEntry() =>
+        CollectionEntry(mark: Mark.wishlist, added: added);
+    return switch (owned) {
+      PreviewOwned.none => const {},
+      PreviewOwned.all => {
+        for (var i = 0; i < ids.length; i++) ids[i]: ownedEntry(i),
+      },
+      PreviewOwned.some => {
+        for (var i = 0; i < ids.length; i++)
+          if (i < 5) ids[i]: ownedEntry(i) else if (i < 7) ids[i]: wishEntry(),
+      },
+    };
+  }
+}
+
+/// How much of the sample catalog the preview owner owns.
+enum PreviewOwned { none, some, all }

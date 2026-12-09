@@ -102,7 +102,7 @@ void main() {
         .widgetList<PencilMug>(mugs)
         .map((m) => m.color)
         .toList();
-    final filled = colors.where((c) => c != Colors.transparent).length;
+    final filled = colors.where((c) => c.a > 0).length;
     expect(filled, progress.owned);
     // The mugs wear the colour they have on the shelf.
     final series = catalog.mugs.firstWhere((m) => m.series == progress.name);
@@ -128,7 +128,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final mugs = tester.widgetList<PencilMug>(find.byType(PencilMug));
     expect(mugs, isNotEmpty);
-    expect(mugs.every((m) => m.color == Colors.transparent), isTrue);
+    expect(mugs.every((m) => m.color.a == 0), isTrue);
     expect(find.text(Strings.overviewNote), findsNothing);
     expect(find.textContaining('from the rough guide'), findsNothing);
   });

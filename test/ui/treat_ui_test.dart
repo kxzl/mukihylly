@@ -80,19 +80,21 @@ void main() {
     );
     await open(tester, AppRoutes.scenery);
 
-    final line = Strings.treatProgress(
-      mugs: 4,
-      mugsNeeded: 10,
-      daysLeft: 12,
-      daysNeeded: 14,
-    );
-    expect(find.text(line), findsOneWidget);
+    // The progress stands on two short lines of one tag.
+    final lines = [
+      Strings.sceneryLockedMugs(4, 10),
+      Strings.sceneryLockedDays(12),
+    ];
+    expect(find.text(lines.join('\n')), findsOneWidget);
     expect(find.text(treatScene.title), findsOneWidget);
-    // Nothing to tap on the locked line: it is not the Thanks link either.
-    final card = tester.widget<PencilCard>(
-      find.ancestor(of: find.text(line), matching: find.byType(PencilCard)),
+    // Nothing to tap on the locked plate: it is not the Thanks link either.
+    final plate = tester.widget<PencilPressable>(
+      find.ancestor(
+        of: find.text(treatScene.title),
+        matching: find.byType(PencilPressable),
+      ),
     );
-    expect(card.onTap, isNull);
+    expect(plate.onTap, isNull);
   });
 
   testWidgets('after the unlock the scene is a normal choice', (tester) async {

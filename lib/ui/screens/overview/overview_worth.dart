@@ -5,6 +5,7 @@ import '../../../models/app_settings.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../pencil/pencil.dart';
+import '../settings/setting_text.dart' show settingLabel;
 import 'overview_stats.dart';
 
 /// True when at least one owned mug has a value, so the fine print about
@@ -39,7 +40,7 @@ class OverviewWorth extends StatelessWidget {
           // One reading: the label, then the amount.
           Semantics(
             container: true,
-            label: '${Strings.overviewWorth}, $big',
+            label: settingLabel(Strings.overviewWorth, big),
             excludeSemantics: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

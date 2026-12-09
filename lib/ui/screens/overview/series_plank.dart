@@ -143,7 +143,7 @@ class _PlankRow extends StatelessWidget {
                 dimension: SeriesRow.mugSize,
                 child: PencilMug(
                   // A missing mug is the outline only: no paper.
-                  color: have[i] ? color : Colors.transparent,
+                  color: have[i] ? color : color.withValues(alpha: 0),
                   shape: PencilMugShape.values[(first + i) % 3],
                 ),
               ),

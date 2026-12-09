@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../pencil/pencil.dart';
+import '../settings/setting_text.dart' show settingLabel;
 
 /// One line of [OverviewCounts]: a label, a number and where a tap goes.
 class CountLine {
@@ -66,7 +67,7 @@ class _Line extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return PencilPressable(
       onTap: line.onTap,
-      semanticLabel: '${line.label}, ${line.number}',
+      semanticLabel: settingLabel(line.label, line.number),
       builder: (context, press, lift, focused) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.tap),
         child: Padding(
@@ -95,10 +96,7 @@ class _Line extends StatelessWidget {
                     child: Text(
                       line.number,
                       maxLines: 1,
-                      style: text.displayMedium!.copyWith(
-                        color: c.ink,
-                        fontSize: AppTextSizes.headline + 6,
-                      ),
+                      style: text.headlineSmall!.copyWith(color: c.ink),
                     ),
                   ),
                 ),

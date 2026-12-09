@@ -96,6 +96,62 @@ void main() {
     );
   });
 
+  group('snapshot', () {
+    /// The snapshot controller of the page being turned.
+    SnapshotController pageSnapshot(WidgetTester tester) {
+      final Finder widget = find.ancestor(
+        of: find.byKey(pageKey),
+        matching: find.byType(SnapshotWidget),
+      );
+      return tester.widget<SnapshotWidget>(widget.first).controller;
+    }
+
+    testWidgets('the page is drawn from one snapshot while it turns', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(motionApp(home: Launcher(route: turnRoute)));
+      await push(tester);
+      // Impeller keeps no raster cache: without this the glyphs of the whole
+      // page would be drawn again at a new size on every frame of the turn.
+      expect(pageSnapshot(tester).allowSnapshotting, isTrue);
+      await tester.pump(ms(140));
+      expect(pageSnapshot(tester).allowSnapshotting, isTrue);
+
+      await tester.pump(ms(140));
+      await tester.pump(ms(1));
+      expect(
+        pageSnapshot(tester).allowSnapshotting,
+        isFalse,
+        reason: 'flat again: live and sharp',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('pop turns from a snapshot too', (WidgetTester tester) async {
+      await tester.pumpWidget(motionApp(home: Launcher(route: turnRoute)));
+      await push(tester);
+      await tester.pump(ms(300));
+      final SnapshotController controller = pageSnapshot(tester);
+      expect(controller.allowSnapshotting, isFalse);
+
+      Navigator.of(tester.element(find.byKey(pageKey))).pop();
+      await tester.pump();
+      await tester.pump(ms(100));
+      expect(controller.allowSnapshotting, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the fade of reduced motion needs no snapshot', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        motionApp(reduced: true, home: Launcher(route: turnRoute)),
+      );
+      await push(tester);
+      expect(find.byType(SnapshotWidget), findsNothing);
+    });
+  });
+
   testWidgets('pop turns the page away the same way', (
     WidgetTester tester,
   ) async {

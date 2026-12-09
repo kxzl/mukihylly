@@ -266,6 +266,83 @@ void main() {
     expect(builds, afterPlan);
   });
 
+  group('snapshots', () {
+    /// The controllers of the snapshot widgets of the pop-up items.
+    List<SnapshotController> controllers(WidgetTester tester) => [
+      for (final SnapshotWidget w in tester.widgetList<SnapshotWidget>(
+        find.byType(SnapshotWidget),
+      ))
+        w.controller,
+    ];
+
+    testWidgets('a playing item is drawn from a snapshot, a resting one live', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        motionApp(home: const Launcher(page: ListPage())),
+      );
+      await pushPage(tester);
+      await tester.pump(motion.pageTurn + ms(1));
+      await tester.pump(ms(1));
+
+      // Impeller keeps no raster cache, so a scaling row would draw its
+      // glyphs again on every frame. Six items play, each from one snapshot.
+      expect(playing(tester), hasLength(6));
+      final List<SnapshotController> playingNow = controllers(tester)
+          .where((SnapshotController c) => c.allowSnapshotting)
+          .toList();
+      expect(playingNow, hasLength(6));
+
+      await tester.pump(motion.popSettle + ms(50));
+      await tester.pump(ms(1));
+      expect(playing(tester), isEmpty);
+      expect(
+        controllers(tester)
+            .where((SnapshotController c) => c.allowSnapshotting),
+        isEmpty,
+        reason: 'at rest the text is live and sharp',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('only the items that play take a snapshot', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        motionApp(home: const Launcher(page: ListPage())),
+      );
+      await pushPage(tester);
+      await tester.pump(motion.pageTurn + ms(1));
+      await tester.pump(ms(1));
+      final int snapshotItems = controllers(tester).length;
+      final int allowed = controllers(tester)
+          .where((SnapshotController c) => c.allowSnapshotting)
+          .length;
+      expect(allowed, 6);
+      expect(snapshotItems, lessThan(40), reason: 'the list is lazy');
+    });
+
+    testWidgets('reduced motion fades from a snapshot too', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        motionApp(reduced: true, home: const Launcher(page: ListPage())),
+      );
+      await pushPage(tester);
+      expect(
+        controllers(tester)
+            .where((SnapshotController c) => c.allowSnapshotting),
+        hasLength(6),
+      );
+      await tester.pump(ms(200));
+      expect(
+        controllers(tester)
+            .where((SnapshotController c) => c.allowSnapshotting),
+        isEmpty,
+      );
+    });
+  });
+
   group('reduced motion', () {
     testWidgets('items fade in together over 150 ms, no stagger', (
       WidgetTester tester,

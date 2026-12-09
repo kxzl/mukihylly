@@ -21,8 +21,11 @@ enum MotionPoseMode {
 /// Only transform and opacity change. Layout never does: the animation marks
 /// the box for paint, not for layout or build, and the pose writes into one
 /// matrix that lives as long as the render object. The child is wrapped in a
-/// [RepaintBoundary], so its pixels are recorded once and each frame only
-/// moves the cached layer.
+/// [RepaintBoundary], so the framework records it once and each frame only
+/// moves the layer. Impeller keeps no raster cache, though: it draws the
+/// recorded child again on every frame, at the new scale. A caller that moves
+/// a heavy child (a row of text) puts a `SnapshotWidget` around it for the
+/// time it plays, as `PopUp` does.
 ///
 /// Touches follow the transform, and a box that has not started yet still
 /// takes touches: motion never blocks input.

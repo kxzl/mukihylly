@@ -181,6 +181,11 @@ class _PopUpState extends State<PopUp> {
   MotionPose _pose = const FadePose();
   Animation<double>? _animation;
 
+  /// While the item plays, its pixels are drawn from one picture taken when it
+  /// first shows, so each frame moves a texture and never draws its text and
+  /// paths again at the new scale (see [build]).
+  final SnapshotController _snapshot = SnapshotController();
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -198,20 +203,22 @@ class _PopUpState extends State<PopUp> {
   @override
   void dispose() {
     _scope?._unregister(this);
+    _snapshot.dispose();
     super.dispose();
   }
 
-  void _skip() {
-    if (_mode == MotionPoseMode.rest) return;
-    setState(() => _mode = MotionPoseMode.rest);
-  }
+  void _skip() => _rest();
 
-  void _finish() {
+  void _finish() => _rest();
+
+  void _rest() {
     if (_mode == MotionPoseMode.rest) return;
+    _snapshot.allowSnapshotting = false;
     setState(() => _mode = MotionPoseMode.rest);
   }
 
   void _start(Curve timing, bool reduced) {
+    _snapshot.allowSnapshotting = true;
     setState(() {
       _pose = reduced ? const FadePose() : PopUpPose(timing);
       _mode = MotionPoseMode.play;
@@ -222,11 +229,19 @@ class _PopUpState extends State<PopUp> {
   Widget build(BuildContext context) {
     final Animation<double>? animation = _animation;
     if (animation == null) return widget.child;
+    // Impeller keeps no raster cache: a row that scales or turns in
+    // perspective would draw all its glyphs again at a new size on every frame,
+    // and fade through its own offscreen layer. The snapshot is taken once, on
+    // the first frame the row is visible, and only while it plays.
     return MotionPoseBox(
       animation: animation,
       pose: _pose,
       mode: _mode,
-      child: widget.child,
+      child: SnapshotWidget(
+        controller: _snapshot,
+        mode: SnapshotMode.permissive,
+        child: widget.child,
+      ),
     );
   }
 }

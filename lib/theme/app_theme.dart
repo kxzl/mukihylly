@@ -183,6 +183,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Fully transparent, for shadow and tint slots that must stay off.
   static const Color transparent = Color(0x00000000);
 
+  /// 1/255 opaque: the glyph warm-up draws with it, so nothing can be seen.
+  Color get faint => const Color(0x01000000);
+
   /// Mug colours, one per series, in the order of the series names.
   List<Color> get series => [pencil, cottage, spruce, lavender, lamp, heart];
 

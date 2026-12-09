@@ -48,8 +48,8 @@ Map<String, Object> _scene(String id) {
 
 /// Serves the scene list and the pictures. A sky is held back until the
 /// test lets it go, as a big sky decode on a busy phone is.
-class _SlowSkyBundle extends CachingAssetBundle {
-  _SlowSkyBundle(this.id, {this.all = const []});
+class SlowSkyBundle extends CachingAssetBundle {
+  SlowSkyBundle(this.id, {this.all = const []});
 
   final String id;
 
@@ -124,7 +124,7 @@ Future<void> decode(WidgetTester tester) async {
 
 Future<void> pumpBackdrop(
   WidgetTester tester,
-  _SlowSkyBundle bundle, {
+  SlowSkyBundle bundle, {
   ThemeSetting theme = ThemeSetting.light,
   Key? key,
   String? scenery,
@@ -168,7 +168,7 @@ void main() {
 
   testWidgets('a late sky never leaves the strips on bare paper: the sky and '
       'the strips arrive in one frame', (tester) async {
-    final bundle = _SlowSkyBundle(id);
+    final bundle = SlowSkyBundle(id);
     await pumpBackdrop(tester, bundle);
     await decode(tester);
     // The strips have decoded, the sky has not: nothing of the scene is on
@@ -193,7 +193,7 @@ void main() {
 
   testWidgets('a scene that is warm already draws whole in the first frame '
       '(a page pushed over Home: no paper flash)', (tester) async {
-    final bundle = _SlowSkyBundle(id)..releaseSkies();
+    final bundle = SlowSkyBundle(id)..releaseSkies();
     await pumpBackdrop(tester, bundle);
     await decode(tester);
     expect(drawn(tester).values, everyElement(isTrue));
@@ -206,7 +206,7 @@ void main() {
 
   testWidgets('a theme switch keeps the day scene until the whole night '
       'scene is ready', (tester) async {
-    final bundle = _SlowSkyBundle(id);
+    final bundle = SlowSkyBundle(id);
     // The day sky is let through at once, the night sky is held.
     bundle.heldSkies['assets/scenes/$id/sky.png'] = Completer()..complete();
     await pumpBackdrop(tester, bundle);
@@ -231,7 +231,7 @@ void main() {
   testWidgets('a picture that fails counts as done: the rest still shows', (
     tester,
   ) async {
-    final bundle = _SlowSkyBundle('pencil-sea-rocks');
+    final bundle = SlowSkyBundle('pencil-sea-rocks');
     // A sky that never comes back fails: the strips must not wait forever.
     bundle.broken.add('assets/scenes/pencil-sea-rocks/sky.png');
     await pumpBackdrop(tester, bundle);
@@ -250,7 +250,7 @@ void main() {
     for (final seed in [3, 8]) {
       ScenePrecache.clear();
       imageCache.clear();
-      final bundle = _SlowSkyBundle(ids.first, all: ids.skip(1).toList())
+      final bundle = SlowSkyBundle(ids.first, all: ids.skip(1).toList())
         ..releaseSkies();
       // "Change each time": main.dart warms with a random source from the
       // seed it also gives the app.

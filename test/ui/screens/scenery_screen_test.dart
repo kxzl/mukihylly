@@ -125,19 +125,26 @@ void main() {
       );
     });
 
-    testWidgets('a thumbnail is dimmed in dark mode only', (tester) async {
+    testWidgets('a thumbnail shows the evening art in dark mode, never a '
+        'dimmed day (art pass 2, N8)', (tester) async {
       await pumpScenery(
         tester,
         settings: const AppSettings(theme: ThemeSetting.dark),
       );
 
+      final thumb = find.byType(SceneThumb).first;
       final dimmed = find.descendant(
-        of: find.byType(SceneThumb).first,
+        of: thumb,
         matching: find.byWidgetPredicate(
           (w) => w is ColoredBox && w.color == AppColors.dark.sceneDim,
         ),
       );
-      expect(dimmed, findsOneWidget);
+      final sky = tester.widget<Image>(
+        find.descendant(of: thumb, matching: find.byType(Image)).first,
+      );
+      final asset = (sky.image as ResizeImage).imageProvider as AssetImage;
+      expect(asset.assetName, endsWith('-dark.webp'));
+      expect(dimmed, findsNothing);
     });
   });
 

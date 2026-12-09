@@ -256,18 +256,20 @@ class _AppShellState extends State<_AppShell> {
 }
 
 /// Settles `MediaQuery.disableAnimations`, which `AppMotion.of` reads: true for
-/// reduced, false for full, and the phone's own choice for system.
+/// reduced, false for full, and for system true when the phone asks for less
+/// motion. Android sets `disableAnimations`; iOS Reduce Motion sets only
+/// `reduceMotion`, so system honours either flag.
 Widget _withMotion(BuildContext context, MotionSetting motion, Widget? child) {
-  final bool? force = switch (motion) {
-    MotionSetting.system => null,
+  if (child == null) return const SizedBox.shrink();
+  final media = MediaQuery.of(context);
+  final bool disable = switch (motion) {
+    MotionSetting.system => media.disableAnimations || media.reduceMotion,
     MotionSetting.full => false,
     MotionSetting.reduced => true,
   };
-  if (force == null || child == null) return child ?? const SizedBox.shrink();
-  final media = MediaQuery.of(context);
-  if (media.disableAnimations == force) return child;
+  if (media.disableAnimations == disable) return child;
   return MediaQuery(
-    data: media.copyWith(disableAnimations: force),
+    data: media.copyWith(disableAnimations: disable),
     child: child,
   );
 }

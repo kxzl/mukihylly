@@ -74,7 +74,7 @@ class ScenePicker extends StatelessWidget {
               child: PencilCard(
                 key: ValueKey(scene.id),
                 index: index,
-                semanticLabel: '${scene.title}. ${scene.styleNote}',
+                semanticLabel: scene.title,
                 onTap: () => Navigator.of(context).pop(scene),
                 child: Row(
                   children: [

@@ -9,6 +9,7 @@ import '../routes.dart';
 import '../scene/scene_scroll_host.dart';
 import '../widgets/treat_message.dart';
 import '../icons/pencil_icons.dart';
+import '../pencil/pencil.dart';
 import '../widgets/sticker_button.dart';
 import 'missing/missing_body.dart';
 import 'shelf/shelf_view.dart';
@@ -39,10 +40,10 @@ class _OpeningHomeState extends State<OpeningHome> {
   Widget build(BuildContext context) => HomeScreen(tab: _tab);
 }
 
-/// Home: the app bar with the Overview and Settings stickers, a switch between
-/// the Shelf and Not yet owned, and the list of the chosen tab.
-/// The scene of the session stands behind all of it, app bar included, and
-/// its middle layers slide a little as the list scrolls.
+/// Home: the header (the app name on a paper sign, the Overview and Settings
+/// stickers), a switch between the Shelf and Not yet owned, and the list of
+/// the chosen tab. The scene of the session stands behind all of it, and its
+/// middle layers slide a little as the list scrolls.
 // TODO(design): search over the list (not built yet).
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -62,37 +63,18 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    // The scene is the page: the page and the bar let it show through.
-    final seeThrough = colors.paper.withValues(alpha: 0);
+    // The scene is the page: the page lets it show through. The header and
+    // the tabs are paper pieces, so no text stands straight on the scene.
+    final palette = context.appColors;
+    final seeThrough = palette.paper.withValues(alpha: 0);
     return SceneScrollHost(
       child: Scaffold(
         backgroundColor: seeThrough,
-        appBar: AppBar(
-          backgroundColor: seeThrough,
-          title: Text(Strings.appName),
-          actions: [
-            // TODO(design): the stickers sit on a plain disc. Check them over
-            // every scene, in pencil and ink, and in dark mode.
-            StickerButton(
-              pencil: PencilGlyph.overview,
-              label: Strings.navOverview,
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(AppRoutes.overview),
-            ),
-            StickerButton(
-              pencil: PencilGlyph.settings,
-              label: Strings.navSettings,
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(AppRoutes.settings),
-            ),
-            const SizedBox(width: AppSpacing.s),
-          ],
-        ),
         body: TreatMessageHost(
           child: SafeArea(
             child: Column(
               children: [
+                const _Header(),
                 _TabSwitch(tab: tab),
                 Expanded(
                   child: switch (tab) {
@@ -105,6 +87,59 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The top of Home: the app name on a hanging paper sign and the Overview and
+/// Settings stickers.
+class _Header extends StatelessWidget {
+  const _Header();
+
+  /// The strings of the sign stay short: they only need to reach the top.
+  static const double _string = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Big text shrinks the sign to the room beside the stickers: a title
+        // never breaks inside a word.
+        Expanded(
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PencilSignTitle(
+                Strings.appName,
+                stringLength: _string,
+                size: AppTextSizes.headline,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StickerButton(
+                pencil: PencilGlyph.overview,
+                label: Strings.navOverview,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.overview),
+              ),
+              StickerButton(
+                pencil: PencilGlyph.settings,
+                label: Strings.navSettings,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.settings),
+              ),
+              const SizedBox(width: AppSpacing.s),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -127,25 +162,29 @@ class _TabSwitch extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
-        vertical: AppSpacing.s,
+        vertical: AppSpacing.xs,
       ),
       // A Wrap, so a narrow screen or a big font moves a tab down instead of
       // overflowing.
-      child: Wrap(
-        spacing: AppSpacing.s,
-        runSpacing: AppSpacing.xs,
-        children: [
-          ChoiceChip(
-            label: Text(Strings.tabShelf),
-            selected: tab == HomeTab.shelf,
-            onSelected: (_) => _select(context, HomeTab.shelf),
-          ),
-          ChoiceChip(
-            label: Text(Strings.tabMissing),
-            selected: tab == HomeTab.missing,
-            onSelected: (_) => _select(context, HomeTab.missing),
-          ),
-        ],
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Wrap(
+          spacing: AppSpacing.s,
+          runSpacing: AppSpacing.xs,
+          children: [
+            PencilChip(
+              label: Strings.tabShelf,
+              selected: tab == HomeTab.shelf,
+              onSelected: (_) => _select(context, HomeTab.shelf),
+            ),
+            PencilChip(
+              label: Strings.tabMissing,
+              index: 1,
+              selected: tab == HomeTab.missing,
+              onSelected: (_) => _select(context, HomeTab.missing),
+            ),
+          ],
+        ),
       ),
     );
   }

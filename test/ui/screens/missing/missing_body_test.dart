@@ -337,16 +337,28 @@ void main() {
   ) async {
     await pumpMissing(tester);
 
-    final cards = find.byType(PencilCard);
+    // The rows only: the hint above the list and the Home header (tabs and
+    // stickers) are kit pieces too.
+    final body = find.byType(MissingBody);
+    final cards = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(PencilCard),
+    );
     expect(cards, findsNWidgets(4));
-    expect(find.byType(PencilStickerButton), findsNWidgets(4));
+    expect(
+      find.descendant(of: body, matching: find.byType(PencilStickerButton)),
+      findsNWidgets(4),
+    );
     // A button inside a tappable card cannot be reached on its own.
     expect(
       find.descendant(of: cards, matching: find.byType(PencilStickerButton)),
       findsNothing,
     );
     // The filters, the search and the count are kit pieces too.
-    expect(find.byType(PencilChip), findsNWidgets(6));
+    expect(
+      find.descendant(of: body, matching: find.byType(PencilChip)),
+      findsNWidgets(6),
+    );
     expect(find.byType(PencilTextField), findsOneWidget);
     expect(
       find.descendant(
@@ -368,8 +380,12 @@ void main() {
   testWidgets('rows have room between them', (tester) async {
     await pumpMissing(tester);
 
-    final a = tester.getRect(find.byType(PencilCard).at(0));
-    final b = tester.getRect(find.byType(PencilCard).at(1));
+    final rows = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(PencilCard),
+    );
+    final a = tester.getRect(rows.at(0));
+    final b = tester.getRect(rows.at(1));
     expect(b.top - a.bottom, greaterThanOrEqualTo(12));
   });
 

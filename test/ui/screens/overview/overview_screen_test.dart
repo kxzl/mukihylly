@@ -243,14 +243,14 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text(Strings.comingLater), findsNothing);
     expect(find.text(Strings.shelfSeriesFilter('Valley Days')), findsOneWidget);
-    expect(find.text('Lantern Valley'), findsOneWidget);
-    expect(find.text('Little Lighthouse'), findsNothing);
+    expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sb-2005-lighthouse')), findsNothing);
 
     // The chip clears the filter.
     await tester.tap(find.byKey(const ValueKey('series-filter')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('series-filter')), findsNothing);
-    expect(find.text('Little Lighthouse'), findsOneWidget);
-    expect(find.text('Lantern Valley'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sb-2005-lighthouse')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
   });
 }

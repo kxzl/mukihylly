@@ -10,6 +10,7 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/all_owned.dart';
+import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 
 import '../../../helpers/fake_catalog.dart';
 import '../../../helpers/fixture_catalog.dart';
@@ -172,7 +173,13 @@ void main() {
     expect(find.text(Strings.allOwned), findsOneWidget);
     expect(Strings.allOwnedQuotes, contains(shownQuote(tester)));
     // No list, search or chips under the egg.
-    expect(find.byType(PencilChip), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(MissingBody),
+        matching: find.byType(PencilChip),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a wishlist mug is not owned, so no panel', (tester) async {

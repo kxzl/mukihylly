@@ -7,7 +7,9 @@ library;
 
 export 'pencil_cache.dart'
     show PencilPictureCache, PencilPainter, pencilReassemble;
-export 'pencil_geometry.dart' show pencilHash, pencilHashText, pencilTilt;
+export 'pencil_critters.dart';
+export 'pencil_geometry.dart'
+    show PencilPopUp, PencilShadowInk, pencilHash, pencilHashText, pencilTilt;
 export 'pencil_grain.dart' show PencilGrain;
 // The card look around content a screen draws itself (a photo, a flight).
 export 'pencil_note.dart';
@@ -19,5 +21,6 @@ export 'pencil_painters.dart'
         PencilPiecePainter,
         CardPainter;
 export 'pencil_press.dart';
+export 'pencil_print.dart';
 export 'pencil_star_burst.dart';
 export 'pencil_widgets.dart';

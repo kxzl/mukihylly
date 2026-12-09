@@ -15,7 +15,12 @@ class CatalogMugImage extends StatelessWidget {
     required this.mug,
     required this.size,
     this.own,
+    this.print = false,
   });
+
+  /// True to set the picture on a small white print on a tab (see
+  /// [MugImage.print]).
+  final bool print;
 
   final Mug mug;
   final double size;
@@ -29,6 +34,7 @@ class CatalogMugImage extends StatelessWidget {
     return MugImage(
       image: images?.forMug(mug, own: own) ?? own,
       size: size,
+      print: print,
     );
   }
 }

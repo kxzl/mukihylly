@@ -155,6 +155,27 @@ void main() {
   }
 
   for (final dark in [false, true]) {
+    for (final page in [1, 2]) {
+      testWidgets('pop-up kit gallery page $page (die-cut mugs, steps, tab '
+          'chips, pull-tabs, slips, critters, trees, prints) has no '
+          'offscreen layer, ${dark ? 'dark' : 'light'}', (tester) async {
+        await pumpPopupGallery(tester, dark: dark, page: page, reduced: false);
+        _noLayerMakers();
+        expect(_badLayers(_rootLayer(tester)), isEmpty, reason: 'at rest');
+        if (page == 1) {
+          final press = await tester.startGesture(
+            tester.getCenter(find.text('Owned')),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(_badLayers(_rootLayer(tester)), isEmpty, reason: 'pressed');
+          await press.up();
+          await tester.pumpAndSettle();
+        }
+      });
+    }
+  }
+
+  for (final dark in [false, true]) {
     testWidgets('no painter branch calls saveLayer, an anti-aliased clip or '
         'a filtered paint, ${dark ? 'dark' : 'light'}', (tester) async {
       await tester.runAsync(PencilGrain.ensure);
@@ -187,7 +208,7 @@ void main() {
           }
         }
       }
-      expect(drawn, 234, reason: '78 variants at 3 sizes');
+      expect(drawn, 291, reason: '97 variants at 3 sizes');
     });
   }
 

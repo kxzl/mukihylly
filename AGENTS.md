@@ -30,9 +30,10 @@ text, and do not hand-edit `pubspec.lock`.
   `assets/catalog/sample.json` or inline JSON. A test that opens a socket is a bug.
 - **No secrets, keys, tokens or personal data** in the repo. The catalog URL is a config value.
 - Do not edit `AGENTS.md`, `LICENSE`, `.github/`, `.forgejo/` or `ci/`, unless the issue names the file.
-- Do not add binary files (images, fonts, jars), except the two bundled fonts (see Theme). If an issue needs an image, use a vector drawable, a `CustomPainter`
+- Do not add binary files (images, fonts, jars). If an issue needs an image, use a vector drawable, a `CustomPainter`
   or an inline SVG-like path, or say in the pull request that an image is needed.
-  Maintainer-approved art binaries live under `assets/scenes` and `assets/ui`; agents add new ones only on owner instruction.
+  Maintainer-approved binaries live under `assets/scenes`, `assets/ui` and `assets/fonts` (the two fonts, see Theme
+  rules); agents add new ones only on owner instruction.
 - Do not choose a licence.
 
 ## Performance rules (the app must be very fast, responsive and light)

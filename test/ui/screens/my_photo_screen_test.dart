@@ -536,7 +536,7 @@ void main() {
 
       expect(world.store.value.entryOf('alpha')!.photo, isNull);
       expect(world.savedFiles(), isEmpty);
-      await tester.drag(find.byType(ListView), const Offset(0, 1000));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 1000));
       await tester.pumpAndSettle();
       expect(find.byType(MugImage), findsNothing);
       expect(find.byType(PencilMug), findsOneWidget);
@@ -651,7 +651,11 @@ void main() {
       (world.pipeline as FakePipeline).result = PhotoReady(
         tinyPng(width: 12, height: 12),
       );
-      await tester.scrollUntilVisible(add, 200);
+      await tester.scrollUntilVisible(
+        add,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(add);
       await tester.pumpAndSettle();
       await takePhoto(tester);
@@ -677,7 +681,11 @@ void main() {
         'alpha',
         world: World(pipeline: FakePipeline(result: const PhotoUnavailable())),
       );
-      await tester.scrollUntilVisible(add, 200);
+      await tester.scrollUntilVisible(
+        add,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(add);
       await tester.pumpAndSettle();
       await takePhoto(tester);
@@ -709,7 +717,11 @@ void main() {
         },
       );
       await pumpDetail(tester, 'alpha', world: world);
-      await tester.scrollUntilVisible(remove, 200);
+      await tester.scrollUntilVisible(
+        remove,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(remove);
       await tester.pumpAndSettle();
       await tester.tap(remove);

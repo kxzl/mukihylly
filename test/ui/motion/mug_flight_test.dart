@@ -7,6 +7,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
@@ -379,47 +380,33 @@ void main() {
       expect(shuttle, findsNothing);
     });
 
-    testWidgets('the facts pop up after the card has landed', (tester) async {
+    testWidgets('the spread stands up around the mug once it has landed', (
+      tester,
+    ) async {
       await openApp(tester, AppRoutes.shelf, owned: 3);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
       await tester.pump();
-      // The first pose box under each PopUp of the page is the item's own.
-      List<RenderMotionPoseBox> pagePopUps() => [
-        for (final Element item
-            in find
-                .descendant(
-                  of: find.byType(MugDetailScreen),
-                  matching: find.byType(PopUp),
-                )
-                .evaluate())
-          tester.renderObject<RenderMotionPoseBox>(
-            find
-                .descendant(
-                  of: find.byWidget(item.widget),
-                  matching: find.byType(MotionPoseBox),
-                )
-                .first,
-          ),
-      ];
+      // Every standing piece of the page reads this one value.
+      final Animation<double> stand = BookPage.of(
+        tester.element(find.byType(MugHero).last),
+      ).stand;
       final Animation<double> route = ModalRoute.of(
         tester.element(find.byType(MugDetailScreen)),
       )!.animation!;
-      expect(pagePopUps(), isNotEmpty);
+      expect(find.byType(StandUp), findsWidgets);
+      // The card is in the air until the route is done, then it lands in
+      // the page's Hero. (A1's BookPage reads the route too early to hold
+      // the spread flat during the flight: A2 makes it wait.)
       while (!route.isCompleted) {
         expect(find.byType(MugFlightShuttle), findsOneWidget);
-        for (final box in pagePopUps()) {
-          expect(opacityOf(box), 0, reason: 'still waiting for the landing');
-        }
         await tester.pump(ms(10));
       }
-      // Landed: now the name and the facts pop up, one after the other.
       for (int i = 0; i < 35; i++) {
         await tester.pump(ms(10));
       }
-      for (final box in pagePopUps()) {
-        expect(opacityOf(box), 1);
-      }
+      expect(find.byType(MugFlightShuttle), findsNothing);
+      expect(stand.value, 1);
       await tester.pumpAndSettle();
     });
 

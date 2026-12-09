@@ -11,10 +11,14 @@ import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart' show FieldPainter;
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/overview/printed.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
@@ -144,10 +148,72 @@ void main() {
       expect(find.text(Strings.retiredIn(2015)), findsOneWidget);
     });
 
-    testWidgets('the content pops up with the page', (tester) async {
+    testWidgets('the page is a book page: stage props, floor and dog-ear', (
+      tester,
+    ) async {
       await pumpDetail(tester, 'alpha');
-      expect(find.byType(PopUpScope), findsOneWidget);
-      expect(find.byType(PopUp), findsWidgets);
+      final page = find.byType(BookPage);
+      expect(page, findsOneWidget);
+      expect(tester.widget<BookPage>(page).crease, BookCrease.spread);
+      expect(find.byType(PopUpScope), findsNothing);
+      expect(find.byType(DogEarBack), findsOneWidget);
+      // Two framing trees and a curl of steam stand on the stage.
+      expect(find.byType(PencilFrameTree), findsNWidgets(2));
+      expect(find.byType(PencilDoodle), findsOneWidget);
+    });
+
+    testWidgets('a pencil scene gets birches, an ink scene spruces', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(
+          settings: const AppSettings(scenery: 'ink-spruce-wood'),
+        ),
+      );
+      final kinds = tester
+          .widgetList<PencilFrameTree>(find.byType(PencilFrameTree))
+          .map((t) => t.kind)
+          .toSet();
+      expect(kinds, {PencilTreeKind.spruce});
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(
+          settings: const AppSettings(scenery: 'pencil-snowy-pond'),
+        ),
+      );
+      final birch = tester
+          .widgetList<PencilFrameTree>(find.byType(PencilFrameTree))
+          .map((t) => t.kind)
+          .toSet();
+      expect(birch, {PencilTreeKind.birch});
+    });
+
+    testWidgets('no text stands up: nothing inside a StandUp is text', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      // A pull-tab holds its button label: the one text on a standing piece
+      // until a snapshot plays it (A2).
+      final texts = find.descendant(
+        of: find.byType(StandUp),
+        matching: find.byType(Text),
+      );
+      for (final e in texts.evaluate()) {
+        expect(
+          find.ancestor(
+            of: find.byWidget(e.widget),
+            matching: find.byType(PencilButton),
+          ),
+          findsOneWidget,
+        );
+      }
     });
   });
 
@@ -474,26 +540,40 @@ void main() {
   });
 
   group('pencil kit', () {
-    testWidgets('the picture sits on a straight card, in its own Hero', (
+    testWidgets('the big mug stands on the crease, in its own Hero', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
       await pumpDetail(tester, 'alpha');
-      final card = find.ancestor(
-        of: find.byType(MugHero),
-        matching: find.byType(PencilCard),
+      // No card under the mug: it stands on the stage, still, so the flight
+      // lands on the rectangle the picture has.
+      expect(
+        find.ancestor(
+          of: find.byType(MugHero),
+          matching: find.byType(PencilCard),
+        ),
+        findsNothing,
       );
-      expect(card, findsOneWidget);
-      // No index, so no tilt: the flight lands on the rectangle the picture has.
-      expect(tester.widget<PencilCard>(card).index, isNull);
-      final box = tester.getRect(card);
+      expect(
+        find.ancestor(of: find.byType(MugHero), matching: find.byType(StandUp)),
+        findsNothing,
+      );
       final hero = tester.getRect(find.byType(MugHero));
-      expect(hero.center, box.center);
       expect(hero.size, const Size.square(200));
+      // Its foot is on the crease: the floor's first printed line is under it.
+      final kind = tester.getRect(
+        find.text(Strings.edition(MugEdition.regular)),
+      );
+      expect(kind.top, greaterThanOrEqualTo(hero.bottom));
+      expect(
+        hero.center.dx,
+        closeTo(tester.getSize(find.byType(MaterialApp)).width / 2, 8),
+      );
     });
 
-    testWidgets('the picture is the cut-paper mug, as on the shelf', (
-      tester,
-    ) async {
+    testWidgets('the picture is the die-cut cut-paper mug', (tester) async {
       await pumpDetail(tester, 'alpha');
       expect(
         tester
@@ -503,7 +583,7 @@ void main() {
                 matching: find.byType(MugPicture),
               ),
             )
-            .pencilPlaceholder,
+            .dieCut,
         isTrue,
       );
       expect(
@@ -584,7 +664,7 @@ void main() {
       );
     });
 
-    testWidgets('value, copies, note and date are rows of one facts card', (
+    testWidgets('value, copies, note and date are printed rows between rules', (
       tester,
     ) async {
       await pumpDetail(
@@ -592,12 +672,18 @@ void main() {
         'alpha',
         store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
       );
-      final facts = find.ancestor(
-        of: find.text(Strings.detailYear),
-        matching: find.byType(PencilCard),
+      // The value and the note are two paper slips.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              w.painter is FieldPainter &&
+              (w.painter! as FieldPainter).slip,
+        ),
+        findsNWidgets(2),
       );
-      expect(facts, findsOneWidget);
       for (final inside in [
+        find.text(Strings.detailYear),
         find.text(Strings.detailSeries),
         find.text(Strings.detailValue),
         find.text(Strings.detailCopies),
@@ -608,12 +694,14 @@ void main() {
         find.byKey(const ValueKey('note-input')),
       ]) {
         await tester.ensureVisible(inside);
-        expect(
-          find.descendant(of: facts, matching: inside),
-          findsOneWidget,
-          reason: '$inside',
-        );
+        expect(inside, findsOneWidget);
       }
+      // A rule above, between and below the printed rows.
+      expect(
+        find.byType(PrintedRule),
+        findsNWidgets(7),
+        reason: 'six rows (year, series, value, copies, note, added) + 1',
+      );
     });
 
     testWidgets('the label column lines up: every value ends at one edge', (
@@ -637,21 +725,54 @@ void main() {
       );
     });
 
-    testWidgets('edition and status are name tags, a retired mug is accented', (
+    testWidgets('edition and status are printed, a retired mug has a dot', (
       tester,
     ) async {
       await pumpDetail(tester, 'beta');
-      PencilTag tag(String label) =>
-          tester.widget<PencilTag>(find.widgetWithText(PencilTag, label));
-      expect(tag(Strings.edition(MugEdition.seasonal)).accent, isNull);
-      expect(tag(Strings.retiredIn(2015)).accent, isNotNull);
-      // Labels of the page hang from nothing: no string, no hole.
-      expect(tag(Strings.edition(MugEdition.seasonal)).hanging, isFalse);
-      expect(tag(Strings.retiredIn(2015)).hanging, isFalse);
+      expect(find.byType(PencilTag), findsNothing);
+      expect(find.text(Strings.edition(MugEdition.seasonal)), findsOneWidget);
+      final retired = find.text(Strings.retiredIn(2015));
+      expect(retired, findsOneWidget);
+      // The state is not carried by colour alone: bold text and a dot.
+      expect(
+        tester.widget<Text>(retired).style!.fontWeight,
+        AppFontWeights.title,
+      );
+      final dot = find.descendant(
+        of: find.ancestor(of: retired, matching: find.byType(Row)).first,
+        matching: find.byType(DecoratedBox),
+      );
+      expect(dot, findsOneWidget);
 
       await pumpDetail(tester, 'gamma');
-      expect(tag(Strings.edition(MugEdition.limited)).accent, isNull);
-      expect(tag(Strings.inShops).accent, isNull);
+      expect(find.text(Strings.edition(MugEdition.limited)), findsOneWidget);
+      expect(find.text(Strings.inShops), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text(Strings.inShops),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byType(DecoratedBox),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('both marks are pull-tabs', (tester) async {
+      await pumpDetail(tester, 'alpha');
+      for (final tab in [owned, wishlist]) {
+        expect(
+          tester
+              .widget<PencilButton>(
+                find.descendant(of: tab, matching: find.byType(PencilButton)),
+              )
+              .pullTab,
+          isTrue,
+        );
+      }
     });
 
     testWidgets('the Wishlist button has a heart, filled when on', (
@@ -674,9 +795,7 @@ void main() {
       expect(ownedButton.glyph, isNull);
     });
 
-    testWidgets('the chosen mark is the washed button, the other is paper', (
-      tester,
-    ) async {
+    testWidgets('the chosen mark stands, the other is printed', (tester) async {
       await pumpDetail(
         tester,
         'alpha',
@@ -701,6 +820,13 @@ void main() {
             .primary,
         isFalse,
       );
+      PaperShadow shadowOf(Finder tab) => tester
+          .widget<StandUp>(
+            find.descendant(of: tab, matching: find.byType(StandUp)),
+          )
+          .shadow;
+      expect(shadowOf(owned).kind, PaperShadowKind.cut);
+      expect(shadowOf(wishlist).kind, PaperShadowKind.none);
       final handle = tester.ensureSemantics();
       final data = tester.getSemantics(owned).getSemanticsData();
       expect(data.flagsCollection.isSelected, Tristate.isTrue);
@@ -851,6 +977,71 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(screen.right));
       });
     }
+  });
+
+  group('book page', () {
+    testWidgets('at large text the stage is only the header band: the mug '
+        'sits on the floor, no trees', (tester) async {
+      tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpDetail(tester, 'alpha');
+      expect(tester.takeException(), isNull);
+      expect(find.byType(PencilFrameTree), findsNothing);
+      expect(find.byType(MugHero), findsOneWidget);
+      expect(tester.getSize(find.byType(MugHero)), const Size.square(200));
+      // Above the kind line: the mug is the first thing on the floor.
+      expect(
+        tester.getRect(find.byType(MugHero)).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.text(Strings.edition(MugEdition.regular))).top,
+        ),
+      );
+    });
+
+    testWidgets('a short stage makes the mug smaller, never over the sign', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 520);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpDetail(tester, 'alpha');
+      expect(tester.takeException(), isNull);
+      final mug = tester.getRect(find.byType(MugHero));
+      final sign = tester.getRect(find.byType(PencilSignTitle));
+      expect(mug.width, lessThan(200));
+      expect(mug.top, greaterThanOrEqualTo(sign.bottom));
+    });
+
+    testWidgets('the value field keeps above the keyboard', (tester) async {
+      tester.view.physicalSize = const Size(411 * 2, 700 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.view.resetViewInsets);
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await tester.ensureVisible(valueField);
+      await tester.tap(valueField);
+      await tester.pump();
+      // The keyboard opens: 300 dp over the foot of the page.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(valueField).center.dy, lessThan(700 - 300));
+      expect(tester.getRect(valueField).top, greaterThanOrEqualTo(0));
+    });
+
+    testWidgets('the not-found page is a book page with Back', (tester) async {
+      await pumpDetail(tester, 'nope');
+      expect(find.byType(BookPage), findsOneWidget);
+      expect(find.byType(DogEarBack), findsOneWidget);
+      expect(find.byType(PencilFrameTree), findsNothing);
+    });
   });
 
   group('star burst (decision N)', () {

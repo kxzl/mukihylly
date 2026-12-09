@@ -7,17 +7,21 @@ import '../../../models/catalog.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../catalog_scope.dart';
+import '../../book/book.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/mug_picture.dart';
-import '../settings/setting_text.dart'
-    show settingLabel, settingState, settingTitle;
 import 'overview_stats.dart';
+import 'printed.dart';
 
-/// One series on a paper card: its name, "N of M", and a mini plank with one
-/// small cut-paper mug per mug of the series in the series colour. A mug the
-/// user owns is filled; one still missing is only the pencil outline. The
-/// card is the button that opens the series on the shelf; the mugs are
-/// decoration, so a screen reader gets the name and the count.
+/// One series on the floor: its name and "N of M" printed, then a mini step
+/// with one tiny mug per mug of the series in the series colour, standing on
+/// it. A mug the user owns is filled; one still missing is only the pencil
+/// outline. The whole row is the button that opens the series on the shelf;
+/// the mugs are decoration, so a screen reader gets the name and the count.
+///
+/// The text is printed on the page; only the step and its mugs stand up
+/// ([StandUp], one per row, in row order). The first row can hold a critter
+/// at the end of its step ([BookGag] at [seriesStepSpot]).
 class SeriesRow extends StatelessWidget {
   const SeriesRow({
     super.key,
@@ -31,41 +35,76 @@ class SeriesRow extends StatelessWidget {
   /// Opens the shelf filtered to this series.
   final VoidCallback onTap;
 
-  /// Its place in the list: seeds the cut and the tilt.
+  /// Its place in the list: the order it stands up in.
   final int index;
 
-  /// The mini mug and the room it takes on the plank.
-  static const double mugSize = 38;
+  /// The mini mug and the room it takes on the step.
+  static const double mugSize = DetailBookTokens.tinyMug;
   static const double _gap = AppSpacing.xs;
-  static const double _plank = 10;
+
+  /// How far the foot of a mug stands above the bottom of its step.
+  static const double _foot = 10;
+
+  /// Where a critter may land on the first row's step.
+  static const BookGagSpot seriesStepSpot = BookGagSpot('series-step');
 
   @override
   Widget build(BuildContext context) {
     final count = Strings.overviewSeriesCount(progress.owned, progress.total);
-    return PencilCard(
-      index: index,
+    return PencilPressable(
       onTap: onTap,
-      semanticLabel: settingLabel(progress.name, count),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.s,
-            children: [
-              Expanded(
-                child: ExcludeSemantics(
-                  child: Text(progress.name, style: settingTitle(context)),
+      semanticLabel: printedLabel(progress.name, count),
+      builder: (context, press, lift, focused) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.tap),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.s,
+              children: [
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      progress.name,
+                      style: printedTitle(context).copyWith(
+                        decoration: focused ? TextDecoration.underline : null,
+                      ),
+                    ),
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: Text(count, style: printedMeta(context)),
+                ),
+              ],
+            ),
+            StandUp(
+              depth: BookDepth.floor,
+              order: index,
+              child: ExcludeSemantics(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Planks(progress: progress),
+                    if (index == 0)
+                      Positioned(
+                        right: AppSpacing.s,
+                        bottom: _foot,
+                        child: const BookGag(
+                          spot: seriesStepSpot,
+                          child: StandUp(
+                            depth: BookDepth.floor,
+                            child: PencilCritter(PencilCritterKind.catSitting),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              ExcludeSemantics(
-                child: Text(count, style: settingState(context)),
-              ),
-            ],
-          ),
-          ExcludeSemantics(child: _Planks(progress: progress)),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -152,10 +191,10 @@ class _PlankRow extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.bottomCenter,
     children: [
-      const PencilPlank(height: SeriesRow._plank, seed: 3),
+      const PencilPlank(step: true, seed: 3),
       Padding(
-        // The mugs stand on the plank's top edge.
-        padding: const EdgeInsets.only(bottom: SeriesRow._plank - 3),
+        // The mugs stand on the step's top face.
+        padding: const EdgeInsets.only(bottom: SeriesRow._foot),
         child: Row(
           spacing: SeriesRow._gap,
           children: [
@@ -163,6 +202,7 @@ class _PlankRow extends StatelessWidget {
               SizedBox.square(
                 dimension: SeriesRow.mugSize,
                 child: PencilMug(
+                  dieCut: true,
                   // A missing mug is the outline only: no paper.
                   color: have[i] ? color : color.withValues(alpha: 0),
                   patternColor: have[i] ? null : color.withValues(alpha: 0),

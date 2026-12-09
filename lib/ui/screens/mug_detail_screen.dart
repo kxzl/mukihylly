@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
@@ -9,50 +12,221 @@ import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
 import '../collection_scope.dart';
+import '../book/book.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import '../pencil/pencil_painters.dart' show FieldPainter;
+import '../scene/scene_backdrop.dart';
+import '../scene_scope.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
-import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
 import 'my_photo_screen.dart';
 import 'overview/overview_stats.dart';
+import 'overview/printed.dart';
 
-/// The detail screen of one mug, found in the catalog by [mugId].
+/// The detail screen of one mug, found in the catalog by [mugId]: the pop-up
+/// spread of the book (owner decision D1, crease at half the page). On the
+/// stage over the crease the big mug stands between two framing trees, with a
+/// curl of steam; everything else is printed on the floor: kind and
+/// availability, the Owned and Wishlist pull-tabs (the chosen one stands),
+/// the facts between pencil rules, the value and note slips, the copies
+/// stepper. The dog-ear corner is Back.
+///
+/// The big mug is the [MugHero] the shelf card flies into
+/// (`MugFlightRoute`): it does not stand up with the page, so the flight
+/// lands on its resting rectangle. At large text sizes the wall is only the
+/// header band, and the mug takes the top of the floor instead.
 class MugDetailScreen extends StatelessWidget {
   const MugDetailScreen({super.key, required this.mugId});
 
   final String mugId;
 
+  /// Where a bird may land on the mug's handle.
+  static const BookGagSpot handleSpot = BookGagSpot('handle');
+
   @override
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
     final catalog = state.catalog;
-    final Widget body;
     // The sign carries the mug's name once the mug is found; the generic
     // "Mug" stays for the loading, error and not-found pages.
     String title = Strings.detailTitle;
+    Mug? mug;
+    Widget? message;
     if (catalog == null) {
-      body = CatalogPending(state: state);
+      message = CatalogPending(state: state);
     } else {
-      final mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
+      mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
       if (mug == null) {
-        body = Center(child: Text(Strings.mugNotFound));
+        message = Center(child: Text(Strings.mugNotFound));
       } else {
         title = mug.name;
-        body = _MugBody(mug: mug);
       }
     }
-    // The pop-up spread: the full scene, no wash (art pass, finding 1).
-    return SubPage(title: title, backdrop: SubPageBackdrop.scene, body: body);
+    final header = BookHeader(title: title, back: true);
+    if (mug == null) {
+      return BookPage(
+        pageKey: 'mug:$mugId',
+        crease: BookCrease.low,
+        header: header,
+        slivers: [SliverFillRemaining(hasScrollBody: false, child: message)],
+      );
+    }
+    final large =
+        MediaQuery.textScalerOf(context).scale(1) >= BookTokens.largeTextScale;
+    return BookPage(
+      pageKey: 'mug:$mugId',
+      crease: BookCrease.spread,
+      header: header,
+      gagSpots: const [handleSpot],
+      wallProps: [if (!large) _MugStage(mug: mug)],
+      slivers: [
+        SliverPadding(
+          padding: printedSides(top: AppSpacing.m),
+          sliver: SliverToBoxAdapter(
+            child: _MugFloor(mug: mug, mugOnFloor: large),
+          ),
+        ),
+      ],
+    );
   }
 }
 
-class _MugBody extends StatelessWidget {
-  const _MugBody({required this.mug});
+/// The tree that goes with the scene [context] shows: birch for the pencil
+/// scenes, spruce for the ink ones (birch when there is no scene, as in a
+/// widget test).
+PencilTreeKind _treeKind(BuildContext context) {
+  if (!SceneBackdrop.canShow(context)) return PencilTreeKind.birch;
+  final settings = CollectionScope.of(context).settings;
+  final style = SceneScope.of(context).current(settings).style;
+  return style == SceneStyleSet.ink
+      ? PencilTreeKind.spruce
+      : PencilTreeKind.birch;
+}
+
+/// The big mug as the Hero the shelf card lands on: the user's own photo,
+/// else the catalog picture, else the same cut-paper mug the shelf draws, so
+/// the flight lands on the picture it lifted.
+class _BigMug extends StatelessWidget {
+  const _BigMug({required this.mug, required this.size});
 
   final Mug mug;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = CollectionScope.of(context).entryOf(mug.id);
+    // The die-cut mug (owner decision D7) stands on the foot of its box. It
+    // is not in a StandUp: the Hero lands on its resting rectangle.
+    return MarkHop(
+      active: entry?.mark == Mark.owned,
+      child: MugHero(
+        mugId: mug.id,
+        spot: MugHeroSpot.page,
+        child: MugPicture(mug: mug, size: size, dieCut: true),
+      ),
+    );
+  }
+}
+
+/// The stage over the crease: two framing trees, the big mug on the crease
+/// and a curl of steam over it. A wall prop of the page: it fills the room
+/// from the top of the page to the crease and everything stands on its bottom
+/// edge.
+class _MugStage extends StatelessWidget {
+  const _MugStage({required this.mug});
+
+  final Mug mug;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = _treeKind(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final band = top + BookTokens.headerGuess + BookTokens.headerBandGap;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = box.maxHeight - band;
+        // The mug and its steam come first; a short stage makes the mug
+        // smaller rather than letting it run into the sign.
+        final size = math.min(
+          DetailBookTokens.mugSize,
+          math.max(0.0, room - DetailBookTokens.steamRoom),
+        );
+        final tree = math.min(
+          DetailBookTokens.treeMaxHeight,
+          math.max(0.0, box.maxHeight - band),
+        );
+        final side = DetailBookTokens.treeInset;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: BookGutter.width + side,
+              bottom: 0,
+              child: StandUp(
+                depth: BookDepth.mid,
+                child: PencilFrameTree(kind: kind, height: tree),
+              ),
+            ),
+            Positioned(
+              right: BookTokens.stackEdge + side,
+              bottom: 0,
+              child: StandUp(
+                depth: BookDepth.mid,
+                child: PencilFrameTree(kind: kind, height: tree),
+              ),
+            ),
+            if (size > 0)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox.square(
+                  dimension: size,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(
+                        child: _BigMug(mug: mug, size: size),
+                      ),
+                      Positioned(
+                        left: size * 0.5 - PencilTokens.steamSize.width / 2,
+                        bottom: size,
+                        child: const StandUp(
+                          depth: BookDepth.floor,
+                          child: IgnorePointer(child: PencilDoodle.steam()),
+                        ),
+                      ),
+                      Positioned(
+                        right: -size * 0.1,
+                        top: size * 0.22,
+                        child: const BookGag(
+                          spot: MugDetailScreen.handleSpot,
+                          child: StandUp(
+                            depth: BookDepth.floor,
+                            child: PencilCritter(PencilCritterKind.bird),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Everything under the crease, printed on the floor sheet.
+class _MugFloor extends StatelessWidget {
+  const _MugFloor({required this.mug, required this.mugOnFloor});
+
+  final Mug mug;
+
+  /// Large text: the stage has no room, so the mug sits on the floor.
+  final bool mugOnFloor;
 
   /// The middle of the catalog range in EUR, or null. A range in another
   /// currency is ignored.
@@ -71,7 +245,6 @@ class _MugBody extends StatelessWidget {
     final rate = eurRates[currency] ?? 1;
     final year = mug.year;
     final series = mug.series;
-    final retired = mug.retired;
     final hint = mug.valueHint;
     final guideShown = hint != null && hint.currency == catalogCurrency;
     String money(num eur) => Strings.money(eur * rate, currency);
@@ -81,140 +254,130 @@ class _MugBody extends StatelessWidget {
         ? money(hint.low)
         : Strings.guideRange(money(hint.low), money(hint.high));
     final mid = _guideMid();
-    final c = context.pencil.colors;
-    return PopUpScope(
-      child: ListView(
-        // Air round the cards, so the scene shows: above the mug card,
-        // between it and the buttons, and under the last card when the page
-        // is scrolled to its end. Only the gaps grow; no tap target shrinks.
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          AppSpacing.l,
-          AppSpacing.m,
-          AppSpacing.xl,
+    final rows = <Widget>[
+      if (year != null) _Fact(Strings.detailYear, '$year'),
+      if (series != null) _Fact(Strings.detailSeries, series),
+      if (guide != null) _Fact(Strings.detailGuide, guide),
+      if (entry != null && entry.mark == Mark.owned) ...[
+        _ValueField(
+          key: ValueKey('value-${mug.id}'),
+          mugId: mug.id,
+          stored: entry.value,
+          storedCurrency: entry.currency,
+          displayCurrency: currency.code,
+          guideEur: mid,
         ),
-        children: [
-          // The mug card is the hero of the page. The picture does not pop
-          // up: the mug card flies into this place from the shelf
-          // (MugFlightRoute), then the rest pops up. The card under it is
-          // straight (no tilt), so the flight lands on the same rectangle the
-          // picture has.
-          Center(
-            child: PencilCard(
-              carriesText: false,
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: MarkHop(
-                active: entry?.mark == Mark.owned,
-                child: MugHero(
-                  mugId: mug.id,
-                  spot: MugHeroSpot.page,
-                  // The user's own photo when there is one, else the catalog
-                  // picture, else the same cut-paper mug the shelf draws, so
-                  // the flight lands on the picture it lifted.
-                  child: MugPicture(
-                    mug: mug,
-                    size: _pictureSize,
-                    pencilPlaceholder: true,
-                  ),
-                ),
-              ),
+        _CopiesStepper(
+          key: ValueKey('copies-${mug.id}'),
+          mugId: mug.id,
+          count: entry.duplicates,
+        ),
+      ],
+      if (entry != null) ...[
+        _NoteField(
+          key: ValueKey('note-${mug.id}'),
+          mugId: mug.id,
+          stored: entry.note,
+        ),
+        _Fact(Strings.detailAdded, Strings.date(entry.added)),
+      ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (mugOnFloor)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.m),
+            child: Center(
+              child: _BigMug(mug: mug, size: DetailBookTokens.mugSize),
             ),
           ),
-          const SizedBox(height: AppSpacing.l),
-          PopUp(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.m,
-              runSpacing: AppSpacing.s,
-              children: [
-                // Labels of this page, not hung from anything: no string, no
-                // hole (the hanging kind ended in thin air under the card).
-                PencilTag(
-                  label: Strings.edition(mug.edition),
-                  index: 0,
-                  hanging: false,
-                ),
-                PencilTag(
-                  label: retired == null
-                      ? Strings.inShops
-                      : Strings.retiredIn(retired),
-                  index: 1,
-                  hanging: false,
-                  // A retired mug is the one state worth a colour.
-                  accent: retired == null ? null : c.lamp,
-                ),
-              ],
-            ),
-          ),
+        _KindLine(mug: mug),
+        const SizedBox(height: AppSpacing.m),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.m,
+          children: [
+            _MarkButtons(mugId: mug.id, mark: entry?.mark),
+            if (entry != null &&
+                entry.mark == Mark.owned &&
+                CaptureScope.of(context) != null)
+              _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
+          ],
+        ),
+        if (rows.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.m),
-          PopUp(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.m,
-              children: [
-                _MarkButtons(mugId: mug.id, mark: entry?.mark),
-                if (entry != null &&
-                    entry.mark == Mark.owned &&
-                    CaptureScope.of(context) != null)
-                  _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
-              ],
-            ),
-          ),
-          if (year != null || series != null || guide != null || entry != null)
+          const PrintedRule(),
+          for (final row in rows) ...[
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.m),
-              child: PopUp(
-                // One card for every fact: what the catalog says, then what
-                // the owner keeps. Each row is a label and its value.
-                child: PencilCard(
-                  index: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.m,
-                    children: [
-                      if (year != null) _Fact(Strings.detailYear, '$year'),
-                      if (series != null) _Fact(Strings.detailSeries, series),
-                      if (guide != null) _Fact(Strings.detailGuide, guide),
-                      if (entry != null && entry.mark == Mark.owned) ...[
-                        _ValueField(
-                          key: ValueKey('value-${mug.id}'),
-                          mugId: mug.id,
-                          stored: entry.value,
-                          storedCurrency: entry.currency,
-                          displayCurrency: currency.code,
-                          guideEur: mid,
-                        ),
-                        _CopiesStepper(
-                          key: ValueKey('copies-${mug.id}'),
-                          mugId: mug.id,
-                          count: entry.duplicates,
-                        ),
-                      ],
-                      if (entry != null) ...[
-                        _NoteField(
-                          key: ValueKey('note-${mug.id}'),
-                          mugId: mug.id,
-                          stored: entry.note,
-                        ),
-                        _Fact(Strings.detailAdded, Strings.date(entry.added)),
-                      ],
-                    ],
-                  ),
-                ),
+              padding: const EdgeInsets.symmetric(
+                vertical: AppSpacing.sm - DetailBookTokens.rowAir,
               ),
+              child: row,
             ),
-          if (guide != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.m),
-              child: Text(Strings.guideNote, style: text.bodySmall),
-            ),
+            const PrintedRule(),
+          ],
         ],
-      ),
+        if (guide != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.m),
+            child: Text(Strings.guideNote, style: text.bodySmall),
+          ),
+      ],
     );
   }
+}
 
-  /// Side of the mug picture, and of the Hero the card flies into.
-  static const double _pictureSize = 200;
+/// The edition and the availability, printed under the mug on one line. A
+/// retired mug is the one state worth a mark: a lamp dot before the year, and
+/// the text in bold, so the state is not carried by colour alone.
+class _KindLine extends StatelessWidget {
+  const _KindLine({required this.mug});
+
+  final Mug mug;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pencil.colors;
+    final style = printedTitle(context);
+    final retired = mug.retired;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.m,
+      runSpacing: AppSpacing.xs,
+      children: [
+        Text(Strings.edition(mug.edition), style: style),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs + 2,
+          children: [
+            if (retired != null)
+              ExcludeSemantics(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c.lamp,
+                    border: Border.all(color: c.pencil),
+                  ),
+                  child: const SizedBox.square(
+                    dimension: DetailBookTokens.retiredDot,
+                  ),
+                ),
+              ),
+            Flexible(
+              child: Text(
+                retired == null ? Strings.inShops : Strings.retiredIn(retired),
+                style: retired == null
+                    ? printedMeta(context)
+                    : style.copyWith(fontWeight: AppFontWeights.title),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// True when the text is large enough that a row of two buttons or a label
@@ -290,8 +453,9 @@ class _Fact extends StatelessWidget {
   }
 }
 
-/// Owned and Wishlist: a tap sets the mark, a tap on the chosen one removes it.
-/// The chosen one is the washed (primary) button, the other is paper only.
+/// Owned and Wishlist as two pull-tabs: a tap sets the mark, a tap on the
+/// chosen one removes it. The chosen one stands (washed, with its shadow), the
+/// other is printed on the page.
 class _MarkButtons extends StatelessWidget {
   const _MarkButtons({required this.mugId, required this.mark});
 
@@ -303,20 +467,20 @@ class _MarkButtons extends StatelessWidget {
     final owned = mark == Mark.owned;
     final wished = mark == Mark.wishlist;
     final buttons = [
-      _MarkButton(
+      _MarkTab(
         key: const ValueKey('mark-owned'),
         selected: owned,
-        index: 0,
+        order: 0,
         label: Strings.markOwned,
         onPressed: () => toggleMark(context, mugId, Mark.owned),
       ),
       // The stars play once when a tap fills the heart (decision N).
       PencilStarBurst(
         filled: wished,
-        child: _MarkButton(
+        child: _MarkTab(
           key: const ValueKey('mark-wishlist'),
           selected: wished,
-          index: 1,
+          order: 1,
           label: Strings.markWishlist,
           glyph: wished
               ? PencilGlyph.wishlistFilled
@@ -375,38 +539,49 @@ class _MarkButtons extends StatelessWidget {
     painter.dispose();
     return width +
         (glyph ? PencilTokens.buttonGlyph + AppSpacing.xs + 2 : 0) +
-        2 * (PencilTokens.buttonBand + PencilTokens.calmSide + AppSpacing.m);
+        2 *
+            (PencilTokens.buttonBand +
+                PencilTokens.calmSide +
+                AppSpacing.m +
+                PencilPopUp.slotWidth);
   }
 }
 
-class _MarkButton extends StatelessWidget {
-  const _MarkButton({
+/// One mark as a pull-tab (owner decision D7): the chosen one stands (washed,
+/// in a [StandUp] with its flat shadow), the other is printed on the page
+/// (dashed outline, no shadow). A tap on either flips it.
+class _MarkTab extends StatelessWidget {
+  const _MarkTab({
     super.key,
-    required this.selected,
-    required this.index,
     required this.label,
+    required this.selected,
     required this.onPressed,
+    required this.order,
     this.glyph,
   });
 
-  final bool selected;
-  final int index;
   final String label;
+  final bool selected;
   final VoidCallback onPressed;
-
-  /// A pencil icon before the label, or null.
+  final int order;
   final PencilGlyph? glyph;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
-      child: PencilButton(
-        label: label,
-        index: index,
-        primary: selected,
-        glyph: glyph,
-        onPressed: onPressed,
+      child: StandUp(
+        depth: BookDepth.floor,
+        order: order,
+        shadow: selected ? const PaperShadow.cut() : const PaperShadow.none(),
+        child: PencilButton(
+          label: label,
+          index: order,
+          primary: selected,
+          pullTab: true,
+          glyph: glyph,
+          onPressed: onPressed,
+        ),
       ),
     );
   }
@@ -461,13 +636,14 @@ class _PhotoButtons extends StatelessWidget {
   }
 }
 
-/// A text field on a cut-out paper strip: a real [TextField] with no border of
-/// its own, the hint as plain text behind it while it is empty (Material's
-/// hint fades through an opacity layer). The kit's own field is one line with
-/// no keyboard type, so the value and the note are built here from the same
-/// pieces. [fieldKey] goes on the [TextField].
-class _PaperField extends StatefulWidget {
-  const _PaperField({
+/// A text field on the white paper slip of the pop-up book (`FieldPainter`
+/// with `slip: true`, two slot lines). `PencilTextField(slip: true)` is one
+/// line with no keyboard type, so the value and the note are built here from
+/// the same painter: a real [TextField] with no border of its own, the hint
+/// as plain text behind it while it is empty (Material's hint fades through
+/// an opacity layer). [fieldKey] goes on the [TextField].
+class _SlipField extends StatefulWidget {
+  const _SlipField({
     required this.fieldKey,
     required this.controller,
     required this.onChanged,
@@ -498,10 +674,10 @@ class _PaperField extends StatefulWidget {
   final int index;
 
   @override
-  State<_PaperField> createState() => _PaperFieldState();
+  State<_SlipField> createState() => _SlipFieldState();
 }
 
-class _PaperFieldState extends State<_PaperField> {
+class _SlipFieldState extends State<_SlipField> {
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
@@ -514,65 +690,71 @@ class _PaperFieldState extends State<_PaperField> {
       color,
       weight: AppFontWeights.body,
     );
-    return PencilCard(
-      index: widget.index,
-      carriesText: false,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.sm,
+    return CustomPaint(
+      painter: FieldPainter(
+        context.pencil,
+        seed: 2 + pencilHash(widget.index) % 8,
+        slip: true,
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.tap - 2 * 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpacing.s,
-          children: [
-            Expanded(
-              child: MergeSemantics(
-                child: Stack(
-                  alignment: end
-                      ? AlignmentDirectional.topEnd
-                      : AlignmentDirectional.topStart,
-                  children: [
-                    if (hint != null)
-                      ListenableBuilder(
-                        listenable: widget.controller,
-                        builder: (context, _) => widget.controller.text.isEmpty
-                            ? Text(
-                                hint,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: style(c.inkSoft),
-                              )
-                            : const SizedBox.shrink(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.m + PencilPopUp.slipSlot,
+          vertical: AppSpacing.sm,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.tap - 2 * 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.s,
+            children: [
+              Expanded(
+                child: MergeSemantics(
+                  child: Stack(
+                    alignment: end
+                        ? AlignmentDirectional.topEnd
+                        : AlignmentDirectional.topStart,
+                    children: [
+                      if (hint != null)
+                        ListenableBuilder(
+                          listenable: widget.controller,
+                          builder: (context, _) =>
+                              widget.controller.text.isEmpty
+                              ? Text(
+                                  hint,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style(c.inkSoft),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      TextField(
+                        key: widget.fieldKey,
+                        controller: widget.controller,
+                        onChanged: widget.onChanged,
+                        keyboardType: widget.keyboardType,
+                        inputFormatters: widget.inputFormatters,
+                        textAlign: widget.textAlign,
+                        textCapitalization: widget.textCapitalization,
+                        minLines: widget.minLines,
+                        maxLines: widget.maxLines,
+                        style: style(c.ink),
+                        cursorColor: c.ink,
+                        decoration: const InputDecoration(
+                          isCollapsed: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: 2),
+                        ),
                       ),
-                    TextField(
-                      key: widget.fieldKey,
-                      controller: widget.controller,
-                      onChanged: widget.onChanged,
-                      keyboardType: widget.keyboardType,
-                      inputFormatters: widget.inputFormatters,
-                      textAlign: widget.textAlign,
-                      textCapitalization: widget.textCapitalization,
-                      minLines: widget.minLines,
-                      maxLines: widget.maxLines,
-                      style: style(c.ink),
-                      cursorColor: c.ink,
-                      decoration: const InputDecoration(
-                        isCollapsed: true,
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 2),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (suffix != null) Text(suffix, style: style(c.inkSoft)),
-          ],
+              if (suffix != null) Text(suffix, style: style(c.inkSoft)),
+            ],
+          ),
         ),
       ),
     );
@@ -654,7 +836,7 @@ class _ValueFieldState extends State<_ValueField> {
     final placeholder = guide == null || rate == null
         ? null
         : (guide * rate).round();
-    final field = _PaperField(
+    final field = _SlipField(
       fieldKey: const ValueKey('value-input'),
       controller: _controller,
       onChanged: _changed,
@@ -705,7 +887,7 @@ class _NoteFieldState extends State<_NoteField> {
       spacing: AppSpacing.xs,
       children: [
         Text(Strings.detailNote, style: text.labelLarge),
-        _PaperField(
+        _SlipField(
           fieldKey: const ValueKey('note-input'),
           controller: _controller,
           onChanged: (t) =>

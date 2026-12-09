@@ -654,7 +654,35 @@ abstract final class AppRadii {
 
 /// Tokens of the Mug detail spread and Overview: package D edits only this
 /// class.
-abstract final class DetailBookTokens {}
+abstract final class DetailBookTokens {
+  /// Side of the big mug on the Mug spread, and of the Hero the shelf card
+  /// flies into. Smaller when the stage over the crease is short.
+  static const double mugSize = 200;
+
+  /// The room the stage keeps clear above the big mug for its steam.
+  static const double steamRoom = 36;
+
+  /// The frame trees on the Mug spread: tallest height, and how far in from
+  /// the page edge they stand.
+  static const double treeMaxHeight = 300;
+  static const double treeInset = 4;
+
+  /// A tiny die-cut mug on an Overview series step (its box includes the
+  /// paper margin and the tab).
+  static const double tinyMug = 48;
+
+  /// The price tag that stands beside the worth on the Overview.
+  static const Size priceTag = Size(52, 68);
+
+  /// Alpha of the pencil rule between printed rows (a flat 1 dp line).
+  static const double ruleAlpha = 0.45;
+
+  /// The air above and below a printed row, around its rule.
+  static const double rowAir = AppSpacing.xs;
+
+  /// The side of the dot before a retired mug's year.
+  static const double retiredDot = 10;
+}
 
 /// Sticker and sticky-note shape tokens (style guide section 4).
 ///

@@ -10,6 +10,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../motion/sticky_note_toast.dart';
+import '../pencil/pencil.dart';
 import '../support_scope.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/scene_picker.dart';
@@ -81,6 +82,7 @@ class _ThanksScreenState extends State<ThanksScreen> {
             index: 0,
             divided: false,
             tint: PencilTint.heart,
+            doodle: PencilDoodleKind.flower,
           ),
           const SizedBox(height: AppSpacing.l),
           switch (store.status) {

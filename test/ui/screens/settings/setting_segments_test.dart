@@ -144,6 +144,27 @@ void main() {
     });
   });
 
+  testWidgets('selectedTint reaches the selected chip only', (tester) async {
+    await pump(
+      tester,
+      SettingSegments<String>(
+        options: const [
+          SegmentOption('a', 'Pencil'),
+          SegmentOption('b', 'Ink'),
+        ],
+        value: 'a',
+        selectedTint: AppColors.light.spruce,
+        onChanged: (_) {},
+      ),
+    );
+    final chips = tester.widgetList<PencilChip>(find.byType(PencilChip));
+    expect(
+      [for (final c in chips) c.selectedTint],
+      [AppColors.light.spruce, AppColors.light.spruce],
+    );
+    expect([for (final c in chips) c.selected], [true, false]);
+  });
+
   group('the selected chip', () {
     for (final (name, theme, colors) in [
       ('light', AppTheme.light, AppColors.light),

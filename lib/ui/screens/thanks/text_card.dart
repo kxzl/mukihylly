@@ -47,6 +47,7 @@ class TextSections extends StatelessWidget {
     this.divided = true,
     this.strongFirst = false,
     this.tint,
+    this.doodle,
   });
 
   final List<String> texts;
@@ -56,6 +57,9 @@ class TextSections extends StatelessWidget {
 
   /// A note tint, or null for a card of paper.
   final PencilTint? tint;
+
+  /// A note doodle in the top right corner of the note, or null.
+  final PencilDoodleKind? doodle;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +75,11 @@ class TextSections extends StatelessWidget {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (doodle != null)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: PencilDoodle.note(doodle!),
+          ),
         for (var i = 0; i < texts.length; i++) ...[
           if (i > 0)
             divided

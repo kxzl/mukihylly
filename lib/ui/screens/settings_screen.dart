@@ -69,6 +69,7 @@ class SettingsScreen extends StatelessWidget {
         itemCount: notes.length,
         itemBuilder: (context, index) => _Group(
           title: notes[index].title,
+          doodle: notes[index].doodle,
           index: index,
           rows: notes[index].rows,
         ),
@@ -78,9 +79,12 @@ class SettingsScreen extends StatelessWidget {
 }
 
 class _NoteData {
-  const _NoteData(this.title, this.rows);
+  const _NoteData(this.title, this.doodle, this.rows);
 
   final String title;
+
+  /// The tiny doodle by the title (style guide section 8).
+  final PencilDoodleKind doodle;
   final List<Widget> rows;
 }
 
@@ -100,7 +104,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
     orElse: () => languages.first,
   );
   return [
-    _NoteData(Strings.groupLook, [
+    _NoteData(Strings.groupLook, PencilDoodleKind.mountain, [
       _LinkRow(
         Strings.sceneryTitle,
         scene == null
@@ -139,7 +143,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(motion: v)),
       ),
     ]),
-    _NoteData(Strings.groupCollection, [
+    _NoteData(Strings.groupCollection, PencilDoodleKind.cup, [
       SettingRow<HomeView>(
         title: Strings.defaultViewTitle,
         state: switch (settings.homeView) {
@@ -179,7 +183,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(currency: v)),
       ),
     ]),
-    _NoteData(Strings.groupLanguage, [
+    _NoteData(Strings.groupLanguage, PencilDoodleKind.globe, [
       // The note heading names the row. The state line repeats the chosen
       // language, which every language writes the same way.
       SettingRow<String>(
@@ -189,20 +193,20 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(language: v)),
       ),
     ]),
-    _NoteData(Strings.groupCatalog, [CatalogRow()]),
-    _NoteData(Strings.groupBackup, [
+    _NoteData(Strings.groupCatalog, PencilDoodleKind.book, [CatalogRow()]),
+    _NoteData(Strings.groupBackup, PencilDoodleKind.box, [
       _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
     ]),
-    _NoteData(Strings.groupPictures, [PicturesRow()]),
-    _NoteData(Strings.groupThanks, [
+    _NoteData(Strings.groupPictures, PencilDoodleKind.frame, [PicturesRow()]),
+    _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [
       _LinkRow(
         Strings.thanksTitle,
         Strings.thanksState,
         route: AppRoutes.thanks,
       ),
     ]),
-    _NoteData(Strings.groupAbout, [
+    _NoteData(Strings.groupAbout, PencilDoodleKind.letter, [
       _LinkRow(Strings.aboutTitle, Strings.aboutState, route: AppRoutes.about),
     ]),
   ];
@@ -220,9 +224,15 @@ const List<PencilTint> settingsNoteTints = [
 ];
 
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.index, required this.rows});
+  const _Group({
+    required this.title,
+    required this.doodle,
+    required this.index,
+    required this.rows,
+  });
 
   final String title;
+  final PencilDoodleKind doodle;
   final int index;
   final List<Widget> rows;
 
@@ -237,7 +247,14 @@ class _Group extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PencilSectionTitle(title, first: true),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.s,
+              children: [
+                Expanded(child: PencilSectionTitle(title, first: true)),
+                PencilDoodle.note(doodle),
+              ],
+            ),
             for (var i = 0; i < rows.length; i++) ...[
               if (i > 0) const SizedBox(height: AppSpacing.sm),
               rows[i],

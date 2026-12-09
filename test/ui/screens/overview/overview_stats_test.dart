@@ -86,11 +86,10 @@ void main() {
       mugs: list,
       entries: {'n2': _own(), 'w1': _wish()},
     );
-    expect(s.series.single.mugs, const [
-      SeriesMug('o1', owned: false),
-      SeriesMug('w1', owned: false),
-      SeriesMug('n2', owned: true),
-    ]);
+    expect(
+      [for (final m in s.series.single.mugs) (m.id, m.owned)],
+      [('o1', false), ('w1', false), ('n2', true)],
+    );
     expect(s.series.single.owned, 1);
     // The colour slot is the shelf's for a mug of this series.
     expect(s.series.single.slot, MugPicture.seriesSlot(list.first));

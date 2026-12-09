@@ -35,17 +35,20 @@ const String catalogCurrency = 'EUR';
 
 /// One mug of a series, as the Overview's mini plank draws it.
 class SeriesMug {
-  const SeriesMug(this.id, {required this.owned});
+  const SeriesMug(this.mug, {required this.owned});
 
-  final String id;
+  /// The catalog mug: its id gives the shape and pattern of the small mug.
+  final Mug mug;
   final bool owned;
+
+  String get id => mug.id;
 
   @override
   bool operator ==(Object other) =>
-      other is SeriesMug && other.id == id && other.owned == owned;
+      other is SeriesMug && other.mug == mug && other.owned == owned;
 
   @override
-  int get hashCode => Object.hash(id, owned);
+  int get hashCode => Object.hash(mug, owned);
 }
 
 /// How far one series has come: [owned] of [total] catalog mugs.
@@ -206,7 +209,7 @@ OverviewStats computeOverviewStats({
       slot: MugPicture.seriesSlot(list.first),
       mugs: [
         for (final mug in list)
-          SeriesMug(mug.id, owned: entries[mug.id]?.mark == Mark.owned),
+          SeriesMug(mug, owned: entries[mug.id]?.mark == Mark.owned),
       ],
     );
   }

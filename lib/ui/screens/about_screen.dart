@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../pencil/pencil.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/text_card.dart';
 import 'thanks/wrap_button.dart';
@@ -26,6 +27,7 @@ class AboutScreen extends StatelessWidget {
             index: 0,
             strongFirst: true,
             tint: PencilTint.lavender,
+            doodle: PencilDoodleKind.letter,
           ),
           const SizedBox(height: AppSpacing.m),
           // The licence page lists the packages and the two bundled fonts.

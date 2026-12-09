@@ -52,6 +52,13 @@ void main() {
         findsOneWidget,
       );
     }
+    // The letter doodle sits on the note.
+    final doodle = find.descendant(
+      of: note,
+      matching: find.byType(PencilDoodle),
+    );
+    expect(doodle, findsOneWidget);
+    expect(tester.widget<PencilDoodle>(doodle).kind, PencilDoodleKind.letter);
   });
 
   testWidgets('About names the fonts and opens the licence page', (

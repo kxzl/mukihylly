@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -730,5 +732,112 @@ void main() {
       find.descendant(of: detail, matching: find.byType(PencilMug)),
     );
     expect(mug.color, colors[row.placeholderSlot!]);
+  });
+
+  group('the rows are loose cut-outs, not a uniform list', () {
+    final rows = [
+      for (final n in ['a', 'b', 'c', 'd']) n,
+    ];
+    Catalog catalog() => Catalog.fromJson({
+      'version': 1,
+      'mugs': [
+        for (final n in rows) {'id': n, 'name': 'Mug $n', 'series': 'Brook'},
+      ],
+    });
+
+    /// The card of the row of 'Mug <n>'.
+    Finder card(String n) => find.ancestor(
+      of: find.text('Mug $n'),
+      matching: find.byType(PencilCard),
+    );
+
+    testWidgets('cards take about 92 percent of the width, pushed left and '
+        'right in turn', (tester) async {
+      await pumpMissing(tester, catalog: catalog());
+      final page = tester.getRect(find.byType(ListView));
+      final rects = [for (final n in rows) tester.getRect(card(n))];
+      for (final r in rects) {
+        // A tilt of the paper widens its bounds by a hair.
+        expect(r.width / page.width, closeTo(0.92, 0.04));
+      }
+      final centres = [for (final r in rects) r.center.dx];
+      expect(centres[0], lessThan(centres[1]));
+      expect(centres[2], lessThan(centres[3]));
+      expect(centres[1] - centres[0], greaterThan(8));
+      expect(centres[0], closeTo(centres[2], 1));
+    });
+
+    testWidgets('the paper tilts and the text stays straight', (tester) async {
+      await pumpMissing(tester, catalog: catalog());
+      for (final n in rows) {
+        final turns = tester
+            .widgetList<Transform>(
+              find.ancestor(
+                of: find.text('Mug $n'),
+                matching: find.byType(Transform),
+              ),
+            )
+            .toList();
+        // The text sits under the card's tilt and its own turn back: the
+        // two cancel, so the words are level.
+        final total = turns.fold<double>(
+          0,
+          (sum, t) =>
+              sum +
+              math.atan2(t.transform.entry(1, 0), t.transform.entry(0, 0)),
+        );
+        expect(total, closeTo(0, 1e-9), reason: n);
+        final tilt = math.atan2(
+          turns
+              .firstWhere((t) => t.transform.entry(1, 0).abs() > 0)
+              .transform
+              .entry(1, 0),
+          1,
+        );
+        expect(tilt.abs() * 180 / math.pi, inInclusiveRange(0.29, 0.61));
+      }
+    });
+
+    testWidgets('the mug stands above the top edge of its card', (
+      tester,
+    ) async {
+      await pumpMissing(tester, catalog: catalog());
+      for (final n in rows) {
+        final mug = find.descendant(
+          of: card(n),
+          matching: find.byType(MugPicture),
+        );
+        final mugRect = tester.getRect(mug);
+        final cardRect = tester.getRect(card(n));
+        expect(cardRect.top - mugRect.top, closeTo(8, 2), reason: n);
+        // Its foot stands in the card.
+        expect(mugRect.bottom, lessThan(cardRect.bottom), reason: n);
+      }
+    });
+
+    testWidgets('at text scale 2.0 the mug still stands above, nothing '
+        'overflows', (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await pumpMissing(tester, tall: false, catalog: catalog());
+      expect(tester.takeException(), isNull);
+      final mugRect = tester.getRect(
+        find.descendant(of: card('a'), matching: find.byType(MugPicture)),
+      );
+      final cardRect = tester.getRect(card('a'));
+      expect(cardRect.top - mugRect.top, closeTo(8, 2));
+      expect(
+        tester.getRect(find.text('Mug a')).right,
+        lessThanOrEqualTo(cardRect.right),
+      );
+      // The heart is still a whole tap target.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('wish-a'))).width,
+        greaterThanOrEqualTo(AppSizes.tap),
+      );
+    });
   });
 }

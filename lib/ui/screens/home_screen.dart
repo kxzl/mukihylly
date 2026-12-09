@@ -96,16 +96,21 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey _navKey = GlobalKey();
 
   /// The room the lists keep clear at the foot: the strip and the gap under
-  /// it, plus [AppSpacing.s] above it. A first guess for the usual text size,
-  /// corrected after the first frame (a big text size makes the strip taller).
-  double _navInset = PencilTokens.navHeight + 2 * AppSpacing.s;
+  /// it, plus [_aboveStrip] above it, so at the end of a list the last row
+  /// stands clear of the strip, not beside it. A first guess for the usual
+  /// text size, corrected after the first frame (a big text size makes the
+  /// strip taller).
+  double _navInset = PencilTokens.navHeight + AppSpacing.s + _aboveStrip;
+
+  /// The air between the end of a list and the strip.
+  static const double _aboveStrip = AppSpacing.s + AppSpacing.l;
 
   /// Reads the height of the strip and, if it changed, rebuilds with it.
   void _measureNav() {
     if (!mounted) return;
     final height = _navKey.currentContext?.size?.height;
     if (height == null) return;
-    final inset = height + AppSpacing.s;
+    final inset = height + _aboveStrip;
     if ((inset - _navInset).abs() > 0.5) setState(() => _navInset = inset);
   }
 

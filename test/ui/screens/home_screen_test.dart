@@ -91,6 +91,21 @@ void main() {
     );
   });
 
+  testWidgets('Not yet owned ends clear of the strip, with air above it', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.missing);
+    final strip = tester.getRect(find.byType(PencilNavStrip));
+
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    final last = find.byType(PencilCard).last;
+    expect(
+      strip.top - tester.getRect(last).bottom,
+      greaterThanOrEqualTo(AppSpacing.l),
+    );
+  });
+
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);
 

@@ -182,15 +182,33 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// The room around a row: the card lifts and tilts a little, so rows need
-/// air like the gallery's cards.
+/// The room around a row: the card tilts a little and the mug stands above
+/// it, so rows need air like the gallery's cards.
 const double _rowGap = 6;
+
+/// How far the mug stands above the top edge of its card, like a cut-out
+/// standing in a slot.
+const double _mugRise = 8;
+
+/// The share of the page width a row card takes (the rest shows the scene).
+const double _cardWidthFactor = 0.92;
+
+/// How far a card is pushed left or right in turn, by index.
+const double _cardOffset = 6;
+
+/// The top and bottom padding inside a card.
+const double _cardPadV = 10;
 
 /// Between the year, series, status and edition in a row (a middle dot).
 const String _statusJoin = ' \u00b7 ';
 
 /// The picture of a row: the same mug as on the shelf, a little smaller.
 const double _mugSize = 64;
+
+/// The room the mug takes in the card's layout: its foot stands in the card,
+/// the rest of it (the [_mugRise] above the edge and the padding) rises over
+/// the card's top.
+const double _mugSlot = _mugSize - _mugRise - _cardPadV;
 
 /// The width the heart takes at the end of a row, with its margin.
 const double _heartSpace = AppSizes.tap + AppSpacing.m;
@@ -233,79 +251,124 @@ class _MugRow extends StatelessWidget {
     ].join(_statusJoin);
     // The heart sits over the end of the card, not inside it: a button inside
     // a tappable card cannot be reached on its own.
+    // The card tilts its paper by this angle for its index; the contents turn
+    // back by the same angle, so the words and the mug stay straight.
+    final tilt = pencilTilt(
+      index,
+      PencilTokens.textCardTiltMin,
+      PencilTokens.textCardTiltMax,
+    );
+    final side = index.isEven ? -_cardOffset : _cardOffset;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: _rowGap,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.m,
+        _rowGap + _mugRise,
+        AppSpacing.m,
+        _rowGap,
       ),
-      child: Stack(
-        children: [
-          GestureDetector(
-            onLongPress: () => showMugMenu(context, mug),
-            child: PencilCard(
-              index: index,
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.m,
-                10,
-                _heartSpace,
-                10,
-              ),
-              onTap: () =>
-                  AppRoutes.openMug(context, mug.id, placeholderSlot: slot),
-              // One button: the name, then what the row shows below it.
-              semanticLabel: [mug.name, ?meta, status, ?edition].join(', '),
-              child: Semantics(
-                customSemanticsActions: {
-                  CustomSemanticsAction(label: Strings.menuAction): () =>
-                      showMugMenu(context, mug),
-                },
-                child: ExcludeSemantics(
-                  child: Row(
-                    spacing: AppSpacing.sm,
-                    children: [
-                      MugHero(
-                        mugId: mug.id,
-                        spot: MugHeroSpot.list,
-                        child: MugPicture(
-                          mug: mug,
-                          size: _mugSize,
-                          pencilPlaceholder: true,
-                          placeholderSlot: slot,
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
+      child: Transform.translate(
+        offset: Offset(side, 0),
+        child: FractionallySizedBox(
+          widthFactor: _cardWidthFactor,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GestureDetector(
+                onLongPress: () => showMugMenu(context, mug),
+                // The paper tilts, the text turns back the same angle: the
+                // words stay straight (a tilt this small moves them under
+                // a dp).
+                child: PencilCard(
+                  index: index,
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.m,
+                    _cardPadV,
+                    _heartSpace,
+                    _cardPadV,
+                  ),
+                  onTap: () =>
+                      AppRoutes.openMug(context, mug.id, placeholderSlot: slot),
+                  // One button: the name, then what the row shows below it.
+                  semanticLabel: [mug.name, ?meta, status, ?edition].join(', '),
+                  child: Transform.rotate(
+                    angle: -tilt,
+                    child: Semantics(
+                      customSemanticsActions: {
+                        CustomSemanticsAction(label: Strings.menuAction): () =>
+                            showMugMenu(context, mug),
+                      },
+                      child: ExcludeSemantics(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: AppSpacing.xs,
+                          spacing: AppSpacing.sm,
                           children: [
-                            Text(
-                              mug.name,
-                              style: pencilLabelStyle(
-                                context,
-                                AppTextSizes.button,
-                                context.pencil.colors.ink,
+                            // The mug stands in a slot: its foot in the
+                            // card, its top above the card's edge.
+                            SizedBox(
+                              width: _mugSize,
+                              height: _mugSlot,
+                              child: OverflowBox(
+                                alignment: Alignment.bottomCenter,
+                                minHeight: _mugSize,
+                                maxHeight: _mugSize,
+                                child: MugHero(
+                                  mugId: mug.id,
+                                  spot: MugHeroSpot.list,
+                                  child: MugPicture(
+                                    mug: mug,
+                                    size: _mugSize,
+                                    pencilPlaceholder: true,
+                                    placeholderSlot: slot,
+                                  ),
+                                ),
                               ),
                             ),
-                            Text(metaLine, style: text.bodySmall),
+                            Expanded(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: _mugSlot,
+                                ),
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: AppSpacing.xs,
+                                    children: [
+                                      Text(
+                                        mug.name,
+                                        style: pencilLabelStyle(
+                                          context,
+                                          AppTextSizes.button,
+                                          context.pencil.colors.ink,
+                                        ),
+                                      ),
+                                      Text(metaLine, style: text.bodySmall),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+              Positioned.directional(
+                textDirection: Directionality.of(context),
+                end: AppSpacing.sm,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: _Heart(mug: mug, wished: wished),
+                ),
+              ),
+            ],
           ),
-          Positioned.directional(
-            textDirection: Directionality.of(context),
-            end: AppSpacing.sm,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: _Heart(mug: mug, wished: wished),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

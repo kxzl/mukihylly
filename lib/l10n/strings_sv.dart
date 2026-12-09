@@ -100,6 +100,10 @@ const Map<String, String> stringsSv = {
   'sceneryScenesHeading': 'Motiv',
   'sceneryRandomTitle': 'Byt varje gång jag öppnar appen',
   'sceneryRandomNote': 'En ny bild varje gång',
+  'sceneryPlateRandomTitle': 'Byts varje gång',
+  'sceneryLockedMugs': '{mugs} av {mugsNeeded} muggar',
+  'sceneryLockedDayOne': '1 dag kvar',
+  'sceneryLockedDaysMany': '{days} dagar kvar',
   'sceneryPencilNote': 'Färgpenna',
   'sceneryInkNote': 'Bläcktryck',
   'sceneryLockedHint':

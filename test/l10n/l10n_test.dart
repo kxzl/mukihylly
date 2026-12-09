@@ -149,5 +149,25 @@ void main() {
         expect(Strings.date(DateTime(2026, 12, 8)), contains('2026'));
       }
     });
+
+    test('the Scenery plate texts are whole in every language', () {
+      final seen = <String>{};
+      for (final code in L10n.supported) {
+        L10n.setLanguage(code);
+        final lines = [
+          Strings.sceneryPlateRandomTitle,
+          Strings.sceneryLockedMugs(5, 10),
+          Strings.sceneryLockedDays(14),
+          Strings.sceneryLockedDays(1),
+        ];
+        expect(lines[1], allOf(contains('5'), contains('10')), reason: code);
+        expect(lines[2], contains('14'), reason: code);
+        expect(lines[3], isNot(contains('{')), reason: code);
+        expect(lines.any((l) => l.contains('{')), isFalse, reason: code);
+        seen.add(lines.join('|'));
+      }
+      // English and each translation read differently.
+      expect(seen.length, L10n.supported.length);
+    });
   });
 }

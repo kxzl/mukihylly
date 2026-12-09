@@ -30,6 +30,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     required this.mugFlight,
     required this.mugFlightBack,
     required this.flightSettle,
+    required this.press,
+    required this.pressRelease,
+    required this.pressReleaseCurve,
   });
 
   /// True for the reduced-motion set.
@@ -72,6 +75,13 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// How the flying card settles to its size: one small overshoot.
   final Curve flightSettle;
 
+  /// A pencil cut-out lifts off the page under the finger ([press], ease out)
+  /// and springs back on release ([pressRelease], one small overshoot). Both
+  /// together stay under 300 ms. Reduced motion: no lift, the sliver jumps.
+  final Duration press;
+  final Duration pressRelease;
+  final Curve pressReleaseCurve;
+
   /// Normal motion. The page turn is under 300 ms and the pop-up content
   /// settles within 300 ms after it.
   static const AppMotion standard = AppMotion(
@@ -92,6 +102,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     mugFlight: Duration(milliseconds: 280),
     mugFlightBack: Duration(milliseconds: 240),
     flightSettle: SpringCurve(ratio: 0.62, stiffness: 53),
+    press: Duration(milliseconds: 90),
+    pressRelease: Duration(milliseconds: 180),
+    pressReleaseCurve: SpringCurve(ratio: 0.6, stiffness: 60),
   );
 
   /// Reduced motion: every duration is the 150 ms fade, curves are linear,
@@ -114,6 +127,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     mugFlight: Duration(milliseconds: 150),
     mugFlightBack: Duration(milliseconds: 150),
     flightSettle: Curves.linear,
+    press: Duration.zero,
+    pressRelease: Duration.zero,
+    pressReleaseCurve: Curves.linear,
   );
 
   /// How far a page turns, in degrees (the old page swings away over the
@@ -160,6 +176,14 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// style guide's resting sliver of a card (1 right, 2 down). The mug picture
   /// lies flat on the page at rest and has none.
   static const Offset flightEdgePeak = Offset(3, 4);
+
+  /// A pressed pencil cut-out rises this far (logical pixels) at the top of
+  /// its lift (research: press-and-lift).
+  static const double pressLift = 2;
+
+  /// The flat paper-edge sliver of a pressed cut-out grows by this much at
+  /// the top of the lift: a card's (1, 2) becomes (3, 5).
+  static const Offset pressSliverGrow = Offset(2, 3);
 
   /// The detail page fades in over this first part of the flight, and out
   /// over the same part of the way back.
@@ -215,6 +239,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Duration? mugFlight,
     Duration? mugFlightBack,
     Curve? flightSettle,
+    Duration? press,
+    Duration? pressRelease,
+    Curve? pressReleaseCurve,
   }) {
     return AppMotion(
       reduced: reduced ?? this.reduced,
@@ -234,6 +261,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
       mugFlight: mugFlight ?? this.mugFlight,
       mugFlightBack: mugFlightBack ?? this.mugFlightBack,
       flightSettle: flightSettle ?? this.flightSettle,
+      press: press ?? this.press,
+      pressRelease: pressRelease ?? this.pressRelease,
+      pressReleaseCurve: pressReleaseCurve ?? this.pressReleaseCurve,
     );
   }
 

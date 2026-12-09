@@ -21,11 +21,15 @@ import 'data/store_purchase_gateway.dart';
 import 'data/support_store.dart';
 import 'data/treat_store.dart';
 import 'font_licenses.dart';
+import 'ui/pencil/pencil_grain.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // The font licences for the licence page. Reads nothing until it opens.
   registerFontLicenses();
+  // The pencil kit's paper grain tile, made in an isolate. Until it is ready
+  // the kit draws plain paper, then repaints once.
+  unawaited(PencilGrain.ensure());
   final repository = CatalogRepository.fromConfig();
   // The repository never throws: a failure ends up in its state.
   unawaited(repository.load());

@@ -11,6 +11,7 @@ import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
 import 'data/mlkit_subject_segmenter.dart';
+import 'data/photo_janitor.dart';
 import 'data/photo_pipeline.dart';
 import 'data/photo_store.dart';
 import 'logic/subject_segmenter.dart';
@@ -46,6 +47,8 @@ Future<void> main() async {
     gateway: StorePurchaseGateway.forThisPhone(),
     collection: collection,
   );
+  // Deletes the photo file of a mug whose mark is removed (after the Undo time).
+  PhotoJanitor(collection: collection, photos: PhotoStore(documents)).start();
   runApp(
     MukihyllyApp(
       repository: repository,

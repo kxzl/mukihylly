@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/painting.dart';
 
+import '../models/collection_entry.dart';
+
 /// The user's own photos of their mugs: one PNG per mug, at
 /// `<documents>/photos/<mug id>.png`. The collection entry holds that relative
 /// path ([CollectionEntry.photo]); the backup copies the folder.
@@ -47,6 +49,17 @@ class PhotoStore {
   Future<void> delete(String mugId) async {
     try {
       await file(relativePath(mugId)).delete();
+    } on PathNotFoundException {
+      // Already gone.
+    }
+  }
+
+  /// Deletes the file a stored relative [path] stands for. Nothing happens if
+  /// there is none, or if [path] is not a photo path.
+  Future<void> deleteAt(String path) async {
+    if (!CollectionEntry.isPhotoPath(path)) return;
+    try {
+      await file(path).delete();
     } on PathNotFoundException {
       // Already gone.
     }

@@ -4,7 +4,6 @@ import 'package:flutter/semantics.dart';
 
 import '../../../models/mug.dart';
 import '../../../strings.dart';
-import '../../../theme/app_theme.dart';
 import '../../motion/mug_flight.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
@@ -106,90 +105,15 @@ class ShelfMug extends StatelessWidget {
                     ),
                 ],
               ),
-              // The tag may reach a little past the card, never past the cell.
-              LayoutBuilder(
-                builder: (context, constraints) => _ShelfTag(
-                  name: mug.name,
-                  index: place,
-                  maxWidth: constraints.maxWidth + _ShelfTag.overhang,
-                ),
-              ),
+              // Two lines at the one tag size: a long name wraps, and only a
+              // name longer than two lines ends in an ellipsis (the full name
+              // is the card's label for a screen reader and the title of the
+              // detail page).
+              PencilTag(label: mug.name, index: place, maxLines: 2),
             ],
           ),
         ),
       ),
     );
-  }
-}
-
-/// The name tag under a mug card. A name that does not fit shrinks the tag to
-/// its cell, down to [minScale]; one that is longer is cut with an ellipsis
-/// (the full name is the card's label for a screen reader and the title of
-/// the detail page). Big text shrinks the tag the same way.
-class _ShelfTag extends StatelessWidget {
-  const _ShelfTag({
-    required this.name,
-    required this.index,
-    required this.maxWidth,
-  });
-
-  final String name;
-  final int index;
-  final double maxWidth;
-
-  /// How far a tag may stick out past its card, in all.
-  static const double overhang = 8;
-
-  /// The smallest share of the kit's tag type size a name is shrunk to.
-  static const double minScale = 0.7;
-
-  @override
-  Widget build(BuildContext context) {
-    // The tag is as wide as its text plus padding, rounded up to a bucket:
-    // find the longest name text that stays inside [maxWidth].
-    const bucket = PencilTokens.tagWidthBucket;
-    final room =
-        (maxWidth / bucket).floor() * bucket - 2 * PencilTokens.tagSidePad;
-    final label = fitTagLabel(context, name, room / minScale);
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.topCenter,
-      child: PencilTag(label: label, index: index),
-    );
-  }
-}
-
-/// [name] cut to at most [width] dp at the kit's tag type size (without the
-/// system text scale, which the tag then takes by shrinking), ending in an
-/// ellipsis when something was cut.
-String fitTagLabel(BuildContext context, String name, double width) {
-  final style = pencilLabelStyle(
-    context,
-    AppTextSizes.tag,
-    context.pencil.colors.ink,
-  );
-  final painter = TextPainter(textDirection: TextDirection.ltr, maxLines: 1);
-  double measure(String text) {
-    painter.text = TextSpan(text: text, style: style);
-    painter.layout();
-    return painter.width;
-  }
-
-  try {
-    if (measure(name) <= width) return name;
-    // The longest prefix that fits with the ellipsis, by bisection.
-    final chars = name.characters.toList();
-    var low = 0, high = chars.length;
-    while (low < high) {
-      final mid = (low + high + 1) ~/ 2;
-      if (measure('${chars.take(mid).join().trimRight()}…') <= width) {
-        low = mid;
-      } else {
-        high = mid - 1;
-      }
-    }
-    return '${chars.take(low).join().trimRight()}…';
-  } finally {
-    painter.dispose();
   }
 }

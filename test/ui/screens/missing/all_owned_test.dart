@@ -130,6 +130,36 @@ void main() {
       expect(art.right, lessThanOrEqualTo(360));
     });
 
+    testWidgets('the art is a cut-paper mug under the stars doodle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(panel());
+      await tester.pumpAndSettle();
+      final art = find.byKey(const ValueKey('all-owned-art'));
+      expect(
+        find.descendant(of: art, matching: find.byType(PencilMug)),
+        findsOneWidget,
+      );
+      final stars = find.descendant(
+        of: art,
+        matching: find.byType(PencilDoodle),
+      );
+      expect(stars, findsOneWidget);
+      expect(find.byType(PencilDoodle), findsOneWidget);
+      // The stars float above the mug and the title, not over them.
+      expect(
+        tester.getRect(stars).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byType(PencilMug)).top +
+              PencilTokens.starsSize.height,
+        ),
+      );
+      expect(
+        tester.getRect(stars).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text(Strings.allOwnedTitle)).top),
+      );
+    });
+
     testWidgets('the art is hidden from a screen reader', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(panel());
@@ -142,21 +172,6 @@ void main() {
         findsOneWidget,
       );
       handle.dispose();
-    });
-  });
-
-  group('TrophyMugPainter', () {
-    TrophyMugPainter painter({Color body = Colors.red}) => TrophyMugPainter(
-      body: body,
-      handle: Colors.black,
-      sparkle: Colors.yellow,
-      heart: Colors.pink,
-      outline: Colors.black,
-    );
-
-    test('repaints only when a colour changes', () {
-      expect(painter().shouldRepaint(painter()), isFalse);
-      expect(painter().shouldRepaint(painter(body: Colors.blue)), isTrue);
     });
   });
 

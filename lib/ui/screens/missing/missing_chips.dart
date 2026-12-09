@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import 'missing_filters.dart';
 
@@ -68,6 +69,9 @@ class MissingFilterChips extends StatelessWidget {
               index: index++,
               label: Strings.filterWishlist,
               selected: filters.wishlistOnly,
+              glyph: filters.wishlistOnly
+                  ? PencilGlyph.wishlistFilled
+                  : PencilGlyph.wishlistOutline,
               onSelected: (_) => onChanged(filters.toggleWishlist()),
             ),
           ],

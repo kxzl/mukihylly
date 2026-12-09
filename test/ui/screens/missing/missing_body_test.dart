@@ -8,6 +8,7 @@ import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
@@ -377,7 +378,7 @@ void main() {
     );
   });
 
-  testWidgets('a row shows the cut-paper mug, a 18 dp name and plain status', (
+  testWidgets('a row shows the cut-paper mug, a 18 dp name and a status tag', (
     tester,
   ) async {
     await pumpMissing(tester);
@@ -399,7 +400,13 @@ void main() {
     expect(name.style?.fontSize, 18);
     expect(name.style?.fontWeight, FontWeight.w700);
 
-    // The status is text: no bordered box inside the card.
+    // The status is a kit tag with no string; no bordered box in the card.
+    final status = find.descendant(
+      of: rows.first,
+      matching: find.byType(PencilTag),
+    );
+    expect(status, findsOneWidget);
+    expect(tester.widget<PencilTag>(status).hanging, isFalse);
     expect(
       find.descendant(
         of: rows.first,
@@ -419,6 +426,53 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'the count is a tag with no string and the Wishlist chip a heart',
+    (tester) async {
+      await pumpMissing(tester);
+
+      final count = tester.widget<PencilTag>(
+        find.widgetWithText(PencilTag, Strings.mugCount(4)),
+      );
+      expect(count.hanging, isFalse);
+
+      PencilChip chip() => tester.widget<PencilChip>(
+        find.widgetWithText(PencilChip, Strings.filterWishlist),
+      );
+      expect(chip().glyph, PencilGlyph.wishlistOutline);
+      await tester.tap(find.text(Strings.filterWishlist));
+      await tester.pumpAndSettle();
+      expect(chip().selected, isTrue);
+      expect(chip().glyph, PencilGlyph.wishlistFilled);
+    },
+  );
+
+  testWidgets('stars sit by the count at night only, and one per screen', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+    expect(find.byType(PencilDoodle), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await pumpMissing(
+      tester,
+      store: fakeCollection(
+        settings: const AppSettings(theme: ThemeSetting.dark),
+      ),
+    );
+    expect(find.byType(PencilDoodle), findsOneWidget);
+    // Clear of the count tag, the chips and the rows.
+    final stars = tester.getRect(find.byType(PencilDoodle));
+    final tag = tester.getRect(
+      find.widgetWithText(PencilTag, Strings.mugCount(4)),
+    );
+    expect(stars.left, greaterThanOrEqualTo(tag.right));
+    final chips = tester.getRect(find.byKey(const ValueKey('chips-edition')));
+    expect(stars.top, greaterThanOrEqualTo(chips.bottom - 1));
   });
 
   testWidgets('the filter chips start at the left edge, like the tabs', (
@@ -482,6 +536,13 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.byType(PencilCard), findsWidgets);
+    // The status tags wrap inside their rows and stay on the screen.
+    final screen = tester.getRect(find.byType(Scaffold).first);
+    for (final tag in tester.widgetList(find.byType(PencilTag))) {
+      final rect = tester.getRect(find.byWidget(tag));
+      expect(rect.left, greaterThanOrEqualTo(screen.left - 4));
+      expect(rect.right, lessThanOrEqualTo(screen.right + 4));
+    }
   });
 
   testWidgets('a tap on a row opens the detail of that mug', (tester) async {

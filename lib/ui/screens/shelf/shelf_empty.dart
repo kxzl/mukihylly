@@ -18,6 +18,10 @@ class ShelfEmpty extends StatelessWidget {
   /// The mug card on the plank.
   static const double _card = 112;
 
+  /// The room over the card for the steam doodle.
+  static final double _steam = PencilTokens.steamSize.height;
+  static final double _steamWidth = PencilTokens.steamSize.width;
+
   /// The message card is this wide at most, so a sentence wraps in it.
   static const double _messageWidth = 260;
 
@@ -36,18 +40,25 @@ class ShelfEmpty extends StatelessWidget {
               PopUp(
                 child: SizedBox(
                   width: card + 2 * AppSpacing.xl,
-                  height: card + PencilTokens.plankHeight - 4,
+                  height: _steam + card + PencilTokens.plankHeight - 4,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      const Positioned(
+                      Positioned(
                         left: 0,
                         right: 0,
-                        top: card - 4,
-                        child: PencilPlank(),
+                        top: _steam + card - 4,
+                        child: const PencilPlank(),
                       ),
+                      // The one doodle: a curl of steam in the empty air over
+                      // the mug card, clear of the text and the buttons.
                       Positioned(
                         top: 0,
+                        left: AppSpacing.xl + (card - _steamWidth) / 2,
+                        child: const PencilDoodle.steam(),
+                      ),
+                      Positioned(
+                        top: _steam,
                         left: AppSpacing.xl,
                         child: SizedBox.square(
                           dimension: card,

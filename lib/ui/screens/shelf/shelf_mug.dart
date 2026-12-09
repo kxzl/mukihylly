@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../motion/mug_flight.dart';
 import '../../motion/pop_up.dart';
 import '../../routes.dart';
 import '../../widgets/mug_picture.dart';
@@ -70,7 +71,11 @@ class ShelfMug extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s),
                   // The user's own photo when there is one, else the catalog
                   // picture, else the placeholder.
-                  MugPicture(mug: mug, size: size),
+                  MugHero(
+                    mugId: mug.id,
+                    spot: MugHeroSpot.list,
+                    child: MugPicture(mug: mug, size: size),
+                  ),
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: tagHeight),
                     // Align lets the tag take the height of its text. The

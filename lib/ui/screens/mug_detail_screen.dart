@@ -77,10 +77,14 @@ class _MugBody extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          PopUp(
-            child: Center(
-              child: MarkHop(
-                active: entry?.mark == Mark.owned,
+          // The picture does not pop up: the mug card flies into this place
+          // from the shelf (MugFlightRoute), then the rest pops up.
+          Center(
+            child: MarkHop(
+              active: entry?.mark == Mark.owned,
+              child: MugHero(
+                mugId: mug.id,
+                spot: MugHeroSpot.page,
                 // The user's own photo when there is one, else the catalog
                 // picture, else the placeholder.
                 child: MugPicture(mug: mug, size: 160),

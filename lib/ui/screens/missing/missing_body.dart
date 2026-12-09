@@ -195,7 +195,11 @@ class _MugRow extends StatelessWidget {
                 child: Row(
                   spacing: AppSpacing.sm,
                   children: [
-                    CatalogMugImage(mug: mug, size: 48),
+                    MugHero(
+                      mugId: mug.id,
+                      spot: MugHeroSpot.list,
+                      child: CatalogMugImage(mug: mug, size: 48),
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

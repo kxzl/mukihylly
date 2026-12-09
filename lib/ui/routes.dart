@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'motion/mug_flight.dart';
 import 'motion/page_turn.dart';
 import 'screens/about_screen.dart';
 import 'screens/home_screen.dart';
@@ -54,9 +55,12 @@ abstract final class AppRoutes {
   ];
 
   /// Wraps a screen in a route. The only place that picks a transition: the
-  /// page turn of the motion kit.
+  /// mug detail opens like a pop-up card (the mug flies off the shelf, owner
+  /// decision 2026-12-09), every other screen turns the page (Q29).
   static Route<void> pageRoute(RouteSettings settings, Widget page) =>
-      PageTurnRoute<void>(settings: settings, builder: (_) => page);
+      page is MugDetailScreen
+      ? MugFlightRoute<void>(settings: settings, builder: (_) => page)
+      : PageTurnRoute<void>(settings: settings, builder: (_) => page);
 
   /// Opens the detail screen of the mug with [id].
   static Future<void> openMug(BuildContext context, String id) =>

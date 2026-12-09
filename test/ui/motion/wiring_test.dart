@@ -9,7 +9,7 @@ import 'package:mukihylly/ui/widgets/coming_later.dart';
 import 'motion_test_utils.dart';
 
 void main() {
-  test('every app route is a page turn', () {
+  test('every app route but the mug detail is a page turn', () {
     final Route<void>? route = AppRoutes.onGenerateRoute(
       const RouteSettings(name: AppRoutes.settings),
     );

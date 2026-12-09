@@ -58,6 +58,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.noteInkSoft,
     required this.notePencil,
     required this.sceneDim,
+    required this.paperEdge,
   });
 
   /// Page surface: cream paper, or night paper in dark.
@@ -186,6 +187,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// dark mode (owner decision Q25). A solid fill, never blur or Opacity.
   final Color sceneDim;
 
+  /// The flat paper-edge sliver under a cut-out that is lifted off the page
+  /// (style guide: under cream pieces by day, the night edge in dark mode).
+  final Color paperEdge;
+
   /// Fully transparent, for shadow and tint slots that must stay off.
   static const Color transparent = Color(0x00000000);
 
@@ -241,6 +246,7 @@ class AppColors extends ThemeExtension<AppColors> {
     noteInkSoft: Color(0xFF5E586E),
     notePencil: Color(0xFF6F6985),
     sceneDim: Color(0x00000000),
+    paperEdge: Color(0xFFE2D8C3),
   );
 
   /// Night paper. Accents are lifted about 10 percent.
@@ -290,6 +296,7 @@ class AppColors extends ThemeExtension<AppColors> {
     noteInkSoft: Color(0xFFD3CCBC),
     notePencil: Color(0xFFA9A5C4),
     sceneDim: Color(0x66101420),
+    paperEdge: Color(0xFF1B1F2B),
   );
 
   @override
@@ -339,6 +346,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? noteInkSoft,
     Color? notePencil,
     Color? sceneDim,
+    Color? paperEdge,
   }) {
     return AppColors(
       paper: paper ?? this.paper,
@@ -386,6 +394,7 @@ class AppColors extends ThemeExtension<AppColors> {
       noteInkSoft: noteInkSoft ?? this.noteInkSoft,
       notePencil: notePencil ?? this.notePencil,
       sceneDim: sceneDim ?? this.sceneDim,
+      paperEdge: paperEdge ?? this.paperEdge,
     );
   }
 
@@ -439,6 +448,7 @@ class AppColors extends ThemeExtension<AppColors> {
       noteInkSoft: mix(noteInkSoft, other.noteInkSoft),
       notePencil: mix(notePencil, other.notePencil),
       sceneDim: mix(sceneDim, other.sceneDim),
+      paperEdge: mix(paperEdge, other.paperEdge),
     );
   }
 }

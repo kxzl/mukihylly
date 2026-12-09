@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -25,6 +27,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     required this.hopCurve,
     required this.stars,
     required this.fade,
+    required this.mugFlight,
+    required this.mugFlightBack,
+    required this.flightSettle,
   });
 
   /// True for the reduced-motion set.
@@ -59,6 +64,14 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// The plain fade used for reduced motion.
   final Duration fade;
 
+  /// A mug card lifts off the shelf and flies into the detail page (push),
+  /// and back onto the shelf (pop).
+  final Duration mugFlight;
+  final Duration mugFlightBack;
+
+  /// How the flying card settles to its size: one small overshoot.
+  final Curve flightSettle;
+
   /// Normal motion. The page turn is under 300 ms and the pop-up content
   /// settles within 300 ms after it.
   static const AppMotion standard = AppMotion(
@@ -76,6 +89,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     hopCurve: Cubic(0.22, 1.2, 0.36, 1),
     stars: Duration(milliseconds: 320),
     fade: Duration(milliseconds: 150),
+    mugFlight: Duration(milliseconds: 280),
+    mugFlightBack: Duration(milliseconds: 240),
+    flightSettle: SpringCurve(ratio: 0.62, stiffness: 53),
   );
 
   /// Reduced motion: every duration is the 150 ms fade, curves are linear,
@@ -95,6 +111,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     hopCurve: Curves.linear,
     stars: Duration(milliseconds: 150),
     fade: Duration(milliseconds: 150),
+    mugFlight: Duration(milliseconds: 150),
+    mugFlightBack: Duration(milliseconds: 150),
+    flightSettle: Curves.linear,
   );
 
   /// How far a page turns, in degrees (the old page swings away over the
@@ -116,6 +135,35 @@ class AppMotion extends ThemeExtension<AppMotion> {
 
   /// A sticky note starts this many degrees folded up (X axis).
   static const double noteFlipDegrees = 85;
+
+  /// The flying mug card grows to this scale while it lifts off, then back
+  /// to 1 as it lands.
+  static const double flightLiftScale = 1.06;
+
+  /// The flying mug card rises this far (logical pixels) while it lifts off.
+  static const double flightLiftRise = 4;
+
+  /// The flying mug card tips this many degrees (anticlockwise) while lifted.
+  static const double flightLiftDegrees = 3;
+
+  /// Phases of a mug flight, as fractions of [mugFlight]: the lift peaks at
+  /// [flightLiftPeak] and is gone by [flightLiftEnd]; the card travels from
+  /// [flightTravelStart] to [flightTravelEnd]; its size settles from
+  /// [flightTravelStart] to the end.
+  static const double flightLiftPeak = 0.2;
+  static const double flightLiftEnd = 0.75;
+  static const double flightTravelStart = 0.12;
+  static const double flightTravelEnd = 0.86;
+
+  /// The flat paper-edge sliver under a lifted card (the paper-edge colour):
+  /// offset down and right at the top of the lift, a little more than the
+  /// style guide's resting sliver of a card (1 right, 2 down). The mug picture
+  /// lies flat on the page at rest and has none.
+  static const Offset flightEdgePeak = Offset(3, 4);
+
+  /// The detail page fades in over this first part of the flight, and out
+  /// over the same part of the way back.
+  static const double flightPageFade = 0.45;
 
   /// The motion values for [context]: the reduced set when
   /// `MediaQuery.disableAnimations` is set, else the theme's (or [standard]).
@@ -164,6 +212,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Curve? hopCurve,
     Duration? stars,
     Duration? fade,
+    Duration? mugFlight,
+    Duration? mugFlightBack,
+    Curve? flightSettle,
   }) {
     return AppMotion(
       reduced: reduced ?? this.reduced,
@@ -180,6 +231,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
       hopCurve: hopCurve ?? this.hopCurve,
       stars: stars ?? this.stars,
       fade: fade ?? this.fade,
+      mugFlight: mugFlight ?? this.mugFlight,
+      mugFlightBack: mugFlightBack ?? this.mugFlightBack,
+      flightSettle: flightSettle ?? this.flightSettle,
     );
   }
 
@@ -189,4 +243,34 @@ class AppMotion extends ThemeExtension<AppMotion> {
     if (other == null) return this;
     return t < 0.5 ? this : other;
   }
+}
+
+/// A spring from 0 to 1, released at rest, as a [Curve]: the closed form of
+/// `SpringSimulation(SpringDescription.withDampingRatio(mass: 1, stiffness:
+/// stiffness, ratio: ratio), 0, 1, 0)` with the curve's 0 to 1 as its time.
+/// It lands exactly on 1: what is left of the swing at the end is taken out
+/// evenly over the run, so the curve never jumps.
+///
+/// With a [ratio] near 0.6 the spring overshoots once by 6 to 10 percent and
+/// settles; a lower ratio wobbles more.
+class SpringCurve extends Curve {
+  const SpringCurve({required this.ratio, required this.stiffness})
+    : assert(ratio > 0 && ratio < 1),
+      assert(stiffness > 0);
+
+  /// Damping ratio, between 0 and 1 (under-damped).
+  final double ratio;
+
+  /// Stiffness for a mass of 1, with the whole curve as one unit of time.
+  final double stiffness;
+
+  double _spring(double t) {
+    final double w = math.sqrt(stiffness);
+    final double wd = w * math.sqrt(1 - ratio * ratio);
+    final double decay = math.exp(-ratio * w * t);
+    return 1 - decay * (math.cos(wd * t) + ratio * w / wd * math.sin(wd * t));
+  }
+
+  @override
+  double transformInternal(double t) => _spring(t) + (1 - _spring(1)) * t;
 }

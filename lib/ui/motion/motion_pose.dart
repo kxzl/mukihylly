@@ -213,6 +213,42 @@ class HopPose extends MotionPose {
   }
 }
 
+/// The lift of a flying mug card: over the first part of the flight it grows a
+/// little, rises and tips, as if picked up off the paper, and by
+/// `AppMotion.flightLiftEnd` it lies flat again. [lift] is the shared envelope,
+/// so the paper-edge sliver under the card can follow the same rise.
+class MugLiftPose extends MotionPose {
+  const MugLiftPose();
+
+  /// How far the card is lifted at flight time [t]: 0 flat, 1 at the top.
+  /// Up quickly (ease out), down slowly (ease in and out).
+  static double lift(double t) {
+    const double peak = AppMotion.flightLiftPeak;
+    const double end = AppMotion.flightLiftEnd;
+    if (t <= 0 || t >= end) return 0;
+    if (t <= peak) return Curves.easeOut.transform(t / peak);
+    return 1 - Curves.easeInOut.transform((t - peak) / (end - peak));
+  }
+
+  @override
+  double opacityAt(double t) => 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    final double e = lift(t);
+    if (e == 0) return false;
+    final double scale = 1 + (AppMotion.flightLiftScale - 1) * e;
+    final double cx = size.width / 2;
+    final double cy = size.height / 2;
+    out
+      ..translateByDouble(cx, cy - AppMotion.flightLiftRise * e, 0, 1)
+      ..rotateZ(-AppMotion.flightLiftDegrees * _toRadians * e)
+      ..scaleByDouble(scale, scale, 1, 1)
+      ..translateByDouble(-cx, -cy, 0, 1);
+    return true;
+  }
+}
+
 /// Method form of [applyPerspective], so poses can chain it with `..`.
 extension on Matrix4 {
   void applyPerspectiveOf(double distance) => applyPerspective(this, distance);

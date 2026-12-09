@@ -30,15 +30,21 @@ class MugDetailScreen extends StatelessWidget {
     final state = CatalogScope.of(context);
     final catalog = state.catalog;
     final Widget body;
+    // The sign carries the mug's name once the mug is found; the generic
+    // "Mug" stays for the loading, error and not-found pages.
+    String title = Strings.detailTitle;
     if (catalog == null) {
       body = CatalogPending(state: state);
     } else {
       final mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
-      body = mug == null
-          ? Center(child: Text(Strings.mugNotFound))
-          : _MugBody(mug: mug);
+      if (mug == null) {
+        body = Center(child: Text(Strings.mugNotFound));
+      } else {
+        title = mug.name;
+        body = _MugBody(mug: mug);
+      }
     }
-    return SubPage(title: Strings.detailTitle, body: body);
+    return SubPage(title: title, body: body);
   }
 }
 
@@ -79,35 +85,33 @@ class _MugBody extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          // The picture does not pop up: the mug card flies into this place
-          // from the shelf (MugFlightRoute), then the rest pops up. The card
-          // under it is straight (no tilt), so the flight lands on the same
-          // rectangle the picture has.
+          // The mug card is the hero of the page. The picture does not pop
+          // up: the mug card flies into this place from the shelf
+          // (MugFlightRoute), then the rest pops up. The card under it is
+          // straight (no tilt), so the flight lands on the same rectangle the
+          // picture has.
           Center(
             child: PencilCard(
               carriesText: false,
-              padding: const EdgeInsets.all(AppSpacing.m),
+              padding: const EdgeInsets.all(AppSpacing.l),
               child: MarkHop(
                 active: entry?.mark == Mark.owned,
                 child: MugHero(
                   mugId: mug.id,
                   spot: MugHeroSpot.page,
                   // The user's own photo when there is one, else the catalog
-                  // picture, else the placeholder.
-                  child: MugPicture(mug: mug, size: _pictureSize),
+                  // picture, else the same cut-paper mug the shelf draws, so
+                  // the flight lands on the picture it lifted.
+                  child: MugPicture(
+                    mug: mug,
+                    size: _pictureSize,
+                    pencilPlaceholder: true,
+                  ),
                 ),
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.m),
-          PopUp(
-            child: Text(
-              mug.name,
-              style: text.headlineMedium,
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s),
           PopUp(
             child: Wrap(
               alignment: WrapAlignment.center,
@@ -126,21 +130,6 @@ class _MugBody extends StatelessWidget {
               ],
             ),
           ),
-          if (year != null || series != null || guide != null) ...[
-            const SizedBox(height: AppSpacing.m),
-            PopUp(
-              child: PencilCard(
-                index: 2,
-                child: Column(
-                  children: [
-                    if (year != null) _Fact(Strings.detailYear, '$year'),
-                    if (series != null) _Fact(Strings.detailSeries, series),
-                    if (guide != null) _Fact(Strings.detailGuide, guide),
-                  ],
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: AppSpacing.m),
           PopUp(
             child: Column(
@@ -152,32 +141,52 @@ class _MugBody extends StatelessWidget {
                     entry.mark == Mark.owned &&
                     CaptureScope.of(context) != null)
                   _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
-                if (entry != null && entry.mark == Mark.owned) ...[
-                  _ValueField(
-                    key: ValueKey('value-${mug.id}'),
-                    mugId: mug.id,
-                    stored: entry.value,
-                    storedCurrency: entry.currency,
-                    displayCurrency: currency.code,
-                    guideEur: mid,
-                  ),
-                  _CopiesStepper(
-                    key: ValueKey('copies-${mug.id}'),
-                    mugId: mug.id,
-                    count: entry.duplicates,
-                  ),
-                ],
-                if (entry != null) ...[
-                  _NoteField(
-                    key: ValueKey('note-${mug.id}'),
-                    mugId: mug.id,
-                    stored: entry.note,
-                  ),
-                  _Fact(Strings.detailAdded, Strings.date(entry.added)),
-                ],
               ],
             ),
           ),
+          if (year != null || series != null || guide != null || entry != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.m),
+              child: PopUp(
+                // One card for every fact: what the catalog says, then what
+                // the owner keeps. Each row is a label and its value.
+                child: PencilCard(
+                  index: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.m,
+                    children: [
+                      if (year != null) _Fact(Strings.detailYear, '$year'),
+                      if (series != null) _Fact(Strings.detailSeries, series),
+                      if (guide != null) _Fact(Strings.detailGuide, guide),
+                      if (entry != null && entry.mark == Mark.owned) ...[
+                        _ValueField(
+                          key: ValueKey('value-${mug.id}'),
+                          mugId: mug.id,
+                          stored: entry.value,
+                          storedCurrency: entry.currency,
+                          displayCurrency: currency.code,
+                          guideEur: mid,
+                        ),
+                        _CopiesStepper(
+                          key: ValueKey('copies-${mug.id}'),
+                          mugId: mug.id,
+                          count: entry.duplicates,
+                        ),
+                      ],
+                      if (entry != null) ...[
+                        _NoteField(
+                          key: ValueKey('note-${mug.id}'),
+                          mugId: mug.id,
+                          stored: entry.note,
+                        ),
+                        _Fact(Strings.detailAdded, Strings.date(entry.added)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
           if (guide != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.m),
@@ -189,7 +198,7 @@ class _MugBody extends StatelessWidget {
   }
 
   /// Side of the mug picture, and of the Hero the card flies into.
-  static const double _pictureSize = 160;
+  static const double _pictureSize = 200;
 }
 
 /// True when the text is large enough that a row of two buttons or a label
@@ -198,6 +207,46 @@ bool _stack(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(AppTextSizes.button) >
     AppTextSizes.button * 1.3;
 
+/// One row of the facts card: a label (with an optional hint under it) on the
+/// left and its value or control on the right. A large text size stacks the
+/// two, so nothing is squeezed. Every row of the card is built from this, so
+/// the labels and values line up the same way.
+class _FactRow extends StatelessWidget {
+  const _FactRow({required this.label, this.hint, required this.trailing});
+
+  final String label;
+  final String? hint;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final hint = this.hint;
+    final labels = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: text.labelLarge),
+        if (hint != null) Text(hint, style: text.bodySmall),
+      ],
+    );
+    if (_stack(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [labels, trailing],
+      );
+    }
+    return Row(
+      spacing: AppSpacing.s,
+      children: [
+        Expanded(child: labels),
+        trailing,
+      ],
+    );
+  }
+}
+
+/// A read-only fact: the label and its value, the value in the body style.
 class _Fact extends StatelessWidget {
   const _Fact(this.label, this.value);
 
@@ -207,20 +256,20 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        spacing: AppSpacing.s,
-        children: [
-          Flexible(child: Text(label, style: text.bodySmall)),
-          Flexible(
-            child: Text(value, style: text.bodyLarge, textAlign: TextAlign.end),
-          ),
-        ],
-      ),
+    return _FactRow(
+      label: label,
+      trailing: _stack(context)
+          ? Text(value, style: text.bodyLarge)
+          : Flexible(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  value,
+                  style: text.bodyLarge,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ),
     );
   }
 }
@@ -600,19 +649,11 @@ class _ValueFieldState extends State<_ValueField> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final guide = widget.guideEur;
     final rate = eurRateOf(_currency);
     final placeholder = guide == null || rate == null
         ? null
         : (guide * rate).round();
-    final label = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(Strings.detailValue, style: text.labelLarge),
-        Text(Strings.valueHint(_currency), style: text.bodySmall),
-      ],
-    );
     final field = _PaperField(
       fieldKey: const ValueKey('value-input'),
       controller: _controller,
@@ -624,19 +665,10 @@ class _ValueFieldState extends State<_ValueField> {
       suffix: _currency,
       index: 4,
     );
-    if (_stack(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s,
-        children: [label, field],
-      );
-    }
-    return Row(
-      spacing: AppSpacing.m,
-      children: [
-        Expanded(child: label),
-        SizedBox(width: 136, child: field),
-      ],
+    return _FactRow(
+      label: Strings.detailValue,
+      hint: Strings.valueHint(_currency),
+      trailing: _stack(context) ? field : SizedBox(width: 136, child: field),
     );
   }
 }
@@ -704,18 +736,10 @@ class _CopiesStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final store = CollectionScope.storeOf(context);
-    return Row(
+    final stepper = Row(
+      mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xs,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(Strings.detailCopies, style: text.labelLarge),
-              Text(Strings.copiesHint, style: text.bodySmall),
-            ],
-          ),
-        ),
         PencilStickerButton(
           key: const ValueKey('copies-fewer'),
           glyph: PencilGlyph.minus,
@@ -743,6 +767,13 @@ class _CopiesStepper extends StatelessWidget {
               : null,
         ),
       ],
+    );
+    return _FactRow(
+      label: Strings.detailCopies,
+      hint: Strings.copiesHint,
+      trailing: _stack(context)
+          ? Align(alignment: AlignmentDirectional.centerEnd, child: stepper)
+          : stepper,
     );
   }
 }

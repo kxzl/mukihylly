@@ -6,12 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
+import 'package:mukihylly/ui/widgets/mug_image.dart';
+import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fixture_catalog.dart';
@@ -82,7 +86,11 @@ void main() {
     ) async {
       await pumpDetail(tester, 'gamma');
 
-      expect(find.text('Gamma Mug'), findsOneWidget);
+      // The name is on the sign.
+      expect(
+        tester.widget<PencilSignTitle>(find.byType(PencilSignTitle)).text,
+        'Gamma Mug',
+      );
       expect(find.text(Strings.edition(MugEdition.limited)), findsOneWidget);
       expect(find.text(Strings.inShops), findsOneWidget);
       expect(find.text(Strings.detailYear), findsNothing);
@@ -478,7 +486,153 @@ void main() {
       final box = tester.getRect(card);
       final hero = tester.getRect(find.byType(MugHero));
       expect(hero.center, box.center);
-      expect(hero.size, const Size.square(160));
+      expect(hero.size, const Size.square(200));
+    });
+
+    testWidgets('the picture is the cut-paper mug, as on the shelf', (
+      tester,
+    ) async {
+      await pumpDetail(tester, 'alpha');
+      expect(
+        tester
+            .widget<MugPicture>(
+              find.descendant(
+                of: find.byType(MugHero),
+                matching: find.byType(MugPicture),
+              ),
+            )
+            .pencilPlaceholder,
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MugHero),
+          matching: find.byType(PencilMug),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(MugImage), findsNothing);
+    });
+
+    testWidgets('the shelf mug flies in and lands on the same cut-paper mug', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400 * 2, 800 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final store = fakeCollection(entries: {'alpha': entry(Mark.owned)});
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: fixtureCatalog()),
+          collection: store,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.shelf);
+      await tester.pumpAndSettle();
+
+      PencilMug mugIn(Finder of) => tester.widget<PencilMug>(
+        find.descendant(of: of, matching: find.byType(PencilMug)),
+      );
+      final shelfMug = find.descendant(
+        of: find.byType(ShelfMug),
+        matching: find.byType(MugHero),
+      );
+      final onShelf = mugIn(shelfMug.first);
+
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // In the air: the flying card holds the same cut-paper mug.
+      final shuttle = find.byType(MugFlightShuttle);
+      expect(shuttle, findsOneWidget);
+      expect(mugIn(shuttle).color, onShelf.color);
+
+      await tester.pumpAndSettle();
+      expect(shuttle, findsNothing);
+      final landed = mugIn(find.byType(MugHero));
+      expect(landed.color, onShelf.color);
+      expect(landed.shape, onShelf.shape);
+      expect(landed.pattern, onShelf.pattern);
+    });
+
+    testWidgets('the mug name is on the sign, with no second heading', (
+      tester,
+    ) async {
+      await pumpDetail(tester, 'alpha');
+      final sign = find.byType(PencilSignTitle);
+      expect(tester.widget<PencilSignTitle>(sign).text, 'Alpha Mug');
+      // The sign sets each word on its own; no other widget repeats the name
+      // (the old Nunito headline), and the generic title is gone.
+      expect(find.text('Alpha Mug'), findsNothing);
+      expect(find.text('Alpha'), findsOneWidget);
+      expect(find.text('Mug'), findsOneWidget);
+    });
+
+    testWidgets('a missing mug keeps the generic title on the sign', (
+      tester,
+    ) async {
+      await pumpDetail(tester, 'nope');
+      expect(
+        tester.widget<PencilSignTitle>(find.byType(PencilSignTitle)).text,
+        Strings.detailTitle,
+      );
+    });
+
+    testWidgets('value, copies, note and date are rows of one facts card', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      final facts = find.ancestor(
+        of: find.text(Strings.detailYear),
+        matching: find.byType(PencilCard),
+      );
+      expect(facts, findsOneWidget);
+      for (final inside in [
+        find.text(Strings.detailSeries),
+        find.text(Strings.detailValue),
+        find.text(Strings.detailCopies),
+        find.text(Strings.detailNote),
+        find.text(Strings.detailAdded),
+        find.byKey(const ValueKey('value-input')),
+        find.byKey(const ValueKey('copies-more')),
+        find.byKey(const ValueKey('note-input')),
+      ]) {
+        await tester.ensureVisible(inside);
+        expect(
+          find.descendant(of: facts, matching: inside),
+          findsOneWidget,
+          reason: '$inside',
+        );
+      }
+    });
+
+    testWidgets('the label column lines up: every value ends at one edge', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      final year = tester.getRect(find.text('2001'));
+      final added = tester.getRect(
+        find.text(Strings.date(DateTime(2026, 12, 1))),
+      );
+      // The card is tilted a little, so allow a few dp.
+      expect(added.right, closeTo(year.right, 4));
+      final label = tester.getRect(find.text(Strings.detailYear));
+      expect(
+        tester.getRect(find.text(Strings.detailAdded)).left,
+        closeTo(label.left, 4),
+      );
     });
 
     testWidgets('edition and status are name tags, a retired mug is accented', (
@@ -566,6 +720,56 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(owned, findsOneWidget);
+      });
+    }
+
+    for (final (language, scale) in [
+      ('en', 1.0),
+      ('nb', 2.0),
+      ('fi', 2.0),
+      ('sv', 2.0),
+    ]) {
+      testWidgets('a long name fits on the sign in $language at $scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(360 * 2, 780 * 2);
+        tester.view.devicePixelRatio = 2;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final store = fakeCollection(
+          entries: {'long': entry(Mark.owned)},
+          settings: AppSettings(language: language),
+        );
+        addTearDown(store.dispose);
+        await tester.pumpWidget(
+          MukihyllyApp(
+            repository: fakeRepository(
+              catalog: Catalog.fromJson({
+                'version': 1,
+                'mugs': [
+                  {
+                    'id': 'long',
+                    'name': 'Kettle on the Stove',
+                    'year': 1999,
+                    'series': 'Anniversary Collection of the Great Valley',
+                  },
+                ],
+              }),
+            ),
+            collection: store,
+          ),
+        );
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushReplacementNamed(AppRoutes.mug('long'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final sign = find.byType(PencilSignTitle);
+        final rect = tester.getRect(sign);
+        final screen = tester.getRect(find.byType(Scaffold));
+        expect(rect.left, greaterThanOrEqualTo(screen.left));
+        expect(rect.right, lessThanOrEqualTo(screen.right));
       });
     }
   });

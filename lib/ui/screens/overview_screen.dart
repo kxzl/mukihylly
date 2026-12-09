@@ -22,12 +22,8 @@ class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => SubPage(
-    title: Strings.overviewTitle,
-    // A diorama page: the full scene, no wash (art pass, finding 1).
-    backdrop: SubPageBackdrop.scene,
-    body: const OverviewBody(),
-  );
+  Widget build(BuildContext context) =>
+      SubPage(title: Strings.overviewTitle, body: const OverviewBody());
 }
 
 /// The numbers of the collection: tiles with a big number and a label, and

@@ -2,9 +2,12 @@
 // chips, the plain and two-line tag, the note and the confirm dialog, the
 // tinted card, the photo plate, the radio mark, doodles, the section title,
 // one pencil lift per piece, the night plank and the mug glyph's colours.
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
@@ -299,6 +302,112 @@ void main() {
       final note = tester.getRect(find.byType(PencilNote));
       expect(note.left, greaterThanOrEqualTo(0));
       expect(note.right, lessThanOrEqualTo(320));
+    });
+
+    Widget asker(void Function(bool) done, {Widget? content}) => Builder(
+      builder: (context) => PencilButton(
+        label: 'Ask',
+        onPressed: () async {
+          if (content == null) {
+            done(
+              await showPencilConfirm(
+                context,
+                title: 'Remove your photo?',
+                confirmLabel: 'Remove',
+                cancelLabel: 'Cancel',
+              ),
+            );
+            return;
+          }
+          await showPencilDialog<void>(
+            context,
+            builder: (context) =>
+                PencilNoteDialog(title: 'Name', content: content),
+          );
+        },
+      ),
+    );
+
+    testWidgets('system Back closes the note with false, and Tab stays on '
+        'its two buttons', (tester) async {
+      final results = <bool>[];
+      await _pump(tester, asker(results.add));
+      await tester.tap(find.text('Ask'));
+      await tester.pumpAndSettle();
+      final seen = <String?>{};
+      for (var i = 0; i < 6; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        seen.add(
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<PencilButton>()
+              ?.label,
+        );
+      }
+      expect(seen, {'Remove', 'Cancel'});
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(PencilNote), findsNothing);
+      expect(results, [false]);
+    });
+
+    testWidgets('a note with a field stays above the keyboard', (tester) async {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await _pump(tester, asker((_) {}, content: const TextField()));
+      await tester.tap(find.text('Ask'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(PencilNote)).bottom, lessThan(500));
+      expect(tester.getRect(find.byType(TextField)).bottom, lessThan(500));
+    });
+
+    testWidgets('the note plays from a snapshot while it moves, live at rest', (
+      tester,
+    ) async {
+      await _pump(tester, asker((_) {}));
+      await tester.tap(find.text('Ask'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      SnapshotController controller() => tester
+          .widget<SnapshotWidget>(
+            find.ancestor(
+              of: find.byType(PencilNoteDialog),
+              matching: find.byType(SnapshotWidget),
+            ),
+          )
+          .controller;
+      expect(controller().allowSnapshotting, isTrue);
+      await tester.pumpAndSettle();
+      expect(controller().allowSnapshotting, isFalse);
+    });
+
+    testWidgets('only the dialog paper tilts, 0.3 to 0.6 degrees; its text '
+        'and buttons stand straight', (tester) async {
+      await _pump(tester, asker((_) {}));
+      await tester.tap(find.text('Ask'));
+      await tester.pumpAndSettle();
+      final turns = tester
+          .widgetList<Transform>(
+            find.descendant(
+              of: find.byType(PencilNote),
+              matching: find.byType(Transform),
+            ),
+          )
+          .where((t) => t.transform.getRotation().entry(1, 0) != 0)
+          .toList();
+      expect(turns, hasLength(1));
+      final degrees =
+          math.asin(turns.single.transform.getRotation().entry(1, 0)).abs() *
+          180 /
+          math.pi;
+      expect(degrees, inInclusiveRange(0.3, 0.6));
+      expect(
+        find.descendant(
+          of: find.byWidget(turns.single),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('a note takes the theme tint and the note ink', (tester) async {

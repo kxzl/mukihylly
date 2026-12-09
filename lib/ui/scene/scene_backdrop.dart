@@ -44,10 +44,6 @@ class SceneBackdrop extends StatefulWidget {
 }
 
 class _SceneBackdropState extends State<SceneBackdrop> {
-  /// The scene list once it has loaded, per bundle: a page pushed later
-  /// draws its scene in its first frame, not one frame of bare paper.
-  static final Expando<Map<String, SceneArtSet>> _ready = Expando();
-
   Future<Map<String, SceneArtSet>>? _library;
   AssetBundle? _bundle;
   CollectionStore? _store;
@@ -61,7 +57,7 @@ class _SceneBackdropState extends State<SceneBackdrop> {
     final bundle = DefaultAssetBundle.of(context);
     if (!identical(bundle, _bundle)) {
       _bundle = bundle;
-      _library = loadSceneArt(bundle)..then((m) => _ready[bundle] = m);
+      _library = loadSceneArt(bundle);
     }
     // `storeOf` and `SceneScope.of` do not subscribe this widget: the store
     // is listened to below, and only a change of scene rebuilds.
@@ -107,7 +103,8 @@ class _SceneBackdropState extends State<SceneBackdrop> {
     final colors = context.appColors;
     final scene = FutureBuilder<Map<String, SceneArtSet>>(
       future: _library,
-      initialData: _ready[_bundle!],
+      // Loaded already: the scene shows in the first frame, not bare paper.
+      initialData: loadedSceneArt(_bundle!),
       builder: (context, snapshot) {
         final set = snapshot.data?[id];
         if (set == null) return const SizedBox.expand();

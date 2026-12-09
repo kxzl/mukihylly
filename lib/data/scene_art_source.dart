@@ -9,6 +9,11 @@ const String sceneListAsset = 'assets/scenes/scenes.json';
 const String sceneAssetFolder = 'assets/scenes/';
 
 final Expando<Future<Map<String, SceneArtSet>>> _loaded = Expando();
+final Expando<Map<String, SceneArtSet>> _done = Expando();
+
+/// The scene art of [bundle] once [loadSceneArt] has finished loading it,
+/// else null. A page pushed later draws its scene in its first frame.
+Map<String, SceneArtSet>? loadedSceneArt(AssetBundle bundle) => _done[bundle];
 
 /// Loads the art of every scene from [bundle], once per bundle. A missing or
 /// broken file gives an empty map, never an error. Only a successful load is
@@ -17,7 +22,7 @@ Future<Map<String, SceneArtSet>> loadSceneArt(AssetBundle bundle) {
   final cached = _loaded[bundle];
   if (cached != null) return cached;
   final future = Future.sync(() => bundle.loadString(sceneListAsset))
-      .then(parseSceneArt)
+      .then((json) => _done[bundle] = parseSceneArt(json))
       .catchError((Object _) {
         _loaded[bundle] = null;
         return const <String, SceneArtSet>{};

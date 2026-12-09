@@ -6,8 +6,8 @@ import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
-import '../scene/scene_scroll_host.dart';
 import '../scene/scene_backdrop.dart';
+import '../scene_scope.dart';
 
 /// What stands behind a [SubPage] (art pass, finding 1).
 enum SubPageBackdrop {
@@ -100,16 +100,27 @@ class SubPage extends StatelessWidget {
     if (backdrop == SubPageBackdrop.paper || !SceneBackdrop.canShow(context)) {
       return Scaffold(body: PaperPage(child: page));
     }
-    // The scene is the page, as on Home; its layers slide with the list.
+    // The scene is the page, as on Home. It stands still where Home's scene
+    // stood when this page opened, so the fade or turn between the two shows
+    // the strips in one place, with no jump when the page lands or leaves.
     final palette = context.appColors;
-    return SceneScrollHost(
-      wash: backdrop == SubPageBackdrop.washedScene
-          ? PencilTokens.sceneWash
-          : 0,
-      child: Scaffold(
-        backgroundColor: palette.paper.withValues(alpha: 0),
-        body: page,
-      ),
+    final at = AlwaysStoppedAnimation(SceneScope.of(context).scroll);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: SceneBackdrop(
+            scroll: at,
+            wash: backdrop == SubPageBackdrop.washedScene
+                ? PencilTokens.sceneWash
+                : 0,
+          ),
+        ),
+        Scaffold(
+          backgroundColor: palette.paper.withValues(alpha: 0),
+          body: page,
+        ),
+      ],
     );
   }
 }

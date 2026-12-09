@@ -68,9 +68,14 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - `PencilSectionTitle` and `PencilStyle.sectionTitle`: Patrick Hand 22 in ink, 24 above and 8 below, a header.
 - `SubPage(backdrop:)`: the session's scene behind every sub-page. `scene` (Mug, Overview) shows the full diorama;
   `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 70 % plus the
-  grain over it; `paper` is plain paper. Without a scene session (widget tests) it is plain paper.
-- The sign title follows the system text size only up to 1.3, and a long title is set smaller (not under 20) to keep
-  to two lines.
+  grain over it; `paper` is plain paper. Without a scene session (widget tests) it is plain paper. The scene of a
+  sub-page stands still where Home's scene stood when the page opened (`SceneSession.scroll`), so a fade or a page
+  turn shows each strip in one place and nothing jumps when the page lands or leaves.
+- The sign title follows the system text size only up to 1.3. A long title is set smaller until it takes at most two
+  lines and its widest word fits on one line (no break inside a word), but never smaller than the same title at text
+  size 1.0, which itself stops at 20.
+- `PencilNote` tilts only its paper, 0.3 to 0.6 degrees; text and buttons on it stand straight. The dialog note
+  plays from a snapshot while it fades in or out, and moves up above the keyboard.
 
 **Parameters** (dp, light / dark where they differ):
 
@@ -87,7 +92,7 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 | Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10. At night the wood, edge and grain are about 25 % darker than by day, so the plank no longer outshines the mugs |
 | Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 6 % in a tint 35 % toward paper, never bare paper. Ink grain 6 % / 8 % at its peak |
 | Off-register | plate offset (1.2, 0.9), jitter 0.3, never over 1.6. Mugs, coloured icons, tags, badge, washes. Never text |
-| Rotation | cards 0.6 to 1.2 degrees (0.3 to 0.6 with text), tags 2 to 4, badge 2.5 to 3, buttons and fields 0, from the list-index hash |
+| Rotation | cards 0.6 to 1.2 degrees (0.3 to 0.6 with text; a note tilts its paper only), tags 2 to 4, badge 2.5 to 3, buttons and fields 0, from the list-index hash |
 | Highlight | one unfilled stroke 3.6 wide, 46 % of the mug height, on the lit side: paper by day, the mug colour 25 % lighter at night |
 | Calm area | solid paper 8 beyond the text box at the sides and 6 above and below; button labels at least 8 inside the hatch band |
 | Press | the piece rises 2 and its sliver grows by (2, 3) in 90 ms, springs back in 180 ms with one small overshoot. Reduced motion: nothing moves, the sliver jumps. Each pressable is its own repaint boundary. The one exception to "text-bearing motion plays from a snapshot" (`research-popup-animation.md`): a 2 dp translation only, under 300 ms, so the label moves live and its glyphs are not rasterised again. Any scale or rotation on text needs a `SnapshotWidget` |

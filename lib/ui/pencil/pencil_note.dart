@@ -12,7 +12,9 @@ typedef _T = PencilTokens;
 /// near-square scissor cut in a note [tint] (the light pastel by day, the
 /// dimmed night version at night), the pencil outline, a strip of [tape] and
 /// a flat sliver. Text on it reads in the theme ink (`noteInk`) at
-/// full contrast in both themes. With [index] it tilts 0.4 to 1.2 degrees.
+/// full contrast in both themes. With [index] the paper tilts 0.3 to 0.6
+/// degrees (the guide's range for a card with text); the [child] (text,
+/// buttons) stands straight.
 ///
 /// The paper of [showPencilConfirm], [PencilNoteDialog] and the sticky-note
 /// toast.
@@ -41,37 +43,42 @@ class PencilNote extends StatelessWidget {
     final style = context.pencil;
     final i = index;
     final top = NotePainter.paperTop(tape);
-    Widget note = CustomPaint(
+    final paper = CustomPaint(
       painter: NotePainter(
         style,
         paper: style.colors.noteFill(tint),
         seed: 15 + (i == null ? 0 : pencilHash(i) % 4),
         tape: tape,
       ),
-      child: Padding(
-        // The paper starts below the tape and stops above the sliver.
-        padding: padding.add(EdgeInsets.only(top: top, bottom: 5)),
-        child: DefaultTextStyle.merge(
-          // Through the kit label style, so the contrast test can hide it.
-          style: PencilStyle.label(
-            DefaultTextStyle.of(context).style,
-            DefaultTextStyle.of(context).style.fontSize ?? AppTextSizes.body,
-            style.colors.noteInk,
-            weight:
-                DefaultTextStyle.of(context).style.fontWeight ??
-                AppFontWeights.body,
-          ),
-          child: child,
-        ),
-      ),
     );
-    if (i != null) {
-      note = Transform.rotate(
-        angle: pencilTilt(i, _T.noteTiltMin, _T.noteTiltMax),
-        child: note,
-      );
-    }
-    return note;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: i == null
+              ? paper
+              : Transform.rotate(
+                  angle: pencilTilt(i, _T.noteTiltMin, _T.noteTiltMax),
+                  child: paper,
+                ),
+        ),
+        Padding(
+          // The paper starts below the tape and stops above the sliver.
+          padding: padding.add(EdgeInsets.only(top: top, bottom: 5)),
+          child: DefaultTextStyle.merge(
+            // Through the kit label style, so the contrast test can hide it.
+            style: PencilStyle.label(
+              DefaultTextStyle.of(context).style,
+              DefaultTextStyle.of(context).style.fontSize ?? AppTextSizes.body,
+              style.colors.noteInk,
+              weight:
+                  DefaultTextStyle.of(context).style.fontWeight ??
+                  AppFontWeights.body,
+            ),
+            child: child,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -106,52 +113,60 @@ class PencilNoteDialog extends StatelessWidget {
         namesRoute: true,
         explicitChildNodes: true,
         label: title,
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(_T.dialogMargin),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _T.dialogMaxWidth),
-                child: PencilNote(
-                  tint: tint,
-                  index: 0,
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.l,
-                    AppSpacing.m,
-                    AppSpacing.l,
-                    AppSpacing.m,
+        // Above the keyboard when a field in [content] has focus.
+        child: AnimatedPadding(
+          padding: MediaQuery.viewInsetsOf(context),
+          duration: context.appMotion.fade,
+          curve: Curves.easeOut,
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(_T.dialogMargin),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: _T.dialogMaxWidth,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(title, style: style.sectionTitle),
-                      ),
-                      if (body != null) ...[
-                        const SizedBox(height: AppSpacing.s),
-                        DefaultTextStyle.merge(
-                          style: pencilLabelStyle(
-                            context,
-                            AppTextSizes.body,
-                            style.colors.noteInk,
-                            weight: AppFontWeights.body,
-                          ).copyWith(height: 1.35),
-                          child: body,
+                  child: PencilNote(
+                    tint: tint,
+                    index: 0,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.l,
+                      AppSpacing.m,
+                      AppSpacing.l,
+                      AppSpacing.m,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(title, style: style.sectionTitle),
                         ),
+                        if (body != null) ...[
+                          const SizedBox(height: AppSpacing.s),
+                          DefaultTextStyle.merge(
+                            style: pencilLabelStyle(
+                              context,
+                              AppTextSizes.body,
+                              style.colors.noteInk,
+                              weight: AppFontWeights.body,
+                            ).copyWith(height: 1.35),
+                            child: body,
+                          ),
+                        ],
+                        if (actions.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.m),
+                          OverflowBar(
+                            alignment: MainAxisAlignment.end,
+                            overflowAlignment: OverflowBarAlignment.end,
+                            spacing: AppSpacing.s,
+                            overflowSpacing: AppSpacing.s,
+                            children: actions,
+                          ),
+                        ],
                       ],
-                      if (actions.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.m),
-                        OverflowBar(
-                          alignment: MainAxisAlignment.end,
-                          overflowAlignment: OverflowBarAlignment.end,
-                          spacing: AppSpacing.s,
-                          overflowSpacing: AppSpacing.s,
-                          children: actions,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -183,7 +198,10 @@ Future<T?> showPencilDialog<T>(
     transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
     pageBuilder: (context, _, _) => builder(context),
     transitionBuilder: (context, animation, _, child) {
-      final faded = FadeTransition(opacity: animation, child: child);
+      final faded = FadeTransition(
+        opacity: animation,
+        child: _NoteSnapshot(animation: animation, child: child),
+      );
       if (motion.reduced) return faded;
       return SlideTransition(
         position: Tween(
@@ -193,6 +211,57 @@ Future<T?> showPencilDialog<T>(
         child: faded,
       );
     },
+  );
+}
+
+/// While the note fades and slides it is drawn from one picture (text-bearing
+/// motion plays from a snapshot, as the mug flight and the page turn do). At
+/// rest it is live, so a field or a button press inside works as usual.
+class _NoteSnapshot extends StatefulWidget {
+  const _NoteSnapshot({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  State<_NoteSnapshot> createState() => _NoteSnapshotState();
+}
+
+class _NoteSnapshotState extends State<_NoteSnapshot> {
+  final SnapshotController _snapshot = SnapshotController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_onStatus);
+    _onStatus(widget.animation.status);
+  }
+
+  @override
+  void didUpdateWidget(_NoteSnapshot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.animation, widget.animation)) {
+      oldWidget.animation.removeStatusListener(_onStatus);
+      widget.animation.addStatusListener(_onStatus);
+      _onStatus(widget.animation.status);
+    }
+  }
+
+  void _onStatus(AnimationStatus status) =>
+      _snapshot.allowSnapshotting = status.isAnimating;
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_onStatus);
+    _snapshot.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SnapshotWidget(
+    controller: _snapshot,
+    mode: SnapshotMode.permissive,
+    child: widget.child,
   );
 }
 

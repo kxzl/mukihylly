@@ -42,6 +42,11 @@ class SceneSession {
   final Random _random;
   SceneInfo? _picked;
 
+  /// Where Home's scene stands: the scroll offset its layers last slid to
+  /// (already clamped). A page pushed over Home draws the scene at this
+  /// offset, so the two copies line up while one route fades over the other.
+  double scroll = 0;
+
   /// The scene to show with [settings].
   SceneInfo current(AppSettings settings) {
     final fixed = sceneById(

@@ -277,20 +277,13 @@ def build_sky(scene, layer0, rng):
 
 # ---------- strips ----------
 
-def build_strip(layer, is_front):
-    """Returns (image, bbox, page_bottom_offset_px). Narrow full-height posts are extended upward."""
+def build_strip(layer):
+    """Returns (image, bbox, is_post): the layer cropped to its pixels, and whether it is a narrow upright
+    cut by the layer top (a post), which main() leaves out."""
     layer = layer.convert("RGBA")
     l, t, r, b = layer.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
-    strip = layer.crop((l, t, r, b))
-    extended = False
-    if t == 0 and (r - l) < PAGE_W * 0.1:
-        # the layer is cut off by its top edge and is a narrow upright (a post): keep it going to the page top
-        top_row = strip.crop((0, 0, strip.width, 1)).resize((strip.width, PAGE_H - strip.height))
-        full = Image.new("RGBA", (strip.width, PAGE_H))
-        full.paste(top_row, (0, 0))
-        full.paste(strip, (0, PAGE_H - strip.height))
-        strip, extended = full, True
-    return strip, (l, t, r, b), extended
+    is_post = t == 0 and (r - l) < PAGE_W * 0.1
+    return layer.crop((l, t, r, b)), (l, t, r, b), is_post
 
 
 def save_strip(strip, path, q):
@@ -388,38 +381,32 @@ def main():
         strips, notes = [], []
         built = []
         for n, layer in enumerate(layers[1:], start=1):
-            strip = build_strip(layer, n == len(layers) - 1)
-            if strip[2]:
+            strip, bbox, is_post = build_strip(layer)
+            if is_post:
                 # A narrow upright cut by the layer top (the verandah post): on a phone taller than the page
                 # it stops short of the top and reads as a layout bug down the left edge (art pass, 16).
                 notes.append(f"layer {n} is a narrow post: left out")
                 continue
-            built.append((n, *strip))
+            built.append((n, strip, bbox))
         q = 80
         while True:
             total = 0
-            for n, strip, bbox, ext in built:
+            for n, strip, bbox in built:
                 p = d / f"strip-{n}.webp"
                 save_strip(strip, p, q)
                 total += p.stat().st_size
             if total <= STRIPS_BUDGET or q <= 40:
                 break
             q -= 5
-        for idx, (n, strip, (l, t, r, b), ext) in enumerate(built):
+        for idx, (n, strip, (l, t, r, b)) in enumerate(built):
             y = (LAYER_H - b) / PAGE_H
             is_front = idx == len(built) - 1
             h = strip.height
-            if is_front and not ext and h > FRONT_MAX * PAGE_H:
+            if is_front and h > FRONT_MAX * PAGE_H:
                 y = FRONT_MAX - h / PAGE_H
                 notes.append(f"front shifted down {round((h - FRONT_MAX * PAGE_H))}px (y={y:.4f})")
-            if ext:
-                notes.append("front is a narrow post, extended up to the full page height")
             w = (r - l) / PAGE_W
             x = l / PAGE_W
-            if ext:
-                # a post runs the full height: hang half of it off the left edge, so it
-                # stays out of the page margin and never sits behind the title or the rows
-                x = -w / 2
             strips.append({
                 "file": f"{sid}/strip-{n}.webp",
                 "anchor": "bottom",

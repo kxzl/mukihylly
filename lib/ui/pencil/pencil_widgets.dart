@@ -338,7 +338,12 @@ class PencilChip extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (glyph != null) ...[
-                    PencilIcon(glyph!, size: _T.chipGlyph, ink: c.ink),
+                    PencilIcon(
+                      glyph!,
+                      size: _T.chipGlyph,
+                      ink: c.ink,
+                      disabled: onSelected == null,
+                    ),
                     const SizedBox(width: AppSpacing.xs),
                   ] else if (selected) ...[
                     SizedBox.square(
@@ -873,8 +878,14 @@ class PencilSignTitle extends StatelessWidget {
     final jitter = size >= _T.handJitterFrom;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();
     final seed = pencilHashText(text);
-    Widget word(int i) {
-      final w = Text(words[i], style: hand);
+    // The size is set in the style and the text is not scaled again, so the
+    // sign does not listen to every MediaQuery change (a keyboard frame).
+    Widget word(int i, TextStyle lettering) {
+      final w = Text(
+        words[i],
+        style: lettering,
+        textScaler: TextScaler.noScaling,
+      );
       if (!jitter) return w;
       final h = pencilHash(seed + i);
       final rise = _T.glyphRise * ((h >> 4) % 3 - 1);
@@ -897,23 +908,50 @@ class PencilSignTitle extends StatelessWidget {
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final f = _fit(words, hand, full, constraints.maxWidth - 2 * side);
-          final scaler = TextScaler.linear(f / size);
-          return _board(context, style, words, word, f * 0.28, scaler, side);
+          final width = constraints.maxWidth - 2 * side;
+          final f = fitSize(words, hand, size, full, width);
+          final lettering = PencilStyle.hand(hand, f, style.colors.ink);
+          return _board(
+            style,
+            words,
+            (i) => word(i, lettering),
+            f * 0.28,
+            side,
+          );
         },
       ),
     );
   }
 
-  /// The font size, at most [full], at which [words] wrap to at most
-  /// [PencilTokens.signMaxLines] lines in [width]; never under 20 dp.
-  static double _fit(
+  /// The font size of the sign for [words] in [width]: [full] (the size at
+  /// the user's text scale) when it fits, else smaller until the title takes
+  /// at most [PencilTokens.signMaxLines] lines and its widest word fits on
+  /// one line (no break inside a word). It never goes below what the title
+  /// gets at text scale 1.0 ([size]), so a larger text setting never makes
+  /// the title smaller; that size in turn stops at 20 dp, where a very long
+  /// word may still break.
+  @visibleForTesting
+  static double fitSize(
     List<String> words,
     TextStyle hand,
+    double size,
     double full,
     double width,
   ) {
     if (!width.isFinite || words.isEmpty) return full;
+    final floor = _shrink(words, hand, size, width, AppTextSizes.title);
+    if (full <= floor) return full;
+    return math.max(floor, _shrink(words, hand, full, width, floor));
+  }
+
+  /// [full], or smaller in steps of 5 % down to [min], until [words] fit.
+  static double _shrink(
+    List<String> words,
+    TextStyle hand,
+    double full,
+    double width,
+    double min,
+  ) {
     final ws = [
       for (final w in words)
         _measureLabel(
@@ -922,7 +960,11 @@ class PencilSignTitle extends StatelessWidget {
           TextScaler.noScaling,
         ).width,
     ];
-    int lines(double k) {
+    final widest = ws.reduce(math.max);
+    bool fits(double k) {
+      // 1 dp spare: the measure at [full] scaled by k may round a hair under
+      // the real width at the smaller size.
+      if (widest * k > width - 1) return false;
       var n = 1;
       var x = 0.0;
       for (final w in ws) {
@@ -934,24 +976,22 @@ class PencilSignTitle extends StatelessWidget {
           x += add;
         }
       }
-      return n;
+      return n <= _T.signMaxLines;
     }
 
-    final kMin = math.min(1.0, AppTextSizes.title / full);
+    final kMin = math.min(1.0, min / full);
     var k = 1.0;
-    while (k > kMin && lines(k) > _T.signMaxLines) {
+    while (k > kMin && !fits(k)) {
       k = math.max(kMin, k - 0.05);
     }
     return full * k;
   }
 
   Widget _board(
-    BuildContext context,
     PencilStyle style,
     List<String> words,
     Widget Function(int) word,
     double gap,
-    TextScaler scaler,
     double side,
   ) => ConstrainedBox(
     constraints: const BoxConstraints(
@@ -975,13 +1015,10 @@ class PencilSignTitle extends StatelessWidget {
         child: Center(
           widthFactor: 1,
           heightFactor: 1,
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: scaler),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: gap,
-              children: [for (var i = 0; i < words.length; i++) word(i)],
-            ),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: gap,
+            children: [for (var i = 0; i < words.length; i++) word(i)],
           ),
         ),
       ),
@@ -1127,7 +1164,9 @@ class PencilSectionTitle extends StatelessWidget {
 /// the kit's scissor cut, laid on card paper with its own flat sliver, and
 /// the pencil line drawn over the cut hides the aliased edge. No rounded
 /// anti-aliased clip, no layer. Give it a fixed size; inside a card, inset
-/// it by [PencilTokens.photoInset].
+/// it by [PencilTokens.photoInset]. The plate cannot set how large its child
+/// decodes: an [Image] child sets `cacheWidth` and `cacheHeight` to the
+/// plate size times the device pixel ratio (AGENTS.md).
 class PencilPhotoPlate extends StatelessWidget {
   const PencilPhotoPlate({super.key, required this.child, this.index = 0});
 

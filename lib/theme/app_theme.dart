@@ -1230,9 +1230,10 @@ abstract final class PencilTokens {
   static const double tapeAbove = 9;
   static const double tapeAlpha = 0.85;
 
-  /// A note's resting tilt, degrees (at most `AppSticker.maxTiltDegrees`).
-  static const double noteTiltMin = 0.4;
-  static const double noteTiltMax = 1.2;
+  /// A note's resting tilt, degrees: the "with text" card range. Only the
+  /// paper tilts; its text and buttons stand straight.
+  static const double noteTiltMin = 0.3;
+  static const double noteTiltMax = 0.6;
 
   /// The confirm dialog: widest note and the room it keeps from the screen
   /// edge.

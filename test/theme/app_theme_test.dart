@@ -314,7 +314,9 @@ void main() {
           .descendant(of: find.byType(AppBar), matching: find.byType(Material))
           .first,
     );
-    expect(bar.color, AppColors.light.paper);
+    // The scene of the session stands behind the home app bar, so the bar
+    // and the page are see-through; the paper is drawn under the scene.
+    expect(bar.color, AppColors.light.paper.withValues(alpha: 0));
     expect(bar.elevation, 0);
   });
 

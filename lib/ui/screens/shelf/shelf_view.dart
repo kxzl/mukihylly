@@ -26,8 +26,9 @@ import 'shelf_order.dart';
 ///
 /// Each plank is one lazy list row, so a long collection builds only the rows
 /// on screen.
-// TODO(design): the scene art behind the shelf belongs to the home header
-// and comes with the scenery task. No scene assets are wired in yet.
+///
+/// The scene of the session shows behind the planks: [HomeScreen] puts it
+/// behind the whole page.
 class ShelfView extends StatefulWidget {
   const ShelfView({super.key, this.series});
 

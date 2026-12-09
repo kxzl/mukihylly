@@ -1,0 +1,197 @@
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/scene_art_source.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/scene/scene_diorama.dart';
+
+import '../../helpers/fake_catalog.dart';
+import '../perf/first_frame_test.dart' show layerMakers;
+
+/// Serves the real `scenes.json` at once, so the scene list loads inside fake
+/// time. Every other asset (the pictures) is missing, which draws nothing.
+class _SceneListBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async {
+    // An empty asset manifest, so a picture is looked up and then not found.
+    if (key == 'AssetManifest.bin') {
+      return const StandardMessageCodec().encodeMessage(<String, Object>{})!;
+    }
+    if (key != sceneListAsset) throw FlutterError('No asset $key in a test');
+    final bytes = File(key).readAsBytesSync();
+    return ByteData.sublistView(Uint8List.fromList(bytes));
+  }
+}
+
+/// Opens [route] on a 400 x 800 phone with [owned] mugs on the Shelf and the
+/// scene art loaded from the real `scenes.json`.
+Future<void> open(
+  WidgetTester tester,
+  String route, {
+  int owned = 12,
+  String scenery = 'pencil-meadow-day',
+  ThemeSetting theme = ThemeSetting.light,
+  MotionSetting motion = MotionSetting.full,
+  double height = 800,
+}) async {
+  tester.view.physicalSize = Size(400, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final catalog = sampleCatalog();
+  final store = fakeCollection(
+    settings: AppSettings(scenery: scenery, theme: theme, motion: motion),
+    entries: {
+      for (final mug in catalog.mugs.take(owned))
+        mug.id: CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1)),
+    },
+  );
+  await tester.pumpWidget(
+    DefaultAssetBundle(
+      bundle: _SceneListBundle(),
+      child: MukihyllyApp(
+        repository: fakeRepository(catalog: catalog),
+        collection: store,
+      ),
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushReplacementNamed(route);
+  await tester.pumpAndSettle();
+}
+
+Iterable<String> sceneFiles(WidgetTester tester) => [
+  for (final image in tester.widgetList<Image>(
+    find.descendant(
+      of: find.byType(SceneDiorama),
+      matching: find.byType(Image),
+    ),
+  ))
+    ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
+];
+
+Offset strip(WidgetTester tester, int i) => tester.getTopLeft(
+  find.descendant(
+    of: find.byKey(ValueKey('diorama-strip-$i')),
+    matching: find.byType(RepaintBoundary),
+  ),
+);
+
+void main() {
+  for (final route in [AppRoutes.shelf, AppRoutes.missing]) {
+    testWidgets('$route stands in front of the scene the session picked', (
+      tester,
+    ) async {
+      await open(tester, route, owned: route == AppRoutes.shelf ? 12 : 0);
+      final files = sceneFiles(tester).toList();
+      expect(files.first, 'assets/scenes/pencil-meadow-day/sky-tall.webp');
+      expect(files, hasLength(5));
+      expect(files.every((f) => f.contains('pencil-meadow-day/')), isTrue);
+      expect(files.any((f) => f.contains('-dark')), isFalse);
+      // The scene is behind the app bar and the list, not over them.
+      final scene = tester.getRect(find.byType(SceneDiorama));
+      expect(scene.top, 0);
+      expect(scene.size, const Size(400, 800));
+    });
+  }
+
+  testWidgets('the evening version shows in dark mode, never a dimmed day', (
+    tester,
+  ) async {
+    await open(tester, AppRoutes.shelf, theme: ThemeSetting.dark);
+    final files = sceneFiles(tester).toList();
+    expect(files.first, 'assets/scenes/pencil-meadow-day/sky-tall-dark.webp');
+    expect(files.skip(1).every((f) => f.endsWith('-dark.webp')), isTrue);
+    expect(files, hasLength(5));
+  });
+
+  testWidgets('another scene is picked from the settings', (tester) async {
+    await open(tester, AppRoutes.shelf, scenery: 'ink-starry-verandah');
+    final files = sceneFiles(tester).toList();
+    expect(files.first, 'assets/scenes/ink-starry-verandah/sky-tall-day.webp');
+    expect(files, hasLength(6));
+  });
+
+  testWidgets('scrolling the Shelf moves the middle layers a little', (
+    tester,
+  ) async {
+    await open(tester, AppRoutes.shelf, owned: 12, height: 480);
+    final before = strip(tester, 0);
+    final front = strip(tester, 3);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(before.dy - strip(tester, 0).dy, greaterThan(1));
+    expect(before.dy - strip(tester, 0).dy, lessThan(40));
+    expect(strip(tester, 3), front);
+  });
+
+  testWidgets('scrolling Not yet owned moves the middle layers too', (
+    tester,
+  ) async {
+    await open(tester, AppRoutes.missing, owned: 0);
+    final before = strip(tester, 0);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(before.dy - strip(tester, 0).dy, greaterThan(1));
+  });
+
+  testWidgets('a scroll builds no list row again', (tester) async {
+    await open(tester, AppRoutes.shelf, owned: 12);
+    final listBefore = tester.widget<ListView>(find.byType(ListView));
+    await tester.drag(find.byType(ListView), const Offset(0, -100));
+    await tester.pump();
+    expect(
+      identical(tester.widget<ListView>(find.byType(ListView)), listBefore),
+      isTrue,
+    );
+  });
+
+  testWidgets('Reduced motion keeps every layer still', (tester) async {
+    await open(
+      tester,
+      AppRoutes.shelf,
+      owned: 12,
+      height: 480,
+      motion: MotionSetting.reduced,
+    );
+    final rest = [for (var i = 0; i < 4; i++) strip(tester, i)];
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect([for (var i = 0; i < 4; i++) strip(tester, i)], rest);
+  });
+
+  for (final route in [AppRoutes.shelf, AppRoutes.missing]) {
+    testWidgets('$route with the scene has no offscreen layer, and no wash', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        route,
+        owned: route == AppRoutes.shelf ? 12 : 0,
+        theme: ThemeSetting.dark,
+      );
+      expect(find.byType(SceneDiorama), findsOneWidget);
+      for (final (name, finder) in layerMakers) {
+        expect(finder, findsNothing, reason: '$name on $route');
+      }
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == AppColors.dark.sceneDim,
+        ),
+        findsNothing,
+      );
+    });
+  }
+
+  testWidgets('Settings has no diorama yet', (tester) async {
+    await open(tester, AppRoutes.settings);
+    expect(find.byType(SceneDiorama), findsNothing);
+  });
+}

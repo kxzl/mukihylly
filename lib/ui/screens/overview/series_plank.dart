@@ -165,6 +165,7 @@ class _PlankRow extends StatelessWidget {
                 child: PencilMug(
                   // A missing mug is the outline only: no paper.
                   color: have[i] ? color : color.withValues(alpha: 0),
+                  patternColor: have[i] ? null : color.withValues(alpha: 0),
                   shape: looks[i].$1,
                   pattern: looks[i].$2,
                 ),

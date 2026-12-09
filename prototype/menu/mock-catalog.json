@@ -1,0 +1,511 @@
+{
+  "schema": 1,
+  "version": 1,
+  "updated": "2026-12-05",
+  "mugs": [
+    {
+      "id": "hl-1994-crab-pot-morning",
+      "name": "Crab Pot Morning",
+      "year": 1994,
+      "retired": 2000,
+      "edition": "regular",
+      "series": "Harbour Lights",
+      "image": "hl-1994-crab-pot-morning.webp",
+      "value_hint": {
+        "low": 35,
+        "high": 60,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-1996-buoy-bell",
+      "name": "Buoy Bell",
+      "year": 1996,
+      "retired": 2002,
+      "series": "Harbour Lights",
+      "image": "hl-1996-buoy-bell.webp",
+      "value_hint": {
+        "low": 25,
+        "high": 45,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-1999-salt-wind",
+      "name": "Salt Wind",
+      "year": 1999,
+      "retired": 2004,
+      "edition": "regular",
+      "series": "Harbour Lights",
+      "image": "hl-1999-salt-wind.webp",
+      "value_hint": {
+        "low": 20,
+        "high": 35,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-2002-net-mender",
+      "name": "Net Mender",
+      "year": 2002,
+      "retired": 2005,
+      "edition": "seasonal",
+      "series": "Harbour Lights",
+      "image": "hl-2002-net-mender.webp",
+      "value_hint": {
+        "low": 30,
+        "high": 55,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-2004-pier-lantern",
+      "name": "Pier Lantern",
+      "year": 2004,
+      "series": "Harbour Lights",
+      "image": "hl-2004-pier-lantern.webp",
+      "value_hint": {
+        "low": 10,
+        "high": 15,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-2007-gull-parade",
+      "name": "Gull Parade",
+      "year": 2007,
+      "retired": 2012,
+      "edition": "regular",
+      "series": "Harbour Lights",
+      "image": "hl-2007-gull-parade.webp",
+      "value_hint": {
+        "low": 15,
+        "high": 25,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-2011-ferry-at-dusk",
+      "name": "Ferry at Dusk",
+      "year": 2011,
+      "retired": 2013,
+      "edition": "limited",
+      "series": "Harbour Lights",
+      "image": "hl-2011-ferry-at-dusk.webp",
+      "value_hint": {
+        "low": 60,
+        "high": 110,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "hl-2015-fog-horn",
+      "name": "Fog Horn",
+      "year": 2015,
+      "edition": "regular",
+      "series": "Harbour Lights",
+      "image": "hl-2015-fog-horn.webp",
+      "value_hint": {
+        "low": 10,
+        "high": 18,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-1991-apple-ladder",
+      "name": "Apple Ladder",
+      "year": 1991,
+      "retired": 1997,
+      "edition": "regular",
+      "series": "Orchard Hours",
+      "image": "oh-1991-apple-ladder.webp",
+      "value_hint": {
+        "low": 40,
+        "high": 75,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-xxxx-plum-wasps",
+      "name": "Plum Wasps",
+      "retired": 1999,
+      "edition": "regular",
+      "series": "Orchard Hours",
+      "image": "oh-xxxx-plum-wasps.webp"
+    },
+    {
+      "id": "oh-1995-bramble-basket",
+      "name": "Bramble Basket",
+      "year": 1995,
+      "retired": 2001,
+      "series": "Orchard Hours",
+      "image": "oh-1995-bramble-basket.webp",
+      "value_hint": {
+        "low": 25,
+        "high": 40,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-1998-cider-barrel",
+      "name": "Cider Barrel",
+      "year": 1998,
+      "retired": 2003,
+      "edition": "seasonal",
+      "series": "Orchard Hours",
+      "image": "oh-1998-cider-barrel.webp",
+      "value_hint": {
+        "low": 35,
+        "high": 50,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-2001-pear-moon",
+      "name": "Pear Moon",
+      "year": 2001,
+      "retired": 2006,
+      "edition": "regular",
+      "series": "Orchard Hours",
+      "image": "oh-2001-pear-moon.webp",
+      "value_hint": {
+        "low": 20,
+        "high": 30,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-2006-windfall",
+      "name": "Windfall",
+      "year": 2006,
+      "series": "Orchard Hours",
+      "image": "oh-2006-windfall.webp",
+      "value_hint": {
+        "low": 8,
+        "high": 14,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-2010-blossom-rain",
+      "name": "Blossom Rain",
+      "year": 2010,
+      "retired": 2014,
+      "edition": "seasonal",
+      "series": "Orchard Hours",
+      "image": "oh-2010-blossom-rain.webp",
+      "value_hint": {
+        "low": 25,
+        "high": 40,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "oh-2018-picking-day",
+      "name": "Picking Day",
+      "year": 2018,
+      "edition": "regular",
+      "series": "Orchard Hours",
+      "image": "oh-2018-picking-day.webp",
+      "value_hint": {
+        "low": 10,
+        "high": 16,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-1997-moss-boots",
+      "name": "Moss Boots",
+      "year": 1997,
+      "retired": 2003,
+      "edition": "regular",
+      "series": "Pine Trail",
+      "image": "pt-1997-moss-boots.webp",
+      "value_hint": {
+        "low": 25,
+        "high": 45,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-2000-trail-marker",
+      "name": "Trail Marker",
+      "year": 2000,
+      "retired": 2005,
+      "series": "Pine Trail",
+      "image": "pt-2000-trail-marker.webp",
+      "value_hint": {
+        "low": 20,
+        "high": 35,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-2003-cone-collector",
+      "name": "Cone Collector",
+      "year": 2003,
+      "retired": 2009,
+      "edition": "regular",
+      "series": "Pine Trail",
+      "image": "pt-2003-cone-collector.webp",
+      "value_hint": {
+        "low": 15,
+        "high": 28,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-xxxx-fox-tracks",
+      "name": "Fox Tracks",
+      "series": "Pine Trail",
+      "image": "pt-xxxx-fox-tracks.webp"
+    },
+    {
+      "id": "pt-2012-birch-bridge",
+      "name": "Birch Bridge",
+      "year": 2012,
+      "retired": 2014,
+      "edition": "limited",
+      "series": "Pine Trail",
+      "image": "pt-2012-birch-bridge.webp",
+      "value_hint": {
+        "low": 70,
+        "high": 130,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-2016-campfire-song",
+      "name": "Campfire Song",
+      "year": 2016,
+      "edition": "regular",
+      "series": "Pine Trail",
+      "image": "pt-2016-campfire-song.webp",
+      "value_hint": {
+        "low": 10,
+        "high": 16,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-2019-needle-frost",
+      "name": "Needle Frost",
+      "year": 2019,
+      "edition": "seasonal",
+      "series": "Pine Trail",
+      "image": "pt-2019-needle-frost.webp",
+      "value_hint": {
+        "low": 12,
+        "high": 20,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pt-2022-lichen-rock",
+      "name": "Lichen Rock",
+      "year": 2022,
+      "series": "Pine Trail",
+      "image": "pt-2022-lichen-rock.webp",
+      "value_hint": {
+        "low": 12,
+        "high": 18,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-1992-jam-jar-choir",
+      "name": "Jam Jar Choir",
+      "year": 1992,
+      "retired": 1998,
+      "edition": "regular",
+      "series": "Pantry Parade",
+      "image": "pp-1992-jam-jar-choir.webp",
+      "value_hint": {
+        "low": 40,
+        "high": 70,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-xxxx-bread-board",
+      "name": "Bread Board",
+      "retired": 2002,
+      "edition": "regular",
+      "series": "Pantry Parade",
+      "image": "pp-xxxx-bread-board.webp"
+    },
+    {
+      "id": "pp-2000-tea-cosy",
+      "name": "Tea Cosy",
+      "year": 2000,
+      "retired": 2006,
+      "series": "Pantry Parade",
+      "image": "pp-2000-tea-cosy.webp",
+      "value_hint": {
+        "low": 20,
+        "high": 32,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-2005-pickle-parade",
+      "name": "Pickle Parade",
+      "year": 2005,
+      "retired": 2010,
+      "edition": "regular",
+      "series": "Pantry Parade",
+      "image": "pp-2005-pickle-parade.webp",
+      "value_hint": {
+        "low": 15,
+        "high": 25,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-2009-spoon-drawer",
+      "name": "Spoon Drawer",
+      "year": 2009,
+      "retired": 2015,
+      "edition": "regular",
+      "series": "Pantry Parade",
+      "image": "pp-2009-spoon-drawer.webp",
+      "value_hint": {
+        "low": 12,
+        "high": 22,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-2013-flour-cloud",
+      "name": "Flour Cloud",
+      "year": 2013,
+      "series": "Pantry Parade",
+      "image": "pp-2013-flour-cloud.webp",
+      "value_hint": {
+        "low": 8,
+        "high": 14,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-2017-honey-spiral",
+      "name": "Honey Spiral",
+      "year": 2017,
+      "retired": 2019,
+      "edition": "limited",
+      "series": "Pantry Parade",
+      "image": "pp-2017-honey-spiral.webp",
+      "value_hint": {
+        "low": 45,
+        "high": 80,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "pp-2021-sugar-cube-tower",
+      "name": "Sugar Cube Tower",
+      "year": 2021,
+      "edition": "regular",
+      "series": "Pantry Parade",
+      "image": "pp-2021-sugar-cube-tower.webp"
+    },
+    {
+      "id": "bh-2020-window-snow",
+      "name": "Window Snow",
+      "year": 2020,
+      "retired": 2022,
+      "edition": "seasonal",
+      "series": "Blue Hour",
+      "image": "bh-2020-window-snow.webp",
+      "value_hint": {
+        "low": 20,
+        "high": 35,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "bh-2021-quiet-skates",
+      "name": "Quiet Skates",
+      "year": 2021,
+      "edition": "regular",
+      "series": "Blue Hour",
+      "image": "bh-2021-quiet-skates.webp",
+      "value_hint": {
+        "low": 12,
+        "high": 18,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "bh-2023-lamp-post-walk",
+      "name": "Lamp Post Walk",
+      "year": 2023,
+      "series": "Blue Hour",
+      "image": "bh-2023-lamp-post-walk.webp",
+      "value_hint": {
+        "low": 12,
+        "high": 18,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "bh-2024-mitten-weather",
+      "name": "Mitten Weather",
+      "year": 2024,
+      "edition": "seasonal",
+      "series": "Blue Hour",
+      "image": "bh-2024-mitten-weather.webp",
+      "value_hint": {
+        "low": 14,
+        "high": 20,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "bh-2024-star-kettle",
+      "name": "Star Kettle",
+      "year": 2024,
+      "edition": "limited",
+      "series": "Blue Hour",
+      "image": "bh-2024-star-kettle.webp",
+      "value_hint": {
+        "low": 30,
+        "high": 50,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "bh-2025-hush-harbour",
+      "name": "Hush Harbour",
+      "year": 2025,
+      "edition": "regular",
+      "series": "Blue Hour",
+      "image": "bh-2025-hush-harbour.webp"
+    },
+    {
+      "id": "bh-2025-first-frost-hat",
+      "name": "First Frost Hat",
+      "year": 2025,
+      "edition": "seasonal",
+      "series": "Blue Hour",
+      "image": "bh-2025-first-frost-hat.webp",
+      "value_hint": {
+        "low": 14,
+        "high": 20,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "bh-2026-late-bus",
+      "name": "Late Bus",
+      "year": 2026,
+      "series": "Blue Hour",
+      "image": "bh-2026-late-bus.webp",
+      "value_hint": {
+        "low": 12,
+        "high": 16,
+        "currency": "EUR"
+      }
+    }
+  ]
+}

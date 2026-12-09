@@ -5,6 +5,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/pencil/pencil_painters.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart' show HomeNavInset;
 
 import 'motion_test_utils.dart';
 
@@ -406,6 +407,48 @@ void main() {
     note.dismiss();
     await tester.pump(ms(1));
     await tester.pump(ms(400));
+  });
+
+  testWidgets('on Home the note stands above the nav strip (art pass 3, '
+      'finding 10)', (WidgetTester tester) async {
+    Future<Rect> shown(BuildContext context) async {
+      final note = StickyNoteToast.show(context, message: text);
+      await tester.pump();
+      await tester.pump(ms(220));
+      final rect = tester.getRect(find.byType(StickyNoteToast));
+      note.dismiss();
+      await tester.pump(ms(1));
+      await tester.pump(ms(400));
+      return rect;
+    }
+
+    await tester.pumpWidget(
+      motionApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const Expanded(child: SizedBox(key: ValueKey('plain'))),
+              Expanded(
+                child: HomeNavInset(
+                  bottom: 72,
+                  child: Container(key: const ValueKey('home')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final plain = await shown(
+      tester.element(find.byKey(const ValueKey('plain'))),
+    );
+    final onHome = await shown(
+      tester.element(find.byKey(const ValueKey('home'))),
+    );
+    expect(plain.bottom - onHome.bottom, 72);
+    // So the strip's tabs at the foot stay clear.
+    final screen = tester.getSize(find.byType(Scaffold));
+    expect(onHome.bottom, lessThanOrEqualTo(screen.height - 72));
   });
 
   testWidgets('an error note stays 4 s, an info note 1.8 s', (

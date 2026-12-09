@@ -72,10 +72,14 @@ Future<CollectionStore> open(
   return store;
 }
 
-/// The page's scene (not the thumbnails on Scenery, which are dioramas too).
+/// The page's scene behind the body (not the thumbnails on Scenery, which
+/// are dioramas too, and not the front layer of a [SceneFront]).
 Finder diorama({bool skipOffstage = true}) => find.descendant(
   of: find.byType(SceneBackdrop, skipOffstage: skipOffstage),
-  matching: find.byType(SceneDiorama, skipOffstage: skipOffstage),
+  matching: find.byWidgetPredicate(
+    (w) => w is SceneDiorama && w.layers != SceneLayers.front,
+    skipOffstage: skipOffstage,
+  ),
 );
 
 Iterable<String> sceneFiles(WidgetTester tester) => [

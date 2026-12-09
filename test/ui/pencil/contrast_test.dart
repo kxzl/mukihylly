@@ -74,15 +74,16 @@ void main() {
   const texts = {
     'Add': 4.5, // primary button
     'Cancel': 4.5, // secondary button
-    'All': 4.5, // selected chip
-    'Wishlist': 4.5, // chip
-    'Search mugs': 4.5, // text field hint
+    'All': 4.5, // selected chip, spruce wash on a lavender note
+    'Wishlist': 4.5, // chip on a lavender note
+    'Search by name': 4.5, // text field hint
     'Rowanberry': 4.5, // name tag
     'Rosehip': 4.5, // name tag with a lamp accent wash
     'x2': 4.5, // badge
-    'Hylle': 4.5, // nav label
+    'Shelf': 4.5, // nav label
+    'Not yet owned': 4.5, // nav label, the longest of the three
     'A card with text keeps a calm core of solid paper.': 4.5, // card body
-    'Shelf': 3, // sign title: large hand lettering (WCAG large text)
+    'Mukihylly': 3, // sign title: large hand lettering (WCAG large text)
   };
 
   const texts2 = {

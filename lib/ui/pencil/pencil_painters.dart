@@ -661,8 +661,10 @@ class BadgePainter extends PencilPiecePainter {
 /// The three placeholder mug shapes.
 enum PencilMugShape { straight, belly, taper }
 
-/// The patterns cut from a second paper.
-enum PencilMugPattern { plain, band, dots }
+/// The patterns cut from a second paper: none, one band round the body,
+/// scattered dots, or two upright stripes. Neighbours on a plank differ by
+/// pattern (owner decision P; `MugPicture.patternOf`).
+enum PencilMugPattern { plain, band, dots, stripe }
 
 /// A placeholder mug as cut coloured paper: handle and body plates with a
 /// scissor edge and a sliver of the colour times 0.74, off register against
@@ -801,6 +803,27 @@ class MugPainter extends PencilPiecePainter {
           polygonPath(
             blobPolygon(placed[i], g.range(2.8, 3.6), sd + 40 + i, 7),
           ),
+          Paint()..color = patternColor,
+        );
+      }
+    } else if (pattern == PencilMugPattern.stripe) {
+      // Two upright strips of the second paper, cut by hand, a little apart
+      // from the middle so the highlight stays on plain paper.
+      for (final (i, fx) in const [0.46, 0.68].indexed) {
+        final x0 = bounds.left + bounds.width * fx;
+        final strip = scissorRect(
+          Rect.fromLTRB(
+            x0,
+            bounds.top - 6,
+            x0 + bounds.width * 0.11,
+            bounds.bottom + 6,
+          ),
+          1.5,
+          sd + 60 + i,
+          jitter: 0.6,
+        );
+        canvas.drawPath(
+          Path.combine(PathOperation.intersect, bodyPath, polygonPath(strip)),
           Paint()..color = patternColor,
         );
       }
@@ -1509,7 +1532,9 @@ class RadioMarkPainter extends PencilPiecePainter {
   }
 }
 
-/// The three doodles of the kit (style guide section 8).
+/// The doodles of the kit (style guide section 8): steam, stars and the
+/// sleepy face, and the eight tiny note doodles, one per settings note
+/// (`PencilDoodle.note`).
 enum PencilDoodleKind {
   /// Two loose S curls of steam over a mug that was just added.
   steam,
@@ -1520,10 +1545,47 @@ enum PencilDoodleKind {
   /// The closed eyes and the "z z" of the sleepy mug on an empty shelf (the
   /// mug itself is a [MugPainter] under it).
   sleepyFace,
+
+  /// A mountain with a snow cap and a sun: the Look note.
+  mountain,
+
+  /// A box with a lid: the Backup note.
+  box,
+
+  /// A cup on a saucer: the Collection note.
+  cup,
+
+  /// A globe with an equator and a meridian: the Language note.
+  globe,
+
+  /// An open book: the Catalog note.
+  book,
+
+  /// A picture frame on a nail: the Pictures note.
+  frame,
+
+  /// A five-petal flower on a stem: the Say thanks note.
+  flower,
+
+  /// A sealed letter: the About note.
+  letter;
+
+  /// The eight note doodles, in the order of the settings notes.
+  static const List<PencilDoodleKind> notes = [
+    mountain,
+    box,
+    cup,
+    globe,
+    book,
+    frame,
+    flower,
+    letter,
+  ];
 }
 
-/// A doodle in ink (steam, the sleepy face) or in lamp paper (stars). One
-/// cached picture per kind, size bucket and theme.
+/// A doodle in ink (steam, the sleepy face), in lamp paper (stars), or a
+/// note doodle: ink lines with one or two small paper plates. One cached
+/// picture per kind, size bucket and theme.
 class DoodlePainter extends PencilPiecePainter {
   DoodlePainter(
     super.style, {
@@ -1565,9 +1627,232 @@ class DoodlePainter extends PencilPiecePainter {
     Paint()..color = style.colors.ink.withValues(alpha: alpha),
   );
 
+  /// A paper plate of [color] cut along [pts], off register, with a thin
+  /// ink outline: the colour of a note doodle.
+  void _plate(Canvas canvas, List<Offset> pts, Color color, int s) {
+    canvas.drawPath(
+      polygonPath(shiftPolygon(pts, plateShift(s))),
+      Paint()..color = color.withValues(alpha: 0.92),
+    );
+    outline(
+      canvas,
+      pts,
+      width: 1.2,
+      seed: s + 1,
+      amp: 0.2,
+      twoPasses: false,
+      gaps: false,
+    );
+  }
+
+  /// A short ink line of a note doodle.
+  void _ink(Canvas canvas, Offset a, Offset b, int s) => handLine(
+    canvas,
+    a,
+    b,
+    style.colors.ink,
+    alpha: style.lineAlpha,
+    width: 1.2,
+    seed: s,
+    bow: 0.2,
+    amp: 0.15,
+  );
+
+  /// An ellipse round [c] as a polygon of [n] points.
+  static List<Offset> _ring(Offset c, double rx, double ry, [int n = 18]) => [
+    for (var i = 0; i < n; i++)
+      Offset(
+        c.dx + rx * math.cos(i / n * math.pi * 2),
+        c.dy + ry * math.sin(i / n * math.pi * 2),
+      ),
+  ];
+
+  /// The note doodle [kind] in a box of [size].
+  void _note(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Offset p(double x, double y) => Offset(x * w, y * h);
+    final c = style.colors;
+    final s = seed;
+    switch (kind) {
+      case PencilDoodleKind.mountain:
+        _plate(canvas, _ring(p(0.8, 0.2), w * 0.11, h * 0.11), c.lamp, s);
+        _plate(
+          canvas,
+          [
+            p(0.04, 0.88),
+            p(0.38, 0.24),
+            p(0.56, 0.54),
+            p(0.7, 0.38),
+            p(0.96, 0.88),
+          ],
+          c.spruce,
+          s + 4,
+        );
+        _plate(
+          canvas,
+          [p(0.38, 0.24), p(0.3, 0.4), p(0.38, 0.36), p(0.46, 0.4)],
+          c.card,
+          s + 8,
+        );
+      case PencilDoodleKind.box:
+        _plate(
+          canvas,
+          [p(0.14, 0.42), p(0.86, 0.42), p(0.86, 0.88), p(0.14, 0.88)],
+          c.lamp,
+          s,
+        );
+        _plate(
+          canvas,
+          [p(0.08, 0.26), p(0.92, 0.26), p(0.92, 0.42), p(0.08, 0.42)],
+          c.lamp,
+          s + 4,
+        );
+        _ink(canvas, p(0.36, 0.6), p(0.64, 0.6), s + 8);
+      case PencilDoodleKind.cup:
+        _curve(
+          canvas,
+          [
+            for (var i = 0; i <= 10; i++)
+              p(
+                0.66 + 0.2 * math.cos(-math.pi / 2 + i / 10 * math.pi),
+                0.52 + 0.15 * math.sin(-math.pi / 2 + i / 10 * math.pi),
+              ),
+          ],
+          1.4,
+          s,
+          style.lineAlpha,
+        );
+        _plate(
+          canvas,
+          [p(0.12, 0.3), p(0.72, 0.3), p(0.66, 0.8), p(0.18, 0.8)],
+          c.cottage,
+          s + 4,
+        );
+        _ink(canvas, p(0.04, 0.9), p(0.84, 0.9), s + 8);
+      case PencilDoodleKind.globe:
+        final centre = p(0.5, 0.5);
+        _plate(canvas, _ring(centre, w * 0.4, h * 0.4, 24), c.spruce, s);
+        _ink(canvas, p(0.12, 0.5), p(0.88, 0.5), s + 4);
+        final meridian = _ring(centre, w * 0.16, h * 0.4, 16);
+        _curve(canvas, [...meridian, meridian.first], 1.1, s + 6, 0.9);
+      case PencilDoodleKind.book:
+        _plate(
+          canvas,
+          [
+            p(0.02, 0.3),
+            p(0.5, 0.38),
+            p(0.98, 0.3),
+            p(0.98, 0.88),
+            p(0.5, 0.94),
+            p(0.02, 0.88),
+          ],
+          c.lavender,
+          s,
+        );
+        _plate(
+          canvas,
+          [p(0.08, 0.22), p(0.48, 0.3), p(0.48, 0.86), p(0.08, 0.8)],
+          c.card,
+          s + 4,
+        );
+        _plate(
+          canvas,
+          [p(0.52, 0.3), p(0.92, 0.22), p(0.92, 0.8), p(0.52, 0.86)],
+          c.card,
+          s + 8,
+        );
+        for (final (i, y) in const [0.44, 0.58].indexed) {
+          _ink(canvas, p(0.16, y), p(0.4, y + 0.04), s + 12 + i);
+          _ink(canvas, p(0.6, y + 0.04), p(0.84, y), s + 14 + i);
+        }
+      case PencilDoodleKind.frame:
+        _ink(canvas, p(0.3, 0.2), p(0.5, 0.06), s);
+        _ink(canvas, p(0.5, 0.06), p(0.7, 0.2), s + 1);
+        _plate(
+          canvas,
+          [p(0.1, 0.2), p(0.9, 0.2), p(0.9, 0.9), p(0.1, 0.9)],
+          c.lamp,
+          s + 4,
+        );
+        _plate(
+          canvas,
+          [p(0.24, 0.34), p(0.76, 0.34), p(0.76, 0.76), p(0.24, 0.76)],
+          c.card,
+          s + 8,
+        );
+        _ink(canvas, p(0.26, 0.7), p(0.44, 0.5), s + 12);
+        _ink(canvas, p(0.44, 0.5), p(0.62, 0.7), s + 13);
+      case PencilDoodleKind.flower:
+        _curve(
+          canvas,
+          [
+            for (var i = 0; i <= 10; i++)
+              p(0.5 + math.sin(i / 10 * math.pi) * 0.05, 0.96 - 0.5 * i / 10),
+          ],
+          1.4,
+          s,
+          style.lineAlpha,
+        );
+        _plate(
+          canvas,
+          [p(0.52, 0.8), p(0.28, 0.66), p(0.52, 0.72)],
+          c.spruce,
+          s + 2,
+        );
+        for (var k = 0; k < 5; k++) {
+          final a = -math.pi / 2 + k * math.pi * 2 / 5;
+          _plate(
+            canvas,
+            _ring(
+              p(0.5 + 0.18 * math.cos(a), 0.34 + 0.18 * math.sin(a)),
+              w * 0.12,
+              h * 0.12,
+              10,
+            ),
+            c.heart,
+            s + 4 + k,
+          );
+        }
+        _plate(
+          canvas,
+          _ring(p(0.5, 0.34), w * 0.09, h * 0.09, 10),
+          c.lamp,
+          s + 10,
+        );
+      case PencilDoodleKind.letter:
+        _plate(
+          canvas,
+          [p(0.06, 0.24), p(0.94, 0.24), p(0.94, 0.82), p(0.06, 0.82)],
+          c.card,
+          s,
+        );
+        _ink(canvas, p(0.07, 0.26), p(0.5, 0.56), s + 4);
+        _ink(canvas, p(0.5, 0.56), p(0.93, 0.26), s + 5);
+        _plate(
+          canvas,
+          _ring(p(0.5, 0.56), w * 0.08, h * 0.08, 10),
+          c.heart,
+          s + 8,
+        );
+      case PencilDoodleKind.steam:
+      case PencilDoodleKind.stars:
+      case PencilDoodleKind.sleepyFace:
+        break;
+    }
+  }
+
   @override
   Path? draw(Canvas canvas, Size size) {
     switch (kind) {
+      case PencilDoodleKind.mountain:
+      case PencilDoodleKind.box:
+      case PencilDoodleKind.cup:
+      case PencilDoodleKind.globe:
+      case PencilDoodleKind.book:
+      case PencilDoodleKind.frame:
+      case PencilDoodleKind.flower:
+      case PencilDoodleKind.letter:
+        _note(canvas, size);
       case PencilDoodleKind.steam:
         // From experiment 06's SteamPainter.
         for (var k = 0; k < 2; k++) {

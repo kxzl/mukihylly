@@ -18,6 +18,7 @@ import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/motion/motion_pose_box.dart';
 import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
+import 'package:mukihylly/ui/scene/scene_front.dart';
 import 'package:mukihylly/ui/scene/scene_precache.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
@@ -135,6 +136,7 @@ Future<CollectionStore> pumpBackdrop(
   String? scenery,
   int seed = 1,
   bool reduced = false,
+  Widget? home,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -159,7 +161,7 @@ Future<CollectionStore> pumpBackdrop(
               data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
               child: child!,
             ),
-            home: SceneBackdrop(key: key),
+            home: home ?? SceneBackdrop(key: key),
           ),
         ),
       ),
@@ -560,6 +562,49 @@ void main() {
     expect(rising(tester), 0);
     expect(alphas(tester), List.filled(4, null));
     expect(drawn(tester).values, everyElement(isTrue));
+  });
+
+  testWidgets('a back and a front part arrive in one frame and stand up as '
+      'one scene (owner decision Q)', (tester) async {
+    final bundle = SlowSkyBundle(id);
+    await pumpBackdrop(
+      tester,
+      bundle,
+      home: const Stack(
+        fit: StackFit.expand,
+        children: [
+          SceneBackdrop(layers: SceneLayers.back),
+          SceneFront(),
+        ],
+      ),
+    );
+    await decode(tester);
+    expect(drawn(tester), isEmpty);
+
+    bundle.releaseSkies();
+    await untilDrawn(tester);
+    // Both parts in the same frame: the whole scene, nothing missing.
+    expect(drawn(tester), {
+      'sky.png': true,
+      'strip-1.png': true,
+      'strip-2.png': true,
+      'strip-3.png': true,
+    });
+    expect(find.byType(SceneDiorama), findsNWidgets(2));
+    // The front strip rises in the same stand-up, last, as in the whole
+    // scene: back to front, each layer at most as far in as the one behind.
+    expect(rising(tester), 3);
+    await tester.pump(const Duration(milliseconds: 40));
+    final early = alphas(tester).cast<double>();
+    expect(early, hasLength(4));
+    for (var i = 1; i < early.length; i++) {
+      expect(early[i], lessThanOrEqualTo(early[i - 1]));
+    }
+    expect(opacityLayers(tester), isFalse);
+    final motion = AppMotion.of(tester.element(find.byType(SceneFront)));
+    await tester.pump(motion.popSettle);
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(alphas(tester), List.filled(4, null));
   });
 
   testWidgets('a pushed page with a warm scene draws it at rest', (

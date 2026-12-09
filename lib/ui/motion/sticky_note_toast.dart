@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil_note.dart';
 import '../pencil/pencil_widgets.dart';
+import '../screens/home_screen.dart' show HomeNavInset;
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
@@ -68,7 +69,9 @@ class StickyNoteToast extends StatefulWidget {
   final VoidCallback? onAction;
 
   /// Shows a note on the nearest [Overlay], near the bottom of the screen, so
-  /// it never covers the app bar title or the picture at the top of a page. A
+  /// it never covers the app bar title or the picture at the top of a page.
+  /// Shown from inside Home, it stands [HomeNavInset] higher, above the nav
+  /// strip. A
   /// note that is still showing in the same overlay is replaced. The note
   /// takes no touches, except that a note with an [actionLabel] and an
   /// [onAction] has one button that does.
@@ -95,6 +98,10 @@ class StickyNoteToast extends StatefulWidget {
             ? MotionSpecs.noteHoldError
             : MotionSpecs.noteHold);
     final OverlayState overlay = Overlay.of(context);
+    // On Home the note stands above the nav strip, never over its tabs (art
+    // pass 3, finding 10). Read once: the strip does not move while it shows.
+    final double nav =
+        context.getInheritedWidgetOfExactType<HomeNavInset>()?.bottom ?? 0;
     _shown[overlay]?._remove();
     final GlobalKey<StickyNoteToastState> key =
         GlobalKey<StickyNoteToastState>();
@@ -105,7 +112,7 @@ class StickyNoteToast extends StatefulWidget {
         final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
         return Positioned(
           bottom:
-              (keyboard > inset.bottom ? keyboard : inset.bottom) +
+              (keyboard > inset.bottom + nav ? keyboard : inset.bottom + nav) +
               AppSpacing.l,
           left: 0,
           right: 0,

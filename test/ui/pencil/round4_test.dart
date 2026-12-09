@@ -150,6 +150,9 @@ void main() {
       const c = AppColors.dark;
       final hsl = HSLColor.fromColor(c.noteLamp);
       expect(hsl.hue, inInclusiveRange(25, 45), reason: 'ochre, not olive');
+      // Art pass 3, finding 6: a warm amber, not the dull brown of round 4
+      // (saturation 0.44).
+      expect(hsl.saturation, greaterThanOrEqualTo(0.55), reason: 'amber');
       expect(_ratio(c.noteInk, c.noteLamp), greaterThanOrEqualTo(4.5));
       expect(_ratio(c.noteInkSoft, c.noteLamp), greaterThanOrEqualTo(4.5));
     });

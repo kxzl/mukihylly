@@ -8,6 +8,20 @@ import '../../theme/app_theme.dart';
 import '../motion/motion_pose.dart';
 import '../motion/motion_pose_box.dart';
 
+/// Which layers of a scene a [SceneDiorama] draws.
+enum SceneLayers {
+  /// The sky and every strip: the whole scene behind the page.
+  all,
+
+  /// The sky and the strips before [SceneArt.front]: the part behind the
+  /// page body, when a `SceneFront` draws the rest in front of it.
+  back,
+
+  /// Only [SceneArt.front] and the strips after it, without the sky: the
+  /// part a `SceneFront` draws in front of the page body.
+  front,
+}
+
 /// The pop-up diorama of one scene in one mode: the sky, then the strips from
 /// back to front, each anchored as the scene list says. It fills the space it
 /// is given and takes no taps.
@@ -21,7 +35,25 @@ import '../motion/motion_pose_box.dart';
 /// The layers are children of the [ValueListenableBuilder]s, so a scroll moves
 /// the layers but rebuilds no list and no picture.
 class SceneDiorama extends StatelessWidget {
-  const SceneDiorama({super.key, required this.art, this.scroll, this.standUp});
+  const SceneDiorama({
+    super.key,
+    required this.art,
+    this.scroll,
+    this.standUp,
+    this.layers = SceneLayers.all,
+  });
+
+  /// Which layers to draw. A strip keeps its place, its picture and its
+  /// stand-up timing whichever part draws it, so a `back` and a `front`
+  /// diorama of one scene in one box draw exactly what `all` draws.
+  final SceneLayers layers;
+
+  /// True when this diorama draws strip [index] of [art].
+  bool drawsStrip(int index) => switch (layers) {
+    SceneLayers.all => true,
+    SceneLayers.back => index < art.front,
+    SceneLayers.front => index >= art.front,
+  };
 
   /// The layers to draw, from [SceneArtSet.forBrightness].
   final SceneArt art;
@@ -173,17 +205,19 @@ class SceneDiorama extends StatelessWidget {
               fit: StackFit.expand,
               clipBehavior: Clip.hardEdge,
               children: [
-                Positioned.fill(
-                  key: const ValueKey('diorama-sky'),
-                  child: _layer(
-                    context,
-                    0,
-                    skyImage(art, width, ratio),
-                    BoxFit.cover,
+                if (layers != SceneLayers.front)
+                  Positioned.fill(
+                    key: const ValueKey('diorama-sky'),
+                    child: _layer(
+                      context,
+                      0,
+                      skyImage(art, width, ratio),
+                      BoxFit.cover,
+                    ),
                   ),
-                ),
                 for (var i = 0; i < art.strips.length; i++)
-                  _strip(context, i, width, height, ratio, listenable),
+                  if (drawsStrip(i))
+                    _strip(context, i, width, height, ratio, listenable),
               ],
             );
           },

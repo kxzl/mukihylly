@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -7,12 +9,15 @@ import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../scene/scene_backdrop.dart';
+import '../scene/scene_diorama.dart';
+import '../scene/scene_front.dart';
 import '../scene_scope.dart';
 
 /// What stands behind a [SubPage] (art pass, finding 1).
 enum SubPageBackdrop {
   /// The session's scene, as on Home: a diorama page (Mug, Overview). Text
-  /// must sit on kit cards, notes or tags.
+  /// must sit on kit cards, notes or tags. With [SubPage.front] the scene's
+  /// front layer stands in front of the body ([SceneFront]).
   scene,
 
   /// The session's scene under a flat paper wash
@@ -37,7 +42,15 @@ class SubPage extends StatelessWidget {
     required this.title,
     required this.body,
     this.backdrop = SubPageBackdrop.washedScene,
+    this.front = false,
   });
+
+  /// On a [SubPageBackdrop.scene] page: draw the scene's front layer in
+  /// front of [body] (owner decision Q). The body must then leave
+  /// [SceneFront.insetOf] at the foot of its list, so at rest no text or tap
+  /// target sits under the front. Ignored on the other backdrops: the washed
+  /// inside cover keeps the whole scene under its wash.
+  final bool front;
 
   final String title;
   final Widget body;
@@ -103,8 +116,11 @@ class SubPage extends StatelessWidget {
     // The scene is the page, as on Home. It stands still where Home's scene
     // stood when this page opened, so the fade or turn between the two shows
     // the strips in one place, with no jump when the page lands or leaves.
+    // A diorama page that asks for it stands the scene's front layer in
+    // front of the body (owner decision Q).
     final palette = context.appColors;
     final at = AlwaysStoppedAnimation(SceneScope.of(context).scroll);
+    final front = this.front && backdrop == SubPageBackdrop.scene;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -114,12 +130,25 @@ class SubPage extends StatelessWidget {
             wash: backdrop == SubPageBackdrop.washedScene
                 ? PencilTokens.sceneWash
                 : 0,
+            layers: front ? SceneLayers.back : SceneLayers.all,
           ),
         ),
         Scaffold(
           backgroundColor: palette.paper.withValues(alpha: 0),
-          body: page,
+          body: front
+              ? SceneFrontInset(
+                  // The body ends at the safe area, the front at the page
+                  // bottom.
+                  bottom: math.max(
+                    0,
+                    SceneFront.reserveFor(MediaQuery.sizeOf(context)) -
+                        MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: page,
+                )
+              : page,
         ),
+        if (front) const Positioned.fill(child: SceneFront()),
       ],
     );
   }

@@ -87,9 +87,13 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
   so a clipping card or row does not cut them. There are no static star doodles anywhere.
 - `SceneThumb(sceneId:, style:)`: the scene's own art (sky and strips, the evening art at night) as a tiny diorama in
   the photo plate, each picture decoded at plate size. Flat colours only while the scene list loads.
-- Placeholder mug colour (`MugPicture`): by series, so a series reads as one family; a mug with no series by its id.
-  A row passes `MugPicture.placeholderSlots(mugsOnPlank)` and gives mug `i` `placeholderSlot: slots[i]`, so two
-  neighbours never share a colour (the second steps to the next paper).
+- Placeholder mug (`MugPicture`): colour by series, so a series reads as one family (a mug with no series by its
+  id); pattern by its place in its series (`MugPicture.patternOf`, owner decision P), so neighbours of one series
+  differ. A mug looks the same on every screen. Callers pass no slot: `placeholderSlot` and `placeholderSlots` are
+  the old colour step, kept only until the last callers drop them.
+- `PencilChip(selectedTint:)`: the selected wash, lavender by default; spruce on a lavender note.
+- `PencilDoodle.note(kind)`: the eight tiny note doodles of section 8.
+- `SceneFront`: the front layer in front of the page body (section 2).
 - The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through.
 - The scene behind a page arrives whole: the sky and the strips are decoded first and drawn in one frame
   (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). The splash is not
@@ -204,6 +208,14 @@ Rules:
   Off under Reduced motion. No tilt (no gyroscope or accelerometer effect). Decided 2026-12-09.
 - The front layer never covers text or a tap target when the list is scrolled to rest. It overlaps only margins and
   the bottom of the last card. It never takes taps (it is not hit-testable).
+- How a page builds it (owner decision Q, 2026-12-09): one `Stack` with `SceneBackdrop(layers: SceneLayers.back)`
+  (sky and middle strips), then the body, then `SceneFront` (the front strip and any after it), then the nav strip.
+  `SubPage(backdrop: SubPageBackdrop.scene, front: true)` does this for a diorama page; Home does it through
+  `SceneScrollHost(layers: SceneLayers.back)`. The front is the same picture as before (no extra decode), on its own
+  `RepaintBoundary`, under `IgnorePointer`, with no opacity or filter layer; it stands up with the back layers and
+  does not slide. It may cover up to `SceneFront.reserve` (14 percent) of the page height from the bottom; every
+  shipped front strip fits (`test/ui/scene/scene_front_test.dart`). A list under it adds `SceneFront.insetOf(context)`
+  to its bottom padding. Washed pages keep the whole scene under the wash, with no front.
 - One scene per session (issue 12). All pages of the session use it. The page title hangs from the top as a paper tag
   on a string.
 - Light and dark each have their own version of every scene, never a dimmed copy (owner, 2026-12-07). Light mode
@@ -354,7 +366,8 @@ Small drawn touches only where they mean something:
   motion), never as a static doodle,
 - a sleepy mug on an empty shelf,
 - a tiny doodle per settings note (mountain for Look, box for Backup, cup for Collection, globe for Language, book for
-  Catalog, frame for Pictures, flower for Thanks, letter for About).
+  Catalog, frame for Pictures, flower for Thanks, letter for About). `PencilDoodle.note(PencilDoodleKind.mountain)` and so on,
+  `PencilTokens.noteDoodleSize` (30 dp): ink lines with one or two small paper plates, one cached picture each.
 
 No doodle borders, corners or dividers.
 
@@ -365,8 +378,10 @@ No doodle borders, corners or dividers.
 - Mugs stand on the planks as cut-outs: the mug (picture or placeholder) on cut-out paper with a scissor edge and a
   pencil outline, three per plank on a phone.
 - The mug name hangs below on a small paper tag with a pencil string. Extra copies: the lamp badge.
-- The placeholder mug is a pencil mug drawn in the series colour; when the mug before it on the plank has the same
-  colour it steps to the next paper (`MugPicture.placeholderSlots`).
+- The placeholder mug is a pencil mug drawn in the series colour, the same on every screen (owner decision P). Two
+  mugs of one series side by side differ by pattern: the mugs of a series, in name order, take plain, band, dots and
+  stripe in turn (`MugPicture.patternOf`). The shape comes from the mug id. Nothing about a mug's look depends on its
+  neighbours.
 - Empty shelf: one plank, the sleepy mug doodle and a line of text on a paper tag.
 
 ## 10. Motion
@@ -404,7 +419,8 @@ Warm and cosy, short, no puns. Buttons stay plain verbs.
 
 The inside cover: the scene under a paper wash, one pinned sticky note per group in the note tints. Each note has a
 hand-lettered title, a tiny doodle, and its rows as pencil-ruled lines. Choices with 2 or 3 options are inline pill
-chips; longer lists (scenes) open their own note.
+chips; longer lists (scenes) open their own note. On a lavender note a selected chip takes the spruce wash
+(`PencilChip(selectedTint:)`), so the state shows by more than the tick; lamp is too light for cream text at night.
 
 ## 13. Performance
 

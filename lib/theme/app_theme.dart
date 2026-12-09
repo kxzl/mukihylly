@@ -310,8 +310,9 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFE07A6C),
     onDanger: Color(0xFF2E2A3A),
     dangerTint: Color(0xFF5A2D33),
-    // Ochre, not olive (art pass 2, N7): cream text 6.7:1, soft 5.0:1.
-    noteLamp: Color(0xFF664C28),
+    // A warm amber, not a dull brown (art pass 3, finding 6): saturation
+    // 0.60, cream text 6.0:1, soft text 4.5:1 (the floor keeps it this deep).
+    noteLamp: Color(0xFF70521C),
     noteLavender: Color(0xFF46446A),
     noteSpruce: Color(0xFF365541),
     noteHeart: Color(0xFF62424A),
@@ -1270,6 +1271,9 @@ abstract final class PencilTokens {
   static const Size steamSize = Size(26, 34);
   static const Size starsSize = Size(52, 34);
   static const Size sleepyMugSize = Size(96, 84);
+
+  /// The tiny doodle by a settings note's title (`PencilDoodle.note`).
+  static const Size noteDoodleSize = Size(30, 30);
 
   /// The one-shot star burst when a heart fills (`PencilStarBurst`, owner
   /// decision N): under 300 ms, and how far the stars grow from and to.

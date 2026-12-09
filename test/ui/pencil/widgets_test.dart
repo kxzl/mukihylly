@@ -103,12 +103,12 @@ void main() {
     );
     expect(find.bySemanticsLabel('Shelf'), findsWidgets);
     final title = tester.getSemantics(find.byType(PencilSignTitle));
-    expect(title.label, 'Shelf');
+    expect(title.label, 'Mukihylly');
     expect(title.flagsCollection.isHeader, isTrue);
     // The hint and the field are one node: a text field that says the hint.
     final field = tester.getSemantics(find.byType(TextField));
     expect(field.flagsCollection.isTextField, isTrue);
-    expect(field.label, contains('Search mugs'));
+    expect(field.label, contains('Search by name'));
     handle.dispose();
   });
 

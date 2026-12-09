@@ -11,6 +11,8 @@ import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../pencil/pencil_painters.dart' show PaperPainter;
 import '../scene_scope.dart';
+import 'scene_diorama.dart';
+import 'scene_front.dart';
 import 'scene_precache.dart';
 
 /// The scene of this session behind a page: the day or the evening version of
@@ -25,8 +27,20 @@ import 'scene_precache.dart';
 /// With [wash] above 0 a flat paper wash lies over the scene: the paper at
 /// that alpha in one rect, plus the faint grain (no Opacity, no layer). It
 /// is there while the art loads too, so the page never flashes.
+///
+/// [layers] splits the scene for a page with a front layer: `back` here
+/// behind the body, `front` in a [SceneFront] above it. The front part has
+/// no paper and no wash: it is only the front strips on a see-through box.
 class SceneBackdrop extends StatefulWidget {
-  const SceneBackdrop({super.key, this.scroll, this.wash = 0});
+  const SceneBackdrop({
+    super.key,
+    this.scroll,
+    this.wash = 0,
+    this.layers = SceneLayers.all,
+  });
+
+  /// Which layers of the scene to draw.
+  final SceneLayers layers;
 
   /// The scroll offset of the page's list, passed on to [SceneDiorama].
   final ValueListenable<double>? scroll;
@@ -113,9 +127,11 @@ class _SceneBackdropState extends State<SceneBackdrop> {
         return SceneWhenReady(
           art: set.forBrightness(dark: dark),
           scroll: widget.scroll,
+          layers: widget.layers,
         );
       },
     );
+    if (widget.layers == SceneLayers.front) return IgnorePointer(child: scene);
     return IgnorePointer(
       child: ColoredBox(
         color: colors.paper,

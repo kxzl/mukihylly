@@ -502,14 +502,33 @@ def set_b2(big):
     # radioOff: the empty circle of the owned disc, for a radio button that is off
     I['radioOff'] = [L(h.smooth(circ(12, 12, 8.7, -120, 372, 13, 0.4)))]
 
-    # touch: a fingertip pressing down, with two short press marks above it
-    finger = [(9.2, 19.6), (9.2, 12), (10.2, 9.4), (12, 8.6), (13.8, 9.4), (14.8, 12), (14.8, 19.6)]
-    mark_l = [(6.6, 8.2), (4.6, 6.2)]
-    mark_r = [(17.4, 8.2), (19.4, 6.2)]
+    # touch: an index fingertip leaning in from the top, a nail line near the tip, and two ripple arcs under the
+    # tip: press and hold. A steadier hand than the rest, so the finger does not look bent.
+    hs = Hand(31, 0.1, 0.03)
+    fr, fd = 3.9, math.radians(103)           # finger radius, direction of the finger (towards the tip)
+    ft = (12.2, 10.7)                         # centre of the tip circle
+    fn = fd - math.pi / 2                     # the normal, towards the right side
+    flen = 7.6                                # length of the shaft above the tip circle
+
+    def at(along, across):
+        """A point on the finger: `along` the axis from the tip centre (negative is back up the finger)."""
+        return (ft[0] + math.cos(fd) * along + math.cos(fn) * across,
+                ft[1] + math.sin(fd) * along + math.sin(fn) * across)
+
+    tip = [(ft[0] + fr * math.cos(fn + math.radians(k)), ft[1] + fr * math.sin(fn + math.radians(k)))
+           for k in (0, 45, 90, 135, 180)]
+    finger = [at(-flen, fr), at(-flen * 0.4, fr)] + tip + [at(-flen * 0.4, -fr), at(-flen, -fr)]
+    nail = [at(-2.9, -fr), at(-3.6, -fr * 0.45), at(-3.6, fr * 0.45), at(-2.9, fr)]
+    tp = at(fr, 0)                            # the very tip
+
+    def ripple(pts, w):
+        return [S(hs.smooth(pts, d=(0.3, 0.45)), 'lav', 2.2 if big else 3.0, 0.5 if big else 0.85),
+                L(hs.smooth(pts), w)]
+
+    ar1 = circ(tp[0], tp[1] - 0.2, 3.9, 38, 104, 5, 0)
+    ar2 = circ(tp[0], tp[1] - 0.2, 6.7, 40, 100, 7, 0)
     e = [H([finger], 'cot', (0.9, 1.3))] + H2([finger], 'lmp', 24, (0.9, 1.3))
-    e += [L(h.smooth(finger + [finger[0]]))]
-    e += [under(mark_l, 'lmp', 0.1, (0.3, 0.3)), under(mark_r, 'lmp', 0.1, (0.3, 0.3)),
-          L(h.bowed(mark_l, 0.1), O * 1.05), L(h.bowed(mark_r, 0.1), O * 1.05)]
+    e += [L(hs.smooth(finger)), L(hs.smooth(nail), O * 0.85)] + ripple(ar1, O) + ripple(ar2, O)
     I['touch'] = e
 
     # Optical centring: the floor line pulls the overview low and small, so it

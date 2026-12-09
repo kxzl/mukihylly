@@ -109,13 +109,34 @@ void main() {
       expect(lock.height, greaterThan(lock.width));
     });
 
-    test('touch is a fingertip under two press marks, centred', () {
-      final box = inkBounds(PencilGlyph.touch, rich: false);
-      expect(box.center.dx, closeTo(12, 1));
-      // The marks sit above the fingertip, which ends near the bottom of the grid.
-      expect(box.top, lessThan(8));
-      expect(box.bottom, inInclusiveRange(19.5, 21.5));
-      expect(box.width, greaterThan(12));
+    test('touch is a fingertip with two ripple arcs under it, centred', () {
+      for (final rich in [false, true]) {
+        final box = inkBounds(PencilGlyph.touch, rich: rich);
+        expect(box.center.dx, closeTo(12, 0.8));
+        expect(box.center.dy, closeTo(12, 1.2));
+        // About as big as the mug and the lock, and clear of the grid edge.
+        expect(box.width, inInclusiveRange(10, 14));
+        expect(box.height, inInclusiveRange(16, 20));
+        expect(box.top, greaterThan(1.5));
+        expect(box.bottom, lessThan(22));
+
+        final ink = PencilPaths.layers(
+          PencilGlyph.touch,
+          rich: rich,
+        ).where((l) => l.hue == PencilHue.ink).map((l) => l.path.getBounds());
+        final finger = ink.reduce((a, b) => a.height >= b.height ? a : b);
+        final arcs = ink.where((r) => r.top >= finger.bottom).toList();
+        expect(arcs, hasLength(2));
+        // The outer arc is wider than the inner one, and both are wider
+        // than they are tall: ripples, not sparks.
+        arcs.sort((a, b) => a.width.compareTo(b.width));
+        expect(arcs.last.width, greaterThan(arcs.first.width + 2));
+        for (final arc in arcs) {
+          expect(arc.width, greaterThan(arc.height * 1.5));
+          // They sit under the finger, not off to one side.
+          expect(arc.center.dx, inInclusiveRange(finger.left, finger.right));
+        }
+      }
     });
 
     test('shuffle has two arrows that cross in the middle', () {

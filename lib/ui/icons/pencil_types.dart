@@ -21,7 +21,7 @@ enum PencilGlyph {
   /// The empty circle: the off state that pairs with [owned] as a radio on.
   radioOff,
 
-  /// A fingertip pressing down, with two press marks: press and hold.
+  /// A fingertip pressing down, with two ripple arcs under it: press and hold.
   touch,
 }
 

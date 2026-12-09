@@ -14,6 +14,8 @@ For every scene in assets/scenes/scenes.json it writes into assets/scenes/<id>/:
                   upward. Pencil scenes: hatching is resynthesised from clean sky rows (random row
                   chunks, random horizontal roll, 180 degree turn) on top of the continued top colour,
                   fading to lighter, calmer, more bare paper toward the page top (AIRY_* constants).
+                  Scenes with "calm" in CFG (Meadow Day) use calm_extension instead: the stroke layer thins out into
+                  scattered streaks and the colour lightens to a pale sky (CALM_* constants), the paper grain stays.
                   Flat (ink) scenes: flat colour. Clouds and stars of layer 0 are cut out and scattered
                   over the new area, so the tall sky is not empty.
   strip-<n>.webp  layer n (1..) cropped to its non-transparent box, alpha kept.
@@ -40,12 +42,20 @@ WEBP = dict(quality=80, method=6)
 PAPER = (246, 241, 231)         # style guide paper colour
 AIRY_STROKES = 0.72             # share of hatching contrast removed at the page top
 AIRY_PAPER = 0.38               # share of bare paper mixed into the sky colour at the page top
+# Calm recipe (CFG "calm"): strokes thin out into scattered streaks, the colour lightens, the paper grain stays.
+CALM_WASH = 0.58                # share of CALM_PALE in the sky colour at the page top
+CALM_PALE = (232, 239, 241)     # pale sky: lighter than the sky, still bluer than paper, so white clouds stay visible
+CALM_RISE = 650                 # rows above the join over which the sky lightens and calms
+CALM_GRAIN = 0.85               # share of the fine paper grain kept at the page top
+CALM_STROKE_AMP = 0.50          # stroke contrast left in a surviving streak at the page top
 
 REPO = Path(__file__).resolve().parents[2]
 SCENES = REPO / "assets" / "scenes"
 
 # Per-scene overrides. "sprite_rows": rows of layer 0 searched for clouds/stars.
 CFG = {
+    # Meadow Day read as open sea (art pass 3, finding 4): its tall sky gets the calm recipe (see calm_extension).
+    "pencil-meadow-day": {"calm": True},
     "ink-starry-verandah": {"sprite_rows": 185},   # below that there is a dither band, not stars
 }
 
@@ -167,8 +177,53 @@ def add128(a, b):
     return ImageChops.add(a, b, 1.0, -128)
 
 
-def hatch_extension(layer0, rows, rng):
-    """EXT rows of pencil sky continuing the top of layer 0."""
+def smoothstep(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def streak_field(seed):
+    """EXT rows by PAGE_W of 0..255: wide, low streaks (long in x, short in y), values spread over the whole range."""
+    r = random.Random(f"streaks-{seed}")
+    small = Image.new("L", (6, 60))
+    small.putdata([r.randint(0, 255) for _ in range(6 * 60)])
+    f = small.resize((PAGE_W, EXT), Image.BICUBIC)
+    lo, hi = f.getextrema()
+    return f.point(lambda v: round(255 * (v - lo) / max(1, hi - lo)))
+
+
+def calm_extension(base, detail_tall, scene_id):
+    """Calm recipe: the stroke layer (long horizontal marks) thins out into a few scattered streaks and loses
+    contrast toward the page top; the fine paper grain stays, so it is still pencil on paper; the colour lightens."""
+    gray = Image.new("RGB", (PAGE_W, EXT), (128, 128, 128))
+    # strokes = detail averaged along x (long horizontal marks survive, speckle does not); grain = the rest
+    strokes = detail_tall.resize((PAGE_W // 8, EXT), Image.BOX).resize((PAGE_W, EXT), Image.BILINEAR)
+    grain = sub128(detail_tall, strokes)
+    field = streak_field(scene_id)
+    amp = Image.new("L", (PAGE_W, EXT))
+    fdata, adata = field.tobytes(), bytearray(PAGE_W * EXT)
+    for row in range(EXT):
+        t = smoothstep((EXT - 1 - row) / CALM_RISE)
+        thr = -0.15 + 1.15 * t ** 0.45        # share of the field that is bare paper
+        top = 1.0 - (1.0 - CALM_STROKE_AMP) * t
+        for x in range(PAGE_W):
+            v = fdata[row * PAGE_W + x] / 255
+            adata[row * PAGE_W + x] = round(255 * top * smoothstep((v - thr) / 0.25))
+    amp.frombytes(bytes(adata))
+    amp = amp.filter(ImageFilter.GaussianBlur(3))
+    strokes = Image.composite(strokes, gray, amp)
+    ramp = Image.new("L", (1, EXT))
+    for row in range(EXT):
+        t = smoothstep((EXT - 1 - row) / CALM_RISE)
+        ramp.putpixel((0, row), round(255 * t))
+    ramp = ramp.resize((PAGE_W, EXT))
+    grain = Image.composite(gray, grain, ramp.point(lambda v: round(v * (1 - CALM_GRAIN))))
+    base = Image.composite(Image.new("RGB", (PAGE_W, EXT), CALM_PALE), base, ramp.point(lambda v: round(v * CALM_WASH)))
+    return add128(base, add128(strokes, grain))
+
+
+def hatch_extension(layer0, rows, rng, calm=None):
+    """EXT rows of pencil sky continuing the top of layer 0. calm: scene id for the calm recipe, else None."""
     sky = layer0.crop((0, 0, PAGE_W, rows))
     mask = sprite_mask(sky, False).filter(ImageFilter.MaxFilter(21))
     t0, t1 = clean_band(layer0, rows, mask)
@@ -194,6 +249,8 @@ def hatch_extension(layer0, rows, rng):
             chunk = chunk.transpose(Image.ROTATE_180)
         y -= h
         detail_tall.paste(chunk, (0, y))
+    if calm:
+        return calm_extension(base, detail_tall, calm)
     # Storybook feel: calmer and lighter toward the top of the page, more bare paper, fewer strokes.
     # t = 0 at the join with layer 0, 1 at the page top (smoothstep over the first 650 rows).
     ramp = Image.new("L", (1, EXT))
@@ -259,7 +316,7 @@ def build_sky(scene, layer0, rng):
     if flat:
         ext = flat_extension(layer0)
     else:
-        ext = hatch_extension(layer0, sky_rows - 8, rng)
+        ext = hatch_extension(layer0, sky_rows - 8, rng, scene["id"] if cfg.get("calm") else None)
     sprites = find_sprites(layer0, cfg.get("sprite_rows", sky_rows), flat)
     scatter(ext, sprites, rng, flat)
     tall = Image.new("RGB", (PAGE_W, PAGE_H))

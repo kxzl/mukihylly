@@ -49,6 +49,37 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
+  testWidgets('About sits on kit cards and holds text scale 2.0', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const AboutScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PencilCard), findsWidgets);
+    expect(find.byType(PencilPressable), findsNothing);
+    // Scroll to the licence button: it is there, and nothing overflowed.
+    await tester.scrollUntilVisible(
+      find.text(Strings.aboutLicenses),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(Strings.aboutLicenses), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('Only the rights line names Moomin; no em-dash', () {
     final others = Strings.aboutParagraphs.where(
       (p) => p != Strings.aboutRights,

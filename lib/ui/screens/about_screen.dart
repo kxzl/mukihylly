@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/sub_page.dart';
+import 'thanks/text_card.dart';
+import 'thanks/wrap_button.dart';
 
 /// About: who made the app and what it is not.
 class AboutScreen extends StatelessWidget {
@@ -11,25 +13,26 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final paragraphs = Strings.aboutParagraphs;
     return SubPage(
       title: Strings.aboutTitle,
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          for (final paragraph in Strings.aboutParagraphs) ...[
-            Text(paragraph, style: text.bodyLarge),
+          for (var i = 0; i < paragraphs.length; i++) ...[
+            TextCard(paragraphs[i], index: i),
             const SizedBox(height: AppSpacing.m),
           ],
           // The licence page lists the packages and the two bundled fonts.
           Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton(
+            child: WrapButton(
+              primary: false,
+              label: Strings.aboutLicenses,
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: Strings.appName,
               ),
-              child: Text(Strings.aboutLicenses),
             ),
           ),
         ],

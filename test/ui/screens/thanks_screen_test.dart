@@ -8,9 +8,11 @@ import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/logic/tip_credits.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/thanks/scene_picker.dart';
+import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_purchase_gateway.dart';
@@ -190,10 +192,10 @@ void main() {
 
     expect(find.text(Strings.tipNoticePending), findsOneWidget);
     expect(find.text(Strings.tipWaiting(Strings.tipSmall)), findsOneWidget);
-    final button = tester.widget<FilledButton>(
+    final button = tester.widget<WrapButton>(
       find.ancestor(
         of: find.text(Strings.tipWaiting(Strings.tipSmall)),
-        matching: find.byType(FilledButton),
+        matching: find.byType(WrapButton),
       ),
     );
     expect(button.onPressed, isNull);
@@ -236,7 +238,7 @@ void main() {
     );
 
     expect(find.text(Strings.tipsUnavailable), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(WrapButton), findsNothing);
     expect(find.text(Strings.tipRestore), findsNothing);
   });
 
@@ -251,7 +253,7 @@ void main() {
     );
 
     expect(find.text(Strings.tipsUnavailable), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(WrapButton), findsNothing);
   });
 
   testWidgets('the app default has no store and says so', (tester) async {
@@ -305,10 +307,10 @@ void main() {
     );
 
     expect(find.text(Strings.tipsAllScenes), findsOneWidget);
-    final button = tester.widget<FilledButton>(
+    final button = tester.widget<WrapButton>(
       find.ancestor(
         of: find.text(Strings.tipButton(Strings.tipSmall, 'kr 15,00')),
-        matching: find.byType(FilledButton),
+        matching: find.byType(WrapButton),
       ),
     );
     expect(button.onPressed, isNull);
@@ -336,5 +338,60 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.tipNoticeFailed), findsOneWidget);
+  });
+
+  testWidgets('the picker rows are kit cards with a label', (tester) async {
+    await pumpThanks(tester);
+    await tester.tap(tipButton(Strings.tipMedium, 'kr 35,00'));
+    await tester.pumpAndSettle();
+
+    final card = tester.widget<PencilCard>(find.byKey(ValueKey(tipScene.id)));
+    expect(card.onTap, isNotNull);
+    expect(card.semanticLabel, contains(tipScene.title));
+  });
+
+  testWidgets('tips and the picker hold text scale 2.0 without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fake = FakePurchaseGateway();
+    final collection = fakeCollection();
+    final support = SupportStore(
+      gateway: fake,
+      collection: collection,
+      saveNow: () async {},
+    );
+    addTearDown(support.dispose);
+    addTearDown(fake.close);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: collection,
+          support: support,
+        ),
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.thanks);
+    await tester.pumpAndSettle();
+
+    // The price stays in the label: the button wraps, it does not cut.
+    await tester.scrollUntilVisible(
+      tipButton(Strings.tipBig, 'kr 70,00'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tipButton(Strings.tipBig, 'kr 70,00'), findsOneWidget);
+    await tester.ensureVisible(tipButton(Strings.tipBig, 'kr 70,00'));
+    await tester.pumpAndSettle();
+    await tester.tap(tipButton(Strings.tipBig, 'kr 70,00'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScenePicker), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

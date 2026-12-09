@@ -127,6 +127,9 @@ class _OverviewBodyState extends State<OverviewBody> {
               ),
             ),
           ],
+          // The nav strip lies over the page on Home: the last row scrolls
+          // clear of it. Zero on the Overview's own page.
+          SliverToBoxAdapter(child: SizedBox(height: HomeNavInset.of(context))),
         ],
       ),
     );

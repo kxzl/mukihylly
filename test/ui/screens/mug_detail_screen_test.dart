@@ -852,4 +852,34 @@ void main() {
       });
     }
   });
+
+  group('star burst (decision N)', () {
+    final stars = find.byKey(const ValueKey('pencil-star-burst'));
+
+    testWidgets('plays once when a tap fills the Wishlist heart, not when '
+        'it empties or fills without a tap', (tester) async {
+      final store = await pumpDetail(tester, 'alpha');
+      expect(stars, findsNothing, reason: 'none at rest');
+
+      await tester.tap(wishlist);
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(stars, findsNothing);
+
+      await tester.tap(wishlist);
+      await tester.pump();
+      await tester.pump();
+      expect(store.value.markOf('alpha'), isNull);
+      expect(stars, findsNothing);
+      await tester.pumpAndSettle();
+
+      store.mark('alpha', Mark.wishlist);
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing);
+      await tester.pumpAndSettle();
+    });
+  });
 }

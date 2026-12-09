@@ -14,6 +14,7 @@ import '../../widgets/catalog_pending.dart';
 import '../../pencil/pencil.dart';
 import '../home_screen.dart';
 import '../../widgets/long_press_hint.dart';
+import '../../widgets/mug_picture.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
 import 'shelf_order.dart';
@@ -238,6 +239,8 @@ class _PlankRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // From the whole plank, so a neighbour never shares a colour (decision O).
+    final slots = MugPicture.placeholderSlots(mugs);
     return Padding(
       padding: const EdgeInsets.only(bottom: ShelfView.rowGap),
       child: Stack(
@@ -271,6 +274,7 @@ class _PlankRow extends StatelessWidget {
                             column: i,
                             index: first + i,
                             steam: mugs[i].id == steamId,
+                            placeholderSlot: slots[i],
                           )
                         : const SizedBox.shrink(),
                   ),

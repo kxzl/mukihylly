@@ -651,6 +651,8 @@ void main() {
         tinyPng(width: 12, height: 12),
       );
       await tester.scrollUntilVisible(add, 200);
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
       await takePhoto(tester);
 
       expect(
@@ -675,6 +677,8 @@ void main() {
         world: World(pipeline: FakePipeline(result: const PhotoUnavailable())),
       );
       await tester.scrollUntilVisible(add, 200);
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
       await takePhoto(tester);
 
       expect(

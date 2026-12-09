@@ -7,10 +7,13 @@ import 'package:mukihylly/l10n/strings_nb.dart';
 import 'package:mukihylly/l10n/strings_sv.dart';
 import 'package:mukihylly/strings.dart';
 
-/// The keys of the texts in `lib/strings.dart`: the first argument of `_t(`.
+/// The keys of the texts in `lib/strings.dart`: the first argument of `_t(` or
+/// `_f(`.
 Set<String> englishKeys() {
   final source = File('lib/strings.dart').readAsStringSync();
-  return {for (final m in RegExp(r"_t\(\s*'(\w+)'").allMatches(source)) m[1]!};
+  return {
+    for (final m in RegExp(r"_[tf]\(\s*'(\w+)'").allMatches(source)) m[1]!,
+  };
 }
 
 void main() {
@@ -83,6 +86,17 @@ void main() {
 
       expect(L10n.text('back', 'Back'), 'Tilbake');
       expect(L10n.text('', 'Back'), 'Back');
+    });
+
+    test('translates the value hint and the currency state in nb', () {
+      L10n.setLanguage('nb');
+
+      expect(
+        Strings.valueHint('NOK'),
+        'I NOK. Tomt felt bruker det grove anslaget.',
+      );
+      expect(Strings.valueHint('NOK'), isNot(startsWith('In ')));
+      expect(Strings.currencyState('SEK'), 'Verdier vises i SEK');
     });
 
     test('an unknown language code means English', () {

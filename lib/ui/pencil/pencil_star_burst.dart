@@ -9,13 +9,18 @@ import 'pencil_widgets.dart';
 ///
 /// `PencilStarBurst(filled: wished, child: heartSticker)`
 ///
-/// The stars play when [filled] turns true within
-/// [PencilTokens.starBurstTapWindow] of a tap inside [child]: never on the
-/// first build, never when the heart fills from elsewhere (a menu, an undo,
-/// a sync), never when it empties, and never under reduced motion. They
-/// grow, rise and fade in [PencilTokens.starBurst] (under 300 ms), on
-/// transform and opacity only, take no taps and say nothing to a screen
-/// reader. At rest nothing is drawn but [child].
+/// A tap inside [child] while the heart is empty arms the burst for
+/// [PencilTokens.starBurstTapWindow]; the stars play when [filled] then
+/// turns true. Any change of [filled] disarms it. So never on the first
+/// build, never when the heart fills from elsewhere (a menu, an undo right
+/// after a tap that emptied it, a sync), never when it empties, and never
+/// under reduced motion. They grow, rise and fade in
+/// [PencilTokens.starBurst] (under 300 ms), on transform and opacity only,
+/// take no taps and say nothing to a screen reader.
+///
+/// The stars are drawn in the nearest [Overlay], pinned to the heart, so a
+/// card or list row that clips its content does not cut them. At rest
+/// nothing is drawn but [child].
 class PencilStarBurst extends StatefulWidget {
   const PencilStarBurst({super.key, required this.filled, required this.child});
 
@@ -50,27 +55,42 @@ class _PencilStarBurstState extends State<PencilStarBurst>
     end: const Offset(0, -0.45),
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
 
-  final Stopwatch _sinceTap = Stopwatch();
-  bool _playing = false;
+  /// Runs from a tap on the empty heart until [filled] changes.
+  final Stopwatch _armed = Stopwatch();
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
 
   void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed && mounted) {
-      setState(() => _playing = false);
+    if (status == AnimationStatus.completed && mounted && _portal.isShowing) {
+      _portal.hide();
     }
+  }
+
+  void _onPointerUp(PointerUpEvent _) {
+    if (widget.filled) return;
+    _armed
+      ..reset()
+      ..start();
   }
 
   @override
   void didUpdateWidget(PencilStarBurst old) {
     super.didUpdateWidget(old);
+    if (widget.filled == old.filled) return;
     final fromTap =
-        _sinceTap.isRunning &&
-        _sinceTap.elapsed <= PencilTokens.starBurstTapWindow;
-    if (widget.filled && !old.filled && fromTap) {
-      _sinceTap.stop();
-      if (!context.appMotion.reduced) {
-        _playing = true;
+        _armed.isRunning && _armed.elapsed <= PencilTokens.starBurstTapWindow;
+    _armed
+      ..stop()
+      ..reset();
+    if (widget.filled && fromTap && !context.appMotion.reduced) {
+      // The overlay may not change during a build: start with the next
+      // frame, about 16 ms after the tap's rebuild.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.filled) return;
+        _portal.show();
         _controller.forward(from: 0);
-      }
+      });
+      WidgetsBinding.instance.scheduleFrame();
     }
   }
 
@@ -82,40 +102,41 @@ class _PencilStarBurstState extends State<PencilStarBurst>
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        Listener(
-          onPointerUp: (_) => _sinceTap
-            ..reset()
-            ..start(),
-          child: widget.child,
-        ),
-        if (_playing)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: OverflowBox(
-                minWidth: 0,
-                minHeight: 0,
-                maxWidth: PencilTokens.starsSize.width,
-                maxHeight: PencilTokens.starsSize.height,
-                child: SlideTransition(
-                  position: _rise,
-                  child: ScaleTransition(
-                    scale: _scale,
-                    child: FadeTransition(
-                      opacity: _fade,
-                      child: const PencilDoodle.stars(
-                        key: ValueKey('pencil-star-burst'),
-                      ),
-                    ),
-                  ),
+    return CompositedTransformTarget(
+      link: _link,
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: _stars,
+        child: Listener(onPointerUp: _onPointerUp, child: widget.child),
+      ),
+    );
+  }
+
+  /// The stars, in the overlay, centred on the heart.
+  Widget _stars(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: CompositedTransformFollower(
+      link: _link,
+      showWhenUnlinked: false,
+      targetAnchor: Alignment.center,
+      followerAnchor: Alignment.center,
+      child: IgnorePointer(
+        child: SizedBox.fromSize(
+          size: PencilTokens.starsSize,
+          child: SlideTransition(
+            position: _rise,
+            child: ScaleTransition(
+              scale: _scale,
+              child: FadeTransition(
+                opacity: _fade,
+                child: const PencilDoodle.stars(
+                  key: ValueKey('pencil-star-burst'),
                 ),
               ),
             ),
           ),
-      ],
-    );
-  }
+        ),
+      ),
+    ),
+  );
 }

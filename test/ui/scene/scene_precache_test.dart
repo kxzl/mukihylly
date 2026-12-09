@@ -5,9 +5,11 @@ import 'dart:math';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/scene_art_source.dart';
 import 'package:mukihylly/logic/scene_pick.dart';
+import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
@@ -267,6 +269,7 @@ void main() {
       final picked = SceneSession(random: Random(seed))
           .current(const AppSettings())
           .id;
+      expect(bundle.loaded, isNotEmpty);
       expect(
         bundle.loaded.every((f) => f.contains('/$picked/')),
         isTrue,
@@ -282,5 +285,125 @@ void main() {
       expect(drawn(tester), hasLength(4), reason: 'seed $seed');
       expect(drawn(tester).values, everyElement(isTrue));
     }
+  });
+
+  testWidgets('the warm-up races Home\'s first frames: paper, then the whole '
+      'scene, never part of it, and every picture decodes once', (
+    tester,
+  ) async {
+    final bundle = SlowSkyBundle(id);
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // As main.dart: not awaited before the app builds.
+    unawaited(
+      ScenePrecache.warmStart(
+        settings: const AppSettings(scenery: id),
+        random: Random(1),
+        view: tester.view,
+        bundle: bundle,
+      ),
+    );
+    await pumpBackdrop(tester, bundle);
+    final seen = <String>{};
+    for (var i = 0; i < 8; i++) {
+      if (i == 3) bundle.releaseSkies();
+      await decode(tester);
+      final now = drawn(tester);
+      seen.add(
+        now.isEmpty ? 'paper' : (now.values.every((d) => d) ? 'whole' : 'part'),
+      );
+      expect(now.values.every((d) => d) || now.isEmpty, isTrue, reason: '$now');
+    }
+    expect(seen, {'paper', 'whole'});
+    // Home joined the warm-up's decodes: no picture was loaded twice.
+    expect(bundle.loaded.toSet().length, bundle.loaded.length);
+  });
+
+  testWidgets('a view that gets its size after main starts is still warmed', (
+    tester,
+  ) async {
+    final bundle = SlowSkyBundle(id)..releaseSkies();
+    tester.view.physicalSize = Size.zero;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final warm = ScenePrecache.warmStart(
+      settings: const AppSettings(scenery: id),
+      random: Random(1),
+      view: tester.view,
+      bundle: bundle,
+    );
+    // The metrics arrive while the scene list loads.
+    tester.view.physicalSize = const Size(400, 800);
+    var finished = false;
+    unawaited(warm.then((_) => finished = true));
+    for (var i = 0; i < 10 && !finished; i++) {
+      await decode(tester);
+    }
+    expect(finished, isTrue);
+    expect(bundle.loaded, contains('assets/scenes/$id/sky.png'));
+    expect(
+      ScenePrecache.isReady(
+        // Day art of the one scene, as the backdrop asks for it.
+        parseSceneArt(_sceneList([id]))[id]!.day,
+        width: 400,
+        ratio: 1,
+        bundle: bundle,
+      ),
+      isTrue,
+    );
+  });
+
+  test('holding the first frame lets it go when the scene is ready, or at '
+      'the cap', () {
+    fakeAsync((async) {
+      final calls = <String>[];
+      final ready = Completer<void>();
+      ScenePrecache.holdFirstFrame(
+        ready.future,
+        cap: const Duration(milliseconds: 300),
+        defer: () => calls.add('defer'),
+        allow: () => calls.add('allow'),
+      );
+      expect(calls, ['defer']);
+      async.elapse(const Duration(milliseconds: 100));
+      ready.complete();
+      async.flushMicrotasks();
+      expect(calls, ['defer', 'allow']);
+
+      calls.clear();
+      ScenePrecache.holdFirstFrame(
+        Completer<void>().future, // hangs
+        cap: const Duration(milliseconds: 300),
+        defer: () => calls.add('defer'),
+        allow: () => calls.add('allow'),
+      );
+      async.elapse(const Duration(milliseconds: 299));
+      expect(calls, ['defer']);
+      async.elapse(const Duration(milliseconds: 2));
+      expect(calls, ['defer', 'allow']);
+
+      calls.clear();
+      ScenePrecache.holdFirstFrame(
+        Future<void>.error(StateError('broken')),
+        cap: const Duration(milliseconds: 300),
+        defer: () => calls.add('defer'),
+        allow: () => calls.add('allow'),
+      );
+      async.flushMicrotasks();
+      expect(calls, ['defer', 'allow']);
+      async.elapse(const Duration(seconds: 1));
+    });
+  });
+
+  test('a scene let go while it still decodes counts as done, so nothing '
+      'waits for ever', () async {
+    final art = parseSceneArt(_sceneList(['a']))['a']!.day;
+    final bundle = SlowSkyBundle('a');
+    final first = ScenePrecache.warm(art, width: 10, ratio: 1, bundle: bundle);
+    // Two newer scenes push it out of the [keep] held ones.
+    ScenePrecache.warm(art, width: 20, ratio: 1, bundle: bundle);
+    ScenePrecache.warm(art, width: 30, ratio: 1, bundle: bundle);
+    await first.timeout(const Duration(seconds: 2));
   });
 }

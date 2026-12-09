@@ -39,7 +39,12 @@ abstract final class ScenePrecache {
     double width,
     double ratio,
     AssetBundle? bundle,
-  ) => (art.sky, art.strips.length, width, ratio, bundle ?? rootBundle);
+  ) => (
+    [art.sky, for (final strip in art.strips) strip.file].join('|'),
+    width,
+    ratio,
+    bundle ?? rootBundle,
+  );
 
   /// Starts decoding every layer of [art] as [SceneDiorama] draws it on a
   /// page [width] dp wide at pixel [ratio], and completes when all of them
@@ -90,27 +95,35 @@ abstract final class ScenePrecache {
     _warm.clear();
   }
 
-  /// Warms the scene the app will open on, before the first frame: the
+  /// How long the start-up may hold the first frame (the native splash
+  /// stays) while the scene Home opens on decodes: zero, Home's first frame
+  /// shows paper and the whole scene lands a moment later. Above zero, see
+  /// [holdFirstFrame].
+  static const Duration startHold = Duration.zero;
+
+  /// Warms the scene the app will open on, from before the first frame: the
   /// scene list is read and the layers start decoding while the app builds.
   ///
   /// [random] must give the same numbers as the one the app's [SceneSession]
   /// gets (`MukihyllyApp.random`, made from the same seed), so a "change
-  /// each time" pick here is the pick Home makes. A view that has no size
-  /// yet warms nothing; Home then warms the scene itself.
+  /// each time" pick here is the pick Home makes. The view size is read
+  /// after the scene list has loaded, so metrics that arrive after `main`
+  /// starts still count. A view with no size by then warms nothing; Home
+  /// then warms the scene itself.
   static Future<void> warmStart({
     required AppSettings settings,
     required Random random,
     required FlutterView view,
     AssetBundle? bundle,
   }) async {
-    final ratio = view.devicePixelRatio;
-    if (view.physicalSize.isEmpty || ratio <= 0) return;
-    // The page width as the layout computes it: physical size over ratio.
-    final width = view.physicalSize.width / ratio;
     final id = SceneSession(random: random).current(settings).id;
     final library = await loadSceneArt(bundle ?? rootBundle);
     final set = library[id];
     if (set == null) return;
+    final ratio = view.devicePixelRatio;
+    if (view.physicalSize.isEmpty || ratio <= 0) return;
+    // The page width as the layout computes it: physical size over ratio.
+    final width = view.physicalSize.width / ratio;
     final dark = switch (settings.theme) {
       ThemeSetting.dark => true,
       ThemeSetting.light => false,
@@ -124,9 +137,30 @@ abstract final class ScenePrecache {
       bundle: bundle,
     );
   }
+
+  /// Holds the first frame until [warm] is done or [cap] has passed,
+  /// whichever comes first: [defer] runs at once (call this before
+  /// `runApp`), [allow] runs exactly once after. A warm-up that fails or
+  /// hangs costs at most [cap].
+  static Future<void> holdFirstFrame(
+    Future<void> warm, {
+    required Duration cap,
+    required VoidCallback defer,
+    required VoidCallback allow,
+  }) async {
+    defer();
+    try {
+      await Future.any([
+        warm.catchError((Object _) {}),
+        Future<void>.delayed(cap),
+      ]);
+    } finally {
+      allow();
+    }
+  }
 }
 
-typedef _Key = (String, int, double, double, AssetBundle);
+typedef _Key = (String, double, double, AssetBundle);
 
 /// The decodes of one scene at one size.
 class _Warm {
@@ -142,10 +176,12 @@ class _Warm {
       }
 
       final stream = image.resolve(configuration);
-      final listener = ImageStreamListener(
-        (_, _) => one(),
-        onError: (_, _) => one(),
-      );
+      final listener = ImageStreamListener((info, _) {
+        // Each listener gets its own handle of the picture: let go of it
+        // (the cache keeps the picture while the listener is on).
+        info.dispose();
+        one();
+      }, onError: (_, _) => one());
       _held.add((stream, listener));
       stream.addListener(listener);
     }
@@ -155,11 +191,15 @@ class _Warm {
   final Completer<void> done = Completer<void>();
   final List<(ImageStream, ImageStreamListener)> _held = [];
 
+  /// Takes the listeners off. A warm-up still decoding counts as done, so
+  /// nothing waits on it for ever (a waiting [SceneWhenReady] builds again
+  /// and warms its scene anew).
   void release() {
     for (final (stream, listener) in _held) {
       stream.removeListener(listener);
     }
     _held.clear();
+    if (!done.isCompleted) done.complete();
   }
 }
 

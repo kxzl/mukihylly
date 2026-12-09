@@ -50,19 +50,32 @@ Future<void> main() async {
     collection.load(),
     getApplicationDocumentsDirectory(),
   ).wait;
-  // The scene Home opens on starts decoding now, while the app builds, so
-  // its sky and strips are ready sooner. The app's scene pick gets a random
-  // source from the same seed, so it picks the scene warmed here.
+  // The scene Home opens on starts decoding now, while the app builds. The
+  // app's scene pick gets a random source from the same seed, so it picks
+  // the scene warmed here. With `ScenePrecache.startHold` at zero, Home's
+  // first frame shows paper and the whole scene lands a moment later;
+  // above zero the splash stays until the scene is ready, at most that long.
   final sceneSeed = Random().nextInt(1 << 32);
   final view = WidgetsBinding.instance.platformDispatcher.implicitView;
   if (view != null) {
-    unawaited(
-      ScenePrecache.warmStart(
-        settings: collection.value.settings,
-        random: Random(sceneSeed),
-        view: view,
-      ),
+    final warm = ScenePrecache.warmStart(
+      settings: collection.value.settings,
+      random: Random(sceneSeed),
+      view: view,
     );
+    if (ScenePrecache.startHold > Duration.zero) {
+      final binding = WidgetsBinding.instance;
+      unawaited(
+        ScenePrecache.holdFirstFrame(
+          warm,
+          cap: ScenePrecache.startHold,
+          defer: binding.deferFirstFrame,
+          allow: binding.allowFirstFrame,
+        ),
+      );
+    } else {
+      unawaited(warm);
+    }
   }
   // Only builds the objects: the store is not asked anything until after the
   // first frame (listening) or until the Thanks screen opens (products).

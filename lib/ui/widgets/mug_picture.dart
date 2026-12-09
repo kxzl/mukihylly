@@ -62,7 +62,10 @@ class MugPicture extends StatefulWidget {
   /// The colour slots of [mugs] side by side (one plank, or a list from top
   /// to bottom): each mug's series slot, stepped on to the next colour when
   /// the mug before it has the same one. Pass `slots[i]` as
-  /// [placeholderSlot] of mug `i`.
+  /// [placeholderSlot] of mug `i`. Compute it from the whole plank or the
+  /// whole sorted list, once per change of that list, never from the rows
+  /// a lazy list happens to build: a mug's colour depends on the mug before
+  /// it, so a partial window would change colours on scroll.
   static List<int> placeholderSlots(List<Mug> mugs) {
     final slots = <int>[];
     for (final mug in mugs) {

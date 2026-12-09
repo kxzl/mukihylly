@@ -345,14 +345,15 @@ void main() {
       expect(stars, findsNothing, reason: 'not on the first build');
       await tester.tap(find.byType(PencilStickerButton));
       await tester.pump();
+      await tester.pump();
       expect(stars, findsOneWidget);
       expect(
         PencilTokens.starBurst,
         lessThan(const Duration(milliseconds: 300)),
       );
       // Only transform and opacity between the burst and its stars.
-      final between = find.descendant(
-        of: find.byType(PencilStarBurst),
+      final between = find.ancestor(
+        of: stars,
         matching: find.byWidgetPredicate(
           (w) =>
               w is FadeTransition ||
@@ -360,7 +361,11 @@ void main() {
               w is SlideTransition,
         ),
       );
-      expect(between, findsNWidgets(3));
+      expect(between, findsAtLeastNWidgets(3));
+      expect(
+        find.ancestor(of: stars, matching: find.byType(Opacity)),
+        findsNothing,
+      );
       expect(
         find.ancestor(of: stars, matching: find.byType(IgnorePointer)),
         findsWidgets,
@@ -374,6 +379,7 @@ void main() {
       // Emptying it plays nothing.
       await tester.tap(find.byType(PencilStickerButton));
       await tester.pump();
+      await tester.pump();
       expect(stars, findsNothing);
     });
 
@@ -381,12 +387,86 @@ void main() {
       final fill = await pumpHeart(tester);
       fill();
       await tester.pump();
+      await tester.pump();
       expect(stars, findsNothing);
+    });
+
+    testWidgets('no burst on an undo right after a tap that emptied the '
+        'heart (review 107, S1)', (tester) async {
+      final toggle = await pumpHeart(tester, startOn: true);
+      await tester.tap(find.byType(PencilStickerButton));
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing, reason: 'emptied');
+      // The snack bar's Undo, or a sync, fills it again within the window.
+      toggle();
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing);
+    });
+
+    testWidgets('a tap elsewhere does not arm the heart', (tester) async {
+      final toggle = await pumpHeart(tester);
+      await tester.tapAt(const Offset(5, 5));
+      toggle();
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing);
+    });
+
+    testWidgets('a rebuild while filled does not play it again', (
+      tester,
+    ) async {
+      await pumpHeart(tester);
+      await tester.tap(find.byType(PencilStickerButton));
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsOneWidget);
+      await tester.pump(PencilTokens.starBurst * 2);
+      expect(stars, findsNothing);
+      tester.element(find.byType(StatefulBuilder)).markNeedsBuild();
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsNothing);
+    });
+
+    testWidgets('the stars are drawn in the overlay: a clipping card or row '
+        'does not cut them', (tester) async {
+      var on = false;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, s) => ClipRect(
+            child: SizedBox.square(
+              dimension: 48,
+              child: heart(on, () => s(() => on = !on)),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(PencilStickerButton));
+      await tester.pump();
+      await tester.pump();
+      expect(stars, findsOneWidget);
+      RenderObject? ro = tester.renderObject(stars);
+      while (ro != null) {
+        expect(ro, isNot(isA<RenderClipRect>()));
+        ro = ro.parent;
+      }
+      // Centred on the heart.
+      expect(
+        (tester.getCenter(stars) -
+                tester.getCenter(find.byType(PencilStickerButton)))
+            .distance,
+        lessThan(PencilTokens.starsSize.height),
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('no burst under reduced motion', (tester) async {
       await pumpHeart(tester, reduced: true);
       await tester.tap(find.byType(PencilStickerButton));
+      await tester.pump();
       await tester.pump();
       expect(stars, findsNothing);
       expect(tester.hasRunningAnimations, isFalse);

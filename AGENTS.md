@@ -5,7 +5,8 @@ nothing else. Small, focused pull requests.
 
 ## Before you open a pull request
 
-Run both and fix what fails. Never delete, skip or weaken a test to make it pass.
+Run both after your last rebase, and fix what fails. Never delete, skip or weaken a test to make it pass.
+Before the pull request, also run `flutter build apk --debug`, and put the test count and the build result in the pull request text.
 
     flutter analyze
     flutter test

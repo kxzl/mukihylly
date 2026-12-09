@@ -216,7 +216,21 @@ class _Warm {
 /// ([SceneDiorama.standUp], under `AppMotion.popSettle`). Under reduced
 /// motion it just appears.
 class SceneWhenReady extends StatefulWidget {
-  const SceneWhenReady({super.key, required this.art, this.scroll});
+  const SceneWhenReady({
+    super.key,
+    required this.art,
+    this.scroll,
+    this.layers = SceneLayers.all,
+    this.frontExtent,
+  });
+
+  /// Passed on to [SceneDiorama.frontExtent].
+  final SceneFrontExtent? frontExtent;
+
+  /// Which layers to draw, passed on to [SceneDiorama]. The whole scene is
+  /// warmed whichever part is drawn, so a back and a front part of one
+  /// scene become ready in the same frame and stand up together.
+  final SceneLayers layers;
 
   /// The layers to draw.
   final SceneArt art;
@@ -318,6 +332,8 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
         return SceneDiorama(
           art: shown,
           scroll: widget.scroll,
+          layers: widget.layers,
+          frontExtent: widget.frontExtent,
           // Only the scene that arrived stands up: a swap that lands while
           // it plays draws at rest.
           standUp: identical(shown, _standingArt) ? _standUp : null,

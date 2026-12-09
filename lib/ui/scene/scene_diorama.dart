@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -7,6 +8,20 @@ import '../../models/scene_art.dart';
 import '../../theme/app_theme.dart';
 import '../motion/motion_pose.dart';
 import '../motion/motion_pose_box.dart';
+
+/// Which layers of a scene a [SceneDiorama] draws.
+enum SceneLayers {
+  /// The sky and every strip: the whole scene behind the page.
+  all,
+
+  /// The sky and the strips before [SceneArt.front]: the part behind the
+  /// page body, when a `SceneFront` draws the rest in front of it.
+  back,
+
+  /// Only [SceneArt.front] and the strips after it, without the sky: the
+  /// part a `SceneFront` draws in front of the page body.
+  front,
+}
 
 /// The pop-up diorama of one scene in one mode: the sky, then the strips from
 /// back to front, each anchored as the scene list says. It fills the space it
@@ -21,7 +36,32 @@ import '../motion/motion_pose_box.dart';
 /// The layers are children of the [ValueListenableBuilder]s, so a scroll moves
 /// the layers but rebuilds no list and no picture.
 class SceneDiorama extends StatelessWidget {
-  const SceneDiorama({super.key, required this.art, this.scroll, this.standUp});
+  const SceneDiorama({
+    super.key,
+    required this.art,
+    this.scroll,
+    this.standUp,
+    this.layers = SceneLayers.all,
+    this.frontExtent,
+  });
+
+  /// Told how far up from the page bottom the front strips reach, as they
+  /// are laid out (each strip's bottom offset plus its drawn height), for
+  /// the inset of the lists under a `SceneFront`. Only a `front` diorama
+  /// reports.
+  final SceneFrontExtent? frontExtent;
+
+  /// Which layers to draw. A strip keeps its place, its picture and its
+  /// stand-up timing whichever part draws it, so a `back` and a `front`
+  /// diorama of one scene in one box draw exactly what `all` draws.
+  final SceneLayers layers;
+
+  /// True when this diorama draws strip [index] of [art].
+  bool drawsStrip(int index) => switch (layers) {
+    SceneLayers.all => true,
+    SceneLayers.back => index < art.front,
+    SceneLayers.front => index >= art.front,
+  };
 
   /// The layers to draw, from [SceneArtSet.forBrightness].
   final SceneArt art;
@@ -173,22 +213,36 @@ class SceneDiorama extends StatelessWidget {
               fit: StackFit.expand,
               clipBehavior: Clip.hardEdge,
               children: [
-                Positioned.fill(
-                  key: const ValueKey('diorama-sky'),
-                  child: _layer(
-                    context,
-                    0,
-                    skyImage(art, width, ratio),
-                    BoxFit.cover,
+                if (layers != SceneLayers.front)
+                  Positioned.fill(
+                    key: const ValueKey('diorama-sky'),
+                    child: _layer(
+                      context,
+                      0,
+                      skyImage(art, width, ratio),
+                      BoxFit.cover,
+                    ),
                   ),
-                ),
                 for (var i = 0; i < art.strips.length; i++)
-                  _strip(context, i, width, height, ratio, listenable),
+                  if (drawsStrip(i))
+                    _strip(context, i, width, height, ratio, listenable),
               ],
             );
           },
         ),
       ),
+    );
+  }
+
+  /// [picture] of front strip [index], reporting its top to [frontExtent].
+  Widget _reported(int index, double bottom, Widget picture) {
+    final extent = frontExtent;
+    if (extent == null || layers != SceneLayers.front) return picture;
+    return _ExtentReporter(
+      extent: extent,
+      index: index,
+      bottom: bottom,
+      child: picture,
     );
   }
 
@@ -215,7 +269,7 @@ class SceneDiorama extends StatelessWidget {
       bottom: strip.y * height,
       width: stripWidth,
       child: listenable == null || factor == 0
-          ? picture
+          ? _reported(index, strip.y * height, picture)
           : ValueListenableBuilder<double>(
               valueListenable: listenable,
               child: picture,
@@ -225,6 +279,105 @@ class SceneDiorama extends StatelessWidget {
               ),
             ),
     );
+  }
+}
+
+/// How far up from the page bottom the front strips of a scene reach, in
+/// logical pixels, as they are laid out: the room a list under the front
+/// must leave (`SceneFront.insetOf`). 0 while no front is drawn. The page
+/// that places a `SceneFront` owns it.
+class SceneFrontExtent extends ValueNotifier<double> {
+  SceneFrontExtent() : super(0);
+
+  final Map<int, double> _tops = {};
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  /// Strip [index] reaches [top] above the page bottom. Called after layout,
+  /// never during a build. A report after the page has gone is dropped.
+  void report(int index, double top) {
+    if (_disposed) return;
+    _tops[index] = top;
+    var most = 0.0;
+    for (final t in _tops.values) {
+      if (t > most) most = t;
+    }
+    value = most;
+  }
+
+  /// Strip [index] is no longer drawn.
+  void forget(int index) {
+    if (_disposed || _tops.remove(index) == null) return;
+    var most = 0.0;
+    for (final t in _tops.values) {
+      if (t > most) most = t;
+    }
+    value = most;
+  }
+}
+
+/// Reports the laid-out height of its child, plus [bottom], to [extent]
+/// after the frame, when it changes.
+class _ExtentReporter extends SingleChildRenderObjectWidget {
+  const _ExtentReporter({
+    required this.extent,
+    required this.index,
+    required this.bottom,
+    required super.child,
+  });
+
+  final SceneFrontExtent extent;
+  final int index;
+  final double bottom;
+
+  @override
+  _RenderExtentReporter createRenderObject(BuildContext context) =>
+      _RenderExtentReporter(extent, index, bottom);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderExtentReporter renderObject,
+  ) => renderObject
+    ..extent = extent
+    ..index = index
+    ..bottom = bottom;
+}
+
+class _RenderExtentReporter extends RenderProxyBox {
+  _RenderExtentReporter(this.extent, this.index, this.bottom);
+
+  SceneFrontExtent extent;
+  int index;
+  double bottom;
+  double? _sent;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final top = bottom + size.height;
+    if (top == _sent) return;
+    _sent = top;
+    // Not during layout: the inset rebuilds the lists in the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) extent.report(index, top);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    _sent = null;
+    final (extent, index) = (this.extent, this.index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!attached) extent.forget(index);
+    });
   }
 }
 

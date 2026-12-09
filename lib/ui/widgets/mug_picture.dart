@@ -9,6 +9,8 @@ import '../collection_scope.dart';
 import '../../models/mug.dart';
 import '../../theme/app_theme.dart';
 import '../catalog_images_scope.dart';
+import '../catalog_scope.dart';
+import '../../models/catalog.dart';
 import '../pencil/pencil.dart';
 import 'catalog_mug_image.dart';
 import 'mug_image.dart';
@@ -24,10 +26,13 @@ import 'mug_image.dart';
 ///
 /// With [pencilPlaceholder] a mug that has no picture shows a cut-paper
 /// [PencilMug] instead of the flat placeholder, for a mug that stands on a
-/// kit card. Its colour comes from its series (art pass 2, decision O; see
-/// [seriesSlot]), its shape and pattern from its id. A row of mugs
-/// passes [placeholderSlots] of the row, so two neighbours never share a
-/// colour.
+/// kit card. Its colour is its series' ([seriesSlot]); its pattern and
+/// shape come from its place in its series ([patternOf], [shapeOf]; owner
+/// decision P), read from the catalog in the [CatalogScope] (it rebuilds
+/// when the catalog is loaded or replaced). With no slot passed it looks
+/// the same on every screen. [placeholderSlot] is the old colour step of
+/// decision O; the shelf, Not yet owned and Mug detail still pass it until
+/// their follow-up.
 class MugPicture extends StatefulWidget {
   const MugPicture({
     super.key,
@@ -59,13 +64,11 @@ class MugPicture extends StatefulWidget {
     return pencilHashText(key) % placeholderColorCount;
   }
 
-  /// The colour slots of [mugs] side by side (one plank, or a list from top
-  /// to bottom): each mug's series slot, stepped on to the next colour when
-  /// the mug before it has the same one. Pass `slots[i]` as
-  /// [placeholderSlot] of mug `i`. Compute it from the whole plank or the
-  /// whole sorted list, once per change of that list, never from the rows
-  /// a lazy list happens to build: a mug's colour depends on the mug before
-  /// it, so a partial window would change colours on scroll.
+  /// The colour step of decision O, replaced by the pattern step of owner
+  /// decision P: each mug's series slot, stepped on to the next colour when
+  /// the mug before it has the same one. Kept only while the shelf, Not yet
+  /// owned and the Mug route still pass its slots as [placeholderSlot]; once
+  /// they pass none, every mug shows its series colour and this goes.
   static List<int> placeholderSlots(List<Mug> mugs) {
     final slots = <int>[];
     for (final mug in mugs) {
@@ -78,10 +81,69 @@ class MugPicture extends StatefulWidget {
     return slots;
   }
 
+  /// The place of [mug] among the mugs of its series in [catalog], in name
+  /// order (then id), or null for a mug with no series, one not in
+  /// [catalog], or no catalog.
+  ///
+  /// The place gives the look: [patternOf] takes it modulo the four
+  /// patterns and [shapeOf] the next digit over the three shapes, so the
+  /// first twelve mugs of a series all look different, whatever subset of
+  /// them a list shows and in whatever order (year, owned only). The
+  /// thirteenth looks like the first. A catalog update that adds a mug
+  /// earlier in the name order moves the later mugs of that series on by
+  /// one look; the colour never changes.
+  static int? seriesRank(Mug mug, Catalog? catalog) =>
+      catalog == null ? null : _seriesRanks(catalog)[mug.id];
+
+  /// The shape of [mug]'s placeholder: from its place in its series
+  /// ([seriesRank]), or from its id when it has none.
+  static PencilMugShape shapeOf(Mug mug, Catalog? catalog) {
+    const shapes = PencilMugShape.values;
+    final rank = seriesRank(mug, catalog);
+    if (rank != null) {
+      return shapes[(rank ~/ PencilMugPattern.values.length) % shapes.length];
+    }
+    return shapes[(pencilHashText(mug.id) ~/ 7) % shapes.length];
+  }
+
+  /// The pattern of [mug]'s placeholder: plain, band, dots and stripe in
+  /// turn along its series ([seriesRank]), or from its id when it has none.
+  static PencilMugPattern patternOf(Mug mug, Catalog? catalog) {
+    const patterns = PencilMugPattern.values;
+    final rank = seriesRank(mug, catalog);
+    if (rank != null) return patterns[rank % patterns.length];
+    return patterns[(pencilHashText(mug.id) ~/ 31) % patterns.length];
+  }
+
+  static final Expando<Map<String, int>> _ranks = Expando('seriesRanks');
+
+  /// The place of each mug of [catalog] that has a series within it.
+  static Map<String, int> _seriesRanks(Catalog catalog) =>
+      _ranks[catalog] ??= () {
+        final bySeries = <String, List<Mug>>{};
+        for (final mug in catalog.mugs) {
+          final series = mug.series?.trim().toLowerCase();
+          if (series == null || series.isEmpty) continue;
+          (bySeries[series] ??= []).add(mug);
+        }
+        final ranks = <String, int>{};
+        for (final mugs in bySeries.values) {
+          mugs.sort((a, b) {
+            final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+            return byName != 0 ? byName : a.id.compareTo(b.id);
+          });
+          for (var i = 0; i < mugs.length; i++) {
+            ranks[mugs[i].id] = i;
+          }
+        }
+        return ranks;
+      }();
+
   final Mug mug;
 
-  /// The placeholder colour slot from [placeholderSlots] of the row, or null
-  /// for the mug's own series slot.
+  /// A colour slot from [placeholderSlots], or null (the default, owner
+  /// decision P) for the mug's series colour, the same on every screen.
+  /// Callers should pass none; it goes once the last one has stopped.
   final int? placeholderSlot;
 
   /// True to draw a [PencilMug] where there is no picture.
@@ -151,23 +213,23 @@ class _MugPictureState extends State<MugPicture> {
         own;
     if (image != null) return MugImage(image: image, size: widget.size);
     return _PlaceholderMug(
-      mugId: widget.mug.id,
+      mug: widget.mug,
       slot: widget.placeholderSlot ?? MugPicture.seriesSlot(widget.mug),
       size: widget.size,
     );
   }
 }
 
-/// The cut-paper mug of a mug with no picture, in the colour of [slot]; the
-/// same mug always gets the same shape and pattern.
+/// The cut-paper mug of a mug with no picture: the same colour, shape and
+/// pattern on every screen.
 class _PlaceholderMug extends StatelessWidget {
   const _PlaceholderMug({
-    required this.mugId,
+    required this.mug,
     required this.slot,
     required this.size,
   });
 
-  final String mugId;
+  final Mug mug;
   final int slot;
   final double size;
 
@@ -176,14 +238,17 @@ class _PlaceholderMug extends StatelessWidget {
     // The snapped palette, never `appColors`: that one blends through the
     // theme fade and would record a new picture every frame.
     final colors = MugPicture.placeholderColors(context.pencil.colors);
-    final h = pencilHashText(mugId);
+    final catalog = context
+        .dependOnInheritedWidgetOfExactType<CatalogScope>()
+        ?.notifier
+        ?.value
+        .catalog;
     return SizedBox.square(
       dimension: size,
       child: PencilMug(
         color: colors[slot % colors.length],
-        shape: PencilMugShape.values[(h ~/ 7) % PencilMugShape.values.length],
-        pattern:
-            PencilMugPattern.values[(h ~/ 31) % PencilMugPattern.values.length],
+        shape: MugPicture.shapeOf(mug, catalog),
+        pattern: MugPicture.patternOf(mug, catalog),
       ),
     );
   }

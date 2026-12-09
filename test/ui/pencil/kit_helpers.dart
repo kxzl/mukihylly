@@ -150,7 +150,11 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
             patternColor: c.lamp,
           ),
         ),
-        for (final pattern in [PencilMugPattern.band, PencilMugPattern.dots])
+        for (final pattern in [
+          PencilMugPattern.band,
+          PencilMugPattern.dots,
+          PencilMugPattern.stripe,
+        ])
           (
             'pattern $pattern',
             MugPainter(
@@ -248,6 +252,8 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
           'kind sleepyFace',
           DoodlePainter(style, kind: PencilDoodleKind.sleepyFace),
         ),
+        for (final kind in PencilDoodleKind.notes)
+          ('kind $kind', DoodlePainter(style, kind: kind)),
         ('seed', DoodlePainter(style, kind: PencilDoodleKind.steam, seed: 24)),
         (
           'mugShape',

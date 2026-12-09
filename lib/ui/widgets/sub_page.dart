@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -7,12 +9,15 @@ import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../scene/scene_backdrop.dart';
+import '../scene/scene_diorama.dart';
+import '../scene/scene_front.dart';
 import '../scene_scope.dart';
 
 /// What stands behind a [SubPage] (art pass, finding 1).
 enum SubPageBackdrop {
   /// The session's scene, as on Home: a diorama page (Mug, Overview). Text
-  /// must sit on kit cards, notes or tags.
+  /// must sit on kit cards, notes or tags. With [SubPage.front] the scene's
+  /// front layer stands in front of the body ([SceneFront]).
   scene,
 
   /// The session's scene under a flat paper wash
@@ -31,13 +36,21 @@ enum SubPageBackdrop {
 /// grows the sign and never clips it.
 ///
 /// Without a scene session above it (a widget test) the page is plain paper.
-class SubPage extends StatelessWidget {
+class SubPage extends StatefulWidget {
   const SubPage({
     super.key,
     required this.title,
     required this.body,
     this.backdrop = SubPageBackdrop.washedScene,
+    this.front = false,
   });
+
+  /// On a [SubPageBackdrop.scene] page: draw the scene's front layer in
+  /// front of [body] (owner decision Q). The body must then leave
+  /// [SceneFront.insetOf] at the foot of its list, so at rest no text or tap
+  /// target sits under the front. Ignored on the other backdrops: the washed
+  /// inside cover keeps the whole scene under its wash.
+  final bool front;
 
   final String title;
   final Widget body;
@@ -56,7 +69,23 @@ class SubPage extends StatelessWidget {
   static const double _signString = 12;
 
   @override
+  State<SubPage> createState() => _SubPageState();
+}
+
+class _SubPageState extends State<SubPage> {
+  /// How far up the front reaches, measured by the [SceneFront].
+  final SceneFrontExtent _extent = SceneFrontExtent();
+
+  @override
+  void dispose() {
+    _extent.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final SubPage(:title, :body, :backdrop) = widget;
+    const side = SubPage._side;
     final page = SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,12 +114,12 @@ class SubPage extends StatelessWidget {
                 child: Center(
                   child: PencilSignTitle(
                     title,
-                    size: _signSize,
-                    stringLength: _signString,
+                    size: SubPage._signSize,
+                    stringLength: SubPage._signString,
                   ),
                 ),
               ),
-              const SizedBox(width: _side),
+              const SizedBox(width: side),
             ],
           ),
           Expanded(child: body),
@@ -103,8 +132,11 @@ class SubPage extends StatelessWidget {
     // The scene is the page, as on Home. It stands still where Home's scene
     // stood when this page opened, so the fade or turn between the two shows
     // the strips in one place, with no jump when the page lands or leaves.
+    // A diorama page that asks for it stands the scene's front layer in
+    // front of the body (owner decision Q).
     final palette = context.appColors;
     final at = AlwaysStoppedAnimation(SceneScope.of(context).scroll);
+    final front = widget.front && backdrop == SubPageBackdrop.scene;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -114,12 +146,25 @@ class SubPage extends StatelessWidget {
             wash: backdrop == SubPageBackdrop.washedScene
                 ? PencilTokens.sceneWash
                 : 0,
+            layers: front ? SceneLayers.back : SceneLayers.all,
           ),
         ),
         Scaffold(
           backgroundColor: palette.paper.withValues(alpha: 0),
-          body: page,
+          body: front
+              ? SceneFrontInset(
+                  extent: _extent,
+                  // The body ends at the safe area (or above the keyboard,
+                  // which hides the front), the front at the page bottom.
+                  below: math.max(
+                    MediaQuery.paddingOf(context).bottom,
+                    MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: page,
+                )
+              : page,
         ),
+        if (front) Positioned.fill(child: SceneFront(extent: _extent)),
       ],
     );
   }

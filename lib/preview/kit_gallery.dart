@@ -3,15 +3,16 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../l10n/strings_nb.dart';
 import '../models/app_settings.dart';
+import '../strings.dart';
 import '../theme/app_theme.dart';
 import '../ui/icons/pencil_icons.dart';
 import '../ui/pencil/pencil.dart';
 import '../ui/widgets/scene_thumb.dart';
 
-/// Every kit widget on two phone pages, in the theme of [dark]. Shoot them
-/// with `tools/preview.sh <port> /kit /kit2` (docs/preview.md).
+/// Every kit widget on two phone pages, in the theme of [dark]. Page 1
+/// shows the pieces as Home and Settings ship them, in English (art pass 3,
+/// finding 14). Shoot them with `tools/preview.sh <port> /kit /kit2` (docs/preview.md).
 class KitGalleryApp extends StatelessWidget {
   const KitGalleryApp({
     super.key,
@@ -52,6 +53,9 @@ class KitGallery extends StatefulWidget {
 const String _sound = 'Sound', _music = 'Music';
 const String _cardText = 'A card with text keeps a calm core of solid paper.';
 
+/// The room Home's Settings sticker takes, and the same on the left.
+const double _side = AppSizes.tap + AppSpacing.m;
+
 class _KitGalleryState extends State<KitGallery> {
   bool _chip = true;
   bool _switch = true;
@@ -67,8 +71,8 @@ class _KitGalleryState extends State<KitGallery> {
       (c.spruce, PencilMugShape.belly, PencilMugPattern.dots),
       (c.lavender, PencilMugShape.taper, PencilMugPattern.plain),
       (c.lamp, PencilMugShape.belly, PencilMugPattern.band),
-      (c.heart, PencilMugShape.straight, PencilMugPattern.dots),
-      (c.pencil, PencilMugShape.taper, PencilMugPattern.band),
+      (c.heart, PencilMugShape.straight, PencilMugPattern.stripe),
+      (c.pencil, PencilMugShape.taper, PencilMugPattern.dots),
     ];
     return PaperPage(
       child: SafeArea(
@@ -77,35 +81,46 @@ class _KitGalleryState extends State<KitGallery> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Home's header as it ships: the app name on the sign, the
+                // Settings sticker at the right edge, the same room left.
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(width: 60),
-                    const Expanded(
-                      child: Center(child: PencilSignTitle('Shelf')),
+                    const SizedBox(width: _side),
+                    Expanded(
+                      child: Center(
+                        child: PencilSignTitle(
+                          Strings.appName,
+                          stringLength: 6,
+                          size: AppTextSizes.headline,
+                        ),
+                      ),
                     ),
-                    PencilStickerButton(
-                      glyph: PencilGlyph.overview,
-                      label: 'Overview',
-                      onPressed: () {},
+                    SizedBox(
+                      width: _side,
+                      child: Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: PencilStickerButton(
+                          glyph: PencilGlyph.settings,
+                          label: Strings.navSettings,
+                          onPressed: () {},
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 4),
-                    PencilStickerButton(
-                      glyph: PencilGlyph.settings,
-                      label: 'Settings',
-                      onPressed: () {},
-                    ),
-                    const SizedBox(width: 12),
                   ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 12, 120, 0),
-                  child: PencilTextField(hint: 'Search mugs'),
+                // The search field of Not yet owned.
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.m,
+                    vertical: AppSpacing.s,
+                  ),
+                  child: PencilTextField(hint: Strings.searchHint),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 8),
                 _ShelfRow(mugs: mugs.sublist(0, 3), first: 0, badge: true),
                 const SizedBox(height: 4),
                 _ShelfRow(mugs: mugs.sublist(3), first: 3),
-                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
@@ -117,32 +132,6 @@ class _KitGalleryState extends State<KitGallery> {
                         primary: false,
                         index: 1,
                         onPressed: () {},
-                      ),
-                      const Spacer(),
-                      PencilStickerButton(
-                        label: 'Star',
-                        size: 56,
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      PencilChip(
-                        label: 'All',
-                        selected: _chip,
-                        onSelected: (v) => setState(() => _chip = v),
-                      ),
-                      const SizedBox(width: 8),
-                      PencilChip(
-                        label: 'Wishlist',
-                        index: 1,
-                        selected: !_chip,
-                        onSelected: (v) => setState(() => _chip = !v),
                       ),
                       const Spacer(),
                       PencilSwitch(
@@ -183,6 +172,46 @@ class _KitGalleryState extends State<KitGallery> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 10),
+                // A lavender note as on Settings: its chips take a spruce wash
+                // (PencilChip.selectedTint), and the note doodles.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: PencilNote(
+                    tint: PencilTint.lavender,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            PencilChip(
+                              label: 'All',
+                              selected: _chip,
+                              selectedTint: c.spruce,
+                              onSelected: (v) => setState(() => _chip = v),
+                            ),
+                            const SizedBox(width: 8),
+                            PencilChip(
+                              label: 'Wishlist',
+                              index: 1,
+                              selected: !_chip,
+                              selectedTint: c.spruce,
+                              onSelected: (v) => setState(() => _chip = !v),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            for (final kind in PencilDoodleKind.notes)
+                              PencilDoodle.note(kind),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
             Positioned(
@@ -193,21 +222,14 @@ class _KitGalleryState extends State<KitGallery> {
                 child: PencilNavStrip(
                   selected: _nav,
                   onSelected: (i) => setState(() => _nav = i),
-                  // The Norwegian labels: the longest the strip must hold.
+                  // Home's three tabs.
                   items: [
-                    PencilNavItem(PencilGlyph.mug, stringsNb['tabShelf']!),
+                    PencilNavItem(PencilGlyph.mug, Strings.tabShelf),
                     PencilNavItem(
                       PencilGlyph.wishlistOutline,
-                      stringsNb['tabMissing']!,
+                      Strings.tabMissing,
                     ),
-                    PencilNavItem(
-                      PencilGlyph.overview,
-                      stringsNb['navOverview']!,
-                    ),
-                    PencilNavItem(
-                      PencilGlyph.settings,
-                      stringsNb['navSettings']!,
-                    ),
+                    PencilNavItem(PencilGlyph.overview, Strings.navOverview),
                   ],
                 ),
               ),
@@ -317,6 +339,7 @@ const String _longName = 'Kettle on the Stove';
 const String _tooLongName = 'Little Lighthouse on the Far Northern Shore';
 const String _dialogText = 'This replaces the mugs on this phone.';
 const String _toastText = 'On the shelf!';
+const String _softText = 'From the guide';
 
 /// The second gallery page: the round 2 pieces (art pass, WP1). A leading
 /// glyph on a button and a chip, the radio mark, the section title, tinted
@@ -511,14 +534,35 @@ class _KitGallery2State extends State<KitGallery2> {
                   ],
                 ),
               ),
-              const Center(
-                child: SizedBox(
-                  width: 176,
-                  child: PencilNote(
-                    tint: PencilTint.spruce,
-                    child: Text(_toastText, textAlign: TextAlign.center),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  const SizedBox(
+                    width: 150,
+                    child: PencilNote(
+                      tint: PencilTint.spruce,
+                      child: Text(_toastText, textAlign: TextAlign.center),
+                    ),
                   ),
-                ),
+                  // Soft note text on the lamp note: its night tint is set
+                  // by this contrast (art pass 3, finding 6).
+                  SizedBox(
+                    width: 150,
+                    child: PencilNote(
+                      tint: PencilTint.lamp,
+                      child: Text(
+                        _softText,
+                        textAlign: TextAlign.center,
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.body,
+                          c.noteInkSoft,
+                          weight: AppFontWeights.body,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
             ],

@@ -1,12 +1,15 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+export '../widgets/page_insets.dart' show HomeNavInset;
+
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../../models/app_settings.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
 import '../scene/scene_scroll_host.dart';
+import '../widgets/page_insets.dart';
 import '../widgets/treat_message.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
@@ -173,59 +176,62 @@ class _HomeScreenState extends State<HomeScreen> {
               _underScene = context;
               return Scaffold(
                 backgroundColor: seeThrough,
-                body: TreatMessageHost(
-                  child: SafeArea(
-                    child: Column(
-                      children: [
-                        const _Header(),
-                        Expanded(
-                          // The strip lies over the pages: a list slides
-                          // under it (its bottom padding is [HomeNavInset]),
-                          // so no row is cut off in mid-air above the strip.
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              for (final tab in HomeTab.values)
-                                if (_built.contains(tab))
-                                  // A hidden tab keeps its state but does
-                                  // not paint, take taps, speak or run
-                                  // animations.
-                                  Offstage(
-                                    offstage: tab != _tab,
-                                    child: TickerMode(
-                                      enabled: tab == _tab,
-                                      child:
-                                          NotificationListener<
-                                            ScrollNotification
-                                          >(
-                                            onNotification: (n) =>
-                                                _remember(tab, n),
-                                            child: HomeNavInset(
-                                              bottom: _navInset,
+                // The nav strip's room, for the pages' lists and for a note
+                // shown anywhere on Home (the treat note too): it stands
+                // above the strip (art pass 3, finding 10).
+                body: HomeNavInset(
+                  bottom: _navInset,
+                  child: TreatMessageHost(
+                    child: SafeArea(
+                      child: Column(
+                        children: [
+                          const _Header(),
+                          Expanded(
+                            // The strip lies over the pages: a list slides
+                            // under it (its bottom padding is [HomeNavInset]),
+                            // so no row is cut off in mid-air above the strip.
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                for (final tab in HomeTab.values)
+                                  if (_built.contains(tab))
+                                    // A hidden tab keeps its state but does
+                                    // not paint, take taps, speak or run
+                                    // animations.
+                                    Offstage(
+                                      offstage: tab != _tab,
+                                      child: TickerMode(
+                                        enabled: tab == _tab,
+                                        child:
+                                            NotificationListener<
+                                              ScrollNotification
+                                            >(
+                                              onNotification: (n) =>
+                                                  _remember(tab, n),
                                               child: _page(tab),
                                             ),
-                                          ),
+                                      ),
                                     ),
-                                  ),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                child: Align(
-                                  heightFactor: 1,
-                                  child: KeyedSubtree(
-                                    key: _navKey,
-                                    child: _NavBar(
-                                      tab: _tab,
-                                      onSelected: _select,
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Align(
+                                    heightFactor: 1,
+                                    child: KeyedSubtree(
+                                      key: _navKey,
+                                      child: _NavBar(
+                                        tab: _tab,
+                                        onSelected: _select,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -250,22 +256,6 @@ class HomeTabs extends InheritedWidget {
 
   @override
   bool updateShouldNotify(HomeTabs old) => select != old.select;
-}
-
-/// The room at the foot of a Home page that the nav strip covers. A list
-/// gives itself this much bottom padding, so its last row can scroll clear of
-/// the strip. Zero outside Home.
-class HomeNavInset extends InheritedWidget {
-  const HomeNavInset({super.key, required this.bottom, required super.child});
-
-  final double bottom;
-
-  /// The inset of the Home above [context], or 0 if there is none.
-  static double of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<HomeNavInset>()?.bottom ?? 0;
-
-  @override
-  bool updateShouldNotify(HomeNavInset old) => bottom != old.bottom;
 }
 
 /// The top of Home: the app name on a hanging paper sign, centred on the

@@ -335,6 +335,27 @@ void main() {
       expect(find.text(Strings.mugCount(mugs.length)), findsOneWidget);
     });
 
+    testWidgets('the empty message is a roomy card, not a button-sized pill', (
+      tester,
+    ) async {
+      await pumpShelf(tester, fakeCollection());
+
+      final card = find.ancestor(
+        of: find.text(Strings.emptyShelfTitle),
+        matching: find.byType(PencilCard),
+      );
+      final button = find.ancestor(
+        of: find.text(Strings.emptyShelfButton),
+        matching: find.byType(PencilButton),
+      );
+      expect(card, findsOneWidget);
+      expect(tester.getSize(card).width, lessThanOrEqualTo(260));
+      expect(
+        tester.getSize(card).height,
+        greaterThan(tester.getSize(button).height),
+      );
+    });
+
     testWidgets('owned ids that are not in the catalog show the empty shelf', (
       tester,
     ) async {

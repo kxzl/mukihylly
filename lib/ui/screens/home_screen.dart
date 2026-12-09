@@ -12,10 +12,11 @@ import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../widgets/sticker_button.dart';
 import 'missing/missing_body.dart';
+import 'overview_screen.dart';
 import 'shelf/shelf_view.dart';
 
-/// The two pages of the home screen.
-enum HomeTab { shelf, missing }
+/// The three pages of the home screen, in the order of the nav strip.
+enum HomeTab { shelf, missing, overview }
 
 /// Home with the tab the "Opens with" setting names. The setting is read once,
 /// when the screen is first built, so changing it never flips a screen that is
@@ -40,12 +41,15 @@ class _OpeningHomeState extends State<OpeningHome> {
   Widget build(BuildContext context) => HomeScreen(tab: _tab);
 }
 
-/// Home: the header (the app name on a paper sign, the Overview and Settings
-/// stickers), a switch between the Shelf and Not yet owned, and the list of
-/// the chosen tab. The scene of the session stands behind all of it, and its
-/// middle layers slide a little as the list scrolls.
+/// Home: the header (the app name on a paper sign, the Settings sticker), the
+/// page of the chosen tab and the nav strip (Shelf, Not yet owned, Overview).
+/// The scene of the session stands behind all of it, and its middle layers
+/// slide a little as the list scrolls.
+///
+/// The tabs switch in place: a tab is built the first time it is shown and
+/// then kept, so its scroll position, search and filters survive a switch.
 // TODO(design): search over the list (not built yet).
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.tab,
@@ -53,6 +57,7 @@ class HomeScreen extends StatelessWidget {
     this.wishlistOnly = false,
   });
 
+  /// The tab shown first.
   final HomeTab tab;
 
   /// The Shelf starts filtered to this series (from an Overview series bar).
@@ -62,27 +67,66 @@ class HomeScreen extends StatelessWidget {
   final bool wishlistOnly;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late HomeTab _tab = widget.tab;
+
+  /// The tabs built so far: a tab nobody opened costs nothing.
+  late final Set<HomeTab> _built = {widget.tab};
+
+  void _select(HomeTab next) {
+    if (next == _tab) return;
+    setState(() {
+      _tab = next;
+      _built.add(next);
+    });
+  }
+
+  Widget _page(HomeTab tab) => switch (tab) {
+    HomeTab.shelf => ShelfView(series: widget.series),
+    HomeTab.missing => MissingBody(wishlistOnly: widget.wishlistOnly),
+    HomeTab.overview => const OverviewBody(),
+  };
+
+  @override
   Widget build(BuildContext context) {
     // The scene is the page: the page lets it show through. The header and
-    // the tabs are paper pieces, so no text stands straight on the scene.
+    // the strip are paper pieces, so no text stands straight on the scene.
     final palette = context.appColors;
     final seeThrough = palette.paper.withValues(alpha: 0);
-    return SceneScrollHost(
-      child: Scaffold(
-        backgroundColor: seeThrough,
-        body: TreatMessageHost(
-          child: SafeArea(
-            child: Column(
-              children: [
-                const _Header(),
-                _TabSwitch(tab: tab),
-                Expanded(
-                  child: switch (tab) {
-                    HomeTab.shelf => ShelfView(series: series),
-                    HomeTab.missing => MissingBody(wishlistOnly: wishlistOnly),
-                  },
-                ),
-              ],
+    return HomeTabs(
+      select: _select,
+      child: SceneScrollHost(
+        child: Scaffold(
+          backgroundColor: seeThrough,
+          body: TreatMessageHost(
+            child: SafeArea(
+              child: Column(
+                children: [
+                  const _Header(),
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        for (final tab in HomeTab.values)
+                          if (_built.contains(tab))
+                            // A hidden tab keeps its state but does not
+                            // paint, take taps, speak or run animations.
+                            Offstage(
+                              offstage: tab != _tab,
+                              child: TickerMode(
+                                enabled: tab == _tab,
+                                child: _page(tab),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                  _NavBar(tab: _tab, onSelected: _select),
+                ],
+              ),
             ),
           ),
         ),
@@ -91,20 +135,39 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// The top of Home: the app name on a hanging paper sign and the Overview and
-/// Settings stickers.
+/// Lets a page inside Home switch the tab (the empty shelf's button).
+class HomeTabs extends InheritedWidget {
+  const HomeTabs({super.key, required this.select, required super.child});
+
+  final ValueChanged<HomeTab> select;
+
+  /// The tabs of the Home above [context], or null if there is none.
+  static HomeTabs? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<HomeTabs>();
+
+  @override
+  bool updateShouldNotify(HomeTabs old) => select != old.select;
+}
+
+/// The top of Home: the app name on a hanging paper sign, centred on the
+/// page, and the Settings sticker at the right edge.
 class _Header extends StatelessWidget {
   const _Header();
 
   /// The strings of the sign stay short: they only need to reach the top.
   static const double _string = 6;
 
+  /// The room the sticker takes on the right, and the same on the left so the
+  /// sign stays centred (as on every other screen).
+  static const double _side = AppSizes.tap + AppSpacing.m;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Big text shrinks the sign to the room beside the stickers: a title
+        const SizedBox(width: _side),
+        // Big text shrinks the sign to the room between the sides: a title
         // never breaks inside a word.
         Expanded(
           child: Center(
@@ -118,25 +181,19 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.xs),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              StickerButton(
-                pencil: PencilGlyph.overview,
-                label: Strings.navOverview,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.overview),
-              ),
-              StickerButton(
+        SizedBox(
+          width: _side,
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Align(
+              alignment: AlignmentDirectional.topEnd,
+              child: StickerButton(
                 pencil: PencilGlyph.settings,
                 label: Strings.navSettings,
                 onPressed: () =>
                     Navigator.of(context).pushNamed(AppRoutes.settings),
               ),
-              const SizedBox(width: AppSpacing.s),
-            ],
+            ),
           ),
         ),
       ],
@@ -144,47 +201,25 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _TabSwitch extends StatelessWidget {
-  const _TabSwitch({required this.tab});
+/// The nav strip at the foot of Home.
+class _NavBar extends StatelessWidget {
+  const _NavBar({required this.tab, required this.onSelected});
 
   final HomeTab tab;
-
-  void _select(BuildContext context, HomeTab next) {
-    if (next == tab) return;
-    AppRoutes.switchHome(
-      context,
-      next == HomeTab.shelf ? AppRoutes.shelf : AppRoutes.missing,
-    );
-  }
+  final ValueChanged<HomeTab> onSelected;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
-      ),
-      // A Wrap, so a narrow screen or a big font moves a tab down instead of
-      // overflowing.
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Wrap(
-          spacing: AppSpacing.s,
-          runSpacing: AppSpacing.xs,
-          children: [
-            PencilChip(
-              label: Strings.tabShelf,
-              selected: tab == HomeTab.shelf,
-              onSelected: (_) => _select(context, HomeTab.shelf),
-            ),
-            PencilChip(
-              label: Strings.tabMissing,
-              index: 1,
-              selected: tab == HomeTab.missing,
-              onSelected: (_) => _select(context, HomeTab.missing),
-            ),
-          ],
-        ),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s),
+      child: PencilNavStrip(
+        selected: tab.index,
+        onSelected: (i) => onSelected(HomeTab.values[i]),
+        items: [
+          PencilNavItem(PencilGlyph.mug, Strings.tabShelf),
+          PencilNavItem(PencilGlyph.wishlistOutline, Strings.tabMissing),
+          PencilNavItem(PencilGlyph.overview, Strings.navOverview),
+        ],
       ),
     );
   }

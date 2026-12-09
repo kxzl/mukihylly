@@ -5,6 +5,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
 
 import '../helpers/fake_catalog.dart';
 
@@ -58,7 +59,6 @@ void main() {
       tester,
     ) async {
       final routes = {
-        AppRoutes.overview: Strings.overviewTitle,
         AppRoutes.settings: Strings.settingsTitle,
         AppRoutes.scenery: Strings.sceneryTitle,
         AppRoutes.thanks: Strings.thanksTitle,
@@ -78,6 +78,18 @@ void main() {
         expect(find.text(Strings.tabShelf), findsOneWidget, reason: route);
         expect(backButton, findsNothing, reason: route);
       }
+    });
+
+    testWidgets('the overview route is the Overview tab of Home', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await open(tester, AppRoutes.overview);
+
+      expect(find.text(Strings.overviewOwned), findsOneWidget);
+      expect(find.byType(HomeScreen), findsWidgets);
+      final strip = tester.widget<PencilNavStrip>(find.byType(PencilNavStrip));
+      expect(strip.selected, HomeTab.overview.index);
     });
 
     testWidgets('both home tabs open', (tester) async {
@@ -158,18 +170,25 @@ void main() {
   });
 
   group('links from the prototype', () {
-    testWidgets('app bar stickers open Overview and Settings', (tester) async {
+    testWidgets('the Overview tab and the Settings sticker open', (
+      tester,
+    ) async {
       await pumpApp(tester);
+      // The strip is the way to Overview: no second button for it.
+      expect(find.byTooltip(Strings.navOverview), findsNothing);
 
-      await tester.tap(find.byTooltip(Strings.navOverview));
+      await tester.tap(find.text(Strings.navOverview));
       await tester.pumpAndSettle();
       expect(find.text(Strings.overviewOwned), findsOneWidget);
-      await tester.tap(backButton);
-      await tester.pumpAndSettle();
+      expect(backButton, findsNothing);
 
       await tester.tap(find.byTooltip(Strings.navSettings));
       await tester.pumpAndSettle();
       expect(find.text(Strings.groupLook), findsOneWidget);
+      await tester.tap(backButton);
+      await tester.pumpAndSettle();
+      // Back on Home, on the tab it was left on.
+      expect(find.text(Strings.overviewOwned), findsOneWidget);
     });
 
     testWidgets('empty shelf button goes to Not yet owned', (tester) async {

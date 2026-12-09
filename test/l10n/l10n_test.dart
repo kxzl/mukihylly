@@ -5,6 +5,7 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/l10n/strings_fi.dart';
 import 'package:mukihylly/l10n/strings_nb.dart';
 import 'package:mukihylly/l10n/strings_sv.dart';
+import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 
 /// The keys of the texts in `lib/strings.dart`: the first argument of `_t(` or
@@ -106,6 +107,38 @@ void main() {
       expect(L10n.language, 'en');
       expect(Strings.back, 'Back');
       expect(L10n.locale.languageCode, 'en');
+    });
+
+    test('translates the counts, the edition and the date', () {
+      final day = DateTime(2026, 11, 1);
+      final texts = {
+        'en': ['1 mug', '7 mugs', 'Regular', 'Seasonal', '1 Nov 2026'],
+        'nb': ['1 krus', '7 krus', 'Vanlig', 'Sesong', '1. nov. 2026'],
+        'fi': ['1 muki', '7 mukia', 'Tavallinen', 'Kausi', '1.11.2026'],
+        'sv': ['1 mugg', '7 muggar', 'Vanlig', 'Säsong', '1 nov. 2026'],
+      };
+      for (final MapEntry(key: code, value: want) in texts.entries) {
+        L10n.setLanguage(code);
+        expect(
+          [
+            Strings.mugCount(1),
+            Strings.mugCount(7),
+            Strings.edition(MugEdition.regular),
+            Strings.edition(MugEdition.seasonal),
+            Strings.date(day),
+          ],
+          want,
+          reason: code,
+        );
+      }
+    });
+
+    test('a sentence with a count is whole in one language', () {
+      L10n.setLanguage('nb');
+
+      expect(Strings.importFileHas(3, 1), 'Filen har 3 krus og 1 bilde.');
+      expect(Strings.retiredIn(2019), 'Utgått 2019');
+      expect(Strings.shelfSeriesFilter('Natt'), 'Serie: Natt');
     });
 
     test('keeps the function texts working in every language', () {

@@ -6,7 +6,6 @@ import 'motion/page_turn.dart';
 import 'screens/about_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mug_detail_screen.dart';
-import 'screens/overview_screen.dart';
 import 'screens/scenery_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/thanks_screen.dart';
@@ -17,6 +16,8 @@ import 'screens/thanks_screen.dart';
 abstract final class AppRoutes {
   static const String shelf = '/shelf';
   static const String missing = '/missing';
+
+  /// A deep link to Home on its Overview tab.
   static const String overview = '/overview';
   static const String settings = '/settings';
   static const String scenery = '/settings/scenery';
@@ -66,7 +67,8 @@ abstract final class AppRoutes {
   static Future<void> openMug(BuildContext context, String id) =>
       Navigator.of(context).pushNamed(mug(id));
 
-  /// Swaps the current home tab for [route], so tabs never pile up.
+  /// Swaps the current screen for [route]. Inside Home a tab switches in place
+  /// instead (see `HomeTabs`).
   static Future<void> switchHome(BuildContext context, String route) =>
       Navigator.of(context).pushReplacementNamed(route);
 
@@ -95,7 +97,7 @@ abstract final class AppRoutes {
         tab: HomeTab.missing,
         wishlistOnly: uri.queryParameters['wishlist'] == '1',
       ),
-      ['overview'] => const OverviewScreen(),
+      ['overview'] => const HomeScreen(tab: HomeTab.overview),
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['settings'] => const SettingsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),

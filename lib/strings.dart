@@ -98,7 +98,9 @@ abstract final class Strings {
   static String number(int n) => '$n';
 
   /// How many mugs a list shows.
-  static String mugCount(int n) => n == 1 ? '1 mug' : '$n mugs';
+  static String mugCount(int n) => n == 1
+      ? _t('mugCountOne', '1 mug')
+      : _f('mugCountMany', '{n} mugs', {'n': n});
 
   /// The year and series of a mug in a list, or null if it has neither.
   static String? mugMeta(int? year, String? series) => switch ((year, series)) {
@@ -112,7 +114,8 @@ abstract final class Strings {
   static String get inShops => _t('inShops', 'In shops now');
 
   /// A mug that is no longer sold, with the year it was last sold.
-  static String retiredIn(int year) => 'Retired $year';
+  static String retiredIn(int year) =>
+      _f('retiredIn', 'Retired {year}', {'year': year});
 
   // Shelf
 
@@ -120,7 +123,8 @@ abstract final class Strings {
   static String copiesBadge(int copies) => 'x$copies';
 
   /// The shelf is filtered to one series: the chip text.
-  static String shelfSeriesFilter(String series) => 'Series: $series';
+  static String shelfSeriesFilter(String series) =>
+      _f('shelfSeriesFilter', 'Series: {series}', {'series': series});
 
   /// Tooltip of the cross on the series chip.
   static String get shelfSeriesClear =>
@@ -155,9 +159,9 @@ abstract final class Strings {
 
   /// The name of an edition.
   static String edition(MugEdition edition) => switch (edition) {
-    MugEdition.regular => 'Regular',
-    MugEdition.seasonal => 'Seasonal',
-    MugEdition.limited => 'Limited',
+    MugEdition.regular => _t('editionRegular', 'Regular'),
+    MugEdition.seasonal => filterSeasonal,
+    MugEdition.limited => filterLimited,
   };
 
   // Overview.
@@ -427,15 +431,23 @@ abstract final class Strings {
   );
 
   /// Confirm dialog: what the file holds.
-  static String importFileHas(int mugs, int photos) =>
-      'The file has ${mugCount(mugs)} and ${photoCount(photos)}.';
+  static String importFileHas(int mugs, int photos) => _f(
+    'importFileHas',
+    'The file has {mugs} and {photos}.',
+    {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
+  );
 
   /// Confirm dialog: what the phone holds now and will lose.
-  static String importYouHave(int mugs) =>
-      'This phone has ${mugCount(mugs)} now.';
+  static String importYouHave(int mugs) => _f(
+    'importYouHave',
+    'This phone has {mugs} now.',
+    {'mugs': mugCount(mugs)},
+  );
 
   /// How many photos.
-  static String photoCount(int n) => n == 1 ? '1 photo' : '$n photos';
+  static String photoCount(int n) => n == 1
+      ? _t('photoCountOne', '1 photo')
+      : _f('photoCountMany', '{n} photos', {'n': n});
 
   /// Confirm dialog button that goes ahead.
   static String get importReplace => _t('importReplace', 'Replace');
@@ -447,8 +459,11 @@ abstract final class Strings {
   static String get importWorking => _t('importWorking', 'Restoring...');
 
   /// Sticky note after a restore.
-  static String importDone(int mugs, int photos) =>
-      'Backup restored: ${mugCount(mugs)}, ${photoCount(photos)}.';
+  static String importDone(int mugs, int photos) => _f(
+    'importDone',
+    'Backup restored: {mugs}, {photos}.',
+    {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
+  );
 
   /// Settings row.
   static String get picturesTitle => _t('picturesTitle', 'Mug pictures');
@@ -1022,22 +1037,19 @@ abstract final class Strings {
   static String get photoPreviewLabel =>
       _t('photoPreviewLabel', 'Preview of your photo');
 
-  /// A day, as in "8 Dec 2026".
-  static String date(DateTime day) =>
-      '${day.day} ${_months[day.month - 1]} ${day.year}';
+  /// A day, as in "8 Dec 2026". The order and the month names are the
+  /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),
+  /// `{monthNumber}` and `{year}`.
+  static String date(DateTime day) => _f('dateFormat', '{day} {month} {year}', {
+    'day': day.day,
+    'month': _months[day.month - 1],
+    'monthNumber': day.month,
+    'year': day.year,
+  });
 
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
+  /// The twelve short month names, January first, joined by commas.
+  static List<String> get _months => _t(
+    'monthsShort',
+    'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
+  ).split(',');
 }

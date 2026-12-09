@@ -11,6 +11,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/setting_text.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 
 import '../../../helpers/fake_catalog.dart';
 
@@ -201,7 +202,13 @@ void main() {
 
   testWidgets('not yet owned tile opens the Not yet owned tab', (tester) async {
     await pumpOverview(tester);
-    await tester.tap(find.text(Strings.overviewNotOwned));
+    // The nav strip has the same words: tap the tile.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(OverviewTiles),
+        matching: find.text(Strings.overviewNotOwned),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(

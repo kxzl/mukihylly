@@ -17,7 +17,7 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
-import '../../widgets/catalog_mug_image.dart';
+import '../../widgets/mug_picture.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/toggle_mark.dart';
 import 'all_owned.dart';
@@ -164,6 +164,12 @@ class _SearchField extends StatelessWidget {
 /// air like the gallery's cards.
 const double _rowGap = 6;
 
+/// Between the status and the edition in a row (a middle dot).
+const String _statusJoin = ' \u00b7 ';
+
+/// The picture of a row: the same mug as on the shelf, a little smaller.
+const double _mugSize = 64;
+
 /// The width the heart takes at the end of a row, with its margin.
 const double _heartSpace = AppSizes.tap + AppSpacing.m;
 
@@ -187,6 +193,7 @@ class _MugRow extends StatelessWidget {
     final edition = mug.isSeasonalOrLimited
         ? Strings.edition(mug.edition)
         : null;
+    final statusLine = [status, ?edition].join(_statusJoin);
     // The heart sits over the end of the card, not inside it: a button inside
     // a tappable card cannot be reached on its own.
     return Padding(
@@ -221,23 +228,29 @@ class _MugRow extends StatelessWidget {
                       MugHero(
                         mugId: mug.id,
                         spot: MugHeroSpot.list,
-                        child: CatalogMugImage(mug: mug, size: 48),
+                        child: MugPicture(
+                          mug: mug,
+                          size: _mugSize,
+                          pencilPlaceholder: true,
+                        ),
                       ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: AppSpacing.xs,
                           children: [
-                            Text(mug.name, style: text.titleSmall),
-                            if (meta != null) Text(meta, style: text.bodySmall),
-                            Wrap(
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xs,
-                              children: [
-                                _Tag(status),
-                                if (edition != null) _Tag(edition),
-                              ],
+                            Text(
+                              mug.name,
+                              style: pencilLabelStyle(
+                                context,
+                                AppTextSizes.button,
+                                context.pencil.colors.ink,
+                              ),
                             ),
+                            if (meta != null) Text(meta, style: text.bodySmall),
+                            // Plain text: a bordered box inside the card
+                            // would be a second frame.
+                            Text(statusLine, style: text.labelSmall),
                           ],
                         ),
                       ),
@@ -289,30 +302,6 @@ class _Heart extends StatelessWidget {
           label: wished ? Strings.wishRemove : Strings.wishAdd,
           onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
         ),
-      ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppSticker.tagRadius,
-        border: Border.all(color: colors.line),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs + 2,
-          vertical: 1,
-        ),
-        child: Text(label, style: Theme.of(context).textTheme.labelSmall),
       ),
     );
   }

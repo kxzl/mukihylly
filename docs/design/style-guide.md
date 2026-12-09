@@ -83,7 +83,8 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
   washed scene (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
 - `PencilStarBurst(filled: on, child: heart)`: three lamp stars pop round a heart once when a tap fills it, in 260 ms
   (scale, rise and fade: transform and opacity only). Never on the first build, never when the heart fills from
-  elsewhere, never under reduced motion. There are no static star doodles anywhere.
+  elsewhere (an undo or a sync right after a tap), never under reduced motion. The stars are drawn in the overlay,
+  so a clipping card or row does not cut them. There are no static star doodles anywhere.
 - `SceneThumb(sceneId:, style:)`: the scene's own art (sky and strips, the evening art at night) as a tiny diorama in
   the photo plate, each picture decoded at plate size. Flat colours only while the scene list loads.
 - Placeholder mug colour (`MugPicture`): by series, so a series reads as one family; a mug with no series by its id.
@@ -91,7 +92,9 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
   neighbours never share a colour (the second steps to the next paper).
 - The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through.
 - The scene behind a page arrives whole: the sky and the strips are decoded first and drawn in one frame
-  (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`).
+  (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). With
+  `ScenePrecache.startHold` at zero, Home's first frame shows paper and the whole scene lands a moment later; above
+  zero the native splash stays until the scene is ready, at most that long.
 
 **Parameters** (dp, light / dark where they differ):
 

@@ -14,6 +14,7 @@ import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/strings.dart';
 
 import '../helpers/fake_host.dart';
+import '../helpers/wait_for.dart';
 
 final Uint8List sample = File('assets/catalog/sample.json').readAsBytesSync();
 
@@ -382,10 +383,15 @@ void main() {
       final done = pack.download();
       await client.requested.future;
       for (var i = 0; i < 4; i++) {
+        final before = percents.length;
         client.add(
           bytes.sublist(i * bytes.length ~/ 4, (i + 1) * bytes.length ~/ 4),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        // Each quarter moves the percent, so wait for it to be taken in.
+        await waitFor(
+          () => percents.length > before,
+          reason: 'chunk ${i + 1} to be received',
+        );
       }
       await client.finish();
       await done;
@@ -411,7 +417,10 @@ void main() {
       final done = pack.download();
       await client.requested.future;
       client.add(bytes.sublist(0, 100));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await waitFor(
+        () => tmpFile().existsSync(),
+        reason: 'the temp file to be started',
+      );
       expect(pack.value.downloading, isTrue);
       expect(tmpFile().existsSync(), isTrue);
       pack.cancel();
@@ -445,7 +454,10 @@ void main() {
       final done = again.download();
       await client.requested.future;
       client.add(second.sublist(0, 50));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await waitFor(
+        () => tmpFile().existsSync(),
+        reason: 'the temp file to be started',
+      );
       again.cancel();
       await done;
 

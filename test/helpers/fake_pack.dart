@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/catalog_images.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
@@ -119,18 +120,25 @@ class PackProbe {
   }
 }
 
-/// Lets real file I/O finish inside a widget test.
-Future<void> settleIo(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 80)),
-  );
-}
-
-/// Lets a chain of reads and decodes finish: each step of an entry read is real
-/// I/O, and its result reaches the widget tree only on the next pump.
+/// Lets the reads and decodes of catalog pictures finish inside a widget test.
+///
+/// Each step of an entry read is real I/O, so this loops in real time and
+/// pumps until the image cache has nothing left to load (for three rounds in a
+/// row), instead of guessing how long the I/O takes on a busy machine. Wait for
+/// the pack to open first (`probe.images.active`): until then no picture is
+/// asked for.
 Future<void> settleImages(WidgetTester tester) async {
-  for (var i = 0; i < 6; i++) {
-    await settleIo(tester);
+  var quiet = 0;
+  final clock = Stopwatch()..start();
+  while (quiet < 3) {
+    if (clock.elapsed > const Duration(seconds: 20)) {
+      throw TestFailure('The catalog pictures did not finish loading.');
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 2)),
+    );
     await tester.pump();
+    final loading = PaintingBinding.instance.imageCache.pendingImageCount;
+    quiet = loading == 0 ? quiet + 1 : 0;
   }
 }

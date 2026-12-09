@@ -25,6 +25,7 @@ import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
 import '../../helpers/fake_segmenter.dart';
 import '../../helpers/fixture_catalog.dart';
+import '../../helpers/wait_for.dart';
 
 final Finder add = find.byKey(const ValueKey('photo-add'));
 final Finder remove = find.byKey(const ValueKey('photo-remove'));
@@ -128,31 +129,42 @@ Future<void> takePhoto(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Lets real async work (isolates, codecs) finish in a widget test.
+/// Lets real async work (isolates, codecs) finish in a widget test: polls in
+/// real time until [until] shows, for at most 20 seconds.
 Future<void> settleReal(WidgetTester tester, Finder until) async {
-  for (var i = 0; i < 100 && until.evaluate().isEmpty; i++) {
+  final clock = Stopwatch()..start();
+  while (until.evaluate().isEmpty) {
+    if (clock.elapsed > const Duration(seconds: 20)) break;
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump();
   }
   await tester.pumpAndSettle();
 }
 
-/// Waits a moment of real time, for file work that fake async cannot run.
-Future<void> realDelay(WidgetTester tester, [int ms = 80]) async {
-  await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+/// Waits in real time until [done], for file work that fake async cannot run,
+/// then pumps once.
+Future<void> realUntil(
+  WidgetTester tester,
+  bool Function() done,
+  String reason,
+) async {
+  await tester.runAsync(() => waitFor(done, reason: reason));
   await tester.pump();
 }
 
-/// Taps Keep and waits until the flow has saved the file and closed.
-Future<void> keepIt(WidgetTester tester) async {
+/// Taps Keep and waits until the flow has saved the file and closed, and has
+/// deleted the camera files.
+Future<void> keepIt(WidgetTester tester, World world) async {
   await tester.tap(keep);
-  for (var i = 0; i < 150 && add.evaluate().isEmpty; i++) {
-    await realDelay(tester, 20);
-  }
+  await settleReal(tester, add);
+  await realUntil(
+    tester,
+    () => world.shots.every((f) => !f.existsSync()),
+    'the camera files to be deleted',
+  );
   await tester.pumpAndSettle();
-  await realDelay(tester, 150);
 }
 
 void main() {
@@ -211,7 +223,7 @@ void main() {
       // Nothing is saved before Keep.
       expect(world.savedFiles(), isEmpty);
 
-      await keepIt(tester);
+      await keepIt(tester, world);
 
       expect(world.savedFiles(), ['photos/alpha.png']);
       expect(
@@ -239,7 +251,7 @@ void main() {
       );
 
       await takePhoto(tester);
-      await keepIt(tester);
+      await keepIt(tester, world);
 
       final image = tester.widget<MugImage>(find.byType(MugImage)).image;
       expect(image, isA<PhotoFileImage>());
@@ -264,7 +276,11 @@ void main() {
 
       await tester.tap(retake);
       await tester.pumpAndSettle();
-      await realDelay(tester);
+      await realUntil(
+        tester,
+        () => !world.shots.first.existsSync(),
+        'the shot to be deleted',
+      );
 
       // The camera is open again with a second session; the first file is gone.
       expect(world.cameras, hasLength(2));
@@ -274,7 +290,11 @@ void main() {
       // Close the camera: the flow ends, nothing saved, nothing left over.
       await tester.tap(find.byTooltip(Strings.captureClose));
       await tester.pumpAndSettle();
-      await realDelay(tester);
+      await realUntil(
+        tester,
+        () => world.cameraDir.listSync().isEmpty,
+        'the camera files to be deleted',
+      );
 
       expect(find.text(Strings.photoAdd), findsOneWidget);
       expect(world.savedFiles(), isEmpty);
@@ -290,7 +310,11 @@ void main() {
 
       await tester.tap(find.byTooltip(Strings.back));
       await tester.pumpAndSettle();
-      await realDelay(tester);
+      await realUntil(
+        tester,
+        () => world.cameraDir.listSync().isEmpty,
+        'the camera file to be deleted',
+      );
 
       expect(world.savedFiles(), isEmpty);
       expect(world.cameraDir.listSync(), isEmpty);
@@ -316,7 +340,7 @@ void main() {
       final pipeline = world.pipeline as FakePipeline;
       pipeline.result = PhotoReady(tinyPng(width: 8, height: 8));
       await takePhoto(tester);
-      await keepIt(tester);
+      await keepIt(tester, world);
       final firstAt = world.store.value.entryOf('alpha')!.photoAt!;
 
       pipeline.result = PhotoReady(tinyPng(width: 20, height: 20));
@@ -324,7 +348,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
       await takePhoto(tester);
-      await keepIt(tester);
+      await keepIt(tester, world);
 
       expect(world.savedFiles(), ['photos/alpha.png']);
       expect(
@@ -379,7 +403,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(pipeline.asIsCalls, 1);
       expect(keep, findsOneWidget);
-      await keepIt(tester);
+      await keepIt(tester, world);
 
       expect(
         File('${world.docs.path}/photos/alpha.png').readAsBytesSync(),
@@ -400,7 +424,11 @@ void main() {
 
       await tester.tap(retake);
       await tester.pumpAndSettle();
-      await realDelay(tester);
+      await realUntil(
+        tester,
+        () => !world.shots.first.existsSync(),
+        'the shot to be deleted',
+      );
 
       expect(world.cameras, hasLength(2));
       expect(shutter, findsOneWidget);
@@ -446,10 +474,7 @@ void main() {
       await tester.tap(asIs);
       await tester.pump();
       await settleReal(tester, keep);
-      await keepIt(tester);
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await keepIt(tester, world);
 
       final saved = File('${world.docs.path}/photos/alpha.png');
       expect(saved.existsSync(), isTrue);
@@ -467,7 +492,7 @@ void main() {
     Future<World> withPhoto(WidgetTester tester) async {
       final world = await pumpDetail(tester, 'alpha');
       await takePhoto(tester);
-      await keepIt(tester);
+      await keepIt(tester, world);
       return world;
     }
 
@@ -501,8 +526,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('photo-remove-confirm')));
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      await realUntil(
+        tester,
+        () => world.savedFiles().isEmpty,
+        'the photo file to be deleted',
       );
 
       expect(world.store.value.entryOf('alpha')!.photo, isNull);

@@ -16,6 +16,7 @@ import 'package:mukihylly/ui/widgets/mug_image.dart';
 
 import '../helpers/fake_catalog.dart';
 import '../helpers/fake_pack.dart';
+import '../helpers/wait_for.dart';
 
 CollectionEntry owned() =>
     CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1));
@@ -60,7 +61,9 @@ void main() {
     final file = await tester.runAsync(() async {
       final file = await writePack(temp, indexes);
       probe.install();
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      if (probe.refresh.imagesEnabled && probe.refresh.restored) {
+        await waitFor(() => probe.images.active, reason: 'the pack to open');
+      }
       return file;
     });
     return file!;
@@ -209,6 +212,11 @@ void main() {
       expect(shownEntries(tester), isEmpty);
 
       probe.refresh.setEnabled(true);
+      await pumpUntil(
+        tester,
+        () => probe.images.active,
+        reason: 'the pack to open',
+      );
       await settleImages(tester);
 
       expect(shownEntries(tester), hasLength(3));
@@ -238,8 +246,9 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('this is not a pack');
       await tester.runAsync(() async {
+        final tried = nextNotification(probe.images);
         probe.install();
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await tried;
       });
 
       await pumpAt(tester, AppRoutes.missing, catalog: catalogWithImages(3));

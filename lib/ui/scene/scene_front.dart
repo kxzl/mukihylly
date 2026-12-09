@@ -16,7 +16,10 @@ import 'scene_diorama.dart';
 /// The page owns one [SceneFrontExtent] and gives it to both this widget and
 /// the [SceneFrontInset]. The front strips are the same pictures as in the
 /// whole scene (same image cache keys, no extra decode), stand up together
-/// with the back layers and never slide on scroll.
+/// with the back layers and never slide on scroll. On a page where the
+/// front would reach above `SceneDiorama.frontMaxReach` of the height (wide
+/// or landscape), the back part draws the whole scene and this part draws
+/// nothing, so the inset is 0.
 ///
 /// It takes no taps ([IgnorePointer]) and says nothing to a screen reader
 /// (the diorama excludes its semantics). It sits on its own

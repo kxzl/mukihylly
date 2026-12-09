@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil_note.dart';
 import '../pencil/pencil_widgets.dart';
-import '../widgets/page_insets.dart';
+import '../widgets/home_nav_inset.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
@@ -71,7 +71,8 @@ class StickyNoteToast extends StatefulWidget {
   /// Shows a note on the nearest [Overlay], near the bottom of the screen, so
   /// it never covers the app bar title or the picture at the top of a page.
   /// Shown from inside Home, it stands [HomeNavInset] higher, above the nav
-  /// strip. A
+  /// strip. The height is read once: a note shown on a pushed page that then
+  /// pops back to Home stays where it was for the rest of its short hold. A
   /// note that is still showing in the same overlay is replaced. The note
   /// takes no touches, except that a note with an [actionLabel] and an
   /// [onAction] has one button that does.

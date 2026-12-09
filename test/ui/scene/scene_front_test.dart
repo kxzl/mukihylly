@@ -144,7 +144,12 @@ Future<List<int>> _pumpSubPage(
       ),
     ),
   );
-  // Real decodes take real time.
+  await _decode(tester);
+  return taps;
+}
+
+/// Lets real time pass for the real decodes, then settles.
+Future<void> _decode(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 30)),
@@ -152,7 +157,17 @@ Future<List<int>> _pumpSubPage(
     await tester.pump(const Duration(milliseconds: 50));
   }
   await tester.pumpAndSettle();
-  return taps;
+}
+
+/// The dioramas the page draws: (behind the body, in the front part).
+(List<SceneLayers>, int) _parts(WidgetTester tester) {
+  final front = find.descendant(
+    of: find.byType(SceneFront),
+    matching: find.byType(SceneDiorama),
+  );
+  final all = tester.widgetList<SceneDiorama>(find.byType(SceneDiorama));
+  final inFront = front.evaluate().length;
+  return ([for (final d in all) d.layers], inFront);
 }
 
 /// The highest point of the front strips as drawn, from the page bottom.
@@ -297,33 +312,108 @@ void main() {
     // Short 16:9 phones, tall phones, a tablet and landscape: the front's
     // height follows the page width, so the inset is measured, not a share
     // of the height (review of #115, must-fix 1).
-    for (final (page, safe) in const [
-      (Size(360, 640), 0.0),
-      (Size(375, 667), 0.0),
-      (Size(393, 852), 34.0),
-      (Size(411, 914), 24.0),
-      (Size(768, 1024), 20.0),
-      (Size(1280, 800), 0.0),
-      (Size(800, 360), 0.0),
+    // Short 16:9 phones, tall phones, a tablet and landscape. The front's
+    // height follows the page width; where it would reach above
+    // `SceneDiorama.frontMaxReach` of the page, the whole scene stays behind
+    // and there is no inset (re-review S1).
+    for (final (page, safe, fitsSnow, fitsRocks) in const [
+      (Size(360, 640), 0.0, true, true),
+      (Size(375, 667), 0.0, true, true),
+      (Size(393, 852), 34.0, true, true),
+      (Size(411, 914), 24.0, true, true),
+      (Size(768, 1024), 20.0, false, true),
+      (Size(1280, 800), 0.0, false, false),
+      (Size(800, 360), 0.0, false, false),
+      (Size(852, 393), 0.0, false, false),
     ]) {
-      for (final scenery in ['pencil-snowy-pond', 'pencil-sea-rocks']) {
-        testWidgets('$scenery on $page, safe area $safe: the inset is the '
-            'drawn front less the safe area', (tester) async {
-          double? inset;
-          await _pumpSubPage(
-            tester,
-            SubPageBackdrop.scene,
-            page: page,
-            safe: safe,
-            scenery: scenery,
-            onInset: (v) => inset = v,
-          );
-          final drawn = _drawnFront(tester, page);
-          expect(drawn, greaterThan(safe));
-          expect(inset, moreOrLessEquals(drawn - safe, epsilon: 1e-6));
-        });
+      for (final (scenery, fits) in [
+        ('pencil-snowy-pond', fitsSnow),
+        ('pencil-sea-rocks', fitsRocks),
+      ]) {
+        testWidgets(
+          '$scenery on $page, safe area $safe: '
+          '${fits ? 'the inset is the drawn front less the safe area' : 'the whole scene behind, no inset'}',
+          (tester) async {
+            double? inset;
+            await _pumpSubPage(
+              tester,
+              SubPageBackdrop.scene,
+              page: page,
+              safe: safe,
+              scenery: scenery,
+              onInset: (v) => inset = v,
+            );
+            final (layers, inFront) = _parts(tester);
+            if (fits) {
+              expect(layers, [SceneLayers.back, SceneLayers.front]);
+              final drawn = _drawnFront(tester, page);
+              expect(drawn, greaterThan(safe));
+              expect(
+                drawn,
+                lessThanOrEqualTo(page.height * SceneDiorama.frontMaxReach),
+              );
+              expect(inset, moreOrLessEquals(drawn - safe, epsilon: 1e-6));
+            } else {
+              expect(layers, [SceneLayers.all], reason: 'whole scene behind');
+              expect(inFront, 0);
+              expect(inset, 0);
+            }
+          },
+        );
       }
     }
+
+    testWidgets('a resize: the inset follows the drawn front, and goes to 0 '
+        'when the page turns wide and the front goes behind', (tester) async {
+      final insets = <double>[];
+      await _pumpSubPage(
+        tester,
+        SubPageBackdrop.scene,
+        page: const Size(393, 852),
+        onInset: insets.add,
+      );
+      final tall = insets.last;
+      expect(tall, moreOrLessEquals(_drawnFront(tester, const Size(393, 852))));
+
+      tester.view.physicalSize = const Size(430, 932);
+      await _decode(tester);
+      final wider = insets.last;
+      expect(wider, isNot(tall));
+      expect(
+        wider,
+        moreOrLessEquals(_drawnFront(tester, const Size(430, 932))),
+      );
+
+      tester.view.physicalSize = const Size(852, 393);
+      await _decode(tester);
+      expect(_parts(tester).$1, [SceneLayers.all]);
+      expect(insets.last, 0, reason: 'the front went away');
+
+      tester.view.physicalSize = const Size(393, 852);
+      await _decode(tester);
+      expect(insets.last, moreOrLessEquals(tall));
+    });
+
+    test('frontReach needs every front aspect, and frontFits the share', () {
+      const art = SceneArt(
+        sky: 'sky',
+        front: 1,
+        strips: [
+          SceneStrip(file: 'a', y: 0.1, x: 0, w: 1),
+          SceneStrip(file: 'b', y: -0.05, x: 0, w: 0.5),
+        ],
+      );
+      const page = Size(400, 800);
+      expect(SceneDiorama.frontReach(art, page, null), isNull);
+      expect(SceneDiorama.frontReach(art, page, [2, 0.2, null]), isNull);
+      // -0.05 * 800 + 0.6 * 0.5 * 400 = 80.
+      expect(SceneDiorama.frontReach(art, page, [2, 0.2, 0.6]), 80);
+      expect(SceneDiorama.frontFits(art, page, [2, 0.2, 0.6]), isTrue);
+      // 160 is exactly the share: still fits; above it does not.
+      expect(SceneDiorama.frontFits(art, page, [2, 0.2, 1.0]), isTrue);
+      expect(SceneDiorama.frontFits(art, page, [2, 0.2, 1.01]), isFalse);
+      expect(SceneDiorama.frontFits(art, page, null), isFalse);
+    });
 
     testWidgets('no front drawn yet, no inset', (tester) async {
       final extent = SceneFrontExtent();

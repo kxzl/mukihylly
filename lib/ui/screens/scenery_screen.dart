@@ -203,7 +203,7 @@ class _Choice extends StatelessWidget {
         child: PencilCard(
           index: index,
           onTap: onTap,
-          semanticLabel: '$title, $note',
+          semanticLabel: settingLabel(title, note),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.m,
             vertical: AppSpacing.sm,

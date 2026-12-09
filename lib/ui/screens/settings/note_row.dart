@@ -68,7 +68,7 @@ class NoteRow extends StatelessWidget {
         else
           PencilPressable(
             onTap: tap,
-            semanticLabel: '$title, $state',
+            semanticLabel: settingLabel(title, state),
             builder: (context, press, lift, focused) => DecoratedBox(
               // The focus mark of a keyboard user: a pencil line under the row.
               decoration: BoxDecoration(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 
 void main() {
@@ -14,7 +15,12 @@ void main() {
       MaterialApp(theme: AppTheme.light, home: const AboutScreen()),
     );
 
-    expect(find.text(Strings.aboutTitle), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is PencilSignTitle && w.text == Strings.aboutTitle,
+      ),
+      findsOneWidget,
+    );
     for (final paragraph in Strings.aboutParagraphs) {
       expect(find.text(paragraph), findsOneWidget);
     }

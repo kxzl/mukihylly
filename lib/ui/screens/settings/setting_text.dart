@@ -39,3 +39,7 @@ TextStyle settingError(BuildContext context) => pencilLabelStyle(
   context.pencil.colors.ink,
   weight: AppFontWeights.title,
 ).copyWith(height: 1.25);
+
+/// What a screen reader says for a row that shows [title] and a [detail]
+/// line: the two texts with a pause between them.
+String settingLabel(String title, String detail) => [title, detail].join(', ');

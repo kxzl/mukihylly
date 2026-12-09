@@ -21,6 +21,11 @@ class SubPage extends StatelessWidget {
   /// the sign stays centred.
   static const double _side = AppSizes.tap + AppSpacing.sm;
 
+  /// The sub-page sign is the small one: the smallest size that still has the
+  /// word-by-word tilt, on a short string, so it takes about 68 dp, not 88.
+  static const double _signSize = PencilTokens.handJitterFrom;
+  static const double _signString = 12;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,7 +54,15 @@ class SubPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(child: Center(child: PencilSignTitle(title))),
+                  Expanded(
+                    child: Center(
+                      child: PencilSignTitle(
+                        title,
+                        size: _signSize,
+                        stringLength: _signString,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: _side),
                 ],
               ),

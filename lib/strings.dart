@@ -609,6 +609,25 @@ abstract final class Strings {
   static String get sceneryRandomNote =>
       _t('sceneryRandomNote', 'A new picture every start');
 
+  /// Scenery screen, plate grid: short title of the choice that picks a scene
+  /// at each start. Its subtitle is [sceneryRandomNote].
+  static String get sceneryPlateRandomTitle =>
+      _t('sceneryPlateRandomTitle', 'Change each time');
+
+  /// Scenery screen, plate grid: first short line on a locked treat plate,
+  /// e.g. "5 of 10 mugs".
+  static String sceneryLockedMugs(int mugs, int mugsNeeded) => _f(
+    'sceneryLockedMugs',
+    '{mugs} of {mugsNeeded} mugs',
+    {'mugs': mugs, 'mugsNeeded': mugsNeeded},
+  );
+
+  /// Scenery screen, plate grid: second short line on a locked treat plate,
+  /// e.g. "14 days left".
+  static String sceneryLockedDays(int daysLeft) => daysLeft == 1
+      ? _t('sceneryLockedDayOne', '1 day left')
+      : _f('sceneryLockedDaysMany', '{days} days left', {'days': daysLeft});
+
   /// Scenery screen: line under a pencil scene.
   static String get sceneryPencilNote =>
       _t('sceneryPencilNote', 'Coloured pencil');

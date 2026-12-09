@@ -20,9 +20,12 @@ import 'data/review_gateway.dart';
 import 'data/store_purchase_gateway.dart';
 import 'data/support_store.dart';
 import 'data/treat_store.dart';
+import 'font_licenses.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The font licences for the licence page. Reads nothing until it opens.
+  registerFontLicenses();
   final repository = CatalogRepository.fromConfig();
   // The repository never throws: a failure ends up in its state.
   unawaited(repository.load());

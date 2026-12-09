@@ -51,8 +51,12 @@ void main() {
       expect(scanLib(hardCoded), contains(startsWith('$themeFile: Color(0x')));
     });
 
-    test('names no font, so the system font is used', () {
-      expect(File(themeFile).readAsStringSync(), isNot(contains('fontFamily')));
+    test('names the two bundled fonts, and only as AppFonts constants', () {
+      final source = File(themeFile).readAsStringSync();
+      expect(source, contains("hand = 'PatrickHand'"));
+      expect(source, contains("body = 'Nunito'"));
+      // A family name is typed once; the rest of the theme uses the constants.
+      expect(RegExp(r"fontFamily: '").allMatches(source), isEmpty);
     });
   });
 

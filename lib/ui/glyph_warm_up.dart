@@ -16,6 +16,10 @@ import '../theme/app_theme.dart';
 /// style of the theme, once, in a colour that is 1/255 opaque, so nothing can
 /// be seen. The atlas keeps the glyphs for the screens that come later. After
 /// that frame the widget is just its [child].
+///
+/// The styles carry the bundled fonts (Patrick Hand for the titles and big
+/// numbers, Nunito for the rest), so this also decodes both font files and
+/// every Nunito weight of the theme.
 class GlyphWarmUp extends StatefulWidget {
   const GlyphWarmUp({
     super.key,
@@ -110,6 +114,8 @@ class _WarmLines extends StatelessWidget {
       theme.bodySmall,
       theme.labelLarge,
       theme.labelSmall,
+      // Button labels and the chosen segment ask Nunito for the title weight.
+      theme.labelLarge?.copyWith(fontWeight: AppFontWeights.title),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

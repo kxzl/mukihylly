@@ -7,6 +7,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 
+import '../../helpers/bundled_fonts.dart';
 import '../../helpers/fake_catalog.dart';
 
 /// Opens [route] on a phone-sized screen with 12 mugs in the catalog and
@@ -62,6 +63,9 @@ final List<(String, Finder)> layerMakers = [
 ];
 
 void main() {
+  // The real fonts, so the screens lay out with the real glyph widths.
+  setUpAll(loadBundledFonts);
+
   final screens = {
     'Shelf with 12 mugs': (AppRoutes.shelf, 12),
     'Not yet owned with 12 rows': (AppRoutes.missing, 0),

@@ -773,6 +773,16 @@ abstract final class Strings {
         'extra scene as a thank-you.',
   );
 
+  /// About: the bundled fonts and their licence.
+  static String get aboutFonts => _t(
+    'aboutFonts',
+    'The fonts are Patrick Hand and Nunito, used under the SIL Open Font '
+        'License 1.1. The full text is under Licenses.',
+  );
+
+  /// About: the button that opens the licence page.
+  static String get aboutLicenses => _t('aboutLicenses', 'Licenses');
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,
@@ -780,6 +790,7 @@ abstract final class Strings {
     aboutAi,
     aboutPrivacy,
     aboutTips,
+    aboutFonts,
   ];
 
   // Not yet owned.

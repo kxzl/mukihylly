@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 // ignore: deprecated_member_use
@@ -243,9 +244,62 @@ void main() {
       expect(text.displayLarge!.fontSize, 52);
       expect(text.displayMedium!.fontSize, greaterThanOrEqualTo(40));
       expect(text.headlineSmall!.fontSize, 24);
-      expect(text.titleLarge!.fontWeight, FontWeight.w800);
+      expect(text.titleLarge!.fontSize, 20);
+      expect(text.titleMedium!.fontWeight, FontWeight.w800);
       expect(text.labelLarge!.fontWeight, FontWeight.w700);
       expect(text.bodyLarge!.fontWeight, FontWeight.w600);
+    });
+
+    test('titles and big numbers are Patrick Hand, one weight, 20 dp up', () {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        final text = theme.textTheme;
+        for (final style in [
+          text.displayLarge!,
+          text.displayMedium!,
+          text.headlineSmall!,
+          text.titleLarge!,
+        ]) {
+          expect(style.fontFamily, AppFonts.hand);
+          expect(style.fontWeight, AppFontWeights.hand);
+          // Style guide section 6: hand-lettered text at 20 dp and up only.
+          expect(style.fontSize, greaterThanOrEqualTo(20));
+        }
+      }
+    });
+
+    test('body, labels and small titles are Nunito, in the theme weights', () {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        final text = theme.textTheme;
+        for (final style in [
+          text.titleMedium!,
+          text.bodyLarge!,
+          text.bodyMedium!,
+          text.bodySmall!,
+          text.labelLarge!,
+          text.labelSmall!,
+          // Not set by the app theme: they come from Material's defaults.
+          text.titleSmall!,
+          text.labelMedium!,
+        ]) {
+          expect(style.fontFamily, AppFonts.body);
+        }
+        expect(theme.primaryTextTheme.bodyMedium!.fontFamily, AppFonts.body);
+      }
+    });
+
+    test('the family names match pubspec.yaml and the files exist', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      expect(pubspec, contains('family: ${AppFonts.hand}'));
+      expect(pubspec, contains('family: ${AppFonts.body}'));
+      for (final path in [
+        'assets/fonts/PatrickHand-Regular.ttf',
+        'assets/fonts/Nunito-Variable.ttf',
+        'assets/fonts/OFL-PatrickHand.txt',
+        'assets/fonts/OFL-Nunito.txt',
+      ]) {
+        expect(pubspec, contains(path));
+        expect(File(path).existsSync(), isTrue, reason: path);
+      }
     });
   });
 

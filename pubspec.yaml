@@ -37,3 +37,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/catalog/
+    - assets/fonts/OFL-PatrickHand.txt
+    - assets/fonts/OFL-Nunito.txt
+  # Bundled by owner decision 2026-12-09 (AGENTS.md). Both are SIL OFL 1.1: the
+  # licences sit beside the files and main.dart adds them to the licence page.
+  # Rebuild with tools/fonts/make_fonts.sh.
+  fonts:
+    - family: PatrickHand
+      fonts:
+        - asset: assets/fonts/PatrickHand-Regular.ttf
+    # One variable font (wght 400 to 800): Flutter sets the axis from the
+    # FontWeight of the style, so there is no weight entry here.
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Variable.ttf

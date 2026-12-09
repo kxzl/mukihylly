@@ -13,6 +13,7 @@ import 'package:mukihylly/data/catalog_repository.dart';
 import 'package:mukihylly/strings.dart';
 
 import '../helpers/fake_host.dart';
+import '../helpers/wait_for.dart';
 
 final Uint8List sample = File('assets/catalog/sample.json').readAsBytesSync();
 
@@ -524,12 +525,17 @@ void main() {
       final refresh = refreshFor(repo);
 
       refresh.checkAfterFirstFrame();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      // Nothing can start before a frame: the check is a post-frame callback.
+      await letItNotHappen();
       expect(host.requests, isEmpty);
 
       WidgetsBinding.instance.handleBeginFrame(Duration.zero);
       WidgetsBinding.instance.handleDrawFrame();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // The check reads files first, so wait until it has run to its end.
+      await waitFor(
+        () => refresh.state.phase == RefreshPhase.updated,
+        reason: 'the check that starts after the first frame',
+      );
       expect(host.count('manifest.json'), 1);
     });
 

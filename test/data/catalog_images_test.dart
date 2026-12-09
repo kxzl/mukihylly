@@ -7,12 +7,11 @@ import 'package:mukihylly/data/pack_image_provider.dart';
 import 'package:mukihylly/models/mug.dart';
 
 import '../helpers/fake_pack.dart';
+import '../helpers/wait_for.dart';
 
 const Mug lantern = Mug(id: 'm1', name: 'Lantern', image: 'm1.webp');
 const Mug plain = Mug(id: 'm2', name: 'No picture');
 const Mug missing = Mug(id: 'm3', name: 'Not in pack', image: 'm3.webp');
-
-Future<void> tick() => Future<void>.delayed(const Duration(milliseconds: 60));
 
 void main() {
   late Directory temp;
@@ -27,12 +26,18 @@ void main() {
   PackProbe make({bool enabled = true, bool restored = true}) =>
       probe = PackProbe(temp, enabled: enabled, restored: restored);
 
+  /// Waits until the pack is open and the pictures are on.
+  Future<void> pictures() => waitFor(
+    () => probe.images.active,
+    reason: 'the pack to open',
+  );
+
   String? name(ImageProvider? provider) =>
       provider is PackImageProvider ? provider.name : null;
 
   test('with no pack every mug has no picture and nothing is opened', () async {
     make();
-    await tick();
+    await letItNotHappen();
 
     expect(probe.images.forMug(lantern), isNull);
     expect(probe.opens, 0);
@@ -42,7 +47,7 @@ void main() {
   test('with a pack, a mug gets the entry named by its image', () async {
     await writePack(temp, [1, 2]);
     make().install();
-    await tick();
+    await pictures();
 
     expect(name(probe.images.forMug(lantern)), 'm1.webp');
     expect(probe.images.active, isTrue);
@@ -52,7 +57,7 @@ void main() {
   test('a mug with no image, or a name not in the pack, has none', () async {
     await writePack(temp, [1, 2]);
     make().install();
-    await tick();
+    await pictures();
 
     expect(probe.images.forMug(plain), isNull);
     expect(probe.images.forMug(missing), isNull);
@@ -61,7 +66,7 @@ void main() {
   test('the pack is opened once and no entry is read by forMug', () async {
     await writePack(temp, [1, 2]);
     make().install();
-    await tick();
+    await pictures();
 
     for (var i = 0; i < 20; i++) {
       probe.images.forMug(lantern);
@@ -74,7 +79,7 @@ void main() {
   test('two lookups for one mug give equal providers', () async {
     await writePack(temp, [1]);
     make().install();
-    await tick();
+    await pictures();
 
     expect(probe.images.forMug(lantern), probe.images.forMug(lantern));
   });
@@ -83,7 +88,7 @@ void main() {
     test('on from the start: nothing is opened or read', () async {
       await writePack(temp, [1, 2]);
       make(enabled: false).install();
-      await tick();
+      await letItNotHappen();
 
       expect(probe.images.forMug(lantern), isNull);
       expect(probe.images.active, isFalse);
@@ -94,7 +99,7 @@ void main() {
     test('hides catalog pictures but never the own photo', () async {
       await writePack(temp, [1]);
       make(enabled: false).install();
-      await tick();
+      await letItNotHappen();
       final own = MemoryImage(tinyPng);
 
       expect(probe.images.forMug(lantern, own: own), same(own));
@@ -104,7 +109,7 @@ void main() {
     test('an own photo wins over the pack when pictures are on', () async {
       await writePack(temp, [1]);
       make().install();
-      await tick();
+      await pictures();
       final own = MemoryImage(tinyPng);
 
       expect(probe.images.forMug(lantern, own: own), same(own));
@@ -115,7 +120,7 @@ void main() {
       () async {
         await writePack(temp, [1]);
         make().install();
-        await tick();
+        await pictures();
         var notified = 0;
         probe.images.addListener(() => notified++);
 
@@ -124,7 +129,7 @@ void main() {
         expect(notified, 1);
 
         probe.refresh.setEnabled(true);
-        await tick();
+        await pictures();
 
         expect(name(probe.images.forMug(lantern)), 'm1.webp');
         expect(probe.pack.value.downloading, isFalse);
@@ -135,13 +140,13 @@ void main() {
     test('the flag is not trusted before the manifest is read', () async {
       await writePack(temp, [1]);
       make(restored: false).install();
-      await tick();
+      await letItNotHappen();
 
       expect(probe.images.forMug(lantern), isNull);
       expect(probe.opens, 0);
 
       probe.refresh.setRestored(true);
-      await tick();
+      await pictures();
 
       expect(name(probe.images.forMug(lantern)), 'm1.webp');
     });
@@ -152,16 +157,20 @@ void main() {
       File('${temp.path}/image_pack/pack.mkh')
         ..createSync(recursive: true)
         ..writeAsStringSync('this is not a pack');
-      make().install();
-      await tick();
+      make();
+      final tried = nextNotification(probe.images);
+      probe.install();
+      await tried;
 
       expect(probe.images.forMug(lantern), isNull);
       expect(probe.images.active, isFalse);
     });
 
     test('a missing pack file gives no pictures', () async {
-      make().install();
-      await tick();
+      make();
+      final tried = nextNotification(probe.images);
+      probe.install();
+      await tried;
 
       expect(probe.images.forMug(lantern), isNull);
     });
@@ -170,15 +179,17 @@ void main() {
       File('${temp.path}/image_pack/pack.mkh')
         ..createSync(recursive: true)
         ..writeAsStringSync('nope');
-      make().install();
-      await tick();
+      make();
+      final tried = nextNotification(probe.images);
+      probe.install();
+      await tried;
 
       probe.pack.value = const ImagePackState(
         installedVersion: 1,
         downloading: true,
         received: 5,
       );
-      await tick();
+      await letItNotHappen();
 
       expect(probe.opens, 1);
     });
@@ -188,7 +199,7 @@ void main() {
     test('removing the pack drops the pictures', () async {
       await writePack(temp, [1]);
       make().install();
-      await tick();
+      await pictures();
       expect(probe.images.forMug(lantern), isNotNull);
 
       probe.pack.value = const ImagePackState();
@@ -199,12 +210,12 @@ void main() {
     test('a new version is opened again and replaces the reader', () async {
       await writePack(temp, [1]);
       make().install();
-      await tick();
+      await pictures();
       final first = probe.images.forMug(lantern);
 
       await writePack(temp, [1, 2]);
       probe.install(2);
-      await tick();
+      await pictures();
 
       expect(probe.opens, 2);
       expect(probe.images.forMug(lantern), isNot(first));
@@ -214,7 +225,7 @@ void main() {
     test('download progress does not reopen or notify', () async {
       await writePack(temp, [1]);
       make().install();
-      await tick();
+      await pictures();
       var notified = 0;
       probe.images.addListener(() => notified++);
 
@@ -234,9 +245,10 @@ void main() {
     test('dispose while the pack opens does not throw', () async {
       await writePack(temp, [1]);
       make().install();
+      await waitFor(() => probe.opens == 1, reason: 'the pack to be opened');
 
       probe.images.dispose();
-      await tick();
+      await letItNotHappen();
       // The tearDown disposes it again through the probe, so make a fresh one.
       probe = PackProbe(temp);
     });

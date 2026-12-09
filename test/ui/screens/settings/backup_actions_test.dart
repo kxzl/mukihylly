@@ -326,10 +326,16 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(Strings.importTitle));
-      // The file is checked in an isolate, which needs real time.
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(seconds: 1)),
-      );
+      // The file is checked in an isolate, which needs real time: poll until
+      // the dialog is up.
+      final clock = Stopwatch()..start();
+      while (find.text(Strings.importConfirmTitle).evaluate().isEmpty &&
+          clock.elapsed < const Duration(seconds: 20)) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
       await tester.pumpAndSettle();
       expect(find.text(Strings.importConfirmTitle), findsOneWidget);
       expect(find.text(Strings.importFileHas(0, 1)), findsOneWidget);

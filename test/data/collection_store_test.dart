@@ -492,7 +492,9 @@ void main() {
       expect(File('${saved.path}.bad').existsSync(), isFalse);
     });
 
-    test('a burst of changes is one write after the delay', () async {
+    testWidgets('a burst of changes is one write after the delay', (
+      tester,
+    ) async {
       final writes = <String>[];
       final store = CollectionStore(
         file: _RecordingFile(writes),
@@ -501,9 +503,11 @@ void main() {
       store.mark('a', Mark.owned);
       store.mark('b', Mark.owned);
       store.unmark('a');
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      // Fake time: the save timer fires exactly when the test says so, however
+      // busy the machine is.
+      await tester.pump(const Duration(milliseconds: 10));
       expect(writes, isEmpty);
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
       expect(writes, hasLength(1));
       expect((jsonDecode(writes.single) as Map)['entries'].keys, ['b']);
     });

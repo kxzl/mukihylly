@@ -14,6 +14,7 @@ import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/screens/settings/catalog_row.dart';
 
 import '../../../helpers/fake_host.dart';
+import '../../../helpers/wait_for.dart';
 
 void main() {
   late Directory temp;
@@ -128,7 +129,8 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text(Strings.catalogTitle));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // The check reads its files first: wait for the request itself.
+      await waitFor(() => requests == 1, reason: 'the manifest request');
     });
     await tester.pump();
     expect(find.text(Strings.catalogChecking), findsOneWidget);

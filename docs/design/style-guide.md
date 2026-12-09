@@ -95,8 +95,10 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
   (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). The splash is not
   held (`ScenePrecache.startHold` is zero, owner 2026-12-09): Home's first frame shows paper, and when the whole
   scene is ready it stands up as a pop-up page at that moment (the sky fades in, the strips rise from the fold back to
-  front, with the pop-up stagger and curve, done within 300 ms). Under reduced motion it just appears. A scene that
-  is already decoded (a pushed page, a theme or scenery swap) draws at once, at rest.
+  front, with the pop-up stagger and curve, done within 300 ms). The fade is each picture's paint alpha
+  (`Image.opacity`), never an opacity layer; only the strips' rise is a transform. After the stand-up the layers are
+  plain pictures again. Under reduced motion it just appears. A scene that is already decoded (a pushed page, a theme
+  or scenery swap) draws at once, at rest.
 
 **Parameters** (dp, light / dark where they differ):
 

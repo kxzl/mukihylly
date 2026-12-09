@@ -13,7 +13,6 @@ import '../../logic/scene_pick.dart';
 import '../../models/app_settings.dart';
 import '../../models/scene_art.dart';
 import '../../theme/app_motion.dart';
-import '../motion/motion_pose_box.dart';
 import 'scene_diorama.dart';
 
 /// Decodes every layer of a scene before any of them is drawn (art pass 2,
@@ -231,9 +230,12 @@ class SceneWhenReady extends StatefulWidget {
 
 class _SceneWhenReadyState extends State<SceneWhenReady>
     with SingleTickerProviderStateMixin {
-  /// The stand-up of a scene that became ready after the first frame.
+  /// The stand-up of a scene that became ready after the first frame, while
+  /// it plays. Dropped when done, so the scene is plain pictures again.
   AnimationController? _standUp;
-  MotionPoseMode _standUpMode = MotionPoseMode.play;
+
+  /// The scene [_standUp] stands up.
+  SceneArt? _standingArt;
 
   /// True once a scene has been drawn (or was ready in the first build):
   /// later scenes swap without a stand-up.
@@ -250,14 +252,17 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
     _stood = true;
     final motion = AppMotion.of(context);
     if (motion.reduced) return;
+    _standingArt = widget.art;
     final controller = _standUp = AnimationController(
       vsync: this,
       duration: SceneDiorama.standUpDuration(widget.art, motion),
     );
     controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted) {
-        setState(() => _standUpMode = MotionPoseMode.rest);
-      }
+      if (status != AnimationStatus.completed || !mounted) return;
+      // The pictures are in the image cache: the plain ones draw at once.
+      // The controller goes after that frame, once nothing listens to it.
+      setState(() => _standUp = null);
+      WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
     });
     controller.forward();
   }
@@ -310,8 +315,9 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
         return SceneDiorama(
           art: shown,
           scroll: widget.scroll,
-          standUp: _standUp,
-          standUpMode: _standUpMode,
+          // Only the scene that arrived stands up: a swap that lands while
+          // it plays draws at rest.
+          standUp: identical(shown, _standingArt) ? _standUp : null,
         );
       },
     );

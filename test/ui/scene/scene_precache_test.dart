@@ -4,9 +4,11 @@ import 'dart:math';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/scene_art_source.dart';
 import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/scene_art.dart';
@@ -125,7 +127,7 @@ Future<void> decode(WidgetTester tester) async {
   }
 }
 
-Future<void> pumpBackdrop(
+Future<CollectionStore> pumpBackdrop(
   WidgetTester tester,
   SlowSkyBundle bundle, {
   ThemeSetting theme = ThemeSetting.light,
@@ -163,6 +165,7 @@ Future<void> pumpBackdrop(
       ),
     ),
   );
+  return store;
 }
 
 void main() {
@@ -414,15 +417,59 @@ void main() {
   });
 
   /// The stand-up boxes of the scene's layers now drawn, and their modes.
-  List<MotionPoseMode> standUp(WidgetTester tester) => [
-    for (final box in tester.widgetList<MotionPoseBox>(
-      find.descendant(
+  /// The layers that rise in the stand-up: one pose box per strip, none for
+  /// the sky and none at rest.
+  int rising(WidgetTester tester) => find
+      .descendant(
         of: find.byType(SceneDiorama),
         matching: find.byType(MotionPoseBox),
+      )
+      .evaluate()
+      .length;
+
+  /// The paint alpha of each layer, back to front (the sky first), or null
+  /// for a layer drawn plain.
+  List<double?> alphas(WidgetTester tester) => [
+    for (final image in tester.widgetList<Image>(
+      find.descendant(
+        of: find.byType(SceneDiorama),
+        matching: find.byType(Image),
       ),
     ))
-      box.mode,
+      image.opacity?.value,
   ];
+
+  /// Whether the screen has a see-through opacity layer (only the scene is
+  /// on it).
+  bool opacityLayers(WidgetTester tester) {
+    var found = false;
+    void visit(Layer? layer) {
+      while (layer != null) {
+        // The route's own fade sits at full alpha, which costs nothing.
+        if (layer is OpacityLayer && (layer.alpha ?? 255) < 255) found = true;
+        if (layer is ContainerLayer) visit(layer.firstChild);
+        layer = layer.nextSibling;
+      }
+    }
+
+    visit(tester.binding.renderViews.first.debugLayer);
+    return found;
+  }
+
+  /// The full asset path of each drawn layer.
+  Set<String> drawnAssets(WidgetTester tester) => {
+    for (final image in tester.widgetList<Image>(
+      find.descendant(
+        of: find.byType(SceneDiorama),
+        matching: find.byType(Image),
+      ),
+    ))
+      if (find
+          .descendant(of: find.byWidget(image), matching: find.byType(RawImage))
+          .evaluate()
+          .any((e) => (e.widget as RawImage).image != null))
+        ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
+  };
 
   /// Lets real time pass in small steps, one plain frame each, until the
   /// scene is drawn. Returns the frames it took.
@@ -437,6 +484,19 @@ void main() {
     fail('the scene never arrived');
   }
 
+  /// Like [untilDrawn], but in frames of 16 ms (a stand-up started by the
+  /// swap would still be playing) until [asset] is drawn.
+  Future<void> untilAsset(WidgetTester tester, String asset) async {
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      if (drawnAssets(tester).any((a) => a.endsWith(asset))) return;
+    }
+    fail('$asset never arrived');
+  }
+
   testWidgets('a cold start stands the scene up when it is ready, not at the '
       'first frame (owner, S3)', (tester) async {
     final bundle = SlowSkyBundle(id);
@@ -448,33 +508,98 @@ void main() {
 
     bundle.releaseSkies();
     await untilDrawn(tester);
-    // The whole scene, in its stand-up: the sky and the three strips.
+    // The whole scene, in its stand-up: the sky fades, the three strips
+    // rise and fade.
     expect(drawn(tester).values, everyElement(isTrue));
-    expect(standUp(tester), List.filled(4, MotionPoseMode.play));
+    expect(rising(tester), 3);
     expect(tester.hasRunningAnimations, isTrue);
     final motion = AppMotion.of(tester.element(find.byType(SceneDiorama)));
     expect(motion.popUpTotal(4), lessThanOrEqualTo(motion.popSettle));
 
+    // Back to front: each layer is at most as far in as the one behind it,
+    // and the front one has not started yet.
+    await tester.pump(const Duration(milliseconds: 40));
+    final early = alphas(tester).cast<double>();
+    expect(early, hasLength(4));
+    for (var i = 1; i < early.length; i++) {
+      expect(early[i], lessThanOrEqualTo(early[i - 1]));
+    }
+    expect(early.first, greaterThan(early.last));
+    // The fade is paint alpha: no opacity layer over a full-screen picture.
+    expect(opacityLayers(tester), isFalse);
+
     await tester.pump(motion.popSettle);
     expect(tester.hasRunningAnimations, isFalse);
-    expect(standUp(tester), List.filled(4, MotionPoseMode.rest));
+    // At rest the scene is plain pictures again: no pose boxes, no alpha.
+    expect(rising(tester), 0);
+    expect(alphas(tester), List.filled(4, null));
+    expect(drawn(tester).values, everyElement(isTrue));
   });
 
-  testWidgets('a warm scene and a later swap do not stand up', (tester) async {
+  testWidgets('a pushed page with a warm scene draws it at rest', (
+    tester,
+  ) async {
     final bundle = SlowSkyBundle(id)..releaseSkies();
     await pumpBackdrop(tester, bundle);
     await untilDrawn(tester);
     await tester.pump(const Duration(seconds: 1));
-    // A pushed page over Home: warm, drawn at rest in its first frame.
+    // A new backdrop (a pushed page over Home): warm in its first frame.
     await pumpBackdrop(tester, bundle, key: UniqueKey());
     expect(drawn(tester).values, everyElement(isTrue));
-    expect(standUp(tester), isEmpty);
+    expect(rising(tester), 0);
+    expect(alphas(tester), List.filled(4, null));
     expect(tester.hasRunningAnimations, isFalse);
-    // A theme switch swaps the whole scene, no stand-up.
-    await pumpBackdrop(tester, bundle, theme: ThemeSetting.dark);
+  });
+
+  /// Stands a cold scene up and lets it settle, then swaps with [swap] on
+  /// the same backdrop. In the first frame that draws [asset], the scene is
+  /// at rest.
+  Future<void> swapLandsAtRest(
+    WidgetTester tester,
+    SlowSkyBundle bundle,
+    Future<void> Function(Key key, CollectionStore store) swap,
+    String asset,
+  ) async {
+    final key = UniqueKey();
+    final store = await pumpBackdrop(tester, bundle, key: key);
     await decode(tester);
-    expect(drawn(tester).keys, contains('sky-dark.png'));
-    expect(standUp(tester).where((m) => m == MotionPoseMode.play), isEmpty);
+    bundle.releaseSkies();
+    await untilDrawn(tester);
+    expect(rising(tester), 3, reason: 'the cold start stands up');
+    await tester.pump(const Duration(seconds: 1));
+    expect(rising(tester), 0);
+    final state = tester.state(find.byType(SceneWhenReady));
+
+    await swap(key, store);
+    await untilAsset(tester, asset);
+    // The same backdrop, so the swap path is what ran.
+    expect(tester.state(find.byType(SceneWhenReady)), same(state));
+    expect(drawn(tester).values, everyElement(isTrue));
+    expect(rising(tester), 0);
+    expect(alphas(tester), List.filled(4, null));
+  }
+
+  testWidgets('a theme swap draws the new scene at rest', (tester) async {
+    final bundle = SlowSkyBundle(id);
+    await swapLandsAtRest(
+      tester,
+      bundle,
+      (key, _) =>
+          pumpBackdrop(tester, bundle, key: key, theme: ThemeSetting.dark),
+      '$id/sky-dark.png',
+    );
+  });
+
+  testWidgets('a scenery swap draws the new scene at rest', (tester) async {
+    const other = 'pencil-sea-rocks';
+    final bundle = SlowSkyBundle(id, all: [other]);
+    await swapLandsAtRest(
+      tester,
+      bundle,
+      (_, store) async =>
+          store.updateSettings((s) => s.copyWith(scenery: other)),
+      '$other/sky.png',
+    );
   });
 
   testWidgets('under reduced motion the scene just appears', (tester) async {
@@ -484,7 +609,8 @@ void main() {
     bundle.releaseSkies();
     await untilDrawn(tester);
     expect(drawn(tester).values, everyElement(isTrue));
-    expect(standUp(tester), isEmpty);
+    expect(rising(tester), 0);
+    expect(alphas(tester), List.filled(4, null));
     expect(tester.hasRunningAnimations, isFalse);
   });
 }

@@ -21,13 +21,7 @@ import '../motion/motion_pose_box.dart';
 /// The layers are children of the [ValueListenableBuilder]s, so a scroll moves
 /// the layers but rebuilds no list and no picture.
 class SceneDiorama extends StatelessWidget {
-  const SceneDiorama({
-    super.key,
-    required this.art,
-    this.scroll,
-    this.standUp,
-    this.standUpMode = MotionPoseMode.play,
-  });
+  const SceneDiorama({super.key, required this.art, this.scroll, this.standUp});
 
   /// The layers to draw, from [SceneArtSet.forBrightness].
   final SceneArt art;
@@ -38,13 +32,11 @@ class SceneDiorama extends StatelessWidget {
 
   /// With an animation, the scene stands up as a pop-up page: the sky fades
   /// in and the strips rise from the fold one after the other, back to
-  /// front, as the pop-up items do ([standUpTiming]). Transform and opacity
-  /// only. Null draws the scene at rest.
+  /// front, as the pop-up items do ([standUpTiming]). The fade is the
+  /// picture's own paint alpha (`Image.opacity`, no opacity layer); only the
+  /// strips' rise is a transform ([RisePose]). Null draws the scene at rest,
+  /// as plain pictures.
   final Animation<double>? standUp;
-
-  /// [MotionPoseMode.rest] once [standUp] has finished: the layers draw as
-  /// plain children.
-  final MotionPoseMode standUpMode;
 
   /// How long the stand-up of [art] takes with [motion]: the pop-up stagger
   /// over the sky and every strip, done within `AppMotion.popSettle`.
@@ -65,21 +57,35 @@ class SceneDiorama extends StatelessWidget {
     );
   }
 
-  /// [child] (layer [layer]) in its stand-up pose, or as it is at rest.
-  Widget _standing(BuildContext context, int layer, Widget child) {
+  /// Layer [layer] (0 the sky, then the strips) drawn from [image]: plain
+  /// at rest; in the stand-up it fades with its paint alpha, and a strip
+  /// also rises in a [MotionPoseBox] that changes the transform only.
+  Widget _layer(
+    BuildContext context,
+    int layer,
+    ImageProvider image,
+    BoxFit fit,
+  ) {
     final animation = standUp;
-    if (animation == null) return child;
-    final motion = AppMotion.of(context);
-    final timing = standUpTiming(art, layer, motion);
+    if (animation == null) return _Picture(image: image, fit: fit);
+    final timing = standUpTiming(art, layer, AppMotion.of(context));
+    final window = timing is Interval ? timing : const Interval(0, 1);
+    final picture = _Picture(
+      image: image,
+      fit: fit,
+      // Linear over the layer's window: no overshoot past full alpha.
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: Interval(window.begin, window.end),
+      ),
+    );
+    // The sky only fades: a full-page sky that tips reads as the page
+    // moving, not as a cut-out standing up.
+    if (layer == 0) return picture;
     return MotionPoseBox(
       animation: animation,
-      // The sky only fades: a full-page sky that tips reads as the page
-      // moving, not as a cut-out standing up.
-      pose: layer == 0
-          ? FadePose(end: timing is Interval ? timing.end : 1)
-          : PopUpPose(timing),
-      mode: standUpMode,
-      child: child,
+      pose: RisePose(timing),
+      child: picture,
     );
   }
 
@@ -169,13 +175,11 @@ class SceneDiorama extends StatelessWidget {
               children: [
                 Positioned.fill(
                   key: const ValueKey('diorama-sky'),
-                  child: _standing(
+                  child: _layer(
                     context,
                     0,
-                    _Picture(
-                      image: skyImage(art, width, ratio),
-                      fit: BoxFit.cover,
-                    ),
+                    skyImage(art, width, ratio),
+                    BoxFit.cover,
                   ),
                 ),
                 for (var i = 0; i < art.strips.length; i++)
@@ -198,13 +202,11 @@ class SceneDiorama extends StatelessWidget {
   ) {
     final strip = art.strips[index];
     final stripWidth = strip.w * width;
-    final picture = _standing(
+    final picture = _layer(
       context,
       index + 1,
-      _Picture(
-        image: stripImage(art, index, width, ratio),
-        fit: BoxFit.fitWidth,
-      ),
+      stripImage(art, index, width, ratio),
+      BoxFit.fitWidth,
     );
     final factor = parallaxFactor(art, index);
     return Positioned(
@@ -230,10 +232,13 @@ class SceneDiorama extends StatelessWidget {
 /// [image] asks for. A picture that is missing or fails to decode draws
 /// nothing.
 class _Picture extends StatelessWidget {
-  const _Picture({required this.image, required this.fit});
+  const _Picture({required this.image, required this.fit, this.opacity});
 
   final ImageProvider image;
   final BoxFit fit;
+
+  /// The paint alpha while the scene stands up, or null for full.
+  final Animation<double>? opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -241,6 +246,7 @@ class _Picture extends StatelessWidget {
       child: Image(
         image: image,
         fit: fit,
+        opacity: opacity,
         alignment: Alignment.bottomCenter,
         gaplessPlayback: true,
         excludeFromSemantics: true,
@@ -248,4 +254,14 @@ class _Picture extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A strip standing up: the pop-up rise of [PopUpPose] (from the fold,
+/// scale from 0.9, leaning back to upright) at full opacity, so the box adds
+/// no opacity layer. The strip fades with its own paint alpha instead.
+class RisePose extends PopUpPose {
+  const RisePose(super.timing);
+
+  @override
+  double opacityAt(double t) => 1;
 }

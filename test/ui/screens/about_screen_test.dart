@@ -5,6 +5,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
+import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 void main() {
   testWidgets('About shows every paragraph and the disclosure', (tester) async {
@@ -69,7 +70,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PencilCard), findsWidgets);
-    expect(find.byType(PencilPressable), findsNothing);
     // Scroll to the licence button: it is there, and nothing overflowed.
     await tester.scrollUntilVisible(
       find.text(Strings.aboutLicenses),
@@ -77,6 +77,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(Strings.aboutLicenses), findsOneWidget);
+    expect(find.byType(WrapButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

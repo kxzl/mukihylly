@@ -70,6 +70,11 @@ void main() {
           art.sky,
           for (final strip in art.strips) strip.file,
         ],
+      // Shadow masks (`shadow` of a strip) are read from the raw json.
+      for (final item in jsonDecode(source) as List)
+        for (final key in ['diorama', 'diorama_dark'])
+          for (final strip in (item[key]['strips'] as List))
+            if (strip['shadow'] is String) strip['shadow'] as String,
     };
     final listed = RegExp(
       r'^    - assets/scenes/(.+\.webp)$',

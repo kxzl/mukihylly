@@ -95,3 +95,36 @@ Python 3 and Pillow only (no numpy), same venv as `compose_scenes`:
 - Previews: `<id>.png` (day page left, dark page right, 390x844 each) and `all.png` (all pairs) in `--preview-dir`
   (default `/private/tmp/claude-501/s/541945733703/scratchpad/evening`). Budgets as for the day files: sky under 140 KB
   (quality is lowered until it fits), all strips of one scene under 200 KB. Output is deterministic (seeded per scene).
+
+## popup_edges
+
+`tools/pencil/popup_edges.py` gives every scene strip a die-cut edge and a flat shadow mask (pop-up book redesign; owner
+decisions D4 and D5). Python 3 and Pillow only (no numpy), same venv as `compose_scenes`. Run it LAST: `compose_scenes`
+and `evening_scenes` rebuild the strips and the `diorama` blocks without edges.
+
+```
+/private/tmp/claude-501/s/541945733703/scratchpad/venv/bin/python tools/pencil/popup_edges.py [--only <id>] [--preview-dir DIR]
+/private/tmp/claude-501/s/541945733703/scratchpad/venv/bin/python tools/pencil/popup_edges.py --scene-dir <dir>/<id> [--scene-dir ...]
+```
+
+- Default input: every scene of `assets/scenes/scenes.json`. `--scene-dir` takes a folder that is not in the repo yet and
+  has an `entry.json` (one `scenes.json` item); the json is rewritten in place and the folder name must be the id (the
+  paths in the json are read from its parent). The new-scene folders in the handover `mockups/scenes/build/` use this.
+- Per strip, both blocks (`diorama` day paper `#FBF8F1`, `diorama_dark` night paper `#2E3448`): alpha dilated by 6 px
+  (about 3 dp at 720 wide), ring filled with cut-out paper, a 1.5 px line at the outer edge (ink `#2E2A3A`, night
+  `#F1EAD8`, 55 percent). Pencil scenes wobble the ring by 0.6 px (seeded smooth noise), ink scenes stay clean.
+- The bottom edge is straight (the strip stands on the crease). A side stays straight when the strip reaches that page
+  edge (`x` = 0 or `x + w` = 1). Free sides and the top grow by 8 px, so the file is bigger; `x` and `w` are adjusted
+  so scale and place do not change. `y` and the other fields stay.
+- `shadow-<n>.webp` per strip number: the dilated alpha as one ink colour (`#2E2A3A`), half resolution, same box as the
+  strip, shared by the day and the night strip. The app draws it at one fixed alpha and upscales it bilinear. A
+  `"shadow": "<id>/shadow-<n>.webp"` entry follows `file` in every strip.
+- Budgets: strips of one block under 200 KB (WebP quality 85, lowered in steps of 5 if needed), masks under 40 KB per
+  scene. Output is deterministic (seed per scene id and strip number).
+- Idempotent: a scene whose strips all have a `shadow` entry is skipped. To redo a scene, restore its strips and the
+  json from git (or re-run `compose_scenes` / `evening_scenes`), then run the script again.
+- New scene files must be listed in `pubspec.yaml` (`shadow-<n>.webp` too).
+- Previews (`--preview-dir`, `--preview-only` to skip the work): `<id>-light.png`, `<id>-dark.png` (411x914, flat shadows
+  at offset (3, 4) and alpha 0.12 / 0.22) and `<id>-zoom.png` (three strips at 4x, light left, dark right).
+- Test: `python -m unittest discover -s tools/pencil -p 'test_*.py'` (synthetic scene in a temp folder: budgets,
+  idempotence, determinism; and the committed `assets/scenes`).

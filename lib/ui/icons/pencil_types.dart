@@ -20,6 +20,9 @@ enum PencilGlyph {
 
   /// The empty circle: the off state that pairs with [owned] as a radio on.
   radioOff,
+
+  /// A fingertip pressing down, with two ripple arcs under it: press and hold.
+  touch,
 }
 
 /// A colour slot of a pencil icon. The painter maps each slot to a theme colour.

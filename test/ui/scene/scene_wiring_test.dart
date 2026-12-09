@@ -220,6 +220,32 @@ void main() {
   }
 
   for (final route in [
+    AppRoutes.overview,
+    AppRoutes.mug(sampleCatalog().mugs.first.id),
+  ]) {
+    testWidgets('$route is a diorama page: the full scene, no wash', (
+      tester,
+    ) async {
+      await open(tester, route);
+      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(
+        sceneFiles(tester).first,
+        'assets/scenes/pencil-meadow-day/sky-tall.webp',
+      );
+      expect(
+        tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((p) => p.foregroundPainter)
+            .whereType<PaperPainter>(),
+        isEmpty,
+      );
+      for (final (name, finder) in layerMakers) {
+        expect(finder, findsNothing, reason: '$name on $route');
+      }
+    });
+  }
+
+  for (final route in [
     AppRoutes.settings,
     AppRoutes.scenery,
     AppRoutes.thanks,

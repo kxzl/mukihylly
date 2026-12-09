@@ -918,7 +918,7 @@ class PencilSignTitle extends StatelessWidget {
       for (final w in words)
         _measureLabel(
           w,
-          hand.copyWith(fontSize: full),
+          PencilStyle.hand(hand, full, hand.color!),
           TextScaler.noScaling,
         ).width,
     ];

@@ -51,20 +51,41 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 `PencilBadge`, `PencilPlank`, `PencilMug` (placeholder cut-out), `PencilSignTitle` (the page title on two strings) and
 `PencilNavStrip`. The web preview shows them all in light and dark at `#/kit` (`tools/preview.sh <port> /kit`).
 
+**Round 2 pieces** (art pass 2026-12-09, `#/kit2`):
+
+- `PencilButton(glyph:)` and `PencilChip(glyph:)`: a pencil icon before the label; on a chip it takes the tick's place
+  in both states (the wishlist heart: outline off, filled on).
+- `PencilTag(hanging: false)`: a plain label with no string and no hole, for things that do not hang from anything.
+  `PencilTag(maxLines: 2)`: a long name wraps at the one tag size and the tag grows; an ellipsis only after line two.
+- `PencilNote` (a sticky note in a `PencilTint`: the light pastel by day, the dimmed note at night; tape, pencil line,
+  sliver), `PencilNoteDialog`, `showPencilDialog` and `showPencilConfirm` (every confirmation is a note with kit
+  buttons over a flat scrim). The sticky-note toast is a `PencilNote` too.
+- `PencilCard(tint:)`: a card in a note tint (stat tiles). Ink text keeps full contrast on it.
+- `PencilPhotoPlate`: a photo (or a scene thumbnail) cut by the scissor path with a hard-edged clip, on card paper with
+  its own sliver; the pencil line over the cut hides the aliased edge. Inside a card, inset 8.
+- `PencilRadioMark`: an empty paper disc, or selected the lavender wash disc with an ink tick. Never red.
+- `PencilDoodle.steam`, `.stars` and `.sleepyMug`: cached pictures, at most 3 per screen (section 8).
+- `PencilSectionTitle` and `PencilStyle.sectionTitle`: Patrick Hand 22 in ink, 24 above and 8 below, a header.
+- `SubPage(backdrop:)`: the session's scene behind every sub-page. `scene` (Mug, Overview) shows the full diorama;
+  `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 70 % plus the
+  grain over it; `paper` is plain paper. Without a scene session (widget tests) it is plain paper.
+- The sign title follows the system text size only up to 1.3, and a long title is set smaller (not under 20) to keep
+  to two lines.
+
 **Parameters** (dp, light / dark where they differ):
 
 | What | Value |
 |---|---|
 | Ink line | ink at 85 % / 72 %. Width 1.4 (cards 1.5, plank 1.7, small rings 1.1), tapered to 25 % over the first 6 and last 10, pressure plus or minus 12 %, a point every 2.4 |
 | Wobble | 2 octaves, main wavelength 60 to 95, amplitude 0.6 to 1.0 on frames, 0.4 to 0.6 on small pieces, seeded per element |
-| Passes | 2 on pieces of 24 and up (second at 35 % / 22 %, offset 0.5, own seed, opposite direction), 1 below. Overshoot 1 to 2.5 at one corner. At most one gap of 1 to 2 per 120 |
+| Passes | 2 on pieces of 24 and up (second at 35 % / 22 %, offset 0.5, own seed, opposite direction), 1 below. Overshoot 1 to 2.5 at one corner. At most one gap of 1 to 2 per piece, only on lines of 120 and longer, never on the bottom 30 % where the sliver shows |
 | Scissor edge | a vertex every 10 to 26 on straights, 6 to 10 on curves, pushed sideways up to 0.9 (0.6 on small pieces). Card radius 16 to 20 |
 | Sliver | flat paper edge (`AppColors.paperEdge`): cards, fields, planks and mugs 1 right, 2 down; small pieces 0.5 right, 1 down / none. Under colour: the colour times 0.74 |
 | Rim | big pieces (cards, fields, nav) 88 % opaque around a solid core 9 in from the edge; the nav strip 80 % / 82 % with a lighter line (60 % / 55 %, one pass) |
 | Wash | primary button 45 % / 50 % cottage, chip 40 % / 45 % lavender, tag 60 % / 85 %, badge 75 % / 92 %, switch 50 % / 70 % |
 | Hatch | minus 20 degrees, spacing 3.1, width 1.35, alpha 62 % (plus 10 points at night), 1 to 3 pieces, 12 % of ends short. Mugs: from 42 % of the light diagonal, cross at plus 40 degrees from 62 % at half alpha. Bands: button 7, chip and tag 4.5 |
-| Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10 |
-| Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 8 % in a tint 35 % toward paper, never bare paper. Ink grain 6 % / 8 % at its peak |
+| Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10. At night the wood, edge and grain are about 25 % darker than by day, so the plank no longer outshines the mugs |
+| Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 6 % in a tint 35 % toward paper, never bare paper. Ink grain 6 % / 8 % at its peak |
 | Off-register | plate offset (1.2, 0.9), jitter 0.3, never over 1.6. Mugs, coloured icons, tags, badge, washes. Never text |
 | Rotation | cards 0.6 to 1.2 degrees (0.3 to 0.6 with text), tags 2 to 4, badge 2.5 to 3, buttons and fields 0, from the list-index hash |
 | Highlight | one unfilled stroke 3.6 wide, 46 % of the mug height, on the lit side: paper by day, the mug colour 25 % lighter at night |
@@ -163,8 +184,9 @@ Rules:
   windows and lanterns in lamp yellow), with the same layers and positions, so a mode switch changes colour, not
   layout. A scene drawn at night (like the starry verandah) gets a day version the same way. No wash over the scene in
   either mode.
-- Settings and About: the scene under a paper wash at 40 percent (cream in light mode, night paper in dark mode), so
-  the notes read as the inside cover. This is the one wash allowed.
+- Settings, Scenery, Say thanks, About and My photo: the scene under a flat paper wash at 70 percent (cream in light
+  mode, night paper in dark mode; `PencilTokens.sceneWash`), so the notes read as the inside cover. This is the one
+  wash allowed. Mug and Overview show the full scene; their text sits on cards, notes and tags.
 - Missing or broken scene: plain paper with the grain tile, no error.
 
 ### Scene assets

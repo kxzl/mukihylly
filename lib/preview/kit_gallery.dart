@@ -315,6 +315,8 @@ class _ShelfRow extends StatelessWidget {
 /// Sample text of the second page (a design tool, not UI strings).
 const String _longName = 'Kettle on the Stove';
 const String _tooLongName = 'Little Lighthouse on the Far Northern Shore';
+const String _dialogText = 'This replaces the mugs on this phone.';
+const String _toastText = 'On the shelf!';
 
 /// The second gallery page: the round 2 pieces (art pass, WP1). A leading
 /// glyph on a button and a chip, the radio mark, the section title, tinted
@@ -484,7 +486,7 @@ class _KitGallery2State extends State<KitGallery2> {
                 child: PencilNoteDialog(
                   title: 'Replace your shelf?',
                   tint: PencilTint.lavender,
-                  content: const Text('This replaces the mugs on this phone.'),
+                  content: const Text(_dialogText),
                   actions: [
                     PencilButton(
                       label: 'Keep',
@@ -501,7 +503,7 @@ class _KitGallery2State extends State<KitGallery2> {
                   width: 176,
                   child: PencilNote(
                     tint: PencilTint.spruce,
-                    child: Text('On the shelf!', textAlign: TextAlign.center),
+                    child: Text(_toastText, textAlign: TextAlign.center),
                   ),
                 ),
               ),

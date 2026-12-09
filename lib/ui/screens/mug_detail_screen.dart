@@ -44,7 +44,8 @@ class MugDetailScreen extends StatelessWidget {
         body = _MugBody(mug: mug);
       }
     }
-    return SubPage(title: title, body: body);
+    // The pop-up spread: the full scene, no wash (art pass, finding 1).
+    return SubPage(title: title, backdrop: SubPageBackdrop.scene, body: body);
   }
 }
 

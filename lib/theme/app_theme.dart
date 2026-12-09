@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -534,9 +537,17 @@ abstract final class AppTextSizes {
   static const double bodySmall = 14;
   static const double body = 15;
 
+  /// Pencil kit labels: field text, button labels, name tags.
+  static const double field = 16;
+  static const double button = 18;
+  static const double tag = 13;
+
   /// Hand-lettered text starts at 20 (style guide section 6).
   static const double title = 20;
   static const double headline = 24;
+
+  /// The hand-lettered page title on the sign board (jittered from 28).
+  static const double sign = 30;
 
   /// Big numbers on the overview (the guide says 40 and up).
   static const double display = 44;
@@ -862,7 +873,12 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: c.paper,
       canvasColor: c.paper,
       shadowColor: AppColors.transparent,
-      extensions: <ThemeExtension<dynamic>>[c, sticker, AppMotion.standard],
+      extensions: <ThemeExtension<dynamic>>[
+        c,
+        sticker,
+        AppMotion.standard,
+        if (isDark) PencilStyle.dark else PencilStyle.light,
+      ],
       // A plain ripple: the Material 3 default on Android is a sparkle shader.
       splashFactory: InkRipple.splashFactory,
       appBarTheme: AppBarThemeData(
@@ -952,3 +968,475 @@ abstract final class AppTheme {
     );
   }
 }
+
+/// The fixed numbers of the hybrid pencil kit (style guide, "Hybrid pencil
+/// kit"). All lengths are logical pixels (dp), angles degrees, alphas 0 to 1.
+/// The same in light and dark; what differs per theme is in [PencilStyle].
+abstract final class PencilTokens {
+  // The pencil line (from experiment 01, calm variant A).
+
+  /// Width of the main line on pieces and icons.
+  static const double lineWidth = 1.4;
+
+  /// Width of the line around cards (a touch firmer than small pieces).
+  static const double frameLineWidth = 1.5;
+
+  /// Width of the plank outline.
+  static const double plankLineWidth = 1.7;
+
+  /// Width of small rings (punched holes, nails, the mug mouth).
+  static const double smallLineWidth = 1.1;
+
+  /// Width of a string from a tag to the page top.
+  static const double stringWidth = 1.0;
+
+  /// A point of the line every this many dp.
+  static const double resample = 2.4;
+
+  /// The line tapers to [taperMin] of its width over the first [taperStart]
+  /// and the last [taperEnd] dp.
+  static const double taperStart = 6;
+  static const double taperEnd = 10;
+  static const double taperMin = 0.25;
+
+  /// Pressure noise along the line, plus or minus.
+  static const double pressure = 0.12;
+
+  /// Wobble: two octaves, the main one with a wavelength between these.
+  static const double wobbleWaveMin = 60;
+  static const double wobbleWaveMax = 95;
+
+  /// Weight of the second wobble octave (three times the frequency).
+  static const double wobbleOctave2 = 0.45;
+
+  /// Wobble amplitude on frames (cards, planks, fields).
+  static const double wobbleFrameMin = 0.6;
+  static const double wobbleFrameMax = 1.0;
+
+  /// Wobble amplitude on small pieces (icons, tags, buttons, chips).
+  static const double wobbleSmallMin = 0.4;
+  static const double wobbleSmallMax = 0.6;
+
+  /// Pieces at least this big (shorter side) get a second, light pass.
+  static const double twoPassMin = 24;
+
+  /// The second pass sits up to this far off the first, at this width factor.
+  static const double secondPassOffset = 0.5;
+  static const double secondPassWidth = 0.75;
+
+  /// A closed outline overshoots its start corner by this much.
+  static const double overshootMin = 1;
+  static const double overshootMax = 2.5;
+
+  /// At most one pencil lift (a gap of [gapMin] to [gapMax]) per [gapEvery].
+  static const double gapEvery = 120;
+  static const double gapMin = 1;
+  static const double gapMax = 2;
+  static const double gapChance = 0.7;
+
+  // The scissor cut (from experiment 03).
+
+  /// A vertex every this many dp on straight runs, and on curved runs.
+  static const double cutStraightMin = 10;
+  static const double cutStraightMax = 26;
+  static const double cutCurveMin = 6;
+  static const double cutCurveMax = 10;
+
+  /// Vertices are pushed sideways by up to this much.
+  static const double cutJitter = 0.9;
+
+  /// A softer push for small pieces and plates.
+  static const double cutJitterSmall = 0.6;
+
+  /// Turn (radians over 10 dp) above which a run counts as curved.
+  static const double cutCurveTurn = 0.09;
+
+  // Corner radii of the cut-outs.
+  static const double cardRadius = 16;
+  static const double fieldRadius = 10;
+  static const double tagRadius = 6;
+  static const double signRadius = 9;
+  static const double plankRadius = 3;
+
+  // The flat paper-edge sliver.
+
+  /// Under cards, planks and mugs: 1 right, 2 down.
+  static const Offset sliver = Offset(1, 2);
+
+  /// A coloured piece's sliver is its colour times this.
+  static const double underFactor = 0.74;
+
+  /// Big paper pieces (cards, fields, the nav strip) are this opaque, around
+  /// a solid core that keeps text on full paper.
+  static const double rim = 0.88;
+
+  /// The solid core of a big piece starts this far inside its edge.
+  static const double rimCore = 9;
+
+  // Hatching (from experiment 01).
+  static const double hatchAngle = -20;
+  static const double hatchSpacing = 3.1;
+  static const double hatchWidth = 1.35;
+  static const double hatchAlpha = 0.62;
+
+  /// Share of stroke ends that stop 1 to 3 dp short of the outline.
+  static const double hatchEndShort = 0.12;
+
+  /// The shade cross: this angle, half alpha, only on the far part of the
+  /// shape from the light (top left). The main hatch on a mug starts at
+  /// [hatchShadeFrom] of the diagonal, the cross at [crossShadeFrom].
+  static const double crossAngle = 40;
+  static const double hatchShadeFrom = 0.42;
+  static const double crossShadeFrom = 0.62;
+
+  /// Width of the hatch band at the edge of a button, a chip and a tag.
+  static const double buttonBand = 7;
+  static const double chipBand = 4.5;
+  static const double tagBand = 4.5;
+
+  // Plank grain.
+  static const double plankGrainAngle = -1;
+  static const double plankGrainWave = 130;
+  static const double plankGrainAmp = 0.3;
+  static const double plankGrainSpacing = 4.6;
+
+  /// An on switch gets this share of the knock-out specks.
+  static const double switchToothShare = 0.7;
+
+  /// Height of the darker front band of a plank.
+  static const double plankFront = 10;
+
+  // The tooth tile (from experiment 02).
+
+  /// The grain tile is this many pixels square, made in code at start-up.
+  static const int grainTileSize = 256;
+  static const int grainSeed = 11;
+
+  /// One tile pixel covers this many dp, whatever the screen density.
+  static const double grainDpPerPixel = 0.6;
+
+  // Off-register colour plate (from experiment 05).
+  static const Offset plateOffset = Offset(1.2, 0.9);
+  static const double plateJitter = 0.3;
+  static const double plateMax = 1.6;
+
+  // Rotation, degrees, sign and size from the list-index hash.
+  static const double cardTiltMin = 0.6;
+  static const double cardTiltMax = 1.2;
+
+  /// A card that carries text tilts at most this much.
+  static const double textCardTiltMin = 0.3;
+  static const double textCardTiltMax = 0.6;
+  static const double tagTiltMin = 2;
+  static const double tagTiltMax = 4;
+  static const double badgeTiltMin = 2.5;
+  static const double badgeTiltMax = 3;
+
+  // Mug highlight: one unfilled stroke on the lit side.
+  static const double highlightWidth = 3.6;
+  static const double highlightHeight = 0.46;
+
+  /// At night the highlight is the mug colour this much towards white.
+  static const double highlightNightLift = 0.25;
+
+  // The calm area under text: solid paper this far beyond the text box.
+  static const double calmSide = 8;
+  static const double calmVertical = 6;
+
+  /// Pictures of pieces whose size changes with content (cards, mugs, tags)
+  /// are recorded at sizes rounded to this, so near sizes share one.
+  static const double sizeBucket = 4;
+
+  /// Name tags are as wide as their text rounded up to this.
+  static const double tagWidthBucket = 16;
+
+  /// The most pictures the kit keeps (least recently used go first).
+  static const int cacheSize = 192;
+
+  // Sizes of the kit pieces.
+  static const double buttonHeight = 52;
+  static const double chipHeight = 44;
+  static const double fieldHeight = 50;
+  static const double switchWidth = 60;
+  static const double switchHeight = 36;
+  static const double switchThumb = 28;
+  static const double stickerSize = 56;
+  static const double badgeSize = 40;
+  static const double tagString = 5;
+  static const double signString = 30;
+  static const double navWidth = 290;
+  static const double navHeight = 66;
+  static const double navMark = 30;
+  static const double plankHeight = 50;
+
+  /// The nav strip grows with the text, up to this share of its width.
+  static const double navMaxGrow = 1.4;
+  static const double navPadSide = 10;
+  static const double navPadTop = 6;
+  static const double navPadBottom = 8;
+
+  /// Pencil icons in the field and the nav strip; the tick on a chip.
+  static const double iconSize = 22;
+  static const double tickSize = 14;
+
+  /// Text field: side padding, the gap after the icon, the room under the
+  /// text for the underline, and the padding above and below the text
+  /// (13 + 18 + 13 makes a 44 dp tap target).
+  static const double fieldPadSide = 14;
+  static const double fieldIconGap = 10;
+  static const double fieldUnderline = 5;
+  static const double fieldTextPad = 13;
+
+  /// Tag body: the least height and the padding beside the name.
+  static const double tagBodyHeight = 36;
+  static const double tagSidePad = 13;
+
+  /// Labels sit this much above centre on a pill, disc or badge (the
+  /// sliver below makes the optical centre lower).
+  static const double labelLift = 2;
+
+  /// Sign board padding around the lettering.
+  static const double signPadSide = 14;
+  static const double signPadTop = 5;
+  static const double signPadBottom = 8;
+  static const double signMinText = 24;
+
+  /// Hand lettering tilts each word up to [glyphTilt] degrees and lifts it
+  /// up to [glyphRise] dp, from [handJitterFrom] dp text size up.
+  static const double handJitterFrom = 28;
+  static const double glyphTilt = 2;
+  static const double glyphRise = 0.8;
+}
+
+/// What the pencil kit draws differently in light and dark: the line and
+/// hatch strengths, the tooth, the washes and the night colours. The palette
+/// itself is [colors]; read the style with `context.pencil`.
+///
+/// Two instances exist ([light] and [dark]); [lerp] snaps between them, so the
+/// picture cache never sees a blend. The cache keys on the style by identity
+/// (no value equality): never call [copyWith] in a build method, or every
+/// build records new pictures. Make a variant once, as a constant or a
+/// field.
+@immutable
+class PencilStyle extends ThemeExtension<PencilStyle> {
+  const PencilStyle({
+    required this.isDark,
+    required this.colors,
+    required this.lineAlpha,
+    required this.secondPassAlpha,
+    required this.hatchBoost,
+    required this.knockCoverage,
+    required this.plateToothCoverage,
+    required this.plateToothMix,
+    required this.grainAlpha,
+    required this.smallSliver,
+    required this.primaryWash,
+    required this.chipWash,
+    required this.tagWash,
+    required this.badgeWash,
+    required this.switchWash,
+    required this.navRim,
+    required this.navLineAlpha,
+  });
+
+  /// True for the night set.
+  final bool isDark;
+
+  /// The Cottage palette of the same theme.
+  final AppColors colors;
+
+  /// The ink line: 85 percent by day, cream at 72 percent at night.
+  final double lineAlpha;
+
+  /// The second pass: 35 percent by day, 22 at night.
+  final double secondPassAlpha;
+
+  /// Hatching gets this much more alpha at night.
+  final double hatchBoost;
+
+  /// Paper-coloured knock-out specks over hatch bands (share of the area).
+  final double knockCoverage;
+
+  /// Specks on a mug's colour plate. Fewer than [knockCoverage], and tinted
+  /// (see [plateToothMix]) so they read as pencil tooth, not chipped enamel.
+  final double plateToothCoverage;
+
+  /// A plate speck is the plate colour this far towards the paper.
+  final double plateToothMix;
+
+  /// Ink grain over paper and cards, at its peak (half on average).
+  final double grainAlpha;
+
+  /// The sliver of a small piece (button, chip, tag, badge, sticker). Null
+  /// at night: small pieces have none.
+  final Offset? smallSliver;
+
+  /// Cottage wash of the primary button: 45 percent, 50 deeper at night.
+  final double primaryWash;
+
+  /// Wash of a selected chip.
+  final double chipWash;
+
+  /// Wash of a coloured tag, of the "x2" badge and of an on switch.
+  final double tagWash;
+  final double badgeWash;
+  final double switchWash;
+
+  /// The nav strip is lighter than a card: this opaque (owner review nit,
+  /// 2026-12-09: the 06 strip read heavy), with a lighter line.
+  final double navRim;
+  final double navLineAlpha;
+
+  /// The flat paper-edge colour (style guide: `#E2D8C3`, `#1B1F2B` at night).
+  Color get edge => colors.paperEdge;
+
+  /// The hatch alpha [a] for this theme.
+  double hatch(double a) => (a + hatchBoost).clamp(0.0, 1.0);
+
+  /// A darker tone of [c] for hatching and the sliver under colour.
+  static Color under(Color c) => Color.from(
+    alpha: c.a,
+    red: c.r * PencilTokens.underFactor,
+    green: c.g * PencilTokens.underFactor,
+    blue: c.b * PencilTokens.underFactor,
+  );
+
+  /// The colour of the tooth specks on a colour [plate].
+  Color toothOn(Color plate) => Color.lerp(plate, colors.card, plateToothMix)!;
+
+  /// The mug highlight: bare paper by day, the plate lifted at night (never
+  /// bare paper at night: it reads as a hole).
+  Color highlightOn(Color plate) => isDark
+      ? Color.lerp(
+          plate,
+          const Color(0xFFFFFFFF),
+          PencilTokens.highlightNightLift,
+        )!
+      : colors.card;
+
+  /// A kit label: [base] (the theme's Nunito) at [size] and [weight] in
+  /// [color], or transparent while [debugPencilHideText] is on.
+  static TextStyle label(
+    TextStyle base,
+    double size,
+    Color color, {
+    FontWeight weight = AppFontWeights.label,
+  }) => base.copyWith(
+    fontSize: size,
+    fontWeight: weight,
+    color: kDebugMode && debugPencilHideText ? AppColors.transparent : color,
+    height: 1.1,
+  );
+
+  /// Hand lettering: [base] (the theme's Patrick Hand) at [size] in [color].
+  static TextStyle hand(TextStyle base, double size, Color color) =>
+      base.copyWith(
+        fontSize: size,
+        color: kDebugMode && debugPencilHideText
+            ? AppColors.transparent
+            : color,
+        height: 1.1,
+      );
+
+  /// Text colour on a [wash] of [accent] over card paper: the theme ink or
+  /// the fixed dark ink, whichever stands out more (a light wash at night
+  /// needs the dark ink).
+  Color inkOnWash(Color accent, double wash) {
+    final bg = Color.alphaBlend(
+      accent.withValues(alpha: wash),
+      colors.card,
+    ).computeLuminance();
+    double ratio(Color c) {
+      final l = c.computeLuminance();
+      return (math.max(l, bg) + 0.05) / (math.min(l, bg) + 0.05);
+    }
+
+    return ratio(colors.ink) >= ratio(colors.inkFixed)
+        ? colors.ink
+        : colors.inkFixed;
+  }
+
+  /// Label colour on the primary wash: ink by day, cream at night.
+  Color get onPrimaryWash => isDark ? colors.onPrimary : colors.ink;
+
+  static const PencilStyle light = PencilStyle(
+    isDark: false,
+    colors: AppColors.light,
+    lineAlpha: 0.85,
+    secondPassAlpha: 0.35,
+    hatchBoost: 0,
+    knockCoverage: 0.08,
+    plateToothCoverage: 0.05,
+    plateToothMix: 0.35,
+    grainAlpha: 0.06,
+    smallSliver: Offset(0.5, 1),
+    primaryWash: 0.45,
+    chipWash: 0.40,
+    tagWash: 0.60,
+    badgeWash: 0.75,
+    switchWash: 0.50,
+    navRim: 0.80,
+    navLineAlpha: 0.6,
+  );
+
+  static const PencilStyle dark = PencilStyle(
+    isDark: true,
+    colors: AppColors.dark,
+    lineAlpha: 0.72,
+    secondPassAlpha: 0.22,
+    hatchBoost: 0.10,
+    knockCoverage: 0.12,
+    plateToothCoverage: 0.08,
+    plateToothMix: 0.35,
+    grainAlpha: 0.08,
+    smallSliver: null,
+    primaryWash: 0.50,
+    chipWash: 0.45,
+    tagWash: 0.85,
+    badgeWash: 0.92,
+    switchWash: 0.70,
+    navRim: 0.82,
+    navLineAlpha: 0.55,
+  );
+
+  @override
+  PencilStyle copyWith({AppColors? colors}) => PencilStyle(
+    isDark: isDark,
+    colors: colors ?? this.colors,
+    lineAlpha: lineAlpha,
+    secondPassAlpha: secondPassAlpha,
+    hatchBoost: hatchBoost,
+    knockCoverage: knockCoverage,
+    plateToothCoverage: plateToothCoverage,
+    plateToothMix: plateToothMix,
+    grainAlpha: grainAlpha,
+    smallSliver: smallSliver,
+    primaryWash: primaryWash,
+    chipWash: chipWash,
+    tagWash: tagWash,
+    badgeWash: badgeWash,
+    switchWash: switchWash,
+    navRim: navRim,
+    navLineAlpha: navLineAlpha,
+  );
+
+  /// Pencil drawings do not blend: the nearer set wins.
+  @override
+  PencilStyle lerp(PencilStyle? other, double t) {
+    if (other == null) return this;
+    return t < 0.5 ? this : other;
+  }
+}
+
+/// Reads the pencil kit style: `context.pencil.lineAlpha`.
+extension PencilThemeContext on BuildContext {
+  PencilStyle get pencil =>
+      Theme.of(this).extension<PencilStyle>() ??
+      (Theme.of(this).brightness == Brightness.dark
+          ? PencilStyle.dark
+          : PencilStyle.light);
+}
+
+/// Test switch: when true, every kit text is drawn transparent, so a test
+/// can measure the pixels behind it. Honoured in debug builds only.
+bool debugPencilHideText = false;

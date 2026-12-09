@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
@@ -22,6 +23,7 @@ import 'data/support_store.dart';
 import 'data/treat_store.dart';
 import 'font_licenses.dart';
 import 'ui/pencil/pencil_grain.dart';
+import 'ui/scene/scene_precache.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +50,33 @@ Future<void> main() async {
     collection.load(),
     getApplicationDocumentsDirectory(),
   ).wait;
+  // The scene Home opens on starts decoding now, while the app builds. The
+  // app's scene pick gets a random source from the same seed, so it picks
+  // the scene warmed here. The splash is not held (`startHold` is zero):
+  // Home's first frame shows paper, and the whole scene stands up as a
+  // pop-up page when it is ready (`SceneWhenReady`).
+  final sceneSeed = Random().nextInt(1 << 32);
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  if (view != null) {
+    final warm = ScenePrecache.warmStart(
+      settings: collection.value.settings,
+      random: Random(sceneSeed),
+      view: view,
+    );
+    if (ScenePrecache.startHold > Duration.zero) {
+      final binding = WidgetsBinding.instance;
+      unawaited(
+        ScenePrecache.holdFirstFrame(
+          warm,
+          cap: ScenePrecache.startHold,
+          defer: binding.deferFirstFrame,
+          allow: binding.allowFirstFrame,
+        ),
+      );
+    } else {
+      unawaited(warm);
+    }
+  }
   // Only builds the objects: the store is not asked anything until after the
   // first frame (listening) or until the Thanks screen opens (products).
   final support = SupportStore(
@@ -67,6 +96,7 @@ Future<void> main() async {
         reviews: StoreReviewGateway.forThisPhone(),
       ),
       imagePack: imagePack,
+      random: Random(sceneSeed),
       capture: _captureServices(documents),
     ),
   );

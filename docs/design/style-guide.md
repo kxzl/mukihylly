@@ -67,7 +67,7 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - `PencilDoodle.steam`, `.stars` and `.sleepyMug`: cached pictures, at most 3 per screen (section 8).
 - `PencilSectionTitle` and `PencilStyle.sectionTitle`: Patrick Hand 22 in ink, 24 above and 8 below, a header.
 - `SubPage(backdrop:)`: the session's scene behind every sub-page. `scene` (Mug, Overview) shows the full diorama;
-  `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 70 % plus the
+  `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 45 % plus the
   grain over it; `paper` is plain paper. Without a scene session (widget tests) it is plain paper. The scene of a
   sub-page stands still where Home's scene stood when the page opened (`SceneSession.scroll`), so a fade or a page
   turn shows each strip in one place and nothing jumps when the page lands or leaves.
@@ -76,6 +76,29 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
   size 1.0, which itself stops at 20.
 - `PencilNote` tilts only its paper, 0.3 to 0.6 degrees; text and buttons on it stand straight. The dialog note
   plays from a snapshot while it fades in or out, and moves up above the keyboard.
+
+**Round 4 pieces** (art pass 2, 2026-12-09, `#/kit2`):
+
+- `PencilSectionTitle(text, onScene: true)`: the title on a non-hanging paper tag, for a title over the scene or the
+  washed scene (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
+- `PencilStarBurst(filled: on, child: heart)`: three lamp stars pop round a heart once when a tap fills it, in 260 ms
+  (scale, rise and fade: transform and opacity only). Never on the first build, never when the heart fills from
+  elsewhere (an undo or a sync right after a tap), never under reduced motion. The stars are drawn in the overlay,
+  so a clipping card or row does not cut them. There are no static star doodles anywhere.
+- `SceneThumb(sceneId:, style:)`: the scene's own art (sky and strips, the evening art at night) as a tiny diorama in
+  the photo plate, each picture decoded at plate size. Flat colours only while the scene list loads.
+- Placeholder mug colour (`MugPicture`): by series, so a series reads as one family; a mug with no series by its id.
+  A row passes `MugPicture.placeholderSlots(mugsOnPlank)` and gives mug `i` `placeholderSlot: slots[i]`, so two
+  neighbours never share a colour (the second steps to the next paper).
+- The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through.
+- The scene behind a page arrives whole: the sky and the strips are decoded first and drawn in one frame
+  (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). The splash is not
+  held (`ScenePrecache.startHold` is zero, owner 2026-12-09): Home's first frame shows paper, and when the whole
+  scene is ready it stands up as a pop-up page at that moment (the sky fades in, the strips rise from the fold back to
+  front, with the pop-up stagger and curve, done within 300 ms). The fade is each picture's paint alpha
+  (`Image.opacity`), never an opacity layer; only the strips' rise is a transform. After the stand-up the layers are
+  plain pictures again. Under reduced motion it just appears. A scene that is already decoded (a pushed page, a theme
+  or scenery swap) draws at once, at rest.
 
 **Parameters** (dp, light / dark where they differ):
 
@@ -86,11 +109,11 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 | Passes | 2 on pieces of 24 and up (second at 35 % / 22 %, offset 0.5, own seed, opposite direction), 1 below. Overshoot 1 to 2.5 at one corner. At most one gap of 1 to 2 per piece, only on lines of 120 and longer, never on the bottom 30 % where the sliver shows |
 | Scissor edge | a vertex every 10 to 26 on straights, 6 to 10 on curves, pushed sideways up to 0.9 (0.6 on small pieces). Card radius 16 to 20 |
 | Sliver | flat paper edge (`AppColors.paperEdge`): cards, fields, planks and mugs 1 right, 2 down; small pieces 0.5 right, 1 down / none. Under colour: the colour times 0.74 |
-| Rim | big pieces (cards, fields, nav) 88 % opaque around a solid core 9 in from the edge; the nav strip 80 % / 82 % with a lighter line (60 % / 55 %, one pass) |
+| Rim | big pieces (cards, fields, nav) 88 % opaque around a solid core 9 in from the edge; the nav strip fully opaque with a lighter line (60 % / 55 %, one pass) |
 | Wash | primary button 45 % / 50 % cottage, chip 40 % / 45 % lavender, tag 60 % / 85 %, badge 75 % / 92 %, switch 50 % / 70 % |
 | Hatch | minus 20 degrees, spacing 3.1, width 1.35, alpha 62 % (plus 10 points at night), 1 to 3 pieces, 12 % of ends short. Mugs: from 42 % of the light diagonal, cross at plus 40 degrees from 62 % at half alpha. Bands: button 7, chip and tag 4.5 |
 | Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10. At night the wood, edge and grain are about 25 % darker than by day, so the plank no longer outshines the mugs |
-| Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 6 % in a tint 35 % toward paper, never bare paper. Ink grain 6 % / 8 % at its peak |
+| Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 6 % in a tint 35 % / 6 % toward the card, never bare paper (at night a darker speck reads as pitting on a yellow mug). Ink grain 6 % / 8 % at its peak |
 | Off-register | plate offset (1.2, 0.9), jitter 0.3, never over 1.6. Mugs, coloured icons, tags, badge, washes. Never text |
 | Rotation | cards 0.6 to 1.2 degrees (0.3 to 0.6 with text; a note tilts its paper only), tags 2 to 4, badge 2.5 to 3, buttons and fields 0, from the list-index hash |
 | Highlight | one unfilled stroke 3.6 wide, 46 % of the mug height, on the lit side: paper by day, the mug colour 25 % lighter at night |
@@ -189,9 +212,15 @@ Rules:
   windows and lanterns in lamp yellow), with the same layers and positions, so a mode switch changes colour, not
   layout. A scene drawn at night (like the starry verandah) gets a day version the same way. No wash over the scene in
   either mode.
-- Settings, Scenery, Say thanks, About and My photo: the scene under a flat paper wash at 70 percent (cream in light
+- Settings, Scenery, Say thanks, About and My photo: the scene under a flat paper wash at 45 percent (cream in light
   mode, night paper in dark mode; `PencilTokens.sceneWash`), so the notes read as the inside cover. This is the one
   wash allowed. Mug and Overview show the full scene; their text sits on cards, notes and tags.
+- No text straight on a washed or full scene: titles go on a non-hanging tag (`PencilSectionTitle(onScene: true)`)
+  or into their card. Contrast floors (`test/ui/pencil/round4_test.dart`): text on its card at least 4.5:1; by day
+  the card's pencil outline at least 3:1 against the washed sky everywhere, and the card fill at least 1.25:1 against
+  the washed upper sky (the art pass reference pixel; over pale clouds the outline alone separates the card); at
+  night the cream outline at least 3:1 against the washed sky, and the moon at least 3:1 against the washed sky
+  around it, so it reads as a moon, not a stain.
 - Missing or broken scene: plain paper with the grain tile, no error.
 
 ### Scene assets
@@ -321,7 +350,8 @@ chevron, shuffle, filter, trash.
 Small drawn touches only where they mean something:
 
 - a steam curl over a mug that was just added,
-- stars around the wishlist heart when it fills,
+- stars around the wishlist heart when a tap fills it, once (`PencilStarBurst`, under 300 ms; none under reduced
+  motion), never as a static doodle,
 - a sleepy mug on an empty shelf,
 - a tiny doodle per settings note (mountain for Look, box for Backup, cup for Collection, globe for Language, book for
   Catalog, frame for Pictures, flower for Thanks, letter for About).
@@ -335,7 +365,8 @@ No doodle borders, corners or dividers.
 - Mugs stand on the planks as cut-outs: the mug (picture or placeholder) on cut-out paper with a scissor edge and a
   pencil outline, three per plank on a phone.
 - The mug name hangs below on a small paper tag with a pencil string. Extra copies: the lamp badge.
-- The placeholder mug is a pencil mug drawn in the series colour.
+- The placeholder mug is a pencil mug drawn in the series colour; when the mug before it on the plank has the same
+  colour it steps to the next paper (`MugPicture.placeholderSlots`).
 - Empty shelf: one plank, the sleepy mug doodle and a line of text on a paper tag.
 
 ## 10. Motion

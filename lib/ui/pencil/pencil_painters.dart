@@ -1012,8 +1012,8 @@ class FieldPainter extends PencilPiecePainter {
 }
 
 /// The nav strip: a torn top edge (the only torn edge in the kit), scissor
-/// cut sides and bottom, a lighter paper than a card and a lighter line
-/// along the sides and bottom only.
+/// cut sides and bottom, opaque card paper and a lighter line along the
+/// sides and bottom only.
 class NavStripPainter extends PencilPiecePainter {
   NavStripPainter(super.style, {this.seed = 4});
 
@@ -1064,22 +1064,9 @@ class NavStripPainter extends PencilPiecePainter {
       Offset(rect.left + g.range(-0.5, 0.5), rect.top + rect.height * 0.5),
     ]);
     final fill = polygonPath(poly);
-    canvas.drawPath(
-      fill,
-      Paint()..color = c.card.withValues(alpha: style.navRim),
-    );
-    final core = scissorRect(
-      Rect.fromLTRB(
-        rect.left + 8,
-        rect.top + 8,
-        rect.right - 8,
-        rect.bottom - 6,
-      ),
-      6,
-      seed + 6,
-      jitter: 0.5,
-    );
-    canvas.drawPath(polygonPath(core), Paint()..color = c.card);
+    // Opaque paper, rim and core: the list slides under the strip, and a
+    // see-through rim showed the rows inside it (round 4).
+    canvas.drawPath(fill, Paint()..color = c.card);
     PencilGrain.grainIn(canvas, fill, c.ink, style.grainAlpha);
     final side = <Offset>[
       Offset(rect.left + 1, rect.top + 4),

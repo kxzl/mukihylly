@@ -310,7 +310,8 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFE07A6C),
     onDanger: Color(0xFF2E2A3A),
     dangerTint: Color(0xFF5A2D33),
-    noteLamp: Color(0xFF585029),
+    // Ochre, not olive (art pass 2, N7): cream text 6.7:1, soft 5.0:1.
+    noteLamp: Color(0xFF664C28),
     noteLavender: Color(0xFF46446A),
     noteSpruce: Color(0xFF365541),
     noteHeart: Color(0xFF62424A),
@@ -1213,6 +1214,14 @@ abstract final class PencilTokens {
   /// A tag that hangs from nothing (`PencilTag(hanging: false)`): padding
   /// above and below its text, and its tilt, degrees.
   static const double labelTagPadTop = 7;
+
+  /// A section title on a tag (`PencilSectionTitle(onScene: true)`): side
+  /// padding, the paper above and below the hand lettering, and the most
+  /// lines a long title takes.
+  static const double sectionTagPadSide = 16;
+  static const double sectionTagPadTop = 9;
+  static const double sectionTagPadBottom = 9;
+  static const int sectionTagMaxLines = 3;
   static const double labelTagPadBottom = 8;
   static const double labelTagBodyHeight = 26;
   static const double labelTagTiltMin = 0.8;
@@ -1262,9 +1271,18 @@ abstract final class PencilTokens {
   static const Size starsSize = Size(52, 34);
   static const Size sleepyMugSize = Size(96, 84);
 
+  /// The one-shot star burst when a heart fills (`PencilStarBurst`, owner
+  /// decision N): under 300 ms, and how far the stars grow from and to.
+  static const Duration starBurst = Duration(milliseconds: 260);
+  static const double starBurstFrom = 0.4;
+  static const double starBurstTo = 1.15;
+
+  /// How long after a tap on the heart its fill still counts as from the tap.
+  static const Duration starBurstTapWindow = Duration(seconds: 1);
+
   /// The paper wash over the scene behind a note-pad page (Settings, Scenery,
   /// Say thanks, About): paper at this alpha, one flat rect.
-  static const double sceneWash = 0.7;
+  static const double sceneWash = 0.45;
 
   /// Text field: side padding, the gap after the icon, the room under the
   /// text for the underline, and the padding above and below the text
@@ -1330,7 +1348,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     required this.tagWash,
     required this.badgeWash,
     required this.switchWash,
-    required this.navRim,
     required this.navLineAlpha,
   });
 
@@ -1377,9 +1394,9 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   final double badgeWash;
   final double switchWash;
 
-  /// The nav strip is lighter than a card: this opaque (owner review nit,
-  /// 2026-12-09: the 06 strip read heavy), with a lighter line.
-  final double navRim;
+  /// The nav strip's line is lighter than a card's (owner review nit,
+  /// 2026-12-09: the 06 strip read heavy). Its paper is fully opaque: the
+  /// list slides under it, and nothing may show through.
   final double navLineAlpha;
 
   /// The flat paper-edge colour (style guide: `#E2D8C3`, `#1B1F2B` at night).
@@ -1484,7 +1501,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     tagWash: 0.60,
     badgeWash: 0.75,
     switchWash: 0.50,
-    navRim: 0.80,
     navLineAlpha: 0.6,
   );
 
@@ -1496,7 +1512,9 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     hatchBoost: 0.10,
     knockCoverage: 0.12,
     plateToothCoverage: 0.06,
-    plateToothMix: 0.35,
+    // Night specks barely off the plate: at 35 percent toward the night
+    // card they read as pitting on yellow mugs (art pass 2, rank 10).
+    plateToothMix: 0.06,
     grainAlpha: 0.08,
     smallSliver: null,
     primaryWash: 0.50,
@@ -1504,7 +1522,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     tagWash: 0.85,
     badgeWash: 0.92,
     switchWash: 0.70,
-    navRim: 0.82,
     navLineAlpha: 0.55,
   );
 
@@ -1525,7 +1542,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     tagWash: tagWash,
     badgeWash: badgeWash,
     switchWash: switchWash,
-    navRim: navRim,
     navLineAlpha: navLineAlpha,
   );
 

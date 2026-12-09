@@ -1136,27 +1136,100 @@ class PencilNavStrip extends StatelessWidget {
 /// A section title on a page or a card (art pass, finding 5): Patrick Hand
 /// 22 in ink ([PencilStyle.sectionTitle]), [AppSpacing.sectionAbove] above
 /// (none when [first]) and [AppSpacing.sectionBelow] below. A header for
-/// screen readers. Put it on paper, a card or a washed scene, never straight
-/// on a full scene.
+/// screen readers. Put it on paper or a card.
+///
+/// With [onScene] the title stands on a non-hanging paper tag, for a title
+/// over the scene or a washed scene (art pass 2, N2): no text ever stands
+/// straight on the scene. The tag is as wide as the title (rounded up to
+/// [PencilTokens.tagWidthBucket]) and wraps a long title within its parent.
 class PencilSectionTitle extends StatelessWidget {
-  const PencilSectionTitle(this.text, {super.key, this.first = false});
+  const PencilSectionTitle(
+    this.text, {
+    super.key,
+    this.first = false,
+    this.onScene = false,
+  });
 
   final String text;
 
   /// True for the first thing on a card or page: no room above.
   final bool first;
 
+  /// True to put the title on a tag (a title over a scene).
+  final bool onScene;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      top: first ? 0 : AppSpacing.sectionAbove,
-      bottom: AppSpacing.sectionBelow,
-    ),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: context.pencil.sectionTitle),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    final Widget title = onScene
+        ? LayoutBuilder(
+            builder: (context, constraints) =>
+                _onTag(context, style, constraints.maxWidth),
+          )
+        : Text(text, style: style.sectionTitle);
+    return Padding(
+      padding: EdgeInsets.only(
+        top: first ? 0 : AppSpacing.sectionAbove,
+        bottom: AppSpacing.sectionBelow,
+      ),
+      child: Semantics(header: true, child: title),
+    );
+  }
+
+  Widget _onTag(BuildContext context, PencilStyle style, double maxWidth) {
+    final text = style.sectionTitle;
+    const pad = _T.sectionTagPadSide;
+    final textMax = maxWidth.isFinite
+        ? math.max(1.0, maxWidth - 2 * pad)
+        : double.infinity;
+    final measured = _measureLabel(
+      this.text,
+      text,
+      MediaQuery.textScalerOf(context),
+      maxLines: _T.sectionTagMaxLines,
+      maxWidth: textMax,
+    );
+    const b = _T.tagWidthBucket;
+    var w = ((measured.width + 2 * pad) / b).ceil() * b;
+    if (maxWidth.isFinite && w > maxWidth) w = maxWidth;
+    final h =
+        _T.sectionTagPadTop + measured.height + _T.sectionTagPadBottom + 3;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Transform.rotate(
+        angle: pencilTilt(
+          pencilHashText(this.text),
+          _T.labelTagTiltMin,
+          _T.labelTagTiltMax,
+        ),
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: CustomPaint(
+            painter: TagPainter(style, seed: 41 + w ~/ b, hanging: false),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                pad - 4,
+                _T.sectionTagPadTop,
+                pad - 4,
+                0,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: Text(
+                  this.text,
+                  maxLines: _T.sectionTagMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                  textWidthBasis: TextWidthBasis.longestLine,
+                  style: text,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A photo cut out with scissors (art pass, decision D; experiment 06): the

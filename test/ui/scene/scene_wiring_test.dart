@@ -13,6 +13,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
 
 import '../../helpers/fake_catalog.dart';
@@ -71,16 +72,21 @@ Future<CollectionStore> open(
   return store;
 }
 
+/// The page's scene (not the thumbnails on Scenery, which are dioramas too).
+Finder diorama({bool skipOffstage = true}) => find.descendant(
+  of: find.byType(SceneBackdrop, skipOffstage: skipOffstage),
+  matching: find.byType(SceneDiorama, skipOffstage: skipOffstage),
+);
+
 Iterable<String> sceneFiles(WidgetTester tester) => [
   for (final image in tester.widgetList<Image>(
-    find.descendant(
-      of: find.byType(SceneDiorama),
-      matching: find.byType(Image),
-    ),
+    find.descendant(of: diorama(), matching: find.byType(Image)),
   ))
     ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
 ];
 
+/// Where strip [i] stands: its picture's repaint boundary (the stand-up
+/// box is gone once the scene is at rest).
 Offset strip(WidgetTester tester, int i) => tester.getTopLeft(
   find.descendant(
     of: find.byKey(ValueKey('diorama-strip-$i')),
@@ -100,7 +106,7 @@ void main() {
       expect(files.every((f) => f.contains('pencil-meadow-day/')), isTrue);
       expect(files.any((f) => f.contains('-dark')), isFalse);
       // The scene is behind the app bar and the list, not over them.
-      final scene = tester.getRect(find.byType(SceneDiorama));
+      final scene = tester.getRect(diorama());
       expect(scene.top, 0);
       expect(scene.size, const Size(400, 800));
     });
@@ -129,17 +135,11 @@ void main() {
     tester,
   ) async {
     final store = await open(tester, AppRoutes.shelf);
-    final diorama = tester.widget<SceneDiorama>(find.byType(SceneDiorama));
+    final before = tester.widget<SceneDiorama>(diorama());
     final mug = sampleCatalog().mugs.last;
     store.mark(mug.id, Mark.wishlist);
     await tester.pump();
-    expect(
-      identical(
-        tester.widget<SceneDiorama>(find.byType(SceneDiorama)),
-        diorama,
-      ),
-      isTrue,
-    );
+    expect(identical(tester.widget<SceneDiorama>(diorama()), before), isTrue);
     store.updateSettings((s) => s.copyWith(scenery: 'ink-starry-verandah'));
     await tester.pumpAndSettle();
     expect(
@@ -189,7 +189,7 @@ void main() {
     nav.pushNamed(AppRoutes.mug(sampleCatalog().mugs.first.id));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.byType(SceneDiorama, skipOffstage: false), findsNWidgets(2));
+    expect(diorama(skipOffstage: false), findsNWidgets(2));
     lineUp('opening');
     await tester.pumpAndSettle();
     lineUp('landed');
@@ -246,7 +246,7 @@ void main() {
         owned: route == AppRoutes.shelf ? 12 : 0,
         theme: ThemeSetting.dark,
       );
-      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(diorama(), findsOneWidget);
       for (final (name, finder) in layerMakers) {
         expect(finder, findsNothing, reason: '$name on $route');
       }
@@ -264,7 +264,7 @@ void main() {
       tester,
     ) async {
       await open(tester, route);
-      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(diorama(), findsOneWidget);
       expect(
         sceneFiles(tester).first,
         'assets/scenes/pencil-meadow-day/sky-tall.webp',
@@ -292,7 +292,7 @@ void main() {
       tester,
     ) async {
       await open(tester, route, theme: ThemeSetting.dark);
-      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(diorama(), findsOneWidget);
       expect(
         sceneFiles(tester).first,
         'assets/scenes/pencil-meadow-day/sky-tall-dark.webp',

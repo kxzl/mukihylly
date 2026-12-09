@@ -263,7 +263,9 @@ void main() {
         AppRoutes.shelf,
         fakeCollection(entries: {'alpha': entry(Mark.owned)}),
       );
-      final node = tester.getSemantics(find.byType(ShelfMug));
+      // By its label: the grounded shelf is not a list item, so the mug's
+      // own node is found through its text, not through its widget.
+      final node = find.semantics.byLabel('Alpha Mug').evaluate().single;
       final data = node.getSemanticsData();
       final actions = [
         for (final id in data.customSemanticsActionIds ?? <int>[])

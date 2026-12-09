@@ -29,17 +29,14 @@ import 'mug_image.dart';
 /// kit card. Its colour is its series' ([seriesSlot]); its pattern and
 /// shape come from its place in its series ([patternOf], [shapeOf]; owner
 /// decision P), read from the catalog in the [CatalogScope] (it rebuilds
-/// when the catalog is loaded or replaced). With no slot passed it looks
-/// the same on every screen. [placeholderSlot] is the old colour step of
-/// decision O; the shelf, Not yet owned and Mug detail still pass it until
-/// their follow-up.
+/// when the catalog is loaded or replaced). It looks the same
+/// on every screen.
 class MugPicture extends StatefulWidget {
   const MugPicture({
     super.key,
     required this.mug,
     required this.size,
     this.pencilPlaceholder = false,
-    this.placeholderSlot,
   });
 
   /// How many placeholder colours there are ([placeholderColors]).
@@ -62,23 +59,6 @@ class MugPicture extends StatefulWidget {
     final series = mug.series?.trim().toLowerCase();
     final key = series == null || series.isEmpty ? mug.id : 'series:$series';
     return pencilHashText(key) % placeholderColorCount;
-  }
-
-  /// The colour step of decision O, replaced by the pattern step of owner
-  /// decision P: each mug's series slot, stepped on to the next colour when
-  /// the mug before it has the same one. Kept only while the shelf, Not yet
-  /// owned and the Mug route still pass its slots as [placeholderSlot]; once
-  /// they pass none, every mug shows its series colour and this goes.
-  static List<int> placeholderSlots(List<Mug> mugs) {
-    final slots = <int>[];
-    for (final mug in mugs) {
-      var slot = seriesSlot(mug);
-      if (slots.isNotEmpty && slots.last == slot) {
-        slot = (slot + 1) % placeholderColorCount;
-      }
-      slots.add(slot);
-    }
-    return slots;
   }
 
   /// The place of [mug] among the mugs of its series in [catalog], in name
@@ -140,11 +120,6 @@ class MugPicture extends StatefulWidget {
       }();
 
   final Mug mug;
-
-  /// A colour slot from [placeholderSlots], or null (the default, owner
-  /// decision P) for the mug's series colour, the same on every screen.
-  /// Callers should pass none; it goes once the last one has stopped.
-  final int? placeholderSlot;
 
   /// True to draw a [PencilMug] where there is no picture.
   final bool pencilPlaceholder;
@@ -214,7 +189,7 @@ class _MugPictureState extends State<MugPicture> {
     if (image != null) return MugImage(image: image, size: widget.size);
     return _PlaceholderMug(
       mug: widget.mug,
-      slot: widget.placeholderSlot ?? MugPicture.seriesSlot(widget.mug),
+      slot: MugPicture.seriesSlot(widget.mug),
       size: widget.size,
     );
   }

@@ -7,6 +7,7 @@ import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
 import '../home_screen.dart';
+import '../../widgets/page_insets.dart';
 
 /// The shelf with no mug on it: an empty plank with one sleepy paper mug (the
 /// screen's one doodle), a warm line on a paper card and a way to the mugs the
@@ -34,7 +35,7 @@ class ShelfEmpty extends StatelessWidget {
             AppSpacing.l,
             AppSpacing.l,
             AppSpacing.l,
-            AppSpacing.l + HomeNavInset.of(context),
+            AppSpacing.l + pageBottomInset(context),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

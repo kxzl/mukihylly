@@ -216,7 +216,8 @@ void main() {
   });
 
   testWidgets('a scroll builds no list row again', (tester) async {
-    await open(tester, AppRoutes.shelf, owned: 12);
+    // Short, so the planks do not fit and the shelf is the lazy list.
+    await open(tester, AppRoutes.shelf, owned: 12, height: 480);
     final listBefore = tester.widget<ListView>(find.byType(ListView));
     await tester.drag(find.byType(ListView), const Offset(0, -100));
     await tester.pump();

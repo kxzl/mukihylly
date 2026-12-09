@@ -12,9 +12,8 @@ import '../../collection_scope.dart';
 import '../../motion/pop_up.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../pencil/pencil.dart';
-import '../home_screen.dart';
+import '../../widgets/page_insets.dart';
 import '../../widgets/long_press_hint.dart';
-import '../../widgets/mug_picture.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
 import 'shelf_order.dart';
@@ -27,9 +26,11 @@ import 'shelf_order.dart';
 /// above the planks names the series and clears the filter.
 ///
 /// Each plank is one lazy list row, so a long collection builds only the rows
-/// on screen.
+/// on screen. When all the planks fit, they stand on the ground instead: the
+/// last one just above the nav strip and the scene's front, the sky over them
+/// (owner decision R).
 ///
-/// The scene of the session shows behind the planks: [HomeScreen] puts it
+/// The scene of the session shows behind the planks: the Home screen puts it
 /// behind the whole page.
 class ShelfView extends StatefulWidget {
   const ShelfView({super.key, this.series});
@@ -173,34 +174,84 @@ class _Planks extends StatelessWidget {
         );
         final rows = (mugs.length + columns - 1) ~/ columns;
         final steamId = _newest(mugs);
+        Widget plank(int row) {
+          final from = row * columns;
+          final to = math.min(from + columns, mugs.length);
+          return _PlankRow(
+            key: ValueKey('plank-${mugs[from].id}'),
+            columns: columns,
+            mugSize: mugSize,
+            first: from,
+            mugs: mugs.sublist(from, to),
+            steamId: steamId,
+            copies: [
+              for (final mug in mugs.sublist(from, to))
+                1 + (collection.entryOf(mug.id)?.duplicates ?? 0),
+            ],
+          );
+        }
+
+        // Room above the first row for the badges of its cards, and at the
+        // foot for what lies over the page (the nav strip, the scene front).
+        final top = AppSpacing.m;
+        final bottom = pageBottomInset(context);
+        // Rows are at least a card and a gap tall: when even that many do not
+        // fit, the shelf scrolls like a long list; when they do, the planks
+        // stand on the ground (owner decision R).
+        final fits =
+            top +
+                rows * (ShelfMug.cardSize(mugSize) + ShelfView.rowGap) +
+                bottom <=
+            constraints.maxHeight;
         return PopUpScope(
-          child: ListView.builder(
-            // Room above the first row for the badges of its cards, and at
-            // the foot for the nav strip that lies over the page.
-            padding: EdgeInsets.only(
-              top: AppSpacing.m,
-              bottom: HomeNavInset.of(context),
-            ),
-            itemCount: rows,
-            itemBuilder: (context, row) {
-              final from = row * columns;
-              final to = math.min(from + columns, mugs.length);
-              return _PlankRow(
-                key: ValueKey('plank-${mugs[from].id}'),
-                columns: columns,
-                mugSize: mugSize,
-                first: from,
-                mugs: mugs.sublist(from, to),
-                steamId: steamId,
-                copies: [
-                  for (final mug in mugs.sublist(from, to))
-                    1 + (collection.entryOf(mug.id)?.duplicates ?? 0),
-                ],
-              );
-            },
-          ),
+          child: fits
+              ? _GroundedPlanks(
+                  top: top,
+                  bottom: bottom,
+                  children: [for (var row = 0; row < rows; row++) plank(row)],
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.only(top: top, bottom: bottom),
+                  itemCount: rows,
+                  itemBuilder: (context, row) => plank(row),
+                ),
         );
       },
+    );
+  }
+}
+
+/// Few planks: one column that is at least as tall as the page and sets its
+/// rows at the bottom, so the last plank stands just above the ground (the
+/// bottom [bottom] is left for the nav strip and the scene front) and the sky
+/// is above the shelf. It scrolls if the rows turn out taller than the page
+/// (big text), from the top, like a long list.
+class _GroundedPlanks extends StatelessWidget {
+  const _GroundedPlanks({
+    required this.top,
+    required this.bottom,
+    required this.children,
+  });
+
+  final double top;
+  final double bottom;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: EdgeInsets.only(top: top, bottom: bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, constraints.maxHeight - top - bottom),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: children,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -239,8 +290,6 @@ class _PlankRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // From the whole plank, so a neighbour never shares a colour (decision O).
-    final slots = MugPicture.placeholderSlots(mugs);
     return Padding(
       padding: const EdgeInsets.only(bottom: ShelfView.rowGap),
       child: Stack(
@@ -274,7 +323,6 @@ class _PlankRow extends StatelessWidget {
                             column: i,
                             index: first + i,
                             steam: mugs[i].id == steamId,
-                            placeholderSlot: slots[i],
                           )
                         : const SizedBox.shrink(),
                   ),

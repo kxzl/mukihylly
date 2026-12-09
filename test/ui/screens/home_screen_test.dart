@@ -19,8 +19,9 @@ Future<void> pumpHome(
   WidgetTester tester,
   String route, {
   CollectionStore? collection,
+  double height = 740,
 }) async {
-  tester.view.physicalSize = const Size(360, 740);
+  tester.view.physicalSize = Size(360, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -239,6 +240,8 @@ void main() {
       await pumpHome(
         tester,
         route,
+        // Short, so the planks do not fit and the shelf scrolls.
+        height: 480,
         collection: fakeCollection(
           entries: {
             for (final id in [

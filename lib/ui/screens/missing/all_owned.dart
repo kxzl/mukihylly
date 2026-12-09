@@ -7,7 +7,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
-import '../home_screen.dart';
+import '../../widgets/page_insets.dart';
 
 /// The easter egg of Not yet owned when the user owns every mug: a cut-paper
 /// mug, a congratulation and one of the quotes in
@@ -44,7 +44,7 @@ class _AllOwnedPanelState extends State<AllOwnedPanel> {
           AppSpacing.l,
           AppSpacing.l,
           AppSpacing.l,
-          AppSpacing.l + HomeNavInset.of(context),
+          AppSpacing.l + pageBottomInset(context),
         ),
         child: PencilCard(
           padding: const EdgeInsets.all(AppSpacing.l),

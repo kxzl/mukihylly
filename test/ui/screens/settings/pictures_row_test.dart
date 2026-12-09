@@ -9,6 +9,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/settings/pictures_row.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -116,15 +117,14 @@ void main() {
     await pumpRow(tester);
 
     expect(text(Strings.picturesState), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
-    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.byType(PencilButton), findsNothing);
   });
 
   testWidgets('a manifest with no pack offers nothing', (tester) async {
     await pumpRow(tester, held: manifest(pack: false));
 
     expect(text(Strings.picturesState), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(PencilButton), findsNothing);
   });
 
   testWidgets('Downloading shows the percent and a Cancel button', (

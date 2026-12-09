@@ -15,6 +15,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
@@ -53,6 +54,7 @@ Future<CollectionStore> pumpApp(
 Future<CollectionStore> pumpSettingsNarrow(
   WidgetTester tester, {
   ThemeData? theme,
+  double textScale = 1,
 }) async {
   tester.view.physicalSize = const Size(360, 4000);
   tester.view.devicePixelRatio = 1;
@@ -76,6 +78,11 @@ Future<CollectionStore> pumpSettingsNarrow(
           pack: pack,
           child: MaterialApp(
             theme: theme ?? AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
             home: const SettingsScreen(),
           ),
         ),
@@ -101,11 +108,12 @@ Brightness brightness(WidgetTester tester) =>
 
 void main() {
   group('on a 360 dp phone', () {
-    testWidgets('no row overflows and no control wraps', (tester) async {
+    testWidgets('no row overflows and every chip is a full tap target', (
+      tester,
+    ) async {
       await pumpSettingsNarrow(tester);
 
       expect(tester.takeException(), isNull);
-      // Each segmented control is one line: its labels are one line high.
       for (final element in tester.widgetList<SettingRow>(
         find.byType(SettingRow, skipOffstage: false),
       )) {
@@ -120,39 +128,71 @@ void main() {
         Strings.motionFull,
         Strings.motionReduced,
       ]) {
-        final text = find.descendant(
-          of: find.widgetWithText(SettingSegment, label).first,
-          matching: find.text(label),
+        final size = tester.getSize(
+          find.widgetWithText(SettingSegment, label).first,
         );
-        expect(tester.getSize(text).height, lessThan(24), reason: label);
+        expect(size.height, greaterThanOrEqualTo(AppSizes.tap), reason: label);
+        expect(size.width, lessThanOrEqualTo(360), reason: label);
       }
     });
 
-    testWidgets('dark mode draws dimmed notes with cream text', (tester) async {
-      await pumpSettingsNarrow(tester, theme: AppTheme.dark);
-      const c = AppColors.dark;
+    for (final lang in ['en', 'nb', 'fi', 'sv']) {
+      testWidgets('text at 2.0 does not overflow ($lang)', (tester) async {
+        L10n.setLanguage(lang);
+        addTearDown(() => L10n.setLanguage('en'));
+        await pumpSettingsNarrow(tester, textScale: 2);
+        await tester.pump();
 
-      final fills = {
-        for (final card in tester.widgetList<Card>(find.byType(Card)))
-          card.color,
-      };
-      expect(fills, {c.noteLamp, c.noteLavender, c.noteSpruce, c.noteHeart});
-      expect(
-        tester.widget<Text>(find.text(Strings.groupLook)).style?.color,
-        c.noteInk,
-      );
-    });
+        expect(tester.takeException(), isNull);
+        // Scroll to the end: every group builds once.
+        await tester.drag(find.byType(ListView), const Offset(0, -8000));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      });
+    }
 
-    testWidgets('light mode keeps the pastel notes', (tester) async {
+    testWidgets('each group is one pencil card with a heading', (tester) async {
       await pumpSettingsNarrow(tester);
-      const c = AppColors.light;
 
-      final fills = {
-        for (final card in tester.widgetList<Card>(find.byType(Card)))
-          card.color,
-      };
-      expect(fills, {c.tintLamp, c.tintLavender, c.tintSpruce, c.tintHeart});
+      for (final heading in [
+        Strings.groupLook,
+        Strings.groupCollection,
+        Strings.groupLanguage,
+      ]) {
+        expect(
+          find.ancestor(
+            of: find.text(heading),
+            matching: find.byType(PencilCard),
+          ),
+          findsOneWidget,
+          reason: heading,
+        );
+      }
+      // No card is tappable: a row inside it is, and a tappable child inside
+      // a tappable card could not be reached by a screen reader.
+      for (final card in tester.widgetList<PencilCard>(
+        find.byType(PencilCard, skipOffstage: false),
+      )) {
+        expect(card.onTap, isNull);
+      }
     });
+
+    for (final (name, theme, colors) in [
+      ('light', AppTheme.light, AppColors.light),
+      ('dark', AppTheme.dark, AppColors.dark),
+    ]) {
+      testWidgets('headings are ink hand lettering ($name)', (tester) async {
+        await pumpSettingsNarrow(tester, theme: theme);
+
+        final heading = tester.widget<Text>(find.text(Strings.groupLook));
+        expect(heading.style?.color, colors.ink);
+        expect(heading.style?.fontSize, AppTextSizes.title);
+        final state = tester.widget<Text>(
+          find.text(Strings.sceneryRandomState),
+        );
+        expect(state.style?.color, colors.inkSoft);
+      });
+    }
 
     testWidgets('Motion offers System, Full and Reduced', (tester) async {
       await pumpSettingsNarrow(tester);

@@ -7,6 +7,7 @@ import 'package:mukihylly/data/treat_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 
@@ -88,10 +89,10 @@ void main() {
     expect(find.text(line), findsOneWidget);
     expect(find.text(treatScene.title), findsOneWidget);
     // Nothing to tap on the locked line: it is not the Thanks link either.
-    final tile = tester.widget<ListTile>(
-      find.ancestor(of: find.text(line), matching: find.byType(ListTile)),
+    final card = tester.widget<PencilCard>(
+      find.ancestor(of: find.text(line), matching: find.byType(PencilCard)),
     );
-    expect(tile.onTap, isNull);
+    expect(card.onTap, isNull);
   });
 
   testWidgets('after the unlock the scene is a normal choice', (tester) async {

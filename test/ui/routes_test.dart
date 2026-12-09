@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
 import '../helpers/fake_catalog.dart';
 
 final Finder backButton = find.byTooltip(Strings.back);
+
+/// The hanging sign of a SubPage that carries [title].
+Finder signTitle(String title) =>
+    find.byWidgetPredicate((w) => w is PencilSignTitle && w.text == title);
 
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -57,11 +62,7 @@ void main() {
         await pumpApp(tester);
         await open(tester, route);
 
-        expect(
-          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
-          findsOneWidget,
-          reason: route,
-        );
+        expect(signTitle(title), findsOneWidget, reason: route);
         expect(find.text(Strings.emptyShelfTitle), findsNothing, reason: route);
 
         await tester.tap(backButton);
@@ -212,11 +213,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(row));
         await tester.pumpAndSettle();
-        expect(
-          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
-          findsOneWidget,
-          reason: row,
-        );
+        expect(signTitle(title), findsOneWidget, reason: row);
 
         await tester.tap(backButton);
         await tester.pumpAndSettle();

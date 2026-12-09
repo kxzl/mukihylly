@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../pencil/pencil.dart';
 
 /// One segment of a [SettingSegments]: a [value], its [label] and whether it
 /// can be picked yet.
@@ -15,13 +16,12 @@ class SegmentOption<T> {
   final bool enabled;
 }
 
-/// One joined segmented control for a setting with two to four choices (owner
-/// decision Q17). Exactly one segment is selected. The segments share the
-/// width equally and a label shrinks to fit, so the control never wraps on a
-/// narrow phone. It sits on a settings note, so it uses the note inks. The
-/// selected segment is lavender with fixed dark ink, as the chips are.
+/// A group of pencil chips for a setting with two to four choices (owner
+/// decision Q17). Exactly one chip is selected: a tap on it again changes
+/// nothing. The chips sit in a row and wrap to a second line when a label is
+/// long or the text is large, so nothing is clipped.
 ///
-/// With [enabled] false the whole control is greyed and cannot be changed.
+/// With [enabled] false the whole group is faint and cannot be changed.
 class SettingSegments<T> extends StatelessWidget {
   const SettingSegments({
     super.key,
@@ -36,52 +36,27 @@ class SettingSegments<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final bool enabled;
 
-  static const double _border = 2;
-  static const Radius _outer = Radius.circular(AppRadii.m);
-  static const Radius _inner = Radius.circular(AppRadii.m - _border);
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final line = colors.notePencil;
-    final last = options.length - 1;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: line, width: _border),
-        borderRadius: const BorderRadius.all(_outer),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < options.length; i++) ...[
-              if (i > 0)
-                VerticalDivider(
-                  width: _border,
-                  thickness: _border,
-                  color: line,
-                ),
-              Expanded(
-                child: SettingSegment(
-                  label: options[i].label,
-                  selected: options[i].value == value,
-                  enabled: enabled && options[i].enabled,
-                  radius: BorderRadius.horizontal(
-                    left: i == 0 ? _inner : Radius.zero,
-                    right: i == last ? _inner : Radius.zero,
-                  ),
-                  onTap: () => onChanged(options[i].value),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return Wrap(
+      spacing: AppSpacing.s,
+      runSpacing: AppSpacing.s,
+      children: [
+        for (var i = 0; i < options.length; i++)
+          SettingSegment(
+            label: options[i].label,
+            selected: options[i].value == value,
+            enabled: enabled && options[i].enabled,
+            index: i,
+            onTap: () => onChanged(options[i].value),
+          ),
+      ],
     );
   }
 }
 
-/// One segment: a flat fill and a label that shrinks instead of wrapping.
+/// One chip of the group. A chip that cannot be picked is covered by a flat,
+/// see-through sheet of card paper (no opacity layer) and ignores taps.
 class SettingSegment extends StatelessWidget {
   const SettingSegment({
     super.key,
@@ -89,7 +64,7 @@ class SettingSegment extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onTap,
-    this.radius = BorderRadius.zero,
+    this.index = 0,
   });
 
   final String label;
@@ -97,63 +72,29 @@ class SettingSegment extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
-  /// The corners of the fill: round on the outer ends of the control only.
-  final BorderRadius radius;
+  /// The place in the group: seeds the cut of the chip.
+  final int index;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final style = Theme.of(context).textTheme.labelLarge;
-    // The selected fill is lavender with fixed dark ink. A segment that cannot
-    // be picked turns faint: soft ink, and a see-through lavender.
-    final fill = !selected
-        ? null
-        : enabled
-        ? colors.lavender
-        : colors.lavender.withValues(alpha: .4);
-    final ink = !enabled
-        ? colors.noteInkSoft
-        : selected
-        ? colors.inkFixed
-        : colors.noteInk;
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      excludeSemantics: true,
+    final chip = PencilChip(
       label: label,
-      onTap: enabled ? onTap : null,
-      child: Material(
-        type: fill == null ? MaterialType.transparency : MaterialType.canvas,
-        color: fill,
-        borderRadius: radius,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: enabled ? onTap : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.tap),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: style?.copyWith(
-                      color: ink,
-                      fontWeight: selected
-                          ? AppFontWeights.title
-                          : AppFontWeights.label,
-                    ),
-                  ),
-                ),
-              ),
+      selected: selected,
+      index: index,
+      onSelected: enabled ? (_) => onTap() : null,
+    );
+    if (enabled) return chip;
+    return Stack(
+      children: [
+        chip,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(
+              color: context.pencil.colors.card.withValues(alpha: .6),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

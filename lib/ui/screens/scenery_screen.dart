@@ -44,7 +44,7 @@ class SceneryScreen extends StatelessWidget {
           _Choice(
             key: const ValueKey(AppSettings.randomScenery),
             index: 1,
-            title: Strings.sceneryRandomTitle,
+            title: Strings.sceneryPlateRandomTitle,
             note: Strings.sceneryRandomNote,
             selected: fixed == null,
             onTap: () => store.updateSettings(
@@ -135,9 +135,9 @@ Widget _plate(
     index: index,
     // Use unlocks this one for everyone: show the rule and the progress and
     // leave nothing to tap. A tip scene opens Thanks.
-    note: scene.treatUnlocks
-        ? _progressText(context)
-        : Strings.sceneryLockedHint,
+    notes: scene.treatUnlocks
+        ? _progressLines(context)
+        : [Strings.sceneryLockedHint],
     selected: false,
     locked: true,
     onTap: scene.treatUnlocks
@@ -173,15 +173,13 @@ class _Grid extends StatelessWidget {
   );
 }
 
-/// The rule of the treat scene and how far the user is, in one line.
-String _progressText(BuildContext context) {
+/// How far the user is towards the treat scene, on two short lines.
+List<String> _progressLines(BuildContext context) {
   final progress = TreatScope.of(context).progress;
-  return Strings.treatProgress(
-    mugs: progress.ownedMugs,
-    mugsNeeded: treatMugs,
-    daysLeft: progress.daysLeft,
-    daysNeeded: treatDays,
-  );
+  return [
+    Strings.sceneryLockedMugs(progress.ownedMugs, treatMugs),
+    Strings.sceneryLockedDays(progress.daysLeft),
+  ];
 }
 
 /// The picture slot of the "change each time" choice: a shuffle mark on a flat

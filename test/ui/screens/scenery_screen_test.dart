@@ -201,6 +201,28 @@ void main() {
       expect(first.width, greaterThan(150));
     });
 
+    testWidgets('the random choice has the short title; the treat plate '
+        'shows its progress on two short lines', (tester) async {
+      await pumpScenery(tester);
+
+      expect(find.text(Strings.sceneryPlateRandomTitle), findsOneWidget);
+      expect(find.text(Strings.sceneryRandomNote), findsOneWidget);
+      final treat = find.byKey(ValueKey(treatScenes.first.id));
+      final tag = tester.widget<PencilTag>(
+        find.descendant(
+          of: treat,
+          matching: find.byWidgetPredicate(
+            (w) => w is PencilTag && w.label.contains('\n'),
+          ),
+        ),
+      );
+      final lines = tag.label.split('\n');
+      expect(lines, hasLength(2));
+      expect(lines[0], matches(RegExp(r'^\d+ of \d+ mugs$')));
+      expect(lines[1], contains('left'));
+      expect(tag.maxLines, 2);
+    });
+
     testWidgets('the chosen plate has the radio mark in its corner, a locked '
         'one the lock badge and a paper wash over the real picture', (
       tester,

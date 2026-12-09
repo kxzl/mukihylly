@@ -29,7 +29,7 @@ class ScenePlate extends StatelessWidget {
     required this.scene,
     required this.selected,
     required this.index,
-    this.note,
+    this.notes = const [],
     this.locked = false,
     this.onTap,
   });
@@ -38,8 +38,9 @@ class ScenePlate extends StatelessWidget {
   final bool selected;
   final bool locked;
 
-  /// The line of a locked scene: its hint or its progress.
-  final String? note;
+  /// The short lines of a locked scene: its hint, or its progress ("5 of 10
+  /// mugs", "14 days left"). Shown on one tag, a line each.
+  final List<String> notes;
 
   /// Seeds the cut and the tilt of the tags.
   final int index;
@@ -47,8 +48,9 @@ class ScenePlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final note = this.note;
-    final label = note == null ? scene.title : settingLabel(scene.title, note);
+    final label = notes.isEmpty
+        ? scene.title
+        : settingLabel(scene.title, notes.join(', '));
     return Semantics(
       inMutuallyExclusiveGroup: !locked,
       selected: selected,
@@ -103,13 +105,15 @@ class ScenePlate extends StatelessWidget {
                   maxLines: 2,
                 ),
               ),
-              if (note != null)
+              if (notes.isNotEmpty)
                 ExcludeSemantics(
                   child: PencilTag(
-                    label: note,
+                    label: notes.join('\n'),
                     index: index + 1,
                     hanging: false,
-                    maxLines: 4,
+                    // A hint is a sentence and may wrap; progress is two
+                    // short lines.
+                    maxLines: notes.length == 1 ? 4 : notes.length,
                   ),
                 ),
             ],

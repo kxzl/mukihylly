@@ -13,7 +13,6 @@ import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/overview/overview_counts.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 import 'package:mukihylly/ui/screens/overview/overview_worth.dart';
-import 'package:mukihylly/ui/screens/overview_screen.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
 import '../../../helpers/bundled_fonts.dart';

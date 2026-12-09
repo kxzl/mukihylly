@@ -1,0 +1,514 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
+import '../scene/scene_backdrop.dart';
+import '../scene/scene_diorama.dart';
+import '../scene/scene_front.dart';
+import '../scene_scope.dart';
+import 'book_chrome.dart';
+import 'book_gag.dart';
+import 'book_preview.dart';
+import 'book_print.dart';
+import 'book_tabs.dart';
+import 'stand_up.dart';
+
+/// Where the back wall's hinge (the crease) sits at rest, as a share of the
+/// page height (`BookTokens.crease*`). At text scale
+/// `BookTokens.largeTextScale` and up every crease is the header band only.
+enum BookCrease {
+  /// Home Shelf.
+  tall(BookTokens.creaseTall),
+
+  /// Not yet owned and Overview.
+  short(BookTokens.creaseShort),
+
+  /// The Mug detail spread.
+  spread(BookTokens.creaseSpread),
+
+  /// Settings and its sub-pages.
+  low(BookTokens.creaseLow);
+
+  const BookCrease(this.fraction);
+
+  final double fraction;
+}
+
+/// What a piece on a book page can read from its page ([BookPage.of]).
+abstract class BookPageState {
+  /// The page's list offset, clamped to 0 .. `SceneDiorama.maxScroll`.
+  ValueListenable<double> get scroll;
+
+  /// 0 flat .. 1 standing: drives every [StandUp] of the page.
+  Animation<double> get stand;
+
+  /// The crease's y after the scroll, in page coordinates: where the floor
+  /// sheet's top edge is now (for wall props).
+  double get floorTop;
+
+  /// The page's stable id ([BookPage.pageKey]).
+  String get pageKey;
+
+  /// The gag spot picked for this showing of the page, or null for none.
+  BookGagSpot? get gag;
+}
+
+/// One page of the book (owner decision D1): back to front, the page sheet
+/// (paper with its [print]), the back wall with the session's scene, the
+/// [wallProps] on the stage, the floor sheet with [slivers], the scene's
+/// front strip, the gutter and page stack, the [header] and the [tabs].
+///
+/// It owns the scroll (one `CustomScrollView` of [slivers]; lists inside use
+/// `SliverList.builder`), the stand-up of its pieces and the front strip's
+/// extent. It replaces `SceneScrollHost`, the `SubPage` backdrop and
+/// `HomeNavInset`. It pads the end of the floor itself, by the larger of the
+/// tabs' room ([BookTabs.insetOf]) and the front strip's room
+/// (`SceneFront.insetOf`), plus the keyboard: slivers add no bottom padding
+/// of their own.
+///
+/// Scroll: the floor sheet moves with the list and slides up over the stage
+/// until it reaches the header band; the wall moves at
+/// `BookTokens.parallaxWall`, the wall props at `parallaxMid`. Reduced motion:
+/// no parallax and no stand-up.
+///
+/// Without a scene session above it (a widget test, the gallery) the wall is
+/// a flat panel of the scene fallback colour.
+class BookPage extends StatefulWidget {
+  const BookPage({
+    super.key,
+    required this.pageKey,
+    required this.crease,
+    required this.slivers,
+    this.header,
+    this.wallProps = const [],
+    this.print = BookPrint.floor,
+    this.front = true,
+    this.tabs,
+    this.gagSpots = const [],
+  });
+
+  /// Stable id of the page: seeds its gags and its print.
+  final String pageKey;
+
+  final BookCrease crease;
+
+  /// The floor content, printed flat. Lists use `SliverList.builder`.
+  final List<Widget> slivers;
+
+  /// Pinned on the wall: usually a [BookHeader] (sign, ribbon, dog-ear).
+  final Widget? header;
+
+  /// Extra stand-ups on the stage (frame trees, the big mug), laid out in a
+  /// `Stack` the size of the page from its top to the crease: place them
+  /// with `Positioned` or `Align`, standing on its bottom edge.
+  final List<Widget> wallProps;
+
+  final BookPrint print;
+
+  /// Draw the scene's front strip in front of the floor.
+  final bool front;
+
+  /// The index tabs on Home, null elsewhere.
+  final BookTabs? tabs;
+
+  /// Where a critter may land on this page ([BookGag]).
+  final List<BookGagSpot> gagSpots;
+
+  /// The page around [context]. Needs a [BookPage] above it.
+  static BookPageState of(BuildContext context) {
+    final state = maybeOf(context);
+    assert(state != null, 'No BookPage above this context');
+    return state!;
+  }
+
+  /// The page around [context], or null.
+  static BookPageState? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_BookPageScope>()?.state;
+
+  @override
+  State<BookPage> createState() => _BookPageState();
+}
+
+class _BookPageScope extends InheritedWidget {
+  const _BookPageScope({required this.state, required super.child});
+
+  final _BookPageState state;
+
+  @override
+  bool updateShouldNotify(_BookPageScope oldWidget) => false;
+}
+
+class _BookPageState extends State<BookPage>
+    with SingleTickerProviderStateMixin
+    implements BookPageState {
+  late final ScrollController _controller = ScrollController(
+    initialScrollOffset: BookPreview.scroll,
+  )..addListener(_onScroll);
+  late final ValueNotifier<double> _scroll = ValueNotifier(
+    SceneDiorama.clampScroll(BookPreview.scroll),
+  );
+  late final AnimationController _own = AnimationController(
+    vsync: this,
+    duration: const Duration(
+      milliseconds: BookMotion.standEnd - BookMotion.standStart,
+    ),
+  );
+  final SceneFrontExtent _extent = SceneFrontExtent();
+  final ValueNotifier<double> _tabsInset = ValueNotifier(0);
+  final GlobalKey _headerKey = GlobalKey();
+  final GlobalKey _tabsKey = GlobalKey();
+
+  Animation<double>? _driver;
+  Animation<double>? _waiting;
+  bool _started = false;
+  double _headerHeight = BookTokens.headerGuess;
+  double _crease = 0;
+  BookGagSpot? _gag;
+
+  @override
+  ValueListenable<double> get scroll => _scroll;
+
+  @override
+  Animation<double> get stand => _driver ?? _own;
+
+  @override
+  double get floorTop => _crease - _scroll.value;
+
+  @override
+  String get pageKey => widget.pageKey;
+
+  @override
+  BookGagSpot? get gag => _gag;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _driver = BookStandDriver.maybeOf(context);
+    if (_started) return;
+    _started = true;
+    _gag = BookGag.pick(widget.pageKey, BookGag.turns, widget.gagSpots);
+    // A new list stands at the top: the scene under a pushed page lines up.
+    context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
+        _scroll.value;
+    final route = ModalRoute.of(context)?.animation;
+    if (AppMotion.of(context).reduced ||
+        route == null ||
+        route.status == AnimationStatus.completed) {
+      _own.value = 1;
+    } else {
+      // Pieces lie flat while the page turns in, then stand up.
+      _waiting = route..addStatusListener(_onRoute);
+    }
+  }
+
+  void _onRoute(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _waiting?.removeStatusListener(_onRoute);
+    _waiting = null;
+    if (mounted) _own.forward();
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final at = SceneDiorama.clampScroll(_controller.position.pixels);
+    _scroll.value = at;
+    context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll = at;
+  }
+
+  /// Reads the header and the tabs after layout; a header of another height
+  /// rebuilds the page once.
+  void _measure(Duration _) {
+    if (!mounted) return;
+    final tabs = _tabsKey.currentContext?.size?.height ?? 0;
+    if ((tabs - _tabsInset.value).abs() > 0.5) _tabsInset.value = tabs;
+    final header = _headerKey.currentContext?.size?.height;
+    if (header != null && (header - _headerHeight).abs() > 0.5) {
+      setState(() => _headerHeight = header);
+    }
+  }
+
+  @override
+  void dispose() {
+    _waiting?.removeStatusListener(_onRoute);
+    _controller.dispose();
+    _scroll.dispose();
+    _own.dispose();
+    _extent.dispose();
+    _tabsInset.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback(_measure);
+    final colors = context.appColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final padding = MediaQuery.paddingOf(context);
+    final large =
+        MediaQuery.textScalerOf(context).scale(1) >= BookTokens.largeTextScale;
+    final reduced = AppMotion.of(context).reduced;
+    final scene = SceneBackdrop.canShow(context);
+    final front = widget.front && scene;
+    final gutter = BookGutter.width;
+    return _BookPageScope(
+      state: this,
+      child: BookStandUpScope(
+        stand: stand,
+        child: BookTabsInset(
+          inset: _tabsInset,
+          child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            backgroundColor: colors.paper,
+            body: LayoutBuilder(
+              builder: (context, constraints) {
+                final size = constraints.biggest;
+                final band =
+                    padding.top + _headerHeight + BookTokens.headerBandGap;
+                final crease = large
+                    ? band
+                    : math.max(band, widget.crease.fraction * size.height);
+                _crease = crease;
+                final wall = Rect.fromLTRB(
+                  gutter + BookTokens.wallInset,
+                  padding.top + BookTokens.wallTop,
+                  size.width - BookTokens.stackEdge - BookTokens.wallInset,
+                  crease,
+                );
+                final list = _list(context, crease - band);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // 1. The page sheet.
+                    CustomPaint(
+                      painter: BookPrintPainter(widget.print, dark: dark),
+                    ),
+                    // 2. The back wall with the scene.
+                    Positioned.fromRect(
+                      rect: wall,
+                      child: _Parallax(
+                        scroll: reduced ? null : _scroll,
+                        factor: BookTokens.parallaxWall,
+                        child: _Wall(scene: scene, front: front),
+                      ),
+                    ),
+                    // 3. Wall props on the stage.
+                    if (widget.wallProps.isNotEmpty)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: crease,
+                        child: _Parallax(
+                          scroll: reduced ? null : _scroll,
+                          factor: BookTokens.parallaxMid,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: widget.wallProps,
+                          ),
+                        ),
+                      ),
+                    // 4. The floor sheet and the slivers on it.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: band,
+                      bottom: 0,
+                      child: CustomPaint(
+                        painter: FloorSheetPainter(
+                          scroll: _scroll,
+                          gap: crease - band,
+                          paper: colors.paper,
+                          line: colors.pencil,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: band,
+                      bottom: 0,
+                      child: front
+                          ? SceneFrontInset(extent: _extent, child: list)
+                          : list,
+                    ),
+                    // 6. The front strip: fixed, no taps.
+                    if (front)
+                      Positioned.fill(child: SceneFront(extent: _extent)),
+                    // 7. Book chrome.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: gutter,
+                      child: const BookGutter(),
+                    ),
+                    PageStackEdge(bottom: widget.tabs != null),
+                    if (widget.header != null)
+                      Positioned(
+                        left: gutter,
+                        right: BookTokens.stackEdge,
+                        top: padding.top,
+                        child: KeyedSubtree(
+                          key: _headerKey,
+                          child: widget.header!,
+                        ),
+                      ),
+                    if (widget.tabs != null)
+                      Positioned(
+                        left: gutter,
+                        right: BookTokens.stackEdge,
+                        bottom: 0,
+                        child: KeyedSubtree(key: _tabsKey, child: widget.tabs!),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _list(BuildContext context, double gap) {
+    return CustomScrollView(
+      controller: _controller,
+      slivers: [
+        SliverToBoxAdapter(child: SizedBox(height: gap)),
+        ...widget.slivers,
+        SliverToBoxAdapter(
+          child: Builder(
+            builder: (context) => SizedBox(
+              height:
+                  math.max(
+                    BookTabs.insetOf(context),
+                    SceneFront.insetOf(context),
+                  ) +
+                  MediaQuery.viewInsetsOf(context).bottom +
+                  AppSpacing.l,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Moves [child] up by [factor] of the clamped [scroll]. Only the transform
+/// changes on a scroll; [child] is not rebuilt.
+class _Parallax extends StatelessWidget {
+  const _Parallax({
+    required this.scroll,
+    required this.factor,
+    required this.child,
+  });
+
+  final ValueListenable<double>? scroll;
+  final double factor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = scroll;
+    if (s == null) return child;
+    return ValueListenableBuilder<double>(
+      valueListenable: s,
+      child: child,
+      builder: (context, offset, child) => Transform.translate(
+        offset: Offset(0, -SceneDiorama.clampScroll(offset) * factor),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The back wall: the scene clipped hard-edged to the panel, with a pencil
+/// outline over the cut. A1 draws the scene's back layers in the panel; A2
+/// splits sky and strips (`SceneLayers.wall`, `strips`).
+class _Wall extends StatelessWidget {
+  const _Wall({required this.scene, required this.front});
+
+  final bool scene;
+  final bool front;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return RepaintBoundary(
+      child: CustomPaint(
+        foregroundPainter: _WallEdgePainter(colors.pencil),
+        child: ClipRect(
+          child: scene
+              ? SceneBackdrop(
+                  layers: front ? SceneLayers.back : SceneLayers.all,
+                )
+              : ColoredBox(color: colors.sceneFallback),
+        ),
+      ),
+    );
+  }
+}
+
+class _WallEdgePainter extends CustomPainter {
+  _WallEdgePainter(this.line);
+
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = PencilTokens.frameLineWidth
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WallEdgePainter old) => old.line != line;
+}
+
+/// The floor sheet: calm paper from the crease down, with a pencil line on
+/// the crease. Its top is [gap] below the header band at rest and comes up
+/// with the [scroll], stopping at the band. Repaints on a scroll, never
+/// rebuilds.
+class FloorSheetPainter extends CustomPainter {
+  FloorSheetPainter({
+    required this.scroll,
+    required this.gap,
+    required this.paper,
+    required this.line,
+  }) : super(repaint: scroll);
+
+  final ValueListenable<double> scroll;
+  final double gap;
+  final Color paper;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = math.max(0.0, gap - scroll.value);
+    canvas.drawRect(
+      Rect.fromLTRB(0, top, size.width, size.height),
+      Paint()..color = paper,
+    );
+    canvas.drawLine(
+      Offset(0, top),
+      Offset(size.width, top),
+      Paint()
+        ..strokeWidth = PencilTokens.lineWidth
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(FloorSheetPainter old) =>
+      old.scroll != scroll ||
+      old.gap != gap ||
+      old.paper != paper ||
+      old.line != line;
+}

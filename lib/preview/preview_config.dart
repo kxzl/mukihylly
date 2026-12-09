@@ -7,7 +7,11 @@ import '../ui/screens/settings/scenes.dart';
 ///
 /// `?theme=light|dark`, `?lang=en|nb|fi|sv`, `?owned=none|some|all`,
 /// `?scene=<scene id>`, `?unlocked=1` (every tip and treat scene unlocked),
-/// `?motion=reduced|full`. The route is the hash: `#/missing`. The real app
+/// `?motion=reduced|full`, `?turn=<from>&t=<0..1>` (freeze a page change
+/// from tab `<from>`, an index or a Home tab name, into the shown page at
+/// `t`; motion is then full unless `motion=` says otherwise), `?scroll=<dp>`
+/// (book pages start scrolled), `?page=<n>` (the `#/book` gallery's first
+/// page). The route is the hash: `#/missing`. The real app
 /// has none of this: it is read only by `lib/main_preview.dart`.
 class PreviewConfig {
   const PreviewConfig({
@@ -17,21 +21,53 @@ class PreviewConfig {
     this.scene,
     this.unlocked = false,
     this.motion = MotionSetting.reduced,
+    this.turnFrom,
+    this.turnT = 1,
+    this.scroll = 0,
+    this.page = 0,
   });
 
   /// Reads [query], the query parameters of the page address.
   factory PreviewConfig.fromQuery(Map<String, String> query) {
     T pick<T extends Enum>(List<T> values, String key, T fallback) =>
         values.asNameMap()[query[key]] ?? fallback;
+    final turn = query['turn'];
+    final turnFrom = turn == null
+        ? null
+        : int.tryParse(turn) ?? _tabNames.indexOf(turn);
+    final frozen = turnFrom != null && turnFrom >= 0;
     return PreviewConfig(
+      turnFrom: frozen ? turnFrom : null,
+      turnT: (double.tryParse(query['t'] ?? '') ?? 1).clamp(0.0, 1.0),
+      scroll: double.tryParse(query['scroll'] ?? '') ?? 0,
+      page: int.tryParse(query['page'] ?? '') ?? 0,
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.light),
       language: query['lang'] ?? 'en',
       owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
       scene: query['scene'],
       unlocked: query['unlocked'] == '1',
-      motion: pick(MotionSetting.values, 'motion', MotionSetting.reduced),
+      motion: pick(
+        MotionSetting.values,
+        'motion',
+        frozen ? MotionSetting.full : MotionSetting.reduced,
+      ),
     );
   }
+
+  /// Home's tabs by name, in tab order (`HomeTab`).
+  static const List<String> _tabNames = ['shelf', 'missing', 'overview'];
+
+  /// The page a frozen change starts from, or null for none.
+  final int? turnFrom;
+
+  /// Where the frozen change stands, 0 to 1.
+  final double turnT;
+
+  /// How far book pages start scrolled, in dp.
+  final double scroll;
+
+  /// The first page of the `#/book` gallery.
+  final int page;
 
   final ThemeSetting theme;
   final String language;

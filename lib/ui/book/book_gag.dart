@@ -1,0 +1,68 @@
+import 'package:flutter/widgets.dart';
+
+import '../../theme/app_theme.dart';
+import '../pencil/pencil.dart';
+import 'book_page.dart';
+
+/// A place on a page where a critter may land (owner decision D8): the
+/// shelf's first step end, a mug handle. The page lists its spots in
+/// `BookPage.gagSpots`; a [BookGag] at that place shows its critter when the
+/// page's seed picks the spot.
+@immutable
+class BookGagSpot {
+  const BookGagSpot(this.id);
+
+  /// Stable within the page.
+  final String id;
+
+  @override
+  bool operator ==(Object other) => other is BookGagSpot && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'BookGagSpot($id)';
+}
+
+/// A critter that may pop in late on a page change: shows [child] when the
+/// page's gag seed picks [spot], else nothing. About one page change in
+/// `BookTokens.gagRatio` gets one gag (`pencilHash(pageKey, turnCount) % 3 ==
+/// 0`), never on the first frame of a cold start, never in widget tests
+/// unless a test sets [enabled]. A2 plays the pop and hop
+/// (`BookMotion.gagStart` to `gagEnd`); A1 shows the critter still.
+class BookGag extends StatelessWidget {
+  const BookGag({super.key, required this.spot, required this.child});
+
+  final BookGagSpot spot;
+
+  /// The critter (`PencilCritter` from the kit). Hidden from screen readers.
+  final Widget child;
+
+  /// Page changes so far in this app run: the seed's second half. The
+  /// switcher and the book route count it.
+  static int turns = 0;
+
+  /// Off in widget tests (their binding is not the app's), on in the app.
+  /// A test that wants gags sets it.
+  static bool? enabled;
+
+  static bool get _on =>
+      enabled ?? WidgetsBinding.instance is WidgetsFlutterBinding;
+
+  /// The spot of [spots] that page [pageKey] shows a critter on at change
+  /// [turn], or null for none this time.
+  static BookGagSpot? pick(String pageKey, int turn, List<BookGagSpot> spots) {
+    if (spots.isEmpty || turn <= 0 || !_on) return null;
+    final h = pencilHash(pencilHashText(pageKey) ^ turn);
+    if (h % BookTokens.gagRatio != 0) return null;
+    return spots[(h ~/ BookTokens.gagRatio) % spots.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final page = BookPage.maybeOf(context);
+    if (page == null || page.gag != spot) return const SizedBox.shrink();
+    return ExcludeSemantics(child: IgnorePointer(child: child));
+  }
+}

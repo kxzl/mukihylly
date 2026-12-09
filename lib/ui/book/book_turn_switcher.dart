@@ -1,0 +1,184 @@
+import 'package:flutter/widgets.dart';
+
+import '../../theme/app_theme.dart';
+import '../motion/motion_pose.dart';
+import '../motion/motion_pose_box.dart';
+import 'book_gag.dart';
+import 'book_preview.dart';
+import 'stand_up.dart';
+
+/// Home's in-place page change between [count] pages (owner decision D3).
+/// A page is built the first time it is shown and then kept (`Offstage` and
+/// `TickerMode`, as Home does today), so its scroll, search and filters
+/// survive a change.
+///
+/// On a change to a higher [index] the old page (one snapshot) turns away on
+/// the spine over the new one; to a lower index the new page turns in from
+/// the left over the old one. The new page stands up in
+/// `BookMotion.standStart` .. `standEnd` (it reads the stand value through
+/// [BookStandDriver]). The new page takes taps from 0 ms; the turning old
+/// page takes none. A change during a change jumps the running one to its
+/// end first. Reduced motion: the new page fades in over
+/// `BookMotion.reducedFade`, nothing else.
+///
+/// A1: the leaf turn and the stand-up; A2 adds the fold flat of the old page,
+/// the shade under the leaf, the edge line, the tab spring and the gag.
+class BookTurnSwitcher extends StatefulWidget {
+  const BookTurnSwitcher({
+    super.key,
+    required this.index,
+    required this.count,
+    required this.builder,
+  });
+
+  /// The page shown.
+  final int index;
+
+  /// The number of pages.
+  final int count;
+
+  /// Builds page `i`, usually a `BookPage`.
+  final IndexedWidgetBuilder builder;
+
+  @override
+  State<BookTurnSwitcher> createState() => _BookTurnSwitcherState();
+}
+
+class _BookTurnSwitcherState extends State<BookTurnSwitcher>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _change = AnimationController(
+    vsync: this,
+    duration: BookMotion.duration,
+  )..addStatusListener(_onChange);
+  late final Set<int> _built = {widget.index};
+  final SnapshotController _snapshot = SnapshotController();
+
+  /// The controller of every page that is not turning: never snapshots.
+  final SnapshotController _still = SnapshotController();
+
+  /// The page being left, while a change runs.
+  int? _from;
+
+  late final Animation<double> _leaf = CurvedAnimation(
+    parent: _change,
+    curve: BookMotion.phase(BookMotion.leafStart, BookMotion.leafEnd),
+  );
+  late final Animation<double> _stand = CurvedAnimation(
+    parent: _change,
+    curve: BookMotion.phase(BookMotion.standStart, BookMotion.standEnd),
+  );
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _change,
+    curve: BookMotion.phase(0, BookMotion.reducedFade),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final from = BookPreview.turnFrom;
+    if (from != null &&
+        from != widget.index &&
+        from >= 0 &&
+        from < widget.count) {
+      // The preview freezes one frame of a change into this page.
+      BookPreview.turnFrom = null;
+      _from = from;
+      _built.add(from);
+      _change.value = BookPreview.turnT.clamp(0.0, 1.0);
+      _snapshot.allowSnapshotting = _change.value < 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(BookTurnSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) _start(oldWidget.index);
+  }
+
+  void _start(int from) {
+    // A change during a change: the running one lands first.
+    if (_change.isAnimating) _change.value = 1;
+    BookGag.turns++;
+    _from = from;
+    _built.add(widget.index);
+    _snapshot.allowSnapshotting = true;
+    _change.forward(from: 0);
+  }
+
+  void _onChange(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _snapshot.allowSnapshotting = false;
+    if (mounted && _from != null) setState(() => _from = null);
+  }
+
+  @override
+  void dispose() {
+    _change.dispose();
+    _snapshot.dispose();
+    _still.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = AppMotion.of(context).reduced;
+    final from = _from;
+    final index = widget.index;
+    final backward = from != null && index < from;
+    final pose = reduced
+        ? const FadePose()
+        : LeafPose(
+            curve: AppMotion.of(context).pageTurnCurve,
+            reverse: backward,
+          );
+    // Every page keeps one shape of tree whether it turns or not, so a
+    // change never rebuilds a page's state: only the modes switch.
+    Widget page(int i) {
+      final shown = i == index;
+      final turning = from != null && (reduced || backward ? shown : i == from);
+      return Offstage(
+        key: ValueKey<int>(i),
+        offstage: !(shown || i == from),
+        child: IgnorePointer(
+          // The page being left never takes a tap.
+          ignoring: i == from,
+          child: MotionPoseBox(
+            animation: reduced ? _fade : _leaf,
+            pose: pose,
+            mode: turning ? MotionPoseMode.play : MotionPoseMode.rest,
+            child: SnapshotWidget(
+              controller: turning && !reduced ? _snapshot : _still,
+              mode: SnapshotMode.permissive,
+              child: TickerMode(
+                enabled: shown,
+                child: BookStandDriver(
+                  stand: shown && from != null && !reduced
+                      ? _stand
+                      : kAlwaysCompleteAnimation,
+                  child: Builder(
+                    builder: (context) => widget.builder(context, i),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Paint order: the kept pages, then the two of the change, the one
+    // that turns on top.
+    final order = <int>[
+      for (final i in _built.toList()..sort())
+        if (i != index && i != from) i,
+      if (from != null) ...[
+        if (reduced || backward) ...[from, index] else ...[index, from],
+      ] else
+        index,
+    ];
+    return Stack(
+      fit: StackFit.expand,
+      children: [for (final i in order) page(i)],
+    );
+  }
+}

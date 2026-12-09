@@ -11,8 +11,11 @@ import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
 import 'font_licenses.dart';
 import 'models/app_settings.dart';
+import 'logic/scene_pick.dart';
+import 'preview/book_gallery.dart';
 import 'preview/kit_gallery.dart';
 import 'preview/memory_collection_file.dart';
+import 'ui/book/book_preview.dart';
 import 'ui/pencil/pencil.dart';
 import 'ui/scene/scene_precache.dart';
 import 'preview/preview_config.dart';
@@ -28,6 +31,9 @@ Future<void> main() async {
   // The pencil kit's grain tile, as the app makes it at start-up: never
   // awaited, the kit draws plain paper until it is ready.
   unawaited(PencilGrain.ensure());
+  BookPreview.turnFrom = config.turnFrom;
+  BookPreview.turnT = config.turnT;
+  BookPreview.scroll = config.scroll;
   // `#/kit`: the kit gallery instead of the app.
   if (Uri.base.fragment.startsWith('/kit')) {
     runApp(
@@ -36,6 +42,25 @@ Future<void> main() async {
         page: Uri.base.fragment.startsWith('/kit2') ? 2 : 1,
         dark: config.theme == ThemeSetting.dark,
         reduced: config.motion != MotionSetting.full,
+      ),
+    );
+    return;
+  }
+  if (Uri.base.fragment.startsWith('/book')) {
+    final store = CollectionStore(
+      file: MemoryCollectionFile(),
+      saveDelay: const Duration(days: 1),
+    );
+    store.value = CollectionState(settings: config.settings, loaded: true);
+    final seed = Random().nextInt(0x7fffffff);
+    _holdForScene(store, seed);
+    runApp(
+      BookGalleryApp(
+        dark: config.theme == ThemeSetting.dark,
+        reduced: config.motion == MotionSetting.reduced,
+        page: config.page,
+        store: store,
+        session: SceneSession(random: Random(seed)),
       ),
     );
     return;
@@ -64,27 +89,32 @@ Future<void> main() async {
   // at rest. Only here: the app's own start-up (`main.dart`) draws paper
   // first. The seed stays below 2^31 (`1 << 32` is 0 on the web).
   final sceneSeed = Random().nextInt(0x7fffffff);
-  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
-  if (view != null) {
-    final binding = WidgetsBinding.instance;
-    unawaited(
-      ScenePrecache.holdFirstFrame(
-        ScenePrecache.warmStart(
-          settings: collection.value.settings,
-          random: Random(sceneSeed),
-          view: view,
-        ),
-        cap: const Duration(seconds: 5),
-        defer: binding.deferFirstFrame,
-        allow: binding.allowFirstFrame,
-      ),
-    );
-  }
+  _holdForScene(collection, sceneSeed);
   runApp(
     MukihyllyApp(
       repository: repository,
       collection: collection,
       random: Random(sceneSeed),
+    ),
+  );
+}
+
+/// Holds the first frame until the scene of [store]'s settings is decoded
+/// (at most 5 s), so a shot shows the scene at rest.
+void _holdForScene(CollectionStore store, int seed) {
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  if (view == null) return;
+  final binding = WidgetsBinding.instance;
+  unawaited(
+    ScenePrecache.holdFirstFrame(
+      ScenePrecache.warmStart(
+        settings: store.value.settings,
+        random: Random(seed),
+        view: view,
+      ),
+      cap: const Duration(seconds: 5),
+      defer: binding.deferFirstFrame,
+      allow: binding.allowFirstFrame,
     ),
   );
 }

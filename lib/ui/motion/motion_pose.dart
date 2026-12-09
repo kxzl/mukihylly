@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart' show BookTokens;
 import 'motion_specs.dart';
 
 /// What a [MotionPoseBox] looks like at animation value `t`: an opacity and a
@@ -245,6 +246,86 @@ class MugLiftPose extends MotionPose {
       ..rotateZ(-AppMotion.flightLiftDegrees * _toRadians * e)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-cx, -cy, 0, 1);
+    return true;
+  }
+}
+
+/// A pop-up piece standing up on its base hinge: at progress 0 it lies
+/// tipped back `BookTokens.foldDegrees` (almost flat on the page), at 1 it
+/// stands upright. [timing] maps the page's stand value to this piece (its
+/// stagger slot and the overshoot curve). The [hinge] stays fixed: it is the
+/// line the piece is glued on. Opacity is always 1, so the box never adds an
+/// opacity layer.
+class StandUpPose extends MotionPose {
+  const StandUpPose({
+    this.timing = Curves.linear,
+    this.hinge = Alignment.bottomCenter,
+  });
+
+  /// Maps the page's stand value to this piece's progress.
+  final Curve timing;
+
+  /// The hinge line, as an alignment in the piece's box. Only its y matters
+  /// for the fold; its x is the vanishing point of the perspective.
+  final Alignment hinge;
+
+  /// The tilt at progress [e], in radians: negative tips the top away from
+  /// the eye (Flutter's z, see [applyPerspective]).
+  static double angle(double e) =>
+      -BookTokens.foldDegrees * _toRadians * (1 - e);
+
+  @override
+  double opacityAt(double t) => 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    final double e = timing.transform(t.clamp(0.0, 1.0));
+    if (e == 1) return false;
+    final Offset h = hinge.alongSize(size);
+    out
+      ..translateByDouble(h.dx, h.dy, 0, 1)
+      ..applyPerspectiveOf(BookTokens.perspective)
+      ..rotateX(angle(e))
+      ..translateByDouble(-h.dx, -h.dy, 0, 1);
+    return true;
+  }
+}
+
+/// The old page of a page change turning away on the spine (its left edge):
+/// at 0 it lies flat, at 1 it has turned `AppMotion.pageTurnDegrees` towards
+/// the eye and over. Past 90 degrees its back would show, so it is hidden
+/// (opacity 0 means not painted, never a layer). [reverse] turns the new
+/// page in from the left over the old one instead: flat at 1.
+class LeafPose extends MotionPose {
+  const LeafPose({this.curve = Curves.easeInOut, this.reverse = false});
+
+  /// Easing of the turn, `AppMotion.pageTurnCurve`.
+  final Curve curve;
+
+  /// True for a backward change: the leaf comes in, from turned to flat.
+  final bool reverse;
+
+  /// The turn at [t], in radians.
+  double angle(double t) {
+    final double e = curve.transform(t.clamp(0.0, 1.0));
+    return AppMotion.pageTurnDegrees * _toRadians * (reverse ? 1 - e : e);
+  }
+
+  @override
+  double opacityAt(double t) => angle(t) > PageTurnPose._quarter ? 0 : 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    final double a = angle(t);
+    if (a == 0) return false;
+    final double cx = size.width / 2;
+    final double cy = size.height / 2;
+    out
+      ..translateByDouble(cx, cy, 0, 1)
+      ..applyPerspectiveOf(PageTurnPose.perspectiveFor(size.width))
+      ..translateByDouble(-cx, 0, 0, 1)
+      ..rotateY(a)
+      ..translateByDouble(0, -cy, 0, 1);
     return true;
   }
 }

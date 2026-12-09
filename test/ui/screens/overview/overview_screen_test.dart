@@ -12,6 +12,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
+import 'package:mukihylly/ui/screens/overview/overview_worth.dart';
 
 import '../../../helpers/fake_catalog.dart';
 
@@ -41,19 +42,32 @@ Future<CollectionStore> pumpOverview(
   return store;
 }
 
-/// The big number text inside the tile with [label].
+/// The number on the count line with [label].
 String bigOf(WidgetTester tester, String label) {
-  final tile = find.ancestor(
+  final line = find.ancestor(
     of: find.text(label),
-    matching: find.byType(Column),
+    matching: find.byType(PencilPressable),
   );
   final texts = find
-      .descendant(of: tile.first, matching: find.byType(Text))
+      .descendant(of: line.first, matching: find.byType(Text))
       .evaluate()
       .map((e) => (e.widget as Text).data)
       .toList();
-  return texts.first!;
+  return texts.last!;
 }
+
+/// The amount on the worth note.
+String worthOf(WidgetTester tester) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.descendant(
+          of: find.byType(OverviewWorth),
+          matching: find.byType(FittedBox),
+        ),
+        matching: find.byType(Text),
+      ),
+    )
+    .data!;
 
 void main() {
   testWidgets('the series heading is a PencilSectionTitle on a non-hanging '
@@ -87,13 +101,52 @@ void main() {
     );
   });
 
-  testWidgets('the fine print is on a lavender note', (tester) async {
-    await pumpOverview(tester);
+  testWidgets('the worth and its fine print share one lamp note', (
+    tester,
+  ) async {
+    await pumpOverview(
+      tester,
+      entries: {
+        'vd-1991-lantern': CollectionEntry(
+          mark: Mark.owned,
+          added: _day,
+          value: 50,
+        ),
+        'vd-1996-footbridge': CollectionEntry(mark: Mark.owned, added: _day),
+      },
+    );
     final note = find.ancestor(
       of: find.text(Strings.overviewNote),
       matching: find.byType(PencilNote),
     );
-    expect(tester.widget<PencilNote>(note).tint, PencilTint.lavender);
+    expect(tester.widget<PencilNote>(note).tint, PencilTint.lamp);
+    expect(
+      find.descendant(of: note, matching: find.text(Strings.overviewWorth)),
+      findsOneWidget,
+    );
+    expect(find.byType(PencilNote), findsOneWidget);
+  });
+
+  testWidgets('the fine print is hidden while no owned mug has a value', (
+    tester,
+  ) async {
+    await pumpOverview(tester);
+    expect(find.text(Strings.overviewNote), findsNothing);
+    expect(find.textContaining('from the rough guide'), findsNothing);
+    expect(find.textContaining('with no value'), findsNothing);
+  });
+
+  testWidgets('owned mugs with no value at all say nothing either', (
+    tester,
+  ) async {
+    await pumpOverview(
+      tester,
+      entries: {
+        'vd-1991-lantern': CollectionEntry(mark: Mark.owned, added: _day),
+      },
+    );
+    expect(bigOf(tester, Strings.overviewOwned), '1');
+    expect(find.text(Strings.overviewNote), findsNothing);
   });
 
   testWidgets('empty collection: zeros, catalog count, series at 0', (
@@ -106,8 +159,7 @@ void main() {
     expect(bigOf(tester, Strings.overviewWishlist), '0');
     expect(bigOf(tester, Strings.overviewNotOwned), '$all');
     expect(bigOf(tester, Strings.overviewCatalog), '$all');
-    expect(bigOf(tester, Strings.overviewWorth), Strings.overviewNoWorth);
-    expect(find.text(Strings.overviewFromGuide(0, 0)), findsOneWidget);
+    expect(worthOf(tester), Strings.overviewNoWorth);
     expect(find.text(Strings.overviewSeries), findsOneWidget);
     expect(find.text('Valley Days'), findsOneWidget);
     expect(find.text(Strings.overviewSeriesCount(0, 3)), findsWidgets);
@@ -135,16 +187,17 @@ void main() {
     expect(bigOf(tester, Strings.overviewWishlist), '1');
     expect(bigOf(tester, Strings.overviewNotOwned), '${all - 2}');
     expect(
-      bigOf(tester, Strings.overviewWorth),
+      worthOf(tester),
       Strings.overviewAbout(Strings.money(100, DisplayCurrency.eur)),
     );
-    expect(find.textContaining(Strings.overviewNoValue(1)), findsOneWidget);
+    expect(find.text(Strings.overviewNoValue(1)), findsOneWidget);
+    expect(find.text(Strings.overviewFromGuide(0, 2)), findsOneWidget);
     expect(find.text(Strings.overviewSeriesCount(2, 3)), findsOneWidget);
 
     store.updateSettings((s) => s.copyWith(currency: DisplayCurrency.nok));
     await tester.pumpAndSettle();
     expect(
-      bigOf(tester, Strings.overviewWorth),
+      worthOf(tester),
       Strings.overviewAbout(Strings.money(1160, DisplayCurrency.nok)),
     );
   });
@@ -195,7 +248,7 @@ void main() {
       );
       // 1160 NOK is 100 EUR, plus 50 EUR.
       expect(
-        bigOf(tester, Strings.overviewWorth),
+        worthOf(tester),
         Strings.overviewAbout(Strings.money(150, DisplayCurrency.eur)),
       );
     },
@@ -239,16 +292,6 @@ void main() {
     );
   });
 
-  testWidgets('the worth tile shows Coming later', (tester) async {
-    await pumpOverview(tester);
-    await tester.tap(find.text(Strings.overviewWorth));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(Strings.comingLater), findsOneWidget);
-    expect(find.text(Strings.overviewTitle), findsWidgets);
-    await tester.pump(const Duration(seconds: 10));
-  });
-
   testWidgets('the wishlist tile opens Not yet owned with Wishlist on', (
     tester,
   ) async {
@@ -276,7 +319,7 @@ void main() {
     expect(find.text(Strings.mugCount(1)), findsOneWidget);
   });
 
-  testWidgets('a series bar opens the shelf filtered to that series', (
+  testWidgets('a series plank opens the shelf filtered to that series', (
     tester,
   ) async {
     await pumpOverview(

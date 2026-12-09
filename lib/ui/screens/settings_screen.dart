@@ -208,6 +208,17 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
   ];
 }
 
+/// The tints of the settings notes, in turn. Lavender is last: a selected
+/// chip is a lavender wash, so it must not sit on a lavender note (the three
+/// notes of chips are the first three). Lamp is not the top note: at night it
+/// is the heaviest fill of the page.
+const List<PencilTint> settingsNoteTints = [
+  PencilTint.spruce,
+  PencilTint.lamp,
+  PencilTint.heart,
+  PencilTint.lavender,
+];
+
 class _Group extends StatelessWidget {
   const _Group({required this.title, required this.index, required this.rows});
 
@@ -221,7 +232,7 @@ class _Group extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.m),
       child: PencilNote(
         // The four tints in turn, so neighbours differ.
-        tint: PencilTint.values[index % PencilTint.values.length],
+        tint: settingsNoteTints[index % settingsNoteTints.length],
         index: index,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

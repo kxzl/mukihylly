@@ -9,9 +9,7 @@ import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/pop_up.dart';
-import '../pencil/pencil.dart';
 import '../routes.dart';
-import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'home_screen.dart';
 import 'overview/overview_stats.dart';
@@ -27,9 +25,9 @@ class OverviewScreen extends StatelessWidget {
       SubPage(title: Strings.overviewTitle, body: const OverviewBody());
 }
 
-/// The numbers of the collection: tiles with a big number and a label, and
-/// the progress of each series. It has no page of its own: it sits under a
-/// header, on the Home tab or in [OverviewScreen].
+/// The collection in numbers: the worth on a lamp note, the counts on one
+/// ruled card, and each series as a mini plank of small mugs. It has no page
+/// of its own: it sits under a header, on the Home tab or in [OverviewScreen].
 // TODO(design): "N of M from the rough guide": M is the owned mugs, not the
 // catalog (README "Not decided" 4). The issue text does not say.
 class OverviewBody extends StatefulWidget {
@@ -80,8 +78,6 @@ class _OverviewBodyState extends State<OverviewBody> {
     final stats = _stats;
     final currency = _collection!.settings.currency;
     final series = stats.series;
-    // The snapped palette: appColors blends through the theme fade.
-    final palette = context.pencil.colors.series;
     return PopUpScope(
       child: CustomScrollView(
         slivers: [
@@ -95,14 +91,7 @@ class _OverviewBodyState extends State<OverviewBody> {
                 onOpenMissing: () =>
                     _openTab(HomeTab.missing, AppRoutes.missing),
                 onOpenWishlist: () => _open(AppRoutes.missingWishlist),
-                onComingLater: () => showComingLater(context),
               ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-            sliver: SliverToBoxAdapter(
-              child: PopUp(child: OverviewNotes(stats: stats)),
             ),
           ),
           if (series.isNotEmpty) ...[
@@ -120,7 +109,6 @@ class _OverviewBodyState extends State<OverviewBody> {
                   child: SeriesRow(
                     progress: series[i],
                     index: i,
-                    color: palette[(i + 1) % palette.length],
                     onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
                   ),
                 ),
@@ -131,38 +119,6 @@ class _OverviewBodyState extends State<OverviewBody> {
           // clear of it. Zero on the Overview's own page.
           SliverToBoxAdapter(child: SizedBox(height: HomeNavInset.of(context))),
         ],
-      ),
-    );
-  }
-}
-
-/// The fine print of the Overview (how many values come from the rough guide,
-/// how many mugs have none, the note on the guide) on a sticky note, so no
-/// text stands straight on the scene.
-class OverviewNotes extends StatelessWidget {
-  const OverviewNotes({super.key, required this.stats});
-
-  final OverviewStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium;
-    return PencilNote(
-      // Lavender, so lamp stays on the worth and Not yet owned tiles only.
-      tint: PencilTint.lavender,
-      index: 3,
-      child: DefaultTextStyle.merge(
-        textAlign: TextAlign.center,
-        style: style?.copyWith(color: context.pencil.colors.noteInk),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.xs,
-          children: [
-            Text(Strings.overviewFromGuide(stats.fromGuide, stats.owned)),
-            Text(Strings.overviewNoValue(stats.noValue)),
-            Text(Strings.overviewNote),
-          ],
-        ),
       ),
     );
   }

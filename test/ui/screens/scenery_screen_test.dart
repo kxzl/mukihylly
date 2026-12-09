@@ -19,7 +19,7 @@ import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 import 'package:mukihylly/ui/screens/thanks_screen.dart';
 import 'package:mukihylly/ui/widgets/scene_dim.dart';
-import 'package:mukihylly/ui/widgets/scene_thumb.dart';
+import 'package:mukihylly/ui/screens/scenery/scene_plate.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -55,18 +55,18 @@ Iterable<SettingSegment> styleSegments(WidgetTester tester) =>
     tester.widgetList<SettingSegment>(find.byType(SettingSegment)).toList();
 
 void main() {
-  group('thumbnails', () {
+  group('plates', () {
     testWidgets('every listed scene has one, and the random choice a mark', (
       tester,
     ) async {
       await pumpScenery(tester);
 
-      expect(find.byType(SceneThumb), findsNWidgets(allScenes.length));
+      expect(find.byType(ScenePlate), findsNWidgets(allScenes.length));
       for (final scene in allScenes) {
         expect(
           find.descendant(
             of: find.byKey(ValueKey(scene.id)),
-            matching: find.byType(SceneThumb),
+            matching: find.byType(PencilPhotoPlate),
           ),
           findsOneWidget,
           reason: scene.id,
@@ -133,7 +133,7 @@ void main() {
         settings: const AppSettings(theme: ThemeSetting.dark),
       );
 
-      final thumb = find.byType(SceneThumb).first;
+      final thumb = find.byType(ScenePlate).first;
       final dimmed = find.descendant(
         of: thumb,
         matching: find.byWidgetPredicate(
@@ -150,33 +150,97 @@ void main() {
   });
 
   group('cards', () {
-    testWidgets('every scene is on its own tappable kit card', (tester) async {
+    testWidgets('every scene is a tappable plate with its name on a tag', (
+      tester,
+    ) async {
       await pumpScenery(tester);
 
       for (final scene in allScenes) {
-        final card = find.descendant(
-          of: find.byKey(ValueKey(scene.id)),
-          matching: find.byType(PencilCard),
+        final plate = find.byKey(ValueKey(scene.id));
+        final tag = find.descendant(
+          of: plate,
+          matching: find.byWidgetPredicate(
+            (w) => w is PencilTag && w.label == scene.title && !w.hanging,
+          ),
         );
-        expect(card, findsOneWidget, reason: scene.id);
-        expect(
-          find.descendant(of: card, matching: find.byType(SceneThumb)),
-          findsOneWidget,
-          reason: scene.id,
-        );
+        expect(tag, findsOneWidget, reason: scene.id);
       }
       // The free and the tip scenes can be tapped, the treat scene cannot.
-      final treat = find.descendant(
-        of: find.byKey(ValueKey(treatScenes.first.id)),
-        matching: find.byType(PencilCard),
+      PencilPressable pressable(String id) => tester.widget<PencilPressable>(
+        find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byType(PencilPressable),
+        ),
       );
-      expect(tester.widget<PencilCard>(treat).onTap, isNull);
-      final free = find.descendant(
-        of: find.byKey(ValueKey(scenes.first.id)),
-        matching: find.byType(PencilCard),
+      expect(pressable(treatScenes.first.id).onTap, isNull);
+      expect(pressable(scenes.first.id).onTap, isNotNull);
+      expect(pressable(scenes.first.id).semanticLabel, contains('Snowy'));
+    });
+
+    testWidgets('plates stand two to a row, level, of one width', (
+      tester,
+    ) async {
+      await pumpScenery(tester);
+
+      Rect rect(String id) => tester.getRect(
+        find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byType(PencilPhotoPlate),
+        ),
       );
-      expect(tester.widget<PencilCard>(free).onTap, isNotNull);
-      expect(tester.widget<PencilCard>(free).semanticLabel, contains('Snowy'));
+      final first = rect(scenes[0].id);
+      final second = rect(scenes[1].id);
+      final third = rect(scenes[2].id);
+      expect(first.top, second.top);
+      expect(first.width, closeTo(second.width, 0.5));
+      expect(second.left, greaterThan(first.right));
+      expect(third.top, greaterThan(first.bottom));
+      expect(third.left, first.left);
+      // Wider than tall, and a real plate, not a stamp.
+      expect(first.width / first.height, closeTo(scenePlateRatio, 0.01));
+      expect(first.width, greaterThan(150));
+    });
+
+    testWidgets('the chosen plate has the radio mark in its corner, a locked '
+        'one the lock badge and a paper wash over the real picture', (
+      tester,
+    ) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-sea-rocks'),
+      );
+
+      final chosen = find.byKey(const ValueKey('pencil-sea-rocks'));
+      final mark = find.descendant(
+        of: chosen,
+        matching: find.byType(PencilRadioMark),
+      );
+      expect(tester.widget<PencilRadioMark>(mark).selected, isTrue);
+      final plate = tester.getRect(
+        find.descendant(of: chosen, matching: find.byType(PencilPhotoPlate)),
+      );
+      final at = tester.getCenter(mark);
+      expect(at.dx, greaterThan(plate.center.dx));
+      expect(at.dy, lessThan(plate.center.dy));
+
+      final locked = find.byKey(ValueKey(tipScenes.first.id));
+      expect(
+        find.descendant(of: locked, matching: find.byType(PencilRadioMark)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: locked, matching: pencil(PencilGlyph.lock)),
+        findsOneWidget,
+      );
+      final wash = find.descendant(
+        of: locked,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is ColoredBox &&
+              w.color == AppColors.light.card.withValues(alpha: .65),
+        ),
+      );
+      expect(wash, findsOneWidget);
     });
 
     testWidgets('the style group and the cards do not overflow at 2.0', (
@@ -202,6 +266,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      // Every plate stays inside the 360 dp page, tags included.
+      for (final scene in allScenes) {
+        final r = tester.getRect(find.byKey(ValueKey(scene.id)));
+        expect(r.left, greaterThanOrEqualTo(0), reason: scene.id);
+        expect(r.right, lessThanOrEqualTo(360), reason: scene.id);
+      }
       // The group titles stay on their tags, inside the 360 dp page.
       for (final title in [Strings.sceneryPencilNote, Strings.sceneryInkNote]) {
         final tag = find.ancestor(

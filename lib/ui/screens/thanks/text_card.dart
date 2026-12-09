@@ -37,7 +37,8 @@ class TextCard extends StatelessWidget {
 /// Several paragraphs on one kit card, in reading order. With [divided] a thin
 /// pencil-grey line sits between them, so each paragraph reads as its own
 /// section; without it they are only spaced apart. [strongFirst] sets the
-/// first paragraph bolder, as the lead.
+/// first paragraph bolder, as the lead. With a [tint] the text sits on a taped
+/// note of that tint (note ink) instead of a paper card.
 class TextSections extends StatelessWidget {
   const TextSections(
     this.texts, {
@@ -45,6 +46,7 @@ class TextSections extends StatelessWidget {
     this.index,
     this.divided = true,
     this.strongFirst = false,
+    this.tint,
   });
 
   final List<String> texts;
@@ -52,40 +54,45 @@ class TextSections extends StatelessWidget {
   final bool divided;
   final bool strongFirst;
 
+  /// A note tint, or null for a card of paper.
+  final PencilTint? tint;
+
   @override
   Widget build(BuildContext context) {
-    final ink = context.pencil.colors.ink;
+    final colors = context.pencil.colors;
+    final note = tint != null;
+    final ink = note ? colors.noteInk : colors.ink;
     TextStyle style(bool strong) => pencilLabelStyle(
       context,
       AppTextSizes.body,
       ink,
       weight: strong ? AppFontWeights.title : AppFontWeights.body,
     ).copyWith(height: 1.4);
-    return PencilCard(
-      index: index,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < texts.length; i++) ...[
-            if (i > 0)
-              divided
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                      ),
-                      // A flat 1 dp line in the soft ink: no shadow, no layer.
-                      child: ColoredBox(
-                        color: context.pencil.colors.inkSoft.withValues(
-                          alpha: .45,
-                        ),
-                        child: const SizedBox(height: 1),
-                      ),
-                    )
-                  : const SizedBox(height: AppSpacing.sm),
-            Text(texts[i], style: style(strongFirst && i == 0)),
-          ],
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < texts.length; i++) ...[
+          if (i > 0)
+            divided
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    // A flat 1 dp line in the soft ink: no shadow, no layer.
+                    child: ColoredBox(
+                      color: (note ? colors.noteInkSoft : colors.inkSoft)
+                          .withValues(alpha: .45),
+                      child: const SizedBox(height: 1),
+                    ),
+                  )
+                : const SizedBox(height: AppSpacing.sm),
+          Text(texts[i], style: style(strongFirst && i == 0)),
         ],
-      ),
+      ],
     );
+    final t = tint;
+    return t == null
+        ? PencilCard(index: index, child: column)
+        : PencilNote(tint: t, index: index, child: column);
   }
 }

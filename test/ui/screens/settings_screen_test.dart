@@ -176,8 +176,13 @@ void main() {
           ))
             n.tint,
         ].take(5),
-        [...PencilTint.values, PencilTint.lamp],
+        [...settingsNoteTints, settingsNoteTints.first],
       );
+      expect(settingsNoteTints.toSet(), PencilTint.values.toSet());
+      // Lamp is not the top note, and the three notes of chips (their
+      // selected wash is lavender) are not lavender.
+      expect(settingsNoteTints.first, isNot(PencilTint.lamp));
+      expect(settingsNoteTints.take(3), isNot(contains(PencilTint.lavender)));
       // No card is tappable: a row inside it is, and a tappable child inside
       // a tappable card could not be reached by a screen reader.
       for (final card in tester.widgetList<PencilCard>(

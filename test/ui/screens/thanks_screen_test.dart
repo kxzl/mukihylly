@@ -8,6 +8,7 @@ import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/logic/tip_credits.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
@@ -137,16 +138,19 @@ void main() {
     );
   });
 
-  testWidgets('the two intro paragraphs share one card', (tester) async {
+  testWidgets('the two intro paragraphs share one heart-tint note', (
+    tester,
+  ) async {
     await pumpThanks(tester);
 
-    final card = find.ancestor(
+    final note = find.ancestor(
       of: find.text(Strings.thanksText1),
-      matching: find.byType(PencilCard),
+      matching: find.byType(PencilNote),
     );
-    expect(card, findsOneWidget);
+    expect(note, findsOneWidget);
+    expect(tester.widget<PencilNote>(note).tint, PencilTint.heart);
     expect(
-      find.descendant(of: card, matching: find.text(Strings.thanksText2)),
+      find.descendant(of: note, matching: find.text(Strings.thanksText2)),
       findsOneWidget,
     );
   });

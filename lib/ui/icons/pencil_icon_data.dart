@@ -3206,7 +3206,7 @@ const List<PencilStroke> _filterRich = <PencilStroke>[
 ];
 
 const List<PencilStroke> _mugSmall = <PencilStroke>[
-  PencilStroke(PencilHue.cottage, 1.7, 1, <double>[
+  PencilStroke(PencilHue.lamp, 1.7, 1, <double>[
     0,
     6.27,
     14.14,
@@ -3374,7 +3374,7 @@ const List<PencilStroke> _mugSmall = <PencilStroke>[
 ];
 
 const List<PencilStroke> _mugRich = <PencilStroke>[
-  PencilStroke(PencilHue.cottage, 0.95, 0.88, <double>[
+  PencilStroke(PencilHue.lamp, 0.95, 0.88, <double>[
     0,
     6.1,
     11.5,
@@ -3424,7 +3424,7 @@ const List<PencilStroke> _mugRich = <PencilStroke>[
     14.78,
     15.84,
   ]),
-  PencilStroke(PencilHue.lamp, 0.85, 0.65, <double>[
+  PencilStroke(PencilHue.lavender, 0.85, 0.65, <double>[
     0,
     8.75,
     18.09,

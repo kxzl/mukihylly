@@ -9,6 +9,7 @@ import '../../models/app_settings.dart';
 import '../../models/scene_art.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
+import '../pencil/pencil_painters.dart' show PaperPainter;
 import '../scene_scope.dart';
 import 'scene_diorama.dart';
 
@@ -19,11 +20,24 @@ import 'scene_diorama.dart';
 ///
 /// It listens to the collection store but rebuilds only when the scenery, the
 /// style or the unlocked scenes change, not on every mark.
+///
+/// With [wash] above 0 a flat paper wash lies over the scene: the paper at
+/// that alpha in one rect, plus the faint grain (no Opacity, no layer). It
+/// is there while the art loads too, so the page never flashes.
 class SceneBackdrop extends StatefulWidget {
-  const SceneBackdrop({super.key, this.scroll});
+  const SceneBackdrop({super.key, this.scroll, this.wash = 0});
 
   /// The scroll offset of the page's list, passed on to [SceneDiorama].
   final ValueListenable<double>? scroll;
+
+  /// Alpha of the paper wash over the scene, 0 for none.
+  final double wash;
+
+  /// True when [context] has what the backdrop needs (the collection and the
+  /// scene session). Without them a page shows plain paper instead.
+  static bool canShow(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SceneScope>() != null &&
+      context.getInheritedWidgetOfExactType<CollectionScope>() != null;
 
   @override
   State<SceneBackdrop> createState() => _SceneBackdropState();
@@ -87,20 +101,31 @@ class _SceneBackdropState extends State<SceneBackdrop> {
     final id = _id;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = context.appColors;
+    final scene = FutureBuilder<Map<String, SceneArtSet>>(
+      future: _library,
+      // Loaded already: the scene shows in the first frame, not bare paper.
+      initialData: loadedSceneArt(_bundle!),
+      builder: (context, snapshot) {
+        final set = snapshot.data?[id];
+        if (set == null) return const SizedBox.expand();
+        return SceneDiorama(
+          art: set.forBrightness(dark: dark),
+          scroll: widget.scroll,
+        );
+      },
+    );
     return IgnorePointer(
       child: ColoredBox(
         color: colors.paper,
-        child: FutureBuilder<Map<String, SceneArtSet>>(
-          future: _library,
-          builder: (context, snapshot) {
-            final set = snapshot.data?[id];
-            if (set == null) return const SizedBox.expand();
-            return SceneDiorama(
-              art: set.forBrightness(dark: dark),
-              scroll: widget.scroll,
-            );
-          },
-        ),
+        child: widget.wash <= 0
+            ? scene
+            : CustomPaint(
+                foregroundPainter: PaperPainter(
+                  context.pencil,
+                  wash: widget.wash,
+                ),
+                child: scene,
+              ),
       ),
     );
   }

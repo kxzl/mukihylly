@@ -18,12 +18,14 @@ final String? kitOut = Platform.environment['PENCIL_OUT'];
 
 const rootKey = ValueKey('kit-root');
 
-/// Pumps the gallery at phone size in [dark] or light, with the grain tile.
+/// Pumps gallery [page] (1 or 2) at phone size in [dark] or light, with the
+/// grain tile.
 Future<void> pumpGallery(
   WidgetTester tester, {
   required bool dark,
   bool reduced = true,
   double dpr = 2,
+  int page = 1,
 }) async {
   tester.view.physicalSize = kitPage * dpr;
   tester.view.devicePixelRatio = dpr;
@@ -39,8 +41,11 @@ Future<void> pumpGallery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
         child: child!,
       ),
-      home: const Scaffold(
-        body: RepaintBoundary(key: rootKey, child: KitGallery()),
+      home: Scaffold(
+        body: RepaintBoundary(
+          key: rootKey,
+          child: page == 2 ? const KitGallery2() : const KitGallery(),
+        ),
       ),
     ),
   );
@@ -72,10 +77,11 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
 ) {
   final c = style.colors;
   return {
-    'paper': (PaperPainter(style), const []),
+    'paper': (PaperPainter(style), [('wash', PaperPainter(style, wash: 0.7))]),
     'card': (
       CardPainter(style),
       [
+        ('tint', CardPainter(style, tint: c.noteFill(PencilTint.lamp))),
         ('seed', CardPainter(style, seed: 2)),
         ('radius', CardPainter(style, radius: 20)),
         ('rim', CardPainter(style, rim: 0.8)),
@@ -113,6 +119,7 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
         ('seed', TagPainter(style, seed: 8)),
         ('accent', TagPainter(style, accent: c.lamp)),
         ('radius', TagPainter(style, radius: 9)),
+        ('hanging', TagPainter(style, hanging: false)),
       ],
     ),
     'badge': (BadgePainter(style), [('seed', BadgePainter(style, seed: 13))]),
@@ -204,5 +211,53 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
       ],
     ),
     'tick': (TickPainter(style), const []),
+    'note': (
+      NotePainter(style, paper: c.noteFill(PencilTint.lamp)),
+      [
+        ('paper', NotePainter(style, paper: c.noteFill(PencilTint.spruce))),
+        (
+          'seed',
+          NotePainter(style, paper: c.noteFill(PencilTint.lamp), seed: 16),
+        ),
+        (
+          'tape',
+          NotePainter(style, paper: c.noteFill(PencilTint.lamp), tape: false),
+        ),
+      ],
+    ),
+    'photoPlate': (
+      PhotoPlatePainter(style),
+      [('seed', PhotoPlatePainter(style, seed: 3))],
+    ),
+    'photoLine': (
+      PhotoLinePainter(style),
+      [('seed', PhotoLinePainter(style, seed: 3))],
+    ),
+    'radioMark': (
+      RadioMarkPainter(style, selected: false),
+      [
+        ('selected', RadioMarkPainter(style, selected: true)),
+        ('seed', RadioMarkPainter(style, selected: false, seed: 18)),
+      ],
+    ),
+    'doodle': (
+      DoodlePainter(style, kind: PencilDoodleKind.steam),
+      [
+        ('kind stars', DoodlePainter(style, kind: PencilDoodleKind.stars)),
+        (
+          'kind sleepyFace',
+          DoodlePainter(style, kind: PencilDoodleKind.sleepyFace),
+        ),
+        ('seed', DoodlePainter(style, kind: PencilDoodleKind.steam, seed: 24)),
+        (
+          'mugShape',
+          DoodlePainter(
+            style,
+            kind: PencilDoodleKind.steam,
+            mugShape: PencilMugShape.taper,
+          ),
+        ),
+      ],
+    ),
   };
 }

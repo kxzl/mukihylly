@@ -16,17 +16,19 @@ const _text = 'A card with text keeps a calm core.';
 void main() {
   setUpAll(loadBundledFonts);
 
-  for (final dark in [false, true]) {
-    final name = dark ? 'dark' : 'light';
-    testWidgets('gallery renders, $name', (tester) async {
-      await pumpGallery(tester, dark: dark);
-      expect(tester.takeException(), isNull);
-      final img = await shoot(tester, 2);
-      expect(img.width, kitPage.width * 2);
-      await savePng(tester, img, 'kit-$name.png');
-      final small = await shoot(tester, 1);
-      await savePng(tester, small, 'kit-$name-1x.png');
-    });
+  for (final page in [1, 2]) {
+    for (final dark in [false, true]) {
+      final name = '${page == 2 ? 'kit2' : 'kit'}-${dark ? 'dark' : 'light'}';
+      testWidgets('gallery page $page renders, $name', (tester) async {
+        await pumpGallery(tester, dark: dark, page: page);
+        expect(tester.takeException(), isNull);
+        final img = await shoot(tester, 2);
+        expect(img.width, kitPage.width * 2);
+        await savePng(tester, img, '$name.png');
+        final small = await shoot(tester, 1);
+        await savePng(tester, small, '$name-1x.png');
+      });
+    }
   }
 
   testWidgets('a pressed button renders mid-lift', (tester) async {

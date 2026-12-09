@@ -211,6 +211,15 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Mug colours, one per series, in the order of the series names.
   List<Color> get series => [pencil, cottage, spruce, lavender, lamp, heart];
 
+  /// The paper of a kit note or a tinted card in [tint]: the light pastel by
+  /// day, the dimmed night version at night. Text on it is [noteInk].
+  Color noteFill(PencilTint tint) => switch (tint) {
+    PencilTint.lamp => noteLamp,
+    PencilTint.lavender => noteLavender,
+    PencilTint.spruce => noteSpruce,
+    PencilTint.heart => noteHeart,
+  };
+
   static const AppColors light = AppColors(
     paper: Color(0xFFF6F1E7),
     card: Color(0xFFFBF8F1),
@@ -281,9 +290,11 @@ class AppColors extends ThemeExtension<AppColors> {
     lavender: Color(0xFF9C98C2),
     lamp: Color(0xFFECBB5F),
     heart: Color(0xFFE2858D),
-    plank: Color(0xFFB8865C),
-    plankEdge: Color(0xFF8C6341),
-    plankLine: Color(0xFF9A6E44),
+    // About 25 percent darker than the day wood: at full day strength the
+    // plank was the brightest thing on the night page (art pass, finding 13).
+    plank: Color(0xFF8A6445),
+    plankEdge: Color(0xFF694A31),
+    plankLine: Color(0xFF735233),
     primary: Color(0xFFB8473A),
     onPrimary: Color(0xFFFBF8F1),
     tape: Color(0xFF8A86AE),
@@ -464,6 +475,10 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 }
 
+/// The four note tints (style guide section 3): the paper of a `PencilNote`,
+/// a tinted `PencilCard` and the sticky-note toast.
+enum PencilTint { lamp, lavender, spruce, heart }
+
 /// Three flat colours that stand in for a scene picture until the scene art is
 /// bundled: the sky, the ground and one accent (sun, moon, pond or rock).
 @immutable
@@ -544,6 +559,9 @@ abstract final class AppTextSizes {
 
   /// Hand-lettered text starts at 20 (style guide section 6).
   static const double title = 20;
+
+  /// A section title on a page or a card (`PencilStyle.sectionTitle`).
+  static const double section = 22;
   static const double headline = 24;
 
   /// The hand-lettered page title on the sign board (jittered from 28).
@@ -587,6 +605,10 @@ abstract final class AppSpacing {
   static const double m = 16;
   static const double l = 24;
   static const double xl = 32;
+
+  /// Room above and below a section title (`PencilSectionTitle`).
+  static const double sectionAbove = l;
+  static const double sectionBelow = s;
 }
 
 /// Sizes of things that must be big enough to tap.
@@ -1028,8 +1050,12 @@ abstract final class PencilTokens {
   static const double overshootMin = 1;
   static const double overshootMax = 2.5;
 
-  /// At most one pencil lift (a gap of [gapMin] to [gapMax]) per [gapEvery].
+  /// At most one pencil lift (a gap of [gapMin] to [gapMax]) per piece, and
+  /// only on a line of [gapEvery] or longer. Never on the bottom
+  /// [gapBottomShare] of the piece, where the sliver shows through (art
+  /// pass, finding 6: several lifts on a wide card read as a dashed line).
   static const double gapEvery = 120;
+  static const double gapBottomShare = 0.3;
   static const double gapMin = 1;
   static const double gapMax = 2;
   static const double gapChance = 0.7;
@@ -1179,6 +1205,67 @@ abstract final class PencilTokens {
   static const double iconSize = 22;
   static const double tickSize = 14;
 
+  /// A leading glyph on a button, and on a chip (where it takes the tick's
+  /// place).
+  static const double buttonGlyph = 22;
+  static const double chipGlyph = 18;
+
+  /// A tag that hangs from nothing (`PencilTag(hanging: false)`): padding
+  /// above and below its text, and its tilt, degrees.
+  static const double labelTagPadTop = 7;
+  static const double labelTagPadBottom = 8;
+  static const double labelTagBodyHeight = 26;
+  static const double labelTagTiltMin = 0.8;
+  static const double labelTagTiltMax = 1.6;
+
+  // The kit note (`PencilNote`, the confirm dialog and the toast).
+
+  /// Corner radius of a note: near-square.
+  static const double noteRadius = 5;
+
+  /// The strip of tape: its size, how far it stands above the paper, and its
+  /// alpha (tape is see-through, drawn as one flat colour).
+  static const double tapeWidth = 56;
+  static const double tapeHeight = 18;
+  static const double tapeAbove = 9;
+  static const double tapeAlpha = 0.85;
+
+  /// A note's resting tilt, degrees: the "with text" card range. Only the
+  /// paper tilts; its text and buttons stand straight.
+  static const double noteTiltMin = 0.3;
+  static const double noteTiltMax = 0.6;
+
+  /// The confirm dialog: widest note and the room it keeps from the screen
+  /// edge.
+  static const double dialogMaxWidth = 340;
+  static const double dialogMargin = 24;
+
+  /// The flat scrim behind a note dialog: the dark ink at this alpha by day
+  /// and at night.
+  static const double dialogScrim = 0.32;
+  static const double dialogScrimNight = 0.55;
+
+  // The photo plate (`PencilPhotoPlate`, from experiment 06).
+
+  /// Corner radius of the scissor cut round a photo.
+  static const double photoRadius = 10;
+
+  /// A photo inside a card sits this far in from the card edge.
+  static const double photoInset = 8;
+
+  // The radio mark (`PencilRadioMark`).
+  static const double radioSize = 28;
+
+  // Doodles (style guide section 8). At most [doodlesPerScreen] per screen.
+  static const int doodlesPerScreen = 3;
+  static const Size steamSize = Size(26, 34);
+  static const Size starsSize = Size(52, 34);
+  static const Size sleepyMugSize = Size(96, 84);
+
+  /// The paper wash over the scene behind a note-pad page (Settings, Scenery,
+  /// Say thanks, About): paper at this alpha, one flat rect.
+  static const double sceneWash = 0.7;
+
   /// Text field: side padding, the gap after the icon, the room under the
   /// text for the underline, and the padding above and below the text
   /// (13 + 18 + 13 makes a 44 dp tap target).
@@ -1200,6 +1287,14 @@ abstract final class PencilTokens {
   static const double signPadTop = 5;
   static const double signPadBottom = 8;
   static const double signMinText = 24;
+
+  /// The sign's hand lettering follows the system text size up to this
+  /// factor (it starts large; at 2.0 a long title outgrew the screen).
+  static const double signMaxTextScale = 1.3;
+
+  /// A long sign title is set smaller (down to 20 dp) to keep to this many
+  /// lines.
+  static const int signMaxLines = 2;
 
   /// Hand lettering tilts each word up to [glyphTilt] degrees and lifts it
   /// up to [glyphRise] dp, from [handJitterFrom] dp text size up.
@@ -1359,6 +1454,20 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   /// Label colour on the primary wash: ink by day, cream at night.
   Color get onPrimaryWash => isDark ? colors.onPrimary : colors.ink;
 
+  /// A section title (art pass, finding 5): Patrick Hand 22 in ink. Put it
+  /// [AppSpacing.sectionAbove] below what comes before and
+  /// [AppSpacing.sectionBelow] above what follows, or use
+  /// `PencilSectionTitle`, which does both.
+  TextStyle get sectionTitle => TextStyle(
+    fontFamily: AppFonts.hand,
+    fontSize: AppTextSizes.section,
+    fontWeight: AppFontWeights.hand,
+    height: 1.1,
+    color: kDebugMode && debugPencilHideText
+        ? AppColors.transparent
+        : colors.ink,
+  );
+
   static const PencilStyle light = PencilStyle(
     isDark: false,
     colors: AppColors.light,
@@ -1386,7 +1495,7 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     secondPassAlpha: 0.22,
     hatchBoost: 0.10,
     knockCoverage: 0.12,
-    plateToothCoverage: 0.08,
+    plateToothCoverage: 0.06,
     plateToothMix: 0.35,
     grainAlpha: 0.08,
     smallSliver: null,

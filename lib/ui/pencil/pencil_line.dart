@@ -137,15 +137,32 @@ Path ribbon(
   return out;
 }
 
-List<(double, double)> _gaps(PencilRandom r, double total) {
-  final out = <(double, double)>[];
-  final count = (total / PencilTokens.gapEvery).floor();
-  for (var i = 0; i < count; i++) {
-    if (!r.chance(PencilTokens.gapChance)) continue;
-    final a = (i + r.range(0.2, 0.8)) * PencilTokens.gapEvery;
-    out.add((a, a + r.range(PencilTokens.gapMin, PencilTokens.gapMax)));
+/// The one pencil lift of an outline along [line], or none: only on a line
+/// of [PencilTokens.gapEvery] or longer, at a seeded place that is not on
+/// the bottom of the piece (the sliver shows there, and a lift over it reads
+/// as a break in the paper).
+List<(double, double)> _gaps(PencilRandom r, List<Offset> line) {
+  final total = polylineLength(line, closed: false);
+  if (total < PencilTokens.gapEvery || !r.chance(PencilTokens.gapChance)) {
+    return const [];
   }
-  return out;
+  final box = polygonPath(line).getBounds();
+  final floor = box.bottom - box.height * PencilTokens.gapBottomShare;
+  final cum = <double>[0];
+  for (var i = 1; i < line.length; i++) {
+    cum.add(cum.last + (line[i] - line[i - 1]).distance);
+  }
+  for (var tries = 0; tries < 6; tries++) {
+    final a = total * r.range(0.12, 0.85);
+    var i = 0;
+    while (i < cum.length - 1 && cum[i] < a) {
+      i++;
+    }
+    if (line[i].dy < floor) {
+      return [(a, a + r.range(PencilTokens.gapMin, PencilTokens.gapMax))];
+    }
+  }
+  return const [];
 }
 
 /// The pencil outline of a closed polygon: one firm tapered line that
@@ -172,12 +189,7 @@ void pencilOutline(
   final paint = Paint()..color = color.withValues(alpha: alpha);
   final line = handLoop(poly, seed, amp: amp, overshoot: ov);
   canvas.drawPath(
-    ribbon(
-      line,
-      width,
-      seed: seed,
-      gaps: gaps ? _gaps(rng, polylineLength(line, closed: false)) : const [],
-    ),
+    ribbon(line, width, seed: seed, gaps: gaps ? _gaps(rng, line) : const []),
     paint,
   );
   if (!big || secondAlpha <= 0) return;

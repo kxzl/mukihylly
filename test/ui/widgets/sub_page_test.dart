@@ -68,6 +68,26 @@ void main() {
     });
   }
 
+  testWidgets('a six-word title at text scale 2.0 on 360 dp keeps the sign '
+      'short and the page whole', (tester) async {
+    final semantics = tester.ensureSemantics();
+    const name = 'Little Lighthouse on the Northern Shore';
+    await pump(
+      tester,
+      const SubPage(title: name, body: Text('inside')),
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull, reason: 'no overflow');
+    final sign = tester.getRect(find.byType(PencilSignTitle));
+    expect(sign.left, greaterThanOrEqualTo(0));
+    expect(sign.right, lessThanOrEqualTo(360));
+    expect(sign.height, lessThan(170), reason: 'clamped, two lines');
+    expect(find.text('inside'), findsOneWidget);
+    // A screen reader still gets the whole title.
+    expect(find.bySemanticsLabel(name), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('ComingLaterBody says so on one card', (tester) async {
     await pump(tester, const Scaffold(body: ComingLaterBody(intro: 'Soon')));
 

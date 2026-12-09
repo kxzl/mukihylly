@@ -10,6 +10,8 @@ import 'package:mukihylly/data/scene_art_source.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
 
@@ -118,7 +120,9 @@ void main() {
     await open(tester, AppRoutes.shelf, scenery: 'ink-starry-verandah');
     final files = sceneFiles(tester).toList();
     expect(files.first, 'assets/scenes/ink-starry-verandah/sky-tall-day.webp');
-    expect(files, hasLength(6));
+    // The sky and four strips: the narrow post is left out (art pass, 16).
+    expect(files, hasLength(5));
+    expect(files.any((f) => f.contains('strip-5')), isFalse);
   });
 
   testWidgets('a mark does not rebuild the scene, a new scenery changes it', (
@@ -155,6 +159,46 @@ void main() {
     expect(before.dy - strip(tester, 0).dy, greaterThan(1));
     expect(before.dy - strip(tester, 0).dy, lessThan(40));
     expect(strip(tester, 3), front);
+  });
+
+  testWidgets('a mug opened from a scrolled Shelf draws the scene where Home '
+      'left it, through the fade and back', (tester) async {
+    await open(tester, AppRoutes.shelf, owned: 12, height: 480);
+    final rest = strip(tester, 0);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final home = [for (var i = 0; i < 4; i++) strip(tester, i)];
+    expect(home.first, isNot(rest), reason: 'the Shelf slid its scene');
+
+    // Every copy of each strip (Home's and the page's) at one place.
+    void lineUp(String when) {
+      for (var i = 0; i < 4; i++) {
+        final at = find.descendant(
+          of: find.byKey(ValueKey('diorama-strip-$i'), skipOffstage: false),
+          matching: find.byType(RepaintBoundary),
+          skipOffstage: false,
+        );
+        for (final e in at.evaluate()) {
+          final box = e.renderObject! as RenderBox;
+          expect(box.localToGlobal(Offset.zero), home[i], reason: '$when $i');
+        }
+      }
+    }
+
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.pushNamed(AppRoutes.mug(sampleCatalog().mugs.first.id));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byType(SceneDiorama, skipOffstage: false), findsNWidgets(2));
+    lineUp('opening');
+    await tester.pumpAndSettle();
+    lineUp('landed');
+    nav.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    lineUp('closing');
+    await tester.pumpAndSettle();
+    lineUp('back home');
   });
 
   testWidgets('scrolling Not yet owned moves the middle layers too', (
@@ -215,8 +259,55 @@ void main() {
     });
   }
 
-  testWidgets('Settings has no diorama yet', (tester) async {
-    await open(tester, AppRoutes.settings);
-    expect(find.byType(SceneDiorama), findsNothing);
-  });
+  for (final route in [AppRoutes.mug(sampleCatalog().mugs.first.id)]) {
+    testWidgets('$route is a diorama page: the full scene, no wash', (
+      tester,
+    ) async {
+      await open(tester, route);
+      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(
+        sceneFiles(tester).first,
+        'assets/scenes/pencil-meadow-day/sky-tall.webp',
+      );
+      expect(
+        tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((p) => p.foregroundPainter)
+            .whereType<PaperPainter>(),
+        isEmpty,
+      );
+      for (final (name, finder) in layerMakers) {
+        expect(finder, findsNothing, reason: '$name on $route');
+      }
+    });
+  }
+
+  for (final route in [
+    AppRoutes.settings,
+    AppRoutes.scenery,
+    AppRoutes.thanks,
+    AppRoutes.about,
+  ]) {
+    testWidgets('$route stands on the same scene under a flat paper wash', (
+      tester,
+    ) async {
+      await open(tester, route, theme: ThemeSetting.dark);
+      expect(find.byType(SceneDiorama), findsOneWidget);
+      expect(
+        sceneFiles(tester).first,
+        'assets/scenes/pencil-meadow-day/sky-tall-dark.webp',
+      );
+      final wash = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.foregroundPainter)
+          .whereType<PaperPainter>()
+          .single;
+      expect(wash.wash, PencilTokens.sceneWash);
+      expect(identical(wash.style, PencilStyle.dark), isTrue);
+      expect(find.byType(PaperPage), findsNothing);
+      for (final (name, finder) in layerMakers) {
+        expect(finder, findsNothing, reason: '$name on $route');
+      }
+    });
+  }
 }

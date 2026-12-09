@@ -106,12 +106,16 @@ List<Offset> _grow(List<Offset> poly, double d) {
   ];
 }
 
-/// The page: paper and a faint ink grain (no scene behind it).
+/// The page: paper and a faint ink grain (no scene behind it). With [wash]
+/// below 1 it is the flat paper wash over a scene: the paper at that alpha,
+/// one rect, then the grain.
 class PaperPainter extends PencilPiecePainter {
-  PaperPainter(super.style);
+  PaperPainter(super.style, {this.wash = 1});
+
+  final double wash;
 
   @override
-  Object get cacheKey => style;
+  Object get cacheKey => (style, wash);
 
   /// Two draws: not worth a cached picture per page size (the keyboard
   /// changes the size every frame).
@@ -121,7 +125,10 @@ class PaperPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final r = Offset.zero & size;
-    canvas.drawRect(r, Paint()..color = style.colors.paper);
+    canvas.drawRect(
+      r,
+      Paint()..color = style.colors.paper.withValues(alpha: wash),
+    );
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }
@@ -136,6 +143,7 @@ class CardPainter extends PencilPiecePainter {
     this.radius = _T.cardRadius,
     this.rim = _T.rim,
     this.focused = false,
+    this.tint,
     super.press,
     super.lift,
   });
@@ -145,8 +153,12 @@ class CardPainter extends PencilPiecePainter {
   final double rim;
   final bool focused;
 
+  /// The paper of a tinted card (`noteFill` of the palette), or null for card
+  /// paper.
+  final Color? tint;
+
   @override
-  Object get cacheKey => (style, seed, radius, rim, focused);
+  Object get cacheKey => (style, seed, radius, rim, focused, tint);
 
   @override
   double get bucket => _T.sizeBucket;
@@ -159,10 +171,8 @@ class CardPainter extends PencilPiecePainter {
     final rect = Rect.fromLTWH(1.5, 1.5, size.width - 4, size.height - 5);
     final poly = scissorRect(rect, radius, seed);
     final fill = polygonPath(poly);
-    canvas.drawPath(
-      fill,
-      Paint()..color = style.colors.card.withValues(alpha: rim),
-    );
+    final paper = tint ?? style.colors.card;
+    canvas.drawPath(fill, Paint()..color = paper.withValues(alpha: rim));
     if (rim < 1) {
       final core = scissorRect(
         rect.deflate(_T.rimCore),
@@ -170,7 +180,7 @@ class CardPainter extends PencilPiecePainter {
         seed + 4,
         jitter: _T.cutJitterSmall,
       );
-      canvas.drawPath(polygonPath(core), Paint()..color = style.colors.card);
+      canvas.drawPath(polygonPath(core), Paint()..color = paper);
     }
     PencilGrain.grainIn(canvas, fill, style.colors.ink, style.grainAlpha);
     outline(
@@ -452,7 +462,8 @@ class PlankPainter extends PencilPiecePainter {
 /// A paper tag on one string (name tag, punched hole at the top centre) or
 /// two (the sign board, holes 22 dp in from each side). Strings run from
 /// the top of the box to the hole centres. With [accent] the tag carries a
-/// wash and an edge hatch band.
+/// wash and an edge hatch band. With [hanging] false it is a plain label:
+/// no string and no hole, the paper from the top of the box.
 class TagPainter extends PencilPiecePainter {
   TagPainter(
     super.style, {
@@ -461,6 +472,7 @@ class TagPainter extends PencilPiecePainter {
     this.seed = 7,
     this.accent,
     this.radius = _T.tagRadius,
+    this.hanging = true,
   });
 
   final double stringLength;
@@ -468,6 +480,7 @@ class TagPainter extends PencilPiecePainter {
   final int seed;
   final Color? accent;
   final double radius;
+  final bool hanging;
 
   /// Hole centre below the top of the paper, and its radius.
   static const double holeY = 5.5, holeR = 2.8;
@@ -480,7 +493,7 @@ class TagPainter extends PencilPiecePainter {
 
   @override
   Object get cacheKey =>
-      (style, stringLength, twoStrings, seed, accent, radius);
+      (style, stringLength, twoStrings, seed, accent, radius, hanging);
 
   @override
   Offset? get sliverOffset => style.smallSliver;
@@ -488,13 +501,16 @@ class TagPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final c = style.colors;
+    final top = hanging ? stringLength : 1.5;
     final rect = Rect.fromLTWH(
       1.5,
-      stringLength,
+      top,
       size.width - 3.5,
-      size.height - stringLength - 3,
+      size.height - top - 3,
     );
-    final holes = twoStrings
+    final holes = !hanging
+        ? const <Offset>[]
+        : twoStrings
         ? [
             Offset(rect.left + signHoleIn, rect.top + signHoleY),
             Offset(rect.right - signHoleIn, rect.top + signHoleY),
@@ -860,6 +876,32 @@ class MugPainter extends PencilPiecePainter {
       gaps: false,
     );
     return null;
+  }
+
+  /// Where the body of a [shape] mug sits in a box of [size] (before the
+  /// off-register shift): for drawings that go on a mug, like the sleepy
+  /// face of `PencilDoodle.sleepyMug`.
+  static Rect bodyBounds(PencilMugShape shape, Size size) {
+    final (body0, handle0, rim0) = _geometry(shape);
+    final bb = body0
+        .getBounds()
+        .expandToInclude(handle0.getBounds())
+        .expandToInclude(rim0);
+    final k = math.min(
+      (size.width - 6) / bb.width,
+      (size.height - 6) / bb.height,
+    );
+    final b = body0.getBounds();
+    final o = Offset(
+      size.width / 2 - bb.center.dx * k,
+      size.height / 2 - bb.center.dy * k,
+    );
+    return Rect.fromLTRB(
+      b.left * k + o.dx,
+      b.top * k + o.dy,
+      b.right * k + o.dx,
+      b.bottom * k + o.dy,
+    );
   }
 
   static (Path, Path, Rect) _geometry(PencilMugShape shape) => switch (shape) {
@@ -1254,6 +1296,406 @@ class TickPainter extends PencilPiecePainter {
       bow: -0.6,
       amp: 0.2,
     );
+    return null;
+  }
+}
+
+/// A sticky note: a near-square scissor cut in a note tint ([paper]), the
+/// faint grain, a pencil outline and, with [tape], a strip of see-through
+/// tape across the top edge. The tape stands [PencilTokens.tapeAbove] above
+/// the paper, inside the box.
+class NotePainter extends PencilPiecePainter {
+  NotePainter(
+    super.style, {
+    required this.paper,
+    this.seed = 15,
+    this.tape = true,
+  });
+
+  final Color paper;
+  final int seed;
+  final bool tape;
+
+  /// Where the paper starts below the top of the box.
+  static double paperTop(bool tape) => tape ? _T.tapeAbove : 1.5;
+
+  @override
+  Object get cacheKey => (style, paper, seed, tape);
+
+  @override
+  double get bucket => _T.sizeBucket;
+
+  @override
+  Offset? get sliverOffset => _T.sliver;
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final top = paperTop(tape);
+    final rect = Rect.fromLTWH(1.5, top, size.width - 4, size.height - top - 5);
+    final poly = scissorRect(rect, _T.noteRadius, seed, jitter: 0.7);
+    final fill = polygonPath(poly);
+    canvas.drawPath(fill, Paint()..color = paper);
+    PencilGrain.grainIn(canvas, fill, style.colors.ink, style.grainAlpha);
+    outline(
+      canvas,
+      poly,
+      width: _T.frameLineWidth,
+      seed: seed,
+      amp: seededRange(seed, _T.wobbleFrameMin, _T.wobbleFrameMax),
+    );
+    if (tape) {
+      final g = PencilRandom(seed + 70);
+      final c = Offset(rect.center.dx + g.range(-6, 6), rect.top + 1);
+      final a = g.range(-3.5, 3.5) * math.pi / 180;
+      final dx = Offset(math.cos(a), math.sin(a)) * (_T.tapeWidth / 2);
+      final dy = Offset(-math.sin(a), math.cos(a)) * (_T.tapeHeight / 2);
+      // Straight long sides, torn short ends: a few points across each end.
+      final strip = <Offset>[
+        c - dx - dy,
+        c + dx - dy,
+        for (var i = 1; i < 4; i++)
+          c + dx * (1 + g.signed() * 0.05) - dy + dy * (2 * i / 4),
+        c + dx + dy,
+        c - dx + dy,
+        for (var i = 3; i > 0; i--)
+          c - dx * (1 + g.signed() * 0.05) - dy + dy * (2 * i / 4),
+      ];
+      canvas.drawPath(
+        polygonPath(strip),
+        Paint()..color = style.colors.tape.withValues(alpha: _T.tapeAlpha),
+      );
+    }
+    return fill;
+  }
+}
+
+/// The scissor cut round a photo of [size], seeded by [seed]: shared by the
+/// plate's paper, its clip and its outline, so all three line up. Kept for
+/// the last 64 sizes.
+List<Offset> photoPlatePoly(Size size, int seed) =>
+    _photoPolys[(size, seed)] ??= () {
+      if (_photoPolys.length >= 64) _photoPolys.clear();
+      return scissorRect(
+        Rect.fromLTWH(1, 1, size.width - 3, size.height - 4),
+        math.min(_T.photoRadius, size.shortestSide / 4),
+        seed,
+        jitter: 0.8,
+      );
+    }();
+
+final Map<(Size, int), List<Offset>> _photoPolys = {};
+
+/// Under a photo plate: the flat sliver and the card paper the photo is laid
+/// on (it shows round a picture that does not fill the plate). The photo is
+/// clipped to the same cut by the widget, with a hard edge, and
+/// [PhotoLinePainter] draws the pencil line over it.
+class PhotoPlatePainter extends PencilPiecePainter {
+  PhotoPlatePainter(super.style, {this.seed = 2});
+
+  final int seed;
+
+  @override
+  Object get cacheKey => (style, seed);
+
+  @override
+  Offset? get sliverOffset => _T.sliver;
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final fill = polygonPath(photoPlatePoly(size, seed));
+    canvas.drawPath(fill, Paint()..color = style.colors.card);
+    return fill;
+  }
+}
+
+/// The pencil outline over a photo plate (one pass, no lift: the photo
+/// edge under it is aliased and the line hides it).
+class PhotoLinePainter extends PencilPiecePainter {
+  PhotoLinePainter(super.style, {this.seed = 2});
+
+  final int seed;
+
+  @override
+  Object get cacheKey => (style, seed);
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    outline(
+      canvas,
+      photoPlatePoly(size, seed),
+      width: _T.lineWidth,
+      seed: seed + 4,
+      amp: _T.wobbleSmallMax,
+      twoPasses: false,
+      gaps: false,
+    );
+    return null;
+  }
+}
+
+/// The radio mark (art pass, decision F): a paper disc with a pencil ring;
+/// [selected] adds the selected-chip look, a lavender wash off register with
+/// a hatched edge, and an ink tick.
+class RadioMarkPainter extends PencilPiecePainter {
+  RadioMarkPainter(super.style, {required this.selected, this.seed = 17});
+
+  final bool selected;
+  final int seed;
+
+  @override
+  Object get cacheKey => (style, selected, seed);
+
+  @override
+  Offset? get sliverOffset => style.smallSliver;
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final c = Offset((size.width - 1) / 2, (size.height - 1.5) / 2);
+    final r = size.shortestSide / 2 - 2;
+    final poly = scissorOval(Rect.fromCircle(center: c, radius: r), seed);
+    final fill = polygonPath(poly);
+    canvas.drawPath(fill, Paint()..color = style.colors.card);
+    if (selected) {
+      final lav = style.colors.lavender;
+      final shift = plateShift(seed);
+      final plate = scissorOval(
+        Rect.fromCircle(center: c, radius: r - 0.8),
+        seed + 1,
+        jitter: 0.5,
+      );
+      canvas.drawPath(
+        polygonPath(shiftPolygon(plate, shift)),
+        Paint()..color = lav.withValues(alpha: style.chipWash),
+      );
+      final ring = PencilRegion([
+        scissorOval(Rect.fromCircle(center: c, radius: r - 1.4), seed + 2),
+        scissorOval(Rect.fromCircle(center: c, radius: r - 4.2), seed + 3),
+      ]).shifted(shift);
+      pencilHatch(
+        canvas,
+        region: ring,
+        color: PencilStyle.under(lav),
+        alpha: style.hatch(0.5),
+        spacing: 2.8,
+        width: 1.2,
+        seed: seed + 4,
+      );
+      PencilGrain.toothIn(
+        canvas,
+        ring.path,
+        style.colors.card,
+        style.knockCoverage,
+      );
+    } else {
+      PencilGrain.grainIn(canvas, fill, style.colors.ink, style.grainAlpha);
+    }
+    outline(canvas, poly, seed: seed, amp: _T.wobbleSmallMin, twoPasses: false);
+    if (selected) {
+      final ink = style.colors.ink;
+      final a = c + Offset(-r * 0.42, r * 0.02);
+      final m = c + Offset(-r * 0.1, r * 0.36);
+      final b = c + Offset(r * 0.46, -r * 0.38);
+      handLine(
+        canvas,
+        a,
+        m,
+        ink,
+        alpha: style.lineAlpha,
+        width: 1.8,
+        seed: seed + 5,
+        bow: 0.3,
+        amp: 0.2,
+      );
+      handLine(
+        canvas,
+        m,
+        b,
+        ink,
+        alpha: style.lineAlpha,
+        width: 1.8,
+        seed: seed + 6,
+        bow: -0.6,
+        amp: 0.2,
+      );
+    }
+    return fill;
+  }
+}
+
+/// The three doodles of the kit (style guide section 8).
+enum PencilDoodleKind {
+  /// Two loose S curls of steam over a mug that was just added.
+  steam,
+
+  /// Three small lamp stars round a heart that has just filled.
+  stars,
+
+  /// The closed eyes and the "z z" of the sleepy mug on an empty shelf (the
+  /// mug itself is a [MugPainter] under it).
+  sleepyFace,
+}
+
+/// A doodle in ink (steam, the sleepy face) or in lamp paper (stars). One
+/// cached picture per kind, size bucket and theme.
+class DoodlePainter extends PencilPiecePainter {
+  DoodlePainter(
+    super.style, {
+    required this.kind,
+    this.seed = 23,
+    this.mugShape = PencilMugShape.belly,
+  });
+
+  final PencilDoodleKind kind;
+  final int seed;
+
+  /// The mug the sleepy face goes on.
+  final PencilMugShape mugShape;
+
+  @override
+  Object get cacheKey => (style, kind, seed, mugShape);
+
+  @override
+  double get bucket => _T.sizeBucket;
+
+  /// Where the sleepy mug sits in a doodle of [size]: low on the left, so the
+  /// "z z Z" has room above its handle.
+  static Rect sleepyMugBox(Size size) => Rect.fromLTWH(
+    0,
+    size.height * 0.16,
+    size.width * 0.8,
+    size.height * 0.84,
+  );
+
+  /// A free curve along [pts] in ink, tapered at both ends.
+  void _curve(
+    Canvas canvas,
+    List<Offset> pts,
+    double width,
+    int s,
+    double alpha,
+  ) => canvas.drawPath(
+    ribbon(pts, width, seed: s, startTaper: 4, endTaper: 7, pressure: 0.1),
+    Paint()..color = style.colors.ink.withValues(alpha: alpha),
+  );
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    switch (kind) {
+      case PencilDoodleKind.steam:
+        // From experiment 06's SteamPainter.
+        for (var k = 0; k < 2; k++) {
+          final x0 = size.width * (0.34 + 0.32 * k);
+          final h = size.height * (k == 0 ? 0.95 : 0.78);
+          _curve(
+            canvas,
+            [
+              for (var i = 0; i <= 24; i++)
+                Offset(
+                  x0 +
+                      math.sin(i / 24 * math.pi * 2 + k * 1.1) *
+                          3.4 *
+                          (0.5 + i / 48),
+                  size.height - 1 - h * i / 24,
+                ),
+            ],
+            1.5,
+            seed + k * 3,
+            style.lineAlpha * 0.9,
+          );
+        }
+      case PencilDoodleKind.stars:
+        final lamp = style.colors.lamp;
+        final h = size.height;
+        for (final (i, (fx, fy, fr)) in const [
+          (0.18, 0.62, 0.26),
+          (0.52, 0.30, 0.20),
+          (0.84, 0.64, 0.16),
+        ].indexed) {
+          final centre = Offset(size.width * fx, h * fy);
+          final pts = _star(centre, h * fr, 0.46);
+          canvas.drawPath(
+            polygonPath(shiftPolygon(pts, plateShift(seed + i))),
+            Paint()..color = lamp.withValues(alpha: 0.92),
+          );
+          outline(
+            canvas,
+            pts,
+            width: 1.2,
+            seed: seed + 8 + i,
+            twoPasses: false,
+            gaps: false,
+          );
+        }
+      case PencilDoodleKind.sleepyFace:
+        final box = sleepyMugBox(size);
+        final body = MugPainter.bodyBounds(
+          mugShape,
+          box.size,
+        ).shift(box.topLeft);
+        final eyeY = body.top + body.height * 0.5;
+        final alpha = style.lineAlpha;
+        for (final (i, fx) in const [0.32, 0.66].indexed) {
+          final cx = body.left + body.width * fx;
+          final w = body.width * 0.12;
+          _curve(
+            canvas,
+            [
+              for (var t = 0; t <= 8; t++)
+                Offset(
+                  cx - w + 2 * w * t / 8,
+                  eyeY + math.sin(t / 8 * math.pi) * w * 0.55,
+                ),
+            ],
+            1.5,
+            seed + i,
+            alpha,
+          );
+        }
+        // A small round mouth, half asleep.
+        final mouth = blobPolygon(
+          Offset(body.left + body.width * 0.5, eyeY + body.height * 0.17),
+          body.width * 0.045 + 1,
+          seed + 5,
+          7,
+        );
+        outline(
+          canvas,
+          mouth,
+          width: 1.1,
+          seed: seed + 6,
+          amp: 0.15,
+          twoPasses: false,
+          gaps: false,
+        );
+        // "z z Z" rising to the upper right, drawn as zig-zags (no text).
+        var x = box.right - 4;
+        var y = box.top + box.height * 0.12;
+        for (var k = 0; k < 3; k++) {
+          final s = 5.0 + k * 2.5;
+          if (x + s > size.width - 1 || y - s < 1) break;
+          final pts = [
+            Offset(x, y - s),
+            Offset(x + s, y - s),
+            Offset(x, y),
+            Offset(x + s, y),
+          ];
+          for (var j = 0; j < 3; j++) {
+            handLine(
+              canvas,
+              pts[j],
+              pts[j + 1],
+              style.colors.ink,
+              alpha: alpha * 0.85,
+              width: 1.2,
+              seed: seed + 20 + k * 3 + j,
+              bow: 0.2,
+              amp: 0.15,
+            );
+          }
+          x += s * 0.9;
+          y -= s * 1.25;
+        }
+    }
     return null;
   }
 }

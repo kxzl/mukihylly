@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 
 import 'motion_test_utils.dart';
 
@@ -65,38 +67,60 @@ void main() {
     expect(find.text(text), findsNothing);
   });
 
-  testWidgets('the note is flat paper in the theme tint and takes no touches', (
-    WidgetTester tester,
-  ) async {
-    await pumpHost(tester);
-    StickyNoteToast.show(
-      hostContext(tester),
-      message: text,
-      tint: StickyTint.heart,
-    );
-    await tester.pump();
-    await tester.pump(ms(220));
-    final DecoratedBox paper = tester
-        .widgetList<DecoratedBox>(
-          find.descendant(
-            of: find.byType(StickyNoteToast),
-            matching: find.byType(DecoratedBox),
-          ),
-        )
-        .first;
-    final BoxDecoration decoration = paper.decoration as BoxDecoration;
-    expect(decoration.color, hostContext(tester).appColors.tintHeart);
-    expect(decoration.boxShadow, isNull);
-    expect(decoration.gradient, isNull);
-    expect(
-      find.ancestor(
-        of: find.byType(StickyNoteToast),
-        matching: find.byType(IgnorePointer),
-      ),
-      findsWidgets,
-    );
-    await tester.pumpAndSettle(ms(2000));
-  });
+  for (final bool dark in <bool>[false, true]) {
+    final String theme = dark ? 'dark' : 'light';
+    testWidgets('the note is a kit note in the theme tint and takes no '
+        'touches, $theme', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        motionApp(
+          theme: dark ? AppTheme.dark : AppTheme.light,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      StickyNoteToast.show(
+        hostContext(tester),
+        message: text,
+        tint: StickyTint.heart,
+      );
+      await tester.pump();
+      await tester.pump(ms(220));
+      final AppColors colors = dark ? AppColors.dark : AppColors.light;
+      // The pencil note: scissor cut, pencil line and tape, in the light
+      // pastel by day and the dimmed night note at night (not the day
+      // yellow on the night page).
+      final NotePainter paper = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.byType(StickyNoteToast),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((CustomPaint p) => p.painter)
+          .whereType<NotePainter>()
+          .single;
+      expect(paper.paper, dark ? colors.noteHeart : colors.tintHeart);
+      expect(paper.tape, isTrue);
+      final Text message = tester.widget<Text>(find.text(text));
+      expect(message.style?.color, colors.noteInk);
+      expect(find.byType(PencilNote), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StickyNoteToast),
+          matching: find.byType(DecoratedBox),
+        ),
+        findsNothing,
+        reason: 'no flat box with a shadow or gradient',
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(StickyNoteToast),
+          matching: find.byType(IgnorePointer),
+        ),
+        findsWidgets,
+      );
+      await tester.pumpAndSettle(ms(2000));
+    });
+  }
 
   group('a note with a button', () {
     Future<StickyNoteToastHandle> showWithAction(
@@ -167,7 +191,16 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(AppSizes.tap));
       expect(
         tester.getSemantics(find.text('Undo')),
-        matchesSemantics(label: 'Undo', isButton: true, hasTapAction: true),
+        // The kit's secondary button.
+        matchesSemantics(
+          label: 'Undo',
+          isButton: true,
+          hasTapAction: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasFocusAction: true,
+        ),
       );
       handle.dismiss();
       await tester.pumpAndSettle(ms(200));

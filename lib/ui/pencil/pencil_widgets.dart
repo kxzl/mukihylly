@@ -26,23 +26,34 @@ TextStyle pencilLabelStyle(
   weight: weight,
 );
 
-final Map<(String, TextStyle, TextScaler), Size> _labelSizes = {};
+final Map<(String, TextStyle, TextScaler, int, double), Size> _labelSizes = {};
 
-/// The laid-out size of a one-line [label], remembered so a scrolling list
-/// does not lay out the same name again (at most 512 kept).
-Size _measureLabel(String label, TextStyle style, TextScaler scaler) =>
-    _labelSizes[(label, style, scaler)] ??= () {
-      if (_labelSizes.length >= 512) _labelSizes.clear();
-      final tp = TextPainter(
-        text: TextSpan(text: label, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final size = tp.size;
-      tp.dispose();
-      return size;
-    }();
+/// The ellipsis after the last line a label may take.
+const String _ellipsis = '\u2026';
+
+/// The laid-out size of [label] in at most [maxLines] lines of at most
+/// [maxWidth] (its longest line), remembered so a scrolling list does not
+/// lay out the same name again (at most 512 kept).
+Size _measureLabel(
+  String label,
+  TextStyle style,
+  TextScaler scaler, {
+  int maxLines = 1,
+  double maxWidth = double.infinity,
+}) => _labelSizes[(label, style, scaler, maxLines, maxWidth)] ??= () {
+  if (_labelSizes.length >= 512) _labelSizes.clear();
+  final tp = TextPainter(
+    text: TextSpan(text: label, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: maxLines,
+    ellipsis: maxLines > 1 ? _ellipsis : null,
+    textWidthBasis: TextWidthBasis.longestLine,
+  )..layout(maxWidth: maxWidth);
+  final size = tp.size;
+  tp.dispose();
+  return size;
+}();
 
 /// The page with no scene behind it: paper plus the faint grain tile.
 ///
@@ -85,6 +96,7 @@ class PencilCard extends StatelessWidget {
     this.carriesText = true,
     this.onTap,
     this.semanticLabel,
+    this.tint,
   }) : assert(
          onTap == null || semanticLabel != null,
          'A tappable PencilCard needs a semanticLabel',
@@ -92,6 +104,11 @@ class PencilCard extends StatelessWidget {
 
   final Widget? child;
   final EdgeInsetsGeometry padding;
+
+  /// A card in a note tint (lamp, lavender, spruce, heart; the dimmed night
+  /// version at night), for stat tiles. Ink text keeps full contrast on it.
+  /// Null: card paper.
+  final PencilTint? tint;
 
   /// The list index: seeds the cut and the tilt, so they stay put on scroll.
   final int? index;
@@ -111,6 +128,7 @@ class PencilCard extends StatelessWidget {
             style,
             seed: seed,
             radius: radius,
+            tint: tint == null ? null : style.colors.noteFill(tint!),
             focused: focused,
             press: press,
             lift: lift,
@@ -149,6 +167,9 @@ class PencilCard extends StatelessWidget {
 /// The button: one pill. Primary: a cottage wash (45 percent, 50 deeper at
 /// night) hatched in a band at the edge, the label on the calm wash (ink by
 /// day, cream at night). Secondary: paper with the pencil outline only.
+///
+/// A [glyph] goes before the label (the wishlist heart: outline when off,
+/// filled when on). It is decoration: the label says what the button does.
 class PencilButton extends StatelessWidget {
   const PencilButton({
     super.key,
@@ -156,11 +177,15 @@ class PencilButton extends StatelessWidget {
     required this.onPressed,
     this.primary = true,
     this.index = 0,
+    this.glyph,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool primary;
+
+  /// A pencil icon before the label, or null.
+  final PencilGlyph? glyph;
 
   /// The place among its neighbours: seeds the cut, so two buttons side by
   /// side differ.
@@ -203,15 +228,21 @@ class PencilButton extends StatelessWidget {
                 heightFactor: 1,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: _T.labelLift),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: pencilLabelStyle(
-                      context,
-                      AppTextSizes.button,
-                      color,
-                      weight: AppFontWeights.title,
+                  child: _withGlyph(
+                    glyph,
+                    _T.buttonGlyph,
+                    color,
+                    disabled: onPressed == null,
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: pencilLabelStyle(
+                        context,
+                        AppTextSizes.button,
+                        color,
+                        weight: AppFontWeights.title,
+                      ),
                     ),
                   ),
                 ),
@@ -224,8 +255,31 @@ class PencilButton extends StatelessWidget {
   }
 }
 
+/// [label] after [glyph] (when there is one) in a row that does not grow
+/// past its parent: the label ellipsizes, the glyph keeps its size.
+Widget _withGlyph(
+  PencilGlyph? glyph,
+  double size,
+  Color ink,
+  Widget label, {
+  bool disabled = false,
+}) {
+  final g = glyph;
+  if (g == null) return label;
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      PencilIcon(g, size: size, ink: ink, disabled: disabled),
+      const SizedBox(width: AppSpacing.xs + 2),
+      Flexible(child: label),
+    ],
+  );
+}
+
 /// A filter chip: a small pill. Selected: a lavender wash hatched at the
-/// edge and a pencil tick before the label. Unselected: paper only.
+/// edge and a pencil tick before the label. Unselected: paper only. A
+/// [glyph] takes the tick's place and shows in both states (the wishlist
+/// chip: outline heart off, filled heart on).
 class PencilChip extends StatelessWidget {
   const PencilChip({
     super.key,
@@ -233,11 +287,15 @@ class PencilChip extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.index = 0,
+    this.glyph,
   });
 
   final String label;
   final bool selected;
   final ValueChanged<bool>? onSelected;
+
+  /// A pencil icon before the label instead of the tick, or null.
+  final PencilGlyph? glyph;
 
   /// The place in the chip row: seeds the cut.
   final int index;
@@ -279,7 +337,15 @@ class PencilChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (selected) ...[
+                  if (glyph != null) ...[
+                    PencilIcon(
+                      glyph!,
+                      size: _T.chipGlyph,
+                      ink: c.ink,
+                      disabled: onSelected == null,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                  ] else if (selected) ...[
                     SizedBox.square(
                       dimension: _T.tickSize,
                       child: CustomPaint(painter: TickPainter(style)),
@@ -572,13 +638,23 @@ class PencilStickerButton extends StatelessWidget {
 /// A paper name tag hanging on one string from what is above it (a mug
 /// card): tilted 2 to 4 degrees by [index], as wide as its text rounded up
 /// to [PencilTokens.tagWidthBucket], so near names share one picture.
+///
+/// With [hanging] false it is a plain paper label with no string and no
+/// hole (a count, a state on a page: something that does not hang from
+/// anything), tilted only 0.8 to 1.6 degrees.
+///
+/// With [maxLines] above 1 a long name wraps, at the one tag text size,
+/// within the width the parent gives (less the tag's side padding), and the
+/// tag grows in height. An ellipsis shows only after the last line.
 class PencilTag extends StatelessWidget {
   const PencilTag({
     super.key,
     required this.label,
     this.index = 0,
     this.accent,
-  });
+    this.hanging = true,
+    this.maxLines = 1,
+  }) : assert(maxLines >= 1);
 
   final String label;
   final int index;
@@ -587,8 +663,21 @@ class PencilTag extends StatelessWidget {
   /// `context.pencil.colors` (see [PencilMug]).
   final Color? accent;
 
+  /// False for a label with no string and no hole.
+  final bool hanging;
+
+  /// The most lines the name may take (2 on the shelf).
+  final int maxLines;
+
   @override
   Widget build(BuildContext context) {
+    if (maxLines == 1) return _tag(context, double.infinity);
+    return LayoutBuilder(
+      builder: (context, constraints) => _tag(context, constraints.maxWidth),
+    );
+  }
+
+  Widget _tag(BuildContext context, double maxWidth) {
     final style = context.pencil;
     final tint = accent;
     final text = pencilLabelStyle(
@@ -597,35 +686,60 @@ class PencilTag extends StatelessWidget {
       tint == null ? style.colors.ink : style.inkOnWash(tint, style.tagWash),
     );
     final scaler = MediaQuery.textScalerOf(context);
-    final measured = _measureLabel(label, text, scaler);
-    final textWidth = measured.width;
-    final textHeight = measured.height;
+    final textMax = maxWidth.isFinite
+        ? math.max(1.0, maxWidth - 2 * _T.tagSidePad)
+        : double.infinity;
+    final measured = _measureLabel(
+      label,
+      text,
+      scaler,
+      maxLines: maxLines,
+      maxWidth: textMax,
+    );
     const b = _T.tagWidthBucket;
-    final w = ((textWidth + 2 * _T.tagSidePad) / b).ceil() * b;
+    var w = ((measured.width + 2 * _T.tagSidePad) / b).ceil() * b;
+    if (maxWidth.isFinite && w > maxWidth) w = maxWidth;
+    final string = hanging ? _T.tagString : 0.0;
+    final top = hanging ? TagPainter.textTop(false) : _T.labelTagPadTop;
     final h =
-        _T.tagString +
+        string +
         math.max(
-          _T.tagBodyHeight,
-          TagPainter.textTop(false) + textHeight + 10,
+          hanging ? _T.tagBodyHeight : _T.labelTagBodyHeight,
+          top + measured.height + (hanging ? 10 : _T.labelTagPadBottom),
         ) +
         3;
     return Transform.rotate(
-      angle: pencilTilt(index + 7, _T.tagTiltMin, _T.tagTiltMax),
-      alignment: Alignment.topCenter,
+      angle: hanging
+          ? pencilTilt(index + 7, _T.tagTiltMin, _T.tagTiltMax)
+          : pencilTilt(index + 7, _T.labelTagTiltMin, _T.labelTagTiltMax),
+      alignment: hanging ? Alignment.topCenter : Alignment.center,
       child: SizedBox(
         width: w,
         height: h,
         child: CustomPaint(
-          painter: TagPainter(style, seed: 31 + w ~/ b, accent: accent),
+          painter: TagPainter(
+            style,
+            seed: 31 + w ~/ b,
+            accent: accent,
+            hanging: hanging,
+          ),
           child: Padding(
-            padding: EdgeInsets.only(
-              top: _T.tagString + TagPainter.textTop(false),
-              left: 4,
-              right: 4,
-            ),
+            padding: EdgeInsets.only(top: string + top, left: 4, right: 4),
             child: Align(
               alignment: Alignment.topCenter,
-              child: Text(label, maxLines: 1, style: text),
+              child: maxLines == 1
+                  ? Text(label, maxLines: 1, style: text)
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: textMax),
+                      child: Text(
+                        label,
+                        maxLines: maxLines,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        textWidthBasis: TextWidthBasis.longestLine,
+                        style: text,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -738,6 +852,12 @@ class PencilMug extends StatelessWidget {
 /// real text. From 28 dp up each word tilts and lifts a little, seeded by
 /// the text, so a title stays put between runs and platforms. Long titles
 /// wrap at word breaks. A header for screen readers.
+///
+/// The lettering is already large, so it grows with the system text size
+/// only up to [PencilTokens.signMaxTextScale]: at 2.0 a long mug name would
+/// make the sign taller than the screen. A title that would still take more
+/// than [PencilTokens.signMaxLines] lines is set smaller (never under 20 dp)
+/// until it fits. Screen readers get the full title.
 class PencilSignTitle extends StatelessWidget {
   const PencilSignTitle(
     this.text, {
@@ -758,8 +878,14 @@ class PencilSignTitle extends StatelessWidget {
     final jitter = size >= _T.handJitterFrom;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();
     final seed = pencilHashText(text);
-    Widget word(int i) {
-      final w = Text(words[i], style: hand);
+    // The size is set in the style and the text is not scaled again, so the
+    // sign does not listen to every MediaQuery change (a keyboard frame).
+    Widget word(int i, TextStyle lettering) {
+      final w = Text(
+        words[i],
+        style: lettering,
+        textScaler: TextScaler.noScaling,
+      );
       if (!jitter) return w;
       final h = pencilHash(seed + i);
       final rise = _T.glyphRise * ((h >> 4) % 3 - 1);
@@ -772,46 +898,132 @@ class PencilSignTitle extends StatelessWidget {
       );
     }
 
-    final scaler = MediaQuery.textScalerOf(context);
-    final gap = scaler.scale(size) * 0.28;
+    const side = _T.signPadSide + _T.calmSide;
+    final full = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: _T.signMaxTextScale)
+        .scale(size);
     return Semantics(
       header: true,
       label: text,
       excludeSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth:
-              2 * TagPainter.signHoleIn + 2 * _T.calmSide + _T.signMinText,
-        ),
-        child: CustomPaint(
-          painter: TagPainter(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth - 2 * side;
+          final f = fitSize(words, hand, size, full, width);
+          final lettering = PencilStyle.hand(hand, f, style.colors.ink);
+          return _board(
             style,
-            stringLength: stringLength,
-            twoStrings: true,
-            radius: _T.signRadius,
-            seed: 21,
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              _T.signPadSide + _T.calmSide,
-              _T.signPadTop + stringLength + 3 + TagPainter.textTop(true),
-              _T.signPadSide + _T.calmSide,
-              _T.signPadBottom + 3,
-            ),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: gap,
-                children: [for (var i = 0; i < words.length; i++) word(i)],
-              ),
-            ),
-          ),
-        ),
+            words,
+            (i) => word(i, lettering),
+            f * 0.28,
+            side,
+          );
+        },
       ),
     );
   }
+
+  /// The font size of the sign for [words] in [width]: [full] (the size at
+  /// the user's text scale) when it fits, else smaller until the title takes
+  /// at most [PencilTokens.signMaxLines] lines and its widest word fits on
+  /// one line (no break inside a word). It never goes below what the title
+  /// gets at text scale 1.0 ([size]), so a larger text setting never makes
+  /// the title smaller; that size in turn stops at 20 dp, where a very long
+  /// word may still break.
+  @visibleForTesting
+  static double fitSize(
+    List<String> words,
+    TextStyle hand,
+    double size,
+    double full,
+    double width,
+  ) {
+    if (!width.isFinite || words.isEmpty) return full;
+    final floor = _shrink(words, hand, size, width, AppTextSizes.title);
+    if (full <= floor) return full;
+    return math.max(floor, _shrink(words, hand, full, width, floor));
+  }
+
+  /// [full], or smaller in steps of 5 % down to [min], until [words] fit.
+  static double _shrink(
+    List<String> words,
+    TextStyle hand,
+    double full,
+    double width,
+    double min,
+  ) {
+    final ws = [
+      for (final w in words)
+        _measureLabel(
+          w,
+          PencilStyle.hand(hand, full, hand.color!),
+          TextScaler.noScaling,
+        ).width,
+    ];
+    final widest = ws.reduce(math.max);
+    bool fits(double k) {
+      // 1 dp spare: the measure at [full] scaled by k may round a hair under
+      // the real width at the smaller size.
+      if (widest * k > width - 1) return false;
+      var n = 1;
+      var x = 0.0;
+      for (final w in ws) {
+        final add = (x == 0 ? 0 : full * 0.28 * k) + w * k;
+        if (x > 0 && x + add > width) {
+          n++;
+          x = w * k;
+        } else {
+          x += add;
+        }
+      }
+      return n <= _T.signMaxLines;
+    }
+
+    final kMin = math.min(1.0, min / full);
+    var k = 1.0;
+    while (k > kMin && !fits(k)) {
+      k = math.max(kMin, k - 0.05);
+    }
+    return full * k;
+  }
+
+  Widget _board(
+    PencilStyle style,
+    List<String> words,
+    Widget Function(int) word,
+    double gap,
+    double side,
+  ) => ConstrainedBox(
+    constraints: const BoxConstraints(
+      minWidth: 2 * TagPainter.signHoleIn + 2 * _T.calmSide + _T.signMinText,
+    ),
+    child: CustomPaint(
+      painter: TagPainter(
+        style,
+        stringLength: stringLength,
+        twoStrings: true,
+        radius: _T.signRadius,
+        seed: 21,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          side,
+          _T.signPadTop + stringLength + 3 + TagPainter.textTop(true),
+          side,
+          _T.signPadBottom + 3,
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: gap,
+            children: [for (var i = 0; i < words.length; i++) word(i)],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// One item of the nav strip.
@@ -916,6 +1128,160 @@ class PencilNavStrip extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A section title on a page or a card (art pass, finding 5): Patrick Hand
+/// 22 in ink ([PencilStyle.sectionTitle]), [AppSpacing.sectionAbove] above
+/// (none when [first]) and [AppSpacing.sectionBelow] below. A header for
+/// screen readers. Put it on paper, a card or a washed scene, never straight
+/// on a full scene.
+class PencilSectionTitle extends StatelessWidget {
+  const PencilSectionTitle(this.text, {super.key, this.first = false});
+
+  final String text;
+
+  /// True for the first thing on a card or page: no room above.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(
+      top: first ? 0 : AppSpacing.sectionAbove,
+      bottom: AppSpacing.sectionBelow,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: context.pencil.sectionTitle),
+    ),
+  );
+}
+
+/// A photo cut out with scissors (art pass, decision D; experiment 06): the
+/// [child] (an [Image], a scene thumbnail) is clipped with a hard edge to
+/// the kit's scissor cut, laid on card paper with its own flat sliver, and
+/// the pencil line drawn over the cut hides the aliased edge. No rounded
+/// anti-aliased clip, no layer. Give it a fixed size; inside a card, inset
+/// it by [PencilTokens.photoInset]. The plate cannot set how large its child
+/// decodes: an [Image] child sets `cacheWidth` and `cacheHeight` to the
+/// plate size times the device pixel ratio (AGENTS.md).
+class PencilPhotoPlate extends StatelessWidget {
+  const PencilPhotoPlate({super.key, required this.child, this.index = 0});
+
+  final Widget child;
+
+  /// Seeds the cut, so plates side by side differ.
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    final seed = 2 + pencilHash(index) % 4;
+    return CustomPaint(
+      painter: PhotoPlatePainter(style, seed: seed),
+      foregroundPainter: PhotoLinePainter(style, seed: seed),
+      child: ClipPath(
+        clipper: _PlateClipper(seed),
+        clipBehavior: Clip.hardEdge,
+        child: child,
+      ),
+    );
+  }
+}
+
+class _PlateClipper extends CustomClipper<Path> {
+  const _PlateClipper(this.seed);
+
+  final int seed;
+
+  @override
+  Path getClip(Size size) => polygonPath(photoPlatePoly(size, seed));
+
+  @override
+  bool shouldReclip(_PlateClipper oldClipper) => oldClipper.seed != seed;
+}
+
+/// The mark of a choice in a list (art pass, decision F): an empty paper
+/// disc, or with [selected] a lavender wash disc with an ink tick (the
+/// selected-chip look; never red). Decoration only: the row it sits in
+/// carries the selected state for screen readers.
+class PencilRadioMark extends StatelessWidget {
+  const PencilRadioMark({
+    super.key,
+    required this.selected,
+    this.size = _T.radioSize,
+  });
+
+  final bool selected;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: RadioMarkPainter(context.pencil, selected: selected),
+      ),
+    ),
+  );
+}
+
+/// A small drawn touch (style guide section 8): steam over a mug that was
+/// just added, stars round a heart that has just filled, a sleepy mug on an
+/// empty shelf. At most [PencilTokens.doodlesPerScreen] per screen, and only
+/// where they mean something. Each is a cached picture; decoration only.
+class PencilDoodle extends StatelessWidget {
+  /// Two loose curls of steam, [PencilTokens.steamSize]. Put it just above
+  /// the mug's mouth.
+  const PencilDoodle.steam({super.key})
+    : kind = PencilDoodleKind.steam,
+      color = null;
+
+  /// Three small lamp stars, [PencilTokens.starsSize].
+  const PencilDoodle.stars({super.key})
+    : kind = PencilDoodleKind.stars,
+      color = null;
+
+  /// A cut-paper mug asleep, [PencilTokens.sleepyMugSize]. [color] is the
+  /// mug paper, from `context.pencil.colors` (lavender when null).
+  const PencilDoodle.sleepyMug({super.key, this.color})
+    : kind = PencilDoodleKind.sleepyFace;
+
+  final PencilDoodleKind kind;
+  final Color? color;
+
+  static const PencilMugShape _sleepyShape = PencilMugShape.belly;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    final face = CustomPaint(
+      painter: DoodlePainter(style, kind: kind, mugShape: _sleepyShape),
+    );
+    return ExcludeSemantics(
+      child: SizedBox.fromSize(
+        size: switch (kind) {
+          PencilDoodleKind.steam => _T.steamSize,
+          PencilDoodleKind.stars => _T.starsSize,
+          PencilDoodleKind.sleepyFace => _T.sleepyMugSize,
+        },
+        child: kind != PencilDoodleKind.sleepyFace
+            ? face
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fromRect(
+                    rect: DoodlePainter.sleepyMugBox(_T.sleepyMugSize),
+                    child: PencilMug(
+                      color: color ?? style.colors.lavender,
+                      shape: _sleepyShape,
+                    ),
+                  ),
+                  face,
+                ],
+              ),
       ),
     );
   }

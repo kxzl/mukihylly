@@ -1,10 +1,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/scene/scene_backdrop.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -82,19 +85,11 @@ void main() {
     );
     expect(
       tester.getSemantics(tab(Strings.tabShelf)),
-      isSemantics(
-        label: Strings.tabShelf,
-        isButton: true,
-        isSelected: true,
-      ),
+      isSemantics(label: Strings.tabShelf, isButton: true, isSelected: true),
     );
     expect(
       tester.getSemantics(tab(Strings.tabMissing)),
-      isSemantics(
-        label: Strings.tabMissing,
-        isButton: true,
-        isSelected: false,
-      ),
+      isSemantics(label: Strings.tabMissing, isButton: true, isSelected: false),
     );
 
     await tester.tap(navLabel(Strings.tabMissing));
@@ -137,5 +132,65 @@ void main() {
           .text,
       'zzz',
     );
+  });
+
+  group('back', () {
+    Future<void> back(WidgetTester tester) async {
+      final message = const JSONMethodCodec().encodeMethodCall(
+        const MethodCall('popRoute'),
+      );
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/navigation',
+        message,
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('on another tab goes to the opening tab first', (tester) async {
+      // The Opens-with setting is the Shelf by default.
+      await pumpHome(tester, AppRoutes.shelf);
+      // A second Home on top of the first, opened on another tab.
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.overview);
+      await tester.pumpAndSettle();
+      final homes = find.byType(HomeScreen, skipOffstage: false);
+      expect(homes, findsNWidgets(2));
+      int selected() =>
+          tester.widget<PencilNavStrip>(find.byType(PencilNavStrip)).selected;
+      expect(selected(), HomeTab.overview.index);
+
+      await back(tester);
+      expect(homes, findsNWidgets(2));
+      expect(selected(), HomeTab.shelf.index);
+
+      // On the opening tab, back leaves this Home.
+      await back(tester);
+      expect(homes, findsOneWidget);
+    });
+  });
+
+  testWidgets('the scene slides to the offset of the tab that is shown', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.missing);
+    double scene() =>
+        tester.widget<SceneBackdrop>(find.byType(SceneBackdrop)).scroll!.value;
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final scrolled = scene();
+    expect(scrolled, greaterThan(0));
+
+    // The Overview was never scrolled: the scene goes back to 0.
+    await tester.tap(navLabel(Strings.navOverview));
+    await tester.pumpAndSettle();
+    expect(scene(), 0);
+
+    // And back to where Not yet owned was left.
+    await tester.tap(navLabel(Strings.tabMissing));
+    await tester.pumpAndSettle();
+    expect(scene(), scrolled);
   });
 }

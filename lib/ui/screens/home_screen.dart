@@ -76,12 +76,52 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The tabs built so far: a tab nobody opened costs nothing.
   late final Set<HomeTab> _built = {widget.tab};
 
+  /// The tab the "Opens with" setting names: back from any other tab goes
+  /// here first, and back on it leaves Home. Read once, like [OpeningHome].
+  late final HomeTab _opening = switch (CollectionScope.storeOf(context)
+      .value
+      .settings
+      .homeView) {
+    HomeView.shelf => HomeTab.shelf,
+    HomeView.missing => HomeTab.missing,
+  };
+
+  /// The last vertical scroll offset of each tab's list.
+  final Map<HomeTab, double> _offsets = {};
+
+  /// A context under the scene host, to hand the scene an offset from.
+  BuildContext? _underScene;
+
   void _select(HomeTab next) {
     if (next == _tab) return;
     setState(() {
       _tab = next;
       _built.add(next);
     });
+    // The scene slides with the list that is shown: tell it where the new
+    // tab's list stands (a tab nobody scrolled stands at 0).
+    final inside = _underScene;
+    if (inside != null && inside.mounted) {
+      ScrollEndNotification(
+        metrics: FixedScrollMetrics(
+          minScrollExtent: 0,
+          maxScrollExtent: double.maxFinite,
+          pixels: _offsets[next] ?? 0,
+          viewportDimension: 0,
+          axisDirection: AxisDirection.down,
+          devicePixelRatio: 1,
+        ),
+        context: inside,
+      ).dispatch(inside);
+    }
+  }
+
+  /// Remembers the offset of the list of [tab] as it scrolls.
+  bool _remember(HomeTab tab, ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      _offsets[tab] = n.metrics.pixels;
+    }
+    return false;
   }
 
   Widget _page(HomeTab tab) => switch (tab) {
@@ -96,38 +136,58 @@ class _HomeScreenState extends State<HomeScreen> {
     // the strip are paper pieces, so no text stands straight on the scene.
     final palette = context.appColors;
     final seeThrough = palette.paper.withValues(alpha: 0);
-    return HomeTabs(
-      select: _select,
-      child: SceneScrollHost(
-        child: Scaffold(
-          backgroundColor: seeThrough,
-          body: TreatMessageHost(
-            child: SafeArea(
-              child: Column(
-                children: [
-                  const _Header(),
-                  Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
+    return PopScope(
+      // Back on another tab goes to the opening tab; back there leaves Home.
+      canPop: _tab == _opening,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(_opening);
+      },
+      child: HomeTabs(
+        select: _select,
+        child: SceneScrollHost(
+          child: Builder(
+            builder: (context) {
+              _underScene = context;
+              return Scaffold(
+                backgroundColor: seeThrough,
+                body: TreatMessageHost(
+                  child: SafeArea(
+                    child: Column(
                       children: [
-                        for (final tab in HomeTab.values)
-                          if (_built.contains(tab))
-                            // A hidden tab keeps its state but does not
-                            // paint, take taps, speak or run animations.
-                            Offstage(
-                              offstage: tab != _tab,
-                              child: TickerMode(
-                                enabled: tab == _tab,
-                                child: _page(tab),
-                              ),
-                            ),
+                        const _Header(),
+                        Expanded(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              for (final tab in HomeTab.values)
+                                if (_built.contains(tab))
+                                  // A hidden tab keeps its state but does
+                                  // not paint, take taps, speak or run
+                                  // animations.
+                                  Offstage(
+                                    offstage: tab != _tab,
+                                    child: TickerMode(
+                                      enabled: tab == _tab,
+                                      child:
+                                          NotificationListener<
+                                            ScrollNotification
+                                          >(
+                                            onNotification: (n) =>
+                                                _remember(tab, n),
+                                            child: _page(tab),
+                                          ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
+                        _NavBar(tab: _tab, onSelected: _select),
                       ],
                     ),
                   ),
-                  _NavBar(tab: _tab, onSelected: _select),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),

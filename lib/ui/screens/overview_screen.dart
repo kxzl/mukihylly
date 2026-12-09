@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/pop_up.dart';
+import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
@@ -60,47 +61,52 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final stats = _stats;
     final currency = _collection!.settings.currency;
     final series = stats.series;
-    final palette = Theme.of(context).extension<AppColors>()!.series;
+    // The snapped palette: appColors blends through the theme fade.
+    final palette = context.pencil.colors.series;
     return SubPage(
       title: Strings.overviewTitle,
-      body: PopUpScope(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.all(AppSpacing.m),
-              sliver: SliverToBoxAdapter(
-                child: OverviewTiles(
-                  stats: stats,
-                  currency: currency,
-                  onOpenShelf: () => _open(AppRoutes.shelf),
-                  onOpenMissing: () => _open(AppRoutes.missing),
-                  onOpenWishlist: () => _open(AppRoutes.missingWishlist),
-                  onComingLater: () => showComingLater(context),
-                ),
-              ),
-            ),
-            if (series.isNotEmpty) ...[
-              const SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
-                sliver: SliverToBoxAdapter(child: SeriesHeading()),
-              ),
+      body: PaperPage(
+        child: PopUpScope(
+          child: CustomScrollView(
+            slivers: [
               SliverPadding(
                 padding: const EdgeInsets.all(AppSpacing.m),
-                sliver: SliverList.separated(
-                  itemCount: series.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.s),
-                  itemBuilder: (context, i) => PopUp(
-                    child: SeriesRow(
-                      progress: series[i],
-                      color: palette[(i + 1) % palette.length],
-                      onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
-                    ),
+                sliver: SliverToBoxAdapter(
+                  child: OverviewTiles(
+                    stats: stats,
+                    currency: currency,
+                    onOpenShelf: () => _open(AppRoutes.shelf),
+                    onOpenMissing: () => _open(AppRoutes.missing),
+                    onOpenWishlist: () => _open(AppRoutes.missingWishlist),
+                    onComingLater: () => showComingLater(context),
                   ),
                 ),
               ),
+              if (series.isNotEmpty) ...[
+                const SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
+                  sliver: SliverToBoxAdapter(child: SeriesHeading()),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.all(AppSpacing.m),
+                  sliver: SliverList.separated(
+                    itemCount: series.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpacing.s),
+                    itemBuilder: (context, i) => PopUp(
+                      child: SeriesRow(
+                        progress: series[i],
+                        index: i,
+                        color: palette[(i + 1) % palette.length],
+                        onTap: () =>
+                            _open(AppRoutes.shelfSeries(series[i].name)),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -27,8 +27,10 @@ void main() {
       probe = PackProbe(temp, enabled: enabled, restored: restored);
 
   /// Waits until the pack is open and the pictures are on.
-  Future<void> pictures() =>
-      waitFor(() => probe.images.active, reason: 'the pack to open');
+  Future<void> pictures() => waitFor(
+    () => probe.images.active,
+    reason: 'the pack to open',
+  );
 
   String? name(ImageProvider? provider) =>
       provider is PackImageProvider ? provider.name : null;

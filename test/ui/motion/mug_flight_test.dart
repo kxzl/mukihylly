@@ -344,7 +344,7 @@ void main() {
       final Finder pageHero = find.byWidgetPredicate(
         (w) => w is Hero && w.tag == MugFlightTag(id),
       );
-      expect(tester.getSize(pageHero), const Size(160, 160));
+      expect(tester.getSize(pageHero), const Size(200, 200));
 
       // Back: the card flies home to the shelf.
       Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();

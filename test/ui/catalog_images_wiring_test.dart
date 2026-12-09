@@ -10,6 +10,7 @@ import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/widgets/catalog_mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
@@ -82,6 +83,9 @@ void main() {
     matching: find.byType(PencilIcon),
   );
 
+  /// The cut-paper mug the detail page draws where there is no picture.
+  Finder pencilMugs() => find.byType(PencilMug);
+
   group('with a pack', () {
     setUp(() => probe = PackProbe(temp));
 
@@ -112,7 +116,7 @@ void main() {
       );
 
       expect(shownEntries(tester), isEmpty);
-      expect(placeholders(), findsOneWidget);
+      expect(pencilMugs(), findsOneWidget);
       expect(probe.reads, isEmpty);
     });
 
@@ -124,7 +128,7 @@ void main() {
       await pumpAt(tester, AppRoutes.mug('m3'), catalog: catalogWithImages(4));
 
       expect(shownEntries(tester), isEmpty);
-      expect(placeholders(), findsOneWidget);
+      expect(pencilMugs(), findsOneWidget);
       expect(probe.reads, isEmpty);
     });
 

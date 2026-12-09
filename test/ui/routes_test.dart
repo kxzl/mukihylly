@@ -63,7 +63,7 @@ void main() {
         AppRoutes.scenery: Strings.sceneryTitle,
         AppRoutes.thanks: Strings.thanksTitle,
         AppRoutes.about: Strings.aboutTitle,
-        AppRoutes.mug(firstMug.id): Strings.detailTitle,
+        AppRoutes.mug(firstMug.id): firstMug.name,
       };
       for (final MapEntry(key: route, value: title) in routes.entries) {
         await pumpApp(tester);
@@ -191,8 +191,8 @@ void main() {
       await tester.tap(find.text(firstMug.name));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.detailTitle), findsOneWidget);
-      expect(find.text(firstMug.name), findsOneWidget);
+      // The mug's name is on the sign.
+      expect(signTitle(firstMug.name), findsOneWidget);
       expect(find.text(Strings.detailYear), findsOneWidget);
 
       await tester.tap(backButton);

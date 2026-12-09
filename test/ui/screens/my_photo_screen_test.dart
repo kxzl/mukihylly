@@ -245,11 +245,8 @@ void main() {
       tester,
     ) async {
       final world = await pumpDetail(tester, 'alpha');
-      expect(
-        tester.widget<MugImage>(find.byType(MugImage)).image,
-        isNull,
-        reason: 'no photo yet: the placeholder',
-      );
+      expect(find.byType(MugImage), findsNothing, reason: 'no photo yet');
+      expect(find.byType(PencilMug), findsOneWidget, reason: 'the placeholder');
 
       await takePhoto(tester);
       await keepIt(tester, world);
@@ -539,7 +536,8 @@ void main() {
       expect(world.savedFiles(), isEmpty);
       await tester.drag(find.byType(ListView), const Offset(0, 1000));
       await tester.pumpAndSettle();
-      expect(tester.widget<MugImage>(find.byType(MugImage)).image, isNull);
+      expect(find.byType(MugImage), findsNothing);
+      expect(find.byType(PencilMug), findsOneWidget);
       expect(find.text(Strings.photoAdd), findsOneWidget);
       expect(remove, findsNothing);
     });
@@ -583,7 +581,8 @@ void main() {
       final world = World(entries: withPhotoEntry(Mark.wishlist));
       await pumpDetail(tester, 'alpha', world: world);
 
-      expect(tester.widget<MugImage>(find.byType(MugImage)).image, isNull);
+      expect(find.byType(MugImage), findsNothing);
+      expect(find.byType(PencilMug), findsOneWidget);
       expect(world.store.value.entryOf('alpha')!.photo, 'photos/alpha.png');
     });
 

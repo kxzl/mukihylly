@@ -9,6 +9,8 @@
 # Environment: THEMES="light dark", LANGS="en", OWNED=some (none|some|all),
 # EXTRA="scene=x&unlocked=1" (more query parameters), WIDTH=411, HEIGHT=914,
 # SCALE=2, OUT=preview-shots, CHROME=<path to Chrome>.
+# Exit status: 1 if the port is taken, the server does not start, or any shot fails
+# (a file name is printed only for a shot that worked).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -55,6 +57,14 @@ out=${OUT:-preview-shots}
 chrome=${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}
 flutter=${FLUTTER:-flutter}
 
+# Fail before the build, and not after a server that failed to bind: a `curl` to a
+# port that another server holds would succeed and shoot the wrong content.
+case $port in *[!0-9]* | '') echo "port must be a number: $port" >&2; exit 1 ;; esac
+if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "port $port is already in use (lsof -nP -iTCP:$port -sTCP:LISTEN): choose another" >&2
+  exit 1
+fi
+
 if [ "$build" = 1 ]; then
   "$flutter" build web --no-pub -t lib/main_preview.dart
 fi
@@ -69,20 +79,37 @@ cat > build/web/phone.html <<HTML
 HTML
 
 serve_pid=
+profile=
 cleanup() {
-  [ "$keep" = 1 ] && return
+  [ -n "$profile" ] && rm -rf "$profile"
+  [ "$keep" = 1 ] && return 0
   [ -n "$serve_pid" ] && kill "$serve_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
 python3 -m http.server "$port" --bind 127.0.0.1 --directory build/web >build/preview-server.log 2>&1 &
 serve_pid=$!
-for _ in $(seq 20); do
-  curl -sf -o /dev/null "http://127.0.0.1:$port/phone.html" && break
+# Ready means: our server is alive, answers, and is the one that listens on the port.
+ready=0
+for _ in $(seq 40); do
+  if ! kill -0 "$serve_pid" 2>/dev/null; then
+    echo "server died on port $port (see build/preview-server.log)" >&2
+    exit 1
+  fi
+  if curl -sf -o /dev/null "http://127.0.0.1:$port/phone.html" &&
+    kill -0 "$serve_pid" 2>/dev/null &&
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | grep -qx "$serve_pid"; then
+    ready=1
+    break
+  fi
   sleep 0.25
 done
-curl -sf -o /dev/null "http://127.0.0.1:$port/phone.html" || { echo "server did not start on $port" >&2; exit 1; }
+[ "$ready" = 1 ] || { echo "server did not start on $port" >&2; exit 1; }
 
-mkdir -p "$out" build/preview-chrome
+# A profile of its own for each run: a Chrome from the last run that is still closing
+# holds the shared one, and the next shot then fails.
+mkdir -p "$out" build
+profile=$(mktemp -d "$root/build/preview-chrome.XXXXXX")
+failed=0
 for lang in $langs; do
   for theme in $themes; do
     for route in "${routes[@]}"; do
@@ -92,15 +119,32 @@ for lang in $langs; do
       [ "$lang" = en ] || file="$file-$lang"
       query="theme=$theme&lang=$lang&owned=$owned${extra:+&$extra}"
       url="http://127.0.0.1:$port/phone.html?${query// /%20}#${route// /%20}"
-      "$chrome" --headless=new --user-data-dir="$root/build/preview-chrome" \
-        --no-first-run --hide-scrollbars --window-size="$width,$height" \
-        --force-device-scale-factor="$scale" --virtual-time-budget=20000 \
-        --screenshot="$root/$file.png" "$url" >/dev/null 2>&1 \
-        || echo "shot failed: $url" >&2
-      echo "$file.png"
+      shot=0
+      # Two tries: headless Chrome sometimes fails on a loaded machine.
+      for _ in 1 2; do
+        rm -f "$root/$file.png"
+        if "$chrome" --headless=new --user-data-dir="$profile" \
+          --no-first-run --hide-scrollbars --window-size="$width,$height" \
+          --force-device-scale-factor="$scale" --virtual-time-budget=20000 \
+          --screenshot="$root/$file.png" "$url" >/dev/null 2>&1 &&
+          [ -s "$root/$file.png" ]; then
+          shot=1
+          break
+        fi
+      done
+      if [ "$shot" = 1 ]; then
+        echo "$file.png"
+      else
+        echo "shot failed: $url" >&2
+        failed=$((failed + 1))
+      fi
     done
   done
 done
 if [ "$keep" = 1 ]; then
   echo "serving http://127.0.0.1:$port/phone.html#/shelf (stop it: kill $serve_pid)"
+fi
+if [ "$failed" -gt 0 ]; then
+  echo "$failed shot(s) failed" >&2
+  exit 1
 fi

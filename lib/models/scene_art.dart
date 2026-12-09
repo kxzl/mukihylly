@@ -26,7 +26,9 @@ class SceneStrip {
 }
 
 /// The layers of one scene in one mode: the sky and the strips from back to
-/// front. Strip [front] and every strip after it stand in front of the UI.
+/// front. The whole scene is drawn behind the page. Strip [front] and every
+/// strip after it only stay still when the page scrolls; the strips before it
+/// slide a little (see `SceneDiorama`). No strip is drawn over the UI.
 class SceneArt {
   const SceneArt({
     required this.sky,
@@ -38,7 +40,7 @@ class SceneArt {
   final String sky;
   final List<SceneStrip> strips;
 
-  /// Index of the front strip.
+  /// Index of the front strip: the first one that does not slide on scroll.
   final int front;
 
   /// Reads one `diorama` or `diorama_dark` block, or returns null when it is

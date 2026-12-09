@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/scene_art.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 
 void main() {
@@ -25,6 +26,22 @@ void main() {
         expect(set.day.strips[i].y, set.dark.strips[i].y);
         expect(set.day.strips[i].x, set.dark.strips[i].x);
         expect(set.day.strips[i].w, set.dark.strips[i].w);
+      }
+    }
+  });
+
+  test('a full-height post stays inside the page margin', () {
+    // A post hangs on the left edge; on a 360 px phone it must end before the
+    // 16 px margin, so it never sits behind the title or the rows.
+    for (final MapEntry(:key, :value) in library.entries) {
+      for (final art in [value.day, value.dark]) {
+        for (final strip in art.strips.where((s) => s.w < 0.1 && s.y <= 0)) {
+          expect(
+            (strip.x + strip.w) * 360,
+            lessThanOrEqualTo(AppSpacing.m),
+            reason: '$key ${strip.file}',
+          );
+        }
       }
     }
   });

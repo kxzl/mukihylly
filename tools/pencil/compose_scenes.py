@@ -408,12 +408,18 @@ def main():
                 notes.append(f"front shifted down {round((h - FRONT_MAX * PAGE_H))}px (y={y:.4f})")
             if ext:
                 notes.append("front is a narrow post, extended up to the full page height")
+            w = (r - l) / PAGE_W
+            x = l / PAGE_W
+            if ext:
+                # a post runs the full height: hang half of it off the left edge, so it
+                # stays out of the page margin and never sits behind the title or the rows
+                x = -w / 2
             strips.append({
                 "file": f"{sid}/strip-{n}.webp",
                 "anchor": "bottom",
                 "y": round(y, 5),
-                "x": round(l / PAGE_W, 5),
-                "w": round((r - l) / PAGE_W, 5),
+                "x": round(x, 5),
+                "w": round(w, 5),
             })
         scene["diorama"] = {"sky": f"{sid}/sky-tall.webp", "strips": strips, "front": len(strips) - 1}
         sky_kb = (d / "sky-tall.webp").stat().st_size / 1024

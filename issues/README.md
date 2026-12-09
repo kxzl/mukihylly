@@ -1,6 +1,6 @@
 # First issues for Mukihylly
 
-Thirty-seven issues, one small Markdown file each, one pull request each. File them in the new Forgejo repo `mukihylly/mukihylly` after the seed is
+Thirty-eight issues, one small Markdown file each, one pull request each. File them in the new Forgejo repo `mukihylly/mukihylly` after the seed is
 pushed and the automation is running.
 
 ## Format
@@ -19,7 +19,7 @@ user, not by a random account.
 ## Labels
 
 The workflow labels are created when the repo is set up: `ready`, `in-progress`, `needs-review`, `changes-requested`,
-`blocked`, `hard`, `big`, `small`, `claude-only`, `priority`, `idea`, `tooling`, `needs-owner`, `retry`. Issues 34 and 35 also use `later`, which is not in the standard set: create it by hand.
+`blocked`, `hard`, `big`, `small`, `claude-only`, `priority`, `idea`, `tooling`, `needs-owner`, `retry`. Issues 34, 35 and 38 also use `later`, which is not in the standard set: create it by hand.
 
 - `small`: also open to the free models (cheap, weak). Issues 2, 5, 11 and 17 carry it.
 - No size label: normal work, goes to the paid DeepSeek models.
@@ -89,6 +89,7 @@ the same files.
 | 35 | Flip-card side-photo capture | blocked, later (needs 19 to 23 and 32) |
 | 36 | Identify with Google Lens (photo handoff when no name is read) | 32 |
 | 37 | "Is this mine?": match a camera photo against my own side photos | 11, 15, 19 to 23, 36, and 29 says go |
+| 38 | Keep the scene still when the Home tab switches | the scene diorama (PR #89) merged; `later` |
 
 Settings rows are added by the feature issues: 12 (Scenery), 13 (Refresh), 18 (Backup), 24 (Pictures), 10 (Thanks),
 28 (About). Issue 26 builds the screen and the registry first.

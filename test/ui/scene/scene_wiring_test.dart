@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/scene_art_source.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -32,7 +33,7 @@ class _SceneListBundle extends CachingAssetBundle {
 
 /// Opens [route] on a 400 x 800 phone with [owned] mugs on the Shelf and the
 /// scene art loaded from the real `scenes.json`.
-Future<void> open(
+Future<CollectionStore> open(
   WidgetTester tester,
   String route, {
   int owned = 12,
@@ -65,6 +66,7 @@ Future<void> open(
       .state<NavigatorState>(find.byType(Navigator))
       .pushReplacementNamed(route);
   await tester.pumpAndSettle();
+  return store;
 }
 
 Iterable<String> sceneFiles(WidgetTester tester) => [
@@ -117,6 +119,29 @@ void main() {
     final files = sceneFiles(tester).toList();
     expect(files.first, 'assets/scenes/ink-starry-verandah/sky-tall-day.webp');
     expect(files, hasLength(6));
+  });
+
+  testWidgets('a mark does not rebuild the scene, a new scenery changes it', (
+    tester,
+  ) async {
+    final store = await open(tester, AppRoutes.shelf);
+    final diorama = tester.widget<SceneDiorama>(find.byType(SceneDiorama));
+    final mug = sampleCatalog().mugs.last;
+    store.mark(mug.id, Mark.wishlist);
+    await tester.pump();
+    expect(
+      identical(
+        tester.widget<SceneDiorama>(find.byType(SceneDiorama)),
+        diorama,
+      ),
+      isTrue,
+    );
+    store.updateSettings((s) => s.copyWith(scenery: 'ink-starry-verandah'));
+    await tester.pumpAndSettle();
+    expect(
+      sceneFiles(tester).first,
+      'assets/scenes/ink-starry-verandah/sky-tall-day.webp',
+    );
   });
 
   testWidgets('scrolling the Shelf moves the middle layers a little', (

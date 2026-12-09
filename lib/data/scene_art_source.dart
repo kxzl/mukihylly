@@ -11,13 +11,16 @@ const String sceneAssetFolder = 'assets/scenes/';
 final Expando<Future<Map<String, SceneArtSet>>> _loaded = Expando();
 
 /// Loads the art of every scene from [bundle], once per bundle. A missing or
-/// broken file gives an empty map, never an error.
+/// broken file gives an empty map, never an error. Only a successful load is
+/// kept: after a failure the next call tries again.
 Future<Map<String, SceneArtSet>> loadSceneArt(AssetBundle bundle) {
-  return _loaded[bundle] ??= () async {
-    try {
-      return parseSceneArt(await bundle.loadString(sceneListAsset));
-    } on Object {
-      return const <String, SceneArtSet>{};
-    }
-  }();
+  final cached = _loaded[bundle];
+  if (cached != null) return cached;
+  final future = Future.sync(() => bundle.loadString(sceneListAsset))
+      .then(parseSceneArt)
+      .catchError((Object _) {
+        _loaded[bundle] = null;
+        return const <String, SceneArtSet>{};
+      });
+  return _loaded[bundle] = future;
 }

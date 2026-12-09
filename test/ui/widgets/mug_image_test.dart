@@ -171,21 +171,21 @@ void main() {
     }
   });
 
-  testWidgets('has the theme background and corners', (tester) async {
-    final source = await picture(tester, 8, 8);
+  testWidgets(
+    'has no fill of its own (it sits on paper), and the theme corners',
+    (tester) async {
+      final source = await picture(tester, 8, 8);
 
-    await tester.pumpWidget(host(MugImage(image: source, size: size)));
+      await tester.pumpWidget(host(MugImage(image: source, size: size)));
 
-    final decoration =
-        tester.widget<DecoratedBox>(frame).decoration as BoxDecoration;
-    final corners = BorderRadius.circular(AppRadii.m);
-    expect(
-      decoration.color,
-      AppTheme.light.colorScheme.surfaceContainerHighest,
-    );
-    expect(decoration.borderRadius, corners);
-    final clip = tester.widget<ClipRRect>(find.byType(ClipRRect));
-    expect(clip.borderRadius, corners);
-    expect(clip.clipBehavior, Clip.hardEdge);
-  });
+      final decoration =
+          tester.widget<DecoratedBox>(frame).decoration as BoxDecoration;
+      final corners = BorderRadius.circular(AppRadii.m);
+      expect(decoration.color, isNull);
+      expect(decoration.borderRadius, corners);
+      final clip = tester.widget<ClipRRect>(find.byType(ClipRRect));
+      expect(clip.borderRadius, corners);
+      expect(clip.clipBehavior, Clip.hardEdge);
+    },
+  );
 }

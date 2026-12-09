@@ -16,6 +16,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/theme/photo_canvas.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
@@ -501,6 +502,7 @@ void main() {
 
       await tester.ensureVisible(remove);
       await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
       await tester.tap(remove);
       await tester.pumpAndSettle();
       expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
@@ -521,6 +523,7 @@ void main() {
       );
 
       await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       await tester.tap(remove);
       await tester.pumpAndSettle();
@@ -627,6 +630,101 @@ void main() {
         ),
         isTrue,
       );
+    });
+  });
+
+  group('pencil kit', () {
+    void bigText(WidgetTester tester) {
+      tester.view.physicalSize = const Size(411 * 2, 700 * 2);
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+
+    testWidgets('the preview is a picture on a card, Keep is the main tap', (
+      tester,
+    ) async {
+      bigText(tester);
+      final world = await pumpDetail(tester, 'alpha');
+      (world.pipeline as FakePipeline).result = PhotoReady(
+        tinyPng(width: 12, height: 12),
+      );
+      await tester.scrollUntilVisible(add, 200);
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await takePhoto(tester);
+
+      expect(
+        find.ancestor(
+          of: find.byType(MugImage),
+          matching: find.byType(PencilCard),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<PencilButton>(keep).primary, isTrue);
+      expect(tester.widget<PencilButton>(retake).primary, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the choice is words on a card and two kit buttons', (
+      tester,
+    ) async {
+      bigText(tester);
+      await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(result: const PhotoUnavailable())),
+      );
+      await tester.scrollUntilVisible(add, 200);
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await takePhoto(tester);
+
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('photo-message')),
+          matching: find.byType(PencilCard),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<PencilButton>(retake).primary, isTrue);
+      expect(tester.widget<PencilButton>(asIs).primary, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the remove confirm is a card with two kit buttons', (
+      tester,
+    ) async {
+      bigText(tester);
+      final world = World(
+        entries: {
+          'alpha': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 1),
+            photo: 'photos/alpha.png',
+            photoAt: 1,
+          ),
+        },
+      );
+      await pumpDetail(tester, 'alpha', world: world);
+      await tester.scrollUntilVisible(remove, 200);
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
+      final cancel = find.byKey(const ValueKey('photo-remove-cancel'));
+      final confirm = find.byKey(const ValueKey('photo-remove-confirm'));
+      expect(tester.widget<PencilButton>(cancel).primary, isFalse);
+      expect(tester.widget<PencilButton>(confirm).primary, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(cancel);
+      await tester.pumpAndSettle();
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.photoRemoveTitle), findsNothing);
     });
   });
 }

@@ -9,6 +9,7 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/widgets/long_press_hint.dart';
@@ -50,6 +51,39 @@ Future<void> longPress(WidgetTester tester, Finder finder) async {
 
 void main() {
   group('on the Shelf', () {
+    testWidgets('the menu is one paper card per action, no Material sheet', (
+      tester,
+    ) async {
+      await pumpRoute(
+        tester,
+        AppRoutes.shelf,
+        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      await longPress(tester, find.text('Alpha Mug'));
+
+      for (final label in [
+        Strings.menuMoveToWishlist,
+        Strings.menuRemoveOwned,
+      ]) {
+        final card = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(PencilCard),
+        );
+        expect(card, findsOneWidget, reason: label);
+        expect(tester.widget<PencilCard>(card).semanticLabel, label);
+      }
+      final material = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byType(PencilCard).first,
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(material.color?.a, 0);
+      expect(material.elevation, 0);
+    });
+
     testWidgets('an owned mug offers move to wishlist and remove', (
       tester,
     ) async {

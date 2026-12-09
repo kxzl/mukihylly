@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/capture_screen.dart';
 import 'package:mukihylly/ui/widgets/mug_outline.dart';
 
@@ -239,6 +240,51 @@ void main() {
     await tester.tap(find.byTooltip(Strings.captureClose));
     await tester.pumpAndSettle();
     expect(calls.last, isEmpty);
+  });
+
+  testWidgets('the chrome is kit pieces: sticker close, paper hint', (
+    tester,
+  ) async {
+    await openScreen(tester, FakeCameraGateway());
+    expect(find.byType(PencilStickerButton), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text(Strings.captureHint),
+        matching: find.byType(PencilCard),
+      ),
+      findsOneWidget,
+    );
+    // The shutter is still the one round camera button.
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('a problem is words on a card with a kit button, at big text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411 * 2, 600 * 2);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openScreen(
+      tester,
+      FakeCameraGateway(
+        openFailure: const CameraGatewayException(
+          CameraFailure.permissionDenied,
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      find.ancestor(of: problem, matching: find.byType(PencilCard)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: closeButton, matching: find.byType(PencilButton)),
+      findsNothing,
+      reason: 'the key is on the button itself',
+    );
+    expect(tester.widget(closeButton), isA<PencilButton>());
   });
 
   testWidgets('the opening text says why the camera is needed', (tester) async {

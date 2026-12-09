@@ -69,7 +69,11 @@ class ShelfMug extends StatelessWidget {
         button: true,
         label: mug.name,
         excludeSemantics: true,
-        onTap: () => AppRoutes.openMug(context, mug.id),
+        onTap: () => AppRoutes.openMug(
+          context,
+          mug.id,
+          placeholderSlot: placeholderSlot,
+        ),
         customSemanticsActions: {
           CustomSemanticsAction(label: Strings.menuAction): () =>
               showMugMenu(context, mug),
@@ -78,7 +82,11 @@ class ShelfMug extends StatelessWidget {
           // Behind the card: the tag and the gaps open the mug too. The card
           // takes its own tap (it lifts), and this one takes the long press.
           behavior: HitTestBehavior.opaque,
-          onTap: () => AppRoutes.openMug(context, mug.id),
+          onTap: () => AppRoutes.openMug(
+            context,
+            mug.id,
+            placeholderSlot: placeholderSlot,
+          ),
           onLongPressStart: (press) =>
               showMugMenu(context, mug, at: press.globalPosition),
           child: Column(
@@ -93,7 +101,11 @@ class ShelfMug extends StatelessWidget {
                       index: place,
                       carriesText: false,
                       padding: const EdgeInsets.all(cardPad),
-                      onTap: () => AppRoutes.openMug(context, mug.id),
+                      onTap: () => AppRoutes.openMug(
+                        context,
+                        mug.id,
+                        placeholderSlot: placeholderSlot,
+                      ),
                       semanticLabel: mug.name,
                       // The user's own photo when there is one, else the
                       // catalog picture, else the cut-paper placeholder.

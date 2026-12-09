@@ -250,7 +250,8 @@ class _MugRow extends StatelessWidget {
                 _heartSpace,
                 10,
               ),
-              onTap: () => AppRoutes.openMug(context, mug.id),
+              onTap: () =>
+                  AppRoutes.openMug(context, mug.id, placeholderSlot: slot),
               // One button: the name, then what the row shows below it.
               semanticLabel: [mug.name, ?meta, status, ?edition].join(', '),
               child: Semantics(

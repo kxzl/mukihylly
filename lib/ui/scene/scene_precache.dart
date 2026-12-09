@@ -87,6 +87,19 @@ abstract final class ScenePrecache {
     AssetBundle? bundle,
   }) => _warm[_key(art, width, ratio, bundle)]?.done.isCompleted ?? false;
 
+  /// Height over width of each layer of [art] as decoded at this size (the
+  /// sky first, then the strips), once every layer is done; null before.
+  /// A layer that failed is null in the list.
+  static List<double?>? aspectsOf(
+    SceneArt art, {
+    required double width,
+    required double ratio,
+    AssetBundle? bundle,
+  }) {
+    final entry = _warm[_key(art, width, ratio, bundle)];
+    return entry != null && entry.done.isCompleted ? entry.aspects : null;
+  }
+
   /// Lets go of every warmed scene (tests).
   @visibleForTesting
   static void clear() {
@@ -165,9 +178,10 @@ typedef _Key = (String, double, double, AssetBundle);
 
 /// The decodes of one scene at one size.
 class _Warm {
-  _Warm(List<ImageProvider> images, ImageConfiguration configuration) {
+  _Warm(List<ImageProvider> images, ImageConfiguration configuration)
+    : aspects = List<double?>.filled(images.length, null) {
     var left = images.length;
-    for (final image in images) {
+    for (final (index, image) in images.indexed) {
       var counted = false;
       void one() {
         if (counted) return;
@@ -178,6 +192,8 @@ class _Warm {
 
       final stream = image.resolve(configuration);
       final listener = ImageStreamListener((info, _) {
+        final picture = info.image;
+        if (picture.width > 0) aspects[index] = picture.height / picture.width;
         // Each listener gets its own handle of the picture: let go of it
         // (the cache keeps the picture while the listener is on).
         info.dispose();
@@ -191,6 +207,10 @@ class _Warm {
 
   final Completer<void> done = Completer<void>();
   final List<(ImageStream, ImageStreamListener)> _held = [];
+
+  /// Height over width of each decoded picture, in [SceneDiorama.layerImages]
+  /// order (the sky first), or null for one that failed or never decoded.
+  final List<double?> aspects;
 
   /// Takes the listeners off. A warm-up still decoding counts as done, so
   /// nothing waits on it for ever (a waiting [SceneWhenReady] builds again
@@ -284,6 +304,10 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
   /// The scene drawn now: [SceneWhenReady.art] once it is ready.
   SceneArt? _shown;
 
+  /// The layer aspects of [_shown] (`ScenePrecache.aspectsOf`): they do not
+  /// change with the page size, so a resize keeps them while it re-warms.
+  List<double?>? _aspects;
+
   /// The scene and size being warmed.
   Object? _waiting;
 
@@ -309,6 +333,14 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
           ratio: ratio,
           bundle: bundle,
         )) {
+          if (!identical(_shown, art) || _aspects == null) {
+            _aspects = ScenePrecache.aspectsOf(
+              art,
+              width: width,
+              ratio: ratio,
+              bundle: bundle,
+            );
+          }
           _shown = art;
           _waiting = null;
           _stood = true;
@@ -329,10 +361,26 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
         }
         final shown = _shown;
         if (shown == null) return const SizedBox.expand();
+        // A front that would reach too far up (a wide or landscape page)
+        // stays behind the page: the back part draws the whole scene, the
+        // front part nothing, so no list gets an inset.
+        var layers = widget.layers;
+        if (layers != SceneLayers.all) {
+          final page = Size(
+            width,
+            constraints.hasBoundedHeight
+                ? constraints.maxHeight
+                : screen.height,
+          );
+          if (!SceneDiorama.frontFits(shown, page, _aspects)) {
+            if (layers == SceneLayers.front) return const SizedBox.expand();
+            layers = SceneLayers.all;
+          }
+        }
         return SceneDiorama(
           art: shown,
           scroll: widget.scroll,
-          layers: widget.layers,
+          layers: layers,
           frontExtent: widget.frontExtent,
           // Only the scene that arrived stands up: a swap that lands while
           // it plays draws at rest.

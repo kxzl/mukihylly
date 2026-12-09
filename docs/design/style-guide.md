@@ -216,8 +216,10 @@ Rules:
   `SceneScrollHost(layers: SceneLayers.back)` and place the rest itself. Until the R5-B follow-up no page asks for the
   front, so every page still draws the whole scene behind it. The front is the same picture as before (no extra
   decode), on its own `RepaintBoundary`, under `IgnorePointer`, with no opacity or filter layer; it stands up with the
-  back layers and does not slide. Its height follows the page width (a strip keeps its aspect), so its reach is
-  measured after layout, not set as a share of the height: a list under it adds `SceneFront.insetOf(context)` (or
+  back layers and does not slide. Its height follows the page width (a strip keeps its aspect). Where it would reach
+  above 20 percent of the page height (`SceneDiorama.frontMaxReach`: tablets, landscape), it is decided at build time
+  from the decoded strip sizes that the whole scene stays behind the page, with no front and no inset. Where it
+  fits, its reach is measured after layout: a list under it adds `SceneFront.insetOf(context)` (or
   `pageBottomInset(context)` on Home, the larger of that and the nav strip's room) to its bottom padding. Washed
   pages keep the whole scene under the wash, with no front.
 - One scene per session (issue 12). All pages of the session use it. The page title hangs from the top as a paper tag

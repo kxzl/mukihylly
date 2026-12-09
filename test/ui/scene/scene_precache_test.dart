@@ -30,6 +30,11 @@ final Uint8List _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
 );
 
+/// A 10 x 1 PNG: the front strip.
+final Uint8List _wideBand = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAoAAAABCAYAAADn9T9+AAAAD0lEQVR4nGNoaGj4TwwGAPh6GPf6U+o9AAAAAElFTkSuQmCC',
+);
+
 /// Every scene in [ids], day and night, each with a sky and three strips.
 String _sceneList(List<String> ids) => jsonEncode([
   for (final id in ids) {'id': id, ..._scene(id)},
@@ -79,7 +84,9 @@ class SlowSkyBundle extends CachingAssetBundle {
       if (!holding && !held.isCompleted) held.complete();
       await held.future;
     }
-    return ByteData.sublistView(_png);
+    // The front strip is a wide band, as the real ones are, so it fits in
+    // front of the page (`SceneDiorama.frontMaxReach`).
+    return ByteData.sublistView(key.contains('strip-3') ? _wideBand : _png);
   }
 
   /// Pictures that fail to load.

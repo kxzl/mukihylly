@@ -152,6 +152,37 @@ class SceneDiorama extends StatelessWidget {
     return backFactor + (frontFactor - backFactor) * t;
   }
 
+  /// The share of the page height the front layer may reach up to and still
+  /// stand in front of the body. Above it (a wide or landscape page, where a
+  /// strip's height grows with the width) the whole scene stays behind.
+  static const double frontMaxReach = 0.2;
+
+  /// How far up from the bottom of a [page] the front strips of [art] reach,
+  /// from the strips' decoded [aspects] (height over width, in
+  /// [layerImages] order), or null when one of them is not known (not
+  /// decoded yet, let go before it decoded, or failed: then the whole scene
+  /// stays behind, which looks the same).
+  static double? frontReach(SceneArt art, Size page, List<double?>? aspects) {
+    if (aspects == null) return null;
+    var most = 0.0;
+    for (var i = art.front; i < art.strips.length; i++) {
+      final strip = art.strips[i];
+      final aspect = i + 1 < aspects.length ? aspects[i + 1] : null;
+      if (aspect == null) return null;
+      final top = strip.y * page.height + aspect * strip.w * page.width;
+      if (top > most) most = top;
+    }
+    return most;
+  }
+
+  /// True when the front of [art] reaches no higher than [frontMaxReach] of
+  /// the [page], so it may stand in front of the body. False while the
+  /// aspects are not known.
+  static bool frontFits(SceneArt art, Size page, List<double?>? aspects) {
+    final reach = frontReach(art, page, aspects);
+    return reach != null && reach <= page.height * frontMaxReach;
+  }
+
   /// Asset path of a scene picture.
   static String assetPath(String file) => '$sceneAssetFolder$file';
 
@@ -364,10 +395,10 @@ class _RenderExtentReporter extends RenderProxyBox {
     if (top == _sent) return;
     _sent = top;
     // Not during layout: the inset rebuilds the lists in the next frame.
+    // Layout runs inside a frame, so this callback runs at its end.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (attached) extent.report(index, top);
     });
-    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

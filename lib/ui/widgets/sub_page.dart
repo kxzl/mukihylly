@@ -133,7 +133,9 @@ class _SubPageState extends State<SubPage> {
     // stood when this page opened, so the fade or turn between the two shows
     // the strips in one place, with no jump when the page lands or leaves.
     // A diorama page that asks for it stands the scene's front layer in
-    // front of the body (owner decision Q).
+    // front of the body (owner decision Q), unless the front would reach
+    // above `SceneDiorama.frontMaxReach` of the page (wide, landscape): then
+    // the whole scene stays behind and the lists get no inset.
     final palette = context.appColors;
     final at = AlwaysStoppedAnimation(SceneScope.of(context).scroll);
     final front = widget.front && backdrop == SubPageBackdrop.scene;
@@ -152,15 +154,19 @@ class _SubPageState extends State<SubPage> {
         Scaffold(
           backgroundColor: palette.paper.withValues(alpha: 0),
           body: front
-              ? SceneFrontInset(
-                  extent: _extent,
-                  // The body ends at the safe area (or above the keyboard,
-                  // which hides the front), the front at the page bottom.
-                  below: math.max(
-                    MediaQuery.paddingOf(context).bottom,
-                    MediaQuery.viewInsetsOf(context).bottom,
+              // Its own Builder: a keyboard frame rebuilds only the inset
+              // and the lists that read it, not the scene.
+              ? Builder(
+                  builder: (context) => SceneFrontInset(
+                    extent: _extent,
+                    // The body ends at the safe area (or above the keyboard,
+                    // which hides the front), the front at the page bottom.
+                    below: math.max(
+                      MediaQuery.paddingOf(context).bottom,
+                      MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: page,
                   ),
-                  child: page,
                 )
               : page,
         ),

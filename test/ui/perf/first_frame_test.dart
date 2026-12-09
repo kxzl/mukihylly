@@ -67,6 +67,8 @@ void main() {
     'Not yet owned with 12 rows': (AppRoutes.missing, 0),
     'Settings': (AppRoutes.settings, 0),
     'Mug detail': (AppRoutes.mug('vd-1991-lantern'), 0),
+    // Owned, so the copies stepper is drawn; at 0 copies its minus is off.
+    'Owned mug detail': (AppRoutes.mug('vd-1991-lantern'), 1),
     'Overview': (AppRoutes.overview, 3),
   };
 

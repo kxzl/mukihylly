@@ -97,6 +97,7 @@ class PencilIcon extends StatelessWidget {
     this.semanticLabel,
     this.ink,
     this.rich,
+    this.disabled = false,
   }) : assert(size > 0);
 
   final PencilGlyph glyph;
@@ -110,6 +111,9 @@ class PencilIcon extends StatelessWidget {
 
   /// Force the rich (`true`) or the small (`false`) drawing.
   final bool? rich;
+
+  /// Draws every stroke in the theme's disabled ink, whatever its hue.
+  final bool disabled;
 
   /// From this size the rich drawing is used.
   static const double richFrom = 40;
@@ -129,6 +133,7 @@ class PencilIcon extends StatelessWidget {
           lamp: colors.lamp,
           heart: colors.heart,
           cream: colors.cream,
+          solid: disabled ? colors.inkDisabled : null,
         ),
       ),
     );
@@ -146,6 +151,7 @@ class _PencilPainter extends CustomPainter {
     required this.lamp,
     required this.heart,
     required this.cream,
+    this.solid,
   });
 
   /// The shared list from [PencilPaths]: compared by identity.
@@ -157,17 +163,22 @@ class _PencilPainter extends CustomPainter {
   final Color heart;
   final Color cream;
 
+  /// When set, every stroke uses this colour instead of its hue.
+  final Color? solid;
+
   /// The drawing grid.
   static const double _grid = 24;
 
-  Color _color(PencilHue hue) => switch (hue) {
-    PencilHue.ink => ink,
-    PencilHue.cottage => cottage,
-    PencilHue.lavender => lavender,
-    PencilHue.lamp => lamp,
-    PencilHue.heart => heart,
-    PencilHue.cream => cream,
-  };
+  Color _color(PencilHue hue) =>
+      solid ??
+      switch (hue) {
+        PencilHue.ink => ink,
+        PencilHue.cottage => cottage,
+        PencilHue.lavender => lavender,
+        PencilHue.lamp => lamp,
+        PencilHue.heart => heart,
+        PencilHue.cream => cream,
+      };
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -195,5 +206,6 @@ class _PencilPainter extends CustomPainter {
       old.lavender != lavender ||
       old.lamp != lamp ||
       old.heart != heart ||
-      old.cream != cream;
+      old.cream != cream ||
+      old.solid != solid;
 }

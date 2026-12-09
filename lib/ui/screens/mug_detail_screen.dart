@@ -556,8 +556,8 @@ class _CopiesStepper extends StatelessWidget {
   }
 }
 
-/// The plus or minus of the copies row. Faint while the button is off, as a
-/// Material icon button would draw it; a pencil icon does not do that itself.
+/// The plus or minus of the copies row. Drawn in the disabled ink while the
+/// button is off, as a Material icon button would draw it.
 class _Stepper extends StatelessWidget {
   const _Stepper(this.glyph, {required this.enabled});
 
@@ -566,7 +566,6 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = PencilIcon(glyph);
-    return enabled ? icon : Opacity(opacity: 0.38, child: icon);
+    return PencilIcon(glyph, disabled: !enabled);
   }
 }

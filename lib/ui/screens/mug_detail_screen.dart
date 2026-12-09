@@ -84,7 +84,15 @@ class _MugBody extends StatelessWidget {
     final c = context.pencil.colors;
     return PopUpScope(
       child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
+        // Air round the cards, so the scene shows: above the mug card,
+        // between it and the buttons, and under the last card when the page
+        // is scrolled to its end. Only the gaps grow; no tap target shrinks.
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          AppSpacing.l,
+          AppSpacing.m,
+          AppSpacing.xl,
+        ),
         children: [
           // The mug card is the hero of the page. The picture does not pop
           // up: the mug card flies into this place from the shelf
@@ -112,19 +120,26 @@ class _MugBody extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.m),
+          const SizedBox(height: AppSpacing.l),
           PopUp(
             child: Wrap(
               alignment: WrapAlignment.center,
               spacing: AppSpacing.m,
               runSpacing: AppSpacing.s,
               children: [
-                PencilTag(label: Strings.edition(mug.edition), index: 0),
+                // Labels of this page, not hung from anything: no string, no
+                // hole (the hanging kind ended in thin air under the card).
+                PencilTag(
+                  label: Strings.edition(mug.edition),
+                  index: 0,
+                  hanging: false,
+                ),
                 PencilTag(
                   label: retired == null
                       ? Strings.inShops
                       : Strings.retiredIn(retired),
                   index: 1,
+                  hanging: false,
                   // A retired mug is the one state worth a colour.
                   accent: retired == null ? null : c.lamp,
                 ),
@@ -300,6 +315,9 @@ class _MarkButtons extends StatelessWidget {
         selected: wished,
         index: 1,
         label: Strings.markWishlist,
+        glyph: wished
+            ? PencilGlyph.wishlistFilled
+            : PencilGlyph.wishlistOutline,
         onPressed: () => toggleMark(context, mugId, Mark.wishlist),
       ),
     ];
@@ -327,12 +345,16 @@ class _MarkButton extends StatelessWidget {
     required this.index,
     required this.label,
     required this.onPressed,
+    this.glyph,
   });
 
   final bool selected;
   final int index;
   final String label;
   final VoidCallback onPressed;
+
+  /// A pencil icon before the label, or null.
+  final PencilGlyph? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -342,6 +364,7 @@ class _MarkButton extends StatelessWidget {
         label: label,
         index: index,
         primary: selected,
+        glyph: glyph,
         onPressed: onPressed,
       ),
     );
@@ -359,11 +382,14 @@ class _PhotoButtons extends StatelessWidget {
   Future<void> _remove(BuildContext context) async {
     final store = CollectionScope.storeOf(context);
     final photos = CaptureScope.of(context)?.photos;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => const _RemoveDialog(),
+    final confirmed = await showPencilConfirm(
+      context,
+      title: Strings.photoRemoveTitle,
+      message: Strings.photoRemoveBody,
+      confirmLabel: Strings.photoRemoveConfirm,
+      cancelLabel: Strings.photoCancel,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     store.clearPhoto(mugId);
     await photos?.delete(mugId);
   }
@@ -390,74 +416,6 @@ class _PhotoButtons extends StatelessWidget {
             label: Strings.photoRemove,
           ),
       ],
-    );
-  }
-}
-
-/// The confirm for removing the photo: a cut-out card on the dimmed page, the
-/// choice as two kit buttons (the removal is the main tap).
-class _RemoveDialog extends StatelessWidget {
-  const _RemoveDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    // Paper at no alpha: the dialog's own sheet is invisible.
-    final clear = context.pencil.colors.paper.withAlpha(0);
-    final cancel = PencilButton(
-      key: const ValueKey('photo-remove-cancel'),
-      index: 0,
-      primary: false,
-      onPressed: () => Navigator.of(context).pop(false),
-      label: Strings.photoCancel,
-    );
-    final confirm = PencilButton(
-      key: const ValueKey('photo-remove-confirm'),
-      index: 1,
-      onPressed: () => Navigator.of(context).pop(true),
-      label: Strings.photoRemoveConfirm,
-    );
-    return Dialog(
-      backgroundColor: clear,
-      elevation: 0,
-      shadowColor: clear,
-      surfaceTintColor: clear,
-      child: Semantics(
-        scopesRoute: true,
-        namesRoute: true,
-        label: Strings.photoRemoveTitle,
-        explicitChildNodes: true,
-        child: SingleChildScrollView(
-          // Large text on a short screen: the card scrolls, nothing is cut.
-          padding: const EdgeInsets.all(AppSpacing.xs),
-          child: PencilCard(
-            padding: const EdgeInsets.all(AppSpacing.l),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.m,
-              children: [
-                Text(Strings.photoRemoveTitle, style: text.titleLarge),
-                Text(Strings.photoRemoveBody, style: text.bodyLarge),
-                if (_stack(context))
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.s,
-                    children: [confirm, cancel],
-                  )
-                else
-                  Row(
-                    spacing: AppSpacing.m,
-                    children: [
-                      Expanded(child: cancel),
-                      Expanded(child: confirm),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
+import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 void main() {
   testWidgets('About shows every paragraph and the disclosure', (tester) async {
@@ -47,6 +48,37 @@ void main() {
     await tester.tap(find.text(Strings.aboutLicenses));
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('About sits on kit cards and holds text scale 2.0', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const AboutScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PencilCard), findsWidgets);
+    // Scroll to the licence button: it is there, and nothing overflowed.
+    await tester.scrollUntilVisible(
+      find.text(Strings.aboutLicenses),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(Strings.aboutLicenses), findsOneWidget);
+    expect(find.byType(WrapButton), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('Only the rights line names Moomin; no em-dash', () {

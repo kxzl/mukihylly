@@ -696,6 +696,11 @@ abstract final class Strings {
     'Your tip unlocks one scene. Pick the one you like best.',
   );
 
+  /// What a screen reader says for a scene card in the picker: the scene name
+  /// and its style note.
+  static String tipSceneLabel(String title, String note) =>
+      _f('tipSceneLabel', '{title}, {note}', {'title': title, 'note': note});
+
   /// Note after a scene is unlocked. [title] is the scene name.
   static String tipSceneUnlocked(String title) => _f(
     'tipSceneUnlocked',

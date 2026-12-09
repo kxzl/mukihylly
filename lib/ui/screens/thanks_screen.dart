@@ -13,6 +13,8 @@ import '../motion/sticky_note_toast.dart';
 import '../support_scope.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/scene_picker.dart';
+import 'thanks/text_card.dart';
+import 'thanks/wrap_button.dart';
 
 /// Say thanks: the text and up to three tip buttons with the store's prices.
 /// A tip only unlocks one extra scene, which the user picks. If the store is
@@ -66,7 +68,6 @@ class _ThanksScreenState extends State<ThanksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final store = SupportScope.of(context);
     final settings = CollectionScope.of(context).settings;
     final locked = lockedTipScenes(settings);
@@ -75,42 +76,36 @@ class _ThanksScreenState extends State<ThanksScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          Text(Strings.thanksText1, style: text.bodyLarge),
+          TextCard(Strings.thanksText1, index: 0),
           const SizedBox(height: AppSpacing.m),
-          Text(Strings.thanksText2, style: text.bodyLarge),
+          TextCard(Strings.thanksText2, index: 1),
           const SizedBox(height: AppSpacing.l),
           switch (store.status) {
-            SupportStatus.idle || SupportStatus.loading => Text(
-              Strings.tipsLoading,
-              style: text.bodyMedium,
-            ),
-            SupportStatus.unavailable => Text(
-              Strings.tipsUnavailable,
-              style: text.bodyMedium,
-            ),
+            SupportStatus.idle ||
+            SupportStatus.loading => TextCard(Strings.tipsLoading),
+            SupportStatus.unavailable => TextCard(Strings.tipsUnavailable),
             SupportStatus.ready => _Tips(store: store),
           },
           if (settings.ownedTips.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.m),
-            Text(Strings.tipsThankYou, style: text.titleMedium),
+            TextCard(Strings.tipsThankYou, index: 2, strong: true),
           ],
           const SizedBox(height: AppSpacing.s),
           if (store.credits > 0 && locked.isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
-              child: OutlinedButton(
+              child: WrapButton(
                 onPressed: _pickScene,
-                child: Text(Strings.tipChooseScene),
+                label: Strings.tipChooseScene,
               ),
             )
           else if (locked.isEmpty)
             // No tip scene is left. A tip that is paid for but not used is
             // kept for the next scene; the tip buttons are off meanwhile.
-            Text(
+            TextCard(
               store.credits > 0
                   ? Strings.tipsCreditKept
                   : Strings.tipsAllScenes,
-              style: text.bodyMedium,
             ),
         ],
       ),
@@ -133,7 +128,6 @@ class _Tips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final notice = switch (store.notice) {
       SupportNotice.none => null,
       SupportNotice.pending => Strings.tipNoticePending,
@@ -143,26 +137,29 @@ class _Tips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final product in store.products)
+        for (var i = 0; i < store.products.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s),
             child: _TipButton(
-              key: ValueKey(product.id),
-              product: product,
-              name: _name(product.id) ?? product.title,
+              key: ValueKey(store.products[i].id),
+              product: store.products[i],
+              name: _name(store.products[i].id) ?? store.products[i].title,
               store: store,
+              index: i,
             ),
           ),
         if (notice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s),
-            child: Text(notice, style: text.bodyMedium),
+            child: TextCard(notice),
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton(
+          child: WrapButton(
+            primary: false,
+            index: store.products.length,
             onPressed: store.restore,
-            child: Text(Strings.tipRestore),
+            label: Strings.tipRestore,
           ),
         ),
       ],
@@ -176,8 +173,10 @@ class _TipButton extends StatelessWidget {
     required this.product,
     required this.name,
     required this.store,
+    required this.index,
   });
 
+  final int index;
   final TipProduct product;
   final String name;
   final SupportStore store;
@@ -186,19 +185,18 @@ class _TipButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final owned = store.isOwned(product.id);
     final waiting = store.isPending(product.id);
-    return FilledButton(
+    return WrapButton(
+      index: index,
       // A tip is a one-time product: once paid for, or while the store is
       // still confirming, the button is off.
       onPressed: owned || waiting || !store.canTip
           ? null
           : () => store.buy(product),
-      child: Text(
-        owned
-            ? Strings.tipOwned(name)
-            : waiting
-            ? Strings.tipWaiting(name)
-            : Strings.tipButton(name, product.price),
-      ),
+      label: owned
+          ? Strings.tipOwned(name)
+          : waiting
+          ? Strings.tipWaiting(name)
+          : Strings.tipButton(name, product.price),
     );
   }
 }

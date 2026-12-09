@@ -9,9 +9,9 @@ import '../../motion/mug_flight.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
 import '../../widgets/mug_menu.dart';
-import 'book_seams.dart';
+import '../../widgets/mug_picture.dart';
 
-/// One mug standing on a step: the die-cut mug picture and, for extra copies,
+/// One mug standing on a step: the die-cut mug picture (on its tab) and, for extra copies,
 /// an "x2" badge. It fills its cell, so the gaps beside the mug take the tap
 /// too. Tapping it opens the mug detail; pressing and holding it opens the
 /// quick actions menu (a screen reader gets the same as a custom action).
@@ -67,16 +67,14 @@ class ShelfMug extends StatelessWidget {
                       child: MugHero(
                         mugId: mug.id,
                         spot: MugHeroSpot.list,
-                        child: DieCutMug(mug: mug, size: size),
+                        child: MugPicture(mug: mug, size: size, dieCut: true),
                       ),
                     ),
                     if (steam)
                       Positioned(
                         top: -_steamRise,
                         left: size * 0.42 - PencilTokens.steamSize.width / 2,
-                        child: const IgnorePointer(
-                          child: PencilDoodle.steam(),
-                        ),
+                        child: const IgnorePointer(child: PencilDoodle.steam()),
                       ),
                     if (copies > 1)
                       Positioned(

@@ -13,7 +13,7 @@ import '../../collection_scope.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
-import 'book_seams.dart';
+import 'home_gags.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
 import 'shelf_order.dart';
@@ -53,9 +53,7 @@ class ShelfView extends StatefulWidget {
   /// [columns] mugs to a step.
   static double mugSizeFor(double width, int columns) {
     final cell =
-        (width -
-            2 * AppSpacing.m -
-            (columns - 1) * HomeBookTokens.shelfGap) /
+        (width - 2 * AppSpacing.m - (columns - 1) * HomeBookTokens.shelfGap) /
         columns;
     return math.max(
       HomeBookTokens.shelfMugMin,
@@ -144,11 +142,7 @@ class _ShelfViewState extends State<ShelfView> {
     return newest;
   }
 
-  Widget _rowList(
-    List<Mug> mugs,
-    CollectionState collection,
-    double width,
-  ) {
+  Widget _rowList(List<Mug> mugs, CollectionState collection, double width) {
     final columns = ShelfView.columnsFor(width);
     final mugSize = ShelfView.mugSizeFor(width, columns);
     final rows = (mugs.length + columns - 1) ~/ columns;
@@ -202,7 +196,7 @@ class _FootGag extends StatelessWidget {
       padding: EdgeInsets.only(left: AppSpacing.m),
       child: BookGag(
         spot: HomeGags.shelfCat,
-        child: ShelfCritter(ShelfCritterKind.catSleeping),
+        child: PencilCritter(PencilCritterKind.catSleeping),
       ),
     ),
   );
@@ -269,7 +263,7 @@ class ShelfRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const step = PencilTokens.plankHeight;
+    const step = PencilPopUp.stepHeight;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
@@ -287,16 +281,16 @@ class ShelfRow extends StatelessWidget {
               children: [
                 // The step lies under the mugs' feet and reaches 6 dp from
                 // the page edges, past the mugs' own margin.
-                const Positioned(
+                Positioned(
                   left: 6 - AppSpacing.m,
                   right: 6 - AppSpacing.m,
                   bottom: 0,
                   height: step,
-                  child: ShelfStep(),
+                  child: PencilPlank(step: true, seed: 5 + row % 3),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(
-                    bottom: step - HomeBookTokens.stepOverlap,
+                    bottom: HomeBookTokens.stepFoot,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,10 +315,10 @@ class ShelfRow extends StatelessWidget {
                 if (row == 0)
                   const Positioned(
                     right: AppSpacing.m,
-                    bottom: step - HomeBookTokens.stepOverlap,
+                    bottom: step - 6,
                     child: BookGag(
                       spot: HomeGags.shelfBird,
-                      child: ShelfCritter(ShelfCritterKind.bird),
+                      child: PencilCritter(PencilCritterKind.bird),
                     ),
                   ),
               ],

@@ -497,14 +497,15 @@ abstract final class HomeBookTokens {
   static const double shelfMugMax = 112;
   static const double shelfMugMin = 48;
 
-  /// How far the mugs sink into the top of the step they stand on.
-  static const double stepOverlap = 4;
+  /// How far the foot of a die-cut mug stands above the bottom of the step
+  /// it is slotted into (its tab goes into the step's top face).
+  static const double stepFoot = 10;
 
   /// Air under a step and its printed names, before the next step.
   static const double shelfRowGap = 14;
 
   /// The picture of a Not yet owned row, and the room its row needs round it.
-  static const double missingMug = 64;
+  static const double missingMug = 72;
   static const double missingRowPad = 8;
 
   /// The dotted rule between Not yet owned rows: dot size and spacing.

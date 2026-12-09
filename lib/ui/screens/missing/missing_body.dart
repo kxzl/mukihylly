@@ -19,8 +19,9 @@ import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
 import '../../widgets/mug_menu.dart';
+import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
-import '../shelf/book_seams.dart';
+import '../shelf/home_gags.dart';
 import 'all_owned.dart';
 import 'dotted_rule.dart';
 import 'missing_chips.dart';
@@ -325,7 +326,11 @@ class _RowMug extends StatelessWidget {
             MugHero(
               mugId: mug.id,
               spot: MugHeroSpot.list,
-              child: DieCutMug(mug: mug, size: HomeBookTokens.missingMug),
+              child: MugPicture(
+                mug: mug,
+                size: HomeBookTokens.missingMug,
+                dieCut: true,
+              ),
             ),
             if (index == 0)
               const Positioned(
@@ -333,7 +338,7 @@ class _RowMug extends StatelessWidget {
                 right: 0,
                 child: BookGag(
                   spot: HomeGags.missingRim,
-                  child: ShelfCritter(ShelfCritterKind.bird),
+                  child: PencilCritter(PencilCritterKind.bird),
                 ),
               ),
           ],

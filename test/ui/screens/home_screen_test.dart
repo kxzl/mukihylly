@@ -278,7 +278,8 @@ void main() {
       });
     }
 
-    walk(tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    // ignore: deprecated_member_use
+    walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
     int at(String label) => order.indexWhere((l) => l.contains(label));
     final reason = order.join(' | ');
     expect(at(Strings.appName), greaterThanOrEqualTo(0), reason: reason);

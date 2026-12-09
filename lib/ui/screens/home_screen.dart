@@ -17,7 +17,7 @@ import '../widgets/page_insets.dart';
 import '../widgets/treat_message.dart';
 import 'missing/missing_body.dart';
 import 'overview_screen.dart';
-import 'shelf/book_seams.dart';
+import 'shelf/home_gags.dart';
 import 'shelf/shelf_view.dart';
 
 /// The three pages of the home screen, in the order of the index tabs.

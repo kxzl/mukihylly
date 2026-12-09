@@ -8,9 +8,8 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
 import '../home_screen.dart';
-import 'book_seams.dart';
 
-/// The shelf with no mug on it: one empty step with a sleepy critter on it
+/// The shelf with no mug on it: one empty step with a sleeping cat on it
 /// (the page's one doodle), a warm line printed on the page, the way to the
 /// mugs the user does not own yet and a printed arrow down to its tab.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
@@ -36,7 +35,7 @@ class ShelfEmpty extends StatelessWidget {
             depth: BookDepth.floor,
             child: SizedBox(
               width: _stepWidth,
-              height: PencilTokens.sleepyMugSize.height + 24,
+              height: 80,
               child: const Stack(
                 alignment: Alignment.bottomCenter,
                 children: [
@@ -44,11 +43,11 @@ class ShelfEmpty extends StatelessWidget {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: ShelfStep(),
+                    child: PencilPlank(step: true),
                   ),
                   Positioned(
-                    bottom: PencilTokens.plankHeight - 4,
-                    child: ShelfCritter(ShelfCritterKind.catSleeping),
+                    bottom: HomeBookTokens.stepFoot + 4,
+                    child: PencilCritter(PencilCritterKind.catSleeping),
                   ),
                 ],
               ),

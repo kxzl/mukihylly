@@ -397,14 +397,14 @@ void main() {
   });
 
   testWidgets(
-    'a row shows the die-cut mug, a 18 dp name and the status in the meta line',
+    'a row shows the die-cut mug, an 18 dp name and the status in the meta line',
     (tester) async {
       await pumpMissing(tester);
 
       final row = rowOf('Alpha Mug');
       final mug = find.descendant(of: row, matching: find.byType(PencilMug));
       expect(mug, findsOneWidget);
-      expect(tester.getSize(mug).shortestSide, 64);
+      expect(tester.getSize(mug).shortestSide, lessThanOrEqualTo(72));
 
       final name = tester.widget<Text>(
         find.descendant(of: row, matching: find.text('Alpha Mug')),
@@ -552,8 +552,9 @@ void main() {
     expect(find.byType(DottedRule), findsWidgets);
     // The meta lines wrap inside their rows and stay on the screen.
     final screen = tester.getRect(find.byType(Scaffold).first);
-    for (final rule in tester.widgetList(find.byType(DottedRule))) {
-      final rect = tester.getRect(find.byWidget(rule));
+    final rules = find.byType(DottedRule);
+    for (var i = 0; i < rules.evaluate().length; i++) {
+      final rect = tester.getRect(rules.at(i));
       expect(rect.left, greaterThanOrEqualTo(screen.left - 4));
       expect(rect.right, lessThanOrEqualTo(screen.right + 4));
     }

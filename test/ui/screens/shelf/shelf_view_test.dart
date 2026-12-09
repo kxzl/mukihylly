@@ -13,7 +13,6 @@ import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/screens/shelf/book_seams.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -156,7 +155,7 @@ void main() {
 
     testWidgets('three mugs to a step', (tester) async {
       await pumpShelf(tester, store(ownedIds: ids));
-      expect(find.byType(ShelfStep), findsNWidgets(2));
+      expect(find.byType(PencilPlank), findsNWidgets(2));
       final y = [
         for (final m in tester.widgetList<ShelfMug>(find.byType(ShelfMug)))
           tester.getTopLeft(find.byWidget(m)).dy,
@@ -188,7 +187,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final step = tester.getRect(find.byType(ShelfStep));
+      final step = tester.getRect(find.byType(PencilPlank));
       for (final id in ['a', 'b', 'c']) {
         final mug = find.byKey(ValueKey(id));
         final picture = tester.getRect(
@@ -265,9 +264,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ShelfStep), findsOneWidget);
+      expect(find.byType(PencilPlank), findsOneWidget);
       expect(find.byType(ShelfName), findsNWidgets(3));
-      final step = tester.getRect(find.byType(ShelfStep));
+      final step = tester.getRect(find.byType(PencilPlank));
       for (final name in tester.widgetList<ShelfName>(find.byType(ShelfName))) {
         expect(
           tester.getRect(find.byWidget(name)).top,
@@ -280,7 +279,7 @@ void main() {
       await pumpShelf(tester, store(ownedIds: ids));
       final steps = [
         for (var i = 0; i < 2; i++)
-          tester.getRect(find.byType(ShelfStep).at(i)),
+          tester.getRect(find.byType(PencilPlank).at(i)),
       ];
       expect(steps, hasLength(2));
       final next = tester.getRect(find.byType(ShelfMug).at(3));
@@ -370,7 +369,7 @@ void main() {
     testWidgets('no owned mug shows the empty shelf', (tester) async {
       await pumpShelf(tester, fakeCollection());
       expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
-      expect(find.byType(ShelfStep), findsOneWidget);
+      expect(find.byType(PencilPlank), findsOneWidget);
       expect(find.byType(ShelfMug), findsNothing);
       await tester.tap(find.text(Strings.emptyShelfButton));
       await tester.pumpAndSettle();
@@ -398,22 +397,23 @@ void main() {
       );
     });
 
-    testWidgets('the empty shelf has one step with one sleepy critter on it', (
+    testWidgets('the empty shelf has one step with a sleeping cat on it', (
       tester,
     ) async {
       await pumpShelf(tester, fakeCollection());
-      final sleepy = find.byType(PencilDoodle);
-      expect(sleepy, findsOneWidget);
+      final cat = find.byType(PencilCritter);
+      expect(cat, findsOneWidget);
       expect(
-        tester.widget<PencilDoodle>(sleepy).kind,
-        PencilDoodleKind.sleepyFace,
+        tester.widget<PencilCritter>(cat).kind,
+        PencilCritterKind.catSleeping,
       );
-      expect(find.byType(ShelfStep), findsOneWidget);
+      expect(find.byType(PencilPlank), findsOneWidget);
+      expect(tester.widget<PencilPlank>(find.byType(PencilPlank)).step, isTrue);
       // On the step, clear of every text.
-      final step = tester.getRect(find.byType(ShelfStep));
-      expect(tester.getRect(sleepy).bottom, lessThanOrEqualTo(step.bottom));
+      final step = tester.getRect(find.byType(PencilPlank));
+      expect(tester.getRect(cat).bottom, lessThanOrEqualTo(step.bottom));
       expect(
-        tester.getRect(sleepy).bottom,
+        tester.getRect(cat).bottom,
         lessThanOrEqualTo(
           tester.getRect(find.text(Strings.emptyShelfTitle)).top,
         ),

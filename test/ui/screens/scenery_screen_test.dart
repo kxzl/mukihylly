@@ -11,6 +11,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
 import 'package:mukihylly/ui/screens/scenery_screen.dart';
@@ -201,6 +202,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      // The group titles stay on their tags, inside the 360 dp page.
+      for (final title in [Strings.sceneryPencilNote, Strings.sceneryInkNote]) {
+        final tag = find.ancestor(
+          of: find.text(title),
+          matching: find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is TagPainter,
+          ),
+        );
+        expect(tag, findsOneWidget, reason: title);
+        expect(
+          tester.getRect(tag).right,
+          lessThanOrEqualTo(360),
+          reason: title,
+        );
+        expect(
+          tester.getSemantics(find.text(title)).flagsCollection.isHeader,
+          isTrue,
+          reason: title,
+        );
+      }
     });
   });
 
@@ -269,10 +290,26 @@ void main() {
       for (final title in [Strings.sceneryPencilNote, Strings.sceneryInkNote]) {
         final tag = find.ancestor(
           of: find.text(title),
-          matching: find.byType(PencilTag),
+          matching: find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is TagPainter,
+          ),
         );
         expect(tag, findsOneWidget, reason: title);
-        expect(tester.widget<PencilTag>(tag).hanging, isFalse);
+        expect(
+          (tester.widget<CustomPaint>(tag).painter! as TagPainter).hanging,
+          isFalse,
+        );
+        expect(
+          tester
+              .widget<PencilSectionTitle>(
+                find.ancestor(
+                  of: find.text(title),
+                  matching: find.byType(PencilSectionTitle),
+                ),
+              )
+              .onScene,
+          isTrue,
+        );
       }
       // The pencil scenes come before the ink title, the ink scenes after.
       final inkY = tester.getTopLeft(find.text(Strings.sceneryInkNote)).dy;

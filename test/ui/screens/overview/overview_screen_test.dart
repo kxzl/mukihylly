@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
@@ -55,15 +56,26 @@ String bigOf(WidgetTester tester, String label) {
 }
 
 void main() {
-  testWidgets('the series heading stands on a non-hanging tag, not straight on '
-      'the scene', (tester) async {
+  testWidgets('the series heading is a PencilSectionTitle on a non-hanging '
+      'tag, not straight on the scene', (tester) async {
     await pumpOverview(tester);
+    expect(
+      tester
+          .widget<PencilSectionTitle>(find.byType(PencilSectionTitle).first)
+          .onScene,
+      isTrue,
+    );
     final tag = find.ancestor(
       of: find.text(Strings.overviewSeries),
-      matching: find.byType(PencilTag),
+      matching: find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is TagPainter,
+      ),
     );
     expect(tag, findsOneWidget);
-    expect(tester.widget<PencilTag>(tag).hanging, isFalse);
+    expect(
+      (tester.widget<CustomPaint>(tag).painter! as TagPainter).hanging,
+      isFalse,
+    );
     expect(
       find.ancestor(
         of: find.text(Strings.overviewSeries),

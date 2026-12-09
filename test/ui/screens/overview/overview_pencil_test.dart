@@ -8,6 +8,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 import 'package:mukihylly/ui/screens/overview_screen.dart';
@@ -156,6 +157,21 @@ void main() {
           tester.getTopLeft(find.byWidget(e.widget)).dy,
       };
       expect(tops.length, 6);
+      // The series title keeps its tag inside the page and stays a header.
+      final title = find.byType(PencilSectionTitle);
+      await tester.scrollUntilVisible(title, 300);
+      expect(title, findsOneWidget);
+      final tag = find.descendant(
+        of: title,
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is TagPainter,
+        ),
+      );
+      expect(tester.getSize(tag).width, lessThanOrEqualTo(360));
+      expect(
+        tester.getRect(tag).right,
+        lessThanOrEqualTo(tester.getSize(find.byType(MaterialApp)).width),
+      );
     });
   }
 }

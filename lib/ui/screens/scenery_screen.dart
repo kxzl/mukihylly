@@ -13,7 +13,6 @@ import '../routes.dart';
 import '../treat_scope.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
-import 'scene_title_tag.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_text.dart';
@@ -93,7 +92,7 @@ class SceneryScreen extends StatelessWidget {
             (Strings.sceneryPencilNote, SceneStyleSet.pencil),
             (Strings.sceneryInkNote, SceneStyleSet.ink),
           ]) ...[
-            SceneTitleTag(group, index: style.index),
+            PencilSectionTitle(group, onScene: true),
             for (var i = 0; i < allScenes.length; i++)
               if (allScenes[i].style == style)
                 _sceneChoice(context, allScenes[i], i + 2, settings, store),

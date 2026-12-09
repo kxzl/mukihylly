@@ -304,6 +304,9 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
             _waiting = waiting;
             warm.then((_) {
               if (!mounted || _waiting != waiting) return;
+              // Forget the key: if this entry was evicted, the build that
+              // follows must listen to the fresh entry for the same key.
+              _waiting = null;
               setState(() {
                 if (!_stood) _arrived();
               });

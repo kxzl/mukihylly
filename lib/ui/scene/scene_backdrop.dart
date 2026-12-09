@@ -11,11 +11,12 @@ import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../pencil/pencil_painters.dart' show PaperPainter;
 import '../scene_scope.dart';
-import 'scene_diorama.dart';
+import 'scene_precache.dart';
 
 /// The scene of this session behind a page: the day or the evening version of
 /// the scene [SceneScope] picks, on plain paper. While the art loads, or when
-/// the scene has none, only the paper shows. It fills its parent and takes no
+/// the scene has none, only the paper shows; the sky and the strips then
+/// arrive together ([SceneWhenReady]). It fills its parent and takes no
 /// taps.
 ///
 /// It listens to the collection store but rebuilds only when the scenery, the
@@ -108,7 +109,8 @@ class _SceneBackdropState extends State<SceneBackdrop> {
       builder: (context, snapshot) {
         final set = snapshot.data?[id];
         if (set == null) return const SizedBox.expand();
-        return SceneDiorama(
+        // The sky and the strips together, once all have decoded.
+        return SceneWhenReady(
           art: set.forBrightness(dark: dark),
           scroll: widget.scroll,
         );

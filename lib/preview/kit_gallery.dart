@@ -331,6 +331,7 @@ class KitGallery2 extends StatefulWidget {
 
 class _KitGallery2State extends State<KitGallery2> {
   bool _wish = true;
+  bool _heart = false;
   int _radio = 0;
 
   @override
@@ -413,7 +414,8 @@ class _KitGallery2State extends State<KitGallery2> {
                   const SizedBox(width: 8),
                 ],
               ),
-              const PencilSectionTitle('By series'),
+              // Over a scene the title stands on a tag (art pass 2, N2).
+              const PencilSectionTitle('By series', onScene: true),
               Row(
                 children: [
                   stat(PencilTint.lamp, '12', 'Owned', 0),
@@ -476,7 +478,18 @@ class _KitGallery2State extends State<KitGallery2> {
                   const SizedBox(width: 12),
                   const PencilDoodle.steam(),
                   const SizedBox(width: 8),
-                  const PencilDoodle.stars(),
+                  // Stars only as the one-shot burst when the heart fills
+                  // from a tap (decision N): tap the heart to see it.
+                  PencilStarBurst(
+                    filled: _heart,
+                    child: PencilStickerButton(
+                      glyph: _heart
+                          ? PencilGlyph.wishlistFilled
+                          : PencilGlyph.wishlistOutline,
+                      label: 'Wishlist',
+                      onPressed: () => setState(() => _heart = !_heart),
+                    ),
+                  ),
                   const Spacer(),
                   const PencilDoodle.sleepyMug(),
                 ],

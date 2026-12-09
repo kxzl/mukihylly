@@ -1,0 +1,286 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/scene_art_source.dart';
+import 'package:mukihylly/logic/scene_pick.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/collection_scope.dart';
+import 'package:mukihylly/ui/scene/scene_backdrop.dart';
+import 'package:mukihylly/ui/scene/scene_diorama.dart';
+import 'package:mukihylly/ui/scene/scene_precache.dart';
+import 'package:mukihylly/ui/scene_scope.dart';
+import 'package:mukihylly/ui/screens/settings/scenes.dart';
+
+import '../../helpers/fake_catalog.dart';
+
+/// A 1 x 1 PNG: every scene picture in these tests.
+final Uint8List _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+);
+
+/// Every scene in [ids], day and night, each with a sky and three strips.
+String _sceneList(List<String> ids) => jsonEncode([
+  for (final id in ids) {'id': id, ..._scene(id)},
+]);
+
+Map<String, Object> _scene(String id) {
+  Map<String, Object> mode(String suffix) => {
+    'sky': '$id/sky$suffix.png',
+    'strips': [
+      for (var i = 1; i <= 3; i++)
+        {
+          'file': '$id/strip-$i$suffix.png',
+          'y': 0.1 * (3 - i),
+          'x': 0.0,
+          'w': 1.0,
+        },
+    ],
+    'front': 2,
+  };
+  return {'diorama': mode(''), 'diorama_dark': mode('-dark')};
+}
+
+/// Serves the scene list and the pictures. A sky is held back until the
+/// test lets it go, as a big sky decode on a busy phone is.
+class _SlowSkyBundle extends CachingAssetBundle {
+  _SlowSkyBundle(this.id, {this.all = const []});
+
+  final String id;
+
+  /// More scenes in the list.
+  final List<String> all;
+  final Map<String, Completer<void>> heldSkies = {};
+  final List<String> loaded = [];
+
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == 'AssetManifest.bin') {
+      return const StandardMessageCodec().encodeMessage(<String, Object>{})!;
+    }
+    if (key == sceneListAsset) {
+      return ByteData.sublistView(utf8.encode(_sceneList([id, ...all])));
+    }
+    loaded.add(key);
+    if (broken.contains(key)) throw FlutterError('broken $key');
+    if (key.contains('/sky')) {
+      final held = heldSkies.putIfAbsent(key, Completer.new);
+      if (!holding && !held.isCompleted) held.complete();
+      await held.future;
+    }
+    return ByteData.sublistView(_png);
+  }
+
+  /// Pictures that fail to load.
+  final Set<String> broken = {};
+
+  /// False once [releaseSkies] ran: later skies load at once.
+  bool holding = true;
+
+  void releaseSkies() {
+    holding = false;
+    for (final c in heldSkies.values) {
+      if (!c.isCompleted) c.complete();
+    }
+  }
+}
+
+/// The pictures the backdrop draws now, by file name, with whether each
+/// has a decoded frame on screen.
+Map<String, bool> drawn(WidgetTester tester) {
+  final result = <String, bool>{};
+  final images = find.descendant(
+    of: find.byType(SceneDiorama),
+    matching: find.byType(Image),
+  );
+  for (final e in images.evaluate()) {
+    final image = e.widget as Image;
+    final asset = (image.image as ResizeImage).imageProvider as AssetImage;
+    // A failed picture draws nothing: no RawImage under it.
+    final raw = find
+        .descendant(of: find.byWidget(image), matching: find.byType(RawImage))
+        .evaluate();
+    result[asset.assetName.split('/').last] =
+        raw.isNotEmpty && (raw.single.widget as RawImage).image != null;
+  }
+  return result;
+}
+
+/// Lets real time pass for the engine's picture decodes, then builds.
+Future<void> decode(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    // Past the theme fade too, so a new brightness has landed.
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+}
+
+Future<void> pumpBackdrop(
+  WidgetTester tester,
+  _SlowSkyBundle bundle, {
+  ThemeSetting theme = ThemeSetting.light,
+  Key? key,
+  String? scenery,
+  int seed = 1,
+}) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection(
+    settings: AppSettings(scenery: scenery ?? bundle.id, theme: theme),
+  );
+  await tester.pumpWidget(
+    DefaultAssetBundle(
+      bundle: bundle,
+      child: CollectionScope(
+        store: store,
+        child: SceneScope(
+          session: SceneSession(random: Random(seed)),
+          child: MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: theme == ThemeSetting.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            home: SceneBackdrop(key: key),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  const id = 'pencil-meadow-day';
+
+  setUp(() {
+    ScenePrecache.clear();
+    imageCache.clear();
+    imageCache.clearLiveImages();
+  });
+
+  testWidgets('a late sky never leaves the strips on bare paper: the sky and '
+      'the strips arrive in one frame', (tester) async {
+    final bundle = _SlowSkyBundle(id);
+    await pumpBackdrop(tester, bundle);
+    await decode(tester);
+    // The strips have decoded, the sky has not: nothing of the scene is on
+    // screen yet (the old order drew the three strips here).
+    expect(bundle.loaded, contains('assets/scenes/$id/strip-1.png'));
+    expect(bundle.loaded, contains('assets/scenes/$id/sky.png'));
+    expect(
+      drawn(tester).values.where((on) => on),
+      isEmpty,
+      reason: 'strips drawn before the sky: ${drawn(tester)}',
+    );
+
+    bundle.releaseSkies();
+    await decode(tester);
+    expect(drawn(tester), {
+      'sky.png': true,
+      'strip-1.png': true,
+      'strip-2.png': true,
+      'strip-3.png': true,
+    });
+  });
+
+  testWidgets('a scene that is warm already draws whole in the first frame '
+      '(a page pushed over Home: no paper flash)', (tester) async {
+    final bundle = _SlowSkyBundle(id)..releaseSkies();
+    await pumpBackdrop(tester, bundle);
+    await decode(tester);
+    expect(drawn(tester).values, everyElement(isTrue));
+
+    // A second backdrop, as a pushed page builds one: whole at once.
+    await pumpBackdrop(tester, bundle, key: UniqueKey());
+    expect(drawn(tester), hasLength(4));
+    expect(drawn(tester).values, everyElement(isTrue));
+  });
+
+  testWidgets('a theme switch keeps the day scene until the whole night '
+      'scene is ready', (tester) async {
+    final bundle = _SlowSkyBundle(id);
+    // The day sky is let through at once, the night sky is held.
+    bundle.heldSkies['assets/scenes/$id/sky.png'] = Completer()..complete();
+    await pumpBackdrop(tester, bundle);
+    await decode(tester);
+    expect(drawn(tester).keys, contains('sky.png'));
+
+    await pumpBackdrop(tester, bundle, theme: ThemeSetting.dark);
+    await decode(tester);
+    expect(drawn(tester).keys, contains('sky.png'), reason: 'day kept');
+    expect(drawn(tester).values, everyElement(isTrue));
+
+    bundle.releaseSkies();
+    await decode(tester);
+    expect(drawn(tester), {
+      'sky-dark.png': true,
+      'strip-1-dark.png': true,
+      'strip-2-dark.png': true,
+      'strip-3-dark.png': true,
+    });
+  });
+
+  testWidgets('a picture that fails counts as done: the rest still shows', (
+    tester,
+  ) async {
+    final bundle = _SlowSkyBundle('pencil-sea-rocks');
+    // A sky that never comes back fails: the strips must not wait forever.
+    bundle.broken.add('assets/scenes/pencil-sea-rocks/sky.png');
+    await pumpBackdrop(tester, bundle);
+    await decode(tester);
+    expect(drawn(tester), {
+      'sky.png': false,
+      'strip-1.png': true,
+      'strip-2.png': true,
+      'strip-3.png': true,
+    });
+  });
+
+  testWidgets('the start-up warm-up decodes the scene the app session '
+      'picks, so Home draws it whole in its first frame', (tester) async {
+    final ids = [for (final s in allScenes) s.id];
+    for (final seed in [3, 8]) {
+      ScenePrecache.clear();
+      imageCache.clear();
+      final bundle = _SlowSkyBundle(ids.first, all: ids.skip(1).toList())
+        ..releaseSkies();
+      // "Change each time": main.dart warms with a random source from the
+      // seed it also gives the app.
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.runAsync(
+        () => ScenePrecache.warmStart(
+          settings: const AppSettings(),
+          random: Random(seed),
+          view: tester.view,
+          bundle: bundle,
+        ),
+      );
+      final picked = SceneSession(random: Random(seed))
+          .current(const AppSettings())
+          .id;
+      expect(
+        bundle.loaded.every((f) => f.contains('/$picked/')),
+        isTrue,
+        reason: '${bundle.loaded}',
+      );
+      await pumpBackdrop(
+        tester,
+        bundle,
+        scenery: AppSettings.randomScenery,
+        seed: seed,
+        key: UniqueKey(),
+      );
+      expect(drawn(tester), hasLength(4), reason: 'seed $seed');
+      expect(drawn(tester).values, everyElement(isTrue));
+    }
+  });
+}

@@ -19,4 +19,5 @@ export 'pencil_painters.dart'
         PencilPiecePainter,
         CardPainter;
 export 'pencil_press.dart';
+export 'pencil_star_burst.dart';
 export 'pencil_widgets.dart';

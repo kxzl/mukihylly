@@ -54,6 +54,47 @@ class SceneDiorama extends StatelessWidget {
   /// Asset path of a scene picture.
   static String assetPath(String file) => '$sceneAssetFolder$file';
 
+  /// The width of the page the diorama fills: the width it is given, or the
+  /// screen's when that is unbounded.
+  static double pageWidth(BoxConstraints constraints, Size screen) =>
+      constraints.hasBoundedWidth ? constraints.maxWidth : screen.width;
+
+  /// The sky of [art] on a page [width] dp wide at pixel [ratio]. The sky is
+  /// soft, so it is decoded at half the page's pixel width.
+  static ImageProvider skyImage(SceneArt art, double width, double ratio) =>
+      ResizeImage(
+        AssetImage(assetPath(art.sky)),
+        width: (width * ratio / 2).ceil(),
+      );
+
+  /// Strip [index] of [art] on a page [width] dp wide at pixel [ratio],
+  /// decoded at the width it is drawn.
+  static ImageProvider stripImage(
+    SceneArt art,
+    int index,
+    double width,
+    double ratio,
+  ) {
+    final strip = art.strips[index];
+    return ResizeImage(
+      AssetImage(assetPath(strip.file)),
+      width: (strip.w * width * ratio).ceil(),
+    );
+  }
+
+  /// Every picture [SceneDiorama] draws for [art] on a page [width] dp wide
+  /// at pixel [ratio], the sky first: the same providers, so the same image
+  /// cache keys (see `ScenePrecache`).
+  static List<ImageProvider> layerImages(
+    SceneArt art,
+    double width,
+    double ratio,
+  ) => [
+    skyImage(art, width, ratio),
+    for (var i = 0; i < art.strips.length; i++)
+      stripImage(art, i, width, ratio),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -63,9 +104,7 @@ class SceneDiorama extends StatelessWidget {
       child: ExcludeSemantics(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.hasBoundedWidth
-                ? constraints.maxWidth
-                : size.width;
+            final width = pageWidth(constraints, size);
             final height = constraints.hasBoundedHeight
                 ? constraints.maxHeight
                 : size.height;
@@ -73,13 +112,10 @@ class SceneDiorama extends StatelessWidget {
               fit: StackFit.expand,
               clipBehavior: Clip.hardEdge,
               children: [
-                // The sky is soft, so it is decoded at half the screen's
-                // pixel width.
                 Positioned.fill(
                   key: const ValueKey('diorama-sky'),
                   child: _Picture(
-                    file: art.sky,
-                    cacheWidth: (width * ratio / 2).ceil(),
+                    image: skyImage(art, width, ratio),
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -103,8 +139,7 @@ class SceneDiorama extends StatelessWidget {
     final strip = art.strips[index];
     final stripWidth = strip.w * width;
     final picture = _Picture(
-      file: strip.file,
-      cacheWidth: (stripWidth * ratio).ceil(),
+      image: stripImage(art, index, width, ratio),
       fit: BoxFit.fitWidth,
     );
     final factor = parallaxFactor(art, index);
@@ -127,25 +162,20 @@ class SceneDiorama extends StatelessWidget {
   }
 }
 
-/// One scene picture on its own repaint boundary, decoded at [cacheWidth]. A
-/// picture that is missing or fails to decode draws nothing.
+/// One scene picture on its own repaint boundary, decoded at the size its
+/// [image] asks for. A picture that is missing or fails to decode draws
+/// nothing.
 class _Picture extends StatelessWidget {
-  const _Picture({
-    required this.file,
-    required this.cacheWidth,
-    required this.fit,
-  });
+  const _Picture({required this.image, required this.fit});
 
-  final String file;
-  final int cacheWidth;
+  final ImageProvider image;
   final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
-      child: Image.asset(
-        SceneDiorama.assetPath(file),
-        cacheWidth: cacheWidth,
+      child: Image(
+        image: image,
         fit: fit,
         alignment: Alignment.bottomCenter,
         gaplessPlayback: true,

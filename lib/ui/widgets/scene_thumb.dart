@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/app_settings.dart';
 import '../../theme/app_theme.dart';
+import '../../data/scene_art_source.dart';
+import '../../models/scene_art.dart';
 import '../pencil/pencil.dart';
+import '../scene/scene_diorama.dart';
 import 'scene_dim.dart';
 
 /// The frame of a scene thumbnail, on the size of [SceneThumb]: [child] cut
@@ -25,17 +28,20 @@ class SceneThumbFrame extends StatelessWidget {
   }
 }
 
-/// A small flat preview of a scene, as a photo plate: sky, ground and one accent, drawn in code
-/// from the scene's colours in [ScenePalettes]. It stands in until the scene
-/// pictures are bundled, and is dimmed in dark mode like the real pictures.
+/// A small preview of a scene, as a photo plate: the scene's own art (the
+/// sky and its strips, the evening version in dark mode) drawn as a tiny
+/// diorama, each picture decoded at the plate's size (art pass 2, N8).
+/// Until the scene list has loaded, or for a scene with no art, it shows a
+/// flat stand-in drawn from the scene's colours in [ScenePalettes], dimmed in
+/// dark mode.
 class SceneThumb extends StatelessWidget {
   const SceneThumb({super.key, required this.sceneId, required this.style});
 
   /// The scene id, as in the scene list.
   final String sceneId;
 
-  /// Pencil scenes get a round accent (sun, pond), ink scenes a pointed one
-  /// (spruce, rock).
+  /// For the flat stand-in: pencil scenes get a round accent (sun, pond),
+  /// ink scenes a pointed one (spruce, rock).
   final SceneStyleSet style;
 
   static const double width = 56;
@@ -43,18 +49,35 @@ class SceneThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bundle = DefaultAssetBundle.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SceneThumbFrame(
       index: pencilHashText(sceneId),
-      child: SceneDim(
-        child: RepaintBoundary(
-          child: CustomPaint(
-            painter: _ThumbPainter(ScenePalettes.of(sceneId), style),
-            size: const Size(width, height),
-          ),
-        ),
+      child: FutureBuilder<Map<String, SceneArtSet>>(
+        future: loadSceneArt(bundle),
+        // Loaded already (Home has drawn its scene): art in the first frame.
+        initialData: loadedSceneArt(bundle),
+        builder: (context, snapshot) {
+          final set = snapshot.data?[sceneId];
+          if (set == null) return _flat();
+          return SizedBox(
+            width: width,
+            height: height,
+            child: SceneDiorama(art: set.forBrightness(dark: dark)),
+          );
+        },
       ),
     );
   }
+
+  Widget _flat() => SceneDim(
+    child: RepaintBoundary(
+      child: CustomPaint(
+        painter: _ThumbPainter(ScenePalettes.of(sceneId), style),
+        size: const Size(width, height),
+      ),
+    ),
+  );
 }
 
 class _ThumbPainter extends CustomPainter {

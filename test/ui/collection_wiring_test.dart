@@ -15,9 +15,13 @@ Future<void> pumpApp(
   WidgetTester tester,
   CollectionStore store, {
   bool systemReducesMotion = false,
+  bool iosReduceMotion = false,
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
-      FakeAccessibilityFeatures(disableAnimations: systemReducesMotion);
+      FakeAccessibilityFeatures(
+        disableAnimations: systemReducesMotion,
+        reduceMotion: iosReduceMotion,
+      );
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     MukihyllyApp(
@@ -94,6 +98,35 @@ void main() {
       loaded: true,
     );
     await tester.pump();
+    expect(reduced(tester), isFalse);
+  });
+
+  testWidgets(
+    'iOS Reduce Motion alone: system reduces, full wins, reduced reduces',
+    (tester) async {
+      final store = fakeCollection();
+      await pumpApp(tester, store, iosReduceMotion: true);
+      final media = MediaQuery.of(tester.element(find.byType(HomeScreen)));
+      expect(media.reduceMotion, isTrue);
+      expect(reduced(tester), isTrue);
+
+      for (final (setting, expected) in [
+        (MotionSetting.full, false),
+        (MotionSetting.reduced, true),
+        (MotionSetting.system, true),
+      ]) {
+        store.value = CollectionState(
+          settings: AppSettings(motion: setting),
+          loaded: true,
+        );
+        await tester.pump();
+        expect(reduced(tester), expected, reason: '$setting');
+      }
+    },
+  );
+
+  testWidgets('system motion is full when neither flag is set', (tester) async {
+    await pumpApp(tester, fakeCollection());
     expect(reduced(tester), isFalse);
   });
 

@@ -86,6 +86,8 @@ void main() {
       Strings.sceneryLockedDays(12),
     ];
     expect(find.text(lines.join('\n')), findsOneWidget);
+    // The rule stands once, on its own tag above the group.
+    expect(find.text(Strings.sceneryUnlockRule(10, 14)), findsOneWidget);
     expect(find.text(treatScene.title), findsOneWidget);
     // Nothing to tap on the locked plate: it is not the Thanks link either.
     final plate = tester.widget<PencilPressable>(

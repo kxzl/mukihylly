@@ -104,6 +104,9 @@ const Map<String, String> stringsSv = {
   'sceneryLockedMugs': '{mugs} av {mugsNeeded} muggar',
   'sceneryLockedDayOne': '1 dag kvar',
   'sceneryLockedDaysMany': '{days} dagar kvar',
+  'sceneryUnlockRule':
+      'Lägg till {mugsNeeded} muggar eller vänta {daysNeeded} dagar för att '
+      'låsa upp ett motiv',
   'sceneryPencilNote': 'Färgpenna',
   'sceneryInkNote': 'Bläcktryck',
   'sceneryLockedHint':

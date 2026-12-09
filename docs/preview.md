@@ -12,6 +12,9 @@ text and fonts are close to Android but not pixel exact. The final check is stil
 3. After a change: `tools/preview.sh 8796 /missing /settings` rebuilds and shoots only those routes.
    `--no-build` skips the build, `--keep` leaves the server running at `http://127.0.0.1:8796/phone.html#/shelf`.
 
+The script stops with a non-zero exit status if the port is already taken, the server does not start, or a shot fails
+(a file name is printed only for a shot that worked).
+
 Environment variables: `THEMES="light dark"`, `LANGS="en nb"`, `OWNED=none|some|all`,
 `EXTRA="scene=<scene id>&unlocked=1"`, `WIDTH=360`, `HEIGHT=800`, `OUT=<folder>`.
 

@@ -620,4 +620,62 @@ void main() {
       expect(drawn[i], isNot(drawn[i - 1]), reason: 'mug $i');
     }
   });
+
+  testWidgets('a stepped shelf mug opens its detail with the same colour '
+      '(decision O)', (tester) async {
+    // Three Valley Days mugs on one plank: the second is stepped on.
+    await pumpShelf(
+      tester,
+      store(
+        ownedIds: ['vd-1991-lantern', 'vd-1996-footbridge', 'vd-1998-kettle'],
+      ),
+    );
+    final shown = tester.widgetList<ShelfMug>(find.byType(ShelfMug)).toList();
+    final second = shown[1];
+    expect(
+      second.placeholderSlot,
+      isNot(MugPicture.seriesSlot(second.mug)),
+      reason: 'the test needs a mug whose slot was stepped',
+    );
+    final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
+
+    await tester.tap(find.byKey(ValueKey(second.mug.id)));
+    await tester.pumpAndSettle();
+
+    final detail = find.byType(MugDetailScreen);
+    expect(
+      tester.widget<MugDetailScreen>(detail).placeholderSlot,
+      second.placeholderSlot,
+    );
+    final mug = tester.widget<PencilMug>(
+      find.descendant(of: detail, matching: find.byType(PencilMug)),
+    );
+    expect(mug.color, colors[second.placeholderSlot!]);
+  });
+
+  testWidgets('a mug opened by a deep link keeps its series colour', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store(ownedIds: ids),
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.mug('vd-1996-footbridge'));
+    await tester.pumpAndSettle();
+    final detail = find.byType(MugDetailScreen);
+    expect(tester.widget<MugDetailScreen>(detail).placeholderSlot, isNull);
+    final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
+    final mug = tester.widget<PencilMug>(
+      find.descendant(of: detail, matching: find.byType(PencilMug)),
+    );
+    expect(
+      mug.color,
+      colors[MugPicture.seriesSlot(byId('vd-1996-footbridge'))],
+    );
+  });
 }

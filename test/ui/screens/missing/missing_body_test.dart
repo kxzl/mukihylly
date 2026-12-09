@@ -14,6 +14,7 @@ import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
+import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/missing/missing_filters.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -703,5 +704,31 @@ void main() {
       expect(stars, findsNothing);
       await tester.pumpAndSettle();
     });
+  });
+
+  testWidgets('a row opens the detail with the colour it has in the list '
+      '(decision O)', (tester) async {
+    final catalog = Catalog.fromJson({
+      'version': 1,
+      'mugs': [
+        for (final n in ['a', 'b', 'c'])
+          {'id': n, 'name': 'Mug $n', 'series': 'Brook'},
+      ],
+    });
+    await pumpMissing(tester, catalog: catalog);
+    final row = tester
+        .widgetList<MugPicture>(find.byType(MugPicture))
+        .firstWhere((p) => p.mug.id == 'b');
+    expect(row.placeholderSlot, isNot(MugPicture.seriesSlot(row.mug)));
+
+    await tester.tap(find.text('Mug b'));
+    await tester.pumpAndSettle();
+
+    final detail = find.byType(MugDetailScreen);
+    final colors = MugPicture.placeholderColors(PencilStyle.light.colors);
+    final mug = tester.widget<PencilMug>(
+      find.descendant(of: detail, matching: find.byType(PencilMug)),
+    );
+    expect(mug.color, colors[row.placeholderSlot!]);
   });
 }

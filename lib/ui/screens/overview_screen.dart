@@ -60,7 +60,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final stats = _stats;
     final currency = _collection!.settings.currency;
     final series = stats.series;
-    final palette = Theme.of(context).extension<AppColors>()!.series;
+    // The snapped palette: appColors blends through the theme fade.
+    final palette = context.pencil.colors.series;
     return SubPage(
       title: Strings.overviewTitle,
       body: PopUpScope(
@@ -93,6 +94,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   itemBuilder: (context, i) => PopUp(
                     child: SeriesRow(
                       progress: series[i],
+                      index: i,
                       color: palette[(i + 1) % palette.length],
                       onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
                     ),

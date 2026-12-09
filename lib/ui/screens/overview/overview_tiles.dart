@@ -5,7 +5,15 @@ import '../../../models/app_settings.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
+import '../../pencil/pencil.dart';
 import 'overview_stats.dart';
+import 'series_bar.dart';
+
+/// True when the text is so large that two tiles side by side cannot hold a
+/// word of a label: the tiles then stand one under the other.
+bool _largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(AppTextSizes.bodySmall) >
+    AppTextSizes.bodySmall * 1.4;
 
 /// The six number tiles and the fine print under them, as in the prototype:
 /// the worth tile, owned and copies, wishlist and not yet owned, the catalog.
@@ -38,68 +46,72 @@ class OverviewTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    // The snapped palette: appColors blends through the theme fade and would
+    // record a new picture on every frame of it.
+    final colors = context.pencil.colors;
+    final soft = colors.inkSoft;
     final text = Theme.of(context).textTheme;
+    final stacked = _largeText(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.m,
       children: [
         PopUp(
           child: NumberTile(
+            index: 0,
             big: stats.total > 0
                 ? Strings.overviewAbout(Strings.money(stats.total, currency))
                 : Strings.overviewNoWorth,
             label: Strings.overviewWorth,
-            fill: colors.lamp,
-            ink: colors.inkFixed,
+            accent: colors.lamp,
             wide: true,
             onTap: onComingLater,
           ),
         ),
-        _pair(
+        ..._pair(stacked, [
           NumberTile(
+            index: 1,
             big: Strings.number(stats.owned),
             label: Strings.overviewOwned,
-            fill: colors.primary,
-            ink: colors.onPrimary,
+            accent: colors.spruce,
             onTap: onOpenShelf,
           ),
           NumberTile(
+            index: 2,
             big: Strings.number(stats.copies),
             label: Strings.overviewCopies,
-            fill: colors.tintLavender,
-            ink: colors.inkFixed,
+            accent: colors.lavender,
             onTap: onOpenShelf,
           ),
-        ),
-        _pair(
+        ]),
+        ..._pair(stacked, [
           NumberTile(
+            index: 3,
             big: Strings.number(stats.wishlist),
             label: Strings.overviewWishlist,
-            fill: colors.tintHeart,
-            ink: colors.inkFixed,
+            accent: colors.pencil,
             onTap: onOpenWishlist,
           ),
           NumberTile(
+            index: 4,
             big: Strings.number(stats.notOwned),
             label: Strings.overviewNotOwned,
-            fill: colors.tintLamp,
-            ink: colors.inkFixed,
+            accent: colors.lamp,
             onTap: onOpenMissing,
           ),
-        ),
+        ]),
         PopUp(
           child: NumberTile(
+            index: 5,
             big: Strings.number(stats.catalog),
             label: Strings.overviewCatalog,
-            fill: colors.tintSpruce,
-            ink: colors.inkFixed,
+            accent: colors.spruce,
             onTap: onOpenMissing,
           ),
         ),
         DefaultTextStyle.merge(
           textAlign: TextAlign.center,
-          style: text.bodyMedium?.copyWith(color: colors.inkSoft),
+          style: text.bodyMedium?.copyWith(color: soft),
           child: Column(
             children: [
               Text(Strings.overviewFromGuide(stats.fromGuide, stats.owned)),
@@ -112,35 +124,42 @@ class OverviewTiles extends StatelessWidget {
     );
   }
 
-  /// Two tiles side by side, as tall as the taller one.
-  Widget _pair(Widget left, Widget right) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.m,
-      children: [
-        Expanded(child: PopUp(child: left)),
-        Expanded(child: PopUp(child: right)),
-      ],
-    ),
-  );
+  /// Two tiles side by side, as tall as the taller one; at large text sizes
+  /// one under the other.
+  List<Widget> _pair(bool stacked, List<Widget> tiles) => stacked
+      ? [for (final t in tiles) PopUp(child: t)]
+      : [
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.m,
+              children: [
+                for (final t in tiles) Expanded(child: PopUp(child: t)),
+              ],
+            ),
+          ),
+        ];
 }
 
-/// A sticker with a big number and a label. Tapping it calls [onTap].
+/// A paper card with a big number, a label and a small hatched swatch of
+/// [accent]. Tapping it calls [onTap]. [index] seeds its cut and tilt.
 class NumberTile extends StatelessWidget {
   const NumberTile({
     super.key,
     required this.big,
     required this.label,
-    required this.fill,
-    required this.ink,
+    required this.accent,
     required this.onTap,
+    this.index = 0,
     this.wide = false,
   });
 
   final String big;
   final String label;
-  final Color fill;
-  final Color ink;
+
+  /// A kit palette colour for the swatch.
+  final Color accent;
+  final int index;
 
   /// The one wide tile has a bigger number.
   final bool wide;
@@ -149,29 +168,38 @@ class NumberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: fill,
-      elevation: AppSticker.elevation,
-      shape: context.appSticker.cardShape,
-      clipBehavior: Clip.none,
-      child: InkWell(
-        customBorder: context.appSticker.cardShape,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.xs,
-            children: [
-              Text(
-                big,
-                style: (wide ? text.displayLarge : text.displayMedium)!
-                    .copyWith(color: ink),
+    final ink = context.pencil.colors.ink;
+    return PencilCard(
+      index: index,
+      onTap: onTap,
+      semanticLabel: label,
+      // One button: the card reads its label, then the number. The label text
+      // is left out of the merge, so it is not read twice.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.xs,
+        children: [
+          // One line that shrinks to fit, so a long amount or a large text
+          // size never wraps a number or runs off the card.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              big,
+              maxLines: 1,
+              style: (wide ? text.displayLarge : text.displayMedium)!.copyWith(
+                color: ink,
               ),
-              Text(label, style: text.labelLarge!.copyWith(color: ink)),
-            ],
+            ),
           ),
-        ),
+          ExcludeSemantics(
+            child: Text(label, style: text.labelLarge!.copyWith(color: ink)),
+          ),
+          SizedBox(
+            width: 44,
+            child: PencilBar(color: accent, height: 12, seed: index + 2),
+          ),
+        ],
       ),
     );
   }
@@ -190,88 +218,53 @@ class SeriesHeading extends StatelessWidget {
   }
 }
 
-/// One series: its name, "N of M", and a flat bar.
+/// One series on a paper card: its name, "N of M", and a pencil bar.
 class SeriesRow extends StatelessWidget {
   const SeriesRow({
     super.key,
     required this.progress,
     required this.color,
     required this.onTap,
+    this.index = 0,
   });
 
   final SeriesProgress progress;
 
-  /// Colour of the filled part of the bar.
+  /// A kit palette colour for the filled part of the bar.
   final Color color;
 
   /// Opens the shelf filtered to this series.
   final VoidCallback onTap;
 
+  /// Its place in the list: seeds the cut and the tilt.
+  final int index;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: colors.card,
-      elevation: AppSticker.elevation,
-      shape: context.appSticker.cardShape,
-      child: InkWell(
-        customBorder: context.appSticker.cardShape,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final count = Strings.overviewSeriesCount(progress.owned, progress.total);
+    return PencilCard(
+      index: index,
+      onTap: onTap,
+      semanticLabel: progress.name,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.s,
             children: [
-              Row(
-                spacing: AppSpacing.s,
-                children: [
-                  Expanded(child: Text(progress.name, style: text.titleSmall)),
-                  Text(
-                    Strings.overviewSeriesCount(progress.owned, progress.total),
-                    style: text.bodyMedium,
-                  ),
-                ],
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Text(progress.name, style: text.titleSmall),
+                ),
               ),
-              _Bar(fraction: progress.fraction, fill: color),
+              Text(count, style: text.bodyMedium),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Bar extends StatelessWidget {
-  const _Bar({required this.fraction, required this.fill});
-
-  final double fraction;
-  final Color fill;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card2,
-        borderRadius: AppSticker.pillRadius,
-      ),
-      child: SizedBox(
-        height: AppSpacing.sm,
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FractionallySizedBox(
-            widthFactor: fraction.clamp(0.0, 1.0),
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: AppSticker.pillRadius,
-              ),
-            ),
-          ),
-        ),
+          PencilBar(color: color, fraction: progress.fraction, seed: index),
+        ],
       ),
     );
   }

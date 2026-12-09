@@ -203,10 +203,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       ),
       _Step.preview => _Preview(png: _png!, onKeep: _keep, onRetake: _retake),
     };
-    return SubPage(
-      title: Strings.photoTitle,
-      body: PaperPage(child: body),
-    );
+    return SubPage(title: Strings.photoTitle, body: body);
   }
 }
 

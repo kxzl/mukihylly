@@ -75,117 +75,115 @@ class _MugBody extends StatelessWidget {
         : Strings.guideRange(money(hint.low), money(hint.high));
     final mid = _guideMid();
     final c = context.pencil.colors;
-    return PaperPage(
-      child: PopUpScope(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          children: [
-            // The picture does not pop up: the mug card flies into this place
-            // from the shelf (MugFlightRoute), then the rest pops up. The card
-            // under it is straight (no tilt), so the flight lands on the same
-            // rectangle the picture has.
-            Center(
+    return PopUpScope(
+      child: ListView(
+        padding: const EdgeInsets.all(AppSpacing.m),
+        children: [
+          // The picture does not pop up: the mug card flies into this place
+          // from the shelf (MugFlightRoute), then the rest pops up. The card
+          // under it is straight (no tilt), so the flight lands on the same
+          // rectangle the picture has.
+          Center(
+            child: PencilCard(
+              carriesText: false,
+              padding: const EdgeInsets.all(AppSpacing.m),
+              child: MarkHop(
+                active: entry?.mark == Mark.owned,
+                child: MugHero(
+                  mugId: mug.id,
+                  spot: MugHeroSpot.page,
+                  // The user's own photo when there is one, else the catalog
+                  // picture, else the placeholder.
+                  child: MugPicture(mug: mug, size: _pictureSize),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          PopUp(
+            child: Text(
+              mug.name,
+              style: text.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s),
+          PopUp(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.m,
+              runSpacing: AppSpacing.s,
+              children: [
+                PencilTag(label: Strings.edition(mug.edition), index: 0),
+                PencilTag(
+                  label: retired == null
+                      ? Strings.inShops
+                      : Strings.retiredIn(retired),
+                  index: 1,
+                  // A retired mug is the one state worth a colour.
+                  accent: retired == null ? null : c.lamp,
+                ),
+              ],
+            ),
+          ),
+          if (year != null || series != null || guide != null) ...[
+            const SizedBox(height: AppSpacing.m),
+            PopUp(
               child: PencilCard(
-                carriesText: false,
-                padding: const EdgeInsets.all(AppSpacing.m),
-                child: MarkHop(
-                  active: entry?.mark == Mark.owned,
-                  child: MugHero(
-                    mugId: mug.id,
-                    spot: MugHeroSpot.page,
-                    // The user's own photo when there is one, else the catalog
-                    // picture, else the placeholder.
-                    child: MugPicture(mug: mug, size: _pictureSize),
-                  ),
+                index: 2,
+                child: Column(
+                  children: [
+                    if (year != null) _Fact(Strings.detailYear, '$year'),
+                    if (series != null) _Fact(Strings.detailSeries, series),
+                    if (guide != null) _Fact(Strings.detailGuide, guide),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.m),
-            PopUp(
-              child: Text(
-                mug.name,
-                style: text.headlineMedium,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s),
-            PopUp(
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: AppSpacing.m,
-                runSpacing: AppSpacing.s,
-                children: [
-                  PencilTag(label: Strings.edition(mug.edition), index: 0),
-                  PencilTag(
-                    label: retired == null
-                        ? Strings.inShops
-                        : Strings.retiredIn(retired),
-                    index: 1,
-                    // A retired mug is the one state worth a colour.
-                    accent: retired == null ? null : c.lamp,
-                  ),
-                ],
-              ),
-            ),
-            if (year != null || series != null || guide != null) ...[
-              const SizedBox(height: AppSpacing.m),
-              PopUp(
-                child: PencilCard(
-                  index: 2,
-                  child: Column(
-                    children: [
-                      if (year != null) _Fact(Strings.detailYear, '$year'),
-                      if (series != null) _Fact(Strings.detailSeries, series),
-                      if (guide != null) _Fact(Strings.detailGuide, guide),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.m),
-            PopUp(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.m,
-                children: [
-                  _MarkButtons(mugId: mug.id, mark: entry?.mark),
-                  if (entry != null &&
-                      entry.mark == Mark.owned &&
-                      CaptureScope.of(context) != null)
-                    _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
-                  if (entry != null && entry.mark == Mark.owned) ...[
-                    _ValueField(
-                      key: ValueKey('value-${mug.id}'),
-                      mugId: mug.id,
-                      stored: entry.value,
-                      storedCurrency: entry.currency,
-                      displayCurrency: currency.code,
-                      guideEur: mid,
-                    ),
-                    _CopiesStepper(
-                      key: ValueKey('copies-${mug.id}'),
-                      mugId: mug.id,
-                      count: entry.duplicates,
-                    ),
-                  ],
-                  if (entry != null) ...[
-                    _NoteField(
-                      key: ValueKey('note-${mug.id}'),
-                      mugId: mug.id,
-                      stored: entry.note,
-                    ),
-                    _Fact(Strings.detailAdded, Strings.date(entry.added)),
-                  ],
-                ],
-              ),
-            ),
-            if (guide != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.m),
-                child: Text(Strings.guideNote, style: text.bodySmall),
-              ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.m),
+          PopUp(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.m,
+              children: [
+                _MarkButtons(mugId: mug.id, mark: entry?.mark),
+                if (entry != null &&
+                    entry.mark == Mark.owned &&
+                    CaptureScope.of(context) != null)
+                  _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
+                if (entry != null && entry.mark == Mark.owned) ...[
+                  _ValueField(
+                    key: ValueKey('value-${mug.id}'),
+                    mugId: mug.id,
+                    stored: entry.value,
+                    storedCurrency: entry.currency,
+                    displayCurrency: currency.code,
+                    guideEur: mid,
+                  ),
+                  _CopiesStepper(
+                    key: ValueKey('copies-${mug.id}'),
+                    mugId: mug.id,
+                    count: entry.duplicates,
+                  ),
+                ],
+                if (entry != null) ...[
+                  _NoteField(
+                    key: ValueKey('note-${mug.id}'),
+                    mugId: mug.id,
+                    stored: entry.note,
+                  ),
+                  _Fact(Strings.detailAdded, Strings.date(entry.added)),
+                ],
+              ],
+            ),
+          ),
+          if (guide != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.m),
+              child: Text(Strings.guideNote, style: text.bodySmall),
+            ),
+        ],
       ),
     );
   }

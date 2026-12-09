@@ -331,7 +331,8 @@ abstract final class Strings {
   static String get currencyTitle => _t('currencyTitle', 'Currency');
 
   /// Settings row state. [code] is the currency code, like EUR.
-  static String currencyState(String code) => 'Values shown in $code';
+  static String currencyState(String code) =>
+      _f('currencyState', 'Values shown in {code}', {'code': code});
 
   /// Small note under the Currency pills.
   static String get currencyNote =>
@@ -854,8 +855,11 @@ abstract final class Strings {
   static String get detailValue => _t('detailValue', 'My value per copy');
 
   /// Under the value label: the currency, and what an empty field means.
-  static String valueHint(String currencyCode) =>
-      'In $currencyCode. Empty uses the rough guide.';
+  static String valueHint(String currencyCode) => _f(
+    'valueHint',
+    'In {currency}. Empty uses the rough guide.',
+    {'currency': currencyCode},
+  );
 
   /// Label of the note field on the mug detail screen.
   static String get detailNote => _t('detailNote', 'My note');

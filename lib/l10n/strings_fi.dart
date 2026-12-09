@@ -74,8 +74,11 @@ const Map<String, String> stringsFi = {
   'sortSeries': 'Sarja',
   'sortSeriesState': 'Ryhmitelty sarjoittain',
   'currencyTitle': 'Valuutta',
+  'currencyState': 'Arvot näytetään valuutassa {code}',
   'currencyNote':
       'Katalogin arvot ovat EUR-määräisiä ja muunnetaan summittaisesti.',
+  'valueHint':
+      'Valuutassa {currency}. Tyhjä kenttä käyttää suuntaa antavaa arvoa.',
   'languageEnglish': 'English',
   'languageNorwegian': 'Norsk',
   'languageFinnish': 'Suomi',

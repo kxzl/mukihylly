@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
 import '../../helpers/fake_catalog.dart';
@@ -30,7 +31,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       for (final label in [Strings.tabShelf, Strings.tabMissing]) {
-        final rect = tester.getRect(find.widgetWithText(ChoiceChip, label));
+        final rect = tester.getRect(find.widgetWithText(PencilChip, label));
         expect(rect.left, greaterThanOrEqualTo(0), reason: label);
         expect(rect.right, lessThanOrEqualTo(360), reason: label);
       }

@@ -11,15 +11,15 @@ import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../motion/pop_up.dart';
 import '../../widgets/catalog_pending.dart';
+import '../../pencil/pencil.dart';
 import '../../widgets/long_press_hint.dart';
-import 'plank.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
 import 'shelf_order.dart';
 
-/// The Shelf tab: the owned mugs standing on wooden planks, three to a plank
-/// on a phone, in the order of the Sort setting. With none it shows
-/// [ShelfEmpty].
+/// The Shelf tab: the owned mugs standing on wooden planks ([PencilPlank]),
+/// three to a plank on a phone, in the order of the Sort setting, each on a
+/// paper card with a name tag. With none it shows [ShelfEmpty].
 ///
 /// It can be filtered to one series (from an Overview series bar): a chip
 /// above the planks names the series and clears the filter.
@@ -42,6 +42,10 @@ class ShelfView extends StatefulWidget {
   static const double phoneWidth = 600;
   static const double _targetCell = 160;
   static const double _gap = 10;
+
+  /// Space between one plank and the mug cards of the next. The cards of the
+  /// next row start this far under the plank, and its badges reach up into it.
+  static const double rowGap = 14;
 
   @override
   State<ShelfView> createState() => _ShelfViewState();
@@ -111,12 +115,16 @@ class _SeriesFilterBar extends StatelessWidget {
       ),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: InputChip(
-          key: const ValueKey('series-filter'),
-          label: Text(Strings.shelfSeriesFilter(series)),
-          deleteButtonTooltipMessage: Strings.shelfSeriesClear,
-          onPressed: onClear,
-          onDeleted: onClear,
+        // A selected chip: tapping it takes the filter off.
+        child: Tooltip(
+          message: Strings.shelfSeriesClear,
+          excludeFromSemantics: true,
+          child: PencilChip(
+            key: const ValueKey('series-filter'),
+            label: Strings.shelfSeriesFilter(series),
+            selected: true,
+            onSelected: (_) => onClear(),
+          ),
         ),
       ),
     );
@@ -141,11 +149,16 @@ class _Planks extends StatelessWidget {
         final cell =
             (width - 2 * AppSpacing.m - (columns - 1) * ShelfView._gap) /
             columns;
-        final mugSize = math.max(48.0, math.min(cell * 0.7, 112.0));
+        // The card fills the cell (up to 128 dp); the picture sits inside it.
+        final mugSize = math.max(
+          48.0,
+          math.min(cell - 2 * ShelfMug.cardPad, 112.0),
+        );
         final rows = (mugs.length + columns - 1) ~/ columns;
         return PopUpScope(
           child: ListView.builder(
-            padding: const EdgeInsets.only(top: AppSpacing.s),
+            // Room above the first row for the badges of its cards.
+            padding: const EdgeInsets.only(top: AppSpacing.m),
             itemCount: rows,
             itemBuilder: (context, row) {
               final from = row * columns;
@@ -154,6 +167,7 @@ class _Planks extends StatelessWidget {
                 key: ValueKey('plank-${mugs[from].id}'),
                 columns: columns,
                 mugSize: mugSize,
+                first: from,
                 mugs: mugs.sublist(from, to),
                 copies: [
                   for (final mug in mugs.sublist(from, to))
@@ -168,37 +182,54 @@ class _Planks extends StatelessWidget {
   }
 }
 
-/// One plank with up to [columns] mugs on it. The plank is behind the mug
-/// pictures and under their name tags.
+/// One plank with up to [columns] mug cards standing on it. The plank is
+/// behind the cards, which overlap its top edge by 4 dp, and under their name
+/// tags: it is as tall as the tags need, so a big text size grows the plank
+/// and the row, and leaves no empty band under it.
 class _PlankRow extends StatelessWidget {
   const _PlankRow({
     super.key,
     required this.columns,
     required this.mugSize,
+    required this.first,
     required this.mugs,
     required this.copies,
   });
 
   final int columns;
   final double mugSize;
+
+  /// Index of the first mug of the row in the whole shelf.
+  final int first;
   final List<Mug> mugs;
   final List<int> copies;
+
+  /// How far the cards overlap the top of the plank.
+  static const double _overlap = 4;
+
+  /// Plank left under the lowest tag.
+  static const double _lip = 3;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.m),
+      padding: const EdgeInsets.only(bottom: ShelfView.rowGap),
       child: Stack(
         children: [
-          const Positioned(
+          Positioned(
             left: 6,
             right: 6,
+            top: ShelfMug.cardSize(mugSize) - _overlap,
             bottom: 0,
-            height: Plank.height,
-            child: Plank(),
+            child: const PencilPlank(),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.m,
+              0,
+              AppSpacing.m,
+              _lip,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: ShelfView._gap,
@@ -212,6 +243,7 @@ class _PlankRow extends StatelessWidget {
                             size: mugSize,
                             copies: copies[i],
                             column: i,
+                            index: first + i,
                           )
                         : const SizedBox.shrink(),
                   ),

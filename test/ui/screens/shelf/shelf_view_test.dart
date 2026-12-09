@@ -11,10 +11,13 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
-import 'package:mukihylly/ui/screens/shelf/plank.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
+import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
 import '../../../helpers/fake_catalog.dart';
 
@@ -151,7 +154,7 @@ void main() {
 
     testWidgets('three mugs to a plank', (tester) async {
       await pumpShelf(tester, store(ownedIds: ids));
-      expect(find.byType(Plank), findsNWidgets(2));
+      expect(find.byType(PencilPlank), findsNWidgets(2));
       final y = [
         for (final m in tester.widgetList<ShelfMug>(find.byType(ShelfMug)))
           tester.getTopLeft(find.byWidget(m)).dy,
@@ -161,37 +164,7 @@ void main() {
       expect(y[3], greaterThan(y[2]));
     });
 
-    testWidgets('a one-line name tag is as tall as its text', (tester) async {
-      phone(tester);
-      await tester.pumpWidget(
-        MukihyllyApp(
-          repository: fakeRepository(
-            catalog: const Catalog(
-              version: 1,
-              mugs: [Mug(id: 'short', name: 'Hi')],
-            ),
-          ),
-          collection: fakeCollection(entries: {'short': owned()}),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final tag = find.ancestor(
-        of: find.text('Hi'),
-        matching: find.byType(DecoratedBox),
-      );
-      // Text line, padding and border: well under the area kept for two lines.
-      expect(
-        tester.getSize(tag.first).height,
-        lessThan(ShelfMug.tagHeight - 12),
-      );
-      // The tag area keeps its height, so the plank stays under the tags.
-      expect(
-        tester.getSize(find.byType(ShelfMug)).height,
-        greaterThanOrEqualTo(ShelfMug.tagHeight),
-      );
-    });
-
-    testWidgets('a name tag never overlaps the foot of its mug', (
+    testWidgets('a name tag hangs under its card and never overlaps the mug', (
       tester,
     ) async {
       phone(tester);
@@ -215,15 +188,104 @@ void main() {
       await tester.pumpAndSettle();
       for (final id in ['a', 'b', 'c']) {
         final mug = find.byKey(ValueKey(id));
-        final image = tester.getRect(
-          find.descendant(of: mug, matching: find.byType(MugImage)),
+        final picture = tester.getRect(
+          find.descendant(of: mug, matching: find.byType(MugPicture)),
         );
-        // The tag is tilted: its bounding box is the widest it gets.
+        final card = tester.getRect(
+          find.descendant(of: mug, matching: find.byType(PencilCard)),
+        );
         final tag = tester.getRect(
-          find.descendant(of: mug, matching: find.byType(DecoratedBox)).last,
+          find.descendant(of: mug, matching: find.byType(PencilTag)),
         );
-        expect(tag.top, greaterThanOrEqualTo(image.bottom), reason: id);
+        expect(picture.bottom, lessThanOrEqualTo(card.bottom), reason: id);
+        // The tag is tilted: its bounding box is the widest it gets.
+        expect(tag.top, greaterThanOrEqualTo(picture.bottom), reason: id);
+        expect(tag.left, greaterThanOrEqualTo(card.left - 8), reason: id);
+        expect(tag.right, lessThanOrEqualTo(card.right + 8), reason: id);
       }
+    });
+
+    testWidgets('a long name is cut to fit its tag', (tester) async {
+      phone(tester);
+      const name = 'A very long mug name that cannot fit on one small tag';
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(
+            catalog: const Catalog(
+              version: 1,
+              mugs: [Mug(id: 'b', name: name)],
+            ),
+          ),
+          collection: fakeCollection(entries: {'b': owned()}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tag = tester.widget<PencilTag>(find.byType(PencilTag));
+      expect(tag.label, endsWith('\u2026'));
+      expect(name, startsWith(tag.label.substring(0, tag.label.length - 1)));
+      // The full name stays the label of the card for a screen reader.
+      expect(find.bySemanticsLabel(name), findsOneWidget);
+    });
+
+    testWidgets('the rows leave no empty band between planks', (tester) async {
+      await pumpShelf(tester, store(ownedIds: ids));
+      final planks = [
+        for (var i = 0; i < 2; i++)
+          tester.getRect(find.byType(PencilPlank).at(i)),
+      ];
+      expect(planks, hasLength(2));
+      final cards = tester.getRect(
+        find.descendant(
+          of: find.byType(ShelfMug).at(3),
+          matching: find.byType(PencilCard),
+        ),
+      );
+      // The first plank ends, then the next row of cards starts: a natural
+      // gap, well under one card.
+      final gap = cards.top - planks[0].bottom;
+      expect(gap, greaterThan(0));
+      expect(gap, lessThan(ShelfView.rowGap + 8));
+      // A plank is about as tall as its tags, not a deep band.
+      expect(planks[0].height, lessThan(PencilTokens.plankHeight + 12));
+    });
+
+    testWidgets('lays out at text scale 2.0 and 360 dp without an overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store(ownedIds: ids),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ShelfMug), findsWidgets);
+      final screen = tester.getRect(find.byType(Scaffold).first);
+      for (final tag in tester.widgetList(find.byType(PencilTag))) {
+        final r = tester.getRect(find.byWidget(tag));
+        expect(r.left, greaterThanOrEqualTo(screen.left));
+        expect(r.right, lessThanOrEqualTo(screen.right));
+      }
+    });
+
+    testWidgets('a mug with no picture stands as a cut-paper mug', (
+      tester,
+    ) async {
+      await pumpShelf(tester, store(ownedIds: ids));
+      expect(
+        find.descendant(
+          of: find.byType(ShelfMug),
+          matching: find.byType(PencilMug),
+        ),
+        findsNWidgets(4),
+      );
+      expect(find.byType(MugImage), findsNothing);
     });
 
     testWidgets('a mug with extra copies shows the badge', (tester) async {
@@ -237,11 +299,12 @@ void main() {
         ),
       );
       expect(find.text(Strings.copiesBadge(2)), findsOneWidget);
+      expect(find.byType(PencilBadge), findsOneWidget);
     });
 
     testWidgets('tapping a mug opens its detail', (tester) async {
       await pumpShelf(tester, store(ownedIds: ids));
-      await tester.tap(find.text('Lantern Valley'));
+      await tester.tap(find.byKey(const ValueKey('vd-1991-lantern')));
       await tester.pumpAndSettle();
       expect(find.byType(MugDetailScreen), findsOneWidget);
       final screen = tester.widget<MugDetailScreen>(
@@ -265,6 +328,7 @@ void main() {
     testWidgets('no owned mug shows the empty shelf', (tester) async {
       await pumpShelf(tester, fakeCollection());
       expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+      expect(find.byType(PencilPlank), findsOneWidget);
       expect(find.byType(ShelfMug), findsNothing);
       await tester.tap(find.text(Strings.emptyShelfButton));
       await tester.pumpAndSettle();

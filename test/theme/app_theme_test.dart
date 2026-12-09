@@ -313,15 +313,17 @@ void main() {
 
     final context = tester.element(find.byType(HomeScreen));
     expect(Theme.of(context).scaffoldBackgroundColor, AppColors.light.paper);
-    final bar = tester.widget<Material>(
-      find
-          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
-          .first,
+    // The scene of the session stands behind the home screen, so the page is
+    // see-through (the paper is drawn under the scene) and the header is made
+    // of paper pieces, not an app bar.
+    final page = tester.widget<Scaffold>(
+      find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(Scaffold),
+      ),
     );
-    // The scene of the session stands behind the home app bar, so the bar
-    // and the page are see-through; the paper is drawn under the scene.
-    expect(bar.color, AppColors.light.paper.withValues(alpha: 0));
-    expect(bar.elevation, 0);
+    expect(page.backgroundColor, AppColors.light.paper.withValues(alpha: 0));
+    expect(page.appBar, isNull);
   });
 
   for (final MapEntry(key: mode, value: theme) in themes.entries) {

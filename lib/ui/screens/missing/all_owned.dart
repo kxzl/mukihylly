@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
+import '../../pencil/pencil.dart';
 
 /// The easter egg of Not yet owned when the user owns every mug: a flat
 /// trophy mug with a few sparkles, a congratulation and one of the quotes in
@@ -34,48 +35,51 @@ class _AllOwnedPanelState extends State<AllOwnedPanel> {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.m,
-          children: [
-            PopUp(
-              child: ExcludeSemantics(
-                child: CustomPaint(
-                  key: const ValueKey('all-owned-art'),
-                  size: const Size(160, 140),
-                  painter: TrophyMugPainter(
-                    body: colors.primary,
-                    handle: colors.pencil,
-                    sparkle: colors.lamp,
-                    heart: colors.heart,
-                    outline: colors.pencil,
+        child: PencilCard(
+          padding: const EdgeInsets.all(AppSpacing.l),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.m,
+            children: [
+              PopUp(
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    key: const ValueKey('all-owned-art'),
+                    size: const Size(160, 140),
+                    painter: TrophyMugPainter(
+                      body: colors.primary,
+                      handle: colors.pencil,
+                      sparkle: colors.lamp,
+                      heart: colors.heart,
+                      outline: colors.pencil,
+                    ),
                   ),
                 ),
               ),
-            ),
-            PopUp(
-              child: Text(
-                Strings.allOwnedTitle,
-                style: text.titleLarge,
-                textAlign: TextAlign.center,
+              PopUp(
+                child: Text(
+                  Strings.allOwnedTitle,
+                  style: text.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-            PopUp(
-              child: Text(
-                _quote,
-                key: const ValueKey('all-owned-quote'),
-                style: text.bodyLarge,
-                textAlign: TextAlign.center,
+              PopUp(
+                child: Text(
+                  _quote,
+                  key: const ValueKey('all-owned-quote'),
+                  style: text.bodyLarge,
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-            PopUp(
-              child: Text(
-                Strings.allOwned,
-                style: text.bodySmall?.copyWith(color: colors.inkSoft),
-                textAlign: TextAlign.center,
+              PopUp(
+                child: Text(
+                  Strings.allOwned,
+                  style: text.bodySmall?.copyWith(color: colors.inkSoft),
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

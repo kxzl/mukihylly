@@ -18,7 +18,14 @@ Future<void> pumpApp(
   WidgetTester tester, {
   bool withCatalog = true,
   String? error,
+  bool tall = false,
 }) async {
+  if (tall) {
+    // Kit cards are taller than the old rows: room for the whole list.
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(
@@ -74,7 +81,7 @@ void main() {
     });
 
     testWidgets('both home tabs open', (tester) async {
-      await pumpApp(tester);
+      await pumpApp(tester, tall: true);
       expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
 
       await tester.tap(find.text(Strings.tabMissing));
@@ -120,8 +127,8 @@ void main() {
       await pumpApp(tester);
       await open(tester, AppRoutes.missingWishlist);
 
-      final chip = find.widgetWithText(FilterChip, Strings.filterWishlist);
-      expect(tester.widget<FilterChip>(chip).selected, isTrue);
+      final chip = find.widgetWithText(PencilChip, Strings.filterWishlist);
+      expect(tester.widget<PencilChip>(chip).selected, isTrue);
       expect(find.text(Strings.noMatchFilters), findsOneWidget);
     });
 
@@ -131,8 +138,8 @@ void main() {
       await pumpApp(tester);
       await open(tester, AppRoutes.missing);
 
-      final chip = find.widgetWithText(FilterChip, Strings.filterWishlist);
-      expect(tester.widget<FilterChip>(chip).selected, isFalse);
+      final chip = find.widgetWithText(PencilChip, Strings.filterWishlist);
+      expect(tester.widget<PencilChip>(chip).selected, isFalse);
     });
 
     testWidgets('the shelf route with a series shows the series chip', (
@@ -166,7 +173,7 @@ void main() {
     });
 
     testWidgets('empty shelf button goes to Not yet owned', (tester) async {
-      await pumpApp(tester);
+      await pumpApp(tester, tall: true);
 
       await tester.tap(find.text(Strings.emptyShelfButton));
       await tester.pumpAndSettle();
@@ -177,7 +184,7 @@ void main() {
     testWidgets('a mug in Not yet owned opens its detail, back returns', (
       tester,
     ) async {
-      await pumpApp(tester);
+      await pumpApp(tester, tall: true);
       await tester.tap(find.text(Strings.tabMissing));
       await tester.pumpAndSettle();
 

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/all_owned.dart';
@@ -77,6 +78,8 @@ void main() {
       expect(find.text(Strings.allOwnedTitle), findsOneWidget);
       expect(find.text(Strings.allOwned), findsOneWidget);
       expect(find.byKey(const ValueKey('all-owned-art')), findsOneWidget);
+      // Over a scene the text sits on a kit card.
+      expect(find.byType(PencilCard), findsOneWidget);
       expect(Strings.allOwnedQuotes, contains(shownQuote(tester)));
     });
 
@@ -169,7 +172,7 @@ void main() {
     expect(find.text(Strings.allOwned), findsOneWidget);
     expect(Strings.allOwnedQuotes, contains(shownQuote(tester)));
     // No list, search or chips under the egg.
-    expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(PencilChip), findsNothing);
   });
 
   testWidgets('a wishlist mug is not owned, so no panel', (tester) async {

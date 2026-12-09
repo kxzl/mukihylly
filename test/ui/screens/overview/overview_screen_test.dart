@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
@@ -216,8 +217,8 @@ void main() {
     expect(find.text(Strings.comingLater), findsNothing);
     expect(
       tester
-          .widget<FilterChip>(
-            find.widgetWithText(FilterChip, Strings.filterWishlist),
+          .widget<PencilChip>(
+            find.widgetWithText(PencilChip, Strings.filterWishlist),
           )
           .selected,
       isTrue,

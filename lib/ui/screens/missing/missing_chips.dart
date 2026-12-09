@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
-import '../../icons/pencil_icons.dart';
+import '../../pencil/pencil.dart';
 import 'missing_filters.dart';
 
-/// The two chip rows of Not yet owned. Row one is the availability: exactly
-/// one is lit, and All is lit only when no other availability is. Row two is
-/// the edition (Seasonal, Limited, any of them) and the Wishlist toggle. Each
-/// row is a single line that scrolls sideways on its own if it does not fit,
-/// so a narrow phone or a big font never wraps a row into a third.
+/// The two chip rows of Not yet owned, as kit chips. Row one is the
+/// availability: exactly one is lit, and All is lit only when no other
+/// availability is. Row two is the edition (Seasonal, Limited, any of them)
+/// and the Wishlist toggle. Each row is a single line that scrolls sideways on
+/// its own if it does not fit, so a narrow phone or a big font never wraps a
+/// row into a third.
 class MissingFilterChips extends StatelessWidget {
   const MissingFilterChips({
     super.key,
@@ -35,15 +36,16 @@ class MissingFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    var index = 0;
     return Column(
       children: [
         _ChipRow(
           key: const ValueKey('chips-availability'),
           children: [
             for (final entry in _availability.entries)
-              ChoiceChip(
-                label: Text(entry.value),
+              PencilChip(
+                index: index++,
+                label: entry.value,
                 selected: filters.availability == entry.key,
                 onSelected: (_) =>
                     onChanged(filters.withAvailability(entry.key)),
@@ -54,21 +56,15 @@ class MissingFilterChips extends StatelessWidget {
           key: const ValueKey('chips-edition'),
           children: [
             for (final entry in _editions.entries)
-              FilterChip(
-                label: Text(entry.value),
+              PencilChip(
+                index: index++,
+                label: entry.value,
                 selected: filters.editions.contains(entry.key),
                 onSelected: (_) => onChanged(filters.toggleEdition(entry.key)),
               ),
-            FilterChip(
-              label: Text(Strings.filterWishlist),
-              avatar: PencilIcon(
-                filters.wishlistOnly
-                    ? PencilGlyph.wishlistFilled
-                    : PencilGlyph.wishlistOutline,
-                size: 18,
-                ink: filters.wishlistOnly ? colors.inkFixed : null,
-              ),
-              showCheckmark: false,
+            PencilChip(
+              index: index++,
+              label: Strings.filterWishlist,
               selected: filters.wishlistOnly,
               onSelected: (_) => onChanged(filters.toggleWishlist()),
             ),

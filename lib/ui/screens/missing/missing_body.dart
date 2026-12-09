@@ -14,6 +14,7 @@ import '../../collection_scope.dart';
 import '../../motion/motion.dart';
 import '../../routes.dart';
 import '../../icons/pencil_icons.dart';
+import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
 import '../../widgets/catalog_mug_image.dart';
@@ -103,13 +104,7 @@ class _MissingBodyState extends State<MissingBody> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: _Plate(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 1,
-                ),
-                child: Text(Strings.mugCount(shown.length)),
-              ),
+              child: PencilTag(label: Strings.mugCount(shown.length)),
             ),
           ),
           const LongPressHint(),
@@ -121,6 +116,7 @@ class _MissingBodyState extends State<MissingBody> {
                     ),
                   )
                 : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.l),
                     itemCount: shown.length,
                     itemBuilder: (context, index) {
                       final mug = shown[index];
@@ -128,6 +124,7 @@ class _MissingBodyState extends State<MissingBody> {
                         key: ValueKey(mug.id),
                         child: _MugRow(
                           mug: mug,
+                          index: index,
                           wished: collection.isWishlisted(mug.id),
                         ),
                       );
@@ -151,32 +148,32 @@ class _SearchField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
+        vertical: AppSpacing.s,
       ),
-      child: _Plate(
-        child: TextField(
-          key: const ValueKey('missing-search'),
-          onChanged: onChanged,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: Strings.searchHint,
-            // The field gives its prefix a 48 px box: centre the 24 px icon in it.
-            prefixIcon: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: PencilIcon(PencilGlyph.search),
-            ),
-          ),
-        ),
+      child: PencilTextField(
+        key: const ValueKey('missing-search'),
+        hint: Strings.searchHint,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
       ),
     );
   }
 }
 
+/// The room around a row: the card lifts and tilts a little, so rows need
+/// air like the gallery's cards.
+const double _rowGap = 6;
+
+/// The width the heart takes at the end of a row, with its margin.
+const double _heartSpace = AppSizes.tap + AppSpacing.m;
+
 class _MugRow extends StatelessWidget {
-  const _MugRow({required this.mug, required this.wished});
+  const _MugRow({required this.mug, required this.index, required this.wished});
 
   final Mug mug;
+
+  /// The place in the list: seeds the cut of the card, so it stays on scroll.
+  final int index;
   final bool wished;
 
   @override
@@ -184,25 +181,40 @@ class _MugRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final meta = Strings.mugMeta(mug.year, mug.series);
     final retired = mug.retired;
-    return _Plate(
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.m, vertical: 2),
-      child: Row(
+    final status = retired == null
+        ? Strings.inShops
+        : Strings.retiredIn(retired);
+    final edition = mug.isSeasonalOrLimited
+        ? Strings.edition(mug.edition)
+        : null;
+    // The heart sits over the end of the card, not inside it: a button inside
+    // a tappable card cannot be reached on its own.
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.m,
+        vertical: _rowGap,
+      ),
+      child: Stack(
         children: [
-          Expanded(
-            child: Semantics(
-              customSemanticsActions: {
-                CustomSemanticsAction(label: Strings.menuAction): () =>
-                    showMugMenu(context, mug),
-              },
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadii.m),
-                onTap: () => AppRoutes.openMug(context, mug.id),
-                onLongPress: () => showMugMenu(context, mug),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.m,
-                    vertical: AppSpacing.xs + 2,
-                  ),
+          GestureDetector(
+            onLongPress: () => showMugMenu(context, mug),
+            child: PencilCard(
+              index: index,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.m,
+                10,
+                _heartSpace,
+                10,
+              ),
+              onTap: () => AppRoutes.openMug(context, mug.id),
+              // One button: the name, then what the row shows below it.
+              semanticLabel: [mug.name, ?meta, status, ?edition].join(', '),
+              child: Semantics(
+                customSemanticsActions: {
+                  CustomSemanticsAction(label: Strings.menuAction): () =>
+                      showMugMenu(context, mug),
+                },
+                child: ExcludeSemantics(
                   child: Row(
                     spacing: AppSpacing.sm,
                     children: [
@@ -222,13 +234,8 @@ class _MugRow extends StatelessWidget {
                               spacing: AppSpacing.xs,
                               runSpacing: AppSpacing.xs,
                               children: [
-                                _Tag(
-                                  retired == null
-                                      ? Strings.inShops
-                                      : Strings.retiredIn(retired),
-                                ),
-                                if (mug.isSeasonalOrLimited)
-                                  _Tag(Strings.edition(mug.edition)),
+                                _Tag(status),
+                                if (edition != null) _Tag(edition),
                               ],
                             ),
                           ],
@@ -240,49 +247,48 @@ class _MugRow extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-            key: ValueKey('wish-${mug.id}'),
-            tooltip: wished ? Strings.wishRemove : Strings.wishAdd,
-            onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
-            icon: MarkHop(
-              active: wished,
-              // The outline stays; the filled heart is the tag that pops or
-              // fades in.
-              tag: const PencilIcon(PencilGlyph.wishlistFilled),
-              child: const PencilIcon(PencilGlyph.wishlistOutline),
+          Positioned.directional(
+            textDirection: Directionality.of(context),
+            end: AppSpacing.sm,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: _Heart(mug: mug, wished: wished),
             ),
           ),
-          const SizedBox(width: AppSpacing.xs),
         ],
       ),
     );
   }
 }
 
-/// A paper plate behind text that sits on a scene: card paper at 88 percent
-/// (the theme's `plate`), a flat colour with rounded corners. It is a [Material],
-/// so the ripple of a row inside it draws on top of the plate.
-class _Plate extends StatelessWidget {
-  const _Plate({
-    required this.child,
-    this.padding = EdgeInsets.zero,
-    this.margin = EdgeInsets.zero,
-  });
+/// The wishlist heart: a kit sticker button. The outline stays; the filled
+/// heart is the tag that pops or fades in.
+class _Heart extends StatelessWidget {
+  const _Heart({required this.mug, required this.wished});
 
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final EdgeInsetsGeometry margin;
+  final Mug mug;
+  final bool wished;
+
+  static const double _glyph = AppSizes.tap * 0.55;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Padding(
-      padding: margin,
-      child: Material(
-        color: colors.plate,
-        borderRadius: BorderRadius.circular(AppRadii.m),
-        clipBehavior: Clip.none,
-        child: Padding(padding: padding, child: child),
+    return KeyedSubtree(
+      key: ValueKey('wish-${mug.id}'),
+      child: MarkHop(
+        active: wished,
+        tag: const IgnorePointer(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: 1),
+            child: PencilIcon(PencilGlyph.wishlistFilled, size: _glyph),
+          ),
+        ),
+        child: PencilStickerButton(
+          glyph: PencilGlyph.wishlistOutline,
+          label: wished ? Strings.wishRemove : Strings.wishAdd,
+          onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
+        ),
       ),
     );
   }

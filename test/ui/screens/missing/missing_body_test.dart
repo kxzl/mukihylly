@@ -8,7 +8,9 @@ import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 
 import '../../../helpers/fake_catalog.dart';
 import '../../../helpers/fixture_catalog.dart';
@@ -20,7 +22,14 @@ Future<CollectionStore> pumpMissing(
   WidgetTester tester, {
   Catalog? catalog,
   CollectionStore? store,
+  bool tall = true,
 }) async {
+  if (tall) {
+    // Kit cards are taller than the old rows: room for all four of them.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
   store ??= fakeCollection();
   addTearDown(store.dispose);
   await tester.pumpWidget(
@@ -81,7 +90,7 @@ void main() {
     );
 
     expect(find.text('Alpha Mug'), findsOneWidget);
-    expect(find.byTooltip(Strings.wishRemove), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.wishRemove), findsOneWidget);
   });
 
   testWidgets('says so when every mug is owned', (tester) async {
@@ -130,30 +139,30 @@ void main() {
   ) async {
     await pumpMissing(tester);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterRetired));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterRetired));
     await tester.pump();
     expect(find.text('Beta Mug'), findsOneWidget);
     expect(find.text('Delta Mug'), findsOneWidget);
     expect(find.text('Alpha Mug'), findsNothing);
 
-    await tester.tap(find.widgetWithText(FilterChip, Strings.filterSeasonal));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterSeasonal));
     await tester.pump();
     expect(find.text('Beta Mug'), findsOneWidget);
     expect(find.text('Delta Mug'), findsNothing);
 
-    await tester.tap(find.widgetWithText(FilterChip, Strings.filterLimited));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterLimited));
     await tester.pump();
     // Retired AND (seasonal OR limited): the limited mug is in shops.
     expect(find.text(Strings.mugCount(1)), findsOneWidget);
 
     // All is lit only while the availability is All. It leaves the editions on.
     bool lit(String label) => tester
-        .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label))
+        .widget<PencilChip>(find.widgetWithText(PencilChip, label))
         .selected;
     expect(lit(Strings.filterAll), isFalse);
     expect(lit(Strings.filterRetired), isTrue);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterAll));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterAll));
     await tester.pump();
     expect(lit(Strings.filterAll), isTrue);
     expect(lit(Strings.filterRetired), isFalse);
@@ -169,9 +178,9 @@ void main() {
     tester,
   ) async {
     await pumpMissing(tester);
-    await tester.tap(find.widgetWithText(FilterChip, Strings.filterLimited));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterLimited));
     await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterRetired));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterRetired));
     await tester.pump();
     expect(find.text(Strings.mugCount(0)), findsOneWidget);
     expect(find.text(Strings.noMatchFilters), findsOneWidget);
@@ -192,10 +201,10 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 0.7;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await pumpMissing(tester);
+    await pumpMissing(tester, tall: false);
     expect(tester.takeException(), isNull);
 
-    Finder chip(String label) => find.widgetWithText(RawChip, label);
+    Finder chip(String label) => find.widgetWithText(PencilChip, label);
     Finder row(String key) => find.byKey(ValueKey(key));
     for (final label in [
       Strings.filterAll,
@@ -256,18 +265,18 @@ void main() {
       ),
     );
     Finder wishChip() =>
-        find.widgetWithText(FilterChip, Strings.filterWishlist);
-    expect(tester.widget<FilterChip>(wishChip()).selected, isFalse);
+        find.widgetWithText(PencilChip, Strings.filterWishlist);
+    expect(tester.widget<PencilChip>(wishChip()).selected, isFalse);
 
     await tester.tap(wishChip());
     await tester.pump();
-    expect(tester.widget<FilterChip>(wishChip()).selected, isTrue);
+    expect(tester.widget<PencilChip>(wishChip()).selected, isTrue);
     expect(find.text(Strings.mugCount(2)), findsOneWidget);
     expect(find.text('Alpha Mug'), findsOneWidget);
     expect(find.text('Beta Mug'), findsOneWidget);
 
     // AND with availability: only the retired wishlist mug is left.
-    await tester.tap(find.widgetWithText(ChoiceChip, Strings.filterRetired));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterRetired));
     await tester.pump();
     expect(find.text('Beta Mug'), findsOneWidget);
     expect(find.text('Alpha Mug'), findsNothing);
@@ -282,7 +291,7 @@ void main() {
     tester,
   ) async {
     await pumpMissing(tester);
-    await tester.tap(find.widgetWithText(FilterChip, Strings.filterWishlist));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterWishlist));
     await tester.pump();
     expect(find.text(Strings.mugCount(0)), findsOneWidget);
     expect(find.text(Strings.noMatchFilters), findsOneWidget);
@@ -315,12 +324,93 @@ void main() {
     await tester.pumpAndSettle();
     // The mug is still listed, now with the remove tooltip.
     expect(find.text('Alpha Mug'), findsOneWidget);
-    expect(find.byTooltip(Strings.wishRemove), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.wishRemove), findsOneWidget);
 
     await tester.tap(heart('alpha'));
     await tester.pumpAndSettle();
     expect(store.value.markOf('alpha'), isNull);
-    expect(find.byTooltip(Strings.wishRemove), findsNothing);
+    expect(find.bySemanticsLabel(Strings.wishRemove), findsNothing);
+  });
+
+  testWidgets('every row is a kit card with the heart beside its content', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+
+    final cards = find.byType(PencilCard);
+    expect(cards, findsNWidgets(4));
+    expect(find.byType(PencilStickerButton), findsNWidgets(4));
+    // A button inside a tappable card cannot be reached on its own.
+    expect(
+      find.descendant(of: cards, matching: find.byType(PencilStickerButton)),
+      findsNothing,
+    );
+    // The filters, the search and the count are kit pieces too.
+    expect(find.byType(PencilChip), findsNWidgets(6));
+    expect(find.byType(PencilTextField), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PencilTag),
+        matching: find.text(Strings.mugCount(4)),
+      ),
+      findsOneWidget,
+    );
+    // No Material chip, field or flat plate is left.
+    expect(
+      find.descendant(
+        of: find.byType(MissingBody),
+        matching: find.byType(RawChip),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('rows have room between them', (tester) async {
+    await pumpMissing(tester);
+
+    final a = tester.getRect(find.byType(PencilCard).at(0));
+    final b = tester.getRect(find.byType(PencilCard).at(1));
+    expect(b.top - a.bottom, greaterThanOrEqualTo(12));
+  });
+
+  testWidgets('a row is one labelled button and a long press opens the menu', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpMissing(tester);
+
+    final node = tester.getSemantics(
+      find.bySemanticsLabel(RegExp('Alpha Mug')).first,
+    );
+    expect(node.label, contains('Alpha Mug'));
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(
+      node.getSemanticsData().customSemanticsActionIds,
+      isNotEmpty,
+      reason: 'the quick menu is reachable without a long press',
+    );
+
+    await tester.longPress(find.text('Alpha Mug'));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.menuMarkOwned), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('long Norwegian text at scale 2 does not overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await pumpMissing(
+      tester,
+      tall: false,
+      store: fakeCollection(settings: const AppSettings(language: 'nb')),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PencilCard), findsWidgets);
   });
 
   testWidgets('a tap on a row opens the detail of that mug', (tester) async {
@@ -366,6 +456,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.loading), findsOneWidget);
+    expect(find.byType(PencilCard), findsOneWidget);
   });
 
   testWidgets('rows pop up with the page', (tester) async {

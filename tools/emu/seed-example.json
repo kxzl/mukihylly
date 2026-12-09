@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "entries": {
+    "vd-1991-lantern": { "mark": "owned", "added": "2026-01-15", "value": 25, "currency": "EUR", "note": "First one, from a flea market." },
+    "vd-1996-footbridge": { "mark": "owned", "added": "2026-02-03", "duplicates": 1, "value": 18, "currency": "EUR" },
+    "vd-1998-kettle": { "mark": "owned", "added": "2026-03-20", "note": "Small chip on the handle." },
+    "sb-2003-tidepool": { "mark": "owned", "added": "2026-04-11", "value": 120, "currency": "NOK" },
+    "sb-2005-lighthouse": { "mark": "wishlist", "added": "2026-05-02", "note": "Look for it in summer." },
+    "wl-2012-snowfall": { "mark": "wishlist", "added": "2026-06-09" },
+    "ng-2021-fireflies": { "mark": "owned", "added": "2026-07-30", "value": 30, "currency": "EUR" }
+  },
+  "settings": {
+    "theme": "light",
+    "sort": "name",
+    "homeView": "shelf"
+  }
+}

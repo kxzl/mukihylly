@@ -251,7 +251,8 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
 /// [BookDepth.front], the piece never moves; it still casts its shadow.
 ///
 /// `PaperShadow.cut` follows the child's outline when the child is a
-/// [PaperSilhouette] (a [DieCut], a kit piece), else the child's box.
+/// [PaperSilhouette] (a [DieCut], a kit piece that implements it); any other
+/// child casts no shadow unless it gets a `PaperShadow.path`.
 class StandUp extends StatelessWidget {
   const StandUp({
     super.key,
@@ -291,10 +292,12 @@ class StandUp extends StatelessWidget {
       switch (shadow.kind) {
         PaperShadowKind.none || PaperShadowKind.mask => null,
         PaperShadowKind.path => shadow.path!(size),
+        // A box-shaped shadow under a free-form piece reads as a grey card:
+        // without an outline there is no shadow.
         PaperShadowKind.cut =>
           child is PaperSilhouette
               ? (child as PaperSilhouette).silhouetteFor(size)
-              : (Path()..addRect(Offset.zero & size)),
+              : null,
       };
 
   @override
@@ -480,7 +483,7 @@ class _StandUpBoxState extends State<_StandUpBox> {
         piece: this,
         repaint: _rest ? null : stand,
         steps: steps,
-        color: PaperShadow.colorOf(pencil.colors.ink, dark: pencil.isDark),
+        color: PaperShadow.colorOf(pencil.colors.inkFixed, dark: pencil.isDark),
       ),
       child: piece,
     );

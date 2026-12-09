@@ -247,7 +247,7 @@ class _LeafOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final leaf = this.leaf;
     if (leaf == null) return const SizedBox.shrink();
-    final ink = context.pencil.colors.ink;
+    final ink = context.pencil.colors.inkFixed;
     final line = context.pencil.colors.pencil;
     return AnimatedBuilder(
       animation: leaf,

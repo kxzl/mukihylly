@@ -375,7 +375,8 @@ extension on SceneDiorama {
                 AssetImage(SceneDiorama.assetPath(shadowFile)),
                 width: (strip.w * width * ratio / 2).ceil(),
               ),
-              steps: depth.shadowSteps,
+              // One step, as the masks are composed (`popup_edges.py`).
+              steps: 1,
             ),
           ),
           piece,

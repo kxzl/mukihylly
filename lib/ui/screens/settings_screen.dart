@@ -6,21 +6,20 @@ import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
+import '../pencil/pencil.dart';
 import '../routes.dart';
-import '../icons/pencil_icons.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
 import 'settings/catalog_row.dart';
+import 'settings/note_row.dart';
 import 'settings/pictures_row.dart';
 import 'settings/scenes.dart';
-import 'settings/setting_segments.dart';
 import 'settings/setting_row.dart';
+import 'settings/setting_segments.dart';
+import 'settings/setting_text.dart';
 
-/// The tints a note can have, in the order the notes use them.
-enum _Tint { lamp, lavender, spruce, heart }
-
-/// A link or stub line of a note. A row with a [route] opens a screen, a row
+/// A link or stub line of a group. A row with a [route] opens a screen, a row
 /// with an [onTap] runs it, and any other row says Coming later.
 class _LinkRow extends StatelessWidget {
   const _LinkRow(this.title, this.state, {this.route, this.onTap});
@@ -32,16 +31,11 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final route = this.route;
-    return ListTile(
-      textColor: colors.noteInk,
-      iconColor: colors.noteInk,
-      subtitleTextStyle: Theme.of(context).textTheme.bodyMedium
-          ?.copyWith(color: colors.noteInkSoft),
-      title: Text(title),
-      subtitle: Text(state),
-      trailing: PencilIcon(PencilGlyph.forward, ink: colors.noteInk),
+    return NoteRow(
+      title: title,
+      state: state,
+      arrow: true,
       onTap: () {
         final onTap = this.onTap;
         if (onTap != null) {
@@ -56,11 +50,10 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// Settings: the inside cover with one note per group. Every row that has a
+/// Settings: one pencil card per group. Every row that has a
 /// field in the store is a picker that saves at once.
-// TODO(design): the pin or tape on each note and the doodles come later.
 // TODO(design): the final row list and order are open (PLAN step 2). Rows with
-// 2 to 4 options are one joined segmented control; scenes open their own
+// 2 to 4 options are one chip group; scenes open their own
 // screen.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -75,9 +68,8 @@ class SettingsScreen extends StatelessWidget {
       body: ListView.builder(
         padding: const EdgeInsets.all(AppSpacing.m),
         itemCount: notes.length,
-        itemBuilder: (context, index) => _Note(
+        itemBuilder: (context, index) => _Group(
           title: notes[index].title,
-          tint: notes[index].tint,
           index: index,
           rows: notes[index].rows,
         ),
@@ -87,10 +79,9 @@ class SettingsScreen extends StatelessWidget {
 }
 
 class _NoteData {
-  const _NoteData(this.title, this.tint, this.rows);
+  const _NoteData(this.title, this.rows);
 
   final String title;
-  final _Tint tint;
   final List<Widget> rows;
 }
 
@@ -110,7 +101,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
     orElse: () => languages.first,
   );
   return [
-    _NoteData(Strings.groupLook, _Tint.lamp, [
+    _NoteData(Strings.groupLook, [
       _LinkRow(
         Strings.sceneryTitle,
         scene == null
@@ -149,7 +140,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(motion: v)),
       ),
     ]),
-    _NoteData(Strings.groupCollection, _Tint.lavender, [
+    _NoteData(Strings.groupCollection, [
       SettingRow<HomeView>(
         title: Strings.defaultViewTitle,
         state: switch (settings.homeView) {
@@ -189,7 +180,7 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(currency: v)),
       ),
     ]),
-    _NoteData(Strings.groupLanguage, _Tint.spruce, [
+    _NoteData(Strings.groupLanguage, [
       // The note heading names the row. The state line repeats the chosen
       // language, which every language writes the same way.
       SettingRow<String>(
@@ -199,73 +190,50 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
         onChanged: (v) => change((s) => s.copyWith(language: v)),
       ),
     ]),
-    _NoteData(Strings.groupCatalog, _Tint.heart, [CatalogRow()]),
-    _NoteData(Strings.groupBackup, _Tint.lamp, [
+    _NoteData(Strings.groupCatalog, [CatalogRow()]),
+    _NoteData(Strings.groupBackup, [
       _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
     ]),
-    _NoteData(Strings.groupPictures, _Tint.lavender, [PicturesRow()]),
-    _NoteData(Strings.groupThanks, _Tint.heart, [
+    _NoteData(Strings.groupPictures, [PicturesRow()]),
+    _NoteData(Strings.groupThanks, [
       _LinkRow(
         Strings.thanksTitle,
         Strings.thanksState,
         route: AppRoutes.thanks,
       ),
     ]),
-    _NoteData(Strings.groupAbout, _Tint.spruce, [
+    _NoteData(Strings.groupAbout, [
       _LinkRow(Strings.aboutTitle, Strings.aboutState, route: AppRoutes.about),
     ]),
   ];
 }
 
-/// Fixed tilts in degrees, one per note position (never random per frame).
-const List<double> _tilts = [-1.6, 1.2, -0.8, 1.8, -1.9, 0.9, -1.2, 1.5];
-
-class _Note extends StatelessWidget {
-  const _Note({
-    required this.title,
-    required this.tint,
-    required this.index,
-    required this.rows,
-  });
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.index, required this.rows});
 
   final String title;
-  final _Tint tint;
   final int index;
   final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final fill = switch (tint) {
-      _Tint.lamp => colors.noteLamp,
-      _Tint.lavender => colors.noteLavender,
-      _Tint.spruce => colors.noteSpruce,
-      _Tint.heart => colors.noteHeart,
-    };
-    // Notes are dimmed pastels in dark mode, so their text uses the note inks.
-    return Transform.rotate(
-      angle: AppSticker.tilt(_tilts[index % _tilts.length]),
-      child: Card(
-        color: fill,
-        shape: context.appSticker.noteShape,
-        margin: const EdgeInsets.only(bottom: AppSpacing.m),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.s),
-                child: Text(
-                  title,
-                  style: text.titleLarge?.copyWith(color: colors.noteInk),
-                ),
-              ),
-              ...rows,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.m),
+      child: PencilCard(
+        index: index,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: settingHeading(context)),
+            ),
+            for (final row in rows) ...[
+              const SizedBox(height: AppSpacing.sm),
+              row,
             ],
-          ),
+          ],
         ),
       ),
     );

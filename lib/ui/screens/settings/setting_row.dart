@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 import 'setting_segments.dart';
+import 'setting_text.dart';
 
-/// A row of a settings note that holds its choices inline: the title, a line
+/// A row of a settings group that holds its choices inline: the title, a line
 /// that says what the current choice means, an optional [note], and the
-/// joined segmented control.
+/// chip group.
 class SettingRow<T> extends StatelessWidget {
   const SettingRow({
     super.key,
@@ -18,8 +19,8 @@ class SettingRow<T> extends StatelessWidget {
     this.note,
   });
 
-  /// The row title, or null when the heading of the note already names the
-  /// row (the Language note).
+  /// The row title, or null when the heading of the group already names the
+  /// row (the Language group).
   final String? title;
 
   /// What the current choice means, like "Follows my phone".
@@ -33,32 +34,20 @@ class SettingRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final soft = text.bodyMedium?.copyWith(color: colors.noteInkSoft);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.s,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null)
-            Text(
-              title!,
-              style: text.titleMedium?.copyWith(color: colors.noteInk),
-            ),
-          Text(state, style: soft),
-          if (note != null) Text(note!, style: soft),
-          const SizedBox(height: AppSpacing.s),
-          SettingSegments<T>(
-            options: options,
-            value: value,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
+    final soft = settingState(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null) Text(title!, style: settingTitle(context)),
+        Text(state, style: soft),
+        if (note != null) Text(note!, style: soft),
+        const SizedBox(height: AppSpacing.s),
+        SettingSegments<T>(
+          options: options,
+          value: value,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }

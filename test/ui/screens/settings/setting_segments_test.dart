@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 
 final _four = [
@@ -32,11 +33,11 @@ Future<void> pump(
           size: Size(width, 800),
           textScaler: TextScaler.linear(textScale),
         ),
-        // The room inside a Settings note on this width: screen padding,
-        // card padding and row padding on both sides.
+        // The room inside a Settings group on this width: screen padding and
+        // card padding on both sides.
         child: Scaffold(
           body: Padding(
-            padding: const EdgeInsets.all(AppSpacing.m * 2 + AppSpacing.s),
+            padding: const EdgeInsets.all(AppSpacing.m * 2),
             child: child,
           ),
         ),
@@ -46,9 +47,9 @@ Future<void> pump(
 }
 
 void main() {
-  group('joined segmented control at 360 dp', () {
-    for (final scale in [1.0, 1.3]) {
-      testWidgets('four segments stay on one line (text scale $scale)', (
+  group('chip group at 360 dp', () {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets('four chips fit and wrap, never clip (text scale $scale)', (
         tester,
       ) async {
         await pump(
@@ -62,15 +63,13 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-        final tops = {
-          for (final label in _four.map((o) => o.label))
-            tester.getTopLeft(find.widgetWithText(SettingSegment, label)).dy,
-        };
-        expect(tops, hasLength(1), reason: 'every segment on the same line');
-        final control = tester.getSize(find.byType(SettingSegments<String>));
-        expect(control.height, lessThan(AppSizes.tap * 1.6));
-        expect(control.width, lessThanOrEqualTo(360));
+        final control = tester.getRect(find.byType(SettingSegments<String>));
         for (final label in _four.map((o) => o.label)) {
+          final chip = tester.getRect(
+            find.widgetWithText(SettingSegment, label),
+          );
+          expect(chip.left, greaterThanOrEqualTo(control.left), reason: label);
+          expect(chip.right, lessThanOrEqualTo(control.right), reason: label);
           final text = tester.widget<Text>(
             find.descendant(
               of: find.widgetWithText(SettingSegment, label),
@@ -78,12 +77,11 @@ void main() {
             ),
           );
           expect(text.maxLines, 1);
-          expect(text.softWrap, isFalse);
         }
       });
     }
 
-    testWidgets('every segment is a full-size tap target', (tester) async {
+    testWidgets('every chip is a full-size tap target', (tester) async {
       await pump(
         tester,
         SettingSegments<String>(options: _four, value: 'en', onChanged: (_) {}),
@@ -97,7 +95,7 @@ void main() {
       }
     });
 
-    testWidgets('a tap picks the segment, a disabled one does nothing', (
+    testWidgets('a tap picks the chip, a disabled one does nothing', (
       tester,
     ) async {
       final picked = <String>[];
@@ -116,7 +114,7 @@ void main() {
       expect(picked, ['en']);
     });
 
-    testWidgets('enabled false greys the whole control', (tester) async {
+    testWidgets('enabled false greys the whole group', (tester) async {
       final picked = <String>[];
       await pump(
         tester,
@@ -131,22 +129,27 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Ink'));
+      await tester.tap(find.text('Ink'), warnIfMissed: false);
       expect(picked, isEmpty);
       for (final segment in tester.widgetList<SettingSegment>(
         find.byType(SettingSegment),
       )) {
         expect(segment.enabled, isFalse);
       }
+      for (final chip in tester.widgetList<PencilChip>(
+        find.byType(PencilChip),
+      )) {
+        expect(chip.onSelected, isNull);
+      }
     });
   });
 
-  group('the selected segment', () {
+  group('the selected chip', () {
     for (final (name, theme, colors) in [
       ('light', AppTheme.light, AppColors.light),
       ('dark', AppTheme.dark, AppColors.dark),
     ]) {
-      testWidgets('is lavender with fixed dark ink ($name)', (tester) async {
+      testWidgets('is the only one selected, in ink ($name)', (tester) async {
         await pump(
           tester,
           SettingSegments<String>(
@@ -161,18 +164,21 @@ void main() {
           theme: theme,
         );
 
-        final selected = find.widgetWithText(SettingSegment, 'Full');
-        final material = tester.widget<Material>(
-          find.descendant(of: selected, matching: find.byType(Material)),
+        expect(
+          [
+            for (final c in tester.widgetList<PencilChip>(
+              find.byType(PencilChip),
+            ))
+              c.selected,
+          ],
+          [false, true, false],
         );
-        expect(material.color, colors.lavender);
-        final text = tester.widget<Text>(
-          find.descendant(of: selected, matching: find.text('Full')),
-        );
-        expect(text.style?.color, colors.inkFixed);
-        // The other segments draw the note ink on the note.
-        final other = tester.widget<Text>(find.text('System'));
-        expect(other.style?.color, colors.noteInk);
+        for (final label in ['System', 'Full', 'Reduced']) {
+          expect(
+            tester.widget<Text>(find.text(label)).style?.color,
+            colors.ink,
+          );
+        }
       });
     }
   });

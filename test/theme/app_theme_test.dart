@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/widgets/sub_page.dart';
 
@@ -324,26 +325,31 @@ void main() {
   });
 
   for (final MapEntry(key: mode, value: theme) in themes.entries) {
-    testWidgets('a SubPage bar stays paper, not see-through ($mode)', (
-      tester,
-    ) async {
-      final colors = mode == 'light' ? AppColors.light : AppColors.dark;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          home: const SubPage(title: 'Sub', body: SizedBox()),
-        ),
-      );
-      final bar = tester.widget<Material>(
-        find
-            .descendant(
-              of: find.byType(AppBar),
-              matching: find.byType(Material),
-            )
-            .first,
-      );
-      expect(bar.color, colors.paper);
-    });
+    testWidgets(
+      'a SubPage is paper with a hanging sign and a sticker ($mode)',
+      (tester) async {
+        final colors = mode == 'light' ? AppColors.light : AppColors.dark;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: const SubPage(title: 'Sub', body: SizedBox()),
+          ),
+        );
+        expect(find.byType(AppBar), findsNothing);
+        expect(find.byType(PaperPage), findsOneWidget);
+        expect(find.byType(PencilSignTitle), findsOneWidget);
+        expect(find.byType(PencilStickerButton), findsOneWidget);
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+          isNull,
+        );
+        expect(
+          Theme.of(tester.element(find.byType(Scaffold)))
+              .scaffoldBackgroundColor,
+          colors.paper,
+        );
+      },
+    );
   }
 
   test('the plate is card paper at 88 percent, flat', () {

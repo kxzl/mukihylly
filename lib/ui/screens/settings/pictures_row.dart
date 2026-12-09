@@ -7,6 +7,7 @@ import '../../../models/manifest.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
 import '../../image_pack_scope.dart';
+import '../../pencil/pencil.dart';
 import 'note_row.dart';
 
 /// The "Mug pictures" row of Settings: the state of the image pack and the
@@ -47,24 +48,28 @@ class PicturesRow extends StatelessWidget {
       error: state.error,
       actions: [
         if (view == PackView.notDownloaded && entry != null)
-          FilledButton(
+          PencilButton(
             onPressed: () => _askDownload(context, pack, entry, update: false),
-            child: Text(Strings.picturesDownloadButton),
+            label: Strings.picturesDownloadButton,
           ),
         if (view == PackView.updateAvailable && entry != null)
-          FilledButton(
+          PencilButton(
             onPressed: () => _askDownload(context, pack, entry, update: true),
-            child: Text(Strings.picturesUpdateButton),
+            label: Strings.picturesUpdateButton,
           ),
         if (view == PackView.downloading)
-          OutlinedButton(
+          PencilButton(
+            primary: false,
+            index: 1,
             onPressed: pack.cancel,
-            child: Text(Strings.picturesCancelButton),
+            label: Strings.picturesCancelButton,
           ),
         if (installed && view != PackView.downloading)
-          OutlinedButton(
+          PencilButton(
+            primary: false,
+            index: 2,
             onPressed: () => _askRemove(context, pack),
-            child: Text(Strings.picturesRemoveButton),
+            label: Strings.picturesRemoveButton,
           ),
       ],
     );

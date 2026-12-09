@@ -6,129 +6,132 @@ import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
+import '../icons/pencil_icons.dart';
+import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../treat_scope.dart';
-import '../icons/pencil_icons.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
+import 'settings/setting_text.dart';
 
 /// Settings, Scenery: which picture sits at the top of the shelf. A style for
-/// the changing scenes, then "change each time" or one named scene. The style
-/// choice is greyed while one scene is fixed. A scene that a tip unlocks is
-/// listed greyed with a hint, and a tap on it opens Thanks.
+/// the changing scenes on one pencil card, then "change each time" or one named
+/// scene, each on its own card with its thumbnail. The style choice is greyed
+/// while one scene is fixed. A scene that a tip unlocks is listed faint with a
+/// hint, and a tap on it opens Thanks.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
-    final heading = text.titleMedium?.copyWith(color: colors.noteInk);
     final fixed = sceneById(
       settings.scenery,
       unlocked: settings.unlockedScenes,
+    );
+    Widget heading(String text) => Semantics(
+      header: true,
+      child: Text(text, style: settingHeading(context)),
     );
     return SubPage(
       title: Strings.sceneryTitle,
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          Card(
-            color: colors.noteLavender,
-            shape: context.appSticker.noteShape,
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.m),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(Strings.sceneryStyleHeading, style: heading),
-                  const SizedBox(height: AppSpacing.s),
-                  SettingSegments<SceneStyleSet>(
-                    enabled: fixed == null,
-                    options: [
-                      SegmentOption(
-                        SceneStyleSet.pencil,
-                        Strings.sceneStylePencil,
-                      ),
-                      SegmentOption(SceneStyleSet.ink, Strings.sceneStyleInk),
-                      SegmentOption(SceneStyleSet.both, Strings.sceneStyleBoth),
-                    ],
-                    value: settings.sceneStyle,
-                    onChanged: (v) =>
-                        store.updateSettings((s) => s.copyWith(sceneStyle: v)),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    fixed == null
-                        ? Strings.sceneryStyleNote
-                        : Strings.sceneryStyleFixedNote,
-                    style: text.bodyMedium?.copyWith(color: colors.noteInkSoft),
-                  ),
-                  const SizedBox(height: AppSpacing.m),
-                  Text(Strings.sceneryScenesHeading, style: heading),
-                  _Choice(
-                    key: const ValueKey(AppSettings.randomScenery),
-                    thumb: const _RandomThumb(),
-                    title: Strings.sceneryRandomTitle,
-                    note: Strings.sceneryRandomNote,
-                    selected: fixed == null,
-                    onTap: () => store.updateSettings(
-                      (s) => s.copyWith(scenery: AppSettings.randomScenery),
+          PencilCard(
+            index: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading(Strings.sceneryStyleHeading),
+                const SizedBox(height: AppSpacing.s),
+                SettingSegments<SceneStyleSet>(
+                  enabled: fixed == null,
+                  options: [
+                    SegmentOption(
+                      SceneStyleSet.pencil,
+                      Strings.sceneStylePencil,
                     ),
-                  ),
-                  for (final scene in allScenes)
-                    if (scene.isAvailable(settings.unlockedScenes))
-                      _Choice(
-                        key: ValueKey(scene.id),
-                        thumb: SceneThumb(
-                          sceneId: scene.id,
-                          style: scene.style,
-                        ),
-                        title: scene.title,
-                        note: scene.styleNote,
-                        selected: settings.scenery == scene.id,
-                        onTap: () => store.updateSettings(
-                          (s) => s.copyWith(scenery: scene.id),
-                        ),
-                      )
-                    else if (scene.treatUnlocks)
-                      // Use unlocks this one for everyone: show the rule and
-                      // the progress. Nothing to tap.
-                      _Choice(
-                        key: ValueKey(scene.id),
-                        thumb: SceneThumb(
-                          sceneId: scene.id,
-                          style: scene.style,
-                        ),
-                        title: scene.title,
-                        note: _progressText(context),
-                        selected: false,
-                        locked: true,
-                        onTap: null,
-                      )
-                    else
-                      _Choice(
-                        key: ValueKey(scene.id),
-                        thumb: SceneThumb(
-                          sceneId: scene.id,
-                          style: scene.style,
-                        ),
-                        title: scene.title,
-                        note: Strings.sceneryLockedHint,
-                        selected: false,
-                        locked: true,
-                        onTap: () =>
-                            Navigator.of(context).pushNamed(AppRoutes.thanks),
-                      ),
-                ],
-              ),
+                    SegmentOption(SceneStyleSet.ink, Strings.sceneStyleInk),
+                    SegmentOption(SceneStyleSet.both, Strings.sceneStyleBoth),
+                  ],
+                  value: settings.sceneStyle,
+                  onChanged: (v) =>
+                      store.updateSettings((s) => s.copyWith(sceneStyle: v)),
+                ),
+                const SizedBox(height: AppSpacing.s),
+                Text(
+                  fixed == null
+                      ? Strings.sceneryStyleNote
+                      : Strings.sceneryStyleFixedNote,
+                  style: settingState(context),
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: AppSpacing.m),
+          heading(Strings.sceneryScenesHeading),
+          const SizedBox(height: AppSpacing.s),
+          _Choice(
+            key: const ValueKey(AppSettings.randomScenery),
+            index: 1,
+            thumb: const _RandomThumb(),
+            title: Strings.sceneryRandomTitle,
+            note: Strings.sceneryRandomNote,
+            selected: fixed == null,
+            onTap: () => store.updateSettings(
+              (s) => s.copyWith(scenery: AppSettings.randomScenery),
+            ),
+          ),
+          for (var i = 0; i < allScenes.length; i++)
+            if (allScenes[i].isAvailable(settings.unlockedScenes))
+              _Choice(
+                key: ValueKey(allScenes[i].id),
+                index: i + 2,
+                thumb: SceneThumb(
+                  sceneId: allScenes[i].id,
+                  style: allScenes[i].style,
+                ),
+                title: allScenes[i].title,
+                note: allScenes[i].styleNote,
+                selected: settings.scenery == allScenes[i].id,
+                onTap: () => store.updateSettings(
+                  (s) => s.copyWith(scenery: allScenes[i].id),
+                ),
+              )
+            else if (allScenes[i].treatUnlocks)
+              // Use unlocks this one for everyone: show the rule and the
+              // progress. Nothing to tap.
+              _Choice(
+                key: ValueKey(allScenes[i].id),
+                index: i + 2,
+                thumb: SceneThumb(
+                  sceneId: allScenes[i].id,
+                  style: allScenes[i].style,
+                ),
+                title: allScenes[i].title,
+                note: _progressText(context),
+                selected: false,
+                locked: true,
+                onTap: null,
+              )
+            else
+              _Choice(
+                key: ValueKey(allScenes[i].id),
+                index: i + 2,
+                thumb: SceneThumb(
+                  sceneId: allScenes[i].id,
+                  style: allScenes[i].style,
+                ),
+                title: allScenes[i].title,
+                note: Strings.sceneryLockedHint,
+                selected: false,
+                locked: true,
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.thanks),
+              ),
         ],
       ),
     );
@@ -153,29 +156,25 @@ class _RandomThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return SizedBox(
-      width: SceneThumb.width,
-      height: SceneThumb.height,
+    final c = context.pencil.colors;
+    return SceneThumbFrame(
       child: ColoredBox(
-        color: colors.lavender,
+        color: c.lavender,
         child: Center(
-          child: PencilIcon(
-            PencilGlyph.shuffle,
-            size: 32,
-            ink: colors.inkFixed,
-          ),
+          child: PencilIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
         ),
       ),
     );
   }
 }
 
-/// One line of the scene list: a thumbnail, the title and a note, and a radio
-/// mark on the right. A [locked] line is faint, shows a lock and opens Thanks.
+/// One scene on its own pencil card: a thumbnail, the title and a note, and a
+/// radio mark on the right. A [locked] card is faint, shows a lock and, when it
+/// has an [onTap], opens Thanks.
 class _Choice extends StatelessWidget {
   const _Choice({
     super.key,
+    required this.index,
     required this.thumb,
     required this.title,
     required this.note,
@@ -184,6 +183,7 @@ class _Choice extends StatelessWidget {
     this.locked = false,
   });
 
+  final int index;
   final Widget thumb;
   final String title;
   final String note;
@@ -193,40 +193,57 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final soft = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: colors.noteInkSoft);
-    return Semantics(
-      inMutuallyExclusiveGroup: !locked,
-      selected: selected,
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        textColor: locked ? colors.noteInkSoft : colors.noteInk,
-        iconColor: locked ? colors.noteInkSoft : colors.noteInk,
-        subtitleTextStyle: soft,
-        leading: locked
-            ? Stack(
-                children: [
-                  thumb,
-                  Positioned.fill(
-                    child: ColoredBox(
-                      color: colors.noteLavender.withValues(alpha: .65),
+    final c = context.pencil.colors;
+    final ink = locked ? c.inkSoft : c.ink;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Semantics(
+        inMutuallyExclusiveGroup: !locked,
+        selected: selected,
+        child: PencilCard(
+          index: index,
+          onTap: onTap,
+          semanticLabel: '$title, $note',
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.m,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              if (locked)
+                // A flat see-through sheet of card paper, no opacity layer.
+                Stack(
+                  children: [
+                    thumb,
+                    Positioned.fill(
+                      child: ColoredBox(color: c.card.withValues(alpha: .65)),
                     ),
-                  ),
-                ],
-              )
-            : thumb,
-        title: Text(title),
-        subtitle: Text(note),
-        trailing: PencilIcon(
-          locked
-              ? PencilGlyph.lock
-              : selected
-              ? PencilGlyph.owned
-              : PencilGlyph.radioOff,
-          ink: locked ? colors.noteInkSoft : colors.noteInk,
+                  ],
+                )
+              else
+                thumb,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: settingTitle(context, soft: locked)),
+                    Text(note, style: settingState(context)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s),
+              PencilIcon(
+                locked
+                    ? PencilGlyph.lock
+                    : selected
+                    ? PencilGlyph.owned
+                    : PencilGlyph.radioOff,
+                ink: ink,
+              ),
+            ],
+          ),
         ),
-        onTap: onTap,
       ),
     );
   }

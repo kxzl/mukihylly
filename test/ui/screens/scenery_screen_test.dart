@@ -10,6 +10,7 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
@@ -104,6 +105,62 @@ void main() {
         ),
       );
       expect(dimmed, findsOneWidget);
+    });
+  });
+
+  group('cards', () {
+    testWidgets('every scene is on its own tappable kit card', (tester) async {
+      await pumpScenery(tester);
+
+      for (final scene in allScenes) {
+        final card = find.descendant(
+          of: find.byKey(ValueKey(scene.id)),
+          matching: find.byType(PencilCard),
+        );
+        expect(card, findsOneWidget, reason: scene.id);
+        expect(
+          find.descendant(of: card, matching: find.byType(SceneThumb)),
+          findsOneWidget,
+          reason: scene.id,
+        );
+      }
+      // The free and the tip scenes can be tapped, the treat scene cannot.
+      final treat = find.descendant(
+        of: find.byKey(ValueKey(treatScenes.first.id)),
+        matching: find.byType(PencilCard),
+      );
+      expect(tester.widget<PencilCard>(treat).onTap, isNull);
+      final free = find.descendant(
+        of: find.byKey(ValueKey(scenes.first.id)),
+        matching: find.byType(PencilCard),
+      );
+      expect(tester.widget<PencilCard>(free).onTap, isNotNull);
+      expect(tester.widget<PencilCard>(free).semanticLabel, contains('Snowy'));
+    });
+
+    testWidgets('the style group and the cards do not overflow at 2.0', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = fakeCollection();
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.scenery);
+      await tester.pumpAndSettle();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     });
   });
 

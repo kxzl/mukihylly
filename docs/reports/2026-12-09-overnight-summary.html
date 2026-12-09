@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mukihylly overnight summary, 2026-12-09</title>
+<style>
+:root{--bg:#faf8f4;--fg:#222;--mut:#666;--card:#fff;--line:#d8d2c6;--acc:#2f6f5e;--warn:#9a5b00;--chip:#e9f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#161a19;--fg:#e8e6e1;--mut:#a09d96;--card:#1f2524;--line:#38403e;--acc:#6fc3aa;--warn:#e0a24a;--chip:#26332f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:36px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+h3{font-size:1.02rem;margin:22px 0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+.lead{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);padding:12px 16px;border-radius:6px}
+a{color:var(--acc)}
+code{background:var(--chip);padding:1px 5px;border-radius:4px;font-size:.88em;word-break:break-all}
+ol.todo>li{margin:10px 0}
+ol.todo ul{margin:4px 0}
+.track{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 16px 12px;margin:14px 0}
+.track h3{margin-top:12px}
+.pr{font-size:.9rem;color:var(--mut)}
+.cav{color:var(--warn)}
+ul{padding-left:22px}
+.map{width:100%;height:auto;display:block;margin:12px 0}
+.map text{fill:var(--fg);font:13px system-ui,sans-serif}
+.map .t{font-weight:600}
+.map rect{fill:var(--card);stroke:var(--line)}
+.map .pill{fill:var(--chip);stroke:var(--acc)}
+.map line{stroke:var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:var(--chip)}
+.paths{font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Mukihylly overnight summary</h1>
+<p class="sub">2026-12-09. Repo mukihylly/mukihylly, main at 8c4d31d.</p>
+
+<p class="lead">All 7 tracks landed: backup, catalog and image packs, guided capture, localisation, perf, scenes and doodles, tips and rating. 15 PRs merged (#58, #61 to #74), main is green (908 tests, debug APK builds). The 908 is the perf agent's count after #74; I checked 882 tests and the APK myself on the tree just before it. Nothing is released yet: several things need your decisions, Play Console setup, art, hosting and a real phone. The to-do list below is in the order I would do it. Start with item 1, it is only choosing.</p>
+
+<h2>Map: track to PR, and what you still supply</h2>
+<svg class="map" viewBox="0 0 820 330" role="img" aria-label="Seven tracks and the pull requests that merged them">
+  <g>
+    <rect x="10" y="10" width="190" height="34" rx="6"/><text class="t" x="22" y="32">Backup</text>
+    <rect class="pill" x="230" y="14" width="56" height="26" rx="13"/><text x="244" y="32">#67</text>
+
+    <rect x="10" y="54" width="190" height="34" rx="6"/><text class="t" x="22" y="76">Catalog + image packs</text>
+    <rect class="pill" x="230" y="58" width="56" height="26" rx="13"/><text x="244" y="76">#66</text>
+    <rect class="pill" x="296" y="58" width="56" height="26" rx="13"/><text x="310" y="76">#69</text>
+    <rect class="pill" x="362" y="58" width="56" height="26" rx="13"/><text x="376" y="76">#71</text>
+
+    <rect x="10" y="98" width="190" height="34" rx="6"/><text class="t" x="22" y="120">Guided capture</text>
+    <rect class="pill" x="230" y="102" width="56" height="26" rx="13"/><text x="244" y="120">#65</text>
+    <rect class="pill" x="296" y="102" width="56" height="26" rx="13"/><text x="310" y="120">#70</text>
+    <rect class="pill" x="362" y="102" width="56" height="26" rx="13"/><text x="376" y="120">#73</text>
+
+    <rect x="10" y="142" width="190" height="34" rx="6"/><text class="t" x="22" y="164">Localisation</text>
+    <rect class="pill" x="230" y="146" width="56" height="26" rx="13"/><text x="244" y="164">#58</text>
+    <rect class="pill" x="296" y="146" width="56" height="26" rx="13"/><text x="310" y="164">#61</text>
+    <rect class="pill" x="362" y="146" width="56" height="26" rx="13"/><text x="376" y="164">#64</text>
+
+    <rect x="10" y="186" width="190" height="34" rx="6"/><text class="t" x="22" y="208">Perf, first frames</text>
+    <rect class="pill" x="230" y="190" width="56" height="26" rx="13"/><text x="244" y="208">#74</text>
+
+    <rect x="10" y="230" width="190" height="34" rx="6"/><text class="t" x="22" y="252">Scenes + doodles</text>
+    <rect class="pill" x="230" y="234" width="56" height="26" rx="13"/><text x="244" y="252">#62</text>
+
+    <rect x="10" y="274" width="190" height="34" rx="6"/><text class="t" x="22" y="296">Tips + rating</text>
+    <rect class="pill" x="230" y="278" width="56" height="26" rx="13"/><text x="244" y="296">#63</text>
+    <rect class="pill" x="296" y="278" width="56" height="26" rx="13"/><text x="310" y="296">#68</text>
+  </g>
+  <line x1="460" y1="10" x2="460" y2="310"/>
+  <g>
+    <text x="480" y="32">Backup: real-phone check</text>
+    <text x="480" y="76">Catalog: host manifest + pack</text>
+    <text x="480" y="120">Capture: real-phone cutout</text>
+    <text x="480" y="164">Localisation: check fi, sv, nb</text>
+    <text x="480" y="208">Perf: Vulkan phone numbers</text>
+    <text x="480" y="252">Scenes: pick from the page</text>
+    <text x="480" y="296">Tips: Play Console, 3 tip scenes</text>
+  </g>
+</svg>
+<p class="pr">Also merged: #72 untracked <code>android/.kotlin</code> session files (committed by mistake, they dirtied the tree on every build). PRs #59 and #60 were not touched.</p>
+
+<h2>Owner to-do list</h2>
+<ol class="todo">
+  <li><b>Pick scenes and doodles.</b> Open <code>docs/design/scene-prototypes/2026-12-09-scenes-and-doodles.html</code> and choose:
+    <ul>
+      <li>Scenes: all six (agent pick), or Meadow Day (pencil) plus Spruce Wood (ink).</li>
+      <li>Sleepy mug: A (agent pick). Note pin: tape strip (agent pick). Trophy: B (agent pick).</li>
+      <li>Dark scene dim: raise 40% to about 60%. The title contrast is 2.4:1 today.</li>
+      <li>A 1 dp hairline on the sticker ring: yes or no.</li>
+    </ul></li>
+  <li><b>Check the translations</b> in <code>docs/l10n/2026-12-08-menu-translations-draft.md</code>: fi and sv, the Norwegian "Mangler", and "motiv" versus "bakgrunn". Then look at long labels at 360 dp.</li>
+  <li><b>Play Console setup</b> for tips (the app code is done):
+    <ul>
+      <li>Create three one-time non-consumable products with the ids <code>tip_small</code>, <code>tip_medium</code>, <code>tip_large</code>.</li>
+      <li>Set up the payments profile and merchant account, and the EU trader status.</li>
+      <li>Upload a signed build to the internal track and add license testers.</li>
+      <li>Test buy, cancel and restore.</li>
+      <li>Decide the tip prices (draft: about 15 / 35 / 70 NOK).</li>
+    </ul></li>
+  <li><b>Supply 3 real tip scenes and the treat scene art.</b> The placeholders are "Northern Lights" (tip) and "Midsummer Night" (treat). Tip buttons turn off when no locked tip scene is left, so release needs the 3 real tip scenes.</li>
+  <li><b>Host the catalog</b> over https: <code>manifest.json</code> at the <code>CATALOG_URL</code> (a <code>--dart-define</code>), plus <code>catalog.vN.json</code> and <code>images.vK.pack</code> next to it, each with its sha256. Use a short cache time on the manifest. Build the pack with <code>PackWriter</code> from your own WebP photos.</li>
+  <li><b>Real-phone checks</b> (the emulator cannot do these):
+    <ul>
+      <li>ML Kit cutout: needs a phone with Play services, the emulator cannot fetch the module.</li>
+      <li>Backup share sheet and file picker.</li>
+      <li>Auto Backup restore after <code>pm clear</code>.</li>
+      <li>Perf numbers on a Vulkan phone (the emulator runs Impeller GLES).</li>
+      <li>Glyph warm-up does not delay taps just after launch.</li>
+    </ul></li>
+  <li><b>Decide SPEC section 6 wording.</b> Entries now have <code>photo</code> and <code>photoAt</code> fields.</li>
+  <li><b>Still open from the interview:</b> Q3, Q4, Q13, Q18. See "Still open" in <code>docs/design/2026-12-08-owner-decisions.md</code>. Tip prices (Q23) are in item 3.</li>
+</ol>
+
+<h2>Per track</h2>
+
+<div class="track">
+<h3>Backup</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/67">#67</a> pack file format, export and import (issues 17, 18)</p>
+<ul>
+  <li>Export to a file, import from a file. Import replaces everything, with a confirm step and a rollback if it fails. It restores settings too. Photos from capture go into the backup and come back with their entry fields.</li>
+  <li>New packages: <code>share_plus</code>, <code>file_selector</code>.</li>
+  <li class="cav">Not checked on emulator or phone: share sheet, file picker, Auto Backup restore after <code>pm clear</code>.</li>
+</ul>
+</div>
+
+<div class="track">
+<h3>Catalog and image packs</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/66">#66</a> manifest, SHA-256 check, background refresh (issue 13) |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/69">#69</a> image pack download, verify, store, remove (issue 24) |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/71">#71</a> catalog images and kill switch (issue 25)</p>
+<ul>
+  <li>The app fetches the manifest, checks the sha256 of the catalog and of the image pack, and refreshes in the background. Catalog mugs show pictures from the pack.</li>
+  <li>Kill switch: <code>images_enabled: false</code> turns pictures off.</li>
+  <li class="cav">Nothing is hosted yet (to-do 5), so this path has run only in tests.</li>
+</ul>
+</div>
+
+<div class="track">
+<h3>Guided capture and my photo</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/65">#65</a> camera, outline overlay, manual shutter (issue 19) |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/70">#70</a> cutout and normalized canvas (issues 21, 22) |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/73">#73</a> my photo: capture, save, show on detail and shelf (issue 23)</p>
+<ul>
+  <li>Camera with a mug outline and a manual shutter, ML Kit cutout, crop and scale to a common canvas with even colour and a soft shadow. The photo shows on the detail screen and the shelf.</li>
+  <li>New packages: <code>camera</code>, <code>google_mlkit_subject_segmentation</code> (beta, Android only).</li>
+  <li><code>android/build.gradle.kts</code> now disables <code>lintVital</code> for plugin subprojects, because it crashed release builds on camera_android_camerax.</li>
+  <li class="cav">Real cutout is untested: the emulator cannot fetch the ML Kit module (to-do 6). Entries now carry <code>photo</code> and <code>photoAt</code>, so SPEC section 6 needs wording (to-do 7).</li>
+</ul>
+</div>
+
+<div class="track">
+<h3>Localisation</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/58">#58</a> menu translation draft |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/61">#61</a> translatable Strings and a working Language setting (nb, fi, sv) |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/64">#64</a> AGENTS.md strings rules for getters</p>
+<ul>
+  <li>The language picker works for en, nb, fi, sv. The translations are a draft for you to check (to-do 2).</li>
+  <li class="cav">Still English in every language: plurals, dates, quotes, the About screen.</li>
+</ul>
+</div>
+
+<div class="track">
+<h3>Perf, first frames</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/74">#74</a> pop-up and page-turn snapshots, glyph warm-up. Report: <code>docs/reports/2026-12-09-perf-first-frames.md</code></p>
+<ul>
+  <li>Cause: Impeller rasterizes scaled and turned text again on every frame, and the first use of a text style fills the glyph atlas. Fix: pop-up items and the page turn play from one snapshot, and an idle one-off warm-up draws each text style once.</li>
+  <li>Result on the emulator: first visit of Not yet owned, frames over 16.7 ms went from 48 to 0. Tab switch 11 to 0, Settings (reduced motion, cold) 9 to 0, Mug detail (cold) 5 to 0. Look and layout are unchanged. Guard tests keep offscreen layers off the main screens.</li>
+  <li class="cav">Push Settings with full motion still has one late first frame (18 ms raster), and pop Mug detail has one 16.8 ms frame (3 of 8 repeats). Emulator only: Impeller GLES, no image pack (image decode not measured). The Settings reduced-motion gain is unproven in the single timeline run.</li>
+</ul>
+</div>
+
+<div class="track">
+<h3>Scenes and doodles</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/62">#62</a> prototypes: app-bar scenes, sleepy mug, note pin and tape, trophy mug</p>
+<ul>
+  <li>Prototypes only, in one HTML page (to-do 1). No app code uses them yet. The agent picks are in to-do 1.</li>
+  <li class="cav">Dark scenes at 40% dim give the title only 2.4:1 contrast.</li>
+</ul>
+</div>
+
+<div class="track">
+<h3>Tips and rating</h3>
+<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/63">#63</a> tips: three one-time products, each unlocks a scene |
+<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/68">#68</a> everyone's treat scene (after 14 days or 10 mugs) and a one-time store rating request</p>
+<ul>
+  <li>Three non-consumable products, each bought once, so at most 3 tip scenes. A Sonnet review found no blockers and 3 billing issues, fixed before merge: Android empty-id cancel or error dropped, pending purchases granted on restore, no acknowledge at app start (Play refunds after 3 days).</li>
+  <li class="cav">Unknown product ids are deliberately not acknowledged, so Play refunds them. Placeholders: "Northern Lights" (tip), "Midsummer Night" (treat). Real Play behaviour is untested until to-do 3.</li>
+</ul>
+</div>
+
+<h2>Known small issues</h2>
+<ul>
+  <li>The detail value hint still says "In EUR.", although values now keep the currency you typed.</li>
+  <li>When a mark is fully removed, its photo file stays on disk (orphan).</li>
+  <li>The long-press hint still uses one Material icon.</li>
+  <li><code>in_app_review</code> pulls in <code>url_launcher</code>. The alternative is own Kotlin and Swift code.</li>
+  <li>Unknown product ids are deliberately not acknowledged (see Tips).</li>
+  <li>Perf: the snapshot is not refreshed during the 300 ms motion, so a change in that window shows when the motion ends. The warm-up frame costs 60 to 210 ms on the emulator, about half a second after the app goes idle. A tap in that window waits. Drop the warm-up if a real phone shows it as a problem.</li>
+</ul>
+
+<h2>Screenshots (local files, not committed)</h2>
+<p>The repo takes no binaries, so these are paths on this machine.</p>
+<table class="paths">
+<tr><th>Track</th><th>Directory</th></tr>
+<tr><td>Capture</td><td><code>/tmp/claude-1000/s/108210626153/scratchpad/capture/</code><br>01-home, 02-detail, 03b, 04-camera, 05-after-shot, 06-preview-asis, 07-detail-with-photo, 08-shelf (.png)</td></tr>
+<tr><td>Scenes and doodles</td><td><code>/tmp/claude-1000/s/108210626153/scratchpad/scenes/</code><br>page-1-conclusion, page-2-pencil, page-3-ink, page-4-doodles, page-5-notes-trophies, page-full (.png)</td></tr>
+<tr><td>Scenes: scenery swap on emulator</td><td><code>/tmp/claude-1000/s/108210626153/scratchpad/swap/</code><br>shelf, settings, mug-detail, not-yet-owned in light and dark; scenery-light, scenery-dark, scenery-dark-locked; menu, undo-toast, after-undo</td></tr>
+<tr><td>Icons (pencil set exploration)</td><td><code>/tmp/claude-1000/s/108210626153/scratchpad/icons/</code><br>appbar_light, appbar_dark, emu_icons, cmp_big, cmp_small, t_set_b2_*_light/dark (.png)</td></tr>
+<tr><td>Perf</td><td><code>/tmp/claude-1000/s/108210626153/scratchpad/perf-shots/</code><br>after4-missing-a/b/c/end, after4-settings-a/b/end (.png)</td></tr>
+</table>
+<p class="pr">A reboot or cleanup can clear the scratchpad. Copy anything you want to keep.</p>
+</main>
+</body>
+</html>

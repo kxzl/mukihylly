@@ -35,6 +35,7 @@ class MotionPoseBox extends SingleChildRenderObjectWidget {
     required this.animation,
     required this.pose,
     this.mode = MotionPoseMode.play,
+    this.hitAtRest = false,
     required Widget child,
   }) : super(child: RepaintBoundary(child: child));
 
@@ -42,9 +43,19 @@ class MotionPoseBox extends SingleChildRenderObjectWidget {
   final MotionPose pose;
   final MotionPoseMode mode;
 
+  /// True: touches land where the child rests, not where the pose has moved
+  /// it (a pop-up piece that lies flat still takes a tap on its standing
+  /// rect).
+  final bool hitAtRest;
+
   @override
   RenderMotionPoseBox createRenderObject(BuildContext context) {
-    return RenderMotionPoseBox(animation: animation, pose: pose, mode: mode);
+    return RenderMotionPoseBox(
+      animation: animation,
+      pose: pose,
+      mode: mode,
+      hitAtRest: hitAtRest,
+    );
   }
 
   @override
@@ -55,7 +66,8 @@ class MotionPoseBox extends SingleChildRenderObjectWidget {
     renderObject
       ..animation = animation
       ..pose = pose
-      ..mode = mode;
+      ..mode = mode
+      ..hitAtRest = hitAtRest;
   }
 }
 
@@ -65,7 +77,11 @@ class RenderMotionPoseBox extends RenderProxyBox {
     required this._animation,
     required this._pose,
     required this._mode,
+    this.hitAtRest = false,
   });
+
+  /// See [MotionPoseBox.hitAtRest].
+  bool hitAtRest;
 
   final Matrix4 _matrix = Matrix4.identity();
   final LayerHandle<OpacityLayer> _opacityLayer = LayerHandle<OpacityLayer>();
@@ -196,6 +212,7 @@ class RenderMotionPoseBox extends RenderProxyBox {
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     final RenderBox? c = child;
     if (c == null) return false;
+    if (hitAtRest) return c.hitTest(result, position: position);
     _updateMatrix();
     return result.addWithPaintTransform(
       transform: _hasTransform ? _matrix : null,

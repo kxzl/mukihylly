@@ -479,6 +479,10 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 }
 
+/// Tokens of the Home book pages (Shelf, Not yet owned, tabs): package C
+/// edits only this class.
+abstract final class HomeBookTokens {}
+
 /// The four note tints (style guide section 3): the paper of a `PencilNote`,
 /// a tinted `PencilCard` and the sticky-note toast.
 enum PencilTint { lamp, lavender, spruce, heart }
@@ -647,6 +651,10 @@ abstract final class AppRadii {
   /// Full pill, for buttons and chips.
   static const double pill = 999;
 }
+
+/// Tokens of the Mug detail spread and Overview: package D edits only this
+/// class.
+abstract final class DetailBookTokens {}
 
 /// Sticker and sticky-note shape tokens (style guide section 4).
 ///
@@ -1329,6 +1337,107 @@ abstract final class PencilTokens {
   static const double glyphRise = 0.8;
 }
 
+/// The pop-up book (style guide sections 1, 2 and 10; plan of 2026-12-09):
+/// page geometry, depth, flat shadows and the die-cut edge. Times of a page
+/// change are in `BookMotion` (`app_motion.dart`).
+abstract final class BookTokens {
+  /// Where the crease (the back wall's hinge) sits at rest, as a share of
+  /// the page height: Home Shelf, the short pages (Not yet owned,
+  /// Overview), the Mug detail spread and Settings with its sub-pages.
+  static const double creaseTall = 0.36;
+  static const double creaseShort = 0.26;
+  static const double creaseSpread = 0.51;
+  static const double creaseLow = 0.21;
+
+  /// From this text scale on, every crease is the header band only: the
+  /// wall gives its room to the text.
+  static const double largeTextScale = 1.6;
+
+  /// The header band is the header's height plus this much air; the floor
+  /// sheet stops at the band when it scrolls up.
+  static const double headerBandGap = 8;
+
+  /// First guess of the header height (the title sign), used until the
+  /// header is measured after the first frame.
+  static const double headerGuess = 64;
+
+  /// The back wall stands this far in from both sides of the page, and
+  /// starts this far below the top safe area.
+  static const double wallInset = 16;
+  static const double wallTop = 8;
+
+  /// The gutter at the spine (left edge): flat ink bands, widths from the
+  /// edge inwards, each at its own ink alpha. No gradient.
+  static const List<double> gutterBands = [4, 4, 6];
+  static const List<double> gutterAlphas = [0.16, 0.09, 0.04];
+
+  /// The page stack at the right and bottom edges: this many pencil lines,
+  /// this far apart, at this ink alpha.
+  static const int stackLines = 3;
+  static const double stackLineGap = 2;
+  static const double stackLineAlpha = 0.28;
+
+  /// The room the page stack takes at an edge.
+  static const double stackEdge = stackLines * stackLineGap + 1;
+
+  /// Eye distance of a standing piece's perspective, in dp.
+  static const double perspective = 900;
+
+  /// A piece that lies flat is tipped back this many degrees, not 90, so it
+  /// never turns edge-on (an edge-on piece would vanish and pop back).
+  static const double foldDegrees = 84;
+
+  /// The flat cast shadow: this offset per depth step, scaled by how far the
+  /// piece stands, filled in ink at one fixed alpha (day, night). Never
+  /// blurred (owner decision D4).
+  static const Offset shadowOffset = Offset(3, 4);
+  static const double shadowAlphaDay = 0.12;
+  static const double shadowAlphaNight = 0.22;
+
+  /// The shadow alpha for a page in [dark].
+  static double shadowAlpha({required bool dark}) =>
+      dark ? shadowAlphaNight : shadowAlphaDay;
+
+  /// The white paper margin of a die-cut piece, in dp.
+  static const double dieCutMargin = 3;
+
+  /// Byte cap of the image tier of the picture cache (moving pieces).
+  static const int imageCacheBytes = 24 << 20;
+
+  /// Scroll parallax: how far each depth moves per scrolled dp. The floor
+  /// moves with the list; everything stops at `SceneDiorama.maxScroll`.
+  static const double parallaxWall = 0.25;
+  static const double parallaxFar = 0.45;
+  static const double parallaxMid = 0.65;
+  static const double parallaxFloor = 1;
+
+  /// Strips lean back up to this many degrees as the floor covers them.
+  /// [lean] switches it off for the perf gate; reduced motion never leans.
+  static const double leanDegrees = 25;
+  static const bool lean = true;
+
+  /// A tapped index tab rises this far, with one overshoot.
+  static const double tabSpring = 8;
+
+  /// Smallest hit height of an index tab; the tab grows for its label.
+  static const double tabMinHeight = 48;
+
+  /// Hit box of the ribbon bookmark and the dog-ear corner.
+  static const double ribbonWidth = 48;
+  static const Size ribbonHit = Size(ribbonWidth, 96);
+  static const double dogEar = 48;
+
+  /// One critter in about this many page changes (owner decision D8).
+  static const int gagRatio = 3;
+
+  /// The most pieces that move in one page change; the rest stand at once.
+  static const int maxMovingPieces = 16;
+}
+
+/// Tokens of the Settings and sub-pages, dialogs and toasts: package E
+/// edits only this class.
+abstract final class PagesBookTokens {}
+
 /// What the pencil kit draws differently in light and dark: the line and
 /// hatch strengths, the tooth, the washes and the night colours. The palette
 /// itself is [colors]; read the style with `context.pencil`.
@@ -1573,3 +1682,7 @@ extension PencilThemeContext on BuildContext {
 /// Test switch: when true, every kit text is drawn transparent, so a test
 /// can measure the pixels behind it. Honoured in debug builds only.
 bool debugPencilHideText = false;
+
+/// Tokens of the kit's book pieces (die-cut mugs, steps, critters, prints):
+/// package B2 edits only this class.
+abstract final class ArtBookTokens {}

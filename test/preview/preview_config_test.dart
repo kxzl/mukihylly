@@ -59,4 +59,27 @@ void main() {
     await file.keepBad();
     expect(await file.read(), isNull);
   });
+
+  test('turn, t and scroll freeze a page change and start scrolled', () {
+    final none = PreviewConfig.fromQuery(const {});
+    expect(none.turnFrom, isNull);
+    expect(none.scroll, 0);
+    expect(none.motion, MotionSetting.reduced);
+    final frozen = PreviewConfig.fromQuery(const {
+      'turn': 'shelf',
+      't': '0.45',
+      'scroll': '180',
+    });
+    expect(frozen.turnFrom, 0);
+    expect(frozen.turnT, 0.45);
+    expect(frozen.scroll, 180);
+    // A frozen change needs the motion on.
+    expect(frozen.motion, MotionSetting.full);
+    expect(PreviewConfig.fromQuery(const {'turn': '2'}).turnFrom, 2);
+    expect(PreviewConfig.fromQuery(const {'turn': 'nope'}).turnFrom, isNull);
+    expect(
+      PreviewConfig.fromQuery(const {'turn': '1', 'motion': 'reduced'}).motion,
+      MotionSetting.reduced,
+    );
+  });
 }

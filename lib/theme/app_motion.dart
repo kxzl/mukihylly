@@ -304,3 +304,70 @@ class SpringCurve extends Curve {
   @override
   double transformInternal(double t) => _spring(t) + (1 - _spring(1)) * t;
 }
+
+/// The page change of the pop-up book (owner decision D3: about 580 ms in
+/// today's rule, the turn under 300 ms and the pop-up settled within 300 ms
+/// after). Each phase is a window from the tap, in milliseconds. Input is
+/// never blocked: the new page takes taps from 0 ms, and a second tap jumps
+/// the running change to its end. Reduced motion is one [reducedFade] of the
+/// page, nothing else.
+abstract final class BookMotion {
+  /// The tapped index tab rises `BookTokens.tabSpring` with one overshoot.
+  static const int tabSpringStart = 0, tabSpringEnd = 180;
+  static const Curve tabSpringCurve = Cubic(0.22, 1.2, 0.36, 1);
+
+  /// The old page's pieces fold flat, front first, each [foldStagger] after
+  /// the one in front of it.
+  static const int foldStart = 0, foldEnd = 140, foldStagger = 20;
+  static const Curve foldCurve = Curves.easeIn;
+
+  /// The old page (one snapshot) turns away on the spine, 0 to
+  /// `AppMotion.pageTurnDegrees`, with a flat ink rect over the page under it
+  /// from 0 to [leafShade] and a line on its free edge.
+  static const int leafStart = 100, leafEnd = 380;
+  static const double leafShade = 0.22;
+
+  /// The new page stands up: wall, strips, then floor pieces by row, back to
+  /// front, each piece [standPiece] long; the step between starts shrinks so
+  /// the last piece is done by [standEnd].
+  static const int standStart = 300, standEnd = 560, standPiece = 200;
+
+  /// The step between two pieces' starts when the room allows it.
+  static const int standStagger = 40;
+
+  /// One critter pops and hops once; steam curls once. At most one gag per
+  /// change.
+  static const int gagStart = 470, gagEnd = 580;
+
+  /// The whole change.
+  static const int total = 580;
+
+  /// The page change under reduced motion: a fade of the page.
+  static const int reducedFade = 150;
+
+  /// The whole change as a [Duration].
+  static const Duration duration = Duration(milliseconds: total);
+
+  /// The window from [start] to [end] ms as a part of the whole change.
+  static Interval phase(int start, int end, {Curve curve = Curves.linear}) =>
+      Interval(start / total, end / total, curve: curve);
+
+  /// The start of stand-up piece [index] of [count], in ms from the start of
+  /// the stand-up phase: [standStagger] apart, or closer when that would end
+  /// after [standEnd].
+  static double standDelay(int index, int count) {
+    if (count <= 1) return 0;
+    const room = standEnd - standStart - standPiece;
+    final step = math.min(standStagger.toDouble(), room / (count - 1));
+    return step * index;
+  }
+
+  /// The part of the stand-up phase (0 to 1) that piece [index] of [count]
+  /// plays in, with the pop curve (one overshoot).
+  static Interval standInterval(int index, int count) {
+    const span = standEnd - standStart;
+    final begin = standDelay(index, count) / span;
+    final end = math.min(1.0, begin + standPiece / span);
+    return Interval(begin, end, curve: AppMotion.standard.popCurve);
+  }
+}

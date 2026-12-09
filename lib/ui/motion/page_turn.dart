@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../book/book_gag.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 
@@ -219,4 +220,33 @@ class PageTurnRoute<T> extends PageRouteBuilder<T> {
          transitionDuration: AppMotion.standard.pageTurn,
          reverseTransitionDuration: AppMotion.standard.pageTurn,
        );
+}
+
+/// The route of every pushed book page except the mug (owner decision D3):
+/// the new page turns in on the spine, then its pieces stand up (the page
+/// waits for this route's animation, see `BookPage`). Each push counts as a
+/// page change for the gag seed (`BookGag.turns`).
+///
+/// A1 turns like [PageTurnRoute]; A2 also folds the old page flat on
+/// `secondaryAnimation`. It replaces [PageTurnRoute] once every page is a
+/// book page.
+class BookTurnRoute<T> extends PageRouteBuilder<T> {
+  BookTurnRoute({
+    required WidgetBuilder builder,
+    super.settings,
+    super.fullscreenDialog,
+    super.maintainState,
+  }) : super(
+         pageBuilder: (context, animation, secondaryAnimation) =>
+             builder(context),
+         transitionsBuilder: buildPageTurnTransition,
+         transitionDuration: AppMotion.standard.pageTurn,
+         reverseTransitionDuration: AppMotion.standard.pageTurn,
+       );
+
+  @override
+  TickerFuture didPush() {
+    BookGag.turns++;
+    return super.didPush();
+  }
 }

@@ -36,6 +36,8 @@ text, and do not hand-edit `pubspec.lock`.
   or an inline SVG-like path, or say in the pull request that an image is needed.
   Maintainer-approved binaries live under `assets/scenes`, `assets/ui` and `assets/fonts` (the two fonts, see Theme
   rules); agents add new ones only on owner instruction.
+  **Owner instruction of 2026-12-09 (decision D5):** agents may regenerate the scene strips with a die-cut paper edge
+  and add shadow masks under `assets/scenes`, by script (`tools/pencil/popup_edges.py`), within the scene budgets.
 - Do not choose a licence.
 
 ## Performance rules (the app must be very fast, responsive and light)
@@ -56,7 +58,7 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
 - Animations only in response to a user action, timed per `docs/design/style-guide.md` section 10 (never blocking input;
   page turn under 300 ms, its pop-up settles within 300 ms after), on transform and opacity only (`FadeTransition`,
   `SlideTransition`, `ScaleTransition`, `AnimatedOpacity`). No layout animations, no blur (`BackdropFilter`), no
-  shadows, no looping animations, no `Opacity` widget around a large subtree that changes every frame.
+  blurred shadows, no looping animations, no `Opacity` widget around a large subtree that changes every frame.
 - Avoid `saveLayer` triggers: `Opacity` on big subtrees, `ClipRRect` with `antiAlias` on scrolling content,
   `ShaderMask`. Use flat colours and solid borders.
 - Search filters in memory and must stay responsive with 500 mugs. Do not rebuild or re-sort on every frame.
@@ -85,8 +87,10 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
 - One theme file, `lib/theme/app_theme.dart`, holds every colour, font size, spacing and radius as named constants or
   `ThemeData`. Widgets read the theme (`Theme.of(context)`); they do not hard-code colours, sizes or font names.
 - Follow `docs/design/style-guide.md` (pop-up book, paper, sticker outlines, Cottage palette, pencil-line icons).
-- Flat style: solid fills, no shadows (`elevation: 0`, no `BoxShadow`), no gradients, no blur. Rounded corners are
-  fine. Playful through colour, shape and spacing.
+- Flat style: solid fills, no gradients, no blur, `elevation: 0`. Rounded corners are fine. Playful through colour,
+  shape and spacing.
+- Shadows: flat hard-edged shadow shapes are allowed (painted paths or baked masks, one fixed ink alpha, owner decision
+  D4 of 2026-12-09). Never blur, never `BoxShadow`.
 - Fonts: Patrick Hand and Nunito (OFL) are bundled in `assets/fonts` by owner decision 2026-12-09; no other font files.
 
 ## Strings rules

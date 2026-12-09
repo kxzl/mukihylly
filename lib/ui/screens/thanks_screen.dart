@@ -80,6 +80,7 @@ class _ThanksScreenState extends State<ThanksScreen> {
             [Strings.thanksText1, Strings.thanksText2],
             index: 0,
             divided: false,
+            tint: PencilTint.heart,
           ),
           const SizedBox(height: AppSpacing.l),
           switch (store.status) {

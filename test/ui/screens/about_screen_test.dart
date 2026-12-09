@@ -32,7 +32,9 @@ void main() {
     expect(Strings.aboutAi, contains('AI coding tools'));
   });
 
-  testWidgets('About is one card with every paragraph in it', (tester) async {
+  testWidgets('About is one taped lavender note with every paragraph in it', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -40,13 +42,13 @@ void main() {
       MaterialApp(theme: AppTheme.light, home: const AboutScreen()),
     );
 
-    expect(find.byType(PencilCard), findsOneWidget);
+    final note = find.byType(PencilNote);
+    expect(note, findsOneWidget);
+    expect(tester.widget<PencilNote>(note).tint, PencilTint.lavender);
+    expect(tester.widget<PencilNote>(note).tape, isTrue);
     for (final paragraph in Strings.aboutParagraphs) {
       expect(
-        find.descendant(
-          of: find.byType(PencilCard),
-          matching: find.text(paragraph),
-        ),
+        find.descendant(of: note, matching: find.text(paragraph)),
         findsOneWidget,
       );
     }
@@ -70,9 +72,7 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
-  testWidgets('About sits on kit cards and holds text scale 2.0', (
-    tester,
-  ) async {
+  testWidgets('About sits on a note and holds text scale 2.0', (tester) async {
     tester.view.physicalSize = const Size(411, 914);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -89,7 +89,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(PencilCard), findsWidgets);
+    expect(find.byType(PencilNote), findsOneWidget);
     // Scroll to the licence button: it is there, and nothing overflowed.
     await tester.scrollUntilVisible(
       find.text(Strings.aboutLicenses),

@@ -13,6 +13,7 @@ import '../routes.dart';
 import '../treat_scope.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
+import 'scenery/scene_plate.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_text.dart';
@@ -20,8 +21,10 @@ import 'settings/setting_text.dart';
 /// Settings, Scenery: which picture sits at the top of the shelf. "Change each
 /// time" comes first; its style card (pencil, ink or both) shows only while it
 /// is on. Then the scenes in two groups, coloured pencil and ink print, each
-/// under a tag title (no text stands straight on the washed scene). A scene
-/// that a tip unlocks is listed faint with a hint, and a tap on it opens Thanks.
+/// under a tag title (no text stands straight on the washed scene), as a
+/// two-column grid of photo plates with their names on tags. A scene that a
+/// tip or use unlocks is a locked plate (its picture under a paper wash, the
+/// lock badge) with a hint; a tap on a tip scene opens Thanks.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
@@ -41,8 +44,7 @@ class SceneryScreen extends StatelessWidget {
           _Choice(
             key: const ValueKey(AppSettings.randomScenery),
             index: 1,
-            thumb: const _RandomThumb(),
-            title: Strings.sceneryRandomTitle,
+            title: Strings.sceneryPlateRandomTitle,
             note: Strings.sceneryRandomNote,
             selected: fixed == null,
             onTap: () => store.updateSettings(
@@ -93,9 +95,13 @@ class SceneryScreen extends StatelessWidget {
             (Strings.sceneryInkNote, SceneStyleSet.ink),
           ]) ...[
             PencilSectionTitle(group, onScene: true),
-            for (var i = 0; i < allScenes.length; i++)
-              if (allScenes[i].style == style)
-                _sceneChoice(context, allScenes[i], i + 2, settings, store),
+            _Grid(
+              plates: [
+                for (var i = 0; i < allScenes.length; i++)
+                  if (allScenes[i].style == style)
+                    _plate(context, allScenes[i], i + 2, settings, store),
+              ],
+            ),
           ],
         ],
       ),
@@ -103,38 +109,35 @@ class SceneryScreen extends StatelessWidget {
   }
 }
 
-/// One scene as a choice card. A scene a tip or use has not unlocked is a
-/// faint locked card: with the progress when use unlocks it, with a hint
-/// that opens Thanks when a tip does. An open scene needs no second line:
-/// its group title already says the style.
-Widget _sceneChoice(
+/// One scene as a plate. A scene a tip or use has not unlocked is a locked
+/// plate: with the progress when use unlocks it, with a hint that opens Thanks
+/// when a tip does. An open scene needs no second line: its group title
+/// already says the style.
+Widget _plate(
   BuildContext context,
   SceneInfo scene,
   int index,
   AppSettings settings,
   CollectionStore store,
 ) {
-  final thumb = SceneThumb(sceneId: scene.id, style: scene.style);
   if (scene.isAvailable(settings.unlockedScenes)) {
-    return _Choice(
+    return ScenePlate(
       key: ValueKey(scene.id),
+      scene: scene,
       index: index,
-      thumb: thumb,
-      title: scene.title,
       selected: settings.scenery == scene.id,
       onTap: () => store.updateSettings((s) => s.copyWith(scenery: scene.id)),
     );
   }
-  return _Choice(
+  return ScenePlate(
     key: ValueKey(scene.id),
+    scene: scene,
     index: index,
-    thumb: thumb,
-    title: scene.title,
     // Use unlocks this one for everyone: show the rule and the progress and
     // leave nothing to tap. A tip scene opens Thanks.
-    note: scene.treatUnlocks
-        ? _progressText(context)
-        : Strings.sceneryLockedHint,
+    notes: scene.treatUnlocks
+        ? _progressLines(context)
+        : [Strings.sceneryLockedHint],
     selected: false,
     locked: true,
     onTap: scene.treatUnlocks
@@ -143,15 +146,40 @@ Widget _sceneChoice(
   );
 }
 
-/// The rule of the treat scene and how far the user is, in one line.
-String _progressText(BuildContext context) {
-  final progress = TreatScope.of(context).progress;
-  return Strings.treatProgress(
-    mugs: progress.ownedMugs,
-    mugsNeeded: treatMugs,
-    daysLeft: progress.daysLeft,
-    daysNeeded: treatDays,
+/// Plates two to a row, each row as tall as its tallest plate.
+class _Grid extends StatelessWidget {
+  const _Grid({required this.plates});
+
+  final List<Widget> plates;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpacing.m,
+    children: [
+      for (var i = 0; i < plates.length; i += 2)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.m,
+          children: [
+            Expanded(child: plates[i]),
+            Expanded(
+              child: i + 1 < plates.length ? plates[i + 1] : const SizedBox(),
+            ),
+          ],
+        ),
+      const SizedBox(height: AppSpacing.s),
+    ],
   );
+}
+
+/// How far the user is towards the treat scene, on two short lines.
+List<String> _progressLines(BuildContext context) {
+  final progress = TreatScope.of(context).progress;
+  return [
+    Strings.sceneryLockedMugs(progress.ownedMugs, treatMugs),
+    Strings.sceneryLockedDays(progress.daysLeft),
+  ];
 }
 
 /// The picture slot of the "change each time" choice: a shuffle mark on a flat
@@ -166,113 +194,63 @@ class _RandomThumb extends StatelessWidget {
       child: ColoredBox(
         color: c.lavender,
         child: Center(
-          child: _InkIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
+          child: InkIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
         ),
       ),
     );
   }
 }
 
-/// One scene on its own pencil card: a thumbnail, the title and a note, and a
-/// radio mark on the right. A [locked] card is faint, shows a lock and, when it
-/// has an [onTap], opens Thanks.
+/// The "change each time" choice on its own pencil card: the shuffle tile, the
+/// title and a note, and a radio mark on the right.
 class _Choice extends StatelessWidget {
   const _Choice({
     super.key,
     required this.index,
-    required this.thumb,
     required this.title,
-    this.note,
+    required this.note,
     required this.selected,
-    this.onTap,
-    this.locked = false,
+    required this.onTap,
   });
 
   final int index;
-  final Widget thumb;
   final String title;
-  final String? note;
+  final String note;
   final bool selected;
-  final bool locked;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.pencil.colors;
-    final ink = locked ? c.inkSoft : c.ink;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Semantics(
-        inMutuallyExclusiveGroup: !locked,
-        selected: selected,
-        child: PencilCard(
-          index: index,
-          onTap: onTap,
-          semanticLabel: note == null ? title : settingLabel(title, note!),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.m,
-            vertical: AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              if (locked)
-                // A flat see-through sheet of card paper, no opacity layer.
-                Stack(
-                  children: [
-                    thumb,
-                    Positioned.fill(
-                      child: ColoredBox(color: c.card.withValues(alpha: .65)),
-                    ),
-                  ],
-                )
-              else
-                thumb,
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: settingTitle(context, soft: locked)),
-                    if (note != null) Text(note!, style: settingState(context)),
-                  ],
-                ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Semantics(
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      child: PencilCard(
+        index: index,
+        onTap: onTap,
+        semanticLabel: settingLabel(title, note),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.m,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            const _RandomThumb(),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: settingTitle(context)),
+                  Text(note, style: settingState(context)),
+                ],
               ),
-              const SizedBox(width: AppSpacing.s),
-              if (locked)
-                _InkIcon(PencilGlyph.lock, ink: ink)
-              else
-                PencilRadioMark(selected: selected),
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.s),
+            PencilRadioMark(selected: selected),
+          ],
         ),
       ),
-    );
-  }
-}
-
-/// A [PencilIcon] whose red hatch is drawn in ink: red is only for the main
-/// tap action, so the lock and the shuffle arrows stay ink. Only the theme's
-/// `cottage` is swapped, for this icon.
-class _InkIcon extends StatelessWidget {
-  const _InkIcon(this.glyph, {required this.ink, this.size = 24});
-
-  final PencilGlyph glyph;
-  final Color ink;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColors>()!;
-    return Theme(
-      data: theme.copyWith(
-        extensions: [
-          for (final e in theme.extensions.values)
-            if (e is! AppColors) e,
-          colors.copyWith(cottage: ink),
-        ],
-      ),
-      child: PencilIcon(glyph, size: size, ink: ink),
-    );
-  }
+    ),
+  );
 }

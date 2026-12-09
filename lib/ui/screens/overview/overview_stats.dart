@@ -1,6 +1,7 @@
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/mug.dart';
+import '../../widgets/mug_picture.dart';
 
 /// Rough rates from EUR, the catalog currency. They are fixed on purpose. A
 /// value typed by the user keeps the currency it was typed in (owner decision,
@@ -32,17 +33,43 @@ num? toEur(num amount, String from) {
 /// ignored.
 const String catalogCurrency = 'EUR';
 
+/// One mug of a series, as the Overview's mini plank draws it.
+class SeriesMug {
+  const SeriesMug(this.id, {required this.owned});
+
+  final String id;
+  final bool owned;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SeriesMug && other.id == id && other.owned == owned;
+
+  @override
+  int get hashCode => Object.hash(id, owned);
+}
+
 /// How far one series has come: [owned] of [total] catalog mugs.
 class SeriesProgress {
   const SeriesProgress({
     required this.name,
     required this.owned,
     required this.total,
+    this.mugs = const [],
+    this.slot = 0,
   });
 
   final String name;
   final int owned;
   final int total;
+
+  /// Every catalog mug of the series (oldest first), owned or not. Empty when
+  /// the caller only has the counts: the plank then draws [owned] filled mugs
+  /// and the rest as outlines.
+  final List<SeriesMug> mugs;
+
+  /// The placeholder colour slot of the series (`MugPicture.seriesSlot`), so
+  /// its mugs have the colour they have on the shelf.
+  final int slot;
 
   /// Between 0 and 1.
   double get fraction => total == 0 ? 0 : owned / total;
@@ -126,9 +153,12 @@ OverviewStats computeOverviewStats({
   num totalEur = 0;
   final seriesTotal = <String, int>{};
   final seriesOwned = <String, int>{};
+  final seriesMugs = <String, List<Mug>>{};
   for (final mug in mugs) {
     final name = mug.series;
-    if (name != null) seriesTotal[name] = (seriesTotal[name] ?? 0) + 1;
+    if (name == null) continue;
+    seriesTotal[name] = (seriesTotal[name] ?? 0) + 1;
+    (seriesMugs[name] ??= []).add(mug);
   }
 
   for (final MapEntry(key: id, value: entry) in entries.entries) {
@@ -162,6 +192,25 @@ OverviewStats computeOverviewStats({
 
   final names = seriesTotal.keys.toList()
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  SeriesProgress progress(String name) {
+    // Oldest first, then by name, so the plank reads like the catalog.
+    final list = [...seriesMugs[name]!]
+      ..sort((a, b) {
+        final byYear = (a.year ?? 0).compareTo(b.year ?? 0);
+        return byYear != 0 ? byYear : a.name.compareTo(b.name);
+      });
+    return SeriesProgress(
+      name: name,
+      owned: seriesOwned[name] ?? 0,
+      total: seriesTotal[name]!,
+      slot: MugPicture.seriesSlot(list.first),
+      mugs: [
+        for (final mug in list)
+          SeriesMug(mug.id, owned: entries[mug.id]?.mark == Mark.owned),
+      ],
+    );
+  }
+
   return OverviewStats(
     owned: owned,
     copies: copies,
@@ -171,14 +220,7 @@ OverviewStats computeOverviewStats({
     noValue: noValue,
     catalog: mugs.length,
     notOwned: mugs.length - ownedInCatalog,
-    series: [
-      for (final name in names)
-        SeriesProgress(
-          name: name,
-          owned: seriesOwned[name] ?? 0,
-          total: seriesTotal[name]!,
-        ),
-    ],
+    series: [for (final name in names) progress(name)],
   );
 }
 

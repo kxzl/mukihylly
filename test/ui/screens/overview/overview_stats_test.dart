@@ -4,6 +4,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/screens/overview/overview_stats.dart';
+import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
 final _day = DateTime(2026, 12, 1);
 
@@ -73,6 +74,26 @@ void main() {
     ]);
     expect(s.series[0].fraction, 0.5);
     expect(s.series[1].fraction, 1);
+  });
+
+  test('a series lists its mugs, oldest first, with who is owned', () {
+    final list = [
+      Mug(id: 'n2', name: 'Newer', year: 2000, series: 'Alpha'),
+      Mug(id: 'o1', name: 'Older', year: 1990, series: 'Alpha'),
+      Mug(id: 'w1', name: 'Wish', year: 1995, series: 'Alpha'),
+    ];
+    final s = computeOverviewStats(
+      mugs: list,
+      entries: {'n2': _own(), 'w1': _wish()},
+    );
+    expect(s.series.single.mugs, const [
+      SeriesMug('o1', owned: false),
+      SeriesMug('w1', owned: false),
+      SeriesMug('n2', owned: true),
+    ]);
+    expect(s.series.single.owned, 1);
+    // The colour slot is the shelf's for a mug of this series.
+    expect(s.series.single.slot, MugPicture.seriesSlot(list.first));
   });
 
   test('all owned', () {

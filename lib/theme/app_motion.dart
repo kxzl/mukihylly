@@ -155,9 +155,11 @@ class AppMotion extends ThemeExtension<AppMotion> {
   static const double flightTravelStart = 0.12;
   static const double flightTravelEnd = 0.86;
 
-  /// The flat paper-edge sliver under a lifted card: offset down and right at
-  /// the top of the lift. At rest the card lies flat and has none.
-  static const Offset flightEdgePeak = Offset(3, 5);
+  /// The flat paper-edge sliver under a lifted card (`AppColors.paperEdge`):
+  /// offset down and right at the top of the lift, a little more than the
+  /// style guide's resting sliver of a card (1 right, 2 down). The mug picture
+  /// lies flat on the page at rest and has none.
+  static const Offset flightEdgePeak = Offset(3, 4);
 
   /// The detail page fades in over this first part of the flight, and out
   /// over the same part of the way back.

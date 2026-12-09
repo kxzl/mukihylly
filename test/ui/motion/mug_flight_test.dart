@@ -1,15 +1,17 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
-import 'package:mukihylly/theme/app_motion.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
+import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
 import '../../helpers/fake_catalog.dart';
 import 'motion_test_utils.dart';
@@ -55,6 +57,58 @@ List<MugFlightTag> mugTags(WidgetTester tester) => tester
     .toList();
 
 Finder get shuttle => find.byType(MugFlightShuttle);
+
+/// Steps through a flight in 20 ms frames and checks the layer tree on each:
+/// no filter or clip layer, and every partly transparent [OpacityLayer] is the
+/// page fade drawing its page from a snapshot, not a live subtree.
+Future<void> flightLayersAreClean(WidgetTester tester, String way) async {
+  for (int i = 0; i < 14; i++) {
+    await tester.pump(ms(20));
+    final layers = tester.layers;
+    for (final layer in layers) {
+      expect(
+        layer,
+        isNot(
+          anyOf(
+            isA<ImageFilterLayer>(),
+            isA<BackdropFilterLayer>(),
+            isA<ShaderMaskLayer>(),
+            isA<ColorFilterLayer>(),
+          ),
+        ),
+        reason: '$way frame $i',
+      );
+    }
+    final fading = layers
+        .whereType<OpacityLayer>()
+        .where((l) => (l.alpha ?? 255) < 255)
+        .length;
+    // The boxes that may fade: the page box of the mug route, while its page
+    // is drawn from a snapshot.
+    final snapshotted = find
+        .ancestor(
+          of: find.byType(MugDetailScreen, skipOffstage: false),
+          matching: find.byType(MotionPoseBox),
+        )
+        .evaluate()
+        .where((e) {
+          final box = e.renderObject! as RenderMotionPoseBox;
+          final o = box.pose.opacityAt(box.animation.value);
+          if (o <= 0 || o >= 1) return false;
+          final snap = find.descendant(
+            of: find.byWidget(e.widget),
+            matching: find.byType(SnapshotWidget),
+          );
+          return snap.evaluate().isNotEmpty &&
+              tester
+                  .widget<SnapshotWidget>(snap.first)
+                  .controller
+                  .allowSnapshotting;
+        })
+        .length;
+    expect(fading, lessThanOrEqualTo(snapshotted), reason: '$way frame $i');
+  }
+}
 
 void main() {
   group('tokens', () {
@@ -474,18 +528,12 @@ void main() {
       await tester.tap(find.byType(MugHero).first);
       await tester.pump();
       await tester.pump();
-      for (int i = 0; i < 14; i++) {
-        await tester.pump(ms(20));
-        for (final finder in [
-          find.byType(Opacity),
-          find.byType(ShaderMask),
-          find.byType(BackdropFilter),
-          find.byType(ImageFiltered),
-          find.byType(ColorFiltered),
-        ]) {
-          expect(finder, findsNothing, reason: 'frame $i');
-        }
-      }
+      await flightLayersAreClean(tester, 'push');
+      await tester.pumpAndSettle();
+
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pump();
+      await flightLayersAreClean(tester, 'pop');
       await tester.pumpAndSettle();
     });
 
@@ -503,6 +551,83 @@ void main() {
           .widgetList<SnapshotWidget>(find.byType(SnapshotWidget))
           .where((w) => w.controller.allowSnapshotting);
       expect(snapshots, isEmpty);
+    });
+  });
+
+  group('review fixes', () {
+    testWidgets('reduced motion turned on while away: the shelf spot is filled '
+        'again after the pop', (tester) async {
+      await openApp(tester, AppRoutes.shelf, owned: 3);
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pumpAndSettle();
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpAndSettle();
+
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(MugDetailScreen), findsNothing);
+      for (final mug in find.byType(ShelfMug).evaluate()) {
+        expect(
+          find.descendant(
+            of: find.byWidget(mug.widget),
+            matching: find.byType(MugPicture),
+          ),
+          findsOneWidget,
+          reason: 'no outline left where the picture belongs',
+        );
+      }
+    });
+
+    testWidgets('the page fades from a snapshot, live at rest', (tester) async {
+      await openApp(tester, AppRoutes.shelf, owned: 3);
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(ms(20));
+      SnapshotController page() => tester
+          .widget<SnapshotWidget>(
+            find
+                .ancestor(
+                  of: find.byType(MugDetailScreen),
+                  matching: find.byType(SnapshotWidget),
+                )
+                .first,
+          )
+          .controller;
+      expect(page().allowSnapshotting, isTrue);
+      await tester.pumpAndSettle();
+      expect(page().allowSnapshotting, isFalse);
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pump();
+      await tester.pump(ms(20));
+      expect(page().allowSnapshotting, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the flying card is hidden from screen readers and its '
+        'sliver is the paper edge', (tester) async {
+      await openApp(tester, AppRoutes.shelf, owned: 3);
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(ms(40));
+      expect(
+        find.descendant(of: shuttle, matching: find.byType(ExcludeSemantics)),
+        findsWidgets,
+      );
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(of: shuttle, matching: find.byType(CustomPaint)).first,
+      );
+      expect(paint.painter, isNotNull);
+      expect((paint.painter as dynamic).color, AppColors.light.paperEdge);
+      expect(AppMotion.flightEdgePeak.dx, lessThanOrEqualTo(3));
+      expect(AppMotion.flightEdgePeak.dy, lessThanOrEqualTo(4));
+      await tester.pumpAndSettle();
     });
   });
 }

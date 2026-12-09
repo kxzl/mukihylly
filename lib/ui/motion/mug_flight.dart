@@ -32,8 +32,10 @@ enum MugHeroSpot {
   /// While the card is away, a faint outline marks its place.
   list,
 
-  /// While the card is in the air, the picture is built but not shown, so its
-  /// sharp image is decoded by the time the card lands.
+  /// While the card is in the air the spot is empty (Hero's own placeholder).
+  /// The picture was built on the route's first frame, before the flight
+  /// started, so its sharp image is decoding from then and is in the image
+  /// cache by the time the card lands.
   page,
 }
 
@@ -42,7 +44,10 @@ enum MugHeroSpot {
 /// [MugFlightRoute].
 ///
 /// With `MediaQuery.disableAnimationsOf` true the hero is off: there is no
-/// flight, the page simply fades.
+/// flight, the page simply fades. A switch of that setting builds a fresh
+/// [Hero], so a spot left as a placeholder by an earlier flight (a flight out
+/// under full motion, then a pop under reduced motion, which does not fly
+/// back and so never ends it) shows its picture again.
 class MugHero extends StatelessWidget {
   const MugHero({
     super.key,
@@ -59,9 +64,11 @@ class MugHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool reduced = AppMotion.of(context).reduced;
     return HeroMode(
-      enabled: !AppMotion.of(context).reduced,
+      enabled: !reduced,
       child: Hero(
+        key: ValueKey<bool>(reduced),
         tag: MugFlightTag(mugId),
         // The flight times itself (lift, travel, settle) from the plain route
         // value; see MugFlightRectTween and MugLiftPose.
@@ -72,7 +79,7 @@ class MugHero extends StatelessWidget {
         flightShuttleBuilder: buildMugFlightShuttle,
         placeholderBuilder: switch (spot) {
           MugHeroSpot.list => _outlinePlaceholder,
-          MugHeroSpot.page => _hiddenPlaceholder,
+          MugHeroSpot.page => null,
         },
         child: child,
       ),
@@ -85,17 +92,6 @@ class MugHero extends StatelessWidget {
     Widget child,
   ) {
     return SizedBox.fromSize(size: size, child: const _MugGap());
-  }
-
-  static Widget _hiddenPlaceholder(
-    BuildContext context,
-    Size size,
-    Widget child,
-  ) {
-    return SizedBox.fromSize(
-      size: size,
-      child: Offstage(child: child),
-    );
   }
 }
 
@@ -223,29 +219,33 @@ class _MugFlightShuttleState extends State<MugFlightShuttle> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color edge =
-        theme.extension<AppColors>()?.pencil ?? theme.colorScheme.outline;
+        theme.extension<AppColors>()?.paperEdge ??
+        theme.colorScheme.surfaceContainerHighest;
     final Size from = widget.fromSize;
-    return MotionPoseBox(
-      animation: widget.animation,
-      pose: const MugLiftPose(),
-      child: CustomPaint(
-        painter: _EdgeSliverPainter(
-          animation: widget.animation,
-          color: edge,
-          fromWidth: from.width,
-        ),
-        child: from.isEmpty
-            ? const SizedBox.expand()
-            : FittedBox(
-                child: SizedBox.fromSize(
-                  size: from,
-                  child: SnapshotWidget(
-                    controller: _snapshot,
-                    mode: SnapshotMode.permissive,
-                    child: widget.child,
+    // A copy of a picture that is on a page already: screen readers skip it.
+    return ExcludeSemantics(
+      child: MotionPoseBox(
+        animation: widget.animation,
+        pose: const MugLiftPose(),
+        child: CustomPaint(
+          painter: _EdgeSliverPainter(
+            animation: widget.animation,
+            color: edge,
+            fromWidth: from.width,
+          ),
+          child: from.isEmpty
+              ? const SizedBox.expand()
+              : FittedBox(
+                  child: SizedBox.fromSize(
+                    size: from,
+                    child: SnapshotWidget(
+                      controller: _snapshot,
+                      mode: SnapshotMode.permissive,
+                      child: widget.child,
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -297,6 +297,8 @@ class _EdgeSliverPainter extends CustomPainter {
 ///
 /// When `MediaQuery.disableAnimationsOf` is true there is no flight: the page
 /// fades in over `AppMotion.fade` (150 ms) and out the same way.
+///
+/// The fading page is drawn from one snapshot while the route moves.
 Widget buildMugFlightTransition(
   BuildContext context,
   Animation<double> animation,
@@ -320,6 +322,12 @@ class _MugPageFadeState extends State<_MugPageFade> {
   CurvedAnimation? _fade;
   bool? _reduced;
 
+  /// While the page fades it is drawn from one picture, so the fade is one
+  /// texture at an alpha, not an offscreen pass over the live page and all
+  /// its text on every frame (as `page_turn.dart` and `PopUp` do).
+  final SnapshotController _snapshot = SnapshotController();
+  Animation<double>? _watched;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -333,11 +341,30 @@ class _MugPageFadeState extends State<_MugPageFade> {
     _update();
   }
 
+  /// The picture is taken one frame after the route starts to move: by then
+  /// the hero of this page shows its placeholder, so the picture never holds
+  /// a second copy of the flying card. At rest the page is live.
+  void _onStatus(AnimationStatus status) {
+    if (!status.isAnimating) {
+      _snapshot.allowSnapshotting = false;
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _snapshot.allowSnapshotting = widget.animation.status.isAnimating;
+    });
+  }
+
   void _update() {
     final AppMotion motion = AppMotion.of(context);
     if (_reduced == motion.reduced && _fade != null) return;
     _reduced = motion.reduced;
     _fade?.dispose();
+    if (!identical(_watched, widget.animation)) {
+      _watched?.removeStatusListener(_onStatus);
+      _watched = widget.animation..addStatusListener(_onStatus);
+      _onStatus(widget.animation.status);
+    }
     // The route runs for the flight time either way (it reads its length
     // before it has a context). Going in, the fade is the first part of the
     // run; going out, it is the first part of the way back, so the shelf shows
@@ -363,7 +390,9 @@ class _MugPageFadeState extends State<_MugPageFade> {
 
   @override
   void dispose() {
+    _watched?.removeStatusListener(_onStatus);
     _fade?.dispose();
+    _snapshot.dispose();
     super.dispose();
   }
 
@@ -372,7 +401,11 @@ class _MugPageFadeState extends State<_MugPageFade> {
     return MotionPoseBox(
       animation: _fade!,
       pose: const FadePose(),
-      child: widget.child,
+      child: SnapshotWidget(
+        controller: _snapshot,
+        mode: SnapshotMode.permissive,
+        child: widget.child,
+      ),
     );
   }
 }

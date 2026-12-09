@@ -32,6 +32,26 @@ void main() {
     expect(Strings.aboutAi, contains('AI coding tools'));
   });
 
+  testWidgets('About is one card with every paragraph in it', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const AboutScreen()),
+    );
+
+    expect(find.byType(PencilCard), findsOneWidget);
+    for (final paragraph in Strings.aboutParagraphs) {
+      expect(
+        find.descendant(
+          of: find.byType(PencilCard),
+          matching: find.text(paragraph),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('About names the fonts and opens the licence page', (
     tester,
   ) async {

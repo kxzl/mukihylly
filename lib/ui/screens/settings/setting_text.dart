@@ -8,7 +8,8 @@ import '../../pencil/pencil.dart';
 /// text on the card, Nunito below 20 dp and Patrick Hand from 20 dp. The
 /// colours are the snapped palette (`context.pencil`), never the blended one.
 
-/// A group heading: hand lettering.
+/// The section title of Overview, Settings and Scenery: hand lettering in
+/// ink. One style for all three until the kit has a `sectionTitle` token.
 TextStyle settingHeading(BuildContext context) => PencilStyle.hand(
   Theme.of(context).textTheme.headlineSmall ?? const TextStyle(),
   AppTextSizes.title,

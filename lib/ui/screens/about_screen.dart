@@ -19,10 +19,9 @@ class AboutScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          for (var i = 0; i < paragraphs.length; i++) ...[
-            TextCard(paragraphs[i], index: i),
-            const SizedBox(height: AppSpacing.m),
-          ],
+          // One card, one section per paragraph, split by a thin line.
+          TextSections(paragraphs, index: 0, strongFirst: true),
+          const SizedBox(height: AppSpacing.m),
           // The licence page lists the packages and the two bundled fonts.
           Align(
             alignment: Alignment.centerLeft,

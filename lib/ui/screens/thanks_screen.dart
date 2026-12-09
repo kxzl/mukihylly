@@ -76,9 +76,11 @@ class _ThanksScreenState extends State<ThanksScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          TextCard(Strings.thanksText1, index: 0),
-          const SizedBox(height: AppSpacing.m),
-          TextCard(Strings.thanksText2, index: 1),
+          TextSections(
+            [Strings.thanksText1, Strings.thanksText2],
+            index: 0,
+            divided: false,
+          ),
           const SizedBox(height: AppSpacing.l),
           switch (store.status) {
             SupportStatus.idle ||
@@ -187,6 +189,9 @@ class _TipButton extends StatelessWidget {
     final waiting = store.isPending(product.id);
     return WrapButton(
       index: index,
+      // Three red pills would shout for money in a free app: a tip is a
+      // paper button, and the one primary here is "Choose your scene".
+      primary: false,
       // A tip is a one-time product: once paid for, or while the store is
       // still confirming, the button is off.
       onPressed: owned || waiting || !store.canTip

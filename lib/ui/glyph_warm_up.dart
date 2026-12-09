@@ -106,6 +106,8 @@ class _WarmLines extends StatelessWidget {
     final faint = colors.faint;
     final styles = <TextStyle?>[
       theme.headlineSmall,
+      // The mug name on Mug detail is Nunito, not hand-lettered.
+      theme.headlineMedium,
       theme.titleLarge,
       theme.titleMedium,
       theme.titleSmall,

@@ -6,6 +6,7 @@ import 'app.dart';
 import 'data/catalog_cache.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
+import 'font_licenses.dart';
 import 'preview/memory_collection_file.dart';
 import 'preview/preview_config.dart';
 
@@ -15,6 +16,7 @@ import 'preview/preview_config.dart';
 /// [PreviewConfig]). No camera, photo storage, store or network is wired.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   final config = PreviewConfig.fromQuery(Uri.base.queryParameters);
   final repository = CatalogRepository(
     cache: CatalogCache(

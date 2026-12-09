@@ -772,6 +772,11 @@ abstract final class AppTheme {
     return TextTheme(
       displayLarge: hand(AppTextSizes.displayLarge, c.ink, height: 1),
       displayMedium: hand(AppTextSizes.display, c.ink, height: 1),
+      headlineMedium: nunito(
+        AppTextSizes.headline,
+        AppFontWeights.title,
+        c.ink,
+      ),
       headlineSmall: hand(AppTextSizes.headline, c.ink),
       titleLarge: hand(AppTextSizes.title, c.ink),
       titleMedium: nunito(AppTextSizes.body, AppFontWeights.title, c.ink),

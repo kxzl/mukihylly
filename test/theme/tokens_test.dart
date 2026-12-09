@@ -244,6 +244,8 @@ void main() {
       expect(text.displayLarge!.fontSize, 52);
       expect(text.displayMedium!.fontSize, greaterThanOrEqualTo(40));
       expect(text.headlineSmall!.fontSize, 24);
+      expect(text.headlineMedium!.fontSize, 24);
+      expect(text.headlineMedium!.fontWeight, FontWeight.w800);
       expect(text.titleLarge!.fontSize, 20);
       expect(text.titleMedium!.fontWeight, FontWeight.w800);
       expect(text.labelLarge!.fontWeight, FontWeight.w700);
@@ -271,6 +273,7 @@ void main() {
       for (final theme in [AppTheme.light, AppTheme.dark]) {
         final text = theme.textTheme;
         for (final style in [
+          text.headlineMedium!,
           text.titleMedium!,
           text.bodyLarge!,
           text.bodyMedium!,

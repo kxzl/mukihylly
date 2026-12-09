@@ -101,6 +101,56 @@ void main() {
     expect(find.text(Strings.tipsUnavailable), findsNothing);
   });
 
+  testWidgets('the tips are secondary buttons; only Choose your scene is '
+      'primary', (tester) async {
+    await pumpThanks(tester);
+
+    WrapButton button(String label) => tester.widget<WrapButton>(
+      find.ancestor(of: find.text(label), matching: find.byType(WrapButton)),
+    );
+    expect(
+      button(Strings.tipButton(Strings.tipSmall, 'kr 15,00')).primary,
+      isFalse,
+    );
+    expect(
+      button(Strings.tipButton(Strings.tipMedium, 'kr 35,00')).primary,
+      isFalse,
+    );
+    expect(
+      button(Strings.tipButton(Strings.tipBig, 'kr 70,00')).primary,
+      isFalse,
+    );
+    expect(button(Strings.tipRestore).primary, isFalse);
+    expect(
+      find.byWidgetPredicate((w) => w is WrapButton && w.primary),
+      findsNothing,
+    );
+
+    await tester.tap(tipButton(Strings.tipSmall, 'kr 15,00'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10)); // close the picker, keep credit
+    await tester.pumpAndSettle();
+    expect(button(Strings.tipChooseScene).primary, isTrue);
+    expect(
+      find.byWidgetPredicate((w) => w is WrapButton && w.primary),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the two intro paragraphs share one card', (tester) async {
+    await pumpThanks(tester);
+
+    final card = find.ancestor(
+      of: find.text(Strings.thanksText1),
+      matching: find.byType(PencilCard),
+    );
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text(Strings.thanksText2)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a buy opens the picker, and a choice unlocks the scene', (
     tester,
   ) async {

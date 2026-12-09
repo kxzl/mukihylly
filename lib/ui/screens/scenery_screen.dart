@@ -161,7 +161,7 @@ class _RandomThumb extends StatelessWidget {
       child: ColoredBox(
         color: c.lavender,
         child: Center(
-          child: PencilIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
+          child: _InkIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
         ),
       ),
     );
@@ -233,7 +233,7 @@ class _Choice extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.s),
-              PencilIcon(
+              _InkIcon(
                 locked
                     ? PencilGlyph.lock
                     : selected
@@ -245,6 +245,34 @@ class _Choice extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A [PencilIcon] whose red hatch is drawn in ink: red is only for the main
+/// tap action, so the selected check, the lock and the shuffle arrows stay
+/// ink. Only the theme's `cottage` is swapped, for this icon.
+// TODO(design): the lavender radio mark replaces the check after the kit adds it.
+class _InkIcon extends StatelessWidget {
+  const _InkIcon(this.glyph, {required this.ink, this.size = 24});
+
+  final PencilGlyph glyph;
+  final Color ink;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.extension<AppColors>()!;
+    return Theme(
+      data: theme.copyWith(
+        extensions: [
+          for (final e in theme.extensions.values)
+            if (e is! AppColors) e,
+          colors.copyWith(cottage: ink),
+        ],
+      ),
+      child: PencilIcon(glyph, size: size, ink: ink),
     );
   }
 }

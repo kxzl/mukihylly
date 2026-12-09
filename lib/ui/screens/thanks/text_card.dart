@@ -33,3 +33,59 @@ class TextCard extends StatelessWidget {
     );
   }
 }
+
+/// Several paragraphs on one kit card, in reading order. With [divided] a thin
+/// pencil-grey line sits between them, so each paragraph reads as its own
+/// section; without it they are only spaced apart. [strongFirst] sets the
+/// first paragraph bolder, as the lead.
+class TextSections extends StatelessWidget {
+  const TextSections(
+    this.texts, {
+    super.key,
+    this.index,
+    this.divided = true,
+    this.strongFirst = false,
+  });
+
+  final List<String> texts;
+  final int? index;
+  final bool divided;
+  final bool strongFirst;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.pencil.colors.ink;
+    TextStyle style(bool strong) => pencilLabelStyle(
+      context,
+      AppTextSizes.body,
+      ink,
+      weight: strong ? AppFontWeights.title : AppFontWeights.body,
+    ).copyWith(height: 1.4);
+    return PencilCard(
+      index: index,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < texts.length; i++) ...[
+            if (i > 0)
+              divided
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.sm,
+                      ),
+                      // A flat 1 dp line in the soft ink: no shadow, no layer.
+                      child: ColoredBox(
+                        color: context.pencil.colors.inkSoft.withValues(
+                          alpha: .45,
+                        ),
+                        child: const SizedBox(height: 1),
+                      ),
+                    )
+                  : const SizedBox(height: AppSpacing.sm),
+            Text(texts[i], style: style(strongFirst && i == 0)),
+          ],
+        ],
+      ),
+    );
+  }
+}

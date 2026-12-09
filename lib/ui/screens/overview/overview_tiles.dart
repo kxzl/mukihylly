@@ -6,6 +6,8 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
+import '../settings/setting_text.dart'
+    show settingHeading, settingState, settingTitle;
 import 'overview_stats.dart';
 import 'series_bar.dart';
 
@@ -205,15 +207,16 @@ class NumberTile extends StatelessWidget {
   }
 }
 
-/// The heading above the series list.
+/// The heading above the series list, in the section title style shared
+/// with Settings and Scenery (hand lettering, ink).
 class SeriesHeading extends StatelessWidget {
   const SeriesHeading({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      Strings.overviewSeries,
-      style: Theme.of(context).textTheme.titleMedium,
+    return Semantics(
+      header: true,
+      child: Text(Strings.overviewSeries, style: settingHeading(context)),
     );
   }
 }
@@ -241,7 +244,6 @@ class SeriesRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final count = Strings.overviewSeriesCount(progress.owned, progress.total);
     return PencilCard(
       index: index,
@@ -257,10 +259,10 @@ class SeriesRow extends StatelessWidget {
             children: [
               Expanded(
                 child: ExcludeSemantics(
-                  child: Text(progress.name, style: text.titleSmall),
+                  child: Text(progress.name, style: settingTitle(context)),
                 ),
               ),
-              Text(count, style: text.bodyMedium),
+              Text(count, style: settingState(context)),
             ],
           ),
           PencilBar(color: color, fraction: progress.fraction, seed: index),

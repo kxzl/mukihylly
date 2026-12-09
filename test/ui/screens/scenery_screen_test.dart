@@ -13,6 +13,7 @@ import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
+import 'package:mukihylly/ui/screens/scenery_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 import 'package:mukihylly/ui/screens/thanks_screen.dart';
@@ -90,6 +91,41 @@ void main() {
       );
       expect(pencil(PencilGlyph.owned), findsOneWidget);
       expect(pencil(PencilGlyph.radioOff), findsWidgets);
+    });
+
+    testWidgets('the shuffle arrows, the check and the lock hatch in ink, not '
+        'red', (tester) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-meadow-day'),
+      );
+
+      for (final glyph in [
+        PencilGlyph.shuffle,
+        PencilGlyph.owned,
+        PencilGlyph.radioOff,
+        PencilGlyph.lock,
+      ]) {
+        final icons = find.byWidgetPredicate(
+          (w) => w is PencilIcon && w.glyph == glyph,
+        );
+        if (icons.evaluate().isEmpty) continue;
+        final context = tester.element(icons.first);
+        expect(
+          context.appColors.cottage,
+          tester.widget<PencilIcon>(icons.first).ink,
+          reason: '$glyph',
+        );
+      }
+      // Red is still the theme's red outside these marks.
+      expect(
+        tester.element(find.byType(SceneryScreen)).appColors.cottage,
+        isNot(tester.element(find.byType(SceneryScreen)).appColors.ink),
+      );
+      expect(
+        tester.element(find.byType(SceneryScreen)).appColors.cottage,
+        isNot(tester.widget<PencilIcon>(pencil(PencilGlyph.owned)).ink),
+      );
     });
 
     testWidgets('a thumbnail is dimmed in dark mode only', (tester) async {

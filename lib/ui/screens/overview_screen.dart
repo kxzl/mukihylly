@@ -145,7 +145,8 @@ class OverviewNotes extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
     return PencilNote(
-      tint: PencilTint.lamp,
+      // Lavender, so lamp stays on the worth and Not yet owned tiles only.
+      tint: PencilTint.lavender,
       index: 3,
       child: DefaultTextStyle.merge(
         textAlign: TextAlign.center,

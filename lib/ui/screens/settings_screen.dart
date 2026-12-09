@@ -49,7 +49,7 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// Settings: one pencil card per group. Every row that has a
+/// Settings: one tinted, taped note per group. Every row that has a
 /// field in the store is a picker that saves at once.
 // TODO(design): the final row list and order are open (PLAN step 2). Rows with
 // 2 to 4 options are one chip group; scenes open their own
@@ -219,7 +219,9 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.m),
-      child: PencilCard(
+      child: PencilNote(
+        // The four tints in turn, so neighbours differ.
+        tint: PencilTint.values[index % PencilTint.values.length],
         index: index,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

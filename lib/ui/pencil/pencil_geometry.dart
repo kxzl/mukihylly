@@ -310,3 +310,127 @@ Offset plateShift(int seed) {
 /// A seeded value between [a] and [b] (per-element wobble amplitude).
 double seededRange(int seed, double a, double b) =>
     PencilRandom(seed + 555).range(a, b);
+
+/// Tokens of the pop-up book pieces of the kit (die-cut mugs, steps, tab
+/// chips, pull-tabs, critters, trees). The book tokens of the foundation
+/// package (`BookTokens`) own the page-level numbers; these are the shapes.
+abstract final class PencilPopUp {
+  /// The white paper margin round a die-cut piece, in dp (owner decision D7).
+  static const double dieCutMargin = BookTokens.dieCutMargin;
+
+  /// The tab under a die-cut mug, below its margin.
+  static const double mugTab = 8;
+
+  /// Width of that tab as a share of the mug body.
+  static const double mugTabShare = 0.4;
+
+  /// The flat cast shadow of a small standing piece (a chosen chip, a
+  /// pull-tab): offset right and down, one fixed ink alpha, never blurred
+  /// (owner decision D4). Bigger pieces take their shadow from `StandUp`.
+  static const Offset shadowOffset = Offset(2, 3);
+
+  /// Ink alpha of that shadow by day and at night (a dark ink in both).
+  static const double shadowAlphaDay = BookTokens.shadowAlphaDay,
+      shadowAlphaNight = BookTokens.shadowAlphaNight;
+
+  /// A V-fold step: the top face and the front lip (dp), and the default
+  /// height of the whole piece.
+  static const double stepTop = 9, stepLip = 12, stepHeight = 26;
+
+  /// How far the back edge of a step's top face is drawn in from each side.
+  static const double stepInset = 7;
+
+  /// The dashes of a printed (unselected) outline: dash and gap in dp.
+  static const double dashLength = 5, dashGap = 3.5;
+
+  /// A pull-tab: the slot at its start and the arrow tip at its end (dp).
+  static const double slotWidth = 8, arrowDepth = 16;
+
+  /// A slip field: room taken at each end by its slot line.
+  static const double slipSlot = 10;
+
+  /// A frame tree is this wide as a share of its height.
+  static const double treeAspect = 0.22;
+}
+
+/// The signed area of a closed polygon: positive when it runs clockwise on
+/// a y-down screen.
+double polygonArea(List<Offset> p) {
+  var a = 0.0;
+  for (var i = 0; i < p.length; i++) {
+    final q = p[(i + 1) % p.length];
+    a += p[i].dx * q.dy - q.dx * p[i].dy;
+  }
+  return a / 2;
+}
+
+/// Every contour of [path] as a dense closed polygon, one point about every
+/// [step] dp (an open contour is closed).
+List<List<Offset>> contourPolygons(Path path, {double step = 1.0}) {
+  final out = <List<Offset>>[];
+  for (final m in path.computeMetrics()) {
+    if (m.length < 2) continue;
+    final n = math.max(8, (m.length / step).ceil());
+    out.add([
+      for (var i = 0; i < n; i++)
+        m.getTangentForOffset(m.length * i / n)!.position,
+    ]);
+  }
+  return out;
+}
+
+/// The closed polygon [dense] moved by [d] along its normals: outwards for a
+/// positive [d], inwards for a negative one, whichever way it winds.
+List<Offset> offsetPolygon(List<Offset> dense, double d) {
+  final n = dense.length;
+  if (n < 3) return dense;
+  final s = polygonArea(dense) > 0 ? 1.0 : -1.0;
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        final t = dense[(i + 2) % n] - dense[(i + n - 2) % n];
+        final l = t.distance;
+        if (l == 0) return dense[i];
+        return dense[i] + Offset(t.dy, -t.dx) / l * d * s;
+      }(),
+  ];
+}
+
+/// The die-cut margin of a silhouette: [silhouette] grown by [margin], cut
+/// with scissors, as one path to fill even-odd. A hole of the silhouette (a
+/// mug handle) shrinks by the margin, and closes up when it is no wider than
+/// twice the margin.
+Path dieCutPath(
+  Path silhouette,
+  double margin,
+  int seed, {
+  double jitter = PencilTokens.cutJitterSmall,
+}) {
+  final rings = contourPolygons(silhouette)
+    ..sort((a, b) => polygonArea(b).abs().compareTo(polygonArea(a).abs()));
+  if (rings.isEmpty) return Path();
+  final outer = polygonPath(rings.first);
+  final out = Path()..fillType = PathFillType.evenOdd;
+  for (var i = 0; i < rings.length; i++) {
+    final ring = rings[i];
+    if (i > 0 && outer.contains(ring.first)) {
+      final b = polygonPath(ring).getBounds();
+      if (b.shortestSide <= 2 * margin + 2) continue;
+      out.addPolygon(offsetPolygon(ring, -margin), true);
+    } else {
+      out.addPolygon(
+        scissorCut(offsetPolygon(ring, margin), seed + i * 7, jitter: jitter),
+        true,
+      );
+    }
+  }
+  return out;
+}
+
+/// The cast shadow ink of a standing piece: a dark ink at the fixed alpha of
+/// the theme.
+extension PencilShadowInk on PencilStyle {
+  Color get shadowInk => colors.inkFixed.withValues(
+    alpha: isDark ? PencilPopUp.shadowAlphaNight : PencilPopUp.shadowAlphaDay,
+  );
+}

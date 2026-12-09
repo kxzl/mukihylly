@@ -37,6 +37,7 @@ class MugPicture extends StatefulWidget {
     required this.mug,
     required this.size,
     this.pencilPlaceholder = false,
+    this.dieCut = false,
   });
 
   /// How many placeholder colours there are ([placeholderColors]).
@@ -124,6 +125,15 @@ class MugPicture extends StatefulWidget {
   /// True to draw a [PencilMug] where there is no picture.
   final bool pencilPlaceholder;
 
+  /// True for the pop-up look (owner decision D7): the placeholder mug is
+  /// cut out along its outline with a white margin, on a tab in a slot
+  /// ([PencilMug.dieCut]); a picture sits on a small white print with a 3 dp
+  /// border on a tab ([PencilMugPrint]), until a cut-out mask exists. The
+  /// whole piece, tab included, fits the square of [size]. It implies
+  /// [pencilPlaceholder]. Put a flat cast shadow under it with the
+  /// silhouette of [PencilPiecePainter.silhouetteAt].
+  final bool dieCut;
+
   /// Width and height of the frame, in logical pixels.
   final double size;
 
@@ -180,17 +190,20 @@ class _MugPictureState extends State<MugPicture> {
     final ImageProvider? own = photo == null || services == null
         ? null
         : PhotoFileImage(services.photos.file(photo.$1), photo.$2);
-    if (!widget.pencilPlaceholder) {
+    if (!widget.pencilPlaceholder && !widget.dieCut) {
       return CatalogMugImage(mug: widget.mug, size: widget.size, own: own);
     }
     final image =
         CatalogImagesScope.maybeOf(context)?.forMug(widget.mug, own: own) ??
         own;
-    if (image != null) return MugImage(image: image, size: widget.size);
+    if (image != null) {
+      return MugImage(image: image, size: widget.size, print: widget.dieCut);
+    }
     return _PlaceholderMug(
       mug: widget.mug,
       slot: MugPicture.seriesSlot(widget.mug),
       size: widget.size,
+      dieCut: widget.dieCut,
     );
   }
 }
@@ -202,11 +215,13 @@ class _PlaceholderMug extends StatelessWidget {
     required this.mug,
     required this.slot,
     required this.size,
+    required this.dieCut,
   });
 
   final Mug mug;
   final int slot;
   final double size;
+  final bool dieCut;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +239,7 @@ class _PlaceholderMug extends StatelessWidget {
         color: colors[slot % colors.length],
         shape: MugPicture.shapeOf(mug, catalog),
         pattern: MugPicture.patternOf(mug, catalog),
+        dieCut: dieCut,
       ),
     );
   }

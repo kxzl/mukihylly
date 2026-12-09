@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/preview/popup_kit_gallery.dart';
 import 'package:mukihylly/preview/kit_gallery.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -45,6 +46,37 @@ Future<void> pumpGallery(
         body: RepaintBoundary(
           key: rootKey,
           child: page == 2 ? const KitGallery2() : const KitGallery(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Pumps page 1 or 2 of the pop-up kit gallery at phone size in [dark] or
+/// light, with the grain tile, the same way as [pumpGallery].
+Future<void> pumpPopupGallery(
+  WidgetTester tester, {
+  required bool dark,
+  int page = 1,
+  bool reduced = true,
+}) async {
+  tester.view.physicalSize = kitPage * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.runAsync(PencilGrain.ensure);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: dark ? AppTheme.dark : AppTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: RepaintBoundary(
+          key: rootKey,
+          child: page == 2 ? const PopupKitGallery2() : const PopupKitGallery(),
         ),
       ),
     ),
@@ -96,6 +128,20 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
         ('band', PillPainter(style, band: 4)),
         ('seed', PillPainter(style, seed: 2)),
         ('focused', PillPainter(style, focused: true)),
+        ('printed', PillPainter(style, printed: true)),
+        ('standing', PillPainter(style, standing: true)),
+        ('pullTab', PillPainter(style, pullTab: true)),
+        ('pullTab+printed', PillPainter(style, pullTab: true, printed: true)),
+        (
+          'pullTab+standing+accent',
+          PillPainter(
+            style,
+            pullTab: true,
+            standing: true,
+            accent: c.primary,
+            wash: 0.4,
+          ),
+        ),
         (
           'accent+wash+focused',
           PillPainter(style, accent: c.lavender, wash: 0.4, focused: true),
@@ -111,6 +157,7 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
       ],
     ),
     'plank': (PlankPainter(style), [('seed', PlankPainter(style, seed: 6))]),
+    'step': (StepPainter(style), [('seed', StepPainter(style, seed: 6))]),
     'tag': (
       TagPainter(style),
       [
@@ -175,6 +222,16 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
             patternColor: c.heart,
           ),
         ),
+        (
+          'dieCut',
+          MugPainter(
+            style,
+            shape: PencilMugShape.straight,
+            color: c.cottage,
+            patternColor: c.lamp,
+            dieCut: true,
+          ),
+        ),
       ],
     ),
     'field': (
@@ -182,6 +239,29 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
       [
         ('seed', FieldPainter(style, seed: 3)),
         ('focused', FieldPainter(style, focused: true)),
+        ('slip', FieldPainter(style, slip: true)),
+      ],
+    ),
+    'mugPrint': (
+      MugPrintPainter(style),
+      [('seed', MugPrintPainter(style, seed: 5))],
+    ),
+    'critter': (
+      CritterPainter(style, kind: PencilCritterKind.catSleeping),
+      [
+        for (final kind in PencilCritterKind.values.skip(1))
+          ('kind $kind', CritterPainter(style, kind: kind)),
+        (
+          'seed',
+          CritterPainter(style, kind: PencilCritterKind.catSleeping, seed: 32),
+        ),
+      ],
+    ),
+    'tree': (
+      TreePainter(style, kind: PencilTreeKind.birch),
+      [
+        ('kind spruce', TreePainter(style, kind: PencilTreeKind.spruce)),
+        ('seed', TreePainter(style, kind: PencilTreeKind.birch, seed: 42)),
       ],
     ),
     'navStrip': (

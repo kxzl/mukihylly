@@ -78,6 +78,23 @@ abstract class PencilPiecePainter extends PencilPainter {
     gaps: gaps,
   );
 
+  /// The silhouette of the piece in a box of [size], the shape its flat
+  /// cast shadow follows, or null for a piece that has none. It comes from
+  /// the same cached drawing as the piece itself.
+  Path? silhouetteAt(Size size) {
+    final path = record(size).silhouette;
+    if (path == null) return null;
+    final b = bucketed(size);
+    if (b == size) return path;
+    return path.transform(
+      Matrix4.diagonal3Values(
+        size.width / b.width,
+        size.height / b.height,
+        1,
+      ).storage,
+    );
+  }
+
   /// The keyboard focus mark: a lavender pencil loop just outside the piece.
   void focusRing(Canvas canvas, List<Offset> poly, int seed) => pencilOutline(
     canvas,
@@ -198,6 +215,14 @@ class CardPainter extends PencilPiecePainter {
 /// A pill (button, chip): paper cut-out, an optional off-register wash of
 /// [accent] with hatching in a band of [band] at the edge only, so the label
 /// sits on a calm wash; a pencil outline. One shape, no inner patch.
+///
+/// The pop-up book states (owner decisions D3 and D4): with [printed] the
+/// piece is printed on the page, not cut out: a dashed pencil outline, no
+/// fill, no sliver (an unselected chip, a secondary pull-tab). With
+/// [standing] it is a tab standing up from the page: its sliver becomes the
+/// flat cast shadow ([PencilPopUp.shadowOffset], one fixed ink alpha, never
+/// blurred). With [pullTab] the shape is a tab with an arrow tip at its end
+/// and the slot it comes out of at its start.
 class PillPainter extends PencilPiecePainter {
   PillPainter(
     super.style, {
@@ -206,6 +231,9 @@ class PillPainter extends PencilPiecePainter {
     this.band = _T.buttonBand,
     this.seed = 1,
     this.focused = false,
+    this.printed = false,
+    this.standing = false,
+    this.pullTab = false,
     super.press,
     super.lift,
   });
@@ -215,35 +243,83 @@ class PillPainter extends PencilPiecePainter {
   final double band;
   final int seed;
   final bool focused;
+  final bool printed;
+  final bool standing;
+  final bool pullTab;
 
   @override
-  Object get cacheKey => (style, accent, wash, band, seed, focused);
+  Object get cacheKey =>
+      (style, accent, wash, band, seed, focused, printed, standing, pullTab);
 
   @override
   double get bucket => _T.sizeBucket;
 
   @override
-  Offset? get sliverOffset => style.smallSliver;
+  Offset? get sliverOffset => printed
+      ? null
+      : (standing ? PencilPopUp.shadowOffset : style.smallSliver);
+
+  @override
+  Color get sliverColor => standing ? style.shadowInk : super.sliverColor;
+
+  /// The pull-tab outline: a rounded rectangle whose right end is an arrow
+  /// tip ([PencilPopUp.arrowDepth] long), starting after the slot.
+  static Path arrowTab(Rect r) {
+    final depth = math.min(PencilPopUp.arrowDepth, r.width / 3);
+    const round = 5.0;
+    final tipY = r.center.dy;
+    return Path()
+      ..moveTo(r.left + round, r.top)
+      ..lineTo(r.right - depth, r.top)
+      ..lineTo(r.right, tipY)
+      ..lineTo(r.right - depth, r.bottom)
+      ..lineTo(r.left + round, r.bottom)
+      ..quadraticBezierTo(r.left, r.bottom, r.left, r.bottom - round)
+      ..lineTo(r.left, r.top + round)
+      ..quadraticBezierTo(r.left, r.top, r.left + round, r.top)
+      ..close();
+  }
 
   @override
   Path? draw(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(1.5, 1.5, size.width - 3.5, size.height - 4);
+    final slot = pullTab ? PencilPopUp.slotWidth : 0.0;
+    final rect = Rect.fromLTWH(
+      1.5 + slot,
+      1.5,
+      size.width - 3.5 - slot,
+      size.height - 4,
+    );
     final r = rect.height / 2;
-    final poly = scissorRect(rect, r, seed, jitter: 0.8);
-    final fill = polygonPath(poly);
+    final base = pullTab ? densify(arrowTab(rect)) : null;
+    // The cut of the piece [d] dp inside its edge.
+    List<Offset> cut(double d, int s, double jitter) => pullTab
+        ? scissorCut(
+            d == 0 ? base! : offsetPolygon(base!, -d),
+            s,
+            jitter: jitter,
+          )
+        : scissorRect(rect.deflate(d), r - d, s, jitter: jitter);
+    final poly = cut(0, seed, 0.8);
     final c = style.colors;
+    if (pullTab) _slot(canvas, rect);
+    if (printed) {
+      _dashed(canvas, poly);
+      if (focused) focusRing(canvas, poly, seed);
+      return null;
+    }
+    final fill = polygonPath(poly);
     canvas.drawPath(fill, Paint()..color = c.card);
     final a = accent;
     if (a != null) {
       final shift = plateShift(seed);
-      final plate = scissorRect(rect.deflate(0.9), r - 0.9, seed + 3);
+      final plate = cut(0.9, seed + 3, _T.cutJitter);
       canvas.drawPath(
         polygonPath(shiftPolygon(plate, shift)),
         Paint()..color = a.withValues(alpha: wash),
       );
       final ring = PencilRegion([
-        scissorRect(rect.deflate(1.6), r - 1.6, seed + 6, jitter: 0.6),
-        scissorRect(rect.deflate(band), r - band, seed + 5, jitter: 1.2),
+        cut(1.6, seed + 6, 0.6),
+        cut(band, seed + 5, 1.2),
       ]).shifted(shift);
       pencilHatch(
         canvas,
@@ -261,6 +337,88 @@ class PillPainter extends PencilPiecePainter {
     if (focused) focusRing(canvas, poly, seed);
     return fill;
   }
+
+  /// The slot a pull-tab comes out of: a dark upright slit just before the
+  /// tab, and a paler one beside it, where the paper sinks in.
+  void _slot(Canvas canvas, Rect tab) {
+    final c = style.colors;
+    final y0 = tab.top + tab.height * 0.16, y1 = tab.bottom - tab.height * 0.16;
+    handLine(
+      canvas,
+      Offset(tab.left - 4.5, y0),
+      Offset(tab.left - 4.5, y1),
+      c.ink,
+      alpha: style.lineAlpha,
+      width: 1.8,
+      seed: seed + 21,
+      bow: 0.3,
+      amp: 0.2,
+    );
+    handLine(
+      canvas,
+      Offset(tab.left - 2.2, y0 + 2),
+      Offset(tab.left - 2.2, y1 - 2),
+      c.ink,
+      alpha: style.lineAlpha * 0.35,
+      width: 1.2,
+      seed: seed + 22,
+      bow: 0.2,
+      amp: 0.15,
+    );
+  }
+
+  /// The dashed pencil outline of a printed piece.
+  void _dashed(Canvas canvas, List<Offset> poly) => paintDashes(
+    canvas,
+    poly,
+    style.colors.ink,
+    alpha: style.lineAlpha * 0.8,
+    seed: seed + 40,
+  );
+}
+
+/// A dashed pencil line along the closed polygon [poly]: dashes of
+/// [PencilPopUp.dashLength] with gaps of [PencilPopUp.dashGap], each a short
+/// tapered stroke, all in one path (printed pieces: the unselected chip, the
+/// secondary pull-tab).
+void paintDashes(
+  Canvas canvas,
+  List<Offset> poly,
+  Color color, {
+  required double alpha,
+  double width = 1.3,
+  int seed = 1,
+}) {
+  final rng = PencilRandom(seed);
+  final path = Path();
+  final dense = contourPolygons(polygonPath(poly), step: 1.2);
+  if (dense.isEmpty) return;
+  final pts = dense.first;
+  final n = pts.length;
+  final total = polylineLength(pts);
+  final step = total / n;
+  var at = rng.range(0, PencilPopUp.dashGap);
+  while (at < total - PencilPopUp.dashLength) {
+    final len = PencilPopUp.dashLength * rng.range(0.85, 1.1);
+    final i0 = (at / step).floor(), i1 = ((at + len) / step).ceil();
+    final line = [for (var i = i0; i <= i1; i++) pts[i % n]];
+    if (line.length >= 2) {
+      path.addPath(
+        ribbon(
+          line,
+          width,
+          seed: seed + i0,
+          startTaper: 1.5,
+          endTaper: 1.5,
+          minF: 0.5,
+          pressure: 0.05,
+        ),
+        Offset.zero,
+      );
+    }
+    at += len + PencilPopUp.dashGap * rng.range(0.8, 1.2);
+  }
+  canvas.drawPath(path, Paint()..color = color.withValues(alpha: alpha));
 }
 
 List<Offset> _star(Offset c, double r, double inner) => [
@@ -456,6 +614,127 @@ class PlankPainter extends PencilPiecePainter {
       );
     }
     return face;
+  }
+}
+
+/// A V-fold step (shelf piece of the pop-up book): a card folded in a V.
+/// The top face (a band of [PencilPopUp.stepTop], drawn narrower at the back
+/// by [PencilPopUp.stepInset]) leans away; the front lip
+/// ([PencilPopUp.stepLip]) faces the reader, a shade darker; a crease line
+/// between them, two drawn nails on the lip, the wood grain on the top face.
+/// The bottom edge is straight: the step stands on its base hinge. No
+/// sliver: its silhouette is the shape of its flat cast shadow.
+class StepPainter extends PencilPiecePainter {
+  StepPainter(super.style, {this.seed = 5});
+
+  final int seed;
+
+  @override
+  Object get cacheKey => (style, seed);
+
+  @override
+  double get bucket => _T.sizeBucket;
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final c = style.colors;
+    const top = PencilPopUp.stepTop, lip = PencilPopUp.stepLip;
+    final left = 1.5, right = size.width - 1.5;
+    final bottom = size.height - 1.5;
+    final crease = bottom - lip;
+    final back = crease - top;
+    const inset = PencilPopUp.stepInset;
+    final hex = [
+      Offset(left + inset, back),
+      Offset(right - inset, back),
+      Offset(right, crease),
+      Offset(right, bottom),
+      Offset(left, bottom),
+      Offset(left, crease),
+    ];
+    final poly = scissorCut(
+      densify(polygonPath(hex)),
+      seed,
+      jitter: 0.8,
+      straightMin: 22,
+      straightMax: 60,
+    );
+    final whole = polygonPath(poly);
+    canvas.drawPath(whole, Paint()..color = c.plankEdge);
+    final face = Path.combine(
+      PathOperation.intersect,
+      whole,
+      Path()..addRect(Rect.fromLTRB(left - 2, back - 2, right + 2, crease)),
+    );
+    canvas.drawPath(face, Paint()..color = c.plank);
+    pencilHatch(
+      canvas,
+      region: PencilRegion([densify(face, step: 2)]),
+      color: c.plankLine,
+      alpha: style.hatch(0.32),
+      angle: _T.plankGrainAngle,
+      spacing: 3.2,
+      width: 1.2,
+      seed: seed + 1,
+      waveAmp: _T.plankGrainAmp,
+      maxPieces: 2,
+      endShort: 0.3,
+      inset: 1.5,
+    );
+    final lipPath = Path.combine(
+      PathOperation.difference,
+      whole,
+      Path()..addRect(Rect.fromLTRB(left - 2, back - 2, right + 2, crease)),
+    );
+    pencilHatch(
+      canvas,
+      region: PencilRegion([densify(lipPath, step: 2)]),
+      color: PencilStyle.under(c.plankEdge),
+      alpha: style.hatch(0.35),
+      angle: _T.plankGrainAngle,
+      spacing: 3,
+      width: 1.2,
+      seed: seed + 3,
+      waveAmp: _T.plankGrainAmp,
+      maxPieces: 2,
+      inset: 1.5,
+    );
+    PencilGrain.toothIn(canvas, whole, c.plank, style.knockCoverage);
+    outline(
+      canvas,
+      poly,
+      width: _T.plankLineWidth,
+      seed: seed + 6,
+      amp: _T.wobbleFrameMax * 0.9,
+    );
+    handLine(
+      canvas,
+      Offset(left + 2, crease),
+      Offset(right - 2, crease),
+      c.ink,
+      alpha: style.lineAlpha * 0.7,
+      width: 1.2,
+      seed: seed + 8,
+      bow: 0.5,
+    );
+    final nailY = crease + lip / 2;
+    for (final nx in [left + 14, right - 14]) {
+      final nail = blobPolygon(Offset(nx, nailY), 2.6, seed + nx.round(), 7);
+      canvas.drawPath(
+        polygonPath(nail),
+        Paint()..color = PencilStyle.under(c.plankEdge),
+      );
+      outline(
+        canvas,
+        nail,
+        width: _T.smallLineWidth,
+        seed: seed + 33,
+        amp: 0.2,
+        twoPasses: false,
+        gaps: false,
+      );
+    }
+    return whole;
   }
 }
 
@@ -671,6 +950,13 @@ enum PencilMugPattern { plain, band, dots, stripe }
 /// the ink line; hatch on the shade side only; one unfilled highlight on the
 /// lit side; tinted tooth specks (never white chips); the mouth as a darker
 /// plate. Keyed by shape, colour, pattern, size bucket and theme only.
+///
+/// With [dieCut] the mug is a pop-up piece (owner decision D7): cut out
+/// along its outline with a white paper margin of
+/// [PencilPopUp.dieCutMargin], a thin pencil line round the margin, and a
+/// small tab at the foot with the slot line it stands in. The mug sits on
+/// the foot of its box; the margin and the tab fit inside the box. Its
+/// silhouette (the margin and the tab) is the shape the cast shadow follows.
 class MugPainter extends PencilPiecePainter {
   MugPainter(
     super.style, {
@@ -678,7 +964,11 @@ class MugPainter extends PencilPiecePainter {
     required this.color,
     this.pattern = PencilMugPattern.plain,
     required this.patternColor,
+    this.dieCut = false,
   });
+
+  /// True for the die-cut pop-up mug (margin, tab and slot).
+  final bool dieCut;
 
   final PencilMugShape shape;
   final Color color;
@@ -686,10 +976,23 @@ class MugPainter extends PencilPiecePainter {
   final Color patternColor;
 
   @override
-  Object get cacheKey => (style, shape, color, pattern, patternColor);
+  Object get cacheKey => (style, shape, color, pattern, patternColor, dieCut);
 
   @override
   double get bucket => _T.sizeBucket;
+
+  /// The box the mug itself is drawn in: the whole box, or for a die-cut mug
+  /// the part above the tab, inside the margin.
+  static Rect _artBox(Size size, bool dieCut) {
+    if (!dieCut) return Offset.zero & size;
+    const m = PencilPopUp.dieCutMargin;
+    return Rect.fromLTRB(
+      m,
+      m,
+      size.width - m,
+      size.height - PencilPopUp.mugTab - m,
+    );
+  }
 
   @override
   Path? draw(Canvas canvas, Size size) {
@@ -698,14 +1001,18 @@ class MugPainter extends PencilPiecePainter {
         .getBounds()
         .expandToInclude(handle0.getBounds())
         .expandToInclude(rim0);
+    final box = _artBox(size, dieCut);
     final k = math.min(
-      (size.width - 6) / bb.width,
-      (size.height - 6) / bb.height,
+      (box.width - 6) / bb.width,
+      (box.height - 6) / bb.height,
     );
     final m = Matrix4.identity()
       ..translateByDouble(
-        size.width / 2 - bb.center.dx * k,
-        size.height / 2 - bb.center.dy * k,
+        box.center.dx - bb.center.dx * k,
+        // A die-cut mug stands on the foot of its box.
+        dieCut
+            ? box.bottom - 1 - bb.bottom * k
+            : box.center.dy - bb.center.dy * k,
         0,
         1,
       )
@@ -729,6 +1036,11 @@ class MugPainter extends PencilPiecePainter {
     final shift = plateShift(sd);
     final under = PencilStyle.under(color);
     final tooth = style.toothOn(color);
+
+    Path? cutOut;
+    if (dieCut) {
+      cutOut = _paintDieCut(canvas, size, bodyPoly, handlePoly, sd);
+    }
 
     final handlePlate = polygonPath(shiftPolygon(handlePoly, shift));
     paintSliver(canvas, handlePlate, _T.sliver, under);
@@ -898,7 +1210,61 @@ class MugPainter extends PencilPiecePainter {
       twoPasses: false,
       gaps: false,
     );
-    return null;
+    return cutOut;
+  }
+
+  /// The die-cut margin, its tab and the slot line (under the mug itself).
+  /// Returns the silhouette of the whole piece.
+  Path _paintDieCut(
+    Canvas canvas,
+    Size size,
+    List<Offset> bodyPoly,
+    List<Offset> handlePoly,
+    int sd,
+  ) {
+    final c = style.colors;
+    final body = polygonPath(bodyPoly);
+    final bounds = body.getBounds();
+    final tabW = math.max(14.0, bounds.width * PencilPopUp.mugTabShare);
+    final tab = Rect.fromLTRB(
+      bounds.center.dx - tabW / 2,
+      bounds.bottom - 4,
+      bounds.center.dx + tabW / 2,
+      size.height - PencilPopUp.dieCutMargin - 1.5,
+    );
+    final whole = Path.combine(
+      PathOperation.union,
+      Path.combine(PathOperation.union, body, polygonPath(handlePoly)),
+      Path()..addRect(tab),
+    );
+    final cut = dieCutPath(whole, PencilPopUp.dieCutMargin, sd + 90);
+    canvas.drawPath(cut, Paint()..color = c.card);
+    PencilGrain.grainIn(canvas, cut, c.ink, style.grainAlpha);
+    for (final ring in contourPolygons(cut, step: 1.4)) {
+      outline(
+        canvas,
+        ring,
+        width: 1.2,
+        seed: sd + 91,
+        amp: 0.35,
+        twoPasses: false,
+        gaps: false,
+        alpha: style.lineAlpha * 0.6,
+      );
+    }
+    final slotY = size.height - 1.5;
+    handLine(
+      canvas,
+      Offset(tab.center.dx - tabW * 0.95, slotY),
+      Offset(tab.center.dx + tabW * 0.95, slotY),
+      c.ink,
+      alpha: style.lineAlpha,
+      width: 1.6,
+      seed: sd + 92,
+      bow: 0.3,
+      amp: 0.2,
+    );
+    return cut;
   }
 
   /// Where the body of a [shape] mug sits in a box of [size] (before the
@@ -982,16 +1348,101 @@ class MugPainter extends PencilPiecePainter {
   };
 }
 
+/// The small white print a photo of a mug sits on until it has a cut-out
+/// mask (owner decision D7): white paper with a 3 dp border round the
+/// picture, rounded 4, a tab at the foot and the slot line it stands in,
+/// like the die-cut mug ([MugPainter.dieCut]). The picture is drawn by the
+/// widget in [photoRect]. Its silhouette is the paper and the tab.
+class MugPrintPainter extends PencilPiecePainter {
+  MugPrintPainter(super.style, {this.seed = 4});
+
+  final int seed;
+
+  @override
+  Object get cacheKey => (style, seed);
+
+  @override
+  double get bucket => _T.sizeBucket;
+
+  /// The paper of the print in a box of [size]: everything above the tab.
+  static Rect paperRect(Size size) => Rect.fromLTRB(
+    1.5,
+    1.5,
+    size.width - 1.5,
+    size.height - PencilPopUp.mugTab - 1.5,
+  );
+
+  /// Where the picture goes: the paper less its border.
+  static Rect photoRect(Size size) =>
+      paperRect(size).deflate(PencilPopUp.dieCutMargin);
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final c = style.colors;
+    final paper = paperRect(size);
+    final poly = scissorRect(paper, 4, seed, jitter: 0.5);
+    final tabW = math.max(14.0, paper.width * 0.3);
+    final tab = Rect.fromLTRB(
+      paper.center.dx - tabW / 2,
+      paper.bottom - 4,
+      paper.center.dx + tabW / 2,
+      size.height - 1.5,
+    );
+    final whole = Path.combine(
+      PathOperation.union,
+      polygonPath(poly),
+      Path()..addRect(tab),
+    );
+    canvas.drawPath(whole, Paint()..color = c.card);
+    PencilGrain.grainIn(canvas, whole, c.ink, style.grainAlpha);
+    for (final ring in contourPolygons(whole, step: 1.4)) {
+      outline(
+        canvas,
+        ring,
+        width: 1.2,
+        seed: seed + 1,
+        amp: 0.35,
+        twoPasses: false,
+        gaps: false,
+        alpha: style.lineAlpha * 0.6,
+      );
+    }
+    handLine(
+      canvas,
+      Offset(tab.center.dx - tabW * 0.95, size.height - 1.5),
+      Offset(tab.center.dx + tabW * 0.95, size.height - 1.5),
+      c.ink,
+      alpha: style.lineAlpha,
+      width: 1.6,
+      seed: seed + 2,
+      bow: 0.3,
+      amp: 0.2,
+    );
+    return whole;
+  }
+}
+
 /// The text field: a paper strip (88 percent rim, solid core), a light
 /// outline and a two-pass pencil underline instead of a box.
+///
+/// With [slip] it is the white paper slip of the pop-up book: solid white
+/// paper threaded through two slot lines, one at each end
+/// ([PencilPopUp.slipSlot] of room each), a small corner radius, the
+/// underline kept for the keyboard focus.
 class FieldPainter extends PencilPiecePainter {
-  FieldPainter(super.style, {this.seed = 2, this.focused = false});
+  FieldPainter(
+    super.style, {
+    this.seed = 2,
+    this.focused = false,
+    this.slip = false,
+  });
 
   final int seed;
   final bool focused;
+  final bool slip;
 
   @override
-  Object get cacheKey => (style, seed, focused);
+  Object get cacheKey => (style, seed, focused, slip);
 
   @override
   double get bucket => _T.sizeBucket;
@@ -1002,12 +1453,29 @@ class FieldPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final c = style.colors;
-    final rect = Rect.fromLTWH(1.5, 1.5, size.width - 4, size.height - 5);
-    final poly = scissorRect(rect, _T.fieldRadius, seed, jitter: 0.8);
+    const room = PencilPopUp.slipSlot;
+    final rect = slip
+        ? Rect.fromLTWH(
+            1.5 + room,
+            1.5,
+            size.width - 4 - 2 * room,
+            size.height - 5,
+          )
+        : Rect.fromLTWH(1.5, 1.5, size.width - 4, size.height - 5);
+    final poly = scissorRect(
+      rect,
+      slip ? 3 : _T.fieldRadius,
+      seed,
+      jitter: 0.8,
+    );
     final fill = polygonPath(poly);
-    canvas.drawPath(fill, Paint()..color = c.card.withValues(alpha: _T.rim));
-    final core = scissorRect(rect.deflate(6), 5, seed + 4, jitter: 0.5);
-    canvas.drawPath(polygonPath(core), Paint()..color = c.card);
+    if (slip) {
+      canvas.drawPath(fill, Paint()..color = c.card);
+    } else {
+      canvas.drawPath(fill, Paint()..color = c.card.withValues(alpha: _T.rim));
+      final core = scissorRect(rect.deflate(6), 5, seed + 4, jitter: 0.5);
+      canvas.drawPath(polygonPath(core), Paint()..color = c.card);
+    }
     PencilGrain.grainIn(canvas, fill, c.ink, style.grainAlpha);
     outline(
       canvas,
@@ -1018,6 +1486,37 @@ class FieldPainter extends PencilPiecePainter {
       twoPasses: false,
       alpha: style.lineAlpha * 0.55,
     );
+    if (slip) {
+      // Two slot lines, one before each end of the slip: a dark slit and a
+      // paler one beside it where the paper sinks in.
+      final y0 = rect.top + rect.height * 0.2,
+          y1 = rect.bottom - rect.height * 0.2;
+      for (final (i, x) in [rect.left - 3.5, rect.right + 3.5].indexed) {
+        handLine(
+          canvas,
+          Offset(x, y0),
+          Offset(x, y1),
+          c.ink,
+          alpha: style.lineAlpha,
+          width: 1.8,
+          seed: seed + 30 + i,
+          bow: 0.3,
+          amp: 0.2,
+        );
+        final side = i == 0 ? -2.2 : 2.2;
+        handLine(
+          canvas,
+          Offset(x + side, y0 + 2),
+          Offset(x + side, y1 - 2),
+          c.ink,
+          alpha: style.lineAlpha * 0.35,
+          width: 1.2,
+          seed: seed + 32 + i,
+          bow: 0.2,
+          amp: 0.15,
+        );
+      }
+    }
     handLine(
       canvas,
       Offset(rect.left + 8, rect.bottom - 5),

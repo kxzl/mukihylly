@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
+import '../pencil/pencil.dart';
 
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
@@ -11,8 +12,17 @@ import '../icons/pencil_icons.dart';
 /// With gaplessPlayback on, a recycled tile can briefly show the previous
 /// picture, so callers key tiles by mug id.
 class MugImage extends StatelessWidget {
-  const MugImage({super.key, required this.image, required this.size})
-    : assert(size > 0);
+  const MugImage({
+    super.key,
+    required this.image,
+    required this.size,
+    this.print = false,
+  }) : assert(size > 0);
+
+  /// True to set the picture on a small white print that stands on a tab
+  /// ([PencilMugPrint]): the pop-up look of a photo until it has a cut-out
+  /// mask (owner decision D7). The frame is the same square.
+  final bool print;
 
   /// A local picture (asset, file or memory), never a URL. It must not be a
   /// [ResizeImage] already.
@@ -31,7 +41,27 @@ class MugImage extends StatelessWidget {
       child: PencilIcon(PencilGlyph.mug, size: size / 2),
     );
     final source = image;
-    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final pixels = (size * dpr).ceil();
+    if (print && source != null) {
+      final photo = PencilMugPrint.photoRect(size);
+      return PencilMugPrint(
+        size: size,
+        child: Image(
+          image: ResizeImage(
+            source,
+            width: (photo.width * dpr).ceil(),
+            height: (photo.height * dpr).ceil(),
+            policy: ResizeImagePolicy.fit,
+          ),
+          width: photo.width,
+          height: photo.height,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => placeholder,
+        ),
+      );
+    }
 
     // The frame stays square: Align absorbs a width or height forced by the
     // parent, and AspectRatio shrinks both sides if the parent is below [size].

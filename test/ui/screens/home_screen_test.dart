@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene/scene_backdrop.dart';
@@ -11,14 +14,18 @@ import 'package:mukihylly/ui/screens/home_screen.dart';
 
 import '../../helpers/fake_catalog.dart';
 
-Future<void> pumpHome(WidgetTester tester, String route) async {
+Future<void> pumpHome(
+  WidgetTester tester,
+  String route, {
+  CollectionStore? collection,
+}) async {
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: sampleCatalog()),
-      collection: fakeCollection(),
+      collection: collection ?? fakeCollection(),
     ),
   );
   tester
@@ -193,4 +200,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(scene(), scrolled);
   });
+
+  for (final route in [AppRoutes.shelf, AppRoutes.missing]) {
+    testWidgets('on $route the strip lies over the list, and the last row '
+        'scrolls clear of it', (tester) async {
+      await pumpHome(
+        tester,
+        route,
+        collection: fakeCollection(
+          entries: {
+            for (final id in [
+              'vd-1991-lantern',
+              'vd-1996-footbridge',
+              'vd-1998-kettle',
+              'sb-2003-tidepool',
+              'sb-2005-lighthouse',
+              'sb-2009-sailboat',
+              'wl-2012-snowfall',
+              'wl-2015-sled',
+              'wl-2018-aurora',
+            ])
+              id: CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 1, 1),
+              ),
+          },
+        ),
+      );
+      final list = find.byType(ListView).first;
+      final strip = find.byType(PencilNavStrip);
+
+      // No hard edge: the list runs to the foot of the body, under the strip.
+      expect(
+        tester.getRect(list).bottom,
+        greaterThanOrEqualTo(tester.getRect(strip).bottom),
+      );
+      // Its bottom padding is the strip and the gaps round it.
+      final padding = tester
+          .widget<ListView>(list)
+          .padding!
+          .resolve(TextDirection.ltr);
+      expect(
+        padding.bottom,
+        greaterThanOrEqualTo(tester.getSize(strip).height + AppSpacing.s),
+      );
+
+      // Scrolled to the end, the last card stands above the strip.
+      await tester.fling(list, const Offset(0, -3000), 3000);
+      await tester.pumpAndSettle();
+      final cards = find.descendant(
+        of: list,
+        matching: route == AppRoutes.missing
+            ? find.byType(PencilCard)
+            : find.byType(PencilTag),
+      );
+      expect(
+        tester.getRect(cards.last).bottom,
+        lessThanOrEqualTo(tester.getRect(strip).top + 0.5),
+      );
+    });
+  }
 }

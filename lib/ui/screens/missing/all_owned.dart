@@ -7,9 +7,10 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../motion/pop_up.dart';
 import '../../pencil/pencil.dart';
+import '../home_screen.dart';
 
 /// The easter egg of Not yet owned when the user owns every mug: a cut-paper
-/// mug under three doodle stars, a congratulation and one of the quotes in
+/// mug, a congratulation and one of the quotes in
 /// [Strings.allOwnedQuotes], picked at random once when the panel appears.
 ///
 /// [random] makes the pick repeatable in a test.
@@ -38,7 +39,13 @@ class _AllOwnedPanelState extends State<AllOwnedPanel> {
     final pencil = context.pencil.colors;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.l),
+        // Clear of the nav strip that lies over the page.
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.l,
+          AppSpacing.l,
+          AppSpacing.l,
+          AppSpacing.l + HomeNavInset.of(context),
+        ),
         child: PencilCard(
           padding: const EdgeInsets.all(AppSpacing.l),
           child: Column(
@@ -47,28 +54,13 @@ class _AllOwnedPanelState extends State<AllOwnedPanel> {
             children: [
               PopUp(
                 child: ExcludeSemantics(
-                  child: SizedBox(
+                  child: SizedBox.square(
                     key: const ValueKey('all-owned-art'),
-                    width: _art,
-                    height: _art + PencilTokens.starsSize.height,
-                    child: Stack(
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        // The stars float above the mug's mouth, clear of
-                        // the text under it.
-                        const Align(
-                          alignment: Alignment.topCenter,
-                          child: PencilDoodle.stars(),
-                        ),
-                        SizedBox.square(
-                          dimension: _art,
-                          child: PencilMug(
-                            color: pencil.lamp,
-                            shape: PencilMugShape.belly,
-                            pattern: PencilMugPattern.band,
-                          ),
-                        ),
-                      ],
+                    dimension: _art,
+                    child: PencilMug(
+                      color: pencil.lamp,
+                      shape: PencilMugShape.belly,
+                      pattern: PencilMugPattern.band,
                     ),
                   ),
                 ),

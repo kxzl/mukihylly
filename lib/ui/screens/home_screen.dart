@@ -92,6 +92,23 @@ class _HomeScreenState extends State<HomeScreen> {
   /// A context under the scene host, to hand the scene an offset from.
   BuildContext? _underScene;
 
+  /// The nav strip, measured after layout, so the lists can leave room for it.
+  final GlobalKey _navKey = GlobalKey();
+
+  /// The room the lists keep clear at the foot: the strip and the gap under
+  /// it, plus [AppSpacing.s] above it. A first guess for the usual text size,
+  /// corrected after the first frame (a big text size makes the strip taller).
+  double _navInset = PencilTokens.navHeight + 2 * AppSpacing.s;
+
+  /// Reads the height of the strip and, if it changed, rebuilds with it.
+  void _measureNav() {
+    if (!mounted) return;
+    final height = _navKey.currentContext?.size?.height;
+    if (height == null) return;
+    final inset = height + AppSpacing.s;
+    if ((inset - _navInset).abs() > 0.5) setState(() => _navInset = inset);
+  }
+
   void _select(HomeTab next) {
     if (next == _tab) return;
     setState(() {
@@ -127,7 +144,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _page(HomeTab tab) => switch (tab) {
     HomeTab.shelf => ShelfView(series: widget.series),
     HomeTab.missing => MissingBody(wishlistOnly: widget.wishlistOnly),
-    HomeTab.overview => const OverviewBody(),
+    // TODO(design): OverviewBody does not read [HomeNavInset] yet (it is in
+    // another package), so it is padded here and stops short of the strip.
+    HomeTab.overview => Padding(
+      padding: EdgeInsets.only(bottom: _navInset),
+      child: const OverviewBody(),
+    ),
   };
 
   @override
@@ -136,6 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // the strip are paper pieces, so no text stands straight on the scene.
     final palette = context.appColors;
     final seeThrough = palette.paper.withValues(alpha: 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureNav());
     return PopScope(
       // Back on another tab goes to the opening tab; back there leaves Home.
       canPop: _tab == _opening,
@@ -156,6 +179,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         const _Header(),
                         Expanded(
+                          // The strip lies over the pages: a list slides
+                          // under it (its bottom padding is [HomeNavInset]),
+                          // so no row is cut off in mid-air above the strip.
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
@@ -174,14 +200,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                           >(
                                             onNotification: (n) =>
                                                 _remember(tab, n),
-                                            child: _page(tab),
+                                            child: HomeNavInset(
+                                              bottom: _navInset,
+                                              child: _page(tab),
+                                            ),
                                           ),
                                     ),
                                   ),
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: Align(
+                                  heightFactor: 1,
+                                  child: KeyedSubtree(
+                                    key: _navKey,
+                                    child: _NavBar(
+                                      tab: _tab,
+                                      onSelected: _select,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                        _NavBar(tab: _tab, onSelected: _select),
                       ],
                     ),
                   ),
@@ -207,6 +250,22 @@ class HomeTabs extends InheritedWidget {
 
   @override
   bool updateShouldNotify(HomeTabs old) => select != old.select;
+}
+
+/// The room at the foot of a Home page that the nav strip covers. A list
+/// gives itself this much bottom padding, so its last row can scroll clear of
+/// the strip. Zero outside Home.
+class HomeNavInset extends InheritedWidget {
+  const HomeNavInset({super.key, required this.bottom, required super.child});
+
+  final double bottom;
+
+  /// The inset of the Home above [context], or 0 if there is none.
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HomeNavInset>()?.bottom ?? 0;
+
+  @override
+  bool updateShouldNotify(HomeNavInset old) => bottom != old.bottom;
 }
 
 /// The top of Home: the app name on a hanging paper sign, centred on the

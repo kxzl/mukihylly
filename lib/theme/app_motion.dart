@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 /// Motion never blocks input, and uses transform and opacity only. When the
 /// system asks for less motion, everything becomes a 150 ms fade: read the
 /// tokens with `context.appMotion` (or [AppMotion.of]) and they switch by
-/// themselves when `MediaQuery.disableAnimations` is set.
+/// themselves when `MediaQuery.disableAnimations` is set (the app root sets it
+/// from the motion setting, and under System also from iOS Reduce Motion).
 @immutable
 class AppMotion extends ThemeExtension<AppMotion> {
   const AppMotion({

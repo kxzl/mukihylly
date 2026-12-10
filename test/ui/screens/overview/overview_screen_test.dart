@@ -2,14 +2,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/overview_screen.dart';
+import 'package:mukihylly/ui/screens/overview/price_tag.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 import 'package:mukihylly/ui/screens/overview/overview_worth.dart';
@@ -70,26 +71,54 @@ String worthOf(WidgetTester tester) => tester
     .data!;
 
 void main() {
-  testWidgets('the series heading is a PencilSectionTitle on a non-hanging '
-      'tag, not straight on the scene', (tester) async {
-    await pumpOverview(tester);
-    expect(
-      tester
-          .widget<PencilSectionTitle>(find.byType(PencilSectionTitle).first)
-          .onScene,
-      isTrue,
+  testWidgets('as a page of its own it is a book page: short crease, '
+      'dog-ear for Back, the series steps stand on it', (tester) async {
+    tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final store = fakeCollection(
+      entries: {
+        'vd-1991-lantern': CollectionEntry(mark: Mark.owned, added: _day),
+      },
     );
-    final tag = find.ancestor(
-      of: find.text(Strings.overviewSeries),
-      matching: find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is TagPainter,
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store,
       ),
     );
-    expect(tag, findsOneWidget);
-    expect(
-      (tester.widget<CustomPaint>(tag).painter! as TagPainter).hanging,
-      isFalse,
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => const OverviewScreen()));
+    await tester.pumpAndSettle();
+    final page = tester.widget<BookPage>(
+      find.descendant(
+        of: find.byType(OverviewScreen),
+        matching: find.byType(BookPage),
+      ),
     );
+    expect(page.crease, BookCrease.short);
+    expect(page.pageKey, OverviewBody.pageKey);
+    expect(find.byType(DogEarBack), findsOneWidget);
+    expect(
+      tester.widget<PencilSignTitle>(find.byType(PencilSignTitle)).text,
+      Strings.overviewTitle,
+    );
+    expect(find.byType(OverviewPriceTag), findsOneWidget);
+    expect(find.byType(PencilPlank), findsWidgets);
+    expect(
+      tester.widget<PencilPlank>(find.byType(PencilPlank).first).step,
+      isTrue,
+    );
+  });
+
+  testWidgets('the series heading is printed on the page, as a header', (
+    tester,
+  ) async {
+    await pumpOverview(tester);
+    expect(find.byType(PencilSectionTitle), findsNothing);
+    expect(find.byType(SeriesHeading), findsOneWidget);
     expect(
       find.ancestor(
         of: find.text(Strings.overviewSeries),
@@ -101,7 +130,7 @@ void main() {
     );
   });
 
-  testWidgets('the worth and its fine print share one lamp note', (
+  testWidgets('the worth and its fine print are printed together', (
     tester,
   ) async {
     await pumpOverview(
@@ -115,16 +144,16 @@ void main() {
         'vd-1996-footbridge': CollectionEntry(mark: Mark.owned, added: _day),
       },
     );
-    final note = find.ancestor(
-      of: find.text(Strings.overviewNote),
-      matching: find.byType(PencilNote),
-    );
-    expect(tester.widget<PencilNote>(note).tint, PencilTint.lamp);
+    final worth = find.byType(OverviewWorth);
     expect(
-      find.descendant(of: note, matching: find.text(Strings.overviewWorth)),
+      find.descendant(of: worth, matching: find.text(Strings.overviewNote)),
       findsOneWidget,
     );
-    expect(find.byType(PencilNote), findsOneWidget);
+    expect(
+      find.descendant(of: worth, matching: find.text(Strings.overviewWorth)),
+      findsOneWidget,
+    );
+    expect(find.byType(PencilNote), findsNothing);
   });
 
   testWidgets('the fine print is hidden while no owned mug has a value', (

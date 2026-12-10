@@ -166,8 +166,8 @@ void main() {
     expect(strip(tester, 3), front);
   });
 
-  testWidgets('a mug opened from a scrolled Shelf draws the scene where Home '
-      'left it, through the fade and back', (tester) async {
+  testWidgets('a mug opened from a scrolled Shelf stands the scene on its own '
+      'wall, and the Shelf is as it was when the mug closes', (tester) async {
     await open(tester, AppRoutes.shelf, owned: 12, height: 480);
     final rest = strip(tester, 0);
     await tester.drag(find.byType(ListView), const Offset(0, -300));
@@ -175,35 +175,18 @@ void main() {
     final home = [for (var i = 0; i < 4; i++) strip(tester, i)];
     expect(home.first, isNot(rest), reason: 'the Shelf slid its scene');
 
-    // Every copy of each strip (Home's and the page's) at one place.
-    void lineUp(String when) {
-      for (var i = 0; i < 4; i++) {
-        final at = find.descendant(
-          of: find.byKey(ValueKey('diorama-strip-$i'), skipOffstage: false),
-          matching: find.byType(RepaintBoundary),
-          skipOffstage: false,
-        );
-        for (final e in at.evaluate()) {
-          final box = e.renderObject! as RenderBox;
-          expect(box.localToGlobal(Offset.zero), home[i], reason: '$when $i');
-        }
-      }
-    }
-
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
     nav.pushNamed(AppRoutes.mug(sampleCatalog().mugs.first.id));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
+    // The page is a book page: its scene is the back wall (owner decision
+    // D1), a second diorama over Home's.
     expect(diorama(skipOffstage: false), findsNWidgets(2));
-    lineUp('opening');
     await tester.pumpAndSettle();
-    lineUp('landed');
     nav.pop();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    lineUp('closing');
     await tester.pumpAndSettle();
-    lineUp('back home');
+    expect(diorama(), findsOneWidget);
+    expect([for (var i = 0; i < 4; i++) strip(tester, i)], home);
   });
 
   testWidgets('scrolling Not yet owned moves the middle layers too', (

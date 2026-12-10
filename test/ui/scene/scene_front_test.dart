@@ -465,11 +465,10 @@ void main() {
       });
     }
 
-    testWidgets('Mug has not asked for the front yet: the whole scene', (
-      tester,
-    ) async {
+    testWidgets('the Mug page is a book page: the front strip stands in '
+        'front of its floor', (tester) async {
       await open(tester, AppRoutes.mug(sampleCatalog().mugs.first.id));
-      expect(find.byType(SceneFront), findsNothing);
+      expect(find.byType(SceneFront), findsOneWidget);
     });
   });
 }

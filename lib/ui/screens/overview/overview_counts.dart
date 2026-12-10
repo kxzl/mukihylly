@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../pencil/pencil.dart';
-import '../settings/setting_text.dart' show settingLabel;
+import 'printed.dart';
 
 /// One line of [OverviewCounts]: a label, a number and where a tap goes.
 class CountLine {
@@ -18,9 +18,10 @@ class CountLine {
   final VoidCallback onTap;
 }
 
-/// The counts of the collection on one paper card, as ruled lines: the label
-/// on the left, the number in the hand font on the right, a thin pencil rule
-/// between the lines. Each line is a button of its own for a screen reader.
+/// The counts of the collection as a printed ruled table: the label on the
+/// left, the number in the hand font on the right, a pencil rule above,
+/// between and below the lines. Each line is a button of its own for a
+/// screen reader.
 class OverviewCounts extends StatelessWidget {
   const OverviewCounts({super.key, required this.lines});
 
@@ -28,27 +29,12 @@ class OverviewCounts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.pencil.colors;
-    return PencilCard(
-      index: 1,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.s,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < lines.length; i++) ...[
-            if (i > 0)
-              // A flat 1 dp rule in the soft ink: no shadow, no layer.
-              ColoredBox(
-                color: c.inkSoft.withValues(alpha: .45),
-                child: const SizedBox(height: 1),
-              ),
-            _Line(line: lines[i]),
-          ],
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PrintedRule(),
+        for (final line in lines) ...[_Line(line: line), const PrintedRule()],
+      ],
     );
   }
 }
@@ -67,7 +53,7 @@ class _Line extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return PencilPressable(
       onTap: line.onTap,
-      semanticLabel: settingLabel(line.label, line.number),
+      semanticLabel: printedLabel(line.label, line.number),
       builder: (context, press, lift, focused) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.tap),
         child: Padding(

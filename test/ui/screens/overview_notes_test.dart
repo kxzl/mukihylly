@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
-import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/overview/overview_stats.dart';
 import 'package:mukihylly/ui/screens/overview/overview_worth.dart';
 
@@ -30,7 +29,7 @@ Future<void> pumpWorth(
 
 void main() {
   for (final theme in [AppTheme.light, AppTheme.dark]) {
-    testWidgets('the fine print sits on the worth note, at text scale 2 '
+    testWidgets('the fine print sits under the printed worth, at text scale 2 '
         '(${theme.brightness.name})', (tester) async {
       const stats = OverviewStats(
         owned: 5,
@@ -40,7 +39,7 @@ void main() {
       );
       await pumpWorth(tester, theme, stats);
       expect(tester.takeException(), isNull);
-      final note = find.byType(PencilNote);
+      final note = find.byType(OverviewWorth);
       expect(note, findsOneWidget);
       for (final line in [
         Strings.overviewWorth,
@@ -61,7 +60,7 @@ void main() {
       }
     });
 
-    testWidgets('no owned value: the note keeps the worth line only '
+    testWidgets('no owned value: the worth keeps its line only '
         '(${theme.brightness.name})', (tester) async {
       await pumpWorth(tester, theme, const OverviewStats(owned: 2, noValue: 2));
       expect(tester.takeException(), isNull);

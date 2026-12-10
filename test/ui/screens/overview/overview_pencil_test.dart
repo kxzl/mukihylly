@@ -6,12 +6,13 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/pencil/pencil_painters.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/overview/overview_counts.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
+import 'package:mukihylly/ui/screens/overview/price_tag.dart';
+import 'package:mukihylly/ui/screens/overview/printed.dart';
 import 'package:mukihylly/ui/screens/overview/overview_worth.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
@@ -56,19 +57,32 @@ void main() {
   setUpAll(loadBundledFonts);
   tearDown(() => L10n.setLanguage('en'));
 
-  testWidgets('the worth is one lamp note, the counts one ruled card', (
-    tester,
-  ) async {
+  testWidgets('the worth is printed with a standing price tag, the counts '
+      'are a ruled table', (tester) async {
     await pump(tester);
-    // One note (the worth), no stat tiles.
-    final notes = find.byType(PencilNote);
-    expect(notes, findsOneWidget);
-    expect(tester.widget<PencilNote>(notes).tint, PencilTint.lamp);
+    // No card and no note: the page is printed flat.
+    expect(find.byType(PencilNote), findsNothing);
+    expect(find.byType(PencilCard), findsNothing);
+    final worth = find.byType(OverviewWorth);
+    expect(worth, findsOneWidget);
     expect(
-      find.descendant(of: notes, matching: find.text(Strings.overviewWorth)),
+      find.descendant(of: worth, matching: find.text(Strings.overviewWorth)),
       findsOneWidget,
     );
-    // The counts: five lines in one paper card, each a button of its own.
+    // The tag stands (a StandUp); text never stands up, so none is inside
+    // any standing piece of the page.
+    expect(
+      find.ancestor(
+        of: find.byType(OverviewPriceTag),
+        matching: find.byType(StandUp),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(StandUp), matching: find.byType(Text)),
+      findsNothing,
+    );
+    // The counts: five lines, each a button of its own, between six rules.
     final counts = find.byType(OverviewCounts);
     expect(counts, findsOneWidget);
     final lines = find.descendant(
@@ -77,8 +91,8 @@ void main() {
     );
     expect(lines, findsNWidgets(5));
     expect(
-      find.descendant(of: counts, matching: find.byType(PencilCard)),
-      findsOneWidget,
+      find.descendant(of: counts, matching: find.byType(PrintedRule)),
+      findsNWidgets(6),
     );
     final handle = tester.ensureSemantics();
     expect(
@@ -108,6 +122,25 @@ void main() {
     final series = catalog.mugs.firstWhere((m) => m.series == progress.name);
     expect(progress.slot, MugPicture.seriesSlot(series));
     expect(find.byType(PencilPlank), findsAtLeastNWidgets(1));
+    // The step and its mugs stand up together; the name and count are
+    // printed over them.
+    expect(
+      find.descendant(of: row, matching: find.byType(StandUp)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text(progress.name)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(
+          Strings.overviewSeriesCount(progress.owned, progress.total),
+        ),
+      ),
+      findsOneWidget,
+    );
     // Shape and pattern are the shelf's: from the mug's place in its series.
     final looks = tester
         .widgetList<PencilMug>(mugs)
@@ -145,7 +178,7 @@ void main() {
     expect(find.textContaining('from the rough guide'), findsNothing);
   });
 
-  testWidgets('the fine print is drawn once, inside the lamp note', (
+  testWidgets('the fine print is drawn once, under the printed worth', (
     tester,
   ) async {
     await pump(tester);
@@ -175,7 +208,7 @@ void main() {
     testWidgets('fits at text scale 2 in $language', (tester) async {
       await pump(tester, language: language, textScale: 2);
       expect(tester.takeException(), isNull);
-      // The five count lines stand one under the other, inside the card.
+      // The five count lines stand one under the other, inside the page.
       final lines = find.descendant(
         of: find.byType(OverviewCounts),
         matching: find.byType(PencilPressable),
@@ -185,29 +218,18 @@ void main() {
           tester.getTopLeft(find.byWidget(e.widget)).dy,
       };
       expect(tops.length, 5);
-      final card = find.descendant(
-        of: find.byType(OverviewCounts),
-        matching: find.byType(PencilCard),
-      );
+      final page = tester.getRect(find.byType(OverviewCounts));
       for (final e in lines.evaluate()) {
-        expect(
-          tester.getRect(find.byWidget(e.widget)).right,
-          lessThanOrEqualTo(tester.getRect(card).right),
-        );
+        final line = tester.getRect(find.byWidget(e.widget));
+        expect(line.right, lessThanOrEqualTo(page.right));
+        expect(line.left, greaterThanOrEqualTo(page.left));
       }
-      // The series title keeps its tag inside the page and stays a header.
-      final title = find.byType(PencilSectionTitle);
+      // The series heading stays a header and inside the page.
+      final title = find.text(Strings.overviewSeries);
       await tester.scrollUntilVisible(title, 300);
       expect(title, findsOneWidget);
-      final tag = find.descendant(
-        of: title,
-        matching: find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is TagPainter,
-        ),
-      );
-      expect(tester.getSize(tag).width, lessThanOrEqualTo(360));
       expect(
-        tester.getRect(tag).right,
+        tester.getRect(title).right,
         lessThanOrEqualTo(tester.getSize(find.byType(MaterialApp)).width),
       );
     });

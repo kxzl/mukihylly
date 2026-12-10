@@ -68,4 +68,76 @@ void main() {
         .first;
     expect(box.mode, MotionPoseMode.rest);
   });
+
+  testWidgets('a mug flies back to its standing rect on a folded shelf', (
+    tester,
+  ) async {
+    const shelfMug = ValueKey('shelf-mug');
+    // Home is a page route of the app's own (it folds under a push).
+    await tester.pumpWidget(motionApp(home: const SizedBox()));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          BookTurnRoute<void>(
+            builder: (_) => const BookPage(
+              pageKey: 'shelf',
+              crease: BookCrease.short,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: StandUp(
+                      depth: BookDepth.floor,
+                      child: MugHero(
+                        mugId: 'm',
+                        spot: MugHeroSpot.list,
+                        child: SizedBox(key: shelfMug, width: 80, height: 80),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+    await tester.pumpAndSettle();
+    // The Hero's box keeps its rect while its picture is away.
+    final shelfHero = find.byType(Hero, skipOffstage: false).first;
+    final rest = tester.getRect(shelfHero);
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MugFlightRoute<void>(
+            builder: (_) => const BookPage(
+              pageKey: 'mug',
+              crease: BookCrease.spread,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: MugHero(
+                    mugId: 'm',
+                    spot: MugHeroSpot.page,
+                    child: SizedBox(width: 160, height: 160),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+    await tester.pumpAndSettle();
+    // Under the spread the shelf lies folded flat.
+    final shelf = tester
+        .renderObjectList<RenderMotionPoseBox>(
+          find.ancestor(
+            of: shelfHero,
+            matching: find.byType(MotionPoseBox, skipOffstage: false),
+          ),
+        )
+        .first;
+    expect(shelf.mode, MotionPoseMode.play);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+    // The flight back aims at the rect the mug stands on, not its folded one.
+    expect(tester.getRect(shelfHero), rest);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(shelfMug)), rest);
+  });
 }

@@ -343,8 +343,9 @@ class SceneDiorama extends StatelessWidget {
 }
 
 /// One strip of a book page's stage: a pop-up piece standing on the crease
-/// (the box's bottom), with its flat shadow mask behind it, sliding at its
-/// depth's parallax and leaning back as the floor covers the stage.
+/// (the box's bottom), with its flat shadow mask behind it (folding with
+/// it), sliding at its depth's parallax and leaning back as the floor covers
+/// the stage.
 extension on SceneDiorama {
   Widget _bookStrip(
     BuildContext context,
@@ -357,32 +358,24 @@ extension on SceneDiorama {
     final strip = art.strips[index];
     final depth = index == 0 ? BookDepth.far : BookDepth.mid;
     final shadowFile = strip.shadow;
-    Widget piece = StandUp(
+    final Widget piece = StandUp(
       depth: depth,
-      shadow: const PaperShadow.none(),
+      // The baked mask folds with its strip; one step, as the masks are
+      // composed (`popup_edges.py`).
+      shadow: shadowFile == null
+          ? const PaperShadow.none()
+          : PaperShadow.mask(
+              ResizeImage(
+                AssetImage(SceneDiorama.assetPath(shadowFile)),
+                width: (strip.w * width * ratio / 2).ceil(),
+              ),
+              steps: 1,
+            ),
       child: _Picture(
         image: SceneDiorama.stripImage(art, index, width, ratio),
         fit: BoxFit.fitWidth,
       ),
     );
-    if (shadowFile != null) {
-      piece = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: _MaskShadow(
-              image: ResizeImage(
-                AssetImage(SceneDiorama.assetPath(shadowFile)),
-                width: (strip.w * width * ratio / 2).ceil(),
-              ),
-              // One step, as the masks are composed (`popup_edges.py`).
-              steps: 1,
-            ),
-          ),
-          piece,
-        ],
-      );
-    }
     return Positioned(
       key: ValueKey('diorama-strip-$index'),
       left: strip.x * width,
@@ -441,46 +434,6 @@ class _BookStripScroll extends StatelessWidget {
       );
     },
   );
-}
-
-/// A strip's baked shadow mask, drawn with the shadow alpha as its paint
-/// alpha (no layer, no filter), offset by how far the page's pieces stand.
-class _MaskShadow extends StatelessWidget {
-  const _MaskShadow({required this.image, required this.steps});
-
-  final ImageProvider image;
-  final double steps;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final stand = BookStandUpScope.maybeOf(context);
-    final picture = RepaintBoundary(
-      child: Image(
-        image: image,
-        fit: BoxFit.fitWidth,
-        alignment: Alignment.bottomCenter,
-        opacity: AlwaysStoppedAnimation(BookTokens.shadowAlpha(dark: dark)),
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
-      ),
-    );
-    if (stand == null || context.appMotion.reduced) {
-      return Transform.translate(
-        offset: PaperShadow.offsetFor(steps, 1),
-        child: picture,
-      );
-    }
-    return AnimatedBuilder(
-      animation: stand,
-      child: picture,
-      builder: (context, child) => Transform.translate(
-        offset: PaperShadow.offsetFor(steps, stand.value),
-        child: child,
-      ),
-    );
-  }
 }
 
 /// How far up from the page bottom the front strips of a scene reach, in

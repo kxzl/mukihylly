@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
-import 'stand_up.dart';
+import 'paper_shadow.dart';
 
 /// A kit piece cut out of paper: a white margin of [margin] dp around
 /// [silhouette], with a pencil line on the margin's outer edge, then [child]
@@ -30,7 +30,7 @@ class DieCut extends StatelessWidget implements PaperSilhouette {
   /// The silhouette: its flat shadow follows the cut, margin included only
   /// as far as the outline goes.
   @override
-  Path silhouetteFor(Size size) => silhouette(size);
+  Path silhouetteFor(Size size, PencilStyle style) => silhouette(size);
 
   @override
   Widget build(BuildContext context) {

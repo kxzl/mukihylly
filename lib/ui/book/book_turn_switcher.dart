@@ -79,10 +79,9 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     parent: _change,
     curve: BookMotion.phase(BookMotion.gagStart, BookMotion.gagEnd),
   );
-  late final Animation<double> _fade = CurvedAnimation(
-    parent: _change,
-    curve: BookMotion.phase(0, BookMotion.reducedFade),
-  );
+
+  /// Reduced motion: the whole (shortened) change is the fade.
+  Animation<double> get _fade => _change;
 
   @override
   void initState() {
@@ -130,6 +129,11 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     // A change during a change: the running one lands first.
     if (_change.isAnimating) _change.value = 1;
     BookGag.turns++;
+    // Reduced motion: the change is the fade alone, so the page being left
+    // goes offstage when it ends.
+    _change.duration = AppMotion.of(context).reduced
+        ? const Duration(milliseconds: BookMotion.reducedFade)
+        : BookMotion.duration;
     _from = from;
     _built.add(widget.index);
     _change.forward(from: 0);
@@ -170,46 +174,52 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
       return Offstage(
         key: ValueKey<int>(i),
         offstage: !(shown || i == from),
-        child: IgnorePointer(
-          // The page being left never takes a tap.
-          ignoring: i == from,
-          child: MotionPoseBox(
-            animation: reduced ? _fade : _leaf,
-            pose: pose,
-            mode: turning ? MotionPoseMode.play : MotionPoseMode.rest,
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: [
-                SnapshotWidget(
-                  controller: turning && !reduced ? _snapshot : _still,
-                  mode: SnapshotMode.permissive,
-                  child: TickerMode(
-                    enabled: shown,
-                    child: BookStandDriver(
-                      stand: reduced || from == null
-                          ? kAlwaysCompleteAnimation
-                          : shown
-                          ? _stand
-                          : i == from
-                          ? _fold
-                          : kAlwaysCompleteAnimation,
-                      folding: !reduced && i == from,
-                      gag: shown && from != null && !reduced ? _gag : null,
-                      child: Builder(
-                        builder: (context) => widget.builder(context, i),
+        // The page being left never takes a tap, and screen readers skip it.
+        child: ExcludeSemantics(
+          excluding: i == from,
+          child: IgnorePointer(
+            ignoring: i == from,
+            child: MotionPoseBox(
+              animation: reduced ? _fade : _leaf,
+              pose: pose,
+              mode: turning ? MotionPoseMode.play : MotionPoseMode.rest,
+              // A page turning in (backward) takes taps on its resting rect
+              // from 0 ms, tabs included.
+              hitAtRest: true,
+              child: Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  SnapshotWidget(
+                    controller: turning && !reduced ? _snapshot : _still,
+                    mode: SnapshotMode.permissive,
+                    child: TickerMode(
+                      enabled: shown,
+                      child: BookStandDriver(
+                        stand: reduced || from == null
+                            ? kAlwaysCompleteAnimation
+                            : shown
+                            ? _stand
+                            : i == from
+                            ? _fold
+                            : kAlwaysCompleteAnimation,
+                        folding: !reduced && i == from,
+                        gag: shown && from != null && !reduced ? _gag : null,
+                        child: Builder(
+                          builder: (context) => widget.builder(context, i),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: _LeafOverlay(
-                      leaf: turning && !reduced ? _leaf : null,
-                      reverse: backward,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: _LeafOverlay(
+                        leaf: turning && !reduced ? _leaf : null,
+                        reverse: backward,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

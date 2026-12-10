@@ -175,7 +175,8 @@ the scenes.
   edge baked in by script (D5).
 - **Flat shadows.** A standing piece casts a flat, hard-edged shadow: its outline, offset (3, 4) per depth step,
   filled in ink at 12 % by day and 22 % at night (`BookTokens.shadowOffset`, `shadowAlpha`). Painted paths or baked
-  masks; never blur, never `BoxShadow` (D4).
+  masks; never blur, never `BoxShadow` (D4). The shadow folds with its piece: it shrinks onto the hinge and its
+  offset goes to zero as the piece lies down, so a flat piece casts none.
 - **Coloured pencil.** Lines are graphite, wobbly, with small overshoots at corners. Colour is hatched, like the scenes.
 - **Whimsy in moments.** A sleepy cat or a bird pops in on about one page change in three (D8). The spec's "few taps,
   no clutter" rule wins over decoration.
@@ -429,11 +430,12 @@ still stand (shadow, no motion).
 |---|---|---|---|
 | Tab spring | 0 to 180 | the tapped tab rises 8 dp, one overshoot | `Cubic(0.22, 1.2, 0.36, 1)` |
 | Fold flat | 0 to 140 | the old page's floor pieces, then strips, then wall tip back to 84 degrees, front first, 20 apart | ease in |
-| Leaf turn | 100 to 380 | the old page (one snapshot) turns 0 to 100 degrees on the spine, a flat ink rect over it from 0 to 22 %, a pencil line on its free edge | `AppMotion.pageTurnCurve` |
+| Leaf turn | 100 to 380 | the old page (one snapshot) turns 0 to 100 degrees on the spine, shaded by a flat ink rect from 0 to 22 % as it turns, a pencil line on its free edge | `AppMotion.pageTurnCurve` |
 | Stand up | 300 to 560 | wall, strips, then floor pieces by row, back to front, each 200 ms; the step between starts shrinks so all fit | pop curve, one overshoot |
 | Gag | 470 to 580 | a critter pops and hops once, steam curls once; at most one per change | spring, one bounce |
 
-- The new page takes taps from 0 ms. A second tap jumps the running change to its end, then the next one starts.
+- The new page takes taps from 0 ms, on its resting rect, also while it turns in. A second tap jumps the running
+  change to its end, then the next one starts.
 - Backward (to a lower tab): the new page turns in from the left over the old one.
 - Only pieces on screen when the change starts move, at most 16 (`BookTokens.maxMovingPieces`); the rest stand at
   once, and pieces scrolled in later never animate.
@@ -443,8 +445,9 @@ still stand (shadow, no motion).
   stands up around it. 280 ms in, 240 ms back.
 - Gags (D8): one critter on about one change in three (`pencilHash(pageKey, turnCount) % 3 == 0`), at a spot the page
   names. Never on the first frame of a cold start.
-- Text never moves in 3D. A moving piece draws from one raster while it moves (a snapshot, or the kit's image tier
-  `PencilImageCache`), and from its picture at rest.
+- Text never moves in 3D. A moving kit piece draws from one raster while it moves: every `StandUp` puts its piece
+  under a `PencilImageTier`, so the kit painters in it draw from `PencilImageCache` (one image per look and size), and
+  a piece with text uses a snapshot. At rest it draws its picture again.
 
 | Other motion | What it does | Timing |
 |---|---|---|

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
 import 'pencil_grain.dart';
@@ -204,9 +205,19 @@ abstract class PencilPainter extends CustomPainter {
     );
   }
 
+  /// The pixel ratio of the image tier while a [PencilImageTier] paints a
+  /// moving piece, else null.
+  static double? _tierDpr;
+
   /// Paints the sliver at [sliver] (or none) and the piece raised by [lift].
+  /// Inside a moving [PencilImageTier] it draws from the image tier.
   void paintPiece(Canvas canvas, Size size, {Offset? sliver, double lift = 0}) {
     if (size.isEmpty) return;
+    final dpr = _tierDpr;
+    if (dpr != null) {
+      paintImage(canvas, size, dpr, sliver: sliver, lift: lift);
+      return;
+    }
     final b = bucketed(size);
     final rec = record(size);
     final scaled = b != size;
@@ -224,7 +235,13 @@ abstract class PencilPainter extends CustomPainter {
   /// Paints the piece from the image tier ([PencilImageCache]) at pixel
   /// ratio [dpr], with its sliver as a flat path: for a piece that moves in
   /// 3D. The image is shared by every piece with the same key and size.
-  void paintImage(Canvas canvas, Size size, double dpr, {Offset? sliver}) {
+  void paintImage(
+    Canvas canvas,
+    Size size,
+    double dpr, {
+    Offset? sliver,
+    double lift = 0,
+  }) {
     if (size.isEmpty) return;
     final b = bucketed(size);
     final rec = record(size);
@@ -240,6 +257,7 @@ abstract class PencilPainter extends CustomPainter {
       dpr,
       () => rec.picture,
     );
+    if (lift != 0) canvas.translate(0, -lift);
     canvas.drawImageRect(
       image,
       Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
@@ -257,6 +275,65 @@ abstract class PencilPainter extends CustomPainter {
   bool shouldRepaint(PencilPainter oldDelegate) =>
       oldDelegate.runtimeType != runtimeType ||
       oldDelegate.cacheKey != cacheKey;
+}
+
+/// Kit painters under it draw from the image tier ([PencilImageCache]) at
+/// [dpr] while [moving]: a `StandUp` puts one around its piece, on, while
+/// the piece stands up or folds. Only painting under this box (up to the
+/// next repaint boundary) is affected; at rest nothing changes.
+class PencilImageTier extends SingleChildRenderObjectWidget {
+  const PencilImageTier({
+    super.key,
+    required this.moving,
+    required this.dpr,
+    super.child,
+  });
+
+  final bool moving;
+  final double dpr;
+
+  @override
+  RenderPencilImageTier createRenderObject(BuildContext context) =>
+      RenderPencilImageTier(moving: moving, dpr: dpr);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderPencilImageTier renderObject,
+  ) => renderObject
+    ..moving = moving
+    ..dpr = dpr;
+}
+
+/// The render object of [PencilImageTier].
+class RenderPencilImageTier extends RenderProxyBox {
+  RenderPencilImageTier({required this._moving, required this._dpr});
+
+  bool _moving;
+  set moving(bool value) {
+    if (value == _moving) return;
+    _moving = value;
+    markNeedsPaint();
+  }
+
+  double _dpr;
+  set dpr(double value) {
+    if (value == _dpr) return;
+    _dpr = value;
+    if (_moving) markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_moving) return super.paint(context, offset);
+    final outer = PencilPainter._tierDpr;
+    PencilPainter._tierDpr = _dpr;
+    try {
+      super.paint(context, offset);
+    } finally {
+      PencilPainter._tierDpr = outer;
+    }
+  }
 }
 
 /// Drops every cached picture and grain tint, so edited painters and tokens

@@ -325,8 +325,8 @@ abstract final class BookMotion {
   static const Curve foldCurve = Curves.easeIn;
 
   /// The old page (one snapshot) turns away on the spine, 0 to
-  /// `AppMotion.pageTurnDegrees`, with a flat ink rect over the page under it
-  /// from 0 to [leafShade] and a line on its free edge.
+  /// `AppMotion.pageTurnDegrees`, shaded by a flat ink rect over the turning
+  /// leaf from 0 to [leafShade] and a line on its free edge.
   static const int leafStart = 100, leafEnd = 380;
   static const double leafShade = 0.22;
 

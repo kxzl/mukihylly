@@ -8,6 +8,7 @@ import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart' show MugPainter;
 
 import '../../helpers/bundled_fonts.dart';
 import '../motion/motion_test_utils.dart';
@@ -19,9 +20,12 @@ const _items = [
 ];
 
 /// Home-like: three pages, each with [rows] standing rows of a 40 dp piece
-/// and a printed line.
+/// and a printed line; [dense]: 80 rows of a 16 dp piece, no text, so far
+/// more than the cap are on screen.
 class _Home extends StatefulWidget {
-  const _Home();
+  const _Home({this.dense = false});
+
+  final bool dense;
 
   static const int rows = 30;
 
@@ -50,34 +54,67 @@ class _HomeState extends State<_Home> {
       ),
       slivers: [
         SliverList.builder(
-          itemCount: _Home.rows,
-          itemBuilder: (context, row) => Column(
-            children: [
-              StandUp(
-                depth: BookDepth.floor,
-                order: row,
-                child: SizedBox(
-                  key: ValueKey('p$i-piece-$row'),
-                  height: 40,
-                  width: 200,
+          itemCount: widget.dense ? 80 : _Home.rows,
+          itemBuilder: (context, row) => widget.dense
+              ? StandUp(
+                  depth: BookDepth.floor,
+                  order: row,
+                  child: SizedBox(
+                    key: ValueKey('p$i-piece-$row'),
+                    height: 16,
+                    width: 200,
+                  ),
+                )
+              : Column(
+                  children: [
+                    StandUp(
+                      depth: BookDepth.floor,
+                      order: row,
+                      child: SizedBox(
+                        key: ValueKey('p$i-piece-$row'),
+                        height: 40,
+                        width: 200,
+                      ),
+                    ),
+                    Text('Row $row of page $i'),
+                  ],
                 ),
-              ),
-              Text('Row $row of page $i'),
-            ],
-          ),
         ),
       ],
     ),
   );
 }
 
-Future<void> _pumpHome(WidgetTester tester, {bool reduced = false}) async {
+Future<void> _pumpHome(
+  WidgetTester tester, {
+  bool reduced = false,
+  bool dense = false,
+}) async {
   tester.view.physicalSize = const Size(411, 914);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(motionApp(home: const _Home(), reduced: reduced));
+  await tester.pumpWidget(
+    motionApp(
+      home: _Home(dense: dense),
+      reduced: reduced,
+    ),
+  );
   await tester.pumpAndSettle();
 }
+
+/// The pose box of the piece with [key] (the one nearest to it).
+RenderMotionPoseBox _boxOf(WidgetTester tester, String key) => tester
+    .renderObjectList<RenderMotionPoseBox>(
+      find.ancestor(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(MotionPoseBox),
+      ),
+    )
+    .first;
+
+bool _tipped(RenderMotionPoseBox box) =>
+    box.mode == MotionPoseMode.play &&
+    box.pose.writeTransform(Matrix4.identity(), box.animation.value, box.size);
 
 /// The pose boxes that move their child right now.
 List<RenderMotionPoseBox> _moving(WidgetTester tester) => [
@@ -108,30 +145,49 @@ void main() {
     }
   });
 
-  testWidgets('a change moves only pieces on screen, at most 16, and folds '
-      'the old page', (tester) async {
-    await _pumpHome(tester);
+  testWidgets('a change folds the old page and stands exactly 16 pieces '
+      'of the new one; the rest stand at once', (tester) async {
+    await _pumpHome(tester, dense: true);
     await tester.tap(find.text('Not yet owned'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     // Fold phase: pieces of page 0 tip back.
-    final folding = _moving(tester);
-    expect(folding, isNotEmpty);
+    expect(_moving(tester), isNotEmpty);
+    // Stand phase, 60 ms in: no planned piece has finished yet.
     await tester.pump(const Duration(milliseconds: 300));
-    // Stand phase (360 ms): pieces of page 1 rise; never more than the cap,
-    // the wall counted.
-    final standing = _moving(tester);
-    expect(standing, isNotEmpty);
-    // Grouped by the stand value that drives them: the rising page's group
-    // holds at most the cap (plus its wall); the old page lies flat.
-    final groups = <Animation<double>, int>{};
-    for (final box in standing) {
-      groups[box.animation] = (groups[box.animation] ?? 0) + 1;
-    }
-    for (final count in groups.values) {
-      expect(count, lessThanOrEqualTo(BookTokens.maxMovingPieces + 1));
-    }
-    // Rows far below the screen are built in the cache extent but stand.
+    final rising = tester
+        .renderObjectList<RenderMotionPoseBox>(
+          find.ancestor(
+            of: find.byKey(const ValueKey('p1-piece-0')),
+            matching: find.byType(MotionPoseBox),
+          ),
+        )
+        .first
+        .animation;
+    final pieces = [
+      for (var row = 0; row < 80; row++)
+        if (find.byKey(ValueKey('p1-piece-$row')).evaluate().isNotEmpty)
+          (row, _boxOf(tester, 'p1-piece-$row')),
+    ];
+    // All built rows are on screen (the page builds no cache extent).
+    expect(pieces.length, greaterThan(BookTokens.maxMovingPieces + 10));
+    final moving = [
+      for (final (row, box) in pieces)
+        if (identical(box.animation, rising) && _tipped(box)) row,
+    ];
+    // The wall sign is one of the 16 when it is on the page.
+    final wall = _moving(tester).where(
+      (b) => identical(b.animation, rising) && !pieces.any((p) => p.$2 == b),
+    );
+    expect(moving.length + wall.length, BookTokens.maxMovingPieces);
+    // The rows past the cap stand, untouched, and they are the front ones.
+    final still = [
+      for (final (row, box) in pieces)
+        if (!_tipped(box)) row,
+    ];
+    expect(still.length, pieces.length - moving.length);
+    expect(still, isNotEmpty);
+    expect(still.first, greaterThan(moving.last));
     await tester.pumpAndSettle();
     expect(_moving(tester), isEmpty);
     for (final box in poseBoxes(tester)) {
@@ -146,6 +202,53 @@ void main() {
         reason: 'no snapshot left on at rest',
       );
     }
+  });
+
+  testWidgets('a piece scrolled in during a change stands at once', (
+    tester,
+  ) async {
+    await _pumpHome(tester, dense: true);
+    await tester.tap(find.text('Not yet owned'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
+    // Scroll page 1 far down mid stand-up: rows built now never animate.
+    final list = find.byType(Scrollable).hitTestable().first;
+    tester.state<ScrollableState>(list).position.jumpTo(900);
+    await tester.pump();
+    final late = [
+      for (var row = 60; row < 80; row++)
+        if (find.byKey(ValueKey('p1-piece-$row')).evaluate().isNotEmpty)
+          _boxOf(tester, 'p1-piece-$row'),
+    ];
+    expect(late, isNotEmpty);
+    for (final box in late) {
+      expect(_tipped(box), isFalse);
+    }
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a tab tap during a backward change lands on the new page', (
+    tester,
+  ) async {
+    await _pumpHome(tester);
+    final home = tester.state<_HomeState>(find.byType(_Home));
+    await tester.tap(find.text('Overview').hitTestable());
+    await tester.pumpAndSettle();
+    expect(home.index, 2);
+    // Back to the first page: that page turns in over the third.
+    await tester.tap(find.text('Shelf').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(home.index, 0);
+    expect(_moving(tester), isNotEmpty, reason: 'the backward change runs');
+    // Its tabs take the tap from the start, on their resting rect.
+    await tester.tap(find.text('Not yet owned').hitTestable());
+    await tester.pump();
+    expect(home.index, 1);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(_moving(tester), isNotEmpty, reason: 'a new change runs');
+    await tester.pumpAndSettle();
+    expect(find.text('Row 0 of page 1').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a pushed book page folds the page under it, and it stands '
@@ -169,6 +272,9 @@ void main() {
     expect(find.text('pushed body'), findsOneWidget);
     expect(find.text('Back'), findsNothing, reason: 'the dog-ear has no text');
     await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_moving(tester), isNotEmpty, reason: 'the page stands up again');
     await tester.pumpAndSettle();
     expect(find.text('pushed body'), findsNothing);
     expect(_moving(tester), isEmpty);
@@ -260,7 +366,8 @@ void main() {
     expect(pop.mode, MotionPoseMode.rest);
   });
 
-  test('the image tier stays under its byte cap with 500 mugs', () {
+  test('the image tier stays under its byte cap, and 500 real mugs share '
+      'one image per look', () {
     PencilImageCache.clear();
     addTearDown(PencilImageCache.clear);
     ui.Picture draw() {
@@ -279,12 +386,33 @@ void main() {
         lessThanOrEqualTo(BookTokens.imageCacheBytes),
       );
     }
-    // Shared by kind and size: 500 mugs of 6 kinds are 6 images.
+    // Real die-cut mug painters, with the key the kit uses: 500 mugs of 6
+    // colours, 3 shapes and 4 patterns are 72 looks, so 72 images.
     PencilImageCache.clear();
+    const style = PencilStyle.light;
+    final c = style.colors;
+    final colors = [c.lamp, c.heart, c.spruce, c.lavender, c.primary, c.cream];
+    final looks = <Object>{};
+    final canvas = Canvas(ui.PictureRecorder());
     for (var i = 0; i < 500; i++) {
-      PencilImageCache.get(('mug', i % 6), const Size(64, 80), 3, draw);
+      final painter = MugPainter(
+        style,
+        color: colors[i % 6],
+        shape: PencilMugShape.values[(i ~/ 6) % 3],
+        pattern: PencilMugPattern.values[(i ~/ 18) % 4],
+        dieCut: true,
+        patternColor: c.lamp,
+      );
+      looks.add(painter.cacheKey);
+      painter.paintImage(canvas, const Size(64, 80), 3);
     }
-    expect(PencilImageCache.length, 6);
-    expect(PencilImageCache.hits, 494);
+    expect(looks, hasLength(72));
+    expect(PencilImageCache.length, looks.length);
+    expect(PencilImageCache.misses, looks.length);
+    expect(PencilImageCache.hits, 500 - looks.length);
+    expect(
+      PencilImageCache.bytes,
+      lessThanOrEqualTo(BookTokens.imageCacheBytes),
+    );
   });
 }

@@ -196,6 +196,10 @@ class _BookPageState extends State<BookPage>
   /// The page folds flat under a page pushed over it (the route's
   /// secondary animation), and stands up again when that page is popped.
   Animation<double>? _fold;
+
+  /// The curve under [_fold]: it listens to the route, so it is disposed
+  /// when the fold ends.
+  CurvedAnimation? _foldCurve;
   bool _started = false;
   double _headerHeight = BookTokens.headerGuess;
   double _crease = 0;
@@ -284,17 +288,22 @@ class _BookPageState extends State<BookPage>
     final covered = _covered;
     if (covered == null) return;
     if (status == AnimationStatus.dismissed) {
-      if (_fold != null) setState(() => _fold = null);
+      if (_fold != null) setState(_dropFold);
     } else if (_fold == null) {
-      setState(
-        () => _fold = ReverseAnimation(
-          CurvedAnimation(
-            parent: covered,
-            curve: const Interval(0, BookMotion.coverFold),
-          ),
-        ),
-      );
+      setState(() {
+        final curve = _foldCurve = CurvedAnimation(
+          parent: covered,
+          curve: const Interval(0, BookMotion.coverFold),
+        );
+        _fold = ReverseAnimation(curve);
+      });
     }
+  }
+
+  void _dropFold() {
+    _foldCurve?.dispose();
+    _foldCurve = null;
+    _fold = null;
   }
 
   void _onScroll() {
@@ -345,6 +354,7 @@ class _BookPageState extends State<BookPage>
   void dispose() {
     _waiting?.removeStatusListener(_onRoute);
     _covered?.removeStatusListener(_onCovered);
+    _dropFold();
     _controller.dispose();
     _scroll.dispose();
     _own.dispose();
@@ -376,7 +386,10 @@ class _BookPageState extends State<BookPage>
         _crease = crease;
         _band = band;
         // The wall panel inside the stage box (the page from its top to the
-        // crease, full width, so the scene decodes at the page width).
+        // crease). The wall, the strips and the front all lay out at the full
+        // page width and only clip to the panel: that is the width
+        // `ScenePrecache.warmStart` decodes at, so a cold start draws them in
+        // its first frame. Never size a scene layer to the panel.
         final wall = Rect.fromLTRB(
           gutter + BookTokens.wallInset,
           padding.top + BookTokens.wallTop,

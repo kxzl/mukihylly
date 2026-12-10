@@ -45,7 +45,7 @@ class MotionPoseBox extends SingleChildRenderObjectWidget {
 
   /// True: touches land where the child rests, not where the pose has moved
   /// it (a pop-up piece that lies flat still takes a tap on its standing
-  /// rect).
+  /// rect), and `localToGlobal` reports the resting rect too.
   final bool hitAtRest;
 
   @override
@@ -225,7 +225,9 @@ class RenderMotionPoseBox extends RenderProxyBox {
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (_updateMatrix()) transform.multiply(_matrix);
+    // With [hitAtRest] the geometry is the resting rect for everyone: a Hero
+    // that flies back to a piece lying flat lands where it will stand.
+    if (!hitAtRest && _updateMatrix()) transform.multiply(_matrix);
   }
 
   @override

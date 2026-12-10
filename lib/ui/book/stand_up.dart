@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../motion/motion_pose.dart';
 import '../motion/motion_pose_box.dart';
-import 'die_cut.dart';
+import '../pencil/pencil_cache.dart';
 import 'paper_shadow.dart';
 
 /// Depth of a standing piece, back to front: picks its stagger band, its
@@ -44,13 +44,6 @@ enum BookDepth {
     BookDepth.floor => BookTokens.parallaxFloor,
     BookDepth.front => 0,
   };
-}
-
-/// A piece whose outline its flat shadow follows (`PaperShadow.cut`). Kit
-/// pieces that stand implement it; a [DieCut] does.
-abstract interface class PaperSilhouette {
-  /// The outline in a box of [size].
-  Path silhouetteFor(Size size);
 }
 
 /// A timing that keeps a piece standing (a piece past the moving cap, or one
@@ -149,6 +142,9 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   int _serial = 0;
   bool _planPending = false;
 
+  /// True once this run is planned: a piece built later stands at once.
+  bool _planned = false;
+
   @override
   void initState() {
     super.initState();
@@ -188,6 +184,7 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   void _unregister(_StandUpBoxState piece) => _pieces.remove(piece);
 
   void _onStatus(AnimationStatus status) {
+    if (status.isCompleted || status.isDismissed) _planned = false;
     if (status == AnimationStatus.forward ||
         status == AnimationStatus.reverse) {
       // Plan now with last frame's layout (pieces already on the page),
@@ -208,6 +205,7 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
 
   /// Gives each piece on screen its slot; the rest stand at once.
   void _plan() {
+    _planned = widget.stand.isAnimating;
     final scope = context.findRenderObject();
     final view = scope is RenderBox && scope.hasSize
         ? Offset.zero & scope.size
@@ -242,17 +240,22 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
 /// as the page's stand value runs, and at rest as a plain child with no
 /// layer. While it moves it still takes taps at its resting rect, so motion
 /// never blocks input. Its flat [shadow] lies under it, offset by
-/// `BookTokens.shadowOffset` times the depth's steps times how far the piece
-/// stands; never blurred.
+/// `BookTokens.shadowOffset` times the depth's steps; never blurred. The
+/// shadow folds with the piece: it shrinks onto the hinge and its offset
+/// goes to zero as the piece lies down, so a flat piece casts none. It is
+/// recorded once and moved by a transform; nothing is drawn again per frame.
 ///
-/// [snapshot]: draw the child from one picture while it moves (a piece
-/// with text, such as the title sign; Impeller would otherwise draw its
-/// glyphs again on every frame). Under reduced motion, or for
+/// While it moves, the kit pieces in it draw from the image tier
+/// (`PencilImageTier`, `PencilImageCache`): one raster per kind and size.
+/// [snapshot]: draw the whole child from one picture while it moves (a
+/// piece with text, such as the title sign; Impeller would otherwise draw
+/// its glyphs again on every frame). Under reduced motion, or for
 /// [BookDepth.front], the piece never moves; it still casts its shadow.
 ///
 /// `PaperShadow.cut` follows the child's outline when the child is a
-/// [PaperSilhouette] (a [DieCut], a kit piece that implements it); any other
-/// child casts no shadow unless it gets a `PaperShadow.path`.
+/// [PaperSilhouette] (a `DieCut`, a kit piece that implements it); any other
+/// child casts no shadow unless it gets a `PaperShadow.path`. A
+/// `PaperShadow.mask` draws a baked image (a scene strip).
 class StandUp extends StatelessWidget {
   const StandUp({
     super.key,
@@ -286,19 +289,23 @@ class StandUp extends StatelessWidget {
   /// The slots an unplanned piece's default timing assumes.
   static const int slots = 8;
 
-  /// The outline [shadow] follows for [child] in a box of [size], or null
-  /// for no shadow.
-  static Path? shadowShape(PaperShadow shadow, Widget child, Size size) =>
-      switch (shadow.kind) {
-        PaperShadowKind.none || PaperShadowKind.mask => null,
-        PaperShadowKind.path => shadow.path!(size),
-        // A box-shaped shadow under a free-form piece reads as a grey card:
-        // without an outline there is no shadow.
-        PaperShadowKind.cut =>
-          child is PaperSilhouette
-              ? (child as PaperSilhouette).silhouetteFor(size)
-              : null,
-      };
+  /// The outline [shadow] follows for [child] in a box of [size] on a page
+  /// in [style], or null for no shadow.
+  static Path? shadowShape(
+    PaperShadow shadow,
+    Widget child,
+    Size size,
+    PencilStyle style,
+  ) => switch (shadow.kind) {
+    PaperShadowKind.none || PaperShadowKind.mask => null,
+    PaperShadowKind.path => shadow.path!(size),
+    // A box-shaped shadow under a free-form piece reads as a grey card:
+    // without an outline there is no shadow.
+    PaperShadowKind.cut =>
+      child is PaperSilhouette
+          ? (child as PaperSilhouette).silhouetteFor(size, style)
+          : null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -379,11 +386,14 @@ class _StandUpBoxState extends State<_StandUpBox> {
     final scope = _scope = widget.scope;
     if (scope != null) {
       _serial = scope._register(this);
-      // Until the plan: a slot from the depth and order alone.
-      _timing = BookMotion.standInterval(
-        _slot.clamp(0, StandUp.slots - 1),
-        StandUp.slots,
-      );
+      // Built while a planned run goes on (scrolled in): stands at once.
+      // Else until the plan: a slot from the depth and order alone.
+      _timing = scope._planned && scope.widget.stand.isAnimating
+          ? const _Standing()
+          : BookMotion.standInterval(
+              _slot.clamp(0, StandUp.slots - 1),
+              StandUp.slots,
+            );
     }
     _syncStand();
   }
@@ -432,13 +442,6 @@ class _StandUpBoxState extends State<_StandUpBox> {
     return box.overlaps(view);
   }
 
-  /// How far the piece stands now, 0 to 1 (1 at rest).
-  double get progress {
-    final stand = _stand;
-    if (stand == null || _rest) return 1;
-    return _timing.transform(stand.value.clamp(0.0, 1.0));
-  }
-
   @override
   void dispose() {
     _detach();
@@ -452,8 +455,19 @@ class _StandUpBoxState extends State<_StandUpBox> {
     // subtree with the new animation).
     if (!identical(_scope?.widget.stand, _stand)) _syncStand();
     final stand = _stand;
-    Widget piece = StandUpMoving(
-      moving: !_rest,
+    final mode = _rest ? MotionPoseMode.rest : MotionPoseMode.play;
+    final shadow = widget.shadow;
+    final steps = shadow.steps ?? widget.depth.shadowSteps;
+    // A cut shadow needs an outline: a plain child casts none.
+    final casts =
+        steps > 0 &&
+        switch (shadow.kind) {
+          PaperShadowKind.none => false,
+          PaperShadowKind.cut => widget.child is PaperSilhouette,
+          PaperShadowKind.path || PaperShadowKind.mask => true,
+        };
+    Widget piece = PaperShadowCast(
+      casts: casts && shadow.kind == PaperShadowKind.cut,
       child: widget.snapshot
           ? SnapshotWidget(
               controller: _snapshot,
@@ -466,26 +480,71 @@ class _StandUpBoxState extends State<_StandUpBox> {
       piece = MotionPoseBox(
         animation: stand,
         pose: _pose,
-        mode: _rest ? MotionPoseMode.rest : MotionPoseMode.play,
+        mode: mode,
         hitAtRest: true,
-        child: piece,
+        child: PencilImageTier(
+          moving: !_rest,
+          dpr: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
+          child: piece,
+        ),
       );
     }
-    final steps = widget.depth.shadowSteps;
-    if (steps <= 0 ||
-        widget.shadow.kind == PaperShadowKind.none ||
-        widget.shadow.kind == PaperShadowKind.mask) {
-      return piece;
-    }
     final pencil = context.pencil;
-    return CustomPaint(
-      painter: _ShadowPainter(
-        piece: this,
-        repaint: _rest ? null : stand,
-        steps: steps,
-        color: PaperShadow.colorOf(pencil.colors.inkFixed, dark: pencil.isDark),
-      ),
-      child: piece,
+    // One tree shape whether it casts or not (a chip that gets chosen keeps
+    // its state).
+    final Widget shape = !casts
+        ? const SizedBox.shrink()
+        : shadow.kind == PaperShadowKind.mask
+        ? Image(
+            image: shadow.mask!,
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.bottomCenter,
+            // Paint alpha: no layer.
+            opacity: AlwaysStoppedAnimation(
+              BookTokens.shadowAlpha(dark: pencil.isDark),
+            ),
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            errorBuilder: (context, error, stackTrace) =>
+                const SizedBox.shrink(),
+          )
+        : CustomPaint(
+            painter: _ShadowShapePainter(
+              shadow: shadow,
+              child: widget.child,
+              style: pencil,
+              color: PaperShadow.colorOf(
+                pencil.colors.inkFixed,
+                dark: pencil.isDark,
+              ),
+            ),
+          );
+    final full = PaperShadow.offsetFor(steps, 1);
+    return Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: StandUpShadow(
+              child: Transform.translate(
+                offset: full,
+                child: stand == null || !casts
+                    ? shape
+                    // Its own layer: the shadow is recorded once and only
+                    // its transform changes while the piece moves.
+                    : MotionPoseBox(
+                        animation: stand,
+                        pose: _ShadowPose(this, full),
+                        mode: mode,
+                        child: shape,
+                      ),
+              ),
+            ),
+          ),
+        ),
+        piece,
+      ],
     );
   }
 }
@@ -509,57 +568,78 @@ class _PlannedPose extends MotionPose {
   );
 }
 
-/// The flat shadow of a [StandUp]: its outline, offset by how far it
-/// stands, one fill at the shadow ink. Painted under the piece, outside its
-/// transform: a shadow lies on the page.
-class _ShadowPainter extends CustomPainter {
-  _ShadowPainter({
-    required this.piece,
-    required super.repaint,
-    required this.steps,
+/// The shadow of a piece that moves: at the piece's progress `p` it is
+/// squashed to `p` of its height onto the hinge, and its offset ([full] at
+/// rest) shrinks to `p` of it. Flat (`p` 0): nothing is drawn.
+class _ShadowPose extends MotionPose {
+  _ShadowPose(this.piece, this.full);
+
+  final _StandUpBoxState piece;
+  final Offset full;
+
+  double _progress(double t) =>
+      piece._timing.transform(t.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+
+  @override
+  double opacityAt(double t) => _progress(t) <= 0 ? 0 : 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    final p = _progress(t);
+    if (p >= 1) return false;
+    final hingeY = piece.widget.hinge.alongSize(size).dy;
+    out
+      ..translateByDouble(full.dx * (p - 1), full.dy * (p - 1) + hingeY, 0, 1)
+      ..scaleByDouble(1, p, 1, 1)
+      ..translateByDouble(0, -hingeY, 0, 1);
+    return true;
+  }
+}
+
+/// The flat shadow shape of a [StandUp] at rest: its outline, one fill at
+/// the shadow ink, unshifted (the [StandUp] moves it).
+class _ShadowShapePainter extends CustomPainter {
+  _ShadowShapePainter({
+    required this.shadow,
+    required this.child,
+    required this.style,
     required this.color,
   });
 
-  final _StandUpBoxState piece;
-  final double steps;
+  final PaperShadow shadow;
+  final Widget child;
+  final PencilStyle style;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final offset = PaperShadow.offsetFor(steps, piece.progress);
-    if (offset == Offset.zero) return;
-    final shape = StandUp.shadowShape(
-      piece.widget.shadow,
-      piece.widget.child,
-      size,
-    );
+    final shape = StandUp.shadowShape(shadow, child, size, style);
     if (shape == null) return;
-    PaperShadow.paintPath(canvas, shape, offset, color);
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..color = color
+        ..isAntiAlias = true,
+    );
   }
 
   @override
-  bool shouldRepaint(_ShadowPainter old) =>
-      old.steps != steps || old.color != color || !identical(old.piece, piece);
+  bool shouldRepaint(_ShadowShapePainter old) =>
+      old.color != color ||
+      old.style != style ||
+      old.shadow != shadow ||
+      !identical(old.child, child);
 }
 
-/// Tells the kit pieces inside a [StandUp] whether it moves right now, so
-/// a pencil piece can draw from the image tier
-/// (`PencilPainter.paintImage`) while it moves and from its picture at rest.
-class StandUpMoving extends InheritedWidget {
-  const StandUpMoving({super.key, required this.moving, required super.child});
+/// The flat cast shadow under a [StandUp] (a marker for tests and tools).
+class StandUpShadow extends StatelessWidget {
+  const StandUpShadow({super.key, required this.child});
 
-  final bool moving;
-
-  /// True while the [StandUp] around [context] moves. Depends on it: the
-  /// piece rebuilds when the motion starts and ends, not per frame.
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<StandUpMoving>()?.moving ??
-      false;
+  final Widget child;
 
   @override
-  bool updateShouldNotify(StandUpMoving oldWidget) =>
-      moving != oldWidget.moving;
+  Widget build(BuildContext context) => child;
 }
 
 /// A page change that drives the stand-up of the page under it: the

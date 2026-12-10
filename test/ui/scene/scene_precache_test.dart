@@ -14,6 +14,7 @@ import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/motion/motion_pose_box.dart';
 import 'package:mukihylly/ui/scene/scene_backdrop.dart';
@@ -303,6 +304,36 @@ void main() {
       expect(drawn(tester), hasLength(4), reason: 'seed $seed');
       expect(drawn(tester).values, everyElement(isTrue));
     }
+  });
+
+  testWidgets('a book page\'s wall, strips and front use the warm-up\'s '
+      'width: Home draws them whole in its first frame', (tester) async {
+    final bundle = SlowSkyBundle(id)..releaseSkies();
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    await tester.runAsync(
+      () => ScenePrecache.warmStart(
+        settings: const AppSettings(scenery: id),
+        random: Random(1),
+        view: tester.view,
+        bundle: bundle,
+      ),
+    );
+    final warmed = bundle.loaded.length;
+    await pumpBackdrop(
+      tester,
+      bundle,
+      home: const BookPage(
+        pageKey: 'home',
+        crease: BookCrease.short,
+        slivers: [SliverToBoxAdapter(child: SizedBox(height: 10))],
+      ),
+    );
+    final now = drawn(tester);
+    // The wall's sky, the two stage strips and the front strip.
+    expect(now, hasLength(4), reason: '$now');
+    expect(now.values, everyElement(isTrue), reason: '$now');
+    expect(bundle.loaded, hasLength(warmed), reason: 'nothing decoded again');
   });
 
   testWidgets('the warm-up races Home\'s first frames: paper, then the whole '

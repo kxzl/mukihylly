@@ -131,6 +131,9 @@ class _BigMug extends StatelessWidget {
   }
 }
 
+/// How far a frame tree runs off the edge of its page, in dp.
+const double _treeBleed = 10;
+
 /// The stage over the crease: two framing trees, the big mug on the crease
 /// and a curl of steam over it. A wall prop of the page: it fills the room
 /// from the top of the page to the crease and everything stands on its bottom
@@ -158,12 +161,14 @@ class _MugStage extends StatelessWidget {
           DetailBookTokens.treeMaxHeight,
           math.max(0.0, box.maxHeight - band),
         );
-        final side = DetailBookTokens.treeInset;
+        // Each tree runs a little off the edge of its page, so the pair frames
+        // the spread as in a pop-up book.
+        const side = -_treeBleed;
         return Stack(
           fit: StackFit.expand,
           children: [
             Positioned(
-              left: BookGutter.width + side,
+              left: side,
               bottom: 0,
               child: StandUp(
                 depth: BookDepth.mid,
@@ -171,7 +176,7 @@ class _MugStage extends StatelessWidget {
               ),
             ),
             Positioned(
-              right: BookTokens.stackEdge + side,
+              right: side,
               bottom: 0,
               child: StandUp(
                 depth: BookDepth.mid,

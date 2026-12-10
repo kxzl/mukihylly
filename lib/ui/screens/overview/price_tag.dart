@@ -12,6 +12,9 @@ import '../../book/book.dart';
 class OverviewPriceTag extends StatelessWidget {
   const OverviewPriceTag({super.key});
 
+  /// The punched hole sits this far down the tag, as a share of its height.
+  static const double holeAt = 0.16;
+
   /// The tag's outline in a box of [size]: a pentagon with the top corners
   /// cut off.
   static Path shape(Size size) {
@@ -70,7 +73,7 @@ class _PriceTagPainter extends CustomPainter {
       ..strokeWidth = PencilTokens.lineWidth
       ..color = line;
     canvas.drawPath(body, ink);
-    final hole = Offset(w / 2, h * 0.16);
+    final hole = Offset(w / 2, h * OverviewPriceTag.holeAt);
     canvas.drawCircle(hole, 4, Paint()..color = paper);
     canvas.drawCircle(hole, 4, ink);
     for (final y in [0.52, 0.68, 0.84]) {

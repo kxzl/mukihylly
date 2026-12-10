@@ -490,7 +490,7 @@ abstract final class HomeBookTokens {
   static const double shelfMugMin = 48;
 
   /// How far the foot of a die-cut mug stands above the bottom of the step
-  /// it is slotted into (its tab goes into the step's top face).
+  /// it is slotted into (its slot line is in the step's top face).
   static const double stepFoot = 10;
 
   /// Air under a step and its printed names, before the next step.
@@ -710,13 +710,11 @@ abstract final class DetailBookTokens {
   /// The room the stage keeps clear above the big mug for its steam.
   static const double steamRoom = 36;
 
-  /// The frame trees on the Mug spread: tallest height, and how far in from
-  /// the page edge they stand.
+  /// The frame trees on the Mug spread: tallest height.
   static const double treeMaxHeight = 300;
-  static const double treeInset = 4;
 
   /// A tiny die-cut mug on an Overview series step (its box includes the
-  /// paper margin and the tab).
+  /// paper margin and the room for the slot line).
   static const double tinyMug = 48;
 
   /// The price tag that stands beside the worth on the Overview.

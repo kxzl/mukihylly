@@ -318,11 +318,12 @@ abstract final class PencilPopUp {
   /// The white paper margin round a die-cut piece, in dp (owner decision D7).
   static const double dieCutMargin = BookTokens.dieCutMargin;
 
-  /// The tab under a die-cut mug, below its margin.
-  static const double mugTab = 8;
+  /// The room under a die-cut mug, below its margin, for the slot line it
+  /// stands in (there is no tab).
+  static const double mugSlotRoom = 8;
 
-  /// Width of that tab as a share of the mug body.
-  static const double mugTabShare = 0.4;
+  /// Width of the slot line as a share of the mug body (each side).
+  static const double mugSlotShare = 0.4;
 
   /// The flat cast shadow of a small standing piece (a chosen chip, a
   /// pull-tab): offset right and down, one fixed ink alpha, never blurred
@@ -333,12 +334,9 @@ abstract final class PencilPopUp {
   static const double shadowAlphaDay = BookTokens.shadowAlphaDay,
       shadowAlphaNight = BookTokens.shadowAlphaNight;
 
-  /// A V-fold step: the top face and the front lip (dp), and the default
-  /// height of the whole piece.
-  static const double stepTop = 9, stepLip = 12, stepHeight = 26;
-
-  /// How far the back edge of a step's top face is drawn in from each side.
-  static const double stepInset = 7;
+  /// The default height of a V-fold step (its top face and front lip are
+  /// `StepPainter.top` and `StepPainter.lip`).
+  static const double stepHeight = 26;
 
   /// The dashes of a printed (unselected) outline: dash and gap in dp.
   static const double dashLength = 5, dashGap = 3.5;

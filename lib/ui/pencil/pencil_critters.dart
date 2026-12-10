@@ -695,10 +695,12 @@ class TreePainter extends _CutArtPainter {
   Object get cacheKey => (style, kind, seed);
 
   @override
-  Rect get design => const Rect.fromLTWH(0, 0, 22, 100);
+  Rect get design => kind == PencilTreeKind.birch
+      ? const Rect.fromLTWH(0, 0, 34, 100)
+      : const Rect.fromLTWH(0, 0, 22, 100);
 
   @override
-  double get foot => PencilPopUp.mugTab - 2;
+  double get foot => PencilPopUp.mugSlotRoom - 2;
 
   @override
   Path? draw(Canvas canvas, Size size) {
@@ -710,22 +712,14 @@ class TreePainter extends _CutArtPainter {
       size,
     );
     final trunk = kind == PencilTreeKind.birch
-        ? p(const [(8.6, 36), (13.4, 36), (14, 100), (8, 100)])
+        ? p(const [(15.9, 36), (18.3, 36), (19.6, 100), (15.4, 100)])
         : p(const [(9, 88), (13, 88), (13.5, 100), (8.5, 100)]);
     final tiers = <Path>[];
     if (kind == PencilTreeKind.birch) {
-      tiers.add(
-        place(
-          Path()
-            ..moveTo(11, 0)
-            ..cubicTo(21, 8, 25, 26, 16, 38)
-            ..lineTo(11, 42)
-            ..lineTo(6, 38)
-            ..cubicTo(-3, 26, 1, 8, 11, 0)
-            ..close(),
-          size,
-        ),
-      );
+      // Five overlapping leaf clumps, back to front.
+      for (final (i, (cx, cy, rx, ry)) in _birchClumps.indexed) {
+        tiers.add(place(_birchClump(i, cx, cy, rx, ry), size));
+      }
     } else {
       for (final (y0, y1, w) in const [
         (0.0, 32.0, 6.5),
@@ -763,45 +757,51 @@ class TreePainter extends _CutArtPainter {
     final cut = paintMargin(canvas, silhouette);
     if (kind == PencilTreeKind.birch) {
       plate(canvas, trunk, c.card, 1, hatch: false, lineAlpha: 0.9);
-      // Dark bark marks on the white trunk, alternating sides.
-      final x0 = size.width / 2;
-      for (var i = 0, y = 46.0; y < 96; i++, y += 8.5) {
-        final w = (2.4 + (i * 7 % 5) * 0.6) * k;
-        final left = i.isEven;
-        final yy = at(0, y, size).dy;
+      // Bark marks on the white trunk: irregular black dashes of any length
+      // along it, on either side, following its lean.
+      for (var i = 0, y = 54.0; y < 96; i++) {
+        final side = (i * 5 + i ~/ 3) % 3 == 0 ? 1.0 : -1.0;
+        final len = 1.1 + (i * 7 % 5) * 0.55;
+        final x = _birchTrunkX(y);
+        final from = at(x + (side < 0 ? -2.1 : 2.1 - len), y, size);
+        stroke(
+          canvas,
+          [from, from + Offset(len * k, 0.5)],
+          10 + i,
+          width: 1.3 + (i * 3 % 4) * 0.25,
+          alpha: 0.9,
+        );
+        y += 4.4 + (i * 5 % 4) * 1.9;
+      }
+      // The clumps: the last one is drawn over the others; every second one
+      // is a shade lighter, so the crown reads as separate leaves.
+      for (final (i, clump) in tiers.indexed) {
+        plate(
+          canvas,
+          clump,
+          switch (i % 3) {
+            0 => Color.lerp(c.spruce, c.card, 0.12)!,
+            1 => Color.lerp(c.spruce, c.card, 0.4)!,
+            _ => Color.lerp(c.spruce, c.lamp, 0.35)!,
+          },
+          2 + i,
+          jitter: 0.8,
+        );
+      }
+      // One short vein on each clump.
+      final under = PencilStyle.under(c.spruce);
+      for (final (i, (cx, cy, rx, ry)) in _birchClumps.indexed) {
         stroke(
           canvas,
           [
-            Offset(left ? x0 - 3 * k : x0 + 3 * k - w, yy),
-            Offset(left ? x0 - 3 * k + w : x0 + 3 * k, yy + 0.4),
+            at(cx, cy - ry * 0.55, size),
+            at(cx + rx * 0.1, cy + ry * 0.5, size),
           ],
-          10 + i,
-          width: 1.7,
-          alpha: 0.85,
+          30 + i,
+          width: 1.0,
+          alpha: 0.5,
+          color: under,
         );
-      }
-      plate(canvas, tiers.first, c.spruce, 2);
-      // Leaf veins on the crown: a midrib and two pairs of side veins.
-      final under = PencilStyle.under(c.spruce);
-      stroke(
-        canvas,
-        [at(11, 5, size), at(11, 34, size)],
-        30,
-        width: 1.2,
-        alpha: 0.6,
-        color: under,
-      );
-      for (final (i, y) in const [14.0, 24.0].indexed) {
-        for (final side in const [-1.0, 1.0]) {
-          stroke(
-            canvas,
-            [at(11, y + 5, size), at(11 + side * 6, y - 1, size)],
-            31 + i * 2 + (side > 0 ? 1 : 0),
-            width: 1.0,
-            alpha: 0.5,
-            color: under,
-          );
-        }
       }
     } else {
       plate(canvas, trunk, c.plankEdge, 1);
@@ -821,6 +821,44 @@ class TreePainter extends _CutArtPainter {
       amp: 0.2,
     );
     return cut;
+  }
+
+  /// The leaf clumps of the birch crown as (centre x, centre y, half width,
+  /// half height), back to front, in the birch's 34 wide design: many small
+  /// clumps spread over the width, so the crown is wider than the trunk and
+  /// reads as leaves, not as one round head.
+  static const List<(double, double, double, double)> _birchClumps = [
+    (7.0, 27, 6.2, 6.4),
+    (27.0, 28, 6.2, 6.4),
+    (9.6, 15.5, 6.6, 6.6),
+    (24.4, 16.5, 6.6, 6.6),
+    (10.0, 40, 6.2, 5.6),
+    (24.0, 41, 6.2, 5.6),
+    (17.0, 21, 7.4, 7.4),
+    (13.0, 33, 6.8, 6.2),
+    (21.6, 34, 6.8, 6.2),
+    (17.0, 9, 6.6, 6.8),
+    (17.0, 44, 6.2, 5.2),
+  ];
+
+  /// The x of the birch trunk's centre at design height [y]: it leans a
+  /// little, the top about a unit to the left of the foot.
+  static double _birchTrunkX(double y) => 17.1 + (y - 38) / 62 * 0.5;
+
+  /// A leaf clump: a drop with a ragged leafy edge (the radius swings
+  /// between full and about 70 percent round the rim), in design units. [i]
+  /// turns the pattern so no two clumps share one.
+  static Path _birchClump(int i, double cx, double cy, double rx, double ry) {
+    const n = 16;
+    const ragged = [1.0, 0.7, 0.96, 0.72, 1.0, 0.76, 0.92, 0.7];
+    return Path()..addPolygon([
+      for (var k = 0; k < n; k++)
+        () {
+          final a = (k + i * 0.35) / n * math.pi * 2;
+          final f = ragged[(k + i) % ragged.length];
+          return Offset(cx + math.cos(a) * rx * f, cy + math.sin(a) * ry * f);
+        }(),
+    ], true);
   }
 
   static Path _union2(List<Path> parts) =>
@@ -846,12 +884,21 @@ class PencilFrameTree extends StatelessWidget implements PaperSilhouette {
   /// The cut of the shapes.
   final int seed;
 
-  /// The width of a tree of [height]: the shape is [PencilPopUp.treeAspect] as
-  /// wide as it is high, and the die-cut margin and the tab come on top.
-  static double widthOf(double height) =>
-      (height - 2 * PencilPopUp.dieCutMargin - PencilPopUp.mugTab + 2) *
-          PencilPopUp.treeAspect +
+  /// The width of a tree of [height]: a spruce is [PencilPopUp.treeAspect]
+  /// as wide as it is high, a birch with its wide crown [birchAspect], and
+  /// the die-cut margin and the room for the slot line come on top.
+  static double widthOf(
+    double height, {
+    PencilTreeKind kind = PencilTreeKind.birch,
+  }) =>
+      (height - 2 * PencilPopUp.dieCutMargin - PencilPopUp.mugSlotRoom + 2) *
+          (kind == PencilTreeKind.birch
+              ? birchAspect
+              : PencilPopUp.treeAspect) +
       2 * PencilPopUp.dieCutMargin;
+
+  /// A birch is this much as wide as it is high.
+  static const double birchAspect = 0.34;
 
   @override
   Path? silhouetteFor(Size size, PencilStyle style) =>
@@ -862,7 +909,7 @@ class PencilFrameTree extends StatelessWidget implements PaperSilhouette {
     PaperShadowCast.claim(context, this);
     return ExcludeSemantics(
       child: SizedBox(
-        width: widthOf(height),
+        width: widthOf(height, kind: kind),
         height: height,
         child: CustomPaint(
           painter: TreePainter(
@@ -874,4 +921,107 @@ class PencilFrameTree extends StatelessWidget implements PaperSilhouette {
       ),
     );
   }
+}
+
+/// One of the eight note doodles (`PencilDoodleKind.notes`) as a pop-up
+/// piece: bigger than the tiny label doodle (56 to 72 dp), with a white
+/// die-cut margin and a pencil line round it. It stands on the foot of its
+/// box; put it in a `StandUp` for the flat cast shadow (its silhouette is
+/// the margin). Decoration only: it takes no semantics.
+class PencilDoodleSticker extends StatelessWidget implements PaperSilhouette {
+  PencilDoodleSticker(this.kind, {super.key, this.size = defaultSize})
+    : assert(PencilDoodleKind.notes.contains(kind), 'not a note doodle');
+
+  final PencilDoodleKind kind;
+
+  /// The side of the box, the margin included.
+  final double size;
+
+  /// The size on a Settings group.
+  static const double defaultSize = 60;
+
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      DoodlePainter(style, kind: kind, dieCut: true).silhouetteAt(size);
+
+  @override
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: DoodlePainter(
+            context.pencil,
+            kind: kind,
+            dieCut: true,
+          ).tiered(context),
+        ),
+      ),
+    );
+  }
+}
+
+/// A printed arrow in pencil: a loose shaft with a two-stroke head at its
+/// lower end, pointing down. It is part of the print (it never moves) and
+/// takes no semantics. Put it above the thing it points at.
+class PencilPrintedArrow extends StatelessWidget {
+  const PencilPrintedArrow({super.key, this.size = const Size(36, 96)});
+
+  final Size size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: size,
+          painter: _ArrowPainter(
+            ink: style.colors.ink.withValues(alpha: style.lineAlpha),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArrowPainter extends CustomPainter {
+  _ArrowPainter({required this.ink});
+
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final paint = Paint()..color = ink;
+    final tip = Offset(w / 2, h - 2);
+    final shaft = [
+      for (var i = 0; i <= 16; i++)
+        Offset(
+          w / 2 + math.sin(i / 16 * math.pi * 2) * w * 0.16,
+          2 + (h - 4) * i / 16,
+        ),
+    ];
+    canvas.drawPath(
+      ribbon(shaft, 2.2, seed: 3, startTaper: 2, endTaper: 2, pressure: 0.1),
+      paint,
+    );
+    for (final (i, side) in const [-1.0, 1.0].indexed) {
+      canvas.drawPath(
+        ribbon(
+          [Offset(tip.dx + side * w * 0.3, tip.dy - 11), tip],
+          2.2,
+          seed: 5 + i,
+          startTaper: 2,
+          endTaper: 2,
+          pressure: 0.1,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.ink != ink;
 }

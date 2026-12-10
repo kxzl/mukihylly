@@ -11,8 +11,8 @@ import '../../routes.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 
-/// One mug standing on a step: the die-cut mug picture (on its tab) and, for extra copies,
-/// an "x2" badge. It fills its cell, so the gaps beside the mug take the tap
+/// One mug standing on a step: the die-cut mug picture (in its slot line) and,
+/// for extra copies, an "x2" badge. It fills its cell, so the gaps beside the mug take the tap
 /// too. Tapping it opens the mug detail; pressing and holding it opens the
 /// quick actions menu (a screen reader gets the same as a custom action).
 /// The name is printed under the step ([ShelfName]), not on the mug.

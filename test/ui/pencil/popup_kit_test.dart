@@ -128,8 +128,10 @@ void main() {
     for (final dark in [false, true]) {
       final style = dark ? PencilStyle.dark : PencilStyle.light;
       for (final shape in PencilMugShape.values) {
-        testWidgets('its silhouette holds the mug and the tab inside the '
-            'box, ${dark ? 'dark' : 'light'}, $shape', (tester) async {
+        testWidgets('its silhouette holds the mug inside the box, with no '
+            'wedge under the base, ${dark ? 'dark' : 'light'}, $shape', (
+          tester,
+        ) async {
           await tester.runAsync(PencilGrain.ensure);
           const size = Size(104, 104);
           final p = MugPainter(
@@ -152,13 +154,14 @@ void main() {
           expect(b.top, greaterThanOrEqualTo(-1.5));
           expect(b.right, lessThanOrEqualTo(size.width + 1.5));
           expect(b.bottom, lessThanOrEqualTo(size.height + 1.5));
-          expect(b.bottom, greaterThan(size.height - 4), reason: 'foot');
-          // The tab is at the foot: the cut is there, somewhere along the
-          // row just above the slot line.
+          // The cut ends with the margin under the base: it leaves room for
+          // the slot line below, and has no tab or wedge down to the foot.
+          expect(b.bottom, lessThan(size.height - 4), reason: 'no wedge');
+          expect(b.bottom, greaterThan(size.height - 14), reason: 'base');
           expect([
             for (var x = 0.0; x < size.width; x += 2)
               cut.contains(Offset(x, size.height - 4)),
-          ], contains(true));
+          ], isNot(contains(true)));
           // The margin is wider than the mug: the cut is bigger than the
           // bare body.
           final bodyBox = MugPainter.bodyBounds(shape, size);
@@ -262,7 +265,11 @@ void main() {
       final photo = PencilMugPrint.photoRect(100);
       final paper = MugPrintPainter.paperRect(const Size(100, 100));
       expect(photo, paper.deflate(3), reason: 'a 3 dp border');
-      expect(paper.bottom, 100 - PencilPopUp.mugTab - 1.5, reason: 'tab below');
+      expect(
+        paper.bottom,
+        100 - PencilPopUp.mugSlotRoom - 1.5,
+        reason: 'tab below',
+      );
       final img = tester.getRect(find.byType(Image));
       final box = tester.getRect(find.byType(PencilMugPrint));
       expect(img.size, photo.size);
@@ -344,13 +351,31 @@ void main() {
       final painter = _painter<StepPainter>(tester, find.byType(PencilPlank));
       final cut = painter.silhouetteAt(const Size(300, 26))!;
       final b = cut.getBounds();
-      expect(b.height, closeTo(21, 1.5), reason: '9 + 12, no margin');
+      expect(
+        b.height,
+        closeTo(StepPainter.top + StepPainter.lip, 1.5),
+        reason: 'top face and lip, no margin',
+      );
       expect(b.bottom, closeTo(24.5, 1.3), reason: 'the foot is straight');
       // The back edge is drawn in from the sides.
       expect(cut.contains(Offset(b.left + 2, b.top + 2)), isFalse);
       expect(cut.contains(Offset(b.left + 9, b.bottom - 3)), isTrue);
       expect(tester.takeException(), isNull);
     });
+
+    for (final style in [PencilStyle.light, PencilStyle.dark]) {
+      test(
+        'the lip is darker than the top face, ${style.isDark ? 'dark' : 'light'}',
+        () {
+          // The fold reads the same by day and by night: the lip is the dark
+          // side. A mix toward the themed ink or card flips it at night.
+          expect(
+            StepPainter.lipColor(style).computeLuminance(),
+            lessThan(StepPainter.faceColor(style).computeLuminance() - 0.05),
+          );
+        },
+      );
+    }
   });
 
   group('tab chip', () {
@@ -684,6 +709,73 @@ void main() {
       expect(tester.getSize(find.byType(PencilCritter)), const Size(80, 70));
     });
 
+    testWidgets('the birch crown is much wider than its trunk (not a spoon)', (
+      tester,
+    ) async {
+      await tester.runAsync(PencilGrain.ensure);
+      await _pump(
+        tester,
+        const PencilFrameTree(kind: PencilTreeKind.birch, height: 280),
+      );
+      final size = tester.getSize(find.byType(PencilFrameTree));
+      final cut = _painter<TreePainter>(
+        tester,
+        find.byType(PencilFrameTree),
+      ).silhouetteAt(size)!;
+      // The widest the silhouette is across a band of rows.
+      double widest(double from, double to) {
+        var most = 0.0;
+        for (var y = from; y <= to; y += 2) {
+          final xs = [
+            for (var x = 0.0; x <= size.width; x += 0.5)
+              if (cut.contains(Offset(x, y))) x,
+          ];
+          if (xs.isNotEmpty) most = math.max(most, xs.last - xs.first);
+        }
+        return most;
+      }
+
+      final crown = widest(0, size.height * 0.5);
+      final trunk = widest(size.height * 0.75, size.height * 0.9);
+      expect(trunk, greaterThan(0), reason: 'the trunk is found');
+      expect(crown, greaterThan(trunk * 2));
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('a note doodle sticker is a die-cut piece in its box, '
+          '${dark ? 'dark' : 'light'}', (tester) async {
+        await tester.runAsync(PencilGrain.ensure);
+        for (final kind in PencilDoodleKind.notes) {
+          await _pump(tester, PencilDoodleSticker(kind), dark: dark);
+          final size = tester.getSize(find.byType(PencilDoodleSticker));
+          expect(size, const Size.square(PencilDoodleSticker.defaultSize));
+          final painter = _painter<DoodlePainter>(
+            tester,
+            find.byType(PencilDoodleSticker),
+          );
+          final cut = painter.silhouetteAt(size)!;
+          final b = cut.getBounds();
+          // The cut holds the drawing inside the box, and is larger than the
+          // bare drawing by the margin.
+          expect(b.left, greaterThanOrEqualTo(-1.5), reason: '$kind');
+          expect(b.top, greaterThanOrEqualTo(-1.5), reason: '$kind');
+          expect(b.right, lessThanOrEqualTo(size.width + 1.5), reason: '$kind');
+          expect(b.bottom, lessThanOrEqualTo(size.height + 1.5));
+          expect(b.width, greaterThan(size.width * 0.5), reason: '$kind');
+          final bare = DoodlePainter(painter.style, kind: kind);
+          expect(bare.silhouetteAt(size), isNull, reason: 'no margin, no cut');
+          expect(
+            find.descendant(
+              of: find.byType(PencilDoodleSticker),
+              matching: find.byType(ExcludeSemantics),
+            ),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull, reason: '$kind');
+        }
+      });
+    }
+
     for (final kind in PencilTreeKind.values) {
       testWidgets('a $kind tree is as wide as its height allows and stands '
           'on a tab', (tester) async {
@@ -691,8 +783,16 @@ void main() {
         await _pump(tester, PencilFrameTree(kind: kind, height: 280));
         final size = tester.getSize(find.byType(PencilFrameTree));
         expect(size.height, 280);
-        expect(size.width, PencilFrameTree.widthOf(280));
-        expect(size.width, greaterThan(280 * PencilPopUp.treeAspect));
+        // The box: the drawing's aspect of the room left by the margin and
+        // the slot line, plus the margin on both sides.
+        final aspect = kind == PencilTreeKind.birch
+            ? PencilFrameTree.birchAspect
+            : PencilPopUp.treeAspect;
+        expect(
+          size.width,
+          closeTo((280 - 6 - PencilPopUp.mugSlotRoom + 2) * aspect + 6, 0.01),
+        );
+        expect(PencilFrameTree.widthOf(280, kind: kind), size.width);
         final painter = _painter<TreePainter>(
           tester,
           find.byType(PencilFrameTree),

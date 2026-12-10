@@ -216,7 +216,7 @@ edge and, under the tabs on Home, the bottom edge (`PageStackEdge`). Back to fro
 | 2 Back wall | A panel inset 16 dp from the sides, hinged at the crease. Holds the scene sky, printed clouds, the title sign and (Home) the ribbon. No text on the wall but the sign | `SceneLayers.wall` |
 | 3 Scene strips | Stand-ups in front of the wall, bases on the crease (far, mid), each with a die-cut edge and a flat shadow mask on the wall | `SceneLayers.strips`, `StandUp(depth: far, mid)` |
 | 4 Floor sheet | The scrolling page area from the crease down: calm paper plus the print. All text lives here, printed | `BookPage.slivers` |
-| 5 Floor pieces | Steps, die-cut mugs on a tab in a slot, heart discs, chosen chips, doodles, critters, each on its base hinge with a flat floor shadow | `StandUp(depth: floor)` |
+| 5 Floor pieces | Steps, die-cut mugs in a slot line, heart discs, chosen chips, doodles, critters, each on its base hinge with a flat floor shadow | `StandUp(depth: floor)` |
 | 6 Front strip | The scene's front layer: fixed, never takes taps | `SceneFront` |
 | 7 Book chrome | Index tabs (Home), ribbon bookmark (Settings), dog-ear (Back on pushed pages) | `BookTabs`, `RibbonBookmark`, `DogEarBack` |
 | 8 Overlays | Dialog flap, toast slip | |
@@ -400,9 +400,9 @@ No doodle borders, corners or dividers.
 
 ## 9. The shelf
 
-- Each shelf row is a V-fold step: a pop-up piece standing on its base hinge, a top face of 9 dp and a front lip of
-  12 dp, pencil wood with plank-coloured hatching, two nails, a flat shadow on the floor. Drawn by the painter.
-- Three die-cut mugs stand on each step on a phone, each on a tab in a slot: the mug cut out along its outline with a
+- Each shelf row is a V-fold step: a pop-up piece standing on its base hinge, a top face of 12 dp and a front lip of
+  11 dp, pencil wood with plank-coloured hatching, two nails, a flat shadow on the floor. Drawn by the painter.
+- Three die-cut mugs stand on each step on a phone, each in a slot line: the mug cut out along its outline with a
   3 dp white margin (D7). A photo mug sits on a small white print with a 3 dp border until a cut-out mask exists.
 - The mug name is printed under the step, two lines at most, an ellipsis after. No hanging name tags. Extra copies:
   the lamp badge. The newest mug's steam curls once.

@@ -74,6 +74,7 @@ class _ThanksScreenState extends State<ThanksScreen> {
     final locked = lockedTipScenes(settings);
     return SubPage.slivers(
       title: Strings.thanksTitle,
+      gagSpots: const [TextGags.doodle],
       slivers: [
         SliverList.list(
           children: [

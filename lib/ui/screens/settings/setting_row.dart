@@ -34,12 +34,11 @@ class SettingRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soft = settingState(context, onNote: true);
+    final soft = settingState(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (title != null)
-          Text(title!, style: settingTitle(context, onNote: true)),
+        if (title != null) Text(title!, style: settingTitle(context)),
         Text(state, style: soft),
         if (note != null) Text(note!, style: soft),
         const SizedBox(height: AppSpacing.s),

@@ -31,7 +31,7 @@ import 'missing_filters.dart';
 /// without the owned mugs, in the order of the sort setting, with a search
 /// slip over the names and the two filter groups. A mug on the wishlist stays
 /// in the list. Rows are printed on the page (name, meta, a dotted rule); the
-/// die-cut mug on its tab and the heart disc stand up. Pressing and holding a
+/// die-cut mug in its slot and the heart disc stand up. Pressing and holding a
 /// row opens the quick actions menu. When every mug is owned it shows
 /// [AllOwnedPanel]. The page ([BookPage]) owns the scroll and the room at the
 /// foot: the list adds no bottom padding.
@@ -123,7 +123,12 @@ class _MissingBodyState extends State<MissingBody> {
                   ),
                 ),
               ),
-              const LongPressHint(),
+              // The bird's corner stays free of the hint, a line that is
+              // shown on the first visits.
+              const Padding(
+                padding: EdgeInsets.only(right: _birdSize),
+                child: LongPressHint(),
+              ),
             ],
           ),
         ),
@@ -181,6 +186,9 @@ class _SearchField extends StatelessWidget {
 
 /// Between the year, series, status and edition in a row (a middle dot).
 const String _statusJoin = ' \u00b7 ';
+
+/// The bird's box: the plan's 48 dp times 1.3.
+const double _birdSize = 62;
 
 /// The width the heart takes at the end of a row, with its margin.
 const double _heartSpace = AppSizes.tap + AppSpacing.s;
@@ -288,10 +296,33 @@ class _MugRow extends StatelessWidget {
                 width: _heartSpace,
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: StandUp(
-                    depth: BookDepth.floor,
-                    order: index,
-                    child: _Heart(mug: mug, wished: wished),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      StandUp(
+                        depth: BookDepth.floor,
+                        order: index,
+                        child: _Heart(mug: mug, wished: wished),
+                      ),
+                      // The bird's spot: perched on the heart disc of the
+                      // first row, in the free corner beside the printed
+                      // count, never over a name.
+                      if (index == 0)
+                        const Positioned(
+                          bottom: AppSizes.tap - 6,
+                          right: -(_birdSize - AppSizes.tap) / 2,
+                          child: BookGag(
+                            spot: HomeGags.missingHeart,
+                            child: StandUp(
+                              depth: BookDepth.floor,
+                              child: PencilCritter(
+                                PencilCritterKind.bird,
+                                size: Size.square(_birdSize),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -305,8 +336,8 @@ class _MugRow extends StatelessWidget {
   }
 }
 
-/// The die-cut mug of a row, standing on its tab: the same mug as on the
-/// shelf, a little smaller. The first row may hold the bird's spot on its rim.
+/// The die-cut mug of a row, in its slot: the same mug as on the shelf, a
+/// little smaller.
 class _RowMug extends StatelessWidget {
   const _RowMug({required this.mug, required this.index});
 
@@ -332,15 +363,6 @@ class _RowMug extends StatelessWidget {
                 dieCut: true,
               ),
             ),
-            if (index == 0)
-              const Positioned(
-                top: -24,
-                right: 0,
-                child: BookGag(
-                  spot: HomeGags.missingRim,
-                  child: PencilCritter(PencilCritterKind.bird),
-                ),
-              ),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../book/paper_shadow.dart';
 import 'pencil_geometry.dart';
 import 'pencil_grain.dart';
 import 'pencil_line.dart';
@@ -631,7 +632,7 @@ class CritterPainter extends _CutArtPainter {
 /// comes from [PencilPiecePainter.silhouetteAt] of its [CritterPainter]).
 /// A page shows at most one of them at a time, and about one page change in
 /// three.
-class PencilCritter extends StatelessWidget {
+class PencilCritter extends StatelessWidget implements PaperSilhouette {
   const PencilCritter(this.kind, {super.key, this.size, this.seed = 31});
 
   final PencilCritterKind kind;
@@ -649,6 +650,10 @@ class PencilCritter extends StatelessWidget {
     PencilCritterKind.bird => const Size(48, 48),
     PencilCritterKind.birdHop => const Size(52, 52),
   };
+
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      CritterPainter(style, kind: kind, seed: seed).silhouetteAt(size);
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -819,7 +824,7 @@ class TreePainter extends _CutArtPainter {
 /// margin, standing on a small tab in a slot. [height] is the whole piece;
 /// its width follows ([widthOf]). Decoration only: it takes
 /// no semantics. Put it in a `StandUp` for the flat cast shadow.
-class PencilFrameTree extends StatelessWidget {
+class PencilFrameTree extends StatelessWidget implements PaperSilhouette {
   const PencilFrameTree({
     super.key,
     this.kind = PencilTreeKind.birch,
@@ -839,6 +844,10 @@ class PencilFrameTree extends StatelessWidget {
       (height - 2 * PencilPopUp.dieCutMargin - PencilPopUp.mugTab + 2) *
           PencilPopUp.treeAspect +
       2 * PencilPopUp.dieCutMargin;
+
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      TreePainter(style, kind: kind, seed: seed).silhouetteAt(size);
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(

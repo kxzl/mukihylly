@@ -14,6 +14,8 @@ void main() {
       const RouteSettings(name: AppRoutes.settings),
     );
     expect(route, isA<PageTurnRoute<void>>());
+    // A book page turn: the page under it folds flat.
+    expect(route, isA<BookTurnRoute<void>>());
     expect(
       AppRoutes.onUnknownRoute(const RouteSettings(name: '/nope')),
       isA<PageTurnRoute<void>>(),

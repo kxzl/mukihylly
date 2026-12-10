@@ -59,6 +59,7 @@ class BookGalleryApp extends StatelessWidget {
 
 const List<String> _titles = ['Book kit', 'Second page', 'Third page'];
 const String _ribbon = 'Settings', _pushed = 'A pushed page';
+
 /// The sample text of printed row [row].
 String _rowText(int row) => 'Row ${row + 1}: printed on the floor sheet';
 

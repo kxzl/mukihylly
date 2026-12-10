@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
 import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
@@ -174,8 +175,10 @@ class PencilCard extends StatelessWidget {
 /// With [pullTab] the button is a pull-tab of the pop-up book: a tab with an
 /// arrow tip at its end and the slot it comes out of at its start. A primary
 /// pull-tab stands up (wash, hatch, flat cast shadow); a secondary one, and a
-/// disabled one, is printed on the page (dashed outline, no fill).
-class PencilButton extends StatelessWidget {
+/// disabled one, is printed on the page (dashed outline, no fill). In a
+/// `StandUp` that casts its shadow ([PaperShadowCast]) the standing tab
+/// leaves the shadow to the `StandUp`, which folds it with the tab.
+class PencilButton extends StatelessWidget implements PaperSilhouette {
   const PencilButton({
     super.key,
     required this.label,
@@ -200,11 +203,38 @@ class PencilButton extends StatelessWidget {
   /// side differ.
   final int index;
 
+  bool get _washed => primary && onPressed != null;
+
+  PillPainter _painter(
+    PencilStyle style, {
+    required bool cast,
+    bool focused = false,
+    Animation<double>? press,
+    bool lift = true,
+  }) => PillPainter(
+    style,
+    accent: _washed ? style.colors.primary : null,
+    wash: style.primaryWash,
+    seed: 2 + pencilHash(index) % 8,
+    focused: focused,
+    pullTab: pullTab,
+    printed: pullTab && !_washed,
+    standing: pullTab && _washed && !cast,
+    press: press,
+    lift: lift,
+  );
+
+  /// The cut of the button (none while printed).
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      _painter(style, cast: true).silhouetteAt(size);
+
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
     final c = style.colors;
-    final washed = primary && onPressed != null;
+    final washed = _washed;
+    final cast = PaperShadowCast.of(context);
     final color = onPressed == null
         ? c.inkSoft
         : (washed ? style.onPrimaryWash : c.ink);
@@ -216,15 +246,10 @@ class PencilButton extends StatelessWidget {
           minWidth: AppSizes.tap * 2,
         ),
         child: CustomPaint(
-          painter: PillPainter(
+          painter: _painter(
             style,
-            accent: washed ? c.primary : null,
-            wash: style.primaryWash,
-            seed: 2 + pencilHash(index) % 8,
+            cast: cast,
             focused: focused,
-            pullTab: pullTab,
-            printed: pullTab && !washed,
-            standing: pullTab && washed,
             press: press,
             lift: lift,
           ),
@@ -303,8 +328,9 @@ Widget _withGlyph(
 /// A tab chip of the pop-up book: the selected chip stands up (wash, tick, a
 /// flat cast shadow); the others are printed on the page (a dashed pencil
 /// outline, no fill, no sliver). State shows by shape and shadow, not by
-/// colour alone.
-class PencilChip extends StatelessWidget {
+/// colour alone. In a `StandUp` that casts its shadow ([PaperShadowCast])
+/// the chosen chip leaves the shadow to the `StandUp`.
+class PencilChip extends StatelessWidget implements PaperSilhouette {
   const PencilChip({
     super.key,
     required this.label,
@@ -331,11 +357,36 @@ class PencilChip extends StatelessWidget {
   /// The place in the chip row: seeds the cut.
   final int index;
 
+  PillPainter _painter(
+    PencilStyle style, {
+    required bool cast,
+    bool focused = false,
+    Animation<double>? press,
+    bool lift = true,
+  }) => PillPainter(
+    style,
+    accent: selected ? (selectedTint ?? style.colors.lavender) : null,
+    wash: style.chipWash,
+    band: _T.chipBand,
+    seed: 9 + pencilHash(index) % 8,
+    focused: focused,
+    printed: !selected,
+    standing: selected && !cast,
+    press: press,
+    lift: lift,
+  );
+
+  /// The cut of the chosen chip (none while printed).
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      _painter(style, cast: true).silhouetteAt(size);
+
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
     final c = style.colors;
     final cb = onSelected;
+    final cast = PaperShadowCast.of(context);
     return PencilPressable(
       onTap: cb == null ? null : () => cb(!selected),
       selected: selected,
@@ -345,15 +396,10 @@ class PencilChip extends StatelessWidget {
           minWidth: AppSizes.tap,
         ),
         child: CustomPaint(
-          painter: PillPainter(
+          painter: _painter(
             style,
-            accent: selected ? (selectedTint ?? c.lavender) : null,
-            wash: style.chipWash,
-            band: _T.chipBand,
-            seed: 9 + pencilHash(index) % 8,
+            cast: cast,
             focused: focused,
-            printed: !selected,
-            standing: selected,
             press: press,
             lift: lift,
           ),
@@ -840,7 +886,7 @@ class PencilBadge extends StatelessWidget {
 /// [PencilPopUp.stepHeight]. It stands on its base: put it in a `StandUp`,
 /// whose flat shadow follows the step's silhouette
 /// ([PencilPiecePainter.silhouetteAt]).
-class PencilPlank extends StatelessWidget {
+class PencilPlank extends StatelessWidget implements PaperSilhouette {
   const PencilPlank({
     super.key,
     double? height,
@@ -854,22 +900,25 @@ class PencilPlank extends StatelessWidget {
   /// True for the V-fold step.
   final bool step;
 
+  PencilPiecePainter _painter(PencilStyle style) =>
+      step ? StepPainter(style, seed: seed) : PlankPainter(style, seed: seed);
+
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      _painter(style).silhouetteAt(size);
+
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
     width: double.infinity,
-    child: CustomPaint(
-      painter: step
-          ? StepPainter(context.pencil, seed: seed)
-          : PlankPainter(context.pencil, seed: seed),
-    ),
+    child: CustomPaint(painter: _painter(context.pencil)),
   );
 }
 
 /// A placeholder mug, cut from coloured paper. Take palette colours from
 /// `context.pencil.colors`, not `context.appColors`: the latter blends
 /// through the 200 ms theme fade, and every blended colour is a new picture.
-class PencilMug extends StatelessWidget {
+class PencilMug extends StatelessWidget implements PaperSilhouette {
   const PencilMug({
     super.key,
     required this.color,
@@ -893,22 +942,28 @@ class PencilMug extends StatelessWidget {
   final Color? patternColor;
   final String? semanticLabel;
 
+  MugPainter _painter(PencilStyle style) {
+    final c = style.colors;
+    return MugPainter(
+      style,
+      shape: shape,
+      color: color,
+      pattern: pattern,
+      dieCut: dieCut,
+      patternColor:
+          patternColor ??
+          (color == c.lamp || color == c.heart ? c.cream : c.lamp),
+    );
+  }
+
+  /// The die-cut outline, tab included; none for a plain mug.
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      dieCut ? _painter(style).silhouetteAt(size) : null;
+
   @override
   Widget build(BuildContext context) {
-    final style = context.pencil;
-    final c = style.colors;
-    final paint = CustomPaint(
-      painter: MugPainter(
-        style,
-        shape: shape,
-        color: color,
-        pattern: pattern,
-        dieCut: dieCut,
-        patternColor:
-            patternColor ??
-            (color == c.lamp || color == c.heart ? c.cream : c.lamp),
-      ),
-    );
+    final paint = CustomPaint(painter: _painter(context.pencil));
     final label = semanticLabel;
     if (label == null) return ExcludeSemantics(child: paint);
     return Semantics(label: label, image: true, child: paint);
@@ -919,7 +974,7 @@ class PencilMug extends StatelessWidget {
 /// paper with a 3 dp border round [child], rounded 4, standing on a tab in a
 /// slot like the die-cut [PencilMug]. [size] is the whole square, tab
 /// included; [child] fills [photoRect]. Decoration for the picture only.
-class PencilMugPrint extends StatelessWidget {
+class PencilMugPrint extends StatelessWidget implements PaperSilhouette {
   const PencilMugPrint({super.key, required this.size, required this.child});
 
   final double size;
@@ -928,6 +983,10 @@ class PencilMugPrint extends StatelessWidget {
   /// Where the picture goes, in a print of [size].
   static Rect photoRect(double size) =>
       MugPrintPainter.photoRect(Size.square(size));
+
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) =>
+      MugPrintPainter(style).silhouetteAt(size);
 
   @override
   Widget build(BuildContext context) => SizedBox.square(

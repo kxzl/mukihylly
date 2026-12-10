@@ -115,5 +115,19 @@ void main() {
       expect(art.strips[0].touchesBottom, isTrue);
       expect(art.strips[1].touchesBottom, isFalse);
     });
+
+    test('a strip may name its flat shadow mask', () {
+      final art = SceneArt.fromJson({
+        'sky': 's.webp',
+        'strips': [
+          {'file': 'a.webp', 'shadow': 'x/shadow-0.webp'},
+          {'file': 'b.webp', 'shadow': 3},
+          {'file': 'c.webp'},
+        ],
+      })!;
+      expect(art.strips[0].shadow, 'x/shadow-0.webp');
+      expect(art.strips[1].shadow, isNull);
+      expect(art.strips[2].shadow, isNull);
+    });
   });
 }

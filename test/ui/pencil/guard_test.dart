@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/preview/book_gallery.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 
@@ -173,6 +174,38 @@ void main() {
         }
       });
     }
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('the book kit gallery at rest has no offscreen layer, and the '
+        'turn and stand-up use transforms only, ${dark ? 'dark' : 'light'}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 914);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dark ? AppTheme.dark : AppTheme.light,
+          home: const RepaintBoundary(key: rootKey, child: BookGallery()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _noLayerMakers();
+      expect(_badLayers(_rootLayer(tester)), isEmpty, reason: 'at rest');
+      await tester.tap(find.text('Not yet owned').hitTestable());
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        _noLayerMakers();
+        expect(
+          _badLayers(_rootLayer(tester)),
+          isEmpty,
+          reason: 'during the change',
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(_badLayers(_rootLayer(tester)), isEmpty, reason: 'settled');
+    });
   }
 
   for (final dark in [false, true]) {

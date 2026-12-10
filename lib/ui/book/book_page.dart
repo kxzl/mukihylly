@@ -14,6 +14,7 @@ import 'book_gag.dart';
 import 'book_preview.dart';
 import 'book_print.dart';
 import 'book_tabs.dart';
+import 'paper_shadow.dart';
 import 'stand_up.dart';
 
 /// Where the back wall's hinge (the crease) sits at rest, as a share of the
@@ -48,6 +49,14 @@ abstract class BookPageState {
   /// The crease's y after the scroll, in page coordinates: where the floor
   /// sheet's top edge is now (for wall props).
   double get floorTop;
+
+  /// The gag phase of the page's showing, 0 to 1 (`BookMotion.gagStart` to
+  /// `gagEnd`): a [BookGag] pops in on it.
+  Animation<double> get gagAnimation;
+
+  /// The bottom of the header band in page coordinates: the floor sheet
+  /// never goes above it.
+  double get bandBottom;
 
   /// The page's stable id ([BookPage.pageKey]).
   String get pageKey;
@@ -150,10 +159,29 @@ class _BookPageState extends State<BookPage>
   late final ValueNotifier<double> _scroll = ValueNotifier(
     SceneDiorama.clampScroll(BookPreview.scroll),
   );
+
+  /// The page's own run, from its stand-up to the end of its gag, when no
+  /// page change drives it (a pushed page, after its turn).
   late final AnimationController _own = AnimationController(
     vsync: this,
     duration: const Duration(
-      milliseconds: BookMotion.standEnd - BookMotion.standStart,
+      milliseconds: BookMotion.gagEnd - BookMotion.standStart,
+    ),
+  );
+  late final Animation<double> _ownStand = CurvedAnimation(
+    parent: _own,
+    curve: const Interval(
+      0,
+      (BookMotion.standEnd - BookMotion.standStart) /
+          (BookMotion.gagEnd - BookMotion.standStart),
+    ),
+  );
+  late final Animation<double> _ownGag = CurvedAnimation(
+    parent: _own,
+    curve: const Interval(
+      (BookMotion.gagStart - BookMotion.standStart) /
+          (BookMotion.gagEnd - BookMotion.standStart),
+      1,
     ),
   );
   final SceneFrontExtent _extent = SceneFrontExtent();
@@ -161,21 +189,41 @@ class _BookPageState extends State<BookPage>
   final GlobalKey _headerKey = GlobalKey();
   final GlobalKey _tabsKey = GlobalKey();
 
-  Animation<double>? _driver;
+  BookStandDriver? _driver;
   Animation<double>? _waiting;
+  Animation<double>? _covered;
+
+  /// The page folds flat under a page pushed over it (the route's
+  /// secondary animation), and stands up again when that page is popped.
+  Animation<double>? _fold;
+
+  /// The curve under [_fold]: it listens to the route, so it is disposed
+  /// when the fold ends.
+  CurvedAnimation? _foldCurve;
   bool _started = false;
   double _headerHeight = BookTokens.headerGuess;
   double _crease = 0;
+  double _band = 0;
   BookGagSpot? _gag;
+  int _seenTurn = -1;
 
   @override
   ValueListenable<double> get scroll => _scroll;
 
   @override
-  Animation<double> get stand => _driver ?? _own;
+  Animation<double> get stand => _fold ?? _driver?.stand ?? _ownStand;
+
+  /// True while [stand] runs from 1 to 0.
+  bool get _folding => _fold != null || (_driver?.folding ?? false);
+
+  @override
+  Animation<double> get gagAnimation => _driver?.gag ?? _ownGag;
 
   @override
   double get floorTop => _crease - _scroll.value;
+
+  @override
+  double get bandBottom => _band;
 
   @override
   String get pageKey => widget.pageKey;
@@ -186,22 +234,43 @@ class _BookPageState extends State<BookPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _driver = BookStandDriver.maybeOf(context);
+    final driver = BookStandDriver.maybeOf(context);
+    if (!identical(driver?.stand, _driver?.stand) && driver?.folding == false) {
+      // Shown again by a page change: maybe a critter this time.
+      _pickGag();
+    }
+    _driver = driver;
+    final route = ModalRoute.of(context);
+    final covered = route?.secondaryAnimation;
+    if (!identical(covered, _covered)) {
+      _covered?.removeStatusListener(_onCovered);
+      _covered = covered?..addStatusListener(_onCovered);
+    }
     if (_started) return;
     _started = true;
-    _gag = BookGag.pick(widget.pageKey, BookGag.turns, widget.gagSpots);
+    _pickGag();
     // A new list stands at the top: the scene under a pushed page lines up.
     context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
         _scroll.value;
-    final route = ModalRoute.of(context)?.animation;
+    final animation = route?.animation;
+    // A route pushed with a Hero (the mug flight) builds its first frame
+    // offstage, and its animation then reads completed: wait for the real
+    // one (the proxy reports it) instead of standing at once.
     if (AppMotion.of(context).reduced ||
-        route == null ||
-        route.status == AnimationStatus.completed) {
+        animation == null ||
+        (animation.status == AnimationStatus.completed && !route!.offstage)) {
       _own.value = 1;
     } else {
       // Pieces lie flat while the page turns in, then stand up.
-      _waiting = route..addStatusListener(_onRoute);
+      _waiting = animation..addStatusListener(_onRoute);
     }
+  }
+
+  void _pickGag() {
+    final turn = BookGag.turns;
+    if (turn == _seenTurn) return;
+    _seenTurn = turn;
+    _gag = BookGag.pick(widget.pageKey, turn, widget.gagSpots);
   }
 
   void _onRoute(AnimationStatus status) {
@@ -209,6 +278,32 @@ class _BookPageState extends State<BookPage>
     _waiting?.removeStatusListener(_onRoute);
     _waiting = null;
     if (mounted) _own.forward();
+  }
+
+  /// A page is pushed over this one (forward) or popped off it (reverse,
+  /// then dismissed): fold flat in the first half of its turn, stand up
+  /// again in the last half of the way back.
+  void _onCovered(AnimationStatus status) {
+    if (!mounted || AppMotion.of(context).reduced) return;
+    final covered = _covered;
+    if (covered == null) return;
+    if (status == AnimationStatus.dismissed) {
+      if (_fold != null) setState(_dropFold);
+    } else if (_fold == null) {
+      setState(() {
+        final curve = _foldCurve = CurvedAnimation(
+          parent: covered,
+          curve: const Interval(0, BookMotion.coverFold),
+        );
+        _fold = ReverseAnimation(curve);
+      });
+    }
+  }
+
+  void _dropFold() {
+    _foldCurve?.dispose();
+    _foldCurve = null;
+    _fold = null;
   }
 
   void _onScroll() {
@@ -258,6 +353,8 @@ class _BookPageState extends State<BookPage>
   @override
   void dispose() {
     _waiting?.removeStatusListener(_onRoute);
+    _covered?.removeStatusListener(_onCovered);
+    _dropFold();
     _controller.dispose();
     _scroll.dispose();
     _own.dispose();
@@ -278,119 +375,147 @@ class _BookPageState extends State<BookPage>
     final scene = SceneBackdrop.canShow(context);
     final front = widget.front && scene;
     final gutter = BookGutter.width;
+    final scroll = reduced ? null : _scroll;
+    final body = LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        final band = padding.top + _headerHeight + BookTokens.headerBandGap;
+        final crease = large
+            ? band
+            : math.max(band, widget.crease.fraction * size.height);
+        _crease = crease;
+        _band = band;
+        // The wall panel inside the stage box (the page from its top to the
+        // crease). The wall, the strips and the front all lay out at the full
+        // page width and only clip to the panel: that is the width
+        // `ScenePrecache.warmStart` decodes at, so a cold start draws them in
+        // its first frame. Never size a scene layer to the panel.
+        final wall = Rect.fromLTRB(
+          gutter + BookTokens.wallInset,
+          padding.top + BookTokens.wallTop,
+          size.width - BookTokens.stackEdge - BookTokens.wallInset,
+          crease,
+        );
+        final list = _list(context, crease - band);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // 1. The page sheet.
+            CustomPaint(painter: BookPrintPainter(widget.print, dark: dark)),
+            // 2. The back wall: the sky, clipped to the panel.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: crease,
+              child: _Parallax(
+                scroll: scroll,
+                factor: BookTokens.parallaxWall,
+                child: StandUp(
+                  depth: BookDepth.wall,
+                  shadow: const PaperShadow.none(),
+                  child: _Wall(panel: wall, scene: scene),
+                ),
+              ),
+            ),
+            // 3. The scene strips stand in front of it, bases on the crease
+            //    (each one a StandUp with its own parallax and shadow).
+            if (scene)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: crease,
+                child: SceneBackdrop(
+                  layers: front ? SceneLayers.strips : SceneLayers.allStrips,
+                  scroll: scroll,
+                ),
+              ),
+            // Wall props on the stage.
+            if (widget.wallProps.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: crease,
+                child: _Parallax(
+                  scroll: scroll,
+                  factor: BookTokens.parallaxMid,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: widget.wallProps,
+                  ),
+                ),
+              ),
+            // 4. The floor sheet and 5. the slivers printed and standing on it.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: band,
+              bottom: 0,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: FloorSheetPainter(
+                    scroll: _scroll,
+                    gap: crease - band,
+                    paper: colors.paper,
+                    line: colors.pencil,
+                    print: BookPrintPainter(widget.print, dark: dark),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: band,
+              bottom: 0,
+              child: front
+                  ? SceneFrontInset(extent: _extent, child: list)
+                  : list,
+            ),
+            // 6. The front strip: fixed, no taps.
+            if (front) Positioned.fill(child: SceneFront(extent: _extent)),
+            // 7. Book chrome.
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: gutter,
+              child: const BookGutter(),
+            ),
+            PageStackEdge(bottom: widget.tabs != null),
+            if (widget.header != null)
+              Positioned(
+                left: gutter,
+                right: BookTokens.stackEdge,
+                top: padding.top,
+                child: KeyedSubtree(key: _headerKey, child: widget.header!),
+              ),
+            if (widget.tabs != null)
+              Positioned(
+                left: gutter,
+                right: BookTokens.stackEdge,
+                bottom: 0,
+                child: KeyedSubtree(key: _tabsKey, child: widget.tabs!),
+              ),
+          ],
+        );
+      },
+    );
     return _BookPageScope(
       state: this,
       child: BookStandUpScope(
         stand: stand,
+        folding: _folding,
         child: BookTabsInset(
           inset: _tabsInset,
-          child: Scaffold(
-            resizeToAvoidBottomInset: false,
-            backgroundColor: colors.paper,
-            body: LayoutBuilder(
-              builder: (context, constraints) {
-                final size = constraints.biggest;
-                final band =
-                    padding.top + _headerHeight + BookTokens.headerBandGap;
-                final crease = large
-                    ? band
-                    : math.max(band, widget.crease.fraction * size.height);
-                _crease = crease;
-                final wall = Rect.fromLTRB(
-                  gutter + BookTokens.wallInset,
-                  padding.top + BookTokens.wallTop,
-                  size.width - BookTokens.stackEdge - BookTokens.wallInset,
-                  crease,
-                );
-                final list = _list(context, crease - band);
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // 1. The page sheet.
-                    CustomPaint(
-                      painter: BookPrintPainter(widget.print, dark: dark),
-                    ),
-                    // 2. The back wall with the scene.
-                    Positioned.fromRect(
-                      rect: wall,
-                      child: _Parallax(
-                        scroll: reduced ? null : _scroll,
-                        factor: BookTokens.parallaxWall,
-                        child: _Wall(scene: scene, front: front),
-                      ),
-                    ),
-                    // 3. Wall props on the stage.
-                    if (widget.wallProps.isNotEmpty)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: crease,
-                        child: _Parallax(
-                          scroll: reduced ? null : _scroll,
-                          factor: BookTokens.parallaxMid,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: widget.wallProps,
-                          ),
-                        ),
-                      ),
-                    // 4. The floor sheet and the slivers on it.
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: band,
-                      bottom: 0,
-                      child: CustomPaint(
-                        painter: FloorSheetPainter(
-                          scroll: _scroll,
-                          gap: crease - band,
-                          paper: colors.paper,
-                          line: colors.pencil,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: band,
-                      bottom: 0,
-                      child: front
-                          ? SceneFrontInset(extent: _extent, child: list)
-                          : list,
-                    ),
-                    // 6. The front strip: fixed, no taps.
-                    if (front)
-                      Positioned.fill(child: SceneFront(extent: _extent)),
-                    // 7. Book chrome.
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: gutter,
-                      child: const BookGutter(),
-                    ),
-                    PageStackEdge(bottom: widget.tabs != null),
-                    if (widget.header != null)
-                      Positioned(
-                        left: gutter,
-                        right: BookTokens.stackEdge,
-                        top: padding.top,
-                        child: KeyedSubtree(
-                          key: _headerKey,
-                          child: widget.header!,
-                        ),
-                      ),
-                    if (widget.tabs != null)
-                      Positioned(
-                        left: gutter,
-                        right: BookTokens.stackEdge,
-                        bottom: 0,
-                        child: KeyedSubtree(key: _tabsKey, child: widget.tabs!),
-                      ),
-                  ],
-                );
-              },
+          child: BookGagScope(
+            gag: _gag,
+            child: Scaffold(
+              resizeToAvoidBottomInset: false,
+              backgroundColor: colors.paper,
+              body: body,
             ),
           ),
         ),
@@ -450,26 +575,25 @@ class _Parallax extends StatelessWidget {
   }
 }
 
-/// The back wall: the scene clipped hard-edged to the panel, with a pencil
-/// outline over the cut. A1 draws the scene's back layers in the panel; A2
-/// splits sky and strips (`SceneLayers.wall`, `strips`).
+/// The back wall: the session's sky clipped hard-edged to [panel] (a
+/// rect in the stage box), with a pencil outline over the cut. Without a
+/// scene it is a flat panel of the scene fallback colour.
 class _Wall extends StatelessWidget {
-  const _Wall({required this.scene, required this.front});
+  const _Wall({required this.panel, required this.scene});
 
+  final Rect panel;
   final bool scene;
-  final bool front;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     return RepaintBoundary(
       child: CustomPaint(
-        foregroundPainter: _WallEdgePainter(colors.pencil),
+        foregroundPainter: _WallEdgePainter(colors.pencil, panel),
         child: ClipRect(
+          clipper: _PanelClip(panel),
           child: scene
-              ? SceneBackdrop(
-                  layers: front ? SceneLayers.back : SceneLayers.all,
-                )
+              ? const SceneBackdrop(layers: SceneLayers.wall)
               : ColoredBox(color: colors.sceneFallback),
         ),
       ),
@@ -477,15 +601,28 @@ class _Wall extends StatelessWidget {
   }
 }
 
+class _PanelClip extends CustomClipper<Rect> {
+  const _PanelClip(this.panel);
+
+  final Rect panel;
+
+  @override
+  Rect getClip(Size size) => panel;
+
+  @override
+  bool shouldReclip(_PanelClip oldClipper) => oldClipper.panel != panel;
+}
+
 class _WallEdgePainter extends CustomPainter {
-  _WallEdgePainter(this.line);
+  _WallEdgePainter(this.line, this.panel);
 
   final Color line;
+  final Rect panel;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
-      Offset.zero & size,
+      panel,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = PencilTokens.frameLineWidth
@@ -494,7 +631,8 @@ class _WallEdgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WallEdgePainter old) => old.line != line;
+  bool shouldRepaint(_WallEdgePainter old) =>
+      old.line != line || old.panel != panel;
 }
 
 /// The floor sheet: calm paper from the crease down, with a pencil line on
@@ -507,7 +645,11 @@ class FloorSheetPainter extends CustomPainter {
     required this.gap,
     required this.paper,
     required this.line,
+    this.print,
   }) : super(repaint: scroll);
+
+  /// The print on the floor paper, drawn in the floor's rect.
+  final CustomPainter? print;
 
   final ValueListenable<double> scroll;
   final double gap;
@@ -521,6 +663,17 @@ class FloorSheetPainter extends CustomPainter {
       Rect.fromLTRB(0, top, size.width, size.height),
       Paint()..color = paper,
     );
+    final p = print;
+    if (p != null) {
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTRB(0, top, size.width, size.height),
+        doAntiAlias: false,
+      );
+      canvas.translate(0, top);
+      p.paint(canvas, Size(size.width, size.height - top));
+      canvas.restore();
+    }
     canvas.drawLine(
       Offset(0, top),
       Offset(size.width, top),

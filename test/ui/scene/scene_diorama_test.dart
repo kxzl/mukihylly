@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
+import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
 
 const art = SceneArt(
@@ -310,6 +312,93 @@ void main() {
       await pump(tester);
       expect(find.byType(ValueListenableBuilder<double>), findsNothing);
     });
+  });
+
+  test('the book layers: the wall is only the sky, the strips stand in '
+      'front of it', () {
+    const wall = SceneDiorama(art: art, layers: SceneLayers.wall);
+    const strips = SceneDiorama(art: art, layers: SceneLayers.strips);
+    const every = SceneDiorama(art: art, layers: SceneLayers.allStrips);
+    expect(wall.drawsSky, isTrue);
+    expect([
+      for (var i = 0; i < 4; i++) wall.drawsStrip(i),
+    ], everyElement(false));
+    expect(strips.drawsSky, isFalse);
+    expect(
+      [for (var i = 0; i < 4; i++) strips.drawsStrip(i)],
+      [true, true, true, false],
+    );
+    expect([
+      for (var i = 0; i < 4; i++) every.drawsStrip(i),
+    ], everyElement(true));
+    expect(SceneLayers.strips.isBook, isTrue);
+    expect(SceneLayers.back.isBook, isFalse);
+  });
+
+  testWidgets('a strip\'s shadow mask folds with its strip: none while the '
+      'strip lies flat, one step off while it stands', (tester) async {
+    const shaded = SceneArt(
+      sky: 'sc/sky.webp',
+      front: 3,
+      strips: [
+        SceneStrip(
+          file: 'sc/s0.webp',
+          y: 0.1,
+          x: 0,
+          w: 1,
+          shadow: 'sc/h0.webp',
+        ),
+        SceneStrip(file: 'sc/s1.webp', y: 0.05, x: 0.25, w: 0.5),
+        SceneStrip(file: 'sc/s2.webp', y: 0, x: 0, w: 1),
+        SceneStrip(file: 'sc/s3.webp', y: -0.02, x: 0, w: 1),
+      ],
+    );
+    Future<void> at(Animation<double> stand) => tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(400, 800)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Theme(
+            data: AppTheme.light,
+            child: BookStandUpScope(
+              stand: stand,
+              child: const SceneDiorama(
+                art: shaded,
+                layers: SceneLayers.strips,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final shadow = find.descendant(
+      of: find.byKey(const ValueKey('diorama-strip-0')),
+      matching: find.byType(StandUpShadow),
+    );
+    await at(kAlwaysDismissedAnimation);
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.descendant(
+          of: find.byKey(const ValueKey('diorama-strip-1')),
+          matching: find.byType(StandUpShadow),
+        ),
+        matching: find.byType(Image),
+      ),
+      findsNothing,
+      reason: 'no mask, no shadow',
+    );
+    final box = tester.renderObject<RenderMotionPoseBox>(
+      find.descendant(of: shadow, matching: find.byType(MotionPoseBox)),
+    );
+    expect(box.mode, MotionPoseMode.play);
+    expect(box.pose.opacityAt(box.animation.value), 0);
+    await at(kAlwaysCompleteAnimation);
+    final strip = tester.getRect(find.byKey(const ValueKey('diorama-strip-0')));
+    final mask = tester.getRect(
+      find.descendant(of: shadow, matching: find.byType(Image)),
+    );
+    expect(mask, strip.shift(BookTokens.shadowOffset));
   });
 }
 

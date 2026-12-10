@@ -365,7 +365,9 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
         // stays behind the page: the back part draws the whole scene, the
         // front part nothing, so no list gets an inset.
         var layers = widget.layers;
-        if (layers != SceneLayers.all) {
+        if (layers != SceneLayers.all &&
+            layers != SceneLayers.wall &&
+            layers != SceneLayers.allStrips) {
           final page = Size(
             width,
             constraints.hasBoundedHeight
@@ -374,7 +376,9 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
           );
           if (!SceneDiorama.frontFits(shown, page, _aspects)) {
             if (layers == SceneLayers.front) return const SizedBox.expand();
-            layers = SceneLayers.all;
+            layers = layers == SceneLayers.strips
+                ? SceneLayers.allStrips
+                : SceneLayers.all;
           }
         }
         return SceneDiorama(
@@ -384,7 +388,10 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
           frontExtent: widget.frontExtent,
           // Only the scene that arrived stands up: a swap that lands while
           // it plays draws at rest.
-          standUp: identical(shown, _standingArt) ? _standUp : null,
+          // A book page stands its strips up itself (`StandUp`).
+          standUp: identical(shown, _standingArt) && !layers.isBook
+              ? _standUp
+              : null,
         );
       },
     );

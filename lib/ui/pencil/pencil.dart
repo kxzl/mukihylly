@@ -6,7 +6,12 @@
 library;
 
 export 'pencil_cache.dart'
-    show PencilPictureCache, PencilPainter, pencilReassemble;
+    show
+        PencilPictureCache,
+        PencilImageCache,
+        PencilImageTier,
+        PencilPainter,
+        pencilReassemble;
 export 'pencil_critters.dart';
 export 'pencil_geometry.dart'
     show PencilPopUp, PencilShadowInk, pencilHash, pencilHashText, pencilTilt;

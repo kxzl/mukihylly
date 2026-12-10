@@ -68,7 +68,8 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - `PencilSectionTitle` and `PencilStyle.sectionTitle`: Patrick Hand 22 in ink, 24 above and 8 below, a header.
 - `SubPage(backdrop:)`: the session's scene behind every sub-page. `scene` (Mug, Overview) shows the full diorama;
   `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 45 % plus the
-  grain over it; `paper` is plain paper. Without a scene session (widget tests) it is plain paper. The scene of a
+  grain over it; `paper` is plain paper. Going: under the pop-up book (owner decision D6, 2026-12-09) every page is
+  a `BookPage` and the wash is removed (section 2). Without a scene session (widget tests) it is plain paper. The scene of a
   sub-page stands still where Home's scene stood when the page opened (`SceneSession.scroll`), so a fade or a page
   turn shows each strip in one place and nothing jumps when the page lands or leaves.
 - The sign title follows the system text size only up to 1.3. A long title is set smaller until it takes at most two
@@ -95,7 +96,8 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - `PencilDoodle.note(kind)`: the eight tiny note doodles of section 8.
 - `SceneFront`: the front layer in front of the page body (section 2). No page draws it yet; Mug and Home turn it
   on in the R5-B follow-up.
-- The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through.
+- The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through. Going: the index
+  tabs of the book replace it (owner decision D2, section 5).
 - The scene behind a page arrives whole: the sky and the strips are decoded first and drawn in one frame
   (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). The splash is not
   held (`ScenePrecache.startHold` is zero, owner 2026-12-09): Home's first frame shows paper, and when the whole
@@ -156,18 +158,28 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 
 ## 1. The idea
 
-The app is a pop-up picture book drawn in coloured pencil. Each page is a small diorama: the session's scene stands
-behind and in front of the interface, and the interface itself is cut-out paper standing in that scene. Every UI
-element looks drawn by hand with pencil, in the same hand as the scenes.
+The app is a pop-up book drawn in coloured pencil (owner decisions D1 to D8, 2026-12-09,
+`docs/design/2026-12-09-owner-decisions.md`). Each screen is the right-hand page of the open book. The session's scene
+is a back wall that stands up on the page; hills, trees, shelves and mugs are die-cut pieces with a white paper edge
+and a flat shadow, standing at different depths. Every UI element looks drawn by hand with pencil, in the same hand as
+the scenes.
 
-- **Scene as stage.** The scene fills the whole page. Its layers stand at different depths, and the UI sits between
-  them: sky behind, hills and trees in the middle, the paper UI in front of those, a foreground layer (grass, rocks,
-  snow) in front of the bottom edge of the UI.
-- **Paper cut-outs.** Cards, buttons, chips, tags, the shelf and the navigation are pieces of cream paper with a
-  scissor-cut edge and a pencil outline. Text always sits on paper, never straight on the art.
+- **Printed or standing: the one rule.** Text is printed flat on the page and never stands up, so it never moves in
+  3D. Printed: all text, list rows, section titles, rules, numbers, unselected chips (a dashed outline), the search
+  slip, fields. Standing: the back wall, scene strips, shelf steps, mugs, hearts, a chosen chip or button, the title
+  sign, doodles, critters, frame trees. A chosen option stands up and casts a shadow; the others are printed. State
+  shows by shape and shadow, not by colour alone. The only text that moves: the title sign and a dialog flap, from a
+  snapshot.
+- **Die-cut pieces.** A standing piece is cut out along its outline with a 3 dp white paper margin
+  (`BookTokens.dieCutMargin`) and a pencil line at the margin's outer edge (`DieCut`). Scene strips get the same
+  edge baked in by script (D5).
+- **Flat shadows.** A standing piece casts a flat, hard-edged shadow: its outline, offset (3, 4) per depth step,
+  filled in ink at 12 % by day and 22 % at night (`BookTokens.shadowOffset`, `shadowAlpha`). Painted paths or baked
+  masks; never blur, never `BoxShadow` (D4). The shadow folds with its piece: it shrinks onto the hinge and its
+  offset goes to zero as the piece lies down, so a flat piece casts none.
 - **Coloured pencil.** Lines are graphite, wobbly, with small overshoots at corners. Colour is hatched, like the scenes.
-- **Sticky notes** stay for things outside the story: toasts, confirmations, reminders, settings groups.
-- **Whimsy in moments.** The spec's "few taps, no clutter" rule wins over decoration.
+- **Whimsy in moments.** A sleepy cat or a bird pops in on about one page change in three (D8). The spec's "few taps,
+  no clutter" rule wins over decoration.
 
 ### Storybook feel (owner, 2026-12-07)
 
@@ -182,64 +194,59 @@ Lean toward classic mid-century Nordic storybook illustration, in our own hand:
 
 Book map:
 
-| Kind | Screens and elements |
-|---|---|
-| Diorama page | Shelf, Not yet owned, Overview |
-| Pop-up spread | Mug detail: the mug cut-out stands up in the middle of the scene |
-| Sticky note | Toasts, confirmations, reminders, the rating prompt (issue 27) |
-| Note pad on the inside cover | Settings: each group is one pinned note, over a paper wash of the scene |
-| Note tucked in the back | About |
+| Screen | The page | Stands up | Printed |
+|---|---|---|---|
+| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
+| Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
+| Overview | Short wall | Worth on a price tag, series as mini steps of tiny mugs | Counts in hand lettering, a ruled table |
+| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
+| Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
+| Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
+| Empty shelf | Tall wall | One step, a sleepy cat curled on it | The warm line, a printed arrow to the tab |
+| Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
+| Toasts | A paper slip that rises out of the page stack | The slip, Undo as a small tab | The message |
 
-## 2. The diorama page
+## 2. The book page
 
-Back to front:
+The phone shows the right-hand page of the open book (D1). The spine is the left edge: a gutter of three flat ink bands
+(4, 4 and 6 dp at 16, 9 and 4 %, no gradient; `BookGutter`). The page stack shows as three pencil lines at the right
+edge and, under the tabs on Home, the bottom edge (`PageStackEdge`). Back to front (`BookPage`):
 
-| Depth | What | Source |
+| Part | What | Code |
 |---|---|---|
-| D0 | Sky, full page, opaque | the scene's tall sky (`sky-tall.webp`) |
-| D1 to Dn-1 | Middle layers (hills, trees, house), anchored to the lower half | the scene's cropped layer strips |
-| UI | Paper cut-outs: title tag, search, tabs, shelf, cards | drawn (section 5) |
-| Front | The scene's last layer (grass, rocks), across the bottom 10 to 14 percent of the page | a layer strip |
-| Top | Navigation strip and sticky notes, over the front layer | drawn |
+| 1 Page sheet | Flat paper with a print tile: `floor` (sparse dots and sprigs), `endpaper` (sprigs, berries) or `plain`, under 10 % ink | `BookPrint` |
+| 2 Back wall | A panel inset 16 dp from the sides, hinged at the crease. Holds the scene sky, printed clouds, the title sign and (Home) the ribbon. No text on the wall but the sign | `SceneLayers.wall` |
+| 3 Scene strips | Stand-ups in front of the wall, bases on the crease (far, mid), each with a die-cut edge and a flat shadow mask on the wall | `SceneLayers.strips`, `StandUp(depth: far, mid)` |
+| 4 Floor sheet | The scrolling page area from the crease down: calm paper plus the print. All text lives here, printed | `BookPage.slivers` |
+| 5 Floor pieces | Steps, die-cut mugs on a tab in a slot, heart discs, chosen chips, doodles, critters, each on its base hinge with a flat floor shadow | `StandUp(depth: floor)` |
+| 6 Front strip | The scene's front layer: fixed, never takes taps | `SceneFront` |
+| 7 Book chrome | Index tabs (Home), ribbon bookmark (Settings), dog-ear (Back on pushed pages) | `BookTabs`, `RibbonBookmark`, `DogEarBack` |
+| 8 Overlays | Dialog flap, toast slip | |
 
 Rules:
 
-- Lists scroll on the UI plane, between the middle layers and the front layer. The scene layers move with scroll
-  parallax, driven by the user's scroll and by nothing else: each layer shifts a little less than the one in front of it.
-  Off under Reduced motion. No tilt (no gyroscope or accelerometer effect). Decided 2026-12-09.
-- The front layer never covers text or a tap target when the list is scrolled to rest. It overlaps only margins and
-  the bottom of the last card. It never takes taps (it is not hit-testable).
-- How a page builds it (owner decision Q, 2026-12-09): one `Stack` that fills the page with
-  `SceneBackdrop(layers: SceneLayers.back)` (sky and middle strips), then the body inside a `SceneFrontInset`, then
-  `SceneFront` (the front strip and any after it), then the nav strip. The page owns one `SceneFrontExtent` and
-  gives it to both. `SubPage(backdrop: SubPageBackdrop.scene, front: true)` does all of this; Home will use
-  `SceneScrollHost(layers: SceneLayers.back)` and place the rest itself. Until the R5-B follow-up no page asks for the
-  front, so every page still draws the whole scene behind it. The front is the same picture as before (no extra
-  decode), on its own `RepaintBoundary`, under `IgnorePointer`, with no opacity or filter layer; it stands up with the
-  back layers and does not slide. Its height follows the page width (a strip keeps its aspect). Where it would reach
-  above 20 percent of the page height (`SceneDiorama.frontMaxReach`: tablets, landscape), it is decided at build time
-  from the decoded strip sizes that the whole scene stays behind the page, with no front and no inset. Where it
-  fits, its reach is measured after layout: a list under it adds `SceneFront.insetOf(context)` (or
-  `pageBottomInset(context)` on Home, the larger of that and the nav strip's room) to its bottom padding. Washed
-  pages keep the whole scene under the wash, with no front.
-- One scene per session (issue 12). All pages of the session use it. The page title hangs from the top as a paper tag
-  on a string.
-- Light and dark each have their own version of every scene, never a dimmed copy (owner, 2026-12-07). Light mode
-  shows the day version, dark mode the evening version: the same place at dusk or night, recoloured into the night
-  palette (night sky of `#232838` to `#3A3F5C` with stars and a moon, landscape shifted to cool blue-violet, lit
-  windows and lanterns in lamp yellow), with the same layers and positions, so a mode switch changes colour, not
-  layout. A scene drawn at night (like the starry verandah) gets a day version the same way. No wash over the scene in
-  either mode.
-- Settings, Scenery, Say thanks, About and My photo: the scene under a flat paper wash at 45 percent (cream in light
-  mode, night paper in dark mode; `PencilTokens.sceneWash`), so the notes read as the inside cover. This is the one
-  wash allowed. Mug and Overview show the full scene; their text sits on cards, notes and tags.
-- No text straight on a washed or full scene: titles go on a non-hanging tag (`PencilSectionTitle(onScene: true)`)
-  or into their card. Contrast floors (`test/ui/pencil/round4_test.dart`): text on its card at least 4.5:1; by day
-  the card's pencil outline at least 3:1 against the washed sky everywhere, and the card fill at least 1.25:1 against
-  the washed upper sky (the art pass reference pixel; over pale clouds the outline alone separates the card); at
-  night the cream outline at least 3:1 against the washed sky, and the moon at least 3:1 against the washed sky
-  around it, so it reads as a moon, not a stain.
-- Missing or broken scene: plain paper with the grain tile, no error.
+- **Crease height at rest**, as a share of the page height (`BookTokens.crease*`): Home Shelf 0.36, Not yet owned and
+  Overview 0.26, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
+  only (the header's height plus 8).
+- **Scroll.** The floor sheet scrolls with the list and slides up over the stage, so far layers are overtaken by near
+  ones; its top stops at the header band. The wall moves at 0.25 of the scroll, the far strip at 0.45, the mid strips at
+  0.65, all stopping at `SceneDiorama.maxScroll`. The strips lean back up to 25 degrees as the floor covers them
+  (`BookTokens.lean`). Driven by the user's scroll and nothing else; off under Reduced motion. No tilt from sensors.
+- **The page pads its own floor.** A list on a `BookPage` adds no bottom padding: the page leaves the larger of the
+  tabs' room (`BookTabs.insetOf`) and the front strip's room (`SceneFront.insetOf`), plus the keyboard. Lists use
+  `SliverList.builder`.
+- The front strip never covers text or a tap target when the list is at rest. Where it would reach above 20 % of the
+  page height (`SceneDiorama.frontMaxReach`: tablets, landscape), the whole scene stays on the stage, with no front and
+  no inset.
+- One scene per session (issue 12); every page shows it. Light and dark each have their own version of every scene,
+  never a dimmed copy (owner, 2026-12-07): the day version in light mode, the evening version in dark mode, same layers
+  and positions.
+- No wash over the scene on any page (D6): text is printed on calm floor paper, never on the scene. Contrast: printed
+  text at least 4.5:1 on its paper with the print under it, checked on rendered pixels.
+- Accessibility: tabs, ribbon, dog-ear, hearts and chips have 48 dp hit areas and labels; decorative pieces and
+  critters are hidden from screen readers; reading order is title, Settings, page content, tabs. A moving piece takes
+  taps at its resting place.
+- Missing or broken scene: the wall is a flat panel of the scene fallback colour, no error.
 
 ### Scene assets
 
@@ -252,6 +259,11 @@ The existing layers are header-sized (720x440, layer 0 opaque, the rest transpar
   `y` offset from the page bottom as a fraction of page height, and which strip is the front layer.
 - Decode budget: sky at half the screen's pixel size (it is soft), strips at screen width. Whole decoded scene under
   20 MB of RAM. Files: sky under 140 KB, all strips of one scene under 200 KB.
+- Die-cut edge and shadow masks (owner instruction D5, 2026-12-09): `tools/pencil/popup_edges.py` dilates each strip's
+  alpha by about 3 dp, fills the ring with cut-out paper, draws a pencil line at its outer edge (bottom edge left
+  straight) and writes `shadow-<n>.webp`, the dilated alpha in one ink colour at half resolution. Each strip in
+  `scenes.json` may name its `shadow` (same anchor and box); a missing one means no shadow. Masks stay under 40 KB per
+  scene; the strip budget below still holds.
 - Composed art is a stopgap. The owner may replace the best scenes with drawn tall layers later; the `diorama` block
   stays the same.
 - Each scene's entry has two blocks of the same shape: `diorama` (day) and `diorama_dark` (evening). Files of the
@@ -323,7 +335,8 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 
 - **Cut-out card.** Cut-out paper fill, scissor-cut edge (gentle irregular curve, up to 1 dp off a rounded
   rectangle of radius 14 to 20 dp), pencil outline (section 3). Depth: a solid paper-edge sliver 2 dp below and
-  1 dp right, in `paper edge`. A flat shape, not a shadow: no blur, no `BoxShadow`.
+  1 dp right, in `paper edge`. A flat shape: no blur, no `BoxShadow`. On a book page cards give way to printed text
+  (D6); the card stays for photos and the dialog flap.
 - **Button.** A pill cut-out, always ONE shape. Main buttons: a soft cottage wash (32 percent over cut-out paper),
   light hatching only in a band of 6 to 10 dp inside the outline, and the label straight on the calm wash (ink,
   8.3:1; in dark mode cream on the deeper wash, 7.0:1). No inner label patch. Secondary buttons: paper pill with
@@ -336,15 +349,22 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
   page top. A name tag has one hole at the top centre. Tags, icon buttons and all small pieces of the night set have
   no paper-edge sliver (only cards and notes do).
 - **Text field.** A paper strip with a pencil underline (not a box), the search icon at the start.
-- **Tabs.** Paper tabs like book index tabs on the top edge of the list sheet. The active tab is taller and hatched
-  lavender at the top edge only.
+- **Index tabs** (D2). Tabs stick out of the page stack at the bottom edge, one per Home page (Shelf in lamp, Not yet
+  owned in heart, Overview in spruce). The selected tab stands 8 dp higher on its tint and springs up when tapped,
+  with one overshoot; the others sit lower on cut paper. Each is at least 48 dp tall; its label wraps to two lines
+  and the tab grows (`BookTabs`).
+- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp
+  hit area (`RibbonBookmark`).
+- **Dog-ear.** Back on every pushed page: the top-left corner folded over, 48 dp, with the back glyph (`DogEarBack`).
 - **Sticky note.** Near-square note in a tint, radius 2 dp, a strip of drawn tape or a pin on top, fixed tilt between
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
-- **Navigation.** A paper strip along the bottom with a torn top edge, over the front layer, pencil icons with labels.
-  The only navigation: no side tabs, no floating medallions.
+- **Navigation.** The index tabs, the ribbon and the dog-ear are the only navigation (D2). They replace the nav strip
+  and the sticker back and settings buttons: no side tabs, no floating medallions.
 - **Divider.** A single wobbly pencil line, short of the edges.
-- No shadows, no gradients, no blur anywhere. Depth comes from layering, paper edges and overlap.
+- No gradients and no blur anywhere. Shadows only as flat, hard-edged shapes (painted paths or baked masks, one
+  fixed ink alpha; D4), never blurred and never a `BoxShadow`. Depth comes from standing pieces, their flat shadows,
+  paper edges and overlap.
 
 ## 6. Type
 
@@ -382,36 +402,58 @@ No doodle borders, corners or dividers.
 
 ## 9. The shelf
 
-- Planks are pencil wood: plank-coloured hatching along the grain, a darker pencil line at the front edge, two drawn
-  nails. Drawn by the painter, not an image. They stand in the scene; the scene shows between planks.
-- Mugs stand on the planks as cut-outs: the mug (picture or placeholder) on cut-out paper with a scissor edge and a
-  pencil outline, three per plank on a phone.
-- The mug name hangs below on a small paper tag with a pencil string. Extra copies: the lamp badge.
+- Each shelf row is a V-fold step: a pop-up piece standing on its base hinge, a top face of 9 dp and a front lip of
+  12 dp, pencil wood with plank-coloured hatching, two nails, a flat shadow on the floor. Drawn by the painter.
+- Three die-cut mugs stand on each step on a phone, each on a tab in a slot: the mug cut out along its outline with a
+  3 dp white margin (D7). A photo mug sits on a small white print with a 3 dp border until a cut-out mask exists.
+- The mug name is printed under the step, two lines at most, an ellipsis after. No hanging name tags. Extra copies:
+  the lamp badge. The newest mug's steam curls once.
 - The placeholder mug is a pencil mug drawn in the series colour (owner decision P). Its look comes from its place in
   its series in name order (`MugPicture.seriesRank`): the pattern steps plain, band, dots, stripe, and after every four
   the shape steps on, so the first twelve mugs of a series all look different. Two mugs of one series side by side
   therefore differ in any subset and sort order, as long as the series has twelve mugs or fewer between them. A
   catalog update that adds a mug earlier in the name order moves the later ones on by one look. Nothing about a
   mug's look depends on its neighbours once the shelf and lists stop passing the old colour step (R5-B follow-up).
-- Empty shelf: one plank, the sleepy mug doodle and a line of text on a paper tag.
+- Empty shelf: one step, a sleepy cat curled on it, the warm line printed on the page and a printed arrow towards the
+  Not yet owned tab.
 
 ## 10. Motion
 
-Motion never blocks input: the user can tap the moment a transition starts. Transform and opacity only. Respect the
-system's reduced-motion setting: then every motion is a 150 ms fade.
+Motion never blocks input: the user can tap the moment a transition starts, and a moving piece takes taps at its
+resting place. Transform and paint alpha only. Respect the system's reduced-motion setting: then a page change is a
+150 ms fade of the page, with no fold, no rise, no lean and no parallax; critters are drawn still and chosen options
+still stand (shadow, no motion).
 
-| Motion | What it does | Timing |
+**Page change** (D3, within the rule "turn under 300 ms, the pop-up settled within 300 ms after"; `BookMotion`):
+
+| Phase | Start to end (ms) | What | Curve |
+|---|---|---|---|
+| Tab spring | 0 to 180 | the tapped tab rises 8 dp, one overshoot | `Cubic(0.22, 1.2, 0.36, 1)` |
+| Fold flat | 0 to 140 | the old page's floor pieces, then strips, then wall tip back to 84 degrees, front first, 20 apart | ease in |
+| Leaf turn | 100 to 380 | the old page (one snapshot) turns 0 to 100 degrees on the spine, shaded by a flat ink rect from 0 to 22 % as it turns, a pencil line on its free edge | `AppMotion.pageTurnCurve` |
+| Stand up | 300 to 560 | wall, strips, then floor pieces by row, back to front, each 200 ms; the step between starts shrinks so all fit | pop curve, one overshoot |
+| Gag | 470 to 580 | a critter pops and hops once, steam curls once; at most one per change | spring, one bounce |
+
+- The new page takes taps from 0 ms, on its resting rect, also while it turns in. A second tap jumps the running
+  change to its end, then the next one starts.
+- Backward (to a lower tab): the new page turns in from the left over the old one.
+- Only pieces on screen when the change starts move, at most 16 (`BookTokens.maxMovingPieces`); the rest stand at
+  once, and pieces scrolled in later never animate.
+- Pushed pages (`BookTurnRoute`): the old page folds flat in the first half of the turn (its route's secondary
+  animation), the new page turns in, then stands up. Pop runs it backwards and the old page stands up again.
+- Mug detail keeps the mug flight (`MugFlightRoute`): the mug lifts off, flies on an arc and lands, then the spread
+  stands up around it. 280 ms in, 240 ms back.
+- Gags (D8): one critter on about one change in three (`pencilHash(pageKey, turnCount) % 3 == 0`), at a spot the page
+  names. Never on the first frame of a cold start.
+- Text never moves in 3D. A moving kit piece draws from one raster while it moves: every `StandUp` puts its piece
+  under a `PencilImageTier`, so the kit painters in it draw from `PencilImageCache` (one image per look and size), and
+  a piece with text uses a snapshot. At rest it draws its picture again.
+
+| Other motion | What it does | Timing |
 |---|---|---|
-| Scene rise | once per session at first show, as issue 12 (layers rise back to front) | as issue 12 |
-| Page change | the scene stays; the new page swings in around its left edge (the spine) with perspective, a thin pencil edge line on the free edge while it turns, no shadow; pop runs it backwards; the page below stays still (what `lib/ui/motion/page_turn.dart` does; Q29) | 280 ms (`AppMotion.pageTurn`); the pop-up items then settle within 300 ms |
-| Mug route | the mug cut-out is a Hero: it lifts off the shelf (a little bigger, tipped, a flat paper-edge sliver grows under it), flies on an arc into the detail page and settles with one small spring overshoot, while the page fades in under it; then the facts pop up. It flies back on pop, and a faint outline marks its spot meanwhile. Only the mug route does this; every other route keeps the page turn (Q29 amended 2026-12-09). What `lib/ui/motion/mug_flight.dart` does | 280 ms in, 240 ms back (`AppMotion.mugFlight`, `mugFlightBack`) |
-| Pop-up | a cut-out rises from its bottom edge: scale from 0.9, from 4 degrees back to 0, opacity 0 to 1, overshoot `Cubic(0.22, 1.2, 0.36, 1)` | 220 ms per item, stagger shrinks so all items settle within 300 ms |
-| Sticky note | flips down around its top edge (X axis), settles at its tilt, later peels off up and to the side | 220 ms in, 180 ms out |
-| Mark a mug | the cut-out hops (scale 1 to 1.12 to 1) and the heart or tag pops | 200 ms |
-
-The page turn is kept (owner, Q29, 2026-12-08), as built in the motion kit: the new page turns in and pop turns it
-away, instead of folding the old page's cut-outs flat first. The scene does not turn with the page, so no layer
-is redrawn per frame; the page is drawn from one snapshot while it moves. Only items on screen at first show pop up, never while scrolling.
+| Sticky note, dialog flap | unfolds down around its top edge (X axis); later folds away | 220 ms in, 180 ms out |
+| Mark a mug | the piece hops (scale 1 to 1.12 to 1) and the heart pops | 200 ms |
+| Press | the piece rises 2 dp and its sliver grows, springs back | 90 ms, 180 ms |
 
 ## 11. Voice
 

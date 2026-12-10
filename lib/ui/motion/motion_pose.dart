@@ -278,8 +278,12 @@ class StandUpPose extends MotionPose {
   double opacityAt(double t) => 1;
 
   @override
-  bool writeTransform(Matrix4 out, double t, Size size) {
-    final double e = timing.transform(t.clamp(0.0, 1.0));
+  bool writeTransform(Matrix4 out, double t, Size size) =>
+      write(out, timing.transform(t.clamp(0.0, 1.0)), size, hinge);
+
+  /// Writes the pose at progress [e] (0 flat, 1 standing) into [out] for a
+  /// piece of [size] on [hinge]. Returns false when it is the identity.
+  static bool write(Matrix4 out, double e, Size size, Alignment hinge) {
     if (e == 1) return false;
     final Offset h = hinge.alongSize(size);
     out
@@ -287,6 +291,30 @@ class StandUpPose extends MotionPose {
       ..applyPerspectiveOf(BookTokens.perspective)
       ..rotateX(angle(e))
       ..translateByDouble(-h.dx, -h.dy, 0, 1);
+    return true;
+  }
+}
+
+/// A critter popping in late (owner decision D8): it grows from its base
+/// with a spring and one bounce. At 0 it is not drawn (scale 0 means no
+/// paint, never an opacity layer); at 1 it stands at rest.
+class GagPose extends MotionPose {
+  const GagPose();
+
+  static const Curve _spring = SpringCurve(ratio: 0.45, stiffness: 80);
+
+  @override
+  double opacityAt(double t) => t <= 0 ? 0 : 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    if (t >= 1) return false;
+    final double e = _spring.transform(t.clamp(0.0, 1.0));
+    final double cx = size.width / 2;
+    out
+      ..translateByDouble(cx, size.height, 0, 1)
+      ..scaleByDouble(e, e, 1, 1)
+      ..translateByDouble(-cx, -size.height, 0, 1);
     return true;
   }
 }

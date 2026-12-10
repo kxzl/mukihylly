@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
+import '../motion/motion_pose.dart';
+import '../motion/motion_pose_box.dart';
 import '../pencil/pencil.dart';
 import 'book_page.dart';
 
@@ -61,8 +63,76 @@ class BookGag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final picked = context
+        .dependOnInheritedWidgetOfExactType<BookGagScope>()
+        ?.gag;
     final page = BookPage.maybeOf(context);
-    if (page == null || page.gag != spot) return const SizedBox.shrink();
-    return ExcludeSemantics(child: IgnorePointer(child: child));
+    if (page == null || picked != spot) return const SizedBox.shrink();
+    final critter = ExcludeSemantics(child: IgnorePointer(child: child));
+    if (AppMotion.of(context).reduced) return critter;
+    return _GagPop(animation: page.gagAnimation, child: critter);
   }
+}
+
+/// Tells the [BookGag]s of a page which spot is picked this time. `BookPage`
+/// puts it around its content.
+class BookGagScope extends InheritedWidget {
+  const BookGagScope({super.key, required this.gag, required super.child});
+
+  final BookGagSpot? gag;
+
+  @override
+  bool updateShouldNotify(BookGagScope oldWidget) => gag != oldWidget.gag;
+}
+
+/// The critter pops up from its base and hops once (spring, one bounce) as
+/// [animation] runs; at rest it is a plain child.
+class _GagPop extends StatefulWidget {
+  const _GagPop({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  State<_GagPop> createState() => _GagPopState();
+}
+
+class _GagPopState extends State<_GagPop> {
+  late bool _rest = widget.animation.isCompleted;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_onStatus);
+  }
+
+  @override
+  void didUpdateWidget(_GagPop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.animation, widget.animation)) {
+      oldWidget.animation.removeStatusListener(_onStatus);
+      widget.animation.addStatusListener(_onStatus);
+      _rest = widget.animation.isCompleted;
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    final rest = status == AnimationStatus.completed;
+    if (rest != _rest && mounted) setState(() => _rest = rest);
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_onStatus);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MotionPoseBox(
+    animation: widget.animation,
+    pose: const GagPose(),
+    mode: _rest ? MotionPoseMode.rest : MotionPoseMode.play,
+    hitAtRest: true,
+    child: widget.child,
+  );
 }

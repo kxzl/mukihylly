@@ -381,7 +381,11 @@ void main() {
       findsNothing,
     );
     // The mug and the heart stand up with the page; the words do not.
-    expect(find.byType(StandUp), findsNWidgets(8));
+    // (The wall and the scene strips stand too; these are the floor's.)
+    expect(
+      find.byWidgetPredicate((w) => w is StandUp && w.depth == BookDepth.floor),
+      findsNWidgets(8),
+    );
     expect(
       find.descendant(
         of: find.byType(StandUp),
@@ -618,7 +622,13 @@ void main() {
     await pumpMissing(tester);
 
     expect(find.byType(PopUpScope), findsNothing);
-    final pieces = tester.widgetList<StandUp>(find.byType(StandUp));
+    // The rows' pieces stand on the floor; the wall and the strips are
+    // the page's own.
+    final rows = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byType(StandUp),
+    );
+    final pieces = tester.widgetList<StandUp>(rows);
     expect(pieces, isNotEmpty);
     for (final piece in pieces) {
       expect(piece.depth, BookDepth.floor);

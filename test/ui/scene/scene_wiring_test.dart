@@ -84,20 +84,35 @@ Finder diorama({bool skipOffstage = true}) => find.descendant(
   ),
 );
 
+/// A book page draws its scene in two dioramas: the wall (the sky) and the
+/// stage strips in front of it. This is the stage.
+Finder stage() => find.descendant(
+  of: find.byType(SceneBackdrop),
+  matching: find.byWidgetPredicate(
+    (w) => w is SceneDiorama && w.layers.isBook && w.layers != SceneLayers.wall,
+  ),
+);
+
+/// The scene's pictures, the sky first; the strips' flat shadow masks left
+/// out.
 Iterable<String> sceneFiles(WidgetTester tester) => [
   for (final image in tester.widgetList<Image>(
     find.descendant(of: diorama(), matching: find.byType(Image)),
   ))
-    ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
+    if (!((image.image as ResizeImage).imageProvider as AssetImage).assetName
+        .contains('/shadow-'))
+      ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
 ];
 
-/// Where strip [i] stands: its picture's repaint boundary (the stand-up
-/// box is gone once the scene is at rest).
+/// Where strip [i] stands: its picture's repaint boundary, the last one
+/// under the strip (its shadow's comes first).
 Offset strip(WidgetTester tester, int i) => tester.getTopLeft(
-  find.descendant(
-    of: find.byKey(ValueKey('diorama-strip-$i')),
-    matching: find.byType(RepaintBoundary),
-  ),
+  find
+      .descendant(
+        of: find.byKey(ValueKey('diorama-strip-$i')),
+        matching: find.byType(RepaintBoundary),
+      )
+      .last,
 );
 
 void main() {
@@ -112,9 +127,11 @@ void main() {
       expect(files.every((f) => f.contains('pencil-meadow-day/')), isTrue);
       expect(files.any((f) => f.contains('-dark')), isFalse);
       // The scene stands on the back wall of the page, above the floor.
-      final scene = tester.getRect(diorama());
-      expect(scene.top, BookTokens.wallTop);
-      expect(scene.size.width, lessThan(400));
+      // Laid out at the page width (the width the start-up warms), clipped
+      // to the wall panel.
+      final scene = tester.getRect(stage());
+      expect(scene.top, 0);
+      expect(scene.size.width, 400);
       expect(scene.bottom, lessThanOrEqualTo(800 * BookTokens.creaseTall));
     });
   }
@@ -142,11 +159,11 @@ void main() {
     tester,
   ) async {
     final store = await open(tester, AppRoutes.shelf);
-    final before = tester.widget<SceneDiorama>(diorama());
+    final before = tester.widget<SceneDiorama>(stage());
     final mug = sampleCatalog().mugs.last;
     store.mark(mug.id, Mark.wishlist);
     await tester.pump();
-    expect(identical(tester.widget<SceneDiorama>(diorama()), before), isTrue);
+    expect(identical(tester.widget<SceneDiorama>(stage()), before), isTrue);
     store.updateSettings((s) => s.copyWith(scenery: 'ink-starry-verandah'));
     await tester.pumpAndSettle();
     expect(
@@ -160,18 +177,17 @@ void main() {
   ) async {
     await open(tester, AppRoutes.shelf, owned: 12, height: 480);
     final before = strip(tester, 0);
+    final mid = strip(tester, 1);
     final front = strip(tester, 3);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(before.dy - strip(tester, 0).dy, greaterThan(1));
-    // The back wall moves at a quarter of the scroll (BookTokens.parallaxWall).
-    expect(before.dy - strip(tester, 0).dy, lessThan(100));
-    // The wall moves as one panel until the scene is split into sky and
-    // strips (package A2): every strip slides the same way.
-    expect(
-      strip(tester, 3).dy - front.dy,
-      closeTo(strip(tester, 0).dy - before.dy, 0.01),
-    );
+    final far = before.dy - strip(tester, 0).dy;
+    expect(far, greaterThan(1));
+    // The far strip slides at its depth's parallax, the mid strips more
+    // (at this height the front does not fit, so strip 3 is a mid strip).
+    expect(far, lessThan(150));
+    expect(mid.dy - strip(tester, 1).dy, greaterThan(far));
+    expect(front.dy - strip(tester, 3).dy, greaterThan(far));
   });
 
   testWidgets('a mug opened from a scrolled Shelf stands the scene on its own '
@@ -187,13 +203,13 @@ void main() {
     nav.pushNamed(AppRoutes.mug(sampleCatalog().mugs.first.id));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    // The page is a book page: its scene is the back wall (owner decision
-    // D1), a second diorama over Home's.
-    expect(diorama(skipOffstage: false), findsNWidgets(2));
+    // The page is a book page: its own wall and stage (owner decision D1)
+    // over Home's.
+    expect(diorama(skipOffstage: false), findsNWidgets(4));
     await tester.pumpAndSettle();
     nav.pop();
     await tester.pumpAndSettle();
-    expect(diorama(), findsOneWidget);
+    expect(diorama(), findsNWidgets(2));
     expect([for (var i = 0; i < 4; i++) strip(tester, i)], home);
   });
 
@@ -246,7 +262,7 @@ void main() {
         owned: route == AppRoutes.shelf ? 12 : 0,
         theme: ThemeSetting.dark,
       );
-      expect(diorama(), findsOneWidget);
+      expect(diorama(), findsNWidgets(2), reason: 'the wall and the stage');
       for (final (name, finder) in layerMakers) {
         expect(finder, findsNothing, reason: '$name on $route');
       }
@@ -264,7 +280,7 @@ void main() {
       tester,
     ) async {
       await open(tester, route);
-      expect(diorama(), findsOneWidget);
+      expect(diorama(), findsNWidgets(2), reason: 'the wall and the stage');
       expect(
         sceneFiles(tester).first,
         'assets/scenes/pencil-meadow-day/sky-tall.webp',

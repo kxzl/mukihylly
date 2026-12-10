@@ -489,25 +489,48 @@ void main() {
       expect(done.canTip, isFalse);
       expect(done.credits, 0);
 
+      // Two of the three tip scenes picked, all three tips paid: one credit
+      // is kept, and no tip is offered while it covers the last scene.
       final kept = started(
         FakePurchaseGateway(),
         settings: AppSettings(
-          ownedTips: const [TipIds.small, TipIds.medium],
-          unlockedScenes: all,
+          ownedTips: TipIds.all,
+          unlockedScenes: [tipScenes[0].id, tipScenes[1].id],
         ),
       );
       expect(kept.canTip, isFalse);
       expect(kept.credits, 1);
-      expect(kept.chooseScene(tipScene.id), isFalse);
+      expect(kept.chooseScene(tipScenes[0].id), isFalse);
+      expect(kept.chooseScene(tipScenes[2].id), isTrue);
+      expect(kept.credits, 0);
     });
 
-    test('one scene and one unused credit: no second tip is offered', () {
+    test('one scene left and one unused credit: no second tip is offered', () {
       final store = started(
         FakePurchaseGateway(),
-        settings: const AppSettings(ownedTips: [TipIds.small]),
+        settings: AppSettings(
+          ownedTips: TipIds.all,
+          unlockedScenes: [tipScenes[0].id, tipScenes[1].id],
+        ),
       );
       expect(store.credits, 1);
       expect(store.canTip, isFalse);
+    });
+
+    test('three tip scenes: each tip is offered until all are covered', () {
+      for (final paid in [0, 1, 2]) {
+        final store = started(
+          FakePurchaseGateway(),
+          settings: AppSettings(ownedTips: TipIds.all.take(paid).toList()),
+        );
+        expect(store.canTip, isTrue, reason: '$paid paid');
+      }
+      final store = started(
+        FakePurchaseGateway(),
+        settings: AppSettings(ownedTips: TipIds.all),
+      );
+      expect(store.canTip, isFalse);
+      expect(store.credits, 3);
     });
   });
 

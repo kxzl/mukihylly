@@ -30,7 +30,7 @@ class _TreatMessageHostState extends State<TreatMessageHost> {
     treat.markMessageShown();
     StickyNoteToast.show(
       context,
-      message: Strings.treatReady(treat.scene.title),
+      message: Strings.treatReady(treat.sceneTitles),
     );
   }
 

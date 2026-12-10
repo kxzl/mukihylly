@@ -518,12 +518,17 @@ void main() {
       final json = jsonDecode(
         File('assets/scenes/scenes.json').readAsStringSync(),
       ) as List;
-      final free = [
-        for (final s in json.cast<Map<String, dynamic>>())
-          if (s['unlock'] == null) (s['id'], s['title'], s['style']),
-      ];
-
-      expect([for (final s in scenes) (s.id, s.title, s.style.name)], free);
+      for (final (list, unlock) in [
+        (scenes, null),
+        (treatScenes, 'treat'),
+        (tipScenes, 'tip'),
+      ]) {
+        final listed = [
+          for (final s in json.cast<Map<String, dynamic>>())
+            if (s['unlock'] == unlock) (s['id'], s['title'], s['style']),
+        ];
+        expect([for (final s in list) (s.id, s.title, s.style.name)], listed);
+      }
     });
   });
 }

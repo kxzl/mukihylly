@@ -2,8 +2,8 @@ import '../../../models/app_settings.dart';
 import '../../../strings.dart';
 
 /// A scene the user can pick: its id, title and style, as in
-/// `assets/scenes/scenes.json`. The pictures themselves come with the scenery
-/// task (the pictures are not in the app bundle yet).
+/// `assets/scenes/scenes.json`. The pictures are read from the json by the
+/// scene art loader.
 class SceneInfo {
   const SceneInfo(
     this.id,
@@ -25,8 +25,8 @@ class SceneInfo {
   /// id is in [AppSettings.unlockedScenes].
   final bool tipUnlocks;
 
-  /// True for the scene every user unlocks after 14 days or 10 owned mugs. It
-  /// is listed greyed, with the progress, until its id is in
+  /// True for the scenes every user unlocks together after 14 days or 10 owned
+  /// mugs. They are listed greyed, with the progress, until their ids are in
   /// [AppSettings.unlockedScenes].
   final bool treatUnlocks;
 
@@ -53,11 +53,9 @@ const List<SceneInfo> scenes = [
   SceneInfo('ink-starry-verandah', 'Starry Verandah', SceneStyleSet.ink),
 ];
 
-/// The scenes that a tip unlocks. They are not in `assets/scenes/scenes.json`
-/// yet: this one is a placeholder entry, so the greyed listing can be built and
-/// tested before the tip scene is drawn.
-// TODO(design): replace the placeholder with the real tip scenes when they are
-// drawn and listed in scenes.json with an "unlock" field (owner Q23).
+/// The scenes that a tip unlocks (`"unlock": "tip"` in
+/// `assets/scenes/scenes.json`). Each tip unlocks one of them, the user's
+/// choice. A test checks this list against `scenes.json`.
 const List<SceneInfo> tipScenes = [
   SceneInfo(
     'ink-northern-lights',
@@ -65,11 +63,23 @@ const List<SceneInfo> tipScenes = [
     SceneStyleSet.ink,
     tipUnlocks: true,
   ),
+  SceneInfo(
+    'ink-aurora-curtains',
+    'Aurora Curtains',
+    SceneStyleSet.ink,
+    tipUnlocks: true,
+  ),
+  SceneInfo(
+    'ink-paper-aurora',
+    'Paper Aurora',
+    SceneStyleSet.ink,
+    tipUnlocks: true,
+  ),
 ];
 
-/// The scene everyone unlocks with use. A placeholder entry like [tipScenes]
-/// until the scene is drawn and listed in scenes.json with `"unlock": "treat"`.
-// TODO(design): replace the placeholder with the real treat scene.
+/// The scenes everyone unlocks with use, all together (`"unlock": "treat"` in
+/// `assets/scenes/scenes.json`). A test checks this list against
+/// `scenes.json`.
 const List<SceneInfo> treatScenes = [
   SceneInfo(
     'pencil-midsummer-night',
@@ -77,9 +87,21 @@ const List<SceneInfo> treatScenes = [
     SceneStyleSet.pencil,
     treatUnlocks: true,
   ),
+  SceneInfo(
+    'pencil-bonfire-shore',
+    'Bonfire Shore',
+    SceneStyleSet.pencil,
+    treatUnlocks: true,
+  ),
+  SceneInfo(
+    'pencil-midsummer-meadow',
+    'Midsummer Meadow',
+    SceneStyleSet.pencil,
+    treatUnlocks: true,
+  ),
 ];
 
-/// Every scene the Scenery screen lists: the free ones, then the treat one,
+/// Every scene the Scenery screen lists: the free ones, then the treat ones,
 /// then the tip ones.
 const List<SceneInfo> allScenes = [...scenes, ...treatScenes, ...tipScenes];
 

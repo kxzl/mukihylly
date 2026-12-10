@@ -173,10 +173,13 @@ Widget _plate(
     key: ValueKey(scene.id),
     scene: scene,
     index: index,
-    // Use unlocks this one for everyone: show the rule and the progress and
-    // leave nothing to tap. A tip scene opens Thanks.
+    // Use unlocks these for everyone, all at once: the first plate shows the
+    // progress, the others only the lock; nothing to tap. A tip scene opens
+    // Thanks.
     notes: scene.treatUnlocks
-        ? _progressLines(context)
+        ? (scene.id == treatScenes.first.id
+              ? _progressLines(context)
+              : const <String>[])
         : [Strings.sceneryLockedHint],
     selected: false,
     locked: true,

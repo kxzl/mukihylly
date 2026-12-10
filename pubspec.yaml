@@ -42,6 +42,21 @@ flutter:
     # The scene list and the pictures it names in its diorama blocks. Not the
     # header, splash or layer files: the app does not draw those.
     - assets/scenes/scenes.json
+    - assets/scenes/ink-aurora-curtains/shadow-1.webp
+    - assets/scenes/ink-aurora-curtains/shadow-2-dark.webp
+    - assets/scenes/ink-aurora-curtains/shadow-2.webp
+    - assets/scenes/ink-aurora-curtains/shadow-3.webp
+    - assets/scenes/ink-aurora-curtains/shadow-4.webp
+    - assets/scenes/ink-aurora-curtains/sky-tall-day.webp
+    - assets/scenes/ink-aurora-curtains/sky-tall.webp
+    - assets/scenes/ink-aurora-curtains/strip-1-day.webp
+    - assets/scenes/ink-aurora-curtains/strip-1.webp
+    - assets/scenes/ink-aurora-curtains/strip-2-day.webp
+    - assets/scenes/ink-aurora-curtains/strip-2.webp
+    - assets/scenes/ink-aurora-curtains/strip-3-day.webp
+    - assets/scenes/ink-aurora-curtains/strip-3.webp
+    - assets/scenes/ink-aurora-curtains/strip-4-day.webp
+    - assets/scenes/ink-aurora-curtains/strip-4.webp
     - assets/scenes/ink-meadow-day/shadow-1.webp
     - assets/scenes/ink-meadow-day/shadow-2.webp
     - assets/scenes/ink-meadow-day/shadow-3.webp
@@ -56,6 +71,36 @@ flutter:
     - assets/scenes/ink-meadow-day/strip-3.webp
     - assets/scenes/ink-meadow-day/strip-4-dark.webp
     - assets/scenes/ink-meadow-day/strip-4.webp
+    - assets/scenes/ink-northern-lights/shadow-1.webp
+    - assets/scenes/ink-northern-lights/shadow-2.webp
+    - assets/scenes/ink-northern-lights/shadow-3-dark.webp
+    - assets/scenes/ink-northern-lights/shadow-3.webp
+    - assets/scenes/ink-northern-lights/shadow-4.webp
+    - assets/scenes/ink-northern-lights/sky-tall-day.webp
+    - assets/scenes/ink-northern-lights/sky-tall.webp
+    - assets/scenes/ink-northern-lights/strip-1-day.webp
+    - assets/scenes/ink-northern-lights/strip-1.webp
+    - assets/scenes/ink-northern-lights/strip-2-day.webp
+    - assets/scenes/ink-northern-lights/strip-2.webp
+    - assets/scenes/ink-northern-lights/strip-3-day.webp
+    - assets/scenes/ink-northern-lights/strip-3.webp
+    - assets/scenes/ink-northern-lights/strip-4-day.webp
+    - assets/scenes/ink-northern-lights/strip-4.webp
+    - assets/scenes/ink-paper-aurora/shadow-1.webp
+    - assets/scenes/ink-paper-aurora/shadow-2-dark.webp
+    - assets/scenes/ink-paper-aurora/shadow-2.webp
+    - assets/scenes/ink-paper-aurora/shadow-3.webp
+    - assets/scenes/ink-paper-aurora/shadow-4.webp
+    - assets/scenes/ink-paper-aurora/sky-tall-day.webp
+    - assets/scenes/ink-paper-aurora/sky-tall.webp
+    - assets/scenes/ink-paper-aurora/strip-1-day.webp
+    - assets/scenes/ink-paper-aurora/strip-1.webp
+    - assets/scenes/ink-paper-aurora/strip-2-day.webp
+    - assets/scenes/ink-paper-aurora/strip-2.webp
+    - assets/scenes/ink-paper-aurora/strip-3-day.webp
+    - assets/scenes/ink-paper-aurora/strip-3.webp
+    - assets/scenes/ink-paper-aurora/strip-4-day.webp
+    - assets/scenes/ink-paper-aurora/strip-4.webp
     - assets/scenes/ink-sea-rocks/shadow-1.webp
     - assets/scenes/ink-sea-rocks/shadow-2.webp
     - assets/scenes/ink-sea-rocks/shadow-3.webp
@@ -98,6 +143,20 @@ flutter:
     - assets/scenes/ink-starry-verandah/strip-3.webp
     - assets/scenes/ink-starry-verandah/strip-4-day.webp
     - assets/scenes/ink-starry-verandah/strip-4.webp
+    - assets/scenes/pencil-bonfire-shore/shadow-1-dark.webp
+    - assets/scenes/pencil-bonfire-shore/shadow-1.webp
+    - assets/scenes/pencil-bonfire-shore/shadow-2-dark.webp
+    - assets/scenes/pencil-bonfire-shore/shadow-2.webp
+    - assets/scenes/pencil-bonfire-shore/shadow-3-dark.webp
+    - assets/scenes/pencil-bonfire-shore/shadow-3.webp
+    - assets/scenes/pencil-bonfire-shore/sky-tall-dark.webp
+    - assets/scenes/pencil-bonfire-shore/sky-tall.webp
+    - assets/scenes/pencil-bonfire-shore/strip-1-dark.webp
+    - assets/scenes/pencil-bonfire-shore/strip-1.webp
+    - assets/scenes/pencil-bonfire-shore/strip-2-dark.webp
+    - assets/scenes/pencil-bonfire-shore/strip-2.webp
+    - assets/scenes/pencil-bonfire-shore/strip-3-dark.webp
+    - assets/scenes/pencil-bonfire-shore/strip-3.webp
     - assets/scenes/pencil-meadow-day/shadow-1.webp
     - assets/scenes/pencil-meadow-day/shadow-2.webp
     - assets/scenes/pencil-meadow-day/shadow-3.webp
@@ -112,6 +171,31 @@ flutter:
     - assets/scenes/pencil-meadow-day/strip-3.webp
     - assets/scenes/pencil-meadow-day/strip-4-dark.webp
     - assets/scenes/pencil-meadow-day/strip-4.webp
+    - assets/scenes/pencil-midsummer-meadow/shadow-1-dark.webp
+    - assets/scenes/pencil-midsummer-meadow/shadow-1.webp
+    - assets/scenes/pencil-midsummer-meadow/shadow-2.webp
+    - assets/scenes/pencil-midsummer-meadow/shadow-3.webp
+    - assets/scenes/pencil-midsummer-meadow/sky-tall-dark.webp
+    - assets/scenes/pencil-midsummer-meadow/sky-tall.webp
+    - assets/scenes/pencil-midsummer-meadow/strip-1-dark.webp
+    - assets/scenes/pencil-midsummer-meadow/strip-1.webp
+    - assets/scenes/pencil-midsummer-meadow/strip-2-dark.webp
+    - assets/scenes/pencil-midsummer-meadow/strip-2.webp
+    - assets/scenes/pencil-midsummer-meadow/strip-3-dark.webp
+    - assets/scenes/pencil-midsummer-meadow/strip-3.webp
+    - assets/scenes/pencil-midsummer-night/shadow-1-dark.webp
+    - assets/scenes/pencil-midsummer-night/shadow-1.webp
+    - assets/scenes/pencil-midsummer-night/shadow-2-dark.webp
+    - assets/scenes/pencil-midsummer-night/shadow-2.webp
+    - assets/scenes/pencil-midsummer-night/shadow-3.webp
+    - assets/scenes/pencil-midsummer-night/sky-tall-dark.webp
+    - assets/scenes/pencil-midsummer-night/sky-tall.webp
+    - assets/scenes/pencil-midsummer-night/strip-1-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-1.webp
+    - assets/scenes/pencil-midsummer-night/strip-2-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-2.webp
+    - assets/scenes/pencil-midsummer-night/strip-3-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-3.webp
     - assets/scenes/pencil-sea-rocks/shadow-1.webp
     - assets/scenes/pencil-sea-rocks/shadow-2.webp
     - assets/scenes/pencil-sea-rocks/shadow-3.webp

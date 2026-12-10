@@ -53,8 +53,8 @@ class _LinkRow extends StatelessWidget {
 
 /// Settings: one group after the other on the page, each a tint band behind
 /// its title with one standing doodle on it, the rows below split by pencil
-/// rules (no box, no card). Every row that has a field in the store is a picker that saves
-/// at once; the chosen chip is the one that stands.
+/// rules (no box, no card). Every row that has a field in the store is a
+/// picker that saves at once; the chosen chip is the one that stands.
 // TODO(design): the final row list and order are open (PLAN step 2). Rows with
 // 2 to 4 options are one chip group; scenes open their own
 // screen.
@@ -321,7 +321,7 @@ class SettingsGroupHeader extends StatelessWidget {
         ),
         PositionedDirectional(
           end: AppSpacing.s,
-          top: 0,
+          bottom: 0,
           child: StandUp(
             depth: BookDepth.floor,
             order: index,

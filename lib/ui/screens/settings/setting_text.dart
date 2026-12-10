@@ -5,11 +5,11 @@ import '../../../theme/app_theme.dart';
 import '../../pencil/pencil.dart';
 
 /// The text styles of the settings screens, all from the pencil kit: real
-/// text on the card, Nunito below 20 dp and Patrick Hand from 20 dp. The
+/// text on the page, Nunito below 20 dp and Patrick Hand from 20 dp. The
 /// colours are the snapped palette (`context.pencil`), never the blended one.
 
-/// The ink of a row: the note ink on a tinted settings note ([onNote]), the
-/// card ink on a plain card.
+/// The ink of a row: the page ink, or the note ink when the text sits on a
+/// tinted panel ([onNote], the Scenery plates).
 Color _ink(BuildContext context, bool onNote, {required bool soft}) {
   final c = context.pencil.colors;
   if (onNote) return soft ? c.noteInkSoft : c.noteInk;

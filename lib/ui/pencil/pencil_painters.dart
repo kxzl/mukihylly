@@ -638,6 +638,20 @@ class StepPainter extends PencilPiecePainter {
   /// How far the back edge of the top face is drawn in from each side.
   static const double inset = 9;
 
+  /// The lip: the plank edge pulled towards the fixed (dark) ink, so it is
+  /// the darker side of the fold in both themes.
+  static Color lipColor(PencilStyle style) =>
+      Color.lerp(style.colors.plankEdge, style.colors.inkFixed, 0.18)!;
+
+  /// The top face: the plank pulled towards the cream paper, a smaller step
+  /// at night (the plank is already the brightest thing there), so it is
+  /// the lighter side of the fold in both themes.
+  static Color faceColor(PencilStyle style) => Color.lerp(
+    style.colors.plank,
+    style.colors.cream,
+    style.isDark ? 0.2 : 0.45,
+  )!;
+
   @override
   Object get cacheKey => (style, seed);
 
@@ -668,16 +682,13 @@ class StepPainter extends PencilPiecePainter {
     );
     final whole = polygonPath(poly);
     // The lip is the darker side of the fold, the top face the lighter.
-    canvas.drawPath(
-      whole,
-      Paint()..color = Color.lerp(c.plankEdge, c.ink, 0.18)!,
-    );
+    canvas.drawPath(whole, Paint()..color = lipColor(style));
     final face = Path.combine(
       PathOperation.intersect,
       whole,
       Path()..addRect(Rect.fromLTRB(left - 2, back - 2, right + 2, crease)),
     );
-    canvas.drawPath(face, Paint()..color = Color.lerp(c.plank, c.card, 0.45)!);
+    canvas.drawPath(face, Paint()..color = faceColor(style));
     pencilHatch(
       canvas,
       region: PencilRegion([densify(face, step: 2)]),
@@ -964,10 +975,10 @@ enum PencilMugPattern { plain, band, dots, stripe }
 ///
 /// With [dieCut] the mug is a pop-up piece (owner decision D7): cut out
 /// along its outline with a white paper margin of
-/// [PencilPopUp.dieCutMargin], a thin pencil line round the margin, and a
-/// small tab at the foot with the slot line it stands in. The mug sits on
-/// the foot of its box; the margin and the tab fit inside the box. Its
-/// silhouette (the margin and the tab) is the shape the cast shadow follows.
+/// [PencilPopUp.dieCutMargin], a thin pencil line round the margin, and the
+/// slot line it stands in at the foot. The mug sits on the foot of its box;
+/// the margin and the room for the slot line fit inside the box. Its
+/// silhouette (the margin) is the shape the cast shadow follows.
 class MugPainter extends PencilPiecePainter {
   MugPainter(
     super.style, {
@@ -978,7 +989,7 @@ class MugPainter extends PencilPiecePainter {
     this.dieCut = false,
   });
 
-  /// True for the die-cut pop-up mug (margin, tab and slot).
+  /// True for the die-cut pop-up mug (margin and slot line).
   final bool dieCut;
 
   final PencilMugShape shape;
@@ -993,7 +1004,7 @@ class MugPainter extends PencilPiecePainter {
   double get bucket => _T.sizeBucket;
 
   /// The box the mug itself is drawn in: the whole box, or for a die-cut mug
-  /// the part above the tab, inside the margin.
+  /// the part above the slot room, inside the margin.
   static Rect _artBox(Size size, bool dieCut) {
     if (!dieCut) return Offset.zero & size;
     const m = PencilPopUp.dieCutMargin;
@@ -1001,7 +1012,7 @@ class MugPainter extends PencilPiecePainter {
       m,
       m,
       size.width - m,
-      size.height - PencilPopUp.mugTab - m,
+      size.height - PencilPopUp.mugSlotRoom - m,
     );
   }
 
@@ -1237,7 +1248,7 @@ class MugPainter extends PencilPiecePainter {
     final c = style.colors;
     final body = polygonPath(bodyPoly);
     final bounds = body.getBounds();
-    final slotW = math.max(14.0, bounds.width * PencilPopUp.mugTabShare * 2);
+    final slotW = math.max(14.0, bounds.width * PencilPopUp.mugSlotShare * 2);
     final whole = Path.combine(
       PathOperation.union,
       body,
@@ -1373,9 +1384,9 @@ class MugPainter extends PencilPiecePainter {
 
 /// The small white print a photo of a mug sits on until it has a cut-out
 /// mask (owner decision D7): white paper with a 3 dp border round the
-/// picture, rounded 4, a tab at the foot and the slot line it stands in,
-/// like the die-cut mug ([MugPainter.dieCut]). The picture is drawn by the
-/// widget in [photoRect]. Its silhouette is the paper and the tab.
+/// picture, rounded 4, and the slot line it stands in at the foot, like the
+/// die-cut mug ([MugPainter.dieCut]). The picture is drawn by the widget in
+/// [photoRect]. Its silhouette is the paper.
 class MugPrintPainter extends PencilPiecePainter {
   MugPrintPainter(super.style, {this.seed = 4});
 
@@ -1387,12 +1398,12 @@ class MugPrintPainter extends PencilPiecePainter {
   @override
   double get bucket => _T.sizeBucket;
 
-  /// The paper of the print in a box of [size]: everything above the tab.
+  /// The paper of the print in a box of [size]: everything above the slot room.
   static Rect paperRect(Size size) => Rect.fromLTRB(
     1.5,
     1.5,
     size.width - 1.5,
-    size.height - PencilPopUp.mugTab - 1.5,
+    size.height - PencilPopUp.mugSlotRoom - 1.5,
   );
 
   /// Where the picture goes: the paper less its border.
@@ -2167,7 +2178,7 @@ class DoodlePainter extends PencilPiecePainter {
             p(0.5, 0.94),
             p(0.02, 0.88),
           ],
-          // Cottage, not lavender: the book stands on a lavender note.
+          // Cottage, not lavender: the page is cream paper, not a note.
           c.cottage,
           s,
         );
@@ -2273,7 +2284,9 @@ class DoodlePainter extends PencilPiecePainter {
     // Measure first: the same drawing on a canvas that is thrown away.
     final shapes = <Path>[];
     _shapes = shapes;
-    _note(Canvas(PictureRecorder()), inner);
+    final recorder = PictureRecorder();
+    _note(Canvas(recorder), inner);
+    recorder.endRecording().dispose();
     _shapes = null;
     final whole = shapes
         .map((p) => p.shift(const Offset(m, m)))

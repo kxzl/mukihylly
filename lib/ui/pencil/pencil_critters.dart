@@ -700,7 +700,7 @@ class TreePainter extends _CutArtPainter {
       : const Rect.fromLTWH(0, 0, 22, 100);
 
   @override
-  double get foot => PencilPopUp.mugTab - 2;
+  double get foot => PencilPopUp.mugSlotRoom - 2;
 
   @override
   Path? draw(Canvas canvas, Size size) {
@@ -886,12 +886,12 @@ class PencilFrameTree extends StatelessWidget implements PaperSilhouette {
 
   /// The width of a tree of [height]: a spruce is [PencilPopUp.treeAspect]
   /// as wide as it is high, a birch with its wide crown [birchAspect], and
-  /// the die-cut margin and the tab come on top.
+  /// the die-cut margin and the room for the slot line come on top.
   static double widthOf(
     double height, {
     PencilTreeKind kind = PencilTreeKind.birch,
   }) =>
-      (height - 2 * PencilPopUp.dieCutMargin - PencilPopUp.mugTab + 2) *
+      (height - 2 * PencilPopUp.dieCutMargin - PencilPopUp.mugSlotRoom + 2) *
           (kind == PencilTreeKind.birch
               ? birchAspect
               : PencilPopUp.treeAspect) +

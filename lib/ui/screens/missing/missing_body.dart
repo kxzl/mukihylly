@@ -31,7 +31,7 @@ import 'missing_filters.dart';
 /// without the owned mugs, in the order of the sort setting, with a search
 /// slip over the names and the two filter groups. A mug on the wishlist stays
 /// in the list. Rows are printed on the page (name, meta, a dotted rule); the
-/// die-cut mug on its tab and the heart disc stand up. Pressing and holding a
+/// die-cut mug in its slot and the heart disc stand up. Pressing and holding a
 /// row opens the quick actions menu. When every mug is owned it shows
 /// [AllOwnedPanel]. The page ([BookPage]) owns the scroll and the room at the
 /// foot: the list adds no bottom padding.
@@ -123,7 +123,12 @@ class _MissingBodyState extends State<MissingBody> {
                   ),
                 ),
               ),
-              const LongPressHint(),
+              // The bird's corner stays free of the hint, a line that is
+              // shown on the first visits.
+              const Padding(
+                padding: EdgeInsets.only(right: _birdSize),
+                child: LongPressHint(),
+              ),
             ],
           ),
         ),

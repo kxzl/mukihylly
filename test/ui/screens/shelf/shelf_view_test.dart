@@ -72,6 +72,33 @@ void main() {
     'sb-2009-sailboat', // Paper Sailboat, 2009, Sea Breeze
   ];
 
+  group('StepContactShadow', () {
+    for (final dark in [false, true]) {
+      testWidgets('is a dark floor shadow, ${dark ? 'dark' : 'light'}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dark ? AppTheme.dark : AppTheme.light,
+            home: const SizedBox(height: 4, child: StepContactShadow()),
+          ),
+        );
+        final style = dark ? PencilStyle.dark : PencilStyle.light;
+        final band = tester.widget<ColoredBox>(find.byType(ColoredBox).last);
+        // The fixed ink, as the StandUp shadow: the themed ink is cream at
+        // night and would make the shadow a pale strip.
+        expect(
+          band.color,
+          PaperShadow.colorOf(style.colors.inkFixed, dark: dark),
+        );
+        expect(
+          band.color.withValues(alpha: 1).computeLuminance(),
+          lessThan(0.2),
+        );
+      });
+    }
+  });
+
   group('sortedOwnedMugs', () {
     List<String> order(SortOrder sort, Iterable<Mug> from) => [
       for (final m in sortedOwnedMugs(from, (_) => true, sort)) m.name,

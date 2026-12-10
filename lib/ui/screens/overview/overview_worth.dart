@@ -94,10 +94,6 @@ class HungPriceTag extends StatelessWidget {
   /// The string above the tag's top edge, in dp.
   static const double string = 22;
 
-  /// The hole sits this far down the tag, as a share of its height (the
-  /// tag paints it there).
-  static const double _holeAt = 0.16;
-
   /// The tag's own shape below the string, for the flat shadow.
   static Path _shadow(Size size) =>
       OverviewPriceTag.shape(Size(size.width, size.height - string))
@@ -124,11 +120,11 @@ class HungPriceTag extends StatelessWidget {
               ),
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _StringPainter(
+                  painter: HungStringPainter(
                     ink: context.pencil.colors.ink.withValues(
                       alpha: context.pencil.lineAlpha,
                     ),
-                    holeY: string + tag.height * _holeAt,
+                    holeY: string + tag.height * OverviewPriceTag.holeAt,
                   ),
                 ),
               ),
@@ -140,8 +136,9 @@ class HungPriceTag extends StatelessWidget {
   }
 }
 
-class _StringPainter extends CustomPainter {
-  _StringPainter({required this.ink, required this.holeY});
+/// The string of a [HungPriceTag]: a line from the top to a knot at [holeY].
+class HungStringPainter extends CustomPainter {
+  const HungStringPainter({required this.ink, required this.holeY});
 
   final Color ink;
   final double holeY;
@@ -164,6 +161,6 @@ class _StringPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StringPainter old) =>
+  bool shouldRepaint(HungStringPainter old) =>
       old.ink != ink || old.holeY != holeY;
 }

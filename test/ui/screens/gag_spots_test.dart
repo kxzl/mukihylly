@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -12,9 +13,12 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/home_gags.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/screens/thanks/text_card.dart';
 
 import '../../helpers/fake_catalog.dart';
+import '../../helpers/fake_purchase_gateway.dart';
 import '../../helpers/fixture_catalog.dart';
 
 /// Where a critter lands must not be on printed text (art pass, finding 6):
@@ -102,7 +106,7 @@ void main() {
 
   const shelfSpots = [HomeGags.shelfBird, HomeGags.shelfCat];
 
-  testWidgets('Shelf: the bird perches on the end of the first step', (
+  testWidgets('Shelf: the bird perches on a step of its own, over no mug', (
     tester,
   ) async {
     BookGag.turns = turnFor('shelf', shelfSpots, HomeGags.shelfBird);
@@ -111,13 +115,20 @@ void main() {
     final bird = find.byType(PencilCritter);
     expect(bird, findsOneWidget);
     expect(tester.widget<PencilCritter>(bird).kind, PencilCritterKind.bird);
-    // Standing on the first step, at its right end.
-    final step = tester.getRect(find.byType(PencilPlank).first);
+    // Standing on the last step, below the mugs' two.
+    final steps = find.byType(PencilPlank);
+    expect(steps, findsNWidgets(3));
+    final perch = tester.getRect(steps.last);
     final rect = tester.getRect(bird);
-    expect(rect.bottom, lessThanOrEqualTo(step.bottom));
-    expect(rect.bottom, greaterThan(step.top));
-    expect(rect.center.dx, greaterThan(step.center.dx));
+    expect(perch.top, greaterThan(tester.getRect(steps.at(1)).bottom));
+    expect(rect.bottom, lessThanOrEqualTo(perch.bottom));
+    expect(rect.bottom, greaterThan(perch.top));
     expect(rect.size, const Size(62, 62), reason: '1.3 times the 48 dp bird');
+    // It hides no mug the user owns.
+    for (final mug in find.byType(ShelfMug).evaluate()) {
+      final box = tester.getRect(find.byWidget(mug.widget));
+      expect(box.overlaps(rect), isFalse, reason: 'bird over a mug');
+    }
     expectClearOfText(tester, bird);
   });
 
@@ -145,46 +156,115 @@ void main() {
     expect(rect.left, greaterThanOrEqualTo(perch.left));
     expect(rect.right, lessThanOrEqualTo(perch.right));
     expectClearOfText(tester, cat);
+    // The step casts its own shadow (not the cat's), and has its floor
+    // shadow like the others: two rows and the perch.
+    expect(find.byType(StepContactShadow), findsNWidgets(3));
+    expect(
+      find.descendant(
+        of: find.ancestor(of: steps.last, matching: find.byType(StandUp)).first,
+        matching: find.byType(PencilCritter),
+      ),
+      findsNothing,
+      reason: 'the step stands in a piece of its own',
+    );
   });
 
-  testWidgets('Not yet owned: the bird perches on the first heart disc', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 1600);
+  for (final (width, scale) in [
+    (800.0, 1.0),
+    (411.0, 1.0),
+    (411.0, 1.3),
+    (360.0, 1.0),
+    (360.0, 1.3),
+  ]) {
+    testWidgets(
+      'Not yet owned: the bird perches on the first heart disc, over no text '
+      '(${width.round()} dp wide, text x$scale)',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        // The hint line is on (a fresh install): the default collection.
+        final store = fakeCollection();
+        addTearDown(store.dispose);
+        // The page change count rises by the route that opens the tab: try
+        // the turn that picks the spot, as it is and one lower.
+        final turn = turnFor('missing', const [
+          HomeGags.missingHeart,
+        ], HomeGags.missingHeart);
+        for (final start in [turn, turn - 1]) {
+          BookGag.turns = start;
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            MukihyllyApp(
+              repository: fakeRepository(catalog: fixtureCatalog()),
+              collection: store,
+            ),
+          );
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .pushReplacementNamed(AppRoutes.missing);
+          await tester.pumpAndSettle();
+          if (find.byType(PencilCritter).evaluate().isNotEmpty) break;
+        }
+
+        final bird = find.byType(PencilCritter);
+        expect(bird, findsOneWidget);
+        expect(tester.widget<PencilCritter>(bird).kind, PencilCritterKind.bird);
+        // On the heart disc of the first row, not on its mug or its name.
+        final heart = tester.getRect(find.byKey(const ValueKey('wish-alpha')));
+        final rect = tester.getRect(bird);
+        expect(rect.bottom, closeTo(heart.top + 6, 2));
+        expect(rect.center.dx, closeTo(heart.center.dx, 2));
+        expect(find.text(Strings.longPressHint), findsOneWidget);
+        expect(find.text(Strings.mugCount(4)), findsOneWidget);
+        expectClearOfText(tester, bird);
+      },
+    );
+  }
+
+  testWidgets('Say thanks: the bird perches on the doodle', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final store = fakeCollection();
     addTearDown(store.dispose);
-    // The page change count rises by the route that opens the tab: try the
-    // turn that picks the spot, as it is and one lower.
-    final turn = turnFor('missing', const [
-      HomeGags.missingHeart,
-    ], HomeGags.missingHeart);
+    final support = SupportStore(
+      gateway: FakePurchaseGateway(),
+      collection: store,
+      saveNow: () async {},
+    );
+    addTearDown(support.dispose);
+    // The route that opens the page counts as a change: try the turn that
+    // picks the spot, as it is and one lower.
+    final turn = turnFor('sub:${Strings.thanksTitle}', const [
+      TextGags.doodle,
+    ], TextGags.doodle);
     for (final start in [turn, turn - 1]) {
       BookGag.turns = start;
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         MukihyllyApp(
-          repository: fakeRepository(catalog: fixtureCatalog()),
+          repository: fakeRepository(catalog: sampleCatalog()),
           collection: store,
+          support: support,
         ),
       );
       tester
           .state<NavigatorState>(find.byType(Navigator))
-          .pushReplacementNamed(AppRoutes.missing);
+          .pushNamed(AppRoutes.thanks);
       await tester.pumpAndSettle();
       if (find.byType(PencilCritter).evaluate().isNotEmpty) break;
     }
 
     final bird = find.byType(PencilCritter);
     expect(bird, findsOneWidget);
-    expect(tester.widget<PencilCritter>(bird).kind, PencilCritterKind.bird);
-    // On the heart disc of the first row, not on its mug or its name.
-    final heart = tester.getRect(find.byKey(const ValueKey('wish-alpha')));
+    final doodle = tester.getRect(find.byType(PencilDoodleSticker));
     final rect = tester.getRect(bird);
-    expect(rect.bottom, closeTo(heart.top + 6, 2));
-    expect(rect.center.dx, closeTo(heart.center.dx, 2));
-    expect(find.text(Strings.mugCount(4)), findsOneWidget);
+    expect(rect.bottom, closeTo(doodle.top + 6, 2));
+    expect(rect.left, greaterThanOrEqualTo(doodle.left));
+    expect(rect.right, lessThanOrEqualTo(doodle.right));
     expectClearOfText(tester, bird);
   });
 

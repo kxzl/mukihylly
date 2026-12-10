@@ -129,9 +129,9 @@ class MugPicture extends StatefulWidget {
   /// cut out along its outline with a white margin, its base in a short slot
   /// line ([PencilMug.dieCut]); a picture sits on a small white print with a
   /// 3 dp border, also in a slot line ([PencilMugPrint]), until a cut-out
-  /// mask exists. The whole piece, slot included, fits the square of [size]. It implies
-  /// [pencilPlaceholder]. In a `StandUp` the die-cut mug or the print
-  /// inside hands its outline to the `StandUp`'s flat shadow
+  /// mask exists. The whole piece, slot included, fits the square of [size].
+  /// It implies [pencilPlaceholder]. In a `StandUp` the die-cut mug or the
+  /// print inside hands its outline to the `StandUp`'s flat shadow
   /// (`PaperShadowCast.claim`).
   final bool dieCut;
 

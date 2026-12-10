@@ -270,7 +270,7 @@ void main() {
         final state = tester.widget<Text>(
           find.text(Strings.sceneryRandomState),
         );
-        expect(state.style?.color, colors.noteInkSoft);
+        expect(state.style?.color, colors.inkSoft);
       });
     }
 

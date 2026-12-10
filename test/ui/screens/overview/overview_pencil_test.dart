@@ -6,6 +6,7 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
@@ -102,6 +103,47 @@ void main() {
       findsOneWidget,
     );
     handle.dispose();
+  });
+
+  testWidgets('the price tag hangs from a string that reaches its hole', (
+    tester,
+  ) async {
+    await pump(tester);
+    final tag = DetailBookTokens.priceTag;
+    final hung = find.byType(HungPriceTag);
+    expect(hung, findsOneWidget);
+    expect(
+      tester.getSize(hung),
+      Size(tag.width, tag.height + HungPriceTag.string),
+    );
+    // It hinges at its top, on the string.
+    expect(
+      tester
+          .widget<StandUp>(
+            find.descendant(of: hung, matching: find.byType(StandUp)),
+          )
+          .hinge,
+      Alignment.topCenter,
+    );
+    // The knot is on the tag's punched hole.
+    final tagTop = tester.getTopLeft(find.byType(OverviewPriceTag)).dy;
+    final holeY =
+        tagTop -
+        tester.getTopLeft(hung).dy +
+        tag.height * OverviewPriceTag.holeAt;
+    final string = tester
+        .widgetList<CustomPaint>(
+          find.descendant(of: hung, matching: find.byType(CustomPaint)),
+        )
+        .map((p) => p.painter)
+        .whereType<HungStringPainter>()
+        .single;
+    expect(string.holeY, closeTo(holeY, 0.01));
+    // Nothing of it is read out.
+    expect(
+      find.descendant(of: hung, matching: find.byType(ExcludeSemantics)),
+      findsWidgets,
+    );
   });
 
   testWidgets('a series is a small plank of mugs, owned filled and missing '

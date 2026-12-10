@@ -343,6 +343,10 @@ void main() {
 
     testWidgets('a tap on a row still opens the detail', (tester) async {
       await pumpRoute(tester, AppRoutes.missing, fakeCollection());
+      // The hint line wraps beside the bird's corner: scroll the row clear
+      // of the tab bar.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+      await tester.pumpAndSettle();
       await tester.tap(row('Gamma Mug'));
       await tester.pumpAndSettle();
       expect(signTitle('Gamma Mug'), findsOneWidget);

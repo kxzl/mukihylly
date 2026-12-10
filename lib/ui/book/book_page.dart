@@ -72,8 +72,7 @@ abstract class BookPageState {
 ///
 /// It owns the scroll (one `CustomScrollView` of [slivers]; lists inside use
 /// `SliverList.builder`), the stand-up of its pieces and the front strip's
-/// extent. It replaces `SceneScrollHost`, the `SubPage` backdrop and
-/// `HomeNavInset`. It pads the end of the floor itself, by the larger of the
+/// extent. It pads the end of the floor itself, by the larger of the
 /// tabs' room ([BookTabs.insetOf]) and the front strip's room
 /// (`SceneFront.insetOf`), plus the keyboard: slivers add no bottom padding
 /// of their own.
@@ -213,8 +212,14 @@ class _BookPageState extends State<BookPage>
   @override
   Animation<double> get stand => _fold ?? _driver?.stand ?? _ownStand;
 
-  /// True while [stand] runs from 1 to 0.
-  bool get _folding => _fold != null || (_driver?.folding ?? false);
+  /// True while [stand] runs from 1 to 0. On the way back from a push the
+  /// page stands up as on a page change (`standInterval`), not as its fold
+  /// played backwards.
+  bool get _folding =>
+      (_fold != null && _coverFolds) || (_driver?.folding ?? false);
+
+  /// False once the page pushed over this one goes back (a pop).
+  bool _coverFolds = true;
 
   @override
   Animation<double> get gagAnimation => _driver?.gag ?? _ownGag;
@@ -289,7 +294,10 @@ class _BookPageState extends State<BookPage>
     if (covered == null) return;
     if (status == AnimationStatus.dismissed) {
       if (_fold != null) setState(_dropFold);
-    } else if (_fold == null) {
+    } else if (_fold != null) {
+      final folds = status != AnimationStatus.reverse;
+      if (folds != _coverFolds) setState(() => _coverFolds = folds);
+    } else {
       setState(() {
         final curve = _foldCurve = CurvedAnimation(
           parent: covered,
@@ -304,6 +312,7 @@ class _BookPageState extends State<BookPage>
     _foldCurve?.dispose();
     _foldCurve = null;
     _fold = null;
+    _coverFolds = true;
   }
 
   void _onScroll() {

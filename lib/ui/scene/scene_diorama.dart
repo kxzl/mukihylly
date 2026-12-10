@@ -413,7 +413,11 @@ class _BookStripScroll extends StatelessWidget {
     child: child,
     builder: (context, offset, child) {
       final at = SceneDiorama.clampScroll(offset);
-      if (at == 0) return child!;
+      // Always the same Transform (the identity at 0), so the strip under it
+      // is never torn down when the scroll leaves or comes back to the top.
+      if (at == 0) {
+        return Transform(transform: Matrix4.identity(), child: child);
+      }
       // Tipped back (negative X, see `applyPerspective`) as the floor rises.
       final lean = BookTokens.lean
           ? -BookTokens.leanDegrees *

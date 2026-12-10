@@ -2,6 +2,7 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
@@ -133,6 +134,28 @@ void main() {
       expect(scene.top, 0);
       expect(scene.size.width, 400);
       expect(scene.bottom, lessThanOrEqualTo(800 * BookTokens.creaseTall));
+      // The sky is clipped to the wall panel, hard-edged.
+      final clip = tester.renderObject<RenderClipRect>(
+        find
+            .ancestor(
+              of: find.byWidgetPredicate(
+                (w) => w is SceneDiorama && w.layers == SceneLayers.wall,
+              ),
+              matching: find.byType(ClipRect),
+            )
+            .first,
+      );
+      expect(clip.clipBehavior, Clip.hardEdge);
+      final wallBox = clip.size;
+      expect(
+        clip.clipper!.getClip(wallBox),
+        Rect.fromLTRB(
+          BookGutter.width + BookTokens.wallInset,
+          BookTokens.wallTop,
+          400 - BookTokens.stackEdge - BookTokens.wallInset,
+          wallBox.height,
+        ),
+      );
     });
   }
 
@@ -182,10 +205,20 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     final far = before.dy - strip(tester, 0).dy;
-    expect(far, greaterThan(1));
+    final scrolled = SceneDiorama.clampScroll(
+      tester
+          .state<ScrollableState>(
+            find.descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            ),
+          )
+          .position
+          .pixels,
+    );
     // The far strip slides at its depth's parallax, the mid strips more
     // (at this height the front does not fit, so strip 3 is a mid strip).
-    expect(far, lessThan(150));
+    expect(far, closeTo(scrolled * BookTokens.parallaxFar, 1));
     expect(mid.dy - strip(tester, 1).dy, greaterThan(far));
     expect(front.dy - strip(tester, 3).dy, greaterThan(far));
   });

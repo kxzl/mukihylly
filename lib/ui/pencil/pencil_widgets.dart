@@ -231,6 +231,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 
   @override
   Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
     final style = context.pencil;
     final c = style.colors;
     final washed = _washed;
@@ -252,7 +253,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
             focused: focused,
             press: press,
             lift: lift,
-          ),
+          ).tiered(context),
           child: PencilLiftChild(
             press: press,
             lift: lift,
@@ -383,6 +384,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
 
   @override
   Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
     final style = context.pencil;
     final c = style.colors;
     final cb = onSelected;
@@ -402,7 +404,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
             focused: focused,
             press: press,
             lift: lift,
-          ),
+          ).tiered(context),
           child: PencilLiftChild(
             press: press,
             lift: lift,
@@ -705,7 +707,7 @@ class PencilStickerButton extends StatelessWidget {
             focused: focused,
             press: press,
             lift: lift,
-          ),
+          ).tiered(context),
           child: g == null
               ? null
               : PencilLiftChild(
@@ -908,11 +910,14 @@ class PencilPlank extends StatelessWidget implements PaperSilhouette {
       _painter(style).silhouetteAt(size);
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    width: double.infinity,
-    child: CustomPaint(painter: _painter(context.pencil)),
-  );
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(painter: _painter(context.pencil).tiered(context)),
+    );
+  }
 }
 
 /// A placeholder mug, cut from coloured paper. Take palette colours from
@@ -963,7 +968,10 @@ class PencilMug extends StatelessWidget implements PaperSilhouette {
 
   @override
   Widget build(BuildContext context) {
-    final paint = CustomPaint(painter: _painter(context.pencil));
+    PaperShadowCast.claim(context, this);
+    final paint = CustomPaint(
+      painter: _painter(context.pencil).tiered(context),
+    );
     final label = semanticLabel;
     if (label == null) return ExcludeSemantics(child: paint);
     return Semantics(label: label, image: true, child: paint);
@@ -989,25 +997,28 @@ class PencilMugPrint extends StatelessWidget implements PaperSilhouette {
       MugPrintPainter(style).silhouetteAt(size);
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CustomPaint(
-      painter: MugPrintPainter(context.pencil),
-      child: Stack(
-        children: [
-          Positioned.fromRect(
-            rect: photoRect(size),
-            // A hard edge: no anti-aliased clip on scrolling content.
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(2)),
-              clipBehavior: Clip.hardEdge,
-              child: child,
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: MugPrintPainter(context.pencil).tiered(context),
+        child: Stack(
+          children: [
+            Positioned.fromRect(
+              rect: photoRect(size),
+              // A hard edge: no anti-aliased clip on scrolling content.
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(2)),
+                clipBehavior: Clip.hardEdge,
+                child: child,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The page title for an app bar: a paper sign board hanging from two
@@ -1187,113 +1198,6 @@ class PencilSignTitle extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// One item of the nav strip.
-@immutable
-class PencilNavItem {
-  const PencilNavItem(this.glyph, this.label);
-
-  final PencilGlyph glyph;
-  final String label;
-}
-
-/// The navigation: a short paper strip (about 290 dp) with a torn top edge,
-/// floating above the bottom edge, pencil icons with labels. The selected
-/// item sits on a lavender wash disc. With large text the strip grows (up to
-/// 1.4 times as wide, as tall as it needs); a label that still does not fit
-/// shrinks to fit, never clipped.
-class PencilNavStrip extends StatelessWidget {
-  const PencilNavStrip({
-    super.key,
-    required this.items,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<PencilNavItem> items;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = context.pencil;
-    final c = style.colors;
-    final grow = MediaQuery.textScalerOf(context)
-        .scale(1)
-        .clamp(1.0, _T.navMaxGrow);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _T.navHeight),
-      child: SizedBox(
-        width: _T.navWidth * grow,
-        child: CustomPaint(
-          painter: NavStripPainter(style),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              _T.navPadSide,
-              _T.navPadTop,
-              _T.navPadSide,
-              _T.navPadBottom,
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: PencilPressable(
-                        onTap: () => onSelected(i),
-                        selected: i == selected,
-                        builder: (context, press, lift, focused) =>
-                            PencilLiftChild(
-                              press: press,
-                              lift: lift,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox.square(
-                                    dimension: _T.navMark,
-                                    child: CustomPaint(
-                                      painter: i == selected
-                                          ? NavMarkPainter(style, seed: 8 + i)
-                                          : null,
-                                      child: Center(
-                                        child: PencilIcon(
-                                          items[i].glyph,
-                                          size: _T.iconSize,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 1),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      items[i].label,
-                                      maxLines: 1,
-                                      style: pencilLabelStyle(
-                                        context,
-                                        AppTextSizes.caption,
-                                        c.ink,
-                                        weight: i == selected
-                                            ? AppFontWeights.title
-                                            : AppFontWeights.label,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A section title on a page or a card (art pass, finding 5): Patrick Hand
@@ -1506,7 +1410,11 @@ class PencilDoodle extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = context.pencil;
     final face = CustomPaint(
-      painter: DoodlePainter(style, kind: kind, mugShape: _sleepyShape),
+      painter: DoodlePainter(
+        style,
+        kind: kind,
+        mugShape: _sleepyShape,
+      ).tiered(context),
     );
     return ExcludeSemantics(
       child: SizedBox.fromSize(

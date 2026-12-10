@@ -43,6 +43,9 @@ RenderMotionPoseBox _shadowBox(WidgetTester tester) =>
 void main() {
   setUpAll(loadBundledFonts);
 
+  _tierBehindPressable();
+  _nestedSilhouette();
+
   group('the flat shadow folds with its piece', () {
     const piece = Rect.fromLTWH(350, 250, 100, 100);
 
@@ -260,4 +263,108 @@ void main() {
     );
     expect(PencilImageCache.hits + PencilImageCache.misses, atRest);
   });
+}
+
+void _tierBehindPressable() {
+  testWidgets('a mug behind a PencilPressable (its own repaint boundary) '
+      'draws from the image tier while it moves, and the cache is let go '
+      'when the change ends', (tester) async {
+    await tester.runAsync(PencilGrain.ensure);
+    PencilImageCache.clear();
+    addTearDown(PencilImageCache.clear);
+    final controller = AnimationController(
+      vsync: const TestVSync(),
+      duration: const Duration(milliseconds: 500),
+      value: 1,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      motionApp(
+        home: BookStandUpScope(
+          stand: controller,
+          child: Center(
+            child: StandUp(
+              depth: BookDepth.floor,
+              child: PencilPressable(
+                onTap: () {},
+                builder: (context, press, lift, focused) => SizedBox.square(
+                  dimension: 96,
+                  child: PencilMug(
+                    color: PencilStyle.light.colors.lamp,
+                    dieCut: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(PencilImageCache.length, 0, reason: 'at rest: the picture');
+    controller.forward(from: 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(PencilImageCache.length, 1, reason: 'moving: one raster');
+    await tester.pumpAndSettle();
+    expect(PencilImageCache.length, 0, reason: 'let go when it lands');
+  });
+}
+
+void _nestedSilhouette() {
+  testWidgets('a die-cut mug deeper inside a StandUp (as in a MugPicture) '
+      'hands its outline to the shadow, at its place', (tester) async {
+    await tester.pumpWidget(
+      motionApp(
+        home: Center(
+          child: StandUp(
+            depth: BookDepth.floor,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 20),
+              child: SizedBox.square(
+                dimension: 96,
+                child: PencilMug(
+                  color: PencilStyle.light.colors.lamp,
+                  dieCut: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final paint = tester.widget<CustomPaint>(_shadowShape);
+    final recorder = PictureRecorderSpy();
+    final shadowBox = tester.getSize(_shadowShape);
+    paint.painter!.paint(recorder.canvas, shadowBox);
+    final mug = PencilMug(
+      color: PencilStyle.light.colors.lamp,
+      dieCut: true,
+    ).silhouetteFor(const Size(96, 96), PencilStyle.light)!;
+    expect(recorder.paths, hasLength(1));
+    final got = recorder.paths.single.getBounds();
+    final want = mug.getBounds().shift(const Offset(20, 0));
+    expect(got.left, closeTo(want.left, 1e-3));
+    expect(got.top, closeTo(want.top, 1e-3));
+    expect(got.right, closeTo(want.right, 1e-3));
+    expect(got.bottom, closeTo(want.bottom, 1e-3));
+  });
+}
+
+/// A canvas that keeps the paths drawn on it.
+class PictureRecorderSpy {
+  final List<Path> paths = [];
+  late final Canvas canvas = _SpyCanvas(paths);
+}
+
+class _SpyCanvas implements Canvas {
+  _SpyCanvas(this.paths);
+
+  final List<Path> paths;
+
+  @override
+  void drawPath(Path path, Paint paint) => paths.add(path);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

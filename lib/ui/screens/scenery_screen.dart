@@ -244,7 +244,7 @@ class _RandomThumb extends StatelessWidget {
     if (selected) {
       return StandUp(
         depth: BookDepth.floor,
-        shadow: PaperShadow.path((size) => Path()..addRect(Offset.zero & size)),
+        shadow: const PaperShadow.path(PaperShadow.boxOf),
         child: SceneThumbFrame(child: tile),
       );
     }

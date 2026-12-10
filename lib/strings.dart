@@ -145,12 +145,6 @@ abstract final class Strings {
   /// Fact label.
   static String get detailSeries => _t('detailSeries', 'Series');
 
-  /// Fact label.
-  static String get detailEdition => _t('detailEdition', 'Edition');
-
-  /// Fact label.
-  static String get detailStatus => _t('detailStatus', 'Status');
-
   /// Mark button.
   static String get markOwned => _t('markOwned', 'Owned');
 
@@ -594,17 +588,6 @@ abstract final class Strings {
   /// Scenery screen: style pill.
   static String get sceneStyleBoth => _t('sceneStyleBoth', 'Both');
 
-  /// Scenery screen: line under the style choice while one scene is fixed.
-  static String get sceneryStyleFixedNote =>
-      _t('sceneryStyleFixedNote', 'Not used while one scene is picked.');
-
-  /// Scenery screen: heading of the scene list.
-  static String get sceneryScenesHeading => _t('sceneryScenesHeading', 'Scene');
-
-  /// Scenery screen: the choice that picks a scene at each start.
-  static String get sceneryRandomTitle =>
-      _t('sceneryRandomTitle', 'Change each time I open the app');
-
   /// Scenery screen: line under the random choice.
   static String get sceneryRandomNote =>
       _t('sceneryRandomNote', 'A new picture every start');
@@ -757,28 +740,6 @@ abstract final class Strings {
     'treatReady',
     'New scenes are ready: {title}. Find them in Settings.',
     {'title': title},
-  );
-
-  /// Scenery: the rule and the progress under the scene that use unlocks.
-  /// [mugs] is the number of owned mugs, [mugsNeeded] and [daysNeeded] the
-  /// rule, [daysLeft] the days still to wait. It says nothing about ratings.
-  static String treatProgress({
-    required int mugs,
-    required int mugsNeeded,
-    required int daysLeft,
-    required int daysNeeded,
-  }) => _f(
-    'treatProgress',
-    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock scenes: '
-        '{mugs} of {mugsNeeded} mugs, {left}',
-    {
-      'mugsNeeded': mugsNeeded,
-      'daysNeeded': daysNeeded,
-      'mugs': mugs,
-      'left': daysLeft == 1
-          ? _t('treatDayLeft', '1 day left')
-          : _f('treatDaysLeft', '{days} days left', {'days': daysLeft}),
-    },
   );
 
   // About.

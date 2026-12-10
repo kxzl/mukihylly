@@ -621,7 +621,6 @@ void main() {
   testWidgets('rows stand up with the page', (tester) async {
     await pumpMissing(tester);
 
-    expect(find.byType(PopUpScope), findsNothing);
     // The rows' pieces stand on the floor; the wall and the strips are
     // the page's own.
     final rows = find.descendant(

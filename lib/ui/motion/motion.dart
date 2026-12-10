@@ -11,5 +11,4 @@ export 'motion_pose_box.dart';
 export 'motion_specs.dart';
 export 'mug_flight.dart';
 export 'page_turn.dart';
-export 'pop_up.dart';
 export 'sticky_note_toast.dart';

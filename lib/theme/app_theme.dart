@@ -194,14 +194,6 @@ class AppColors extends ThemeExtension<AppColors> {
   /// (style guide: under cream pieces by day, the night edge in dark mode).
   final Color paperEdge;
 
-  /// How opaque a [plate] is.
-  static const double plateAlpha = 0.88;
-
-  /// The backing of text and controls that sit on a scene: card paper at 88
-  /// percent, as a flat colour (not an `Opacity` widget). It reads as a
-  /// paper cut-out and keeps the text above 4.5:1 over any scene.
-  Color get plate => card.withValues(alpha: plateAlpha);
-
   /// Fully transparent, for shadow and tint slots that must stay off.
   static const Color transparent = Color(0x00000000);
 
@@ -1286,16 +1278,7 @@ abstract final class PencilTokens {
   static const double badgeSize = 40;
   static const double tagString = 5;
   static const double signString = 30;
-  static const double navWidth = 290;
-  static const double navHeight = 66;
-  static const double navMark = 30;
   static const double plankHeight = 50;
-
-  /// The nav strip grows with the text, up to this share of its width.
-  static const double navMaxGrow = 1.4;
-  static const double navPadSide = 10;
-  static const double navPadTop = 6;
-  static const double navPadBottom = 8;
 
   /// Pencil icons in the field and the nav strip; the tick on a chip.
   static const double iconSize = 22;
@@ -1560,7 +1543,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     required this.tagWash,
     required this.badgeWash,
     required this.switchWash,
-    required this.navLineAlpha,
   });
 
   /// True for the night set.
@@ -1605,11 +1587,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   final double tagWash;
   final double badgeWash;
   final double switchWash;
-
-  /// The nav strip's line is lighter than a card's (owner review nit,
-  /// 2026-12-09: the 06 strip read heavy). Its paper is fully opaque: the
-  /// list slides under it, and nothing may show through.
-  final double navLineAlpha;
 
   /// The flat paper-edge colour (style guide: `#E2D8C3`, `#1B1F2B` at night).
   Color get edge => colors.paperEdge;
@@ -1713,7 +1690,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     tagWash: 0.60,
     badgeWash: 0.75,
     switchWash: 0.50,
-    navLineAlpha: 0.6,
   );
 
   static const PencilStyle dark = PencilStyle(
@@ -1734,7 +1710,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     tagWash: 0.85,
     badgeWash: 0.92,
     switchWash: 0.70,
-    navLineAlpha: 0.55,
   );
 
   @override
@@ -1754,7 +1729,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     tagWash: tagWash,
     badgeWash: badgeWash,
     switchWash: switchWash,
-    navLineAlpha: navLineAlpha,
   );
 
   /// Pencil drawings do not blend: the nearer set wins.

@@ -37,9 +37,8 @@ class BookTabs extends StatelessWidget {
 
   /// The room the tabs take at the foot of the page under [context]
   /// (including the bottom safe area), or 0 on a page without tabs.
-  /// Replaces `HomeNavInset` and `pageBottomInset`. `BookPage` already pads
-  /// the end of its floor by it; use it for things that float over the page
-  /// (a toast).
+  /// `BookPage` already pads the end of its floor by it; use it for things
+  /// that float over the page (a toast).
   static double insetOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<BookTabsInset>()
@@ -197,7 +196,7 @@ class _TabRiseState extends State<_TabRise>
     ),
     value: widget.up ? 1 : 0,
   );
-  late final Animation<double> _curve = CurvedAnimation(
+  late final CurvedAnimation _curve = CurvedAnimation(
     parent: _rise,
     curve: BookMotion.tabSpringCurve,
     reverseCurve: Curves.easeIn,
@@ -218,6 +217,7 @@ class _TabRiseState extends State<_TabRise>
 
   @override
   void dispose() {
+    _curve.dispose();
     _rise.dispose();
     super.dispose();
   }

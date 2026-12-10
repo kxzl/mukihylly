@@ -74,7 +74,6 @@ void main() {
       // The three tabs stick out of the page stack at the foot: no strip, no
       // chips on top, the Settings ribbon in the header.
       expect(find.byType(BookTabs), findsOneWidget);
-      expect(find.byType(PencilNavStrip), findsNothing);
       expect(find.byType(RibbonBookmark), findsOneWidget);
       expect(find.widgetWithText(PencilChip, Strings.tabShelf), findsNothing);
       expect(tester.getRect(find.byType(BookTabs)).bottom, greaterThan(600));

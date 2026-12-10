@@ -335,6 +335,48 @@ void main() {
     expect(SceneLayers.back.isBook, isFalse);
   });
 
+  testWidgets('a book strip is not rebuilt when the scroll leaves or comes '
+      'back to the top', (tester) async {
+    final scroll = ValueNotifier<double>(0);
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(400, 800)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Theme(
+            data: AppTheme.light,
+            child: SceneDiorama(
+              art: art,
+              layers: SceneLayers.strips,
+              scroll: scroll,
+            ),
+          ),
+        ),
+      ),
+    );
+    Element piece() => tester.element(
+      find.descendant(
+        of: find.byKey(const ValueKey('diorama-strip-1')),
+        matching: find.byType(StandUp),
+      ),
+    );
+    final before = piece();
+    final top = tester.getTopLeft(
+      find.byKey(const ValueKey('diorama-strip-1')),
+    );
+    scroll.value = 40;
+    await tester.pump();
+    expect(identical(piece(), before), isTrue, reason: 'scrolled');
+    scroll.value = 0;
+    await tester.pump();
+    expect(identical(piece(), before), isTrue, reason: 'back at the top');
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('diorama-strip-1'))),
+      top,
+    );
+  });
+
   testWidgets('a strip\'s shadow mask folds with its strip: none while the '
       'strip lies flat, one step off while it stands', (tester) async {
     const shaded = SceneArt(

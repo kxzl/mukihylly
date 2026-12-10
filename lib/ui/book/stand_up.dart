@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
@@ -82,8 +83,8 @@ class FoldTiming extends Curve {
 /// `BookMotion.standInterval`. At most `BookTokens.maxMovingPieces` move;
 /// the rest, and pieces built later (scrolled in), stand at once. While
 /// [folding], the run goes from 1 down to 0 and the pieces fold flat front
-/// first (`BookMotion.foldStagger`, `foldCurve`). Like `PopUpScope._plan`,
-/// but replayable: a page that is shown again plans again.
+/// first (`BookMotion.foldStagger`, `foldCurve`). Replayable: a page that
+/// is shown again plans again.
 class BookStandUpScope extends StatefulWidget {
   const BookStandUpScope({
     super.key,
@@ -145,9 +146,22 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   /// True once this run is planned: a piece built later stands at once.
   bool _planned = false;
 
+  /// Scopes whose stand value runs now. When the last one lands, the
+  /// image tier's rasters are let go: nothing moves until the next change.
+  static int _running = 0;
+  bool _counted = false;
+
+  void _count(bool running) {
+    if (running == _counted) return;
+    _counted = running;
+    _running += running ? 1 : -1;
+    if (_running == 0) PencilImageCache.clear();
+  }
+
   @override
   void initState() {
     super.initState();
+    _PencilImageTrim.ensure();
     widget.stand.addStatusListener(_onStatus);
     if (widget.stand.isAnimating || widget.stand.isDismissed) _schedulePlan();
   }
@@ -173,6 +187,7 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   @override
   void dispose() {
     widget.stand.removeStatusListener(_onStatus);
+    _count(false);
     super.dispose();
   }
 
@@ -184,6 +199,7 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   void _unregister(_StandUpBoxState piece) => _pieces.remove(piece);
 
   void _onStatus(AnimationStatus status) {
+    _count(status.isAnimating);
     if (status.isCompleted || status.isDismissed) _planned = false;
     if (status == AnimationStatus.forward ||
         status == AnimationStatus.reverse) {
@@ -216,6 +232,7 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
         shown.add(piece);
       } else {
         piece._timing = const _Standing();
+        piece._replanned();
       }
     }
     shown.sort((a, b) {
@@ -224,9 +241,11 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
     });
     final moving = math.min(shown.length, BookTokens.maxMovingPieces);
     for (var i = 0; i < shown.length; i++) {
-      shown[i]._timing = i < moving
-          ? BookStandUpScope.timingFor(i, moving, folding: widget.folding)
-          : const _Standing();
+      shown[i]
+        .._timing = i < moving
+            ? BookStandUpScope.timingFor(i, moving, folding: widget.folding)
+            : const _Standing()
+        .._replanned();
     }
   }
 
@@ -245,8 +264,9 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
 /// goes to zero as the piece lies down, so a flat piece casts none. It is
 /// recorded once and moved by a transform; nothing is drawn again per frame.
 ///
-/// While it moves, the kit pieces in it draw from the image tier
-/// (`PencilImageTier`, `PencilImageCache`): one raster per kind and size.
+/// While the plan moves it, the kit widgets in it draw from the image tier
+/// (`PencilImageTier`, `PencilImageCache`): one raster per look and size.
+/// A piece past the cap is a plain child, on no tier, with no layer.
 /// [snapshot]: draw the whole child from one picture while it moves (a
 /// piece with text, such as the title sign; Impeller would otherwise draw
 /// its glyphs again on every frame). Under reduced motion, or for
@@ -354,6 +374,15 @@ class _StandUpBox extends StatefulWidget {
 
 class _StandUpBoxState extends State<_StandUpBox> {
   final SnapshotController _snapshot = SnapshotController();
+
+  /// A piece deeper inside hands in its outline here (cut shadows only).
+  late final PaperSilhouetteSlot _outline = PaperSilhouetteSlot()
+    ..addListener(_onSlot);
+
+  void _onSlot() {
+    if (mounted) setState(() {});
+  }
+
   late final _PlannedPose _pose = _PlannedPose(this);
   _BookStandUpScopeState? _scope;
   Animation<double>? _stand;
@@ -362,6 +391,27 @@ class _StandUpBoxState extends State<_StandUpBox> {
 
   /// This piece's part of the run; set by the scope's plan.
   Curve _timing = Curves.linear;
+
+  /// True while the piece moves: the run goes on and the plan gave it a
+  /// part of it. Only then is it its own layer and on the image tier.
+  bool get _moves => !_rest && _timing is! _Standing;
+
+  /// What the last build drew for [_moves].
+  bool _builtMoves = false;
+
+  /// The plan changed [_timing]: rebuild when that starts or stops the
+  /// motion (a piece past the cap goes back to a plain child).
+  void _replanned() {
+    if (!mounted || _moves == _builtMoves) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _moves != _builtMoves) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
+  }
 
   int get _slot => StandUp.slotOf(widget.depth, widget.order);
 
@@ -445,6 +495,7 @@ class _StandUpBoxState extends State<_StandUpBox> {
   @override
   void dispose() {
     _detach();
+    _outline.dispose();
     _snapshot.dispose();
     super.dispose();
   }
@@ -455,7 +506,8 @@ class _StandUpBoxState extends State<_StandUpBox> {
     // subtree with the new animation).
     if (!identical(_scope?.widget.stand, _stand)) _syncStand();
     final stand = _stand;
-    final mode = _rest ? MotionPoseMode.rest : MotionPoseMode.play;
+    final moves = _builtMoves = _moves;
+    final mode = moves ? MotionPoseMode.play : MotionPoseMode.rest;
     final shadow = widget.shadow;
     final steps = shadow.steps ?? widget.depth.shadowSteps;
     // A cut shadow needs an outline: a plain child casts none.
@@ -463,11 +515,16 @@ class _StandUpBoxState extends State<_StandUpBox> {
         steps > 0 &&
         switch (shadow.kind) {
           PaperShadowKind.none => false,
-          PaperShadowKind.cut => widget.child is PaperSilhouette,
+          PaperShadowKind.cut =>
+            widget.child is PaperSilhouette || _outline.piece != null,
           PaperShadowKind.path || PaperShadowKind.mask => true,
         };
+    final cut = shadow.kind == PaperShadowKind.cut;
     Widget piece = PaperShadowCast(
-      casts: casts && shadow.kind == PaperShadowKind.cut,
+      casts: casts && cut,
+      slot: cut && steps > 0 && widget.child is! PaperSilhouette
+          ? _outline
+          : null,
       child: widget.snapshot
           ? SnapshotWidget(
               controller: _snapshot,
@@ -483,8 +540,7 @@ class _StandUpBoxState extends State<_StandUpBox> {
         mode: mode,
         hitAtRest: true,
         child: PencilImageTier(
-          moving: !_rest,
-          dpr: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
+          dpr: moves ? MediaQuery.maybeDevicePixelRatioOf(context) ?? 1 : null,
           child: piece,
         ),
       );
@@ -512,6 +568,8 @@ class _StandUpBoxState extends State<_StandUpBox> {
             painter: _ShadowShapePainter(
               shadow: shadow,
               child: widget.child,
+              slot: _outline,
+              host: this,
               style: pencil,
               color: PaperShadow.colorOf(
                 pencil.colors.inkFixed,
@@ -602,19 +660,28 @@ class _ShadowShapePainter extends CustomPainter {
   _ShadowShapePainter({
     required this.shadow,
     required this.child,
+    required this.slot,
+    required this.host,
     required this.style,
     required this.color,
-  });
+  }) : super(repaint: slot);
 
   final PaperShadow shadow;
   final Widget child;
+
+  /// A piece deeper inside that handed in its outline.
+  final PaperSilhouetteSlot slot;
+
+  /// The `StandUp` (its box is this painter's box).
+  final State host;
   final PencilStyle style;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final shape = StandUp.shadowShape(shadow, child, size, style);
+    final shape =
+        StandUp.shadowShape(shadow, child, size, style) ?? _claimed(style);
     if (shape == null) return;
     canvas.drawPath(
       shape,
@@ -622,6 +689,26 @@ class _ShadowShapePainter extends CustomPainter {
         ..color = color
         ..isAntiAlias = true,
     );
+  }
+
+  /// The outline of the piece that claimed [slot], where it sits in the
+  /// `StandUp` at rest.
+  Path? _claimed(PencilStyle style) {
+    if (shadow.kind != PaperShadowKind.cut) return null;
+    final piece = slot.piece;
+    // `renderObject`, not `findRenderObject`: the piece may be on its way
+    // out of the tree while this paints (no assert, just no shadow).
+    final box = (slot.context as Element?)?.renderObject;
+    final root = (host.context as Element).renderObject;
+    if (piece == null ||
+        box is! RenderBox ||
+        root is! RenderBox ||
+        !box.hasSize ||
+        !box.attached) {
+      return null;
+    }
+    final at = box.localToGlobal(Offset.zero, ancestor: root);
+    return piece.silhouetteFor(box.size, style)?.shift(at);
   }
 
   @override
@@ -672,4 +759,21 @@ class BookStandDriver extends InheritedWidget {
       !identical(stand, oldWidget.stand) ||
       folding != oldWidget.folding ||
       !identical(gag, oldWidget.gag);
+}
+
+/// Lets the image tier go when the system is short of memory or the
+/// platform brightness changes (the old theme's rasters are of no use).
+class _PencilImageTrim with WidgetsBindingObserver {
+  static _PencilImageTrim? _instance;
+
+  static void ensure() {
+    if (_instance != null) return;
+    WidgetsBinding.instance.addObserver(_instance = _PencilImageTrim());
+  }
+
+  @override
+  void didHaveMemoryPressure() => PencilImageCache.clear();
+
+  @override
+  void didChangePlatformBrightness() => PencilImageCache.clear();
 }

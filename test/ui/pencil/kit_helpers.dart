@@ -264,14 +264,6 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
         ('seed', TreePainter(style, kind: PencilTreeKind.birch, seed: 42)),
       ],
     ),
-    'navStrip': (
-      NavStripPainter(style),
-      [('seed', NavStripPainter(style, seed: 5))],
-    ),
-    'navMark': (
-      NavMarkPainter(style),
-      [('seed', NavMarkPainter(style, seed: 9))],
-    ),
     'switch': (
       SwitchTrackPainter(style, on: false, accent: c.spruce),
       [

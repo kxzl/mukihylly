@@ -4,12 +4,14 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
@@ -19,11 +21,12 @@ import 'motion_test_utils.dart';
 
 /// Opens [route] on a phone-sized screen with [owned] mugs of the sample
 /// catalog on the Shelf, and settles.
-Future<void> openApp(
+Future<CollectionStore> openApp(
   WidgetTester tester,
   String route, {
   int owned = 0,
   bool reduced = false,
+  bool warm = false,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -48,6 +51,14 @@ Future<void> openApp(
       .state<NavigatorState>(find.byType(Navigator))
       .pushReplacementNamed(route);
   await tester.pumpAndSettle();
+  if (warm) {
+    // Home builds its hidden pages offstage when idle, as on a phone.
+    for (int i = 0; i < 3; i++) {
+      await tester.pump(ms(BookMotion.warmIdle + 50));
+      await tester.pump();
+    }
+  }
+  return store;
 }
 
 /// The mug tags of the heroes on screen.
@@ -368,6 +379,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a mug never flies to a hidden Home page (review 131 M1)', (
+      tester,
+    ) async {
+      final store = await openApp(
+        tester,
+        AppRoutes.shelf,
+        owned: 3,
+        warm: true,
+      );
+      expect(find.byType(MissingBody, skipOffstage: false), findsOneWidget);
+      final String id = tester
+          .widget<ShelfMug>(find.byType(ShelfMug).first)
+          .mug
+          .id;
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pumpAndSettle();
+      // Now only the hidden Not yet owned page shows this mug.
+      store.mark(id, Mark.wishlist);
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pump();
+      for (int i = 0; i < 30; i++) {
+        await tester.pump(ms(10));
+        expect(shuttle, findsNothing, reason: 'frame $i');
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a Not yet owned row flies too', (tester) async {
       await openApp(tester, AppRoutes.missing);
       await tester.tap(find.byType(MugHero).first);
@@ -447,7 +487,7 @@ void main() {
     /// Taps the first shelf mug and records, for each frame of the flight
     /// after the first two, which widgets were built again.
     Future<List<Map<String, int>>> flyAndCount(WidgetTester tester) async {
-      await openApp(tester, AppRoutes.shelf, owned: 12);
+      await openApp(tester, AppRoutes.shelf, owned: 12, warm: true);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
       await tester.pump();
@@ -498,7 +538,8 @@ void main() {
             'ListenableBuilder',
             '_PageTurnTransition',
             '_EdgeLine',
-            '_MugPageFade',
+            '_MugPageTurn',
+            '_TurnEdge',
           }),
           isEmpty,
           reason: '$frame',
@@ -511,7 +552,7 @@ void main() {
     ) async {
       // A mug from Not yet owned: its detail page has no layer of its own
       // (see first_frame_test), so any layer here would be the flight's.
-      await openApp(tester, AppRoutes.missing);
+      await openApp(tester, AppRoutes.missing, warm: true);
       await tester.tap(find.byType(MugHero).first);
       await tester.pump();
       await tester.pump();
@@ -570,7 +611,7 @@ void main() {
       }
     });
 
-    testWidgets('the page fades from a snapshot, live at rest', (tester) async {
+    testWidgets('the page turns from a snapshot, live at rest', (tester) async {
       await openApp(tester, AppRoutes.shelf, owned: 3);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
@@ -596,8 +637,8 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('the flying card is hidden from screen readers and its '
-        'sliver is the paper edge', (tester) async {
+    testWidgets('only the die-cut mug flies: hidden from screen readers, '
+        'no card or paper drawn behind it', (tester) async {
       await openApp(tester, AppRoutes.shelf, owned: 3);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
@@ -607,14 +648,96 @@ void main() {
         find.descendant(of: shuttle, matching: find.byType(ExcludeSemantics)),
         findsWidgets,
       );
-      final paint = tester.widget<CustomPaint>(
-        find.descendant(of: shuttle, matching: find.byType(CustomPaint)).first,
+      // Everything the shuttle paints comes from the mug picture inside its
+      // snapshot: no painter of its own around it (art pass F5: a square
+      // paper card flew behind the mug).
+      final Finder picture = find.descendant(
+        of: shuttle,
+        matching: find.byType(SnapshotWidget),
       );
-      expect(paint.painter, isNotNull);
-      expect((paint.painter as dynamic).color, AppColors.light.paperEdge);
-      expect(AppMotion.flightEdgePeak.dx, lessThanOrEqualTo(3));
-      expect(AppMotion.flightEdgePeak.dy, lessThanOrEqualTo(4));
+      expect(picture, findsOneWidget);
+      final Set<Element> inPicture = find
+          .descendant(of: picture, matching: find.byType(CustomPaint))
+          .evaluate()
+          .toSet();
+      for (final Element e
+          in find
+              .descendant(of: shuttle, matching: find.byType(CustomPaint))
+              .evaluate()) {
+        if (inPicture.contains(e)) continue;
+        final CustomPaint paint = e.widget as CustomPaint;
+        expect(paint.painter, isNull, reason: '${paint.painter}');
+        expect(paint.foregroundPainter, isNull);
+      }
+      expect(
+        find.descendant(of: shuttle, matching: find.byType(DecoratedBox)),
+        findsNothing,
+      );
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('the detail page turns in flat under the mug, never '
+        'cross-fades, while the shelf folds flat', (tester) async {
+      await openApp(tester, AppRoutes.shelf, owned: 3);
+      // The shelf page's stand value (a page under a push reads its fold).
+      final BookPageState shelfPage = BookPage.of(
+        tester.element(find.byType(ShelfMug).first),
+      );
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pump();
+      await tester.pump();
+      RenderMotionPoseBox pageBox() => tester.renderObject<RenderMotionPoseBox>(
+        find
+            .ancestor(
+              of: find.byType(MugDetailScreen),
+              matching: find.byType(MotionPoseBox),
+            )
+            .first,
+      );
+      expect(pageBox().pose, isA<PageTurnPose>());
+      final Animation<double> stand = BookPage.of(
+        tester.element(find.byType(MugHero).last),
+      ).stand;
+      var turned = false;
+      for (int i = 0; i < 30; i++) {
+        await tester.pump(ms(10));
+        final double o = opacityOf(pageBox());
+        expect(o == 0 || o == 1, isTrue, reason: 'frame $i: opacity $o');
+        final Matrix4 m = Matrix4.identity();
+        if (pageBox().pose.writeTransform(
+          m,
+          pageBox().animation.value,
+          pageBox().size,
+        )) {
+          turned = true;
+        }
+        if (shuttle.evaluate().isNotEmpty) {
+          expect(stand.value, 0, reason: 'flat while the mug flies, $i');
+        }
+        if (i == 16) {
+          expect(
+            shelfPage.stand.value,
+            0,
+            reason: 'the shelf lies flat by mid-flight',
+          );
+        }
+      }
+      expect(turned, isTrue, reason: 'the page turns in on the spine');
+      await tester.pumpAndSettle();
+      expect(stand.value, 1);
+      expect(opacityOf(pageBox()), 1);
+
+      // Back: the page turns away, the shelf stands up again.
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pump();
+      for (int i = 0; i < 24; i++) {
+        await tester.pump(ms(10));
+        if (find.byType(MugDetailScreen).evaluate().isEmpty) break;
+        final double o = opacityOf(pageBox());
+        expect(o == 0 || o == 1, isTrue, reason: 'back $i: opacity $o');
+      }
+      await tester.pumpAndSettle();
+      expect(shelfPage.stand.value, 1);
     });
   });
 }

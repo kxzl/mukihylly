@@ -27,20 +27,20 @@ class MugFlightTag {
 }
 
 /// Where a [MugHero] sits: in a list (the Shelf, Not yet owned), or on the
-/// detail page the card flies into.
+/// detail page the mug flies into.
 enum MugHeroSpot {
-  /// While the card is away, a faint outline marks its place.
+  /// While the mug is away, a faint outline marks its place.
   list,
 
-  /// While the card is in the air the spot is empty (Hero's own placeholder).
+  /// While the mug is in the air the spot is empty (Hero's own placeholder).
   /// The picture was built on the route's first frame, before the flight
   /// started, so its sharp image is decoding from then and is in the image
-  /// cache by the time the card lands.
+  /// cache by the time the mug lands.
   page,
 }
 
 /// The picture of a mug that flies between the Shelf or Not yet owned and the
-/// mug detail page, like a pop-up card lifted off the paper. See
+/// mug detail page, like a die-cut piece lifted off the paper. See
 /// [MugFlightRoute].
 ///
 /// With `MediaQuery.disableAnimationsOf` true the hero is off: there is no
@@ -95,7 +95,7 @@ class MugHero extends StatelessWidget {
   }
 }
 
-/// The faint outline left on the shelf while its card is in the air.
+/// The faint outline left on the shelf while its mug is in the air.
 class _MugGap extends StatelessWidget {
   const _MugGap();
 
@@ -113,7 +113,7 @@ class _MugGap extends StatelessWidget {
   }
 }
 
-/// The path of a flying mug card. At flight time `t` (0 to 1, linear):
+/// The path of a flying mug. At flight time `t` (0 to 1, linear):
 /// it waits on the paper while it lifts, travels on an arc from
 /// `AppMotion.flightTravelStart` to `AppMotion.flightTravelEnd` (fast out,
 /// slow in), and grows or shrinks to its new size with the settle spring, so
@@ -157,7 +157,7 @@ class MugFlightRectTween extends RectTween {
 /// Builds what flies: the picture of the hero the flight starts from (on push
 /// the small shelf picture, whose image is already decoded), scaled to the
 /// flying rectangle. No new image is decoded for the flight; the sharp one
-/// shows when the card lands.
+/// shows when the mug lands.
 Widget buildMugFlightShuttle(
   BuildContext flightContext,
   Animation<double> animation,
@@ -179,10 +179,10 @@ Widget buildMugFlightShuttle(
   );
 }
 
-/// The flying mug card: [child] laid out once at [fromSize] and drawn from one
-/// snapshot, scaled to the flying rectangle, lifted by [MugLiftPose], over a
-/// flat paper-edge sliver that grows while it is lifted. Transform and opacity
-/// only; no shadow, no blur.
+/// The flying mug: [child] (the die-cut mug picture) laid out once at
+/// [fromSize] and drawn from one snapshot, scaled to the flying rectangle,
+/// lifted by [MugLiftPose]. Only the mug flies: no card, no paper behind it.
+/// Transform only; no shadow, no blur.
 class MugFlightShuttle extends StatefulWidget {
   const MugFlightShuttle({
     super.key,
@@ -203,7 +203,7 @@ class MugFlightShuttle extends StatefulWidget {
 }
 
 class _MugFlightShuttleState extends State<MugFlightShuttle> {
-  /// The card is one picture for the whole flight: it changes scale on every
+  /// The mug is one picture for the whole flight: it changes scale on every
   /// frame, and Impeller would draw it again at each new size otherwise.
   final SnapshotController _snapshot = SnapshotController(
     allowSnapshotting: true,
@@ -217,114 +217,71 @@ class _MugFlightShuttleState extends State<MugFlightShuttle> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color edge =
-        theme.extension<AppColors>()?.paperEdge ??
-        theme.colorScheme.surfaceContainerHighest;
     final Size from = widget.fromSize;
     // A copy of a picture that is on a page already: screen readers skip it.
     return ExcludeSemantics(
       child: MotionPoseBox(
         animation: widget.animation,
         pose: const MugLiftPose(),
-        child: CustomPaint(
-          painter: _EdgeSliverPainter(
-            animation: widget.animation,
-            color: edge,
-            fromWidth: from.width,
-          ),
-          child: from.isEmpty
-              ? const SizedBox.expand()
-              : FittedBox(
-                  child: SizedBox.fromSize(
-                    size: from,
-                    child: SnapshotWidget(
-                      controller: _snapshot,
-                      mode: SnapshotMode.permissive,
-                      child: widget.child,
-                    ),
+        child: from.isEmpty
+            ? const SizedBox.expand()
+            : FittedBox(
+                child: SizedBox.fromSize(
+                  size: from,
+                  child: SnapshotWidget(
+                    controller: _snapshot,
+                    mode: SnapshotMode.permissive,
+                    child: widget.child,
                   ),
                 ),
-        ),
+              ),
       ),
     );
   }
 }
 
-/// The flat paper edge under a lifted card: the card's rounded square in a
-/// solid colour, offset down and right by `AppMotion.flightEdgePeak` times the
-/// lift. Drawn behind the card, outside its snapshot. No blur.
-class _EdgeSliverPainter extends CustomPainter {
-  _EdgeSliverPainter({
-    required this.animation,
-    required this.color,
-    required this.fromWidth,
-  }) : super(repaint: animation);
-
-  final Animation<double> animation;
-  final Color color;
-
-  /// The card's width where it started: its corners scale with it.
-  final double fromWidth;
-
-  final Paint _paint = Paint();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double e = MugLiftPose.lift(animation.value);
-    if (e == 0 || size.isEmpty) return;
-    final double radius = fromWidth > 0
-        ? AppRadii.m * size.width / fromWidth
-        : AppRadii.m;
-    final Offset shift = AppMotion.flightEdgePeak * e;
-    _paint.color = color;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(shift & size, Radius.circular(radius)),
-      _paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_EdgeSliverPainter old) =>
-      old.color != color || old.fromWidth != fromWidth;
-}
-
-/// The transition of the mug detail route. The mug card flies from the Shelf
-/// or Not yet owned into the page ([MugHero]); under it the page fades in over
-/// the first `AppMotion.flightPageFade` of the flight, and once the route has
-/// landed the spread stands up around it (`BookPage`).
-/// On pop the page fades out first and the card flies back to its place.
+/// The transition of the mug detail route. The mug flies from the Shelf or
+/// Not yet owned into the page ([MugHero]) while the detail page turns in on
+/// the spine under it, lying flat ([PageTurnPose], the turn of every pushed
+/// page); once the route has landed the spread stands up around the mug
+/// (`BookPage`). The page under it folds flat on its route's secondary
+/// animation (`BookPage`). Paper never cross-fades: the page is either
+/// drawn or not. On pop the page turns away while the mug flies back.
 ///
 /// When `MediaQuery.disableAnimationsOf` is true there is no flight: the page
 /// fades in over `AppMotion.fade` (150 ms) and out the same way.
 ///
-/// The fading page is drawn from one snapshot while the route moves.
+/// The turning (or fading) page is drawn from one snapshot while the route
+/// moves.
 Widget buildMugFlightTransition(
   BuildContext context,
   Animation<double> animation,
   Animation<double> secondaryAnimation,
   Widget child,
 ) {
-  return _MugPageFade(animation: animation, child: child);
+  return _MugPageTurn(animation: animation, child: child);
 }
 
-class _MugPageFade extends StatefulWidget {
-  const _MugPageFade({required this.animation, required this.child});
+class _MugPageTurn extends StatefulWidget {
+  const _MugPageTurn({required this.animation, required this.child});
 
   final Animation<double> animation;
   final Widget child;
 
   @override
-  State<_MugPageFade> createState() => _MugPageFadeState();
+  State<_MugPageTurn> createState() => _MugPageTurnState();
 }
 
-class _MugPageFadeState extends State<_MugPageFade> {
+class _MugPageTurnState extends State<_MugPageTurn> {
+  /// The reduced-motion fade, or null for the turn.
   CurvedAnimation? _fade;
+  MotionPose _pose = const FadePose();
   bool? _reduced;
+  Curve? _curve;
 
-  /// While the page fades it is drawn from one picture, so the fade is one
-  /// texture at an alpha, not an offscreen pass over the live page and all
-  /// its text on every frame (as `page_turn.dart` does).
+  /// While the page moves it is drawn from one picture, so the turn is one
+  /// texture in perspective, not the live page and all its text drawn again
+  /// at a new size on every frame.
   final SnapshotController _snapshot = SnapshotController();
   Animation<double>? _watched;
 
@@ -335,7 +292,7 @@ class _MugPageFadeState extends State<_MugPageFade> {
   }
 
   @override
-  void didUpdateWidget(_MugPageFade oldWidget) {
+  void didUpdateWidget(_MugPageTurn oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.animation, widget.animation)) _reduced = null;
     _update();
@@ -343,7 +300,7 @@ class _MugPageFadeState extends State<_MugPageFade> {
 
   /// The picture is taken one frame after the route starts to move: by then
   /// the hero of this page shows its placeholder, so the picture never holds
-  /// a second copy of the flying card. At rest the page is live.
+  /// a second copy of the flying mug. At rest the page is live.
   void _onStatus(AnimationStatus status) {
     if (!status.isAnimating) {
       _snapshot.allowSnapshotting = false;
@@ -357,31 +314,31 @@ class _MugPageFadeState extends State<_MugPageFade> {
 
   void _update() {
     final AppMotion motion = AppMotion.of(context);
-    if (_reduced == motion.reduced && _fade != null) return;
+    if (_reduced == motion.reduced && _curve == motion.pageTurnCurve) return;
     _reduced = motion.reduced;
+    _curve = motion.pageTurnCurve;
     _fade?.dispose();
+    _fade = null;
     if (!identical(_watched, widget.animation)) {
       _watched?.removeStatusListener(_onStatus);
       _watched = widget.animation..addStatusListener(_onStatus);
       _onStatus(widget.animation.status);
     }
+    if (!motion.reduced) {
+      _pose = PageTurnPose(curve: motion.pageTurnCurve);
+      return;
+    }
     // The route runs for the flight time either way (it reads its length
     // before it has a context). Going in, the fade is the first part of the
-    // run; going out, it is the first part of the way back, so the shelf shows
-    // before the card lands.
-    final double forward;
-    final double back;
-    if (motion.reduced) {
-      forward = _part(motion.fade, AppMotion.standard.mugFlight);
-      back = _part(motion.fade, AppMotion.standard.mugFlightBack);
-    } else {
-      forward = AppMotion.flightPageFade;
-      back = AppMotion.flightPageFade;
-    }
+    // run; going out, it is the first part of the way back.
+    _pose = const FadePose();
     _fade = CurvedAnimation(
       parent: widget.animation,
-      curve: Interval(0, forward),
-      reverseCurve: Interval(1 - back, 1),
+      curve: Interval(0, _part(motion.fade, AppMotion.standard.mugFlight)),
+      reverseCurve: Interval(
+        1 - _part(motion.fade, AppMotion.standard.mugFlightBack),
+        1,
+      ),
     );
   }
 
@@ -398,14 +355,49 @@ class _MugPageFadeState extends State<_MugPageFade> {
 
   @override
   Widget build(BuildContext context) {
+    final Animation<double> animation = _fade ?? widget.animation;
     return MotionPoseBox(
-      animation: _fade!,
-      pose: const FadePose(),
-      child: SnapshotWidget(
-        controller: _snapshot,
-        mode: SnapshotMode.permissive,
-        child: widget.child,
+      animation: animation,
+      pose: _pose,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: <Widget>[
+          SnapshotWidget(
+            controller: _snapshot,
+            mode: SnapshotMode.permissive,
+            child: widget.child,
+          ),
+          if (_fade == null)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: AppSizes.pageEdgeLine,
+              child: IgnorePointer(child: _TurnEdge(animation: animation)),
+            ),
+        ],
       ),
+    );
+  }
+}
+
+/// The free (right) edge of the turning page: a thin pencil line while the
+/// route moves, as on every page turn. Only the line rebuilds per frame.
+class _TurnEdge extends StatelessWidget {
+  const _TurnEdge({required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color color =
+        theme.extension<AppColors>()?.pencil ?? theme.colorScheme.outline;
+    return ListenableBuilder(
+      listenable: animation,
+      builder: (BuildContext context, Widget? _) => animation.status.isAnimating
+          ? ColoredBox(color: color)
+          : const SizedBox.shrink(),
     );
   }
 }

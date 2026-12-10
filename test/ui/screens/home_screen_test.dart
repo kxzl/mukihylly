@@ -11,12 +11,15 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/scene_scope.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/missing/dotted_rule.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
+import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -250,6 +253,112 @@ void main() {
     expect(selectedTab(tester), HomeTab.overview.index);
     expect(find.text(Strings.overviewOwned), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the tabs are built once over the pages: they stay put while '
+      'a leaf turns, and every page keeps their room (art pass F9)', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    final rest = tester.getRect(find.byType(BookTabs));
+    await tester.tap(tabLabel(Strings.tabMissing));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    // Mid change, the pages turn inside the switcher; the tabs are not on
+    // any page, and nothing that moves holds them.
+    expect(find.byType(BookTabs, skipOffstage: false), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(BookTabs),
+        matching: find.byType(BookTurnSwitcher),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(
+        of: find.byType(BookTabs),
+        matching: find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.byType(MotionPoseBox),
+        ),
+      ),
+      findsNothing,
+    );
+    await tester.pumpAndSettle();
+    for (final body in [
+      find.byType(MissingBody, skipOffstage: false),
+      find.byType(ShelfView, skipOffstage: false),
+    ]) {
+      expect(BookTabs.insetOf(tester.element(body)), closeTo(rest.height, 0.5));
+    }
+  });
+
+  /// Lets Home build its hidden pages offstage (one per idle slot).
+  Future<void> warmPages(WidgetTester tester) async {
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: BookMotion.warmIdle + 50));
+      await tester.pump();
+    }
+  }
+
+  testWidgets('hidden pages take no keyboard focus (review 131 S1)', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    await warmPages(tester);
+    expect(find.byType(MissingBody, skipOffstage: false), findsOneWidget);
+    for (var i = 0; i < 60; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus?.context;
+      if (focus == null) continue;
+      var hidden = false;
+      focus.visitAncestorElements((e) {
+        final w = e.widget;
+        if (w is Offstage && w.offstage) hidden = true;
+        return !hidden;
+      });
+      expect(hidden, isFalse, reason: 'Tab $i focused a hidden page');
+    }
+  });
+
+  testWidgets('a warm build of a hidden page keeps the scene scroll; a '
+      'page shown by a change sets it (review 131 S2)', (tester) async {
+    await pumpHome(tester, AppRoutes.missing);
+    final session = SceneScope.of(tester.element(find.byType(MissingBody)));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+    final scrolled = session.scroll;
+    expect(scrolled, greaterThan(0));
+    await warmPages(tester);
+    expect(find.byType(ShelfView, skipOffstage: false), findsOneWidget);
+    expect(session.scroll, scrolled);
+    await tester.tap(tabLabel(Strings.tabShelf));
+    await tester.pumpAndSettle();
+    expect(session.scroll, 0, reason: 'the Shelf is at its top');
+    await tester.tap(tabLabel(Strings.tabMissing));
+    await tester.pumpAndSettle();
+    expect(session.scroll, scrolled, reason: 'back on the scrolled page');
+  });
+
+  testWidgets('hidden pages do not fold under a push (review 131 S3)', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    await warmPages(tester);
+    final hidden = BookPage.of(
+      tester.element(find.byType(MissingBody, skipOffstage: false)),
+    );
+    final shown = BookPage.of(tester.element(find.byType(ShelfView)));
+    await tester.tap(find.byType(RibbonBookmark));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(shown.stand.value, 0, reason: 'the shown page folds');
+    expect(hidden.stand.value, 1, reason: 'a hidden page stays as it is');
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the new page takes taps while the change runs', (tester) async {

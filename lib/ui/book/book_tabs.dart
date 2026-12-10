@@ -37,9 +37,8 @@ class BookTabs extends StatelessWidget {
 
   /// The room the tabs take at the foot of the page under [context]
   /// (including the bottom safe area), or 0 on a page without tabs.
-  /// Replaces `HomeNavInset` and `pageBottomInset`. `BookPage` already pads
-  /// the end of its floor by it; use it for things that float over the page
-  /// (a toast).
+  /// `BookPage` already pads the end of its floor by it; use it for things
+  /// that float over the page (a toast).
   static double insetOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<BookTabsInset>()

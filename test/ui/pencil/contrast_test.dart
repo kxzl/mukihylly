@@ -80,8 +80,6 @@ void main() {
     'Rowanberry': 4.5, // name tag
     'Rosehip': 4.5, // name tag with a lamp accent wash
     'x2': 4.5, // badge
-    'Shelf': 4.5, // nav label
-    'Not yet owned': 4.5, // nav label, the longest of the three
     'A card with text keeps a calm core of solid paper.': 4.5, // card body
     'Mukihylly': 3, // sign title: large hand lettering (WCAG large text)
   };

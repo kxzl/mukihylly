@@ -72,8 +72,7 @@ abstract class BookPageState {
 ///
 /// It owns the scroll (one `CustomScrollView` of [slivers]; lists inside use
 /// `SliverList.builder`), the stand-up of its pieces and the front strip's
-/// extent. It replaces `SceneScrollHost`, the `SubPage` backdrop and
-/// `HomeNavInset`. It pads the end of the floor itself, by the larger of the
+/// extent. It pads the end of the floor itself, by the larger of the
 /// tabs' room ([BookTabs.insetOf]) and the front strip's room
 /// (`SceneFront.insetOf`), plus the keyboard: slivers add no bottom padding
 /// of their own.

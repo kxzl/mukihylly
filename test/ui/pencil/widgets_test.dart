@@ -4,7 +4,6 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -101,7 +100,6 @@ void main() {
         hasFocusAction: true,
       ),
     );
-    expect(find.bySemanticsLabel('Shelf'), findsWidgets);
     final title = tester.getSemantics(find.byType(PencilSignTitle));
     expect(title.label, 'Mukihylly');
     expect(title.flagsCollection.isHeader, isTrue);
@@ -230,10 +228,9 @@ void main() {
     expect(find.text('Find'), findsNothing);
   });
 
-  testWidgets('sticker, tag, badge, mug, plank and nav build in dark', (
+  testWidgets('sticker, tag, badge, mug and plank build in dark', (
     tester,
   ) async {
-    int? nav;
     await _pump(
       tester,
       Column(
@@ -255,22 +252,11 @@ void main() {
             ),
           ),
           const SizedBox(width: 300, child: PencilPlank()),
-          PencilNavStrip(
-            items: const [
-              PencilNavItem(PencilGlyph.mug, 'Shelf'),
-              PencilNavItem(PencilGlyph.overview, 'Overview'),
-            ],
-            selected: 0,
-            onSelected: (i) => nav = i,
-          ),
         ],
       ),
       dark: true,
     );
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Overview'));
-    await tester.pumpAndSettle();
-    expect(nav, 1);
     expect(find.bySemanticsLabel('Red mug'), findsOneWidget);
   });
 
@@ -351,7 +337,7 @@ void main() {
   });
 
   for (final scale in [1.0, 1.3, 2.0]) {
-    testWidgets('nav strip and field hold "Innstillinger" at text scale '
+    testWidgets('the field holds "Innstillinger" at text scale '
         '$scale', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -369,16 +355,6 @@ void main() {
                     width: 300,
                     child: PencilTextField(hint: 'Innstillinger'),
                   ),
-                  PencilNavStrip(
-                    items: const [
-                      PencilNavItem(PencilGlyph.mug, 'Hylle'),
-                      PencilNavItem(PencilGlyph.wishlistOutline, 'Mangler'),
-                      PencilNavItem(PencilGlyph.overview, 'Oversikt'),
-                      PencilNavItem(PencilGlyph.settings, 'Innstillinger'),
-                    ],
-                    selected: 3,
-                    onSelected: (_) {},
-                  ),
                 ],
               ),
             ),
@@ -386,39 +362,15 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull, reason: 'no overflow');
-      // Every nav label is drawn whole: its box holds its full text.
-      for (final label in ['Hylle', 'Mangler', 'Oversikt', 'Innstillinger']) {
-        final inNav = find.descendant(
-          of: find.byType(PencilNavStrip),
-          matching: find.text(label),
-        );
-        final text = tester.renderObject<RenderParagraph>(inNav);
-        expect(text.didExceedMaxLines, isFalse, reason: label);
-        final fit = find.ancestor(of: inNav, matching: find.byType(FittedBox));
-        final slot = tester.getSize(fit.first);
-        final shown = tester.getSize(inNav);
-        expect(
-          slot.width,
-          greaterThanOrEqualTo(shown.width * _scaleOf(tester, fit) - 0.5),
-          reason: '$label fits its slot',
-        );
-      }
       // The field grows with its text: the line is never cut.
       final field = tester.getSize(find.byType(PencilTextField));
-      final hint = tester.getSize(find.text('Innstillinger').first);
+      final hint = tester.getSize(find.text('Innstillinger'));
       expect(field.height, greaterThanOrEqualTo(PencilTokens.fieldHeight));
       expect(field.height, greaterThanOrEqualTo(hint.height));
       final editable = tester.getSize(find.byType(EditableText));
       expect(field.height, greaterThanOrEqualTo(editable.height));
     });
   }
-}
-
-/// The scale a [FittedBox] applies to its child (1 when it does not shrink).
-double _scaleOf(WidgetTester tester, Finder fit) {
-  final box = tester.renderObject<RenderFittedBox>(fit.first);
-  final child = box.child!;
-  return box.size.width / child.size.width;
 }
 
 class _PaintCounter extends CustomPainter {

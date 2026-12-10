@@ -25,7 +25,7 @@ enum MotionPoseMode {
 /// moves the layer. Impeller keeps no raster cache, though: it draws the
 /// recorded child again on every frame, at the new scale. A caller that moves
 /// a heavy child (a row of text) puts a `SnapshotWidget` around it for the
-/// time it plays, as `PopUp` does.
+/// time it plays, as `StandUp(snapshot: true)` does.
 ///
 /// Touches follow the transform, and a box that has not started yet still
 /// takes touches: motion never blocks input.

@@ -155,7 +155,6 @@ void main() {
       final page = find.byType(BookPage);
       expect(page, findsOneWidget);
       expect(tester.widget<BookPage>(page).crease, BookCrease.spread);
-      expect(find.byType(PopUpScope), findsNothing);
       expect(find.byType(DogEarBack), findsOneWidget);
       // Two framing trees and a curl of steam stand on the stage.
       expect(find.byType(PencilFrameTree), findsNWidgets(2));

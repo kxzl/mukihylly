@@ -240,38 +240,9 @@ void main() {
   });
 
   group('the text', () {
-    test('the progress line gives the rule and the numbers', () {
-      expect(
-        Strings.treatProgress(
-          mugs: 4,
-          mugsNeeded: 10,
-          daysLeft: 9,
-          daysNeeded: 14,
-        ),
-        'Add 10 mugs or wait 14 days to unlock scenes: 4 of 10 mugs, '
-        '9 days left',
-      );
-      expect(
-        Strings.treatProgress(
-          mugs: 0,
-          mugsNeeded: 10,
-          daysLeft: 1,
-          daysNeeded: 14,
-        ),
-        contains('1 day left'),
-      );
-    });
-
-    test('the unlock message and the progress never mention ratings', () {
+    test('the unlock message and the locked hint never mention ratings', () {
       final shown = [
         Strings.treatReady('Midsummer Night, Bonfire Shore'),
-        for (final left in [14, 9, 1])
-          Strings.treatProgress(
-            mugs: 3,
-            mugsNeeded: 10,
-            daysLeft: left,
-            daysNeeded: 14,
-          ),
         Strings.sceneryLockedHint,
       ];
       final banned = RegExp(r'rat(e|ing)|review|star', caseSensitive: false);

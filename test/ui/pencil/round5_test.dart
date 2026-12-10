@@ -155,15 +155,9 @@ void main() {
     expect(keys, hasLength(4));
   });
 
-  testWidgets('gallery page 1 shows what ships: three tabs in English, the '
-      'app sign, the gear sticker, the search field', (tester) async {
+  testWidgets('gallery page 1 shows what ships: the app sign, the gear '
+      'sticker, the search field', (tester) async {
     await pumpGallery(tester, dark: false);
-    final strip = tester.widget<PencilNavStrip>(find.byType(PencilNavStrip));
-    expect(strip.items.map((i) => i.label), [
-      Strings.tabShelf,
-      Strings.tabMissing,
-      Strings.navOverview,
-    ]);
     expect(
       tester.widget<PencilSignTitle>(find.byType(PencilSignTitle)).text,
       Strings.appName,

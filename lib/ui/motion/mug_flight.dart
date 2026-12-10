@@ -292,7 +292,7 @@ class _EdgeSliverPainter extends CustomPainter {
 /// The transition of the mug detail route. The mug card flies from the Shelf
 /// or Not yet owned into the page ([MugHero]); under it the page fades in over
 /// the first `AppMotion.flightPageFade` of the flight, and once the route has
-/// landed the facts pop up one after the other (the page's `PopUpScope`).
+/// landed the spread stands up around it (`BookPage`).
 /// On pop the page fades out first and the card flies back to its place.
 ///
 /// When `MediaQuery.disableAnimationsOf` is true there is no flight: the page
@@ -324,7 +324,7 @@ class _MugPageFadeState extends State<_MugPageFade> {
 
   /// While the page fades it is drawn from one picture, so the fade is one
   /// texture at an alpha, not an offscreen pass over the live page and all
-  /// its text on every frame (as `page_turn.dart` and `PopUp` do).
+  /// its text on every frame (as `page_turn.dart` does).
   final SnapshotController _snapshot = SnapshotController();
   Animation<double>? _watched;
 

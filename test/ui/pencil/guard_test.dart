@@ -241,7 +241,7 @@ void main() {
           }
         }
       }
-      expect(drawn, 291, reason: '97 variants at 3 sizes');
+      expect(drawn, 279, reason: '93 variants at 3 sizes');
     });
   }
 

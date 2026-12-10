@@ -9,7 +9,6 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
-import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -481,7 +480,6 @@ void main() {
       tester,
     ) async {
       await pumpShelf(tester, store(ownedIds: ids));
-      expect(find.byType(PopUpScope), findsNothing);
       for (var row = 0; row < 2; row++) {
         final stand = find.descendant(
           of: find.byType(ShelfRow).at(row),

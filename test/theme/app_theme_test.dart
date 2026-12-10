@@ -361,13 +361,6 @@ void main() {
     );
   }
 
-  test('the plate is card paper at 88 percent, flat', () {
-    for (final colors in [AppColors.light, AppColors.dark]) {
-      expect(colors.plate, colors.card.withValues(alpha: 0.88));
-      expect(colors.plate.a, closeTo(0.88, 0.001));
-    }
-  });
-
   test('taps draw a plain ripple', () {
     expect(theme.splashFactory, InkRipple.splashFactory);
   });

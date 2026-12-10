@@ -82,8 +82,8 @@ class FoldTiming extends Curve {
 /// `BookMotion.standInterval`. At most `BookTokens.maxMovingPieces` move;
 /// the rest, and pieces built later (scrolled in), stand at once. While
 /// [folding], the run goes from 1 down to 0 and the pieces fold flat front
-/// first (`BookMotion.foldStagger`, `foldCurve`). Like `PopUpScope._plan`,
-/// but replayable: a page that is shown again plans again.
+/// first (`BookMotion.foldStagger`, `foldCurve`). Replayable: a page that
+/// is shown again plans again.
 class BookStandUpScope extends StatefulWidget {
   const BookStandUpScope({
     super.key,

@@ -48,8 +48,8 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 
 **Kit.** `PaperPage` (paper plus grain), `PencilCard`, `PencilButton` (primary and secondary), `PencilChip`,
 `PencilSwitch`, `PencilTextField` (a real `TextField`), `PencilStickerButton`, `PencilTag` (name tag on a string),
-`PencilBadge`, `PencilPlank`, `PencilMug` (placeholder cut-out), `PencilSignTitle` (the page title on two strings) and
-`PencilNavStrip`. The web preview shows them all in light and dark at `#/kit` (`tools/preview.sh <port> /kit`).
+`PencilBadge`, `PencilPlank`, `PencilMug` (placeholder cut-out) and `PencilSignTitle` (the page title on two
+strings). The web preview shows them all in light and dark at `#/kit` (`tools/preview.sh <port> /kit`).
 
 **Round 2 pieces** (art pass 2026-12-09, `#/kit2`):
 
@@ -96,8 +96,6 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 - `PencilDoodle.note(kind)`: the eight tiny note doodles of section 8.
 - `SceneFront`: the front layer in front of the page body (section 2). No page draws it yet; Mug and Home turn it
   on in the R5-B follow-up.
-- The nav strip is opaque paper, rim and core: the list slides under it and nothing shows through. Going: the index
-  tabs of the book replace it (owner decision D2, section 5).
 - The scene behind a page arrives whole: the sky and the strips are decoded first and drawn in one frame
   (`SceneWhenReady`), and the start-up warms the scene Home opens on (`ScenePrecache.warmStart`). The splash is not
   held (`ScenePrecache.startHold` is zero, owner 2026-12-09): Home's first frame shows paper, and when the whole
@@ -116,7 +114,7 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 | Passes | 2 on pieces of 24 and up (second at 35 % / 22 %, offset 0.5, own seed, opposite direction), 1 below. Overshoot 1 to 2.5 at one corner. At most one gap of 1 to 2 per piece, only on lines of 120 and longer, never on the bottom 30 % where the sliver shows |
 | Scissor edge | a vertex every 10 to 26 on straights, 6 to 10 on curves, pushed sideways up to 0.9 (0.6 on small pieces). Card radius 16 to 20 |
 | Sliver | flat paper edge (`AppColors.paperEdge`): cards, fields, planks and mugs 1 right, 2 down; small pieces 0.5 right, 1 down / none. Under colour: the colour times 0.74 |
-| Rim | big pieces (cards, fields, nav) 88 % opaque around a solid core 9 in from the edge; the nav strip fully opaque with a lighter line (60 % / 55 %, one pass) |
+| Rim | big pieces (cards, fields) 88 % opaque around a solid core 9 in from the edge |
 | Wash | primary button 45 % / 50 % cottage, chip 40 % / 45 % lavender, tag 60 % / 85 %, badge 75 % / 92 %, switch 50 % / 70 % |
 | Hatch | minus 20 degrees, spacing 3.1, width 1.35, alpha 62 % (plus 10 points at night), 1 to 3 pieces, 12 % of ends short. Mugs: from 42 % of the light diagonal, cross at plus 40 degrees from 62 % at half alpha. Bands: button 7, chip and tag 4.5 |
 | Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10. At night the wood, edge and grain are about 25 % darker than by day, so the plank no longer outshines the mugs |
@@ -127,7 +125,7 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 | Calm area | solid paper 8 beyond the text box at the sides and 6 above and below; button labels at least 8 inside the hatch band |
 | Press | the piece rises 2 and its sliver grows by (2, 3) in 90 ms, springs back in 180 ms with one small overshoot. Reduced motion: nothing moves, the sliver jumps. Each pressable is its own repaint boundary. The one exception to "text-bearing motion plays from a snapshot" (`research-popup-animation.md`): a 2 dp translation only, under 300 ms, so the label moves live and its glyphs are not rasterised again. Any scale or rotation on text needs a `SnapshotWidget` |
 | Cache | one picture per kind, shape, colour, size bucket (4 dp; tags 16 dp of width), seed and theme, never per mug id; at most 192, least recently used out. 500 mugs need about 53. Emptied on hot reload (debug) |
-| Large text | pieces grow with the text: buttons, chips, tags and the field from a minimum height; the nav strip up to 1.4 times as wide, then a label shrinks to fit; the sign title wraps at word breaks. Never clipped |
+| Large text | pieces grow with the text: buttons, chips, tags and the field from a minimum height; the sign title wraps at word breaks. Never clipped |
 
 **Do:**
 
@@ -145,7 +143,7 @@ themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the pres
 **Do not:**
 
 - Full-strength speckle, white specks on colour plates, or a mottled page.
-- Wavy or torn card edges; torn is for the nav strip's top edge only.
+- Wavy or torn card edges.
 - A cross-hatch mesh over a whole fill, or dense scribble.
 - Hatching or specks behind a label; red titles or red decoration (red is for tapping).
 - A button made of two shapes, gloss ellipses or highlight bars.
@@ -359,8 +357,8 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 - **Sticky note.** Near-square note in a tint, radius 2 dp, a strip of drawn tape or a pin on top, fixed tilt between
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
-- **Navigation.** The index tabs, the ribbon and the dog-ear are the only navigation (D2). They replace the nav strip
-  and the sticker back and settings buttons: no side tabs, no floating medallions.
+- **Navigation.** The index tabs, the ribbon and the dog-ear are the only navigation (D2). They replaced the old nav
+  strip and the sticker back and settings buttons: no side tabs, no floating medallions.
 - **Divider.** A single wobbly pencil line, short of the edges.
 - No gradients and no blur anywhere. Shadows only as flat, hard-edged shapes (painted paths or baked masks, one
   fixed ink alpha; D4), never blurred and never a `BoxShadow`. Depth comes from standing pieces, their flat shadows,

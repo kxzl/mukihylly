@@ -59,7 +59,6 @@ const double _side = AppSizes.tap + AppSpacing.m;
 class _KitGalleryState extends State<KitGallery> {
   bool _chip = true;
   bool _switch = true;
-  int _nav = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -213,26 +212,6 @@ class _KitGalleryState extends State<KitGallery> {
                   ),
                 ),
               ],
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 12,
-              child: Center(
-                child: PencilNavStrip(
-                  selected: _nav,
-                  onSelected: (i) => setState(() => _nav = i),
-                  // Home's three tabs.
-                  items: [
-                    PencilNavItem(PencilGlyph.mug, Strings.tabShelf),
-                    PencilNavItem(
-                      PencilGlyph.wishlistOutline,
-                      Strings.tabMissing,
-                    ),
-                    PencilNavItem(PencilGlyph.overview, Strings.navOverview),
-                  ],
-                ),
-              ),
             ),
           ],
         ),

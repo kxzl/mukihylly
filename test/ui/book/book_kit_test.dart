@@ -302,4 +302,41 @@ void main() {
       }
     }
   });
+
+  testWidgets('a header marked for layout again in the same frame is '
+      'measured on the next frame, without an assertion', (tester) async {
+    final header = GlobalKey();
+    var dirty = false;
+    await tester.pumpWidget(
+      motionApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            // Runs before the page's own measure (registered in its build,
+            // later in this frame): a language change does this.
+            if (dirty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                header.currentContext?.findRenderObject()?.markNeedsLayout();
+              });
+            }
+            return BookPage(
+              pageKey: 'measure',
+              crease: BookCrease.short,
+              header: SizedBox(key: header, height: dirty ? 90 : 60),
+              slivers: const [SliverToBoxAdapter(child: Text('body'))],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    dirty = true;
+    tester.element(find.byType(StatefulBuilder)).markNeedsBuild();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // The band follows the new header: the body starts below it.
+    final band = tester.getBottomLeft(find.byKey(header)).dy;
+    expect(tester.getTopLeft(find.text('body')).dy, greaterThan(band));
+  });
 }

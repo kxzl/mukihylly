@@ -146,6 +146,18 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   /// True once this run is planned: a piece built later stands at once.
   bool _planned = false;
 
+  /// The stand value when the run was last planned. A piece built while the
+  /// value still is this one has seen no frame of the run: a real run moves
+  /// the value on every frame, so the value standing still means a run
+  /// frozen at one frame (the web preview's `turn=&t=`).
+  double? _plannedAt;
+
+  /// True while a planned run is frozen at one frame: pieces built now (the
+  /// scene arriving after the first frame) take their place in the plan
+  /// like the others, and do not stand at once as a scrolled-in piece does.
+  bool get _frozen =>
+      _planned && widget.stand.isAnimating && widget.stand.value == _plannedAt;
+
   /// Scopes whose stand value runs now. When the last one lands, the
   /// image tier's rasters are let go: nothing moves until the next change.
   static int _running = 0;
@@ -222,6 +234,7 @@ class _BookStandUpScopeState extends State<BookStandUpScope> {
   /// Gives each piece on screen its slot; the rest stand at once.
   void _plan() {
     _planned = widget.stand.isAnimating;
+    _plannedAt = widget.stand.value;
     final scope = context.findRenderObject();
     final view = scope is RenderBox && scope.hasSize
         ? Offset.zero & scope.size
@@ -438,12 +451,15 @@ class _StandUpBoxState extends State<_StandUpBox> {
       _serial = scope._register(this);
       // Built while a planned run goes on (scrolled in): stands at once.
       // Else until the plan: a slot from the depth and order alone.
-      _timing = scope._planned && scope.widget.stand.isAnimating
+      final late = scope._planned && scope.widget.stand.isAnimating;
+      _timing = late && !scope._frozen
           ? const _Standing()
           : BookMotion.standInterval(
               _slot.clamp(0, StandUp.slots - 1),
               StandUp.slots,
             );
+      // A frozen run has no next frame to plan this piece in: ask for one.
+      if (late && scope._frozen) scope._schedulePlan();
     }
     _syncStand();
   }

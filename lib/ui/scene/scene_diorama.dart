@@ -158,6 +158,13 @@ class SceneDiorama extends StatelessWidget {
   /// The scroll offset after which the layers stop sliding.
   static const double maxScroll = 400;
 
+  /// The matrix of a piece tipped back [degrees] on its base, in the
+  /// perspective of `BookTokens.perspective` (negative X turns the top
+  /// away from the eye; apply it with `Alignment.bottomCenter`).
+  static Matrix4 leanMatrix(double degrees) => Matrix4.identity()
+    ..setEntry(3, 2, 1 / BookTokens.perspective)
+    ..rotateX(-degrees * math.pi / 180);
+
   /// [offset] limited to 0 up to [maxScroll]. A bounce past the top slides
   /// nothing.
   static double clampScroll(double offset) =>
@@ -266,7 +273,7 @@ class SceneDiorama extends StatelessWidget {
             final height = constraints.hasBoundedHeight
                 ? constraints.maxHeight
                 : size.height;
-            return Stack(
+            final stack = Stack(
               fit: StackFit.expand,
               clipBehavior: Clip.hardEdge,
               children: [
@@ -285,20 +292,57 @@ class SceneDiorama extends StatelessWidget {
                     _strip(context, i, width, height, ratio, listenable),
               ],
             );
+            final lip = layers == SceneLayers.front
+                ? SceneFrontLip.maybeOf(context)
+                : null;
+            if (lip == null) return stack;
+            return _lip(context, stack, lip, width);
           },
         ),
       ),
     );
   }
 
+  /// [stack] cut to the bottom [lip] dp of the page: a low strip of ground
+  /// with a die-cut top (a hard clip, then a pencil line over a paper margin
+  /// along each front strip), so no prop taller than the lip stands on the
+  /// page body.
+  Widget _lip(BuildContext context, Widget stack, double lip, double width) {
+    final colors = context.appColors;
+    return ClipRect(
+      clipper: _LipClip(lip),
+      child: CustomPaint(
+        foregroundPainter: _LipEdgePainter(
+          lip: lip,
+          spans: [
+            for (var i = art.front; i < art.strips.length; i++)
+              (
+                art.strips[i].x * width,
+                (art.strips[i].x + art.strips[i].w) * width,
+              ),
+          ],
+          paper: colors.card,
+          line: colors.pencil,
+        ),
+        child: stack,
+      ),
+    );
+  }
+
   /// [picture] of front strip [index], reporting its top to [frontExtent].
-  Widget _reported(int index, double bottom, Widget picture) {
+  Widget _reported(
+    BuildContext context,
+    int index,
+    double bottom,
+    Widget picture,
+  ) {
     final extent = frontExtent;
     if (extent == null || layers != SceneLayers.front) return picture;
     return _ExtentReporter(
       extent: extent,
       index: index,
       bottom: bottom,
+      cap: SceneFrontLip.maybeOf(context) ?? double.infinity,
       child: picture,
     );
   }
@@ -329,7 +373,7 @@ class SceneDiorama extends StatelessWidget {
       bottom: strip.y * height,
       width: stripWidth,
       child: listenable == null || factor == 0
-          ? _reported(index, strip.y * height, picture)
+          ? _reported(context, index, strip.y * height, picture)
           : ValueListenableBuilder<double>(
               valueListenable: listenable,
               child: picture,
@@ -413,27 +457,22 @@ class _BookStripScroll extends StatelessWidget {
     child: child,
     builder: (context, offset, child) {
       final at = SceneDiorama.clampScroll(offset);
+      final rest = BookTokens.restLean ? BookTokens.restLeanDegrees : 0.0;
       // Always the same Transform (the identity at 0), so the strip under it
       // is never torn down when the scroll leaves or comes back to the top.
-      if (at == 0) {
+      if (at == 0 && rest == 0) {
         return Transform(transform: Matrix4.identity(), child: child);
       }
-      // Tipped back (negative X, see `applyPerspective`) as the floor rises.
-      final lean = BookTokens.lean
-          ? -BookTokens.leanDegrees *
-                math.pi /
-                180 *
-                at /
-                SceneDiorama.maxScroll
-          : 0.0;
+      // Tipped back (negative X, see `applyPerspective`) as the floor rises,
+      // from the resting lean (0 unless `BookTokens.restLean`) to
+      // `BookTokens.leanDegrees`.
+      final degrees = BookTokens.lean
+          ? rest + (BookTokens.leanDegrees - rest) * at / SceneDiorama.maxScroll
+          : rest;
       return Transform(
         alignment: Alignment.bottomCenter,
         transform: Matrix4.translationValues(0, -at * factor, 0)
-          ..multiply(
-            Matrix4.identity()
-              ..setEntry(3, 2, 1 / BookTokens.perspective)
-              ..rotateX(lean),
-          ),
+          ..multiply(SceneDiorama.leanMatrix(degrees)),
         child: child,
       );
     },
@@ -479,6 +518,90 @@ class SceneFrontExtent extends ValueNotifier<double> {
   }
 }
 
+/// Tells a front-layer [SceneDiorama] below it to draw only a low lip of
+/// [height] dp at the page bottom (`SceneFront.lip`): the bottom [height] dp
+/// of the front strips, cut hard, with a die-cut top line. Without one the
+/// front draws whole.
+class SceneFrontLip extends InheritedWidget {
+  const SceneFrontLip({super.key, required this.height, required super.child});
+
+  final double height;
+
+  /// The lip height above [context], or null for a whole front.
+  static double? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SceneFrontLip>()?.height;
+
+  @override
+  bool updateShouldNotify(SceneFrontLip oldWidget) =>
+      height != oldWidget.height;
+}
+
+/// Clips to the bottom [lip] dp of the box: a hard edge, no anti-aliasing.
+class _LipClip extends CustomClipper<Rect> {
+  const _LipClip(this.lip);
+
+  final double lip;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(
+    0,
+    math.max(0.0, size.height - lip),
+    size.width,
+    size.height,
+  );
+
+  @override
+  bool shouldReclip(_LipClip oldClipper) => oldClipper.lip != lip;
+}
+
+/// The die-cut top of a lip: along each of [spans] (x ranges of the front
+/// strips) a pencil line on the top edge and a paper margin of
+/// `BookTokens.dieCutMargin` under it, two flat rects.
+class _LipEdgePainter extends CustomPainter {
+  _LipEdgePainter({
+    required this.lip,
+    required this.spans,
+    required this.paper,
+    required this.line,
+  });
+
+  final double lip;
+  final List<(double, double)> spans;
+  final Color paper;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = math.max(0.0, size.height - lip);
+    const stroke = BookTokens.sheetEdgeLine;
+    for (final (left, right) in spans) {
+      final l = math.max(0.0, left);
+      final r = math.min(size.width, right);
+      canvas
+        ..drawRect(
+          Rect.fromLTRB(l, top, r, top + stroke),
+          Paint()..color = line,
+        )
+        ..drawRect(
+          Rect.fromLTRB(
+            l,
+            top + stroke,
+            r,
+            top + stroke + BookTokens.dieCutMargin,
+          ),
+          Paint()..color = paper,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LipEdgePainter old) =>
+      old.lip != lip ||
+      old.paper != paper ||
+      old.line != line ||
+      !listEquals(old.spans, spans);
+}
+
 /// Reports the laid-out height of its child, plus [bottom], to [extent]
 /// after the frame, when it changes.
 class _ExtentReporter extends SingleChildRenderObjectWidget {
@@ -486,6 +609,7 @@ class _ExtentReporter extends SingleChildRenderObjectWidget {
     required this.extent,
     required this.index,
     required this.bottom,
+    required this.cap,
     required super.child,
   });
 
@@ -493,9 +617,12 @@ class _ExtentReporter extends SingleChildRenderObjectWidget {
   final int index;
   final double bottom;
 
+  /// The most the strip reaches up (a lip's height), or infinity.
+  final double cap;
+
   @override
   _RenderExtentReporter createRenderObject(BuildContext context) =>
-      _RenderExtentReporter(extent, index, bottom);
+      _RenderExtentReporter(extent, index, bottom, cap);
 
   @override
   void updateRenderObject(
@@ -504,21 +631,23 @@ class _ExtentReporter extends SingleChildRenderObjectWidget {
   ) => renderObject
     ..extent = extent
     ..index = index
-    ..bottom = bottom;
+    ..bottom = bottom
+    ..cap = cap;
 }
 
 class _RenderExtentReporter extends RenderProxyBox {
-  _RenderExtentReporter(this.extent, this.index, this.bottom);
+  _RenderExtentReporter(this.extent, this.index, this.bottom, this.cap);
 
   SceneFrontExtent extent;
   int index;
   double bottom;
+  double cap;
   double? _sent;
 
   @override
   void performLayout() {
     super.performLayout();
-    final top = bottom + size.height;
+    final top = math.min(bottom + size.height, cap);
     if (top == _sent) return;
     _sent = top;
     // Not during layout: the inset rebuilds the lists in the next frame.

@@ -21,15 +21,23 @@ import 'scene_diorama.dart';
 /// or landscape), the back part draws the whole scene and this part draws
 /// nothing, so the inset is 0.
 ///
+/// With [lip] the front is only a low lip (see [lip]).
+///
 /// It takes no taps ([IgnorePointer]) and says nothing to a screen reader
 /// (the diorama excludes its semantics). It sits on its own
 /// [RepaintBoundary], so a scrolling body under it does not repaint it, and
 /// adds no other layer: no opacity, no anti-aliased clip, no `saveLayer`.
 class SceneFront extends StatelessWidget {
-  const SceneFront({super.key, required this.extent});
+  const SceneFront({super.key, required this.extent, this.lip});
 
   /// Told, after each layout, how far up the front strips reach.
   final SceneFrontExtent extent;
+
+  /// With a value, draw only a low lip of this height (dp) at the page
+  /// bottom, with a die-cut top line and no prop taller than it: for a page
+  /// without index tabs, where a whole front would stand on its text
+  /// (`BookTokens.frontLip`). The extent then reports at most this much.
+  final double? lip;
 
   /// The bottom padding a scrolling list under [context] gives itself, so it
   /// can scroll its last row clear of the front: from the [SceneFrontInset]
@@ -44,9 +52,18 @@ class SceneFront extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!SceneBackdrop.canShow(context)) return const SizedBox.shrink();
+    final lip = this.lip;
     return RepaintBoundary(
       child: IgnorePointer(
-        child: SceneBackdrop(layers: SceneLayers.front, frontExtent: extent),
+        child: lip == null
+            ? SceneBackdrop(layers: SceneLayers.front, frontExtent: extent)
+            : SceneFrontLip(
+                height: lip,
+                child: SceneBackdrop(
+                  layers: SceneLayers.front,
+                  frontExtent: extent,
+                ),
+              ),
       ),
     );
   }

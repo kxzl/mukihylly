@@ -176,8 +176,20 @@ void main() {
         if (identical(box.animation, rising) && _tipped(box)) row,
     ];
     // The wall sign is one of the 16 when it is on the page.
+    // A flat shadow is a box of its own, but not a piece of its own.
+    final shadows = tester
+        .renderObjectList<RenderMotionPoseBox>(
+          find.descendant(
+            of: find.byType(StandUpShadow),
+            matching: find.byType(MotionPoseBox),
+          ),
+        )
+        .toSet();
     final wall = _moving(tester).where(
-      (b) => identical(b.animation, rising) && !pieces.any((p) => p.$2 == b),
+      (b) =>
+          identical(b.animation, rising) &&
+          !pieces.any((p) => p.$2 == b) &&
+          !shadows.contains(b),
     );
     expect(moving.length + wall.length, BookTokens.maxMovingPieces);
     // The rows past the cap stand, untouched, and they are the front ones.

@@ -111,7 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
       stale = box.debugNeedsLayout;
       return true;
     }());
-    if (stale) return;
+    if (stale) {
+      // Laid out again in this frame: read it on the next one.
+      WidgetsBinding.instance
+        ..addPostFrameCallback(_measureTabs)
+        ..ensureVisualUpdate();
+      return;
+    }
     final height = box.size.height;
     if ((height - _roomHeight(context)).abs() > 0.5) {
       setState(() => _tabsHeight = height);

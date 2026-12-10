@@ -27,20 +27,20 @@ class MugFlightTag {
 }
 
 /// Where a [MugHero] sits: in a list (the Shelf, Not yet owned), or on the
-/// detail page the card flies into.
+/// detail page the mug flies into.
 enum MugHeroSpot {
-  /// While the card is away, a faint outline marks its place.
+  /// While the mug is away, a faint outline marks its place.
   list,
 
-  /// While the card is in the air the spot is empty (Hero's own placeholder).
+  /// While the mug is in the air the spot is empty (Hero's own placeholder).
   /// The picture was built on the route's first frame, before the flight
   /// started, so its sharp image is decoding from then and is in the image
-  /// cache by the time the card lands.
+  /// cache by the time the mug lands.
   page,
 }
 
 /// The picture of a mug that flies between the Shelf or Not yet owned and the
-/// mug detail page, like a pop-up card lifted off the paper. See
+/// mug detail page, like a die-cut piece lifted off the paper. See
 /// [MugFlightRoute].
 ///
 /// With `MediaQuery.disableAnimationsOf` true the hero is off: there is no
@@ -95,7 +95,7 @@ class MugHero extends StatelessWidget {
   }
 }
 
-/// The faint outline left on the shelf while its card is in the air.
+/// The faint outline left on the shelf while its mug is in the air.
 class _MugGap extends StatelessWidget {
   const _MugGap();
 
@@ -113,7 +113,7 @@ class _MugGap extends StatelessWidget {
   }
 }
 
-/// The path of a flying mug card. At flight time `t` (0 to 1, linear):
+/// The path of a flying mug. At flight time `t` (0 to 1, linear):
 /// it waits on the paper while it lifts, travels on an arc from
 /// `AppMotion.flightTravelStart` to `AppMotion.flightTravelEnd` (fast out,
 /// slow in), and grows or shrinks to its new size with the settle spring, so
@@ -157,7 +157,7 @@ class MugFlightRectTween extends RectTween {
 /// Builds what flies: the picture of the hero the flight starts from (on push
 /// the small shelf picture, whose image is already decoded), scaled to the
 /// flying rectangle. No new image is decoded for the flight; the sharp one
-/// shows when the card lands.
+/// shows when the mug lands.
 Widget buildMugFlightShuttle(
   BuildContext flightContext,
   Animation<double> animation,

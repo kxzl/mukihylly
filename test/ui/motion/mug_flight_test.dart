@@ -4,12 +4,14 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
@@ -19,11 +21,12 @@ import 'motion_test_utils.dart';
 
 /// Opens [route] on a phone-sized screen with [owned] mugs of the sample
 /// catalog on the Shelf, and settles.
-Future<void> openApp(
+Future<CollectionStore> openApp(
   WidgetTester tester,
   String route, {
   int owned = 0,
   bool reduced = false,
+  bool warm = false,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -48,6 +51,14 @@ Future<void> openApp(
       .state<NavigatorState>(find.byType(Navigator))
       .pushReplacementNamed(route);
   await tester.pumpAndSettle();
+  if (warm) {
+    // Home builds its hidden pages offstage when idle, as on a phone.
+    for (int i = 0; i < 3; i++) {
+      await tester.pump(ms(BookMotion.warmIdle + 50));
+      await tester.pump();
+    }
+  }
+  return store;
 }
 
 /// The mug tags of the heroes on screen.
@@ -368,6 +379,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a mug never flies to a hidden Home page (review 131 M1)', (
+      tester,
+    ) async {
+      final store = await openApp(
+        tester,
+        AppRoutes.shelf,
+        owned: 3,
+        warm: true,
+      );
+      expect(find.byType(MissingBody, skipOffstage: false), findsOneWidget);
+      final String id = tester
+          .widget<ShelfMug>(find.byType(ShelfMug).first)
+          .mug
+          .id;
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pumpAndSettle();
+      // Now only the hidden Not yet owned page shows this mug.
+      store.mark(id, Mark.wishlist);
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pump();
+      for (int i = 0; i < 30; i++) {
+        await tester.pump(ms(10));
+        expect(shuttle, findsNothing, reason: 'frame $i');
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a Not yet owned row flies too', (tester) async {
       await openApp(tester, AppRoutes.missing);
       await tester.tap(find.byType(MugHero).first);
@@ -447,7 +487,7 @@ void main() {
     /// Taps the first shelf mug and records, for each frame of the flight
     /// after the first two, which widgets were built again.
     Future<List<Map<String, int>>> flyAndCount(WidgetTester tester) async {
-      await openApp(tester, AppRoutes.shelf, owned: 12);
+      await openApp(tester, AppRoutes.shelf, owned: 12, warm: true);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
       await tester.pump();
@@ -512,7 +552,7 @@ void main() {
     ) async {
       // A mug from Not yet owned: its detail page has no layer of its own
       // (see first_frame_test), so any layer here would be the flight's.
-      await openApp(tester, AppRoutes.missing);
+      await openApp(tester, AppRoutes.missing, warm: true);
       await tester.tap(find.byType(MugHero).first);
       await tester.pump();
       await tester.pump();

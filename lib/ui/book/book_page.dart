@@ -207,6 +207,10 @@ class _BookPageState extends State<BookPage>
   /// when the fold ends.
   CurvedAnimation? _foldCurve;
   bool _started = false;
+
+  /// Whether this page is the one shown (its tickers on), as of the last
+  /// dependency change.
+  bool _shown = true;
   double _headerHeight = BookTokens.headerGuess;
   double _crease = 0;
   double _band = 0;
@@ -252,6 +256,14 @@ class _BookPageState extends State<BookPage>
       _pickGag();
     }
     _driver = driver;
+    // Only the shown page sets the scene's scroll (a warm build of a hidden
+    // page must not move it); a page shown again by a change sets it anew.
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && (!_shown || !_started)) {
+      context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
+          _scroll.value;
+    }
+    _shown = shown;
     final route = ModalRoute.of(context);
     final covered = route?.secondaryAnimation;
     if (!identical(covered, _covered)) {
@@ -261,9 +273,6 @@ class _BookPageState extends State<BookPage>
     if (_started) return;
     _started = true;
     _pickGag();
-    // A new list stands at the top: the scene under a pushed page lines up.
-    context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
-        _scroll.value;
     final animation = route?.animation;
     // A route pushed with a Hero (the mug flight) builds its first frame
     // offstage, and its animation then reads completed: wait for the real
@@ -299,6 +308,8 @@ class _BookPageState extends State<BookPage>
     if (!mounted || AppMotion.of(context).reduced) return;
     final covered = _covered;
     if (covered == null) return;
+    // A kept page that is not shown (its tickers off) does not fold.
+    if (_fold == null && !_shown) return;
     if (status == AnimationStatus.dismissed) {
       if (_fold != null) setState(_dropFold);
     } else if (_fold != null) {

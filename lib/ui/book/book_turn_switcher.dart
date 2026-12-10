@@ -13,14 +13,18 @@ import 'stand_up.dart';
 /// Home's in-place page change between [count] pages (owner decision D3).
 /// Every page is kept once built (`Offstage` and `TickerMode`, as Home does
 /// today), so its scroll, search and filters survive a change. The pages not
-/// shown yet are built offstage one at a time while the app is idle
-/// (`BookMotion.warmIdle` after the last frame, with nothing animating), so a
-/// first visit turns like any other: the build does not stall the tap.
+/// shown yet are built offstage one at a time while the app is idle (when a
+/// `BookMotion.warmIdle` timer fires with no frame scheduled and nothing
+/// ticking), so a first visit turns like any other: the build does not stall
+/// the tap. Each warm build is still one long frame; a scroll or tap that
+/// starts during it waits for it, once per page. Only the shown page flies
+/// heroes and takes keyboard focus.
 ///
 /// The clock of a change starts on the frame after the one that lays out the
 /// new page, never at the tap: a frame that stalls on a page built for the
 /// first time then delays the whole change instead of eating into it, and
-/// the new page still turns in and stands up. The wait is that one frame.
+/// the new page still turns in and stands up. The change shows t=0 for two
+/// frames: the one that lays out the page, and the first tick.
 ///
 /// On a change to a higher [index] the old page (one snapshot) turns away on
 /// the spine over the new one; to a lower index the new page turns in from
@@ -241,51 +245,63 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
       return Offstage(
         key: ValueKey<int>(i),
         offstage: !(shown || i == from),
-        // The page being left never takes a tap, and screen readers skip it.
-        child: ExcludeSemantics(
-          excluding: i == from,
-          child: IgnorePointer(
-            ignoring: i == from,
-            child: MotionPoseBox(
-              animation: reduced ? _fade : _leaf,
-              pose: pose,
-              mode: turning ? MotionPoseMode.play : MotionPoseMode.rest,
-              // A page turning in (backward) takes taps on its resting rect
-              // from 0 ms, tabs included.
-              hitAtRest: true,
-              child: Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  SnapshotWidget(
-                    controller: turning && !reduced ? _snapshot : _still,
-                    mode: SnapshotMode.permissive,
-                    child: TickerMode(
-                      enabled: shown,
-                      child: BookStandDriver(
-                        stand: reduced || from == null
-                            ? kAlwaysCompleteAnimation
-                            : shown
-                            ? _stand
-                            : i == from
-                            ? _fold
-                            : kAlwaysCompleteAnimation,
-                        folding: !reduced && i == from,
-                        gag: shown && from != null && !reduced ? _gag : null,
-                        child: Builder(
-                          builder: (context) => widget.builder(context, i),
+        // Only the shown page flies heroes and takes keyboard focus: a
+        // kept page is still in the tree, and a mug flight would otherwise
+        // land on a hidden page.
+        child: HeroMode(
+          enabled: shown,
+          child: ExcludeFocus(
+            excluding: !shown,
+            // The page being left never takes a tap, and screen readers
+            // skip it.
+            child: ExcludeSemantics(
+              excluding: i == from,
+              child: IgnorePointer(
+                ignoring: i == from,
+                child: MotionPoseBox(
+                  animation: reduced ? _fade : _leaf,
+                  pose: pose,
+                  mode: turning ? MotionPoseMode.play : MotionPoseMode.rest,
+                  // A page turning in (backward) takes taps on its resting rect
+                  // from 0 ms, tabs included.
+                  hitAtRest: true,
+                  child: Stack(
+                    fit: StackFit.passthrough,
+                    children: [
+                      SnapshotWidget(
+                        controller: turning && !reduced ? _snapshot : _still,
+                        mode: SnapshotMode.permissive,
+                        child: TickerMode(
+                          enabled: shown,
+                          child: BookStandDriver(
+                            stand: reduced || from == null
+                                ? kAlwaysCompleteAnimation
+                                : shown
+                                ? _stand
+                                : i == from
+                                ? _fold
+                                : kAlwaysCompleteAnimation,
+                            folding: !reduced && i == from,
+                            gag: shown && from != null && !reduced
+                                ? _gag
+                                : null,
+                            child: Builder(
+                              builder: (context) => widget.builder(context, i),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: _LeafOverlay(
-                        leaf: turning && !reduced ? _leaf : null,
-                        reverse: backward,
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: _LeafOverlay(
+                            leaf: turning && !reduced ? _leaf : null,
+                            reverse: backward,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

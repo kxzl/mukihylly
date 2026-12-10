@@ -342,8 +342,9 @@ abstract final class BookMotion {
   /// The page change under reduced motion: a fade of the page.
   static const int reducedFade = 150;
 
-  /// How long the app has to be idle (no frame, nothing moving) before Home
-  /// builds one more of its pages offstage, so a first visit turns smoothly.
+  /// Home tries to build one more of its pages offstage this long after the
+  /// last try; it builds only if then no frame is scheduled and nothing
+  /// ticks, so a first visit turns smoothly.
   static const int warmIdle = 400;
 
   /// The whole change as a [Duration].

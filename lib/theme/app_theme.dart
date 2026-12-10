@@ -1457,9 +1457,9 @@ abstract final class BookTokens {
   /// The flat cast shadow: this offset per depth step, scaled by how far the
   /// piece stands, filled in ink at one fixed alpha (day, night). Never
   /// blurred (owner decision D4).
-  static const Offset shadowOffset = Offset(3, 4);
-  static const double shadowAlphaDay = 0.12;
-  static const double shadowAlphaNight = 0.22;
+  static const Offset shadowOffset = Offset(5, 6);
+  static const double shadowAlphaDay = 0.18;
+  static const double shadowAlphaNight = 0.26;
 
   /// The shadow alpha for a page in [dark].
   static double shadowAlpha({required bool dark}) =>
@@ -1482,6 +1482,38 @@ abstract final class BookTokens {
   /// [lean] switches it off for the perf gate; reduced motion never leans.
   static const double leanDegrees = 25;
   static const bool lean = true;
+
+  /// The valley fold under the crease, flat bands on the floor sheet at the
+  /// shadow alpha: [creaseBand] dp, then a stepped second band of
+  /// [creaseBandStep] dp at [creaseBandStepAlpha] of that alpha. It turns
+  /// into the sheet edge ([sheetEdgeShadow], [sheetEdgeLine]) as the floor
+  /// slides up over the stage, over the first [sheetEdgeRamp] dp of scroll.
+  static const double creaseBand = 8;
+  static const double creaseBandStep = 4;
+  static const double creaseBandStepAlpha = 0.5;
+  static const double sheetEdgeShadow = 4;
+  static const double sheetEdgeLine = 1.5;
+  static const double sheetEdgeRamp = 48;
+
+  /// The side supports of the wall (the flaps of a pop-up book): a flat
+  /// paper triangle at each side of the wall, [gussetReach] dp wide and up
+  /// to [gussetHeight] dp tall, from the wall's side edge down to the floor.
+  static const double gussetReach = 12;
+  static const double gussetHeight = 72;
+
+  /// On a page without index tabs the scene's front strip is a low lip of
+  /// this height: no prop taller than it, so it never covers printed text.
+  static const double frontLip = 28;
+
+  /// A resting lean (owner decision O1, for the owner to try on a phone):
+  /// with [restLean] on, the wall and the strips stay tipped back
+  /// [restLeanDegrees] on their base at rest, so the stage is a slight
+  /// trapezoid. It keeps a transform layer on at rest, so it is OFF until it
+  /// passes the perf gate. The scroll lean ([leanDegrees]) then runs from
+  /// this angle. Not `const`, so a test or a scratch build can flip it; the
+  /// app never does.
+  static bool restLean = false;
+  static const double restLeanDegrees = 8;
 
   /// A tapped index tab rises this far, with one overshoot.
   static const double tabSpring = 8;

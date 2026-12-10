@@ -77,8 +77,13 @@ abstract class BookPageState {
 /// (`SceneFront.insetOf`), plus the keyboard: slivers add no bottom padding
 /// of their own.
 ///
+/// Depth at rest: the crease is a valley fold (flat shadow bands on the floor
+/// under it), two paper supports hold the wall up at its sides, and the
+/// strips' shadows are strong enough to read. `BookTokens.restLean` (off)
+/// tips the wall and strips back at rest for the owner to try.
+///
 /// Scroll: the floor sheet moves with the list and slides up over the stage
-/// until it reaches the header band; the wall moves at
+/// until it reaches the header band, its edge casting a flat shadow up; the wall moves at
 /// `BookTokens.parallaxWall`, the wall props at `parallaxMid`. Reduced motion:
 /// no parallax and no stand-up.
 ///
@@ -116,7 +121,9 @@ class BookPage extends StatefulWidget {
 
   final BookPrint print;
 
-  /// Draw the scene's front strip in front of the floor.
+  /// Draw the scene's front strip in front of the floor. With [tabs] it is
+  /// the whole front; on a page without tabs it is a low lip
+  /// (`BookTokens.frontLip`) that no prop taller than it stands on.
   final bool front;
 
   /// The index tabs on Home, null elsewhere.
@@ -405,13 +412,20 @@ class _BookPageState extends State<BookPage>
           size.width - BookTokens.stackEdge - BookTokens.wallInset,
           crease,
         );
+        // The supports are half as tall as the wall, at most
+        // `BookTokens.gussetHeight`; at large text the wall is the header
+        // band only and has none.
+        final gusset = large
+            ? 0.0
+            : math.min(BookTokens.gussetHeight, (crease - wall.top) / 2);
         final list = _list(context, crease - band);
         return Stack(
           fit: StackFit.expand,
           children: [
             // 1. The page sheet.
             CustomPaint(painter: BookPrintPainter(widget.print, dark: dark)),
-            // 2. The back wall: the sky, clipped to the panel.
+            // 2. The back wall: the sky, clipped to the panel. It leans back
+            //    behind `BookTokens.restLean`.
             Positioned(
               left: 0,
               right: 0,
@@ -420,10 +434,12 @@ class _BookPageState extends State<BookPage>
               child: _Parallax(
                 scroll: scroll,
                 factor: BookTokens.parallaxWall,
-                child: StandUp(
-                  depth: BookDepth.wall,
-                  shadow: const PaperShadow.none(),
-                  child: _Wall(panel: wall, scene: scene),
+                child: _RestLean(
+                  child: StandUp(
+                    depth: BookDepth.wall,
+                    shadow: const PaperShadow.none(),
+                    child: _Wall(panel: wall, scene: scene),
+                  ),
                 ),
               ),
             ),
@@ -438,6 +454,38 @@ class _BookPageState extends State<BookPage>
                 child: SceneBackdrop(
                   layers: front ? SceneLayers.strips : SceneLayers.allStrips,
                   scroll: scroll,
+                ),
+              ),
+            // The wall's side supports: paper flaps in front of the strips,
+            // from the wall's side edges down to the floor. They move with
+            // the wall and lean with it.
+            if (gusset > 0)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: crease,
+                child: _Parallax(
+                  scroll: scroll,
+                  factor: BookTokens.parallaxWall,
+                  child: _RestLean(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Positioned(
+                          left: wall.left - BookTokens.gussetReach,
+                          width: wall.width + 2 * BookTokens.gussetReach,
+                          bottom: 0,
+                          height: gusset,
+                          child: StandUp(
+                            depth: BookDepth.far,
+                            shadow: const PaperShadow.path(gussetShape),
+                            child: const _Gussets(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             // Wall props on the stage.
@@ -457,18 +505,22 @@ class _BookPageState extends State<BookPage>
                 ),
               ),
             // 4. The floor sheet and 5. the slivers printed and standing on it.
+            //    The sheet starts `sheetEdgeShadow` above the band: its edge
+            //    casts a flat shadow up onto the stage when it is scrolled.
             Positioned(
               left: 0,
               right: 0,
-              top: band,
+              top: band - BookTokens.sheetEdgeShadow,
               bottom: 0,
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: FloorSheetPainter(
                     scroll: _scroll,
                     gap: crease - band,
+                    lead: BookTokens.sheetEdgeShadow,
                     paper: colors.paper,
                     line: colors.pencil,
+                    shadow: PaperShadow.colorOf(colors.inkFixed, dark: dark),
                     print: BookPrintPainter(widget.print, dark: dark),
                   ),
                 ),
@@ -484,7 +536,15 @@ class _BookPageState extends State<BookPage>
                   : list,
             ),
             // 6. The front strip: fixed, no taps.
-            if (front) Positioned.fill(child: SceneFront(extent: _extent)),
+            if (front)
+              Positioned.fill(
+                child: SceneFront(
+                  extent: _extent,
+                  // Index tabs hide the foot of the page on Home; a page
+                  // without them gets a low lip that never covers print.
+                  lip: widget.tabs == null ? BookTokens.frontLip : null,
+                ),
+              ),
             // 7. Book chrome.
             Positioned(
               left: 0,
@@ -648,12 +708,24 @@ class _WallEdgePainter extends CustomPainter {
 /// the crease. Its top is [gap] below the header band at rest and comes up
 /// with the [scroll], stopping at the band. Repaints on a scroll, never
 /// rebuilds.
+///
+/// At rest the crease is a valley fold: two flat shadow bands under the
+/// line (`BookTokens.creaseBand`, then a stepped half-alpha band). As the
+/// floor slides up over the stage (the first `BookTokens.sheetEdgeRamp` dp
+/// of scroll) the bands fade and the line thickens to a sheet edge that
+/// casts a flat shadow up onto the stage (`BookTokens.sheetEdgeShadow`).
+/// All flat rects at the [shadow] colour: no blur, no layer.
+///
+/// The painter's box starts [lead] above the sheet's resting top limit (the
+/// header band), the room for that edge shadow.
 class FloorSheetPainter extends CustomPainter {
   FloorSheetPainter({
     required this.scroll,
     required this.gap,
     required this.paper,
     required this.line,
+    required this.shadow,
+    this.lead = 0,
     this.print,
   }) : super(repaint: scroll);
 
@@ -665,37 +737,152 @@ class FloorSheetPainter extends CustomPainter {
   final Color paper;
   final Color line;
 
+  /// The flat shadow ink, already at the page's shadow alpha.
+  final Color shadow;
+
+  /// The room above the sheet's highest top, for its edge shadow.
+  final double lead;
+
+  /// How far the crease has turned into a sheet edge, 0 to 1.
+  static double edgeAt(double scroll) =>
+      (scroll / BookTokens.sheetEdgeRamp).clamp(0.0, 1.0);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final top = math.max(0.0, gap - scroll.value);
-    canvas.drawRect(
-      Rect.fromLTRB(0, top, size.width, size.height),
-      Paint()..color = paper,
-    );
+    final top = lead + math.max(0.0, gap - scroll.value);
+    final edge = edgeAt(scroll.value);
+    final sheet = Rect.fromLTRB(0, top, size.width, size.height);
+    canvas.drawRect(sheet, Paint()..color = paper);
     final p = print;
     if (p != null) {
       canvas.save();
-      canvas.clipRect(
-        Rect.fromLTRB(0, top, size.width, size.height),
-        doAntiAlias: false,
-      );
+      canvas.clipRect(sheet, doAntiAlias: false);
       canvas.translate(0, top);
       p.paint(canvas, Size(size.width, size.height - top));
       canvas.restore();
+    }
+    if (shadow.a > 0) {
+      final valley = 1 - edge;
+      if (valley > 0) {
+        canvas.drawRect(
+          Rect.fromLTWH(0, top, size.width, BookTokens.creaseBand),
+          Paint()..color = _scaled(valley),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(
+            0,
+            top + BookTokens.creaseBand,
+            size.width,
+            BookTokens.creaseBandStep,
+          ),
+          Paint()..color = _scaled(valley * BookTokens.creaseBandStepAlpha),
+        );
+      }
+      if (edge > 0) {
+        canvas.drawRect(
+          Rect.fromLTRB(0, top - BookTokens.sheetEdgeShadow, size.width, top),
+          Paint()..color = _scaled(edge),
+        );
+      }
     }
     canvas.drawLine(
       Offset(0, top),
       Offset(size.width, top),
       Paint()
-        ..strokeWidth = PencilTokens.lineWidth
+        ..strokeWidth =
+            PencilTokens.lineWidth +
+            (BookTokens.sheetEdgeLine - PencilTokens.lineWidth) * edge
         ..color = line,
     );
   }
+
+  Color _scaled(double share) => shadow.withValues(alpha: shadow.a * share);
 
   @override
   bool shouldRepaint(FloorSheetPainter old) =>
       old.scroll != scroll ||
       old.gap != gap ||
       old.paper != paper ||
-      old.line != line;
+      old.line != line ||
+      old.shadow != shadow ||
+      old.lead != lead;
+}
+
+/// The wall's side supports as one paper cut-out: at each end of its box a
+/// flat triangle, vertical on the side facing the wall and sloping out to the
+/// floor, in paper with a pencil outline. The box is the wall's width plus
+/// the reach at each side; the middle stays empty.
+class _Gussets extends StatelessWidget {
+  const _Gussets();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return CustomPaint(
+      painter: _GussetPainter(paper: colors.card, line: colors.pencil),
+    );
+  }
+}
+
+/// The outline of both supports in a box of [size]: what the flat shadow
+/// of the [_Gussets] follows. A top-level function, so it is equal from
+/// build to build.
+Path gussetShape(Size size) {
+  const reach = BookTokens.gussetReach;
+  final h = size.height;
+  final w = size.width;
+  return Path()
+    ..moveTo(reach, 0)
+    ..lineTo(reach, h)
+    ..lineTo(0, h)
+    ..close()
+    ..moveTo(w - reach, 0)
+    ..lineTo(w - reach, h)
+    ..lineTo(w, h)
+    ..close();
+}
+
+class _GussetPainter extends CustomPainter {
+  _GussetPainter({required this.paper, required this.line});
+
+  final Color paper;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final path = gussetShape(size);
+    canvas.drawPath(path, Paint()..color = paper);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = PencilTokens.lineWidth
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GussetPainter old) =>
+      old.paper != paper || old.line != line;
+}
+
+/// Tips [child] back on its base by `BookTokens.restLeanDegrees` while
+/// `BookTokens.restLean` is on (a transform layer at rest, hence off by
+/// default); otherwise it is [child] itself.
+class _RestLean extends StatelessWidget {
+  const _RestLean({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!BookTokens.restLean || AppMotion.of(context).reduced) return child;
+    return Transform(
+      alignment: Alignment.bottomCenter,
+      transform: SceneDiorama.leanMatrix(BookTokens.restLeanDegrees),
+      child: child,
+    );
+  }
 }

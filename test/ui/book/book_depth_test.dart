@@ -140,7 +140,7 @@ void main() {
       expect(path.contains(const Offset(2, 70)), isTrue);
       expect(path.contains(const Offset(198, 70)), isTrue);
       // Beside the wall at the top, and out past the slope: empty.
-      expect(path.contains(const Offset(11, 10)), isTrue);
+      expect(path.contains(const Offset(19, 10)), isTrue);
       expect(path.contains(const Offset(2, 10)), isFalse);
       expect(path.contains(const Offset(198, 10)), isFalse);
       // The middle is the wall's: nothing there.
@@ -205,6 +205,38 @@ void main() {
       await tester.pump();
       expect(supports(), findsNothing);
     });
+  });
+
+  testWidgets('at night the crease and the sheet edge use the dark flat ink, '
+      'by day the shared shadow ink', (tester) async {
+    Future<Color> shadowOf(ThemeData theme) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        motionApp(
+          theme: theme,
+          home: BookPage(
+            pageKey: 'night',
+            crease: BookCrease.tall,
+            header: const BookHeader(title: 'Title'),
+            slivers: const [SliverToBoxAdapter(child: SizedBox(height: 800))],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final sheet = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((c) => c.painter)
+          .whereType<FloorSheetPainter>()
+          .single;
+      return sheet.shadow;
+    }
+
+    expect(await shadowOf(AppTheme.dark), BookTokens.creaseBandNight);
+    final day = await shadowOf(AppTheme.light);
+    expect(day, isNot(BookTokens.creaseBandNight));
+    expect(day.a, BookTokens.shadowAlphaDay);
   });
 
   group('the resting lean', () {

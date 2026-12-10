@@ -531,7 +531,9 @@ class _BookPageState extends State<BookPage>
                     lead: BookTokens.sheetEdgeShadow,
                     paper: colors.paper,
                     line: colors.pencil,
-                    shadow: PaperShadow.colorOf(colors.inkFixed, dark: dark),
+                    shadow: dark
+                        ? BookTokens.creaseBandNight
+                        : PaperShadow.colorOf(colors.inkFixed, dark: false),
                     print: BookPrintPainter(widget.print, dark: dark),
                   ),
                 ),
@@ -829,8 +831,12 @@ class _Gussets extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return CustomPaint(
-      painter: _GussetPainter(paper: colors.card, line: colors.pencil),
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _GussetPainter(paper: colors.card, line: colors.pencil),
+        ),
+      ),
     );
   }
 }

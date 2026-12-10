@@ -1495,10 +1495,15 @@ abstract final class BookTokens {
   static const double sheetEdgeLine = 1.5;
   static const double sheetEdgeRamp = 48;
 
+  /// The flat ink of the crease bands and the sheet edge at night: darker
+  /// than the night paper, since the shared shadow ink (a mid dark) cannot be
+  /// seen on it.
+  static const Color creaseBandNight = Color(0xBF0F121B);
+
   /// The side supports of the wall (the flaps of a pop-up book): a flat
   /// paper triangle at each side of the wall, [gussetReach] dp wide and up
   /// to [gussetHeight] dp tall, from the wall's side edge down to the floor.
-  static const double gussetReach = 12;
+  static const double gussetReach = 20;
   static const double gussetHeight = 72;
 
   /// On a page without index tabs the scene's front strip is a low lip of
@@ -1510,9 +1515,11 @@ abstract final class BookTokens {
   /// [restLeanDegrees] on their base at rest, so the stage is a slight
   /// trapezoid. It keeps a transform layer on at rest, so it is OFF until it
   /// passes the perf gate. The scroll lean ([leanDegrees]) then runs from
-  /// this angle. Not `const`, so a test or a scratch build can flip it; the
-  /// app never does.
-  static bool restLean = false;
+  /// this angle. The wall props (the mug, the frame trees) stay upright.
+  /// Off unless the build says `--dart-define=MUKI_REST_LEAN=true` (the
+  /// owner's one-day trial). Not `const`, so a test can flip it; the app
+  /// never does.
+  static bool restLean = const bool.fromEnvironment('MUKI_REST_LEAN');
   static const double restLeanDegrees = 8;
 
   /// A tapped index tab rises this far, with one overshoot.

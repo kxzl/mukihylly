@@ -6,7 +6,7 @@ import '../collection_scope.dart';
 import '../motion/sticky_note_toast.dart';
 import '../treat_scope.dart';
 
-/// Wraps the home screen and shows the "new scene is ready" note once, as soon
+/// Wraps the home screen and shows the "new scene is ready" slip once, as soon
 /// as the treat has unlocked. The note says nothing about ratings, and what
 /// the user does with it changes nothing else.
 class TreatMessageHost extends StatefulWidget {
@@ -26,7 +26,7 @@ class _TreatMessageHostState extends State<TreatMessageHost> {
     if (!mounted) return;
     final treat = TreatScope.of(context);
     if (!treat.messageDue) return;
-    // Marked first, so the note can never come a second time.
+    // Marked first, so the slip can never come a second time.
     treat.markMessageShown();
     StickyNoteToast.show(
       context,

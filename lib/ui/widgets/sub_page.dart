@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../book/book.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
@@ -29,6 +30,8 @@ enum SubPageBackdrop {
   paper,
 }
 
+/// The old form of [SubPage], kept for Mug detail, Overview and My photo until
+/// package D moves them to a `BookPage`, then it goes with the wash token.
 /// A screen with a pencil sticker back button and a hanging sign title:
 /// everything but Home. The session's scene (the one Home shows) stands
 /// behind it, washed or not as [backdrop] says; the body sits under the
@@ -36,9 +39,8 @@ enum SubPageBackdrop {
 /// grows the sign and never clips it.
 ///
 /// Without a scene session above it (a widget test) the page is plain paper.
-class SubPage extends StatefulWidget {
-  const SubPage({
-    super.key,
+class _LegacySubPage extends StatefulWidget {
+  const _LegacySubPage({
     required this.title,
     required this.body,
     this.backdrop = SubPageBackdrop.washedScene,
@@ -69,10 +71,10 @@ class SubPage extends StatefulWidget {
   static const double _signString = 12;
 
   @override
-  State<SubPage> createState() => _SubPageState();
+  State<_LegacySubPage> createState() => _LegacySubPageState();
 }
 
-class _SubPageState extends State<SubPage> {
+class _LegacySubPageState extends State<_LegacySubPage> {
   /// How far up the front reaches, measured by the [SceneFront].
   final SceneFrontExtent _extent = SceneFrontExtent();
 
@@ -84,8 +86,8 @@ class _SubPageState extends State<SubPage> {
 
   @override
   Widget build(BuildContext context) {
-    final SubPage(:title, :body, :backdrop) = widget;
-    const side = SubPage._side;
+    final _LegacySubPage(:title, :body, :backdrop) = widget;
+    const side = _LegacySubPage._side;
     final page = SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,8 +116,8 @@ class _SubPageState extends State<SubPage> {
                 child: Center(
                   child: PencilSignTitle(
                     title,
-                    size: SubPage._signSize,
-                    stringLength: SubPage._signString,
+                    size: _LegacySubPage._signSize,
+                    stringLength: _LegacySubPage._signString,
                   ),
                 ),
               ),
@@ -171,6 +173,102 @@ class _SubPageState extends State<SubPage> {
               : page,
         ),
         if (front) Positioned.fill(child: SceneFront(extent: _extent)),
+      ],
+    );
+  }
+}
+
+/// A page of the book for everything but Home and its three tabs: a thin
+/// wrapper on a [BookPage] (low crease, endpaper print) with the dog-ear
+/// [DogEarBack] and the title on the sign in its header.
+///
+/// Give it the floor as [slivers] (`SubPage.slivers`): the page applies the
+/// side margins, scrolls them, and pads the end of the floor itself, so
+/// they add no bottom padding. Lists inside use `SliverList.builder`.
+///
+/// Without a scene session above it (a widget test) the wall is a flat panel.
+class SubPage extends StatelessWidget {
+  /// The floor as slivers: the form every package E screen uses.
+  const SubPage.slivers({
+    super.key,
+    required this.title,
+    required List<Widget> this.slivers,
+    this.crease = BookCrease.low,
+    this.print = BookPrint.endpaper,
+    this.wallProps = const [],
+    this.gagSpots = const [],
+    this.front = false,
+  }) : body = null,
+       backdrop = SubPageBackdrop.scene;
+
+  /// The old form: a box [body] that scrolls itself, on the old scene page
+  /// ([_LegacySubPage]). Transitional, for Mug detail, Overview and My photo
+  /// until package D moves them to a `BookPage`; then it goes.
+  const SubPage({
+    super.key,
+    required this.title,
+    required Widget this.body,
+    this.backdrop = SubPageBackdrop.washedScene,
+    this.front = false,
+  }) : slivers = null,
+       crease = BookCrease.low,
+       print = BookPrint.endpaper,
+       wallProps = const [],
+       gagSpots = const [];
+
+  final String title;
+
+  /// The floor content, or null for the old [body] form.
+  final List<Widget>? slivers;
+  final Widget? body;
+  final SubPageBackdrop backdrop;
+
+  final BookCrease crease;
+  final BookPrint print;
+
+  /// Stand-ups on the stage behind the floor ([BookPage.wallProps]).
+  final List<Widget> wallProps;
+
+  /// Where a critter may land ([BookPage.gagSpots]).
+  final List<BookGagSpot> gagSpots;
+
+  /// Draw the scene's front layer in front of the floor. Off by default on
+  /// sub-pages: their text scrolls, and grass drawn over it cuts the line.
+  final bool front;
+
+  /// The room the floor leaves at its sides: the gutter and the page stack
+  /// edge, plus a margin.
+  static EdgeInsets margin() => EdgeInsets.fromLTRB(
+    BookGutter.width + AppSpacing.m,
+    AppSpacing.s,
+    BookTokens.stackEdge + AppSpacing.m,
+    0,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final floor = slivers;
+    if (floor == null) {
+      return _LegacySubPage(
+        title: title,
+        body: body!,
+        backdrop: backdrop,
+        front: front,
+      );
+    }
+    return BookPage(
+      pageKey: 'sub:$title',
+      crease: crease,
+      print: print,
+      front: front,
+      wallProps: wallProps,
+      gagSpots: gagSpots,
+      header: BookHeader(title: title, back: true),
+      slivers: [
+        SliverPadding(
+          padding: margin(),
+          sliver: SliverMainAxisGroup(slivers: floor),
+        ),
       ],
     );
   }

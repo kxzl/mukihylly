@@ -2,10 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/pencil/pencil_painters.dart';
-import 'package:mukihylly/ui/widgets/page_insets.dart';
 
 import 'motion_test_utils.dart';
 
@@ -25,7 +24,7 @@ Future<void> pumpHost(WidgetTester tester, {bool reduced = false}) =>
     );
 
 void main() {
-  testWidgets('flips down in 220 ms, stays, peels off in 180 ms', (
+  testWidgets('rises in 220 ms, stays, sinks in 180 ms', (
     WidgetTester tester,
   ) async {
     await pumpHost(tester);
@@ -33,13 +32,12 @@ void main() {
       hostContext(tester),
       message: text,
       tint: StickyTint.spruce,
-      tiltDegrees: -1.5,
     );
     await tester.pump();
     await tester.pump();
     final RenderMotionPoseBox box = noteBox(tester);
     expect(find.text(text), findsOneWidget);
-    expect(box.pose, isA<StickyNotePose>());
+    expect(box.pose, isA<SlipPose>());
     expect(box.animation.value, 0);
     expect(opacityOf(box), 0);
 
@@ -70,7 +68,7 @@ void main() {
 
   for (final bool dark in <bool>[false, true]) {
     final String theme = dark ? 'dark' : 'light';
-    testWidgets('the note is a kit note in the theme tint and takes no '
+    testWidgets('the slip is flat paper in the theme tint and takes no '
         'touches, $theme', (WidgetTester tester) async {
       await tester.pumpWidget(
         motionApp(
@@ -86,10 +84,9 @@ void main() {
       await tester.pump();
       await tester.pump(ms(220));
       final AppColors colors = dark ? AppColors.dark : AppColors.light;
-      // The pencil note: scissor cut, pencil line and tape, in the light
-      // pastel by day and the dimmed night note at night (not the day
-      // yellow on the night page).
-      final NotePainter paper = tester
+      // Flat note paper with a pencil outline: the light pastel by day and
+      // the dimmed night note at night. No tape, no tilt, no cut.
+      final SlipPainter paper = tester
           .widgetList<CustomPaint>(
             find.descendant(
               of: find.byType(StickyNoteToast),
@@ -97,13 +94,21 @@ void main() {
             ),
           )
           .map((CustomPaint p) => p.painter)
-          .whereType<NotePainter>()
+          .whereType<SlipPainter>()
           .single;
-      expect(paper.paper, dark ? colors.noteHeart : colors.tintHeart);
-      expect(paper.tape, isTrue);
+      expect(paper.fill, dark ? colors.noteHeart : colors.tintHeart);
+      expect(paper.line, colors.pencil);
       final Text message = tester.widget<Text>(find.text(text));
       expect(message.style?.color, colors.noteInk);
-      expect(find.byType(PencilNote), findsOneWidget);
+      expect(find.byType(PencilNote), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(StickyNoteToast),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+        reason: 'the message is printed straight',
+      );
       expect(
         find.descendant(
           of: find.byType(StickyNoteToast),
@@ -409,7 +414,7 @@ void main() {
     await tester.pump(ms(400));
   });
 
-  testWidgets('on Home the note stands above the nav strip (art pass 3, '
+  testWidgets('on a page with tabs the slip stands above them (art pass 3, '
       'finding 10)', (WidgetTester tester) async {
     Future<Rect> shown(BuildContext context) async {
       final note = StickyNoteToast.show(context, message: text);
@@ -422,6 +427,8 @@ void main() {
       return rect;
     }
 
+    final inset = ValueNotifier<double>(72);
+    addTearDown(inset.dispose);
     await tester.pumpWidget(
       motionApp(
         home: Scaffold(
@@ -429,8 +436,8 @@ void main() {
             children: [
               const Expanded(child: SizedBox(key: ValueKey('plain'))),
               Expanded(
-                child: HomeNavInset(
-                  bottom: 72,
+                child: BookTabsInset(
+                  inset: inset,
                   child: Container(key: const ValueKey('home')),
                 ),
               ),
@@ -446,9 +453,28 @@ void main() {
       tester.element(find.byKey(const ValueKey('home'))),
     );
     expect(plain.bottom - onHome.bottom, 72);
-    // So the strip's tabs at the foot stay clear.
+    // So the tabs at the foot stay clear.
     final screen = tester.getSize(find.byType(Scaffold));
     expect(onHome.bottom, lessThanOrEqualTo(screen.height - 72));
+  });
+
+  testWidgets('the slip rises from below its place and sinks back into the '
+      'page stack, with no fade', (WidgetTester tester) async {
+    const pose = SlipPose();
+    const size = Size(176, 60);
+    final start = Matrix4.identity();
+    expect(pose.writeTransform(start, 0, size), isTrue);
+    expect(start.getTranslation().y, PagesBookTokens.slipRise * 60);
+    expect(pose.opacityAt(0), 0);
+    expect(pose.writeTransform(Matrix4.identity(), 1, size), isFalse);
+    expect(pose.opacityAt(0.4), 1, reason: 'no layer in between');
+    final gone = Matrix4.identity();
+    expect(pose.writeTransform(gone, 2, size), isTrue);
+    expect(
+      gone.getTranslation().y,
+      closeTo(PagesBookTokens.slipRise * 60, 1e-9),
+    );
+    expect(pose.opacityAt(2), 0);
   });
 
   testWidgets('an error note stays 4 s, an info note 1.8 s', (

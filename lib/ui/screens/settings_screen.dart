@@ -5,6 +5,7 @@ import '../../data/collection_store.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../book/book.dart';
 import '../collection_scope.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
@@ -14,6 +15,7 @@ import 'settings/backup_actions.dart';
 import 'settings/catalog_row.dart';
 import 'settings/note_row.dart';
 import 'settings/pictures_row.dart';
+import 'settings/printed_panel.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_row.dart';
 import 'settings/setting_segments.dart';
@@ -49,8 +51,9 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// Settings: one tinted, taped note per group. Every row that has a
-/// field in the store is a picker that saves at once.
+/// Settings: one tinted printed panel per group, with one standing doodle by
+/// its title. Every row that has a field in the store is a picker that saves
+/// at once; the chosen chip is the one that stands.
 // TODO(design): the final row list and order are open (PLAN step 2). Rows with
 // 2 to 4 options are one chip group; scenes open their own
 // screen.
@@ -62,18 +65,19 @@ class SettingsScreen extends StatelessWidget {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
     final notes = _notes(settings, store);
-    return SubPage(
+    return SubPage.slivers(
       title: Strings.settingsTitle,
-      body: ListView.builder(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        itemCount: notes.length,
-        itemBuilder: (context, index) => _Group(
-          title: notes[index].title,
-          doodle: notes[index].doodle,
-          index: index,
-          rows: notes[index].rows,
+      slivers: [
+        SliverList.builder(
+          itemCount: notes.length,
+          itemBuilder: (context, index) => _Group(
+            title: notes[index].title,
+            doodle: notes[index].doodle,
+            index: index,
+            rows: notes[index].rows,
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -212,10 +216,10 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
   ];
 }
 
-/// The tints of the settings notes, in turn. Lavender is last: a selected
-/// chip is a lavender wash, so it must not sit on a lavender note (the three
-/// notes of chips are the first three). Lamp is not the top note: at night it
-/// is the heaviest fill of the page.
+/// The tints of the settings panels, in turn. Lavender is last: a selected
+/// chip is a lavender wash, so it must not sit on a lavender panel (the
+/// three panels of chips are the first three). Lamp is not the top panel: at
+/// night it is the heaviest fill of the page.
 const List<PencilTint> settingsNoteTints = [
   PencilTint.spruce,
   PencilTint.lamp,
@@ -240,23 +244,28 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.m),
-      child: PencilNote(
+      child: PrintedPanel(
         // The four tints in turn, so neighbours differ.
         tint: settingsNoteTints[index % settingsNoteTints.length],
-        index: index,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               spacing: AppSpacing.s,
               children: [
+                // The one piece of the panel that stands up, with its own
+                // flat cast shadow.
+                StandUp(
+                  depth: BookDepth.floor,
+                  order: index,
+                  child: PencilDoodle.note(doodle),
+                ),
                 Expanded(child: PencilSectionTitle(title, first: true)),
-                PencilDoodle.note(doodle),
               ],
             ),
             for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              if (i > 0) const PrintedRule(onNote: true),
               rows[i],
             ],
           ],

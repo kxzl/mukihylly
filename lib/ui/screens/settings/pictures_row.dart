@@ -49,16 +49,19 @@ class PicturesRow extends StatelessWidget {
       actions: [
         if (view == PackView.notDownloaded && entry != null)
           PencilButton(
+            pullTab: true,
             onPressed: () => _askDownload(context, pack, entry, update: false),
             label: Strings.picturesDownloadButton,
           ),
         if (view == PackView.updateAvailable && entry != null)
           PencilButton(
+            pullTab: true,
             onPressed: () => _askDownload(context, pack, entry, update: true),
             label: Strings.picturesUpdateButton,
           ),
         if (view == PackView.downloading)
           PencilButton(
+            pullTab: true,
             primary: false,
             index: 1,
             onPressed: pack.cancel,
@@ -66,6 +69,7 @@ class PicturesRow extends StatelessWidget {
           ),
         if (installed && view != PackView.downloading)
           PencilButton(
+            pullTab: true,
             primary: false,
             index: 2,
             onPressed: () => _askRemove(context, pack),

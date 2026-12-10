@@ -4,25 +4,29 @@ import 'package:flutter/material.dart';
 import '../../../data/scene_art_source.dart';
 import '../../../models/scene_art.dart';
 import '../../../theme/app_theme.dart';
+import '../../book/book.dart';
 import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../scene/scene_diorama.dart';
 import '../../widgets/scene_dim.dart';
 import '../settings/scenes.dart';
-import '../settings/setting_text.dart' show settingLabel;
+import '../settings/setting_text.dart'
+    show settingLabel, settingState, settingTitle;
+import 'tipped_print.dart';
 
 /// The shape of the picture on a [ScenePlate]: wider than tall, like a
 /// postcard.
 const double scenePlateRatio = 1.4;
 
-/// One scene on the Scenery page: its picture as a photo plate, the name on a
-/// non-hanging tag under it (like a mug on the shelf) and, for a scene still
-/// locked, a line on a second tag. A selected plate has the lavender radio
-/// mark at its top corner; a locked one has the real picture under a flat
-/// paper wash and the lock badge in the same corner.
+/// One scene on the Scenery page. The chosen scene's plate stands up on the
+/// page (a die-cut photo plate with the radio mark ticked); every other
+/// scene is a print tipped into the page with four paper corners. A scene
+/// still locked is the same print under a flat see-through sheet of paper,
+/// with the lock badge in the corner. The name, and for a locked scene its
+/// hint or progress, are printed flat under the plate: text never stands up.
 ///
 /// The plate is one button for a screen reader (title, then the locked line);
-/// a locked plate with no [onTap] is a faint plate with nothing to press.
+/// a locked plate with no [onTap] is a faint print with nothing to press.
 class ScenePlate extends StatelessWidget {
   const ScenePlate({
     super.key,
@@ -39,10 +43,10 @@ class ScenePlate extends StatelessWidget {
   final bool locked;
 
   /// The short lines of a locked scene: its hint, or its progress ("5 of 10
-  /// mugs", "14 days left"). Shown on one tag, a line each.
+  /// mugs", "14 days left"). Printed under the name, a line each.
   final List<String> notes;
 
-  /// Seeds the cut and the tilt of the tags.
+  /// Seeds the cut of the standing plate.
   final int index;
   final VoidCallback? onTap;
 
@@ -51,6 +55,7 @@ class ScenePlate extends StatelessWidget {
     final label = notes.isEmpty
         ? scene.title
         : settingLabel(scene.title, notes.join(', '));
+    final c = context.pencil.colors;
     return Semantics(
       inMutuallyExclusiveGroup: !locked,
       selected: selected,
@@ -69,24 +74,7 @@ class ScenePlate extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    PencilPhotoPlate(
-                      index: pencilHashText(scene.id),
-                      child: locked
-                          ? Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                _Art(scene: scene),
-                                // A flat see-through sheet of paper, no
-                                // opacity layer.
-                                ColoredBox(
-                                  color: context.pencil.colors.card.withValues(
-                                    alpha: .65,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : _Art(scene: scene),
-                    ),
+                    _picture(context),
                     Positioned(
                       top: AppSpacing.xs,
                       right: AppSpacing.xs,
@@ -98,27 +86,58 @@ class ScenePlate extends StatelessWidget {
                 ),
               ),
               ExcludeSemantics(
-                child: PencilTag(
-                  label: scene.title,
-                  index: index,
-                  hanging: false,
+                child: Text(
+                  scene.title,
                   maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: settingTitle(context),
                 ),
               ),
               if (notes.isNotEmpty)
                 ExcludeSemantics(
-                  child: PencilTag(
-                    label: notes.join('\n'),
-                    index: index + 1,
-                    hanging: false,
-                    // A hint is a sentence and may wrap; progress is two
-                    // short lines.
-                    maxLines: notes.length == 1 ? 4 : notes.length,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in notes)
+                        Text(
+                          line,
+                          style: settingState(context)
+                              .copyWith(color: c.inkSoft),
+                        ),
+                    ],
                   ),
                 ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _picture(BuildContext context) {
+    if (locked) {
+      return TippedPrint(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _Art(scene: scene),
+            // A flat see-through sheet of paper, no opacity layer.
+            ColoredBox(
+              color: context.pencil.colors.card.withValues(alpha: .65),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!selected) return TippedPrint(child: _Art(scene: scene));
+    return StandUp(
+      depth: BookDepth.floor,
+      order: index,
+      // The plate's flat shadow: its box, as long as the cut is a plate.
+      shadow: PaperShadow.path((size) => Path()..addRect(Offset.zero & size)),
+      child: PencilPhotoPlate(
+        index: pencilHashText(scene.id),
+        child: _Art(scene: scene),
       ),
     );
   }

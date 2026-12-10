@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/widgets/coming_later.dart';
 import 'package:mukihylly/ui/widgets/sub_page.dart';
@@ -30,22 +31,65 @@ Future<void> pump(
 }
 
 void main() {
-  testWidgets('a SubPage has the back sticker, the sign and the body', (
+  testWidgets('a SubPage has the dog-ear back, the sign and the floor', (
     tester,
   ) async {
-    await pump(tester, const SubPage(title: 'Sub', body: Text('inside')));
+    await pump(
+      tester,
+      const SubPage.slivers(
+        title: 'Sub',
+        slivers: [SliverToBoxAdapter(child: Text('inside'))],
+      ),
+    );
 
     expect(find.text('inside'), findsOneWidget);
     expect(
       find.byWidgetPredicate((w) => w is PencilSignTitle && w.text == 'Sub'),
       findsOneWidget,
     );
-    final back = find.byWidgetPredicate(
-      (w) => w is PencilStickerButton && w.label == Strings.back,
-    );
+    // The dog-ear corner is Back: no sticker button any more.
+    final back = find.byType(DogEarBack);
     expect(back, findsOneWidget);
     expect(find.byTooltip(Strings.back), findsOneWidget);
+    expect(find.byType(PencilStickerButton), findsNothing);
     expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(44));
+    // A book page with a low crease and the endpaper print, and no tabs.
+    final page = tester.widget<BookPage>(find.byType(BookPage));
+    expect(page.crease, BookCrease.low);
+    expect(page.print, BookPrint.endpaper);
+    expect(page.tabs, isNull);
+  });
+
+  testWidgets('the floor keeps clear of the gutter and the page stack, and '
+      'adds no bottom padding of its own', (tester) async {
+    await pump(
+      tester,
+      const SubPage.slivers(
+        title: 'Sub',
+        slivers: [
+          SliverToBoxAdapter(child: SizedBox(key: Key('row'), height: 20)),
+        ],
+      ),
+    );
+
+    final row = tester.getRect(find.byKey(const Key('row')));
+    expect(row.left, greaterThanOrEqualTo(BookGutter.width));
+    expect(row.right, lessThanOrEqualTo(360 - BookTokens.stackEdge));
+  });
+
+  testWidgets('the old body form keeps the old page until package D moves '
+      'its screens', (tester) async {
+    await pump(tester, const SubPage(title: 'Old', body: Text('inside')));
+
+    expect(find.text('inside'), findsOneWidget);
+    expect(find.byType(BookPage), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is PencilStickerButton && w.label == Strings.back,
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   for (final scale in [1.0, 2.0]) {
@@ -54,9 +98,9 @@ void main() {
     ) async {
       await pump(
         tester,
-        const SubPage(
+        const SubPage.slivers(
           title: 'Innstillinger og mer om Mukihylly',
-          body: SizedBox(),
+          slivers: [SliverToBoxAdapter(child: SizedBox())],
         ),
         textScale: scale,
       );
@@ -74,7 +118,10 @@ void main() {
     const name = 'Little Lighthouse on the Northern Shore';
     await pump(
       tester,
-      const SubPage(title: name, body: Text('inside')),
+      const SubPage.slivers(
+        title: name,
+        slivers: [SliverToBoxAdapter(child: Text('inside'))],
+      ),
       textScale: 2,
     );
     expect(tester.takeException(), isNull, reason: 'no overflow');
@@ -88,10 +135,30 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('ComingLaterBody says so on one card', (tester) async {
+  testWidgets('the screen reader meets the sign, then Back, then the floor', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(
+      tester,
+      const SubPage.slivers(
+        title: 'Sub',
+        slivers: [SliverToBoxAdapter(child: Text('inside'))],
+      ),
+    );
+    final sign = tester.getSemantics(find.bySemanticsLabel('Sub'));
+    final back = tester.getSemantics(find.bySemanticsLabel(Strings.back));
+    final body = tester.getSemantics(find.bySemanticsLabel('inside'));
+    expect(sign.flagsCollection.isHeader, isTrue);
+    expect(back.flagsCollection.isButton, isTrue);
+    expect(body.rect.height, greaterThan(0));
+    semantics.dispose();
+  });
+
+  testWidgets('ComingLaterBody says so in two printed lines', (tester) async {
     await pump(tester, const Scaffold(body: ComingLaterBody(intro: 'Soon')));
 
-    expect(find.byType(PencilCard), findsOneWidget);
+    expect(find.byType(PencilCard), findsNothing);
     expect(find.text(Strings.comingLater), findsOneWidget);
     expect(find.text('Soon'), findsOneWidget);
   });

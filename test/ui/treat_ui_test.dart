@@ -80,13 +80,10 @@ void main() {
     );
     await open(tester, AppRoutes.scenery);
 
-    // The progress stands on two short lines of one tag.
-    final lines = [
-      Strings.sceneryLockedMugs(4, 10),
-      Strings.sceneryLockedDays(12),
-    ];
-    expect(find.text(lines.join('\n')), findsOneWidget);
-    // The rule stands once, on its own tag above the group.
+    // The progress is printed on two short lines under the plate's name.
+    expect(find.text(Strings.sceneryLockedMugs(4, 10)), findsOneWidget);
+    expect(find.text(Strings.sceneryLockedDays(12)), findsOneWidget);
+    // The rule is printed once, above the group.
     expect(find.text(Strings.sceneryUnlockRule(10, 14)), findsOneWidget);
     expect(find.text(treatScene.title), findsOneWidget);
     // Nothing to tap on the locked plate: it is not the Thanks link either.

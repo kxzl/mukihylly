@@ -1436,7 +1436,18 @@ abstract final class BookTokens {
 
 /// Tokens of the Settings and sub-pages, dialogs and toasts: package E
 /// edits only this class.
-abstract final class PagesBookTokens {}
+abstract final class PagesBookTokens {
+  /// A dialog flap lies folded back this many degrees on its top crease and
+  /// unfolds to flat (X axis, from a snapshot).
+  static const double flapDegrees = 90;
+
+  /// A toast slip starts this far below its resting place, as a share of
+  /// its own height: it rises out of the page stack.
+  static const double slipRise = 1.2;
+
+  /// Eye distance of the flap's perspective, in dp.
+  static const double flapPerspective = 500;
+}
 
 /// What the pencil kit draws differently in light and dark: the line and
 /// hatch strengths, the tooth, the washes and the night colours. The palette

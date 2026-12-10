@@ -609,7 +609,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.loading), findsOneWidget);
-    expect(find.byType(PencilCard), findsOneWidget);
+    // Printed flat on the page, not on a card.
+    expect(find.byType(PencilCard), findsNothing);
   });
 
   testWidgets('rows pop up with the page', (tester) async {

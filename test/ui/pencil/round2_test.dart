@@ -370,7 +370,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       SnapshotController controller() => tester
           .widget<SnapshotWidget>(
-            find.ancestor(
+            // The snapshot sits round the note inside the dialog: the flap
+            // hangs on the note's own top edge.
+            find.descendant(
               of: find.byType(PencilNoteDialog),
               matching: find.byType(SnapshotWidget),
             ),

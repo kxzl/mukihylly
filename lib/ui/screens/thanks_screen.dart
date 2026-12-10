@@ -72,48 +72,47 @@ class _ThanksScreenState extends State<ThanksScreen> {
     final store = SupportScope.of(context);
     final settings = CollectionScope.of(context).settings;
     final locked = lockedTipScenes(settings);
-    return SubPage(
+    return SubPage.slivers(
       title: Strings.thanksTitle,
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        children: [
-          TextSections(
-            [Strings.thanksText1, Strings.thanksText2],
-            index: 0,
-            divided: false,
-            tint: PencilTint.heart,
-            doodle: PencilDoodleKind.flower,
-          ),
-          const SizedBox(height: AppSpacing.l),
-          switch (store.status) {
-            SupportStatus.idle ||
-            SupportStatus.loading => TextCard(Strings.tipsLoading),
-            SupportStatus.unavailable => TextCard(Strings.tipsUnavailable),
-            SupportStatus.ready => _Tips(store: store),
-          },
-          if (settings.ownedTips.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.m),
-            TextCard(Strings.tipsThankYou, index: 2, strong: true),
-          ],
-          const SizedBox(height: AppSpacing.s),
-          if (store.credits > 0 && locked.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: WrapButton(
-                onPressed: _pickScene,
-                label: Strings.tipChooseScene,
-              ),
-            )
-          else if (locked.isEmpty)
-            // No tip scene is left. A tip that is paid for but not used is
-            // kept for the next scene; the tip buttons are off meanwhile.
-            TextCard(
-              store.credits > 0
-                  ? Strings.tipsCreditKept
-                  : Strings.tipsAllScenes,
+      slivers: [
+        SliverList.list(
+          children: [
+            TextSections(
+              [Strings.thanksText1, Strings.thanksText2],
+              divided: false,
+              doodle: PencilDoodleKind.flower,
             ),
-        ],
-      ),
+            const SizedBox(height: AppSpacing.l),
+            switch (store.status) {
+              SupportStatus.idle ||
+              SupportStatus.loading => TextCard(Strings.tipsLoading),
+              SupportStatus.unavailable => TextCard(Strings.tipsUnavailable),
+              SupportStatus.ready => _Tips(store: store),
+            },
+            if (settings.ownedTips.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.m),
+              TextCard(Strings.tipsThankYou, strong: true),
+            ],
+            const SizedBox(height: AppSpacing.s),
+            if (store.credits > 0 && locked.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: WrapButton(
+                  onPressed: _pickScene,
+                  label: Strings.tipChooseScene,
+                ),
+              )
+            else if (locked.isEmpty)
+              // No tip scene is left. A tip that is paid for but not used is
+              // kept for the next scene; the tip buttons are off meanwhile.
+              TextCard(
+                store.credits > 0
+                    ? Strings.tipsCreditKept
+                    : Strings.tipsAllScenes,
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

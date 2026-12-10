@@ -141,12 +141,14 @@ class _ImportDialogState extends State<_ImportDialog> {
         ),
         actions: [
           PencilButton(
+            pullTab: true,
             label: Strings.importCancel,
             primary: false,
             index: 1,
             onPressed: _working ? null : () => Navigator.of(context).pop(),
           ),
           PencilButton(
+            pullTab: true,
             label: Strings.importReplace,
             onPressed: _working ? null : _replace,
           ),

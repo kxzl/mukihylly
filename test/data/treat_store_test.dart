@@ -43,6 +43,7 @@ class Rig {
 
 void main() {
   final treatScene = treatScenes.first;
+  final treatIds = [for (final s in treatScenes) s.id];
 
   group('the rule', () {
     test('the first run date is stored once, from the clock', () async {
@@ -73,7 +74,7 @@ void main() {
       await rig.restart().start();
 
       expect(rig.settings.treatUnlocked, isTrue);
-      expect(rig.settings.unlockedScenes, [treatScene.id]);
+      expect(rig.settings.unlockedScenes, treatIds);
       expect(rig.treat.messageDue, isTrue);
     });
 
@@ -85,7 +86,7 @@ void main() {
       rig.collection.mark('tenth', Mark.owned);
 
       expect(rig.settings.treatUnlocked, isTrue);
-      expect(rig.settings.unlockedScenes, [treatScene.id]);
+      expect(rig.settings.unlockedScenes, treatIds);
     });
 
     test('10 wishlist mugs do not unlock', () async {
@@ -102,7 +103,21 @@ void main() {
       rig.collection.unmark('mug-0');
 
       expect(rig.settings.treatUnlocked, isTrue);
-      expect(treatScene.isAvailable(rig.settings.unlockedScenes), isTrue);
+      for (final scene in treatScenes) {
+        expect(scene.isAvailable(rig.settings.unlockedScenes), isTrue);
+      }
+    });
+
+    test('all three treat scenes unlock together, tip scenes stay locked', () {
+      expect(treatScenes.map((s) => s.id), [
+        'pencil-midsummer-night',
+        'pencil-bonfire-shore',
+        'pencil-midsummer-meadow',
+      ]);
+      expect(treatIds, hasLength(3));
+      for (final scene in tipScenes) {
+        expect(scene.isAvailable(treatIds), isFalse, reason: scene.id);
+      }
     });
 
     test('the scene is offered only after the unlock', () async {
@@ -121,10 +136,7 @@ void main() {
       );
       await rig.treat.start();
 
-      expect(rig.settings.unlockedScenes, [
-        'ink-northern-lights',
-        treatScene.id,
-      ]);
+      expect(rig.settings.unlockedScenes, ['ink-northern-lights', ...treatIds]);
       expect(rig.settings.ownedTips, ['tip_small']);
     });
   });
@@ -236,7 +248,7 @@ void main() {
           daysLeft: 9,
           daysNeeded: 14,
         ),
-        'Add 10 mugs or wait 14 days to unlock a scene: 4 of 10 mugs, '
+        'Add 10 mugs or wait 14 days to unlock scenes: 4 of 10 mugs, '
         '9 days left',
       );
       expect(
@@ -252,7 +264,7 @@ void main() {
 
     test('the unlock message and the progress never mention ratings', () {
       final shown = [
-        Strings.treatReady('Midsummer Night'),
+        Strings.treatReady('Midsummer Night, Bonfire Shore'),
         for (final left in [14, 9, 1])
           Strings.treatProgress(
             mugs: 3,
@@ -266,7 +278,7 @@ void main() {
       for (final text in shown) {
         expect(banned.hasMatch(text), isFalse, reason: text);
       }
-      expect(Strings.treatReady('X'), contains('Find it in Settings'));
+      expect(Strings.treatReady('X'), contains('Find them in Settings'));
     });
   });
 

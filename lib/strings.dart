@@ -633,7 +633,7 @@ abstract final class Strings {
   /// rule. It says nothing about ratings.
   static String sceneryUnlockRule(int mugsNeeded, int daysNeeded) => _f(
     'sceneryUnlockRule',
-    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock a scene',
+    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock scenes',
     {'mugsNeeded': mugsNeeded, 'daysNeeded': daysNeeded},
   );
 
@@ -751,11 +751,11 @@ abstract final class Strings {
     {'title': title},
   );
 
-  /// Note shown once when the everyone's scene unlocks. [title] is the scene
-  /// name. It says nothing about ratings.
+  /// Note shown once when the everyone's scenes unlock. [title] is the scene
+  /// names, joined. It says nothing about ratings.
   static String treatReady(String title) => _f(
     'treatReady',
-    'A new scene is ready: {title}. Find it in Settings.',
+    'New scenes are ready: {title}. Find them in Settings.',
     {'title': title},
   );
 
@@ -769,7 +769,7 @@ abstract final class Strings {
     required int daysNeeded,
   }) => _f(
     'treatProgress',
-    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock a scene: '
+    'Add {mugsNeeded} mugs or wait {daysNeeded} days to unlock scenes: '
         '{mugs} of {mugsNeeded} mugs, {left}',
     {
       'mugsNeeded': mugsNeeded,

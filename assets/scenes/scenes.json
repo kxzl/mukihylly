@@ -595,5 +595,503 @@
       ],
       "front": 3
     }
+  },
+  {
+    "id": "pencil-midsummer-night",
+    "title": "Midsummer Night",
+    "style": "pencil",
+    "unlock": "treat",
+    "header": "pencil-midsummer-night/header.webp",
+    "splash": "pencil-midsummer-night/splash.webp",
+    "layers": [
+      "pencil-midsummer-night/layer-0.webp",
+      "pencil-midsummer-night/layer-1.webp",
+      "pencil-midsummer-night/layer-2.webp",
+      "pencil-midsummer-night/layer-3.webp"
+    ],
+    "diorama": {
+      "sky": "pencil-midsummer-night/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-midsummer-night/strip-1.webp",
+          "shadow": "pencil-midsummer-night/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.37372,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-night/strip-2.webp",
+          "shadow": "pencil-midsummer-night/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.07051,
+          "x": 0.13889,
+          "w": 0.86111
+        },
+        {
+          "file": "pencil-midsummer-night/strip-3.webp",
+          "shadow": "pencil-midsummer-night/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-midsummer-night/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-midsummer-night/strip-1-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.37372,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-night/strip-2-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.07051,
+          "x": 0.13889,
+          "w": 0.86111
+        },
+        {
+          "file": "pencil-midsummer-night/strip-3-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-bonfire-shore",
+    "title": "Bonfire Shore",
+    "style": "pencil",
+    "unlock": "treat",
+    "header": "pencil-bonfire-shore/header.webp",
+    "splash": "pencil-bonfire-shore/splash.webp",
+    "layers": [
+      "pencil-bonfire-shore/layer-0.webp",
+      "pencil-bonfire-shore/layer-1.webp",
+      "pencil-bonfire-shore/layer-2.webp",
+      "pencil-bonfire-shore/layer-3.webp"
+    ],
+    "diorama": {
+      "sky": "pencil-bonfire-shore/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-bonfire-shore/strip-1.webp",
+          "shadow": "pencil-bonfire-shore/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.05513,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-bonfire-shore/strip-2.webp",
+          "shadow": "pencil-bonfire-shore/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.01987,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-bonfire-shore/strip-3.webp",
+          "shadow": "pencil-bonfire-shore/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-bonfire-shore/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-bonfire-shore/strip-1-dark.webp",
+          "shadow": "pencil-bonfire-shore/shadow-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.05513,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-bonfire-shore/strip-2-dark.webp",
+          "shadow": "pencil-bonfire-shore/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.01987,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-bonfire-shore/strip-3-dark.webp",
+          "shadow": "pencil-bonfire-shore/shadow-3-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-midsummer-meadow",
+    "title": "Midsummer Meadow",
+    "style": "pencil",
+    "unlock": "treat",
+    "header": "pencil-midsummer-meadow/header.webp",
+    "splash": "pencil-midsummer-meadow/splash.webp",
+    "layers": [
+      "pencil-midsummer-meadow/layer-0.webp",
+      "pencil-midsummer-meadow/layer-1.webp",
+      "pencil-midsummer-meadow/layer-2.webp",
+      "pencil-midsummer-meadow/layer-3.webp"
+    ],
+    "diorama": {
+      "sky": "pencil-midsummer-meadow/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-midsummer-meadow/strip-1.webp",
+          "shadow": "pencil-midsummer-meadow/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-meadow/strip-2.webp",
+          "shadow": "pencil-midsummer-meadow/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-meadow/strip-3.webp",
+          "shadow": "pencil-midsummer-meadow/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-midsummer-meadow/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-midsummer-meadow/strip-1-dark.webp",
+          "shadow": "pencil-midsummer-meadow/shadow-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-meadow/strip-2-dark.webp",
+          "shadow": "pencil-midsummer-meadow/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-meadow/strip-3-dark.webp",
+          "shadow": "pencil-midsummer-meadow/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "ink-northern-lights",
+    "title": "Northern Lights",
+    "style": "ink",
+    "unlock": "tip",
+    "header": "ink-northern-lights/header.webp",
+    "splash": "ink-northern-lights/splash.webp",
+    "layers": [
+      "ink-northern-lights/layer-0.webp",
+      "ink-northern-lights/layer-1.webp",
+      "ink-northern-lights/layer-2.webp",
+      "ink-northern-lights/layer-3.webp",
+      "ink-northern-lights/layer-4.webp",
+      "ink-northern-lights/layer-5.webp"
+    ],
+    "diorama": {
+      "sky": "ink-northern-lights/sky-tall-day.webp",
+      "strips": [
+        {
+          "file": "ink-northern-lights/strip-1-day.webp",
+          "shadow": "ink-northern-lights/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.1674,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-northern-lights/strip-2-day.webp",
+          "shadow": "ink-northern-lights/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.11305,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-northern-lights/strip-3-day.webp",
+          "shadow": "ink-northern-lights/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.06496,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-northern-lights/strip-4-day.webp",
+          "shadow": "ink-northern-lights/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    },
+    "diorama_dark": {
+      "sky": "ink-northern-lights/sky-tall.webp",
+      "strips": [
+        {
+          "file": "ink-northern-lights/strip-1.webp",
+          "shadow": "ink-northern-lights/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.1674,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-northern-lights/strip-2.webp",
+          "shadow": "ink-northern-lights/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.11305,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-northern-lights/strip-3.webp",
+          "shadow": "ink-northern-lights/shadow-3-dark.webp",
+          "anchor": "bottom",
+          "y": 0.06496,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-northern-lights/strip-4.webp",
+          "shadow": "ink-northern-lights/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    }
+  },
+  {
+    "id": "ink-aurora-curtains",
+    "title": "Aurora Curtains",
+    "style": "ink",
+    "unlock": "tip",
+    "header": "ink-aurora-curtains/header.webp",
+    "splash": "ink-aurora-curtains/splash.webp",
+    "layers": [
+      "ink-aurora-curtains/layer-0.webp",
+      "ink-aurora-curtains/layer-1.webp",
+      "ink-aurora-curtains/layer-2.webp",
+      "ink-aurora-curtains/layer-3.webp",
+      "ink-aurora-curtains/layer-4.webp",
+      "ink-aurora-curtains/layer-5.webp"
+    ],
+    "diorama": {
+      "sky": "ink-aurora-curtains/sky-tall-day.webp",
+      "strips": [
+        {
+          "file": "ink-aurora-curtains/strip-1-day.webp",
+          "shadow": "ink-aurora-curtains/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.23846,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-aurora-curtains/strip-2-day.webp",
+          "shadow": "ink-aurora-curtains/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.09167,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-aurora-curtains/strip-3-day.webp",
+          "shadow": "ink-aurora-curtains/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.07372,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-aurora-curtains/strip-4-day.webp",
+          "shadow": "ink-aurora-curtains/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    },
+    "diorama_dark": {
+      "sky": "ink-aurora-curtains/sky-tall.webp",
+      "strips": [
+        {
+          "file": "ink-aurora-curtains/strip-1.webp",
+          "shadow": "ink-aurora-curtains/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.23846,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-aurora-curtains/strip-2.webp",
+          "shadow": "ink-aurora-curtains/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.09167,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-aurora-curtains/strip-3.webp",
+          "shadow": "ink-aurora-curtains/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.07372,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-aurora-curtains/strip-4.webp",
+          "shadow": "ink-aurora-curtains/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    }
+  },
+  {
+    "id": "ink-paper-aurora",
+    "title": "Paper Aurora",
+    "style": "ink",
+    "unlock": "tip",
+    "header": "ink-paper-aurora/header.webp",
+    "splash": "ink-paper-aurora/splash.webp",
+    "layers": [
+      "ink-paper-aurora/layer-0.webp",
+      "ink-paper-aurora/layer-1.webp",
+      "ink-paper-aurora/layer-2.webp",
+      "ink-paper-aurora/layer-3.webp",
+      "ink-paper-aurora/layer-4.webp",
+      "ink-paper-aurora/layer-5.webp"
+    ],
+    "diorama": {
+      "sky": "ink-paper-aurora/sky-tall-day.webp",
+      "strips": [
+        {
+          "file": "ink-paper-aurora/strip-1-day.webp",
+          "shadow": "ink-paper-aurora/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.09808,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-paper-aurora/strip-2-day.webp",
+          "shadow": "ink-paper-aurora/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.02051,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-paper-aurora/strip-3-day.webp",
+          "shadow": "ink-paper-aurora/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.01731,
+          "x": 0.0,
+          "w": 0.99167
+        },
+        {
+          "file": "ink-paper-aurora/strip-4-day.webp",
+          "shadow": "ink-paper-aurora/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    },
+    "diorama_dark": {
+      "sky": "ink-paper-aurora/sky-tall.webp",
+      "strips": [
+        {
+          "file": "ink-paper-aurora/strip-1.webp",
+          "shadow": "ink-paper-aurora/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.09808,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-paper-aurora/strip-2.webp",
+          "shadow": "ink-paper-aurora/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.02051,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "ink-paper-aurora/strip-3.webp",
+          "shadow": "ink-paper-aurora/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.01731,
+          "x": 0.0,
+          "w": 0.99167
+        },
+        {
+          "file": "ink-paper-aurora/strip-4.webp",
+          "shadow": "ink-paper-aurora/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 3
+    }
   }
 ]

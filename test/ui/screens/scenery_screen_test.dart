@@ -490,8 +490,11 @@ void main() {
         find.descendant(of: tile, matching: pencil(PencilGlyph.lock)),
         findsOneWidget,
       );
-      // Free scenes carry no hint.
-      expect(find.text(Strings.sceneryLockedHint), findsOneWidget);
+      // Free scenes carry no hint; every locked tip scene has one.
+      expect(
+        find.text(Strings.sceneryLockedHint),
+        findsNWidgets(tipScenes.length),
+      );
     });
 
     testWidgets('open Thanks on a tap and do not change the scene', (
@@ -512,7 +515,10 @@ void main() {
         settings: AppSettings(unlockedScenes: [locked.id]),
       );
 
-      expect(find.text(Strings.sceneryLockedHint), findsNothing);
+      expect(
+        find.text(Strings.sceneryLockedHint),
+        findsNWidgets(tipScenes.length - 1),
+      );
       await tester.tap(find.byKey(ValueKey(locked.id)));
       await tester.pumpAndSettle();
 
@@ -590,7 +596,7 @@ void main() {
         'while a plate is locked; the plates keep their lines', (tester) async {
       await pumpScenery(tester);
 
-      expect(rule, 'Add 10 mugs or wait 14 days to unlock a scene');
+      expect(rule, 'Add 10 mugs or wait 14 days to unlock scenes');
       final tag = find.ancestor(
         of: find.text(rule),
         matching: find.byType(PrintedPanel),

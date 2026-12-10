@@ -191,8 +191,8 @@ void main() {
     expect(find.text(Strings.tipOwned(Strings.tipMedium)), findsOneWidget);
     expect(find.text(Strings.tipsThankYou), findsOneWidget);
     expect(find.text(Strings.tipChooseScene), findsNothing);
-    // The only tip scene is taken: no more tipping, and the screen says why.
-    expect(find.text(Strings.tipsAllScenes), findsOneWidget);
+    // Two tip scenes are left: tipping stays on.
+    expect(find.text(Strings.tipsAllScenes), findsNothing);
   });
 
   testWidgets('a closed picker keeps the credit and a button to use it', (
@@ -370,7 +370,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // A paid tip alone is not an unlock: the scene is chosen first.
-    expect(find.text(Strings.sceneryLockedHint), findsOneWidget);
+    expect(
+      find.text(Strings.sceneryLockedHint),
+      findsNWidgets(tipScenes.length),
+    );
   });
 
   testWidgets('with no tip scene left the tier buttons are off', (
@@ -378,7 +381,7 @@ void main() {
   ) async {
     final h = await pumpThanks(
       tester,
-      settings: AppSettings(unlockedScenes: [tipScene.id]),
+      settings: AppSettings(unlockedScenes: [for (final s in tipScenes) s.id]),
     );
 
     expect(find.text(Strings.tipsAllScenes), findsOneWidget);
@@ -392,17 +395,32 @@ void main() {
     expect(h.gateway.bought, isEmpty);
   });
 
-  testWidgets('a tip kept with no scene left says it is kept', (tester) async {
+  testWidgets('with three tips and three tip scenes, no credit is kept', (
+    tester,
+  ) async {
     await pumpThanks(
       tester,
       settings: AppSettings(
-        ownedTips: const [TipIds.small, TipIds.large],
-        unlockedScenes: [tipScene.id],
+        ownedTips: TipIds.all,
+        unlockedScenes: [for (final s in tipScenes) s.id],
       ),
     );
 
-    expect(find.text(Strings.tipsCreditKept), findsOneWidget);
+    // Each tip covers one scene, so nothing is left over to keep.
+    expect(find.text(Strings.tipsAllScenes), findsOneWidget);
+    expect(find.text(Strings.tipsCreditKept), findsNothing);
     expect(find.text(Strings.tipChooseScene), findsNothing);
+  });
+
+  testWidgets('one credit and two locked tip scenes offer the picker', (
+    tester,
+  ) async {
+    await pumpThanks(
+      tester,
+      settings: const AppSettings(ownedTips: [TipIds.small]),
+    );
+
+    expect(find.text(Strings.tipChooseScene), findsOneWidget);
   });
 
   testWidgets('a restore that fails shows the failure line', (tester) async {

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/screens/settings/scenes.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -165,11 +166,24 @@ void main() {
         'ink-sea-rocks',
         'ink-meadow-day',
         'ink-starry-verandah',
+        'pencil-midsummer-night',
+        'pencil-bonfire-shore',
+        'pencil-midsummer-meadow',
         'ink-northern-lights',
+        'ink-aurora-curtains',
+        'ink-paper-aurora',
       ]) {
         expect(ScenePalettes.byId, contains(id));
       }
       expect(ScenePalettes.of('gone'), ScenePalettes.fallback);
+    });
+
+    test('the new scenes have a sky, a ground and an accent that differ', () {
+      for (final scene in [...treatScenes, ...tipScenes]) {
+        final p = ScenePalettes.byId[scene.id]!;
+        expect(contrast(p.sky, p.ground), greaterThanOrEqualTo(1.2));
+        expect(contrast(p.accent, p.sky), greaterThanOrEqualTo(1.2));
+      }
     });
 
     test('text on paper and cards is at least 4.5:1 in both themes', () {

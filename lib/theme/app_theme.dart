@@ -543,10 +543,35 @@ abstract final class ScenePalettes {
       Color(0xFF4A3F36),
       Color(0xFFF1D56B),
     ),
+    'pencil-midsummer-night': ScenePalette(
+      Color(0xFFDCD1DE),
+      Color(0xFFB7C59A),
+      Color(0xFFF0B45E),
+    ),
+    'pencil-bonfire-shore': ScenePalette(
+      Color(0xFFD2C6E4),
+      Color(0xFFA2B77E),
+      Color(0xFFE8743C),
+    ),
+    'pencil-midsummer-meadow': ScenePalette(
+      Color(0xFFD4C9D9),
+      Color(0xFF9DB57A),
+      Color(0xFFE8B04A),
+    ),
     'ink-northern-lights': ScenePalette(
-      Color(0xFF1F2A44),
-      Color(0xFF2F4F4A),
+      Color(0xFF243042),
+      Color(0xFFC2C7E4),
       Color(0xFF7FD6A8),
+    ),
+    'ink-aurora-curtains': ScenePalette(
+      Color(0xFF1D223A),
+      Color(0xFF9FA9C5),
+      Color(0xFF7FD6A8),
+    ),
+    'ink-paper-aurora': ScenePalette(
+      Color(0xFF607588),
+      Color(0xFFB8BDD9),
+      Color(0xFF8FD9B5),
     ),
   };
 

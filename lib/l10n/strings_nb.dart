@@ -106,7 +106,7 @@ const Map<String, String> stringsNb = {
   'sceneryLockedDaysMany': '{days} dager igjen',
   'sceneryUnlockRule':
       'Legg til {mugsNeeded} krus eller vent {daysNeeded} dager for å låse '
-      'opp et motiv',
+      'opp motiver',
   'sceneryPencilNote': 'Fargeblyant',
   'sceneryInkNote': 'Blekktrykk',
   'sceneryLockedHint': 'En driks på Si takk-skjermen låser opp dette motivet.',

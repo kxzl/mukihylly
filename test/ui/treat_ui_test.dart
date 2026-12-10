@@ -15,6 +15,7 @@ import '../helpers/fake_catalog.dart';
 import '../helpers/fake_review_gateway.dart';
 
 final SceneInfo treatScene = treatScenes.first;
+final String treatTitles = treatScenes.map((s) => s.title).join(', ');
 
 Map<String, CollectionEntry> owned(int count) => {
   for (var i = 0; i < count; i++)
@@ -101,7 +102,7 @@ void main() {
     await open(tester, AppRoutes.scenery);
 
     expect(
-      find.textContaining('to unlock a scene', findRichText: true),
+      find.textContaining('to unlock scenes', findRichText: true),
       findsNothing,
     );
     await tester.tap(find.byKey(ValueKey(treatScene.id)));
@@ -112,18 +113,18 @@ void main() {
   testWidgets('the unlock note shows once on the home screen', (tester) async {
     final p = await pumpApp(tester, ownedMugs: 10);
 
-    expect(find.text(Strings.treatReady(treatScene.title)), findsOneWidget);
+    expect(find.text(Strings.treatReady(treatTitles)), findsOneWidget);
     expect(p.collection.value.settings.treatMessageShown, isTrue);
     expect(p.reviews.requests, 0);
 
     // Let the note go, then come back to a new home screen: no second note.
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.treatReady(treatScene.title)), findsNothing);
+    expect(find.text(Strings.treatReady(treatTitles)), findsNothing);
     await open(tester, AppRoutes.settings);
     navigator(tester).pop();
     await tester.pumpAndSettle();
-    expect(find.text(Strings.treatReady(treatScene.title)), findsNothing);
+    expect(find.text(Strings.treatReady(treatTitles)), findsNothing);
   });
 
   testWidgets('no note and no unlock without a treat store (default)', (
@@ -131,7 +132,7 @@ void main() {
   ) async {
     final p = await pumpApp(tester, ownedMugs: 10, withTreat: false);
 
-    expect(find.text(Strings.treatReady(treatScene.title)), findsNothing);
+    expect(find.text(Strings.treatReady(treatTitles)), findsNothing);
     expect(p.collection.value.settings.treatUnlocked, isFalse);
   });
 

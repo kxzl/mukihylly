@@ -5,7 +5,7 @@ import '../ui/screens/settings/scenes.dart';
 import 'collection_store.dart';
 import 'review_gateway.dart';
 
-/// The scene everyone unlocks with use (14 days or 10 owned mugs) and the
+/// The scenes everyone unlocks with use (14 days or 10 owned mugs) and the
 /// one-time rating request. The two are kept apart on purpose: the unlock
 /// never depends on a rating, and the request never depends on anything but
 /// "the unlock message has been shown on an earlier start".
@@ -24,8 +24,8 @@ class TreatStore {
 
   bool _started = false;
 
-  /// The treat scene (there is one).
-  SceneInfo get scene => treatScenes.first;
+  /// The titles of the treat scenes, for the unlock message.
+  String get sceneTitles => treatScenes.map((s) => s.title).join(', ');
 
   /// The progress right now.
   TreatProgress get progress => treatProgress(
@@ -84,9 +84,11 @@ class TreatStore {
     collection.updateSettings(
       (s) => s.copyWith(
         treatUnlocked: true,
-        unlockedScenes: s.unlockedScenes.contains(scene.id)
-            ? null
-            : [...s.unlockedScenes, scene.id],
+        unlockedScenes: [
+          ...s.unlockedScenes,
+          for (final scene in treatScenes)
+            if (!s.unlockedScenes.contains(scene.id)) scene.id,
+        ],
       ),
     );
   }

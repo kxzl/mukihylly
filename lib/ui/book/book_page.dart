@@ -249,9 +249,12 @@ class _BookPageState extends State<BookPage>
     context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
         _scroll.value;
     final animation = route?.animation;
+    // A route pushed with a Hero (the mug flight) builds its first frame
+    // offstage, and its animation then reads completed: wait for the real
+    // one (the proxy reports it) instead of standing at once.
     if (AppMotion.of(context).reduced ||
         animation == null ||
-        animation.status == AnimationStatus.completed) {
+        (animation.status == AnimationStatus.completed && !route!.offstage)) {
       _own.value = 1;
     } else {
       // Pieces lie flat while the page turns in, then stand up.

@@ -219,15 +219,40 @@ class _BookPageState extends State<BookPage>
   }
 
   /// Reads the header and the tabs after layout; a header of another height
-  /// rebuilds the page once.
+  /// rebuilds the page once. A box that is marked for layout again by now
+  /// (a language change in the same frame) is read on the next frame
+  /// instead: its size is stale, and reading it asserts.
   void _measure(Duration _) {
     if (!mounted) return;
-    final tabs = _tabsKey.currentContext?.size?.height ?? 0;
-    if ((tabs - _tabsInset.value).abs() > 0.5) _tabsInset.value = tabs;
-    final header = _headerKey.currentContext?.size?.height;
+    final tabs = _heightOf(_tabsKey);
+    final header = _heightOf(_headerKey);
+    if (tabs == _stale || header == _stale) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback(_measure)
+        ..ensureVisualUpdate();
+      return;
+    }
+    final t = tabs ?? 0;
+    if ((t - _tabsInset.value).abs() > 0.5) _tabsInset.value = t;
     if (header != null && (header - _headerHeight).abs() > 0.5) {
       setState(() => _headerHeight = header);
     }
+  }
+
+  /// Marks a box whose size cannot be read yet.
+  static const double _stale = -1;
+
+  /// The laid-out height of the box under [key], null when there is none,
+  /// or [_stale] when it waits for layout.
+  static double? _heightOf(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    var needsLayout = false;
+    assert(() {
+      needsLayout = box.debugNeedsLayout;
+      return true;
+    }());
+    return needsLayout ? _stale : box.size.height;
   }
 
   @override

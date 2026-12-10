@@ -303,24 +303,19 @@ class SceneDiorama extends StatelessWidget {
     );
   }
 
-  /// [stack] cut to the bottom [lip] dp of the page: a low strip of ground
-  /// with a die-cut top (a hard clip, then a pencil line over a paper margin
-  /// along each front strip), so no prop taller than the lip stands on the
-  /// page body.
+  /// [stack] cut to the bottom [lip] dp of the page: a paper foot (a solid
+  /// page-paper rect, so no print or text shows through where a strip is
+  /// see-through) with the strips on it, and a die-cut top (a hard clip, then
+  /// a pencil line over a paper margin across the page), so no prop taller
+  /// than the lip stands on the page body.
   Widget _lip(BuildContext context, Widget stack, double lip, double width) {
     final colors = context.appColors;
     return ClipRect(
       clipper: _LipClip(lip),
       child: CustomPaint(
+        painter: _LipFootPainter(lip: lip, paper: colors.paper),
         foregroundPainter: _LipEdgePainter(
           lip: lip,
-          spans: [
-            for (var i = art.front; i < art.strips.length; i++)
-              (
-                art.strips[i].x * width,
-                (art.strips[i].x + art.strips[i].w) * width,
-              ),
-          ],
           paper: colors.card,
           line: colors.pencil,
         ),
@@ -554,19 +549,33 @@ class _LipClip extends CustomClipper<Rect> {
   bool shouldReclip(_LipClip oldClipper) => oldClipper.lip != lip;
 }
 
-/// The die-cut top of a lip: along each of [spans] (x ranges of the front
-/// strips) a pencil line on the top edge and a paper margin of
-/// `BookTokens.dieCutMargin` under it, two flat rects.
-class _LipEdgePainter extends CustomPainter {
-  _LipEdgePainter({
-    required this.lip,
-    required this.spans,
-    required this.paper,
-    required this.line,
-  });
+/// The paper foot of a lip: one flat rect of page paper under the strips.
+class _LipFootPainter extends CustomPainter {
+  _LipFootPainter({required this.lip, required this.paper});
 
   final double lip;
-  final List<(double, double)> spans;
+  final Color paper;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = math.max(0.0, size.height - lip);
+    canvas.drawRect(
+      Rect.fromLTRB(0, top, size.width, size.height),
+      Paint()..color = paper,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LipFootPainter old) =>
+      old.lip != lip || old.paper != paper;
+}
+
+/// The die-cut top of a lip: across the page a pencil line on the top edge
+/// and a paper margin of `BookTokens.dieCutMargin` under it, two flat rects.
+class _LipEdgePainter extends CustomPainter {
+  _LipEdgePainter({required this.lip, required this.paper, required this.line});
+
+  final double lip;
   final Color paper;
   final Color line;
 
@@ -574,32 +583,25 @@ class _LipEdgePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final top = math.max(0.0, size.height - lip);
     const stroke = BookTokens.sheetEdgeLine;
-    for (final (left, right) in spans) {
-      final l = math.max(0.0, left);
-      final r = math.min(size.width, right);
-      canvas
-        ..drawRect(
-          Rect.fromLTRB(l, top, r, top + stroke),
-          Paint()..color = line,
-        )
-        ..drawRect(
-          Rect.fromLTRB(
-            l,
-            top + stroke,
-            r,
-            top + stroke + BookTokens.dieCutMargin,
-          ),
-          Paint()..color = paper,
-        );
-    }
+    canvas
+      ..drawRect(
+        Rect.fromLTRB(0, top, size.width, top + stroke),
+        Paint()..color = line,
+      )
+      ..drawRect(
+        Rect.fromLTRB(
+          0,
+          top + stroke,
+          size.width,
+          top + stroke + BookTokens.dieCutMargin,
+        ),
+        Paint()..color = paper,
+      );
   }
 
   @override
   bool shouldRepaint(_LipEdgePainter old) =>
-      old.lip != lip ||
-      old.paper != paper ||
-      old.line != line ||
-      !listEquals(old.spans, spans);
+      old.lip != lip || old.paper != paper || old.line != line;
 }
 
 /// Reports the laid-out height of its child, plus [bottom], to [extent]
@@ -617,7 +619,7 @@ class _ExtentReporter extends SingleChildRenderObjectWidget {
   final int index;
   final double bottom;
 
-  /// The most the strip reaches up (a lip's height), or infinity.
+  /// The height of the lip the strip is cut to, or infinity for a whole front.
   final double cap;
 
   @override
@@ -647,7 +649,8 @@ class _RenderExtentReporter extends RenderProxyBox {
   @override
   void performLayout() {
     super.performLayout();
-    final top = math.min(bottom + size.height, cap);
+    // A lip is drawn at its full height, whatever the strip's own.
+    final top = cap.isFinite ? cap : bottom + size.height;
     if (top == _sent) return;
     _sent = top;
     // Not during layout: the inset rebuilds the lists in the next frame.

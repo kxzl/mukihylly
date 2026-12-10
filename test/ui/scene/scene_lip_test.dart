@@ -119,6 +119,21 @@ void main() {
     final cut = box.clipper!.getClip(box.size);
     expect(cut.height, BookTokens.frontLip);
     expect(cut.bottom, box.size.height);
+    // A paper foot under the strips: solid page paper over the whole lip,
+    // so a see-through strip (Snowy Pond) shows no print or text there.
+    final context = tester.element(clip);
+    final foot = Rect.fromLTRB(
+      0,
+      box.size.height - BookTokens.frontLip,
+      box.size.width,
+      box.size.height,
+    );
+    expect(
+      tester.renderObject(
+        find.descendant(of: clip, matching: find.byType(CustomPaint)).first,
+      ),
+      paints..rect(rect: foot, color: context.appColors.paper),
+    );
     // The strips still draw (the ground), under the cut.
     expect(
       find.descendant(

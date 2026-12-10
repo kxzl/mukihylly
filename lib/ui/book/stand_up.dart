@@ -81,7 +81,9 @@ class FoldTiming extends Curve {
 /// that are on screen right then (in its box), sorts them back to front (by
 /// [BookDepth], then `order`, then build order) and gives each its slot in
 /// `BookMotion.standInterval`. At most `BookTokens.maxMovingPieces` move;
-/// the rest, and pieces built later (scrolled in), stand at once. While
+/// the rest, and pieces built later (scrolled in), stand at once, unless
+/// the run still holds the value it was planned at (a held phase of a page
+/// change, or a frozen preview): they then take a slot too. While
 /// [folding], the run goes from 1 down to 0 and the pieces fold flat front
 /// first (`BookMotion.foldStagger`, `foldCurve`). Replayable: a page that
 /// is shown again plans again.

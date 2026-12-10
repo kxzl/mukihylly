@@ -16,7 +16,9 @@ import 'package:mukihylly/ui/screens/missing/dotted_rule.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
+import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -250,6 +252,45 @@ void main() {
     expect(selectedTab(tester), HomeTab.overview.index);
     expect(find.text(Strings.overviewOwned), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the tabs are built once over the pages: they stay put while '
+      'a leaf turns, and every page keeps their room (art pass F9)', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    final rest = tester.getRect(find.byType(BookTabs));
+    await tester.tap(tabLabel(Strings.tabMissing));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    // Mid change, the pages turn inside the switcher; the tabs are not on
+    // any page, and nothing that moves holds them.
+    expect(find.byType(BookTabs, skipOffstage: false), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(BookTabs),
+        matching: find.byType(BookTurnSwitcher),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(
+        of: find.byType(BookTabs),
+        matching: find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.byType(MotionPoseBox),
+        ),
+      ),
+      findsNothing,
+    );
+    expect(tester.getRect(find.byType(BookTabs)), rest);
+    await tester.pumpAndSettle();
+    for (final body in [
+      find.byType(MissingBody, skipOffstage: false),
+      find.byType(ShelfView, skipOffstage: false),
+    ]) {
+      expect(BookTabs.insetOf(tester.element(body)), closeTo(rest.height, 0.5));
+    }
   });
 
   testWidgets('the new page takes taps while the change runs', (tester) async {

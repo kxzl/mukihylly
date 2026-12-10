@@ -242,6 +242,74 @@ void main() {
     expect(find.text('Row 0 of page 0'), findsOneWidget);
   });
 
+  testWidgets('the pages not shown yet are built offstage, one per idle '
+      'slot, with their tickers off (art pass F2)', (tester) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(motionApp(home: const _Switcher()));
+    await tester.pumpAndSettle();
+    Finder row(int page) =>
+        find.text('Row 0 of page $page', skipOffstage: false);
+    expect(row(1), findsNothing, reason: 'not in the first frames');
+    expect(row(2), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: BookMotion.warmIdle));
+    await tester.pump();
+    expect(row(1), findsOneWidget);
+    expect(row(2), findsNothing, reason: 'one page per idle slot');
+    expect(find.text('Row 0 of page 1'), findsNothing, reason: 'offstage');
+    expect(TickerMode.valuesOf(tester.element(row(1))).enabled, isFalse);
+
+    await tester.pump(const Duration(milliseconds: BookMotion.warmIdle));
+    await tester.pump();
+    expect(row(2), findsOneWidget);
+    expect(TickerMode.valuesOf(tester.element(row(2))).enabled, isFalse);
+
+    // A first visit now builds no page for the first time.
+    List<State> pages() =>
+        tester.stateList(find.byType(BookPage, skipOffstage: false)).toList();
+    final before = pages();
+    await tester.tap(find.text('Overview'));
+    await tester.pump();
+    expect(pages(), before, reason: 'no page built on the tap');
+    await tester.pumpAndSettle();
+    expect(find.text('Row 0 of page 2'), findsOneWidget);
+  });
+
+  testWidgets('a change starts its clock after the frame that lays out the '
+      'new page, so a slow first frame does not eat the turn (art pass F2)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(motionApp(home: const _Switcher()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not yet owned'));
+    // The frame of the tap builds page 1 for the first time; the next frame
+    // comes 400 ms later, as after a build that stalls.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final stand = BookPage.of(tester.element(find.text('Row 0 of page 1')))
+        .stand;
+    expect(stand.value, 0, reason: 'the new page still lies flat');
+    final leaf = poseBoxes(tester).where((b) => b.pose is LeafPose).toList();
+    expect(leaf, isNotEmpty);
+    for (final box in leaf) {
+      expect(box.animation.value, 0, reason: 'the leaf has not turned yet');
+    }
+    // From here the whole change plays: the page is seen standing up.
+    var between = false;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (stand.value > 0.05 && stand.value < 0.95) between = true;
+    }
+    expect(between, isTrue);
+    await tester.pumpAndSettle();
+    expect(stand.value, 1);
+  });
+
   testWidgets('reduced motion: the change is a fade with no transform', (
     tester,
   ) async {

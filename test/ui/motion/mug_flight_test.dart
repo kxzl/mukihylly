@@ -498,7 +498,8 @@ void main() {
             'ListenableBuilder',
             '_PageTurnTransition',
             '_EdgeLine',
-            '_MugPageFade',
+            '_MugPageTurn',
+            '_TurnEdge',
           }),
           isEmpty,
           reason: '$frame',
@@ -570,7 +571,7 @@ void main() {
       }
     });
 
-    testWidgets('the page fades from a snapshot, live at rest', (tester) async {
+    testWidgets('the page turns from a snapshot, live at rest', (tester) async {
       await openApp(tester, AppRoutes.shelf, owned: 3);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
@@ -596,8 +597,8 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('the flying card is hidden from screen readers and its '
-        'sliver is the paper edge', (tester) async {
+    testWidgets('only the die-cut mug flies: hidden from screen readers, '
+        'no card or paper drawn behind it', (tester) async {
       await openApp(tester, AppRoutes.shelf, owned: 3);
       await tester.tap(find.byType(ShelfMug).first);
       await tester.pump();
@@ -607,14 +608,96 @@ void main() {
         find.descendant(of: shuttle, matching: find.byType(ExcludeSemantics)),
         findsWidgets,
       );
-      final paint = tester.widget<CustomPaint>(
-        find.descendant(of: shuttle, matching: find.byType(CustomPaint)).first,
+      // Everything the shuttle paints comes from the mug picture inside its
+      // snapshot: no painter of its own around it (art pass F5: a square
+      // paper card flew behind the mug).
+      final Finder picture = find.descendant(
+        of: shuttle,
+        matching: find.byType(SnapshotWidget),
       );
-      expect(paint.painter, isNotNull);
-      expect((paint.painter as dynamic).color, AppColors.light.paperEdge);
-      expect(AppMotion.flightEdgePeak.dx, lessThanOrEqualTo(3));
-      expect(AppMotion.flightEdgePeak.dy, lessThanOrEqualTo(4));
+      expect(picture, findsOneWidget);
+      final Set<Element> inPicture = find
+          .descendant(of: picture, matching: find.byType(CustomPaint))
+          .evaluate()
+          .toSet();
+      for (final Element e
+          in find
+              .descendant(of: shuttle, matching: find.byType(CustomPaint))
+              .evaluate()) {
+        if (inPicture.contains(e)) continue;
+        final CustomPaint paint = e.widget as CustomPaint;
+        expect(paint.painter, isNull, reason: '${paint.painter}');
+        expect(paint.foregroundPainter, isNull);
+      }
+      expect(
+        find.descendant(of: shuttle, matching: find.byType(DecoratedBox)),
+        findsNothing,
+      );
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('the detail page turns in flat under the mug, never '
+        'cross-fades, while the shelf folds flat', (tester) async {
+      await openApp(tester, AppRoutes.shelf, owned: 3);
+      // The shelf page's stand value (a page under a push reads its fold).
+      final BookPageState shelfPage = BookPage.of(
+        tester.element(find.byType(ShelfMug).first),
+      );
+      await tester.tap(find.byType(ShelfMug).first);
+      await tester.pump();
+      await tester.pump();
+      RenderMotionPoseBox pageBox() => tester.renderObject<RenderMotionPoseBox>(
+        find
+            .ancestor(
+              of: find.byType(MugDetailScreen),
+              matching: find.byType(MotionPoseBox),
+            )
+            .first,
+      );
+      expect(pageBox().pose, isA<PageTurnPose>());
+      final Animation<double> stand = BookPage.of(
+        tester.element(find.byType(MugHero).last),
+      ).stand;
+      var turned = false;
+      for (int i = 0; i < 30; i++) {
+        await tester.pump(ms(10));
+        final double o = opacityOf(pageBox());
+        expect(o == 0 || o == 1, isTrue, reason: 'frame $i: opacity $o');
+        final Matrix4 m = Matrix4.identity();
+        if (pageBox().pose.writeTransform(
+          m,
+          pageBox().animation.value,
+          pageBox().size,
+        )) {
+          turned = true;
+        }
+        if (shuttle.evaluate().isNotEmpty) {
+          expect(stand.value, 0, reason: 'flat while the mug flies, $i');
+        }
+        if (i == 16) {
+          expect(
+            shelfPage.stand.value,
+            0,
+            reason: 'the shelf lies flat by mid-flight',
+          );
+        }
+      }
+      expect(turned, isTrue, reason: 'the page turns in on the spine');
+      await tester.pumpAndSettle();
+      expect(stand.value, 1);
+      expect(opacityOf(pageBox()), 1);
+
+      // Back: the page turns away, the shelf stands up again.
+      Navigator.of(tester.element(find.byType(MugDetailScreen))).pop();
+      await tester.pump();
+      for (int i = 0; i < 24; i++) {
+        await tester.pump(ms(10));
+        if (find.byType(MugDetailScreen).evaluate().isEmpty) break;
+        final double o = opacityOf(pageBox());
+        expect(o == 0 || o == 1, isTrue, reason: 'back $i: opacity $o');
+      }
+      await tester.pumpAndSettle();
+      expect(shelfPage.stand.value, 1);
     });
   });
 }

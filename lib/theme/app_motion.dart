@@ -171,12 +171,6 @@ class AppMotion extends ThemeExtension<AppMotion> {
   static const double flightTravelStart = 0.12;
   static const double flightTravelEnd = 0.86;
 
-  /// The flat paper-edge sliver under a lifted card (the paper-edge colour):
-  /// offset down and right at the top of the lift, a little more than the
-  /// style guide's resting sliver of a card (1 right, 2 down). The mug picture
-  /// lies flat on the page at rest and has none.
-  static const Offset flightEdgePeak = Offset(3, 4);
-
   /// A pressed pencil cut-out rises this far (logical pixels) at the top of
   /// its lift (research: press-and-lift).
   static const double pressLift = 2;
@@ -184,10 +178,6 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// The flat paper-edge sliver of a pressed cut-out grows by this much at
   /// the top of the lift: a card's (1, 2) becomes (3, 5).
   static const Offset pressSliverGrow = Offset(2, 3);
-
-  /// The detail page fades in over this first part of the flight, and out
-  /// over the same part of the way back.
-  static const double flightPageFade = 0.45;
 
   /// The motion values for [context]: the reduced set when
   /// `MediaQuery.disableAnimations` is set, else the theme's (or [standard]).
@@ -351,6 +341,10 @@ abstract final class BookMotion {
 
   /// The page change under reduced motion: a fade of the page.
   static const int reducedFade = 150;
+
+  /// How long the app has to be idle (no frame, nothing moving) before Home
+  /// builds one more of its pages offstage, so a first visit turns smoothly.
+  static const int warmIdle = 400;
 
   /// The whole change as a [Duration].
   static const Duration duration = Duration(milliseconds: total);

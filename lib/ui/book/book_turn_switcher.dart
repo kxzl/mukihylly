@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
@@ -8,9 +11,16 @@ import 'book_preview.dart';
 import 'stand_up.dart';
 
 /// Home's in-place page change between [count] pages (owner decision D3).
-/// A page is built the first time it is shown and then kept (`Offstage` and
-/// `TickerMode`, as Home does today), so its scroll, search and filters
-/// survive a change.
+/// Every page is kept once built (`Offstage` and `TickerMode`, as Home does
+/// today), so its scroll, search and filters survive a change. The pages not
+/// shown yet are built offstage one at a time while the app is idle
+/// (`BookMotion.warmIdle` after the last frame, with nothing animating), so a
+/// first visit turns like any other: the build does not stall the tap.
+///
+/// The clock of a change starts on the frame after the one that lays out the
+/// new page, never at the tap: a frame that stalls on a page built for the
+/// first time then delays the whole change instead of eating into it, and
+/// the new page still turns in and stands up. The wait is that one frame.
 ///
 /// On a change to a higher [index] the old page (one snapshot) turns away on
 /// the spine over the new one; to a lower index the new page turns in from
@@ -59,6 +69,16 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
   /// The page being left, while a change runs.
   int? _from;
 
+  /// Counts changes, so a start waiting for its first frame knows when a
+  /// newer change took its place.
+  int _changes = 0;
+
+  /// True from a change's first frame until its clock starts.
+  bool _waiting = false;
+
+  /// Waits for the app to be idle before the next page is built offstage.
+  Timer? _warm;
+
   late final Animation<double> _leaf = CurvedAnimation(
     parent: _change,
     curve: BookMotion.phase(BookMotion.leafStart, BookMotion.leafEnd),
@@ -99,6 +119,38 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     }
     _change.addListener(_syncSnapshot);
     _syncSnapshot();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _warmLater());
+  }
+
+  /// The first page not built yet, or null when all are.
+  int? get _cold {
+    for (var i = 0; i < widget.count; i++) {
+      if (!_built.contains(i)) return i;
+    }
+    return null;
+  }
+
+  /// Builds the next cold page once the app has been idle for
+  /// `BookMotion.warmIdle`: no frame pending, nothing animating, no change
+  /// running. One page per idle slot, so no single frame builds them all.
+  void _warmLater() {
+    _warm?.cancel();
+    if (!mounted || _cold == null) return;
+    _warm = Timer(const Duration(milliseconds: BookMotion.warmIdle), () {
+      if (!mounted) return;
+      final scheduler = SchedulerBinding.instance;
+      final next = _cold;
+      if (next == null) return;
+      if (scheduler.hasScheduledFrame ||
+          scheduler.transientCallbackCount > 0 ||
+          _change.isAnimating ||
+          _waiting) {
+        _warmLater();
+        return;
+      }
+      setState(() => _built.add(next));
+      scheduler.addPostFrameCallback((_) => _warmLater());
+    });
   }
 
   /// The turning page is drawn from one picture only while nothing on it
@@ -126,8 +178,9 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
   }
 
   void _start(int from) {
-    // A change during a change: the running one lands first.
-    if (_change.isAnimating) _change.value = 1;
+    // A change during a change (running, or waiting for its first frame):
+    // the running one lands first.
+    if (_change.isAnimating || _waiting) _change.value = 1;
     BookGag.turns++;
     // Reduced motion: the change is the fade alone, so the page being left
     // goes offstage when it ends.
@@ -136,17 +189,31 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
         : BookMotion.duration;
     _from = from;
     _built.add(widget.index);
-    _change.forward(from: 0);
+    // This frame shows the change at 0: the old page on top, the new one
+    // flat. The clock starts after the frame is laid out, so the time this
+    // frame takes (a page built for the first time) is not part of the
+    // change. A ticker started inside a frame counts from that frame's
+    // start; one started after it counts from the next frame.
+    _change.value = 0;
+    _waiting = true;
+    final change = ++_changes;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || change != _changes || !_waiting) return;
+      _waiting = false;
+      _change.forward(from: 0);
+    });
   }
 
   void _onChange(AnimationStatus status) {
     if (status != AnimationStatus.completed) return;
+    _waiting = false;
     _syncSnapshot();
     if (mounted && _from != null) setState(() => _from = null);
   }
 
   @override
   void dispose() {
+    _warm?.cancel();
     _change.removeListener(_syncSnapshot);
     _change.dispose();
     _snapshot.dispose();

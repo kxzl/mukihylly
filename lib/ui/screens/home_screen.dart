@@ -46,9 +46,14 @@ class _OpeningHomeState extends State<OpeningHome> {
 /// session stands on each page's back wall and slides a little as its list
 /// scrolls.
 ///
-/// A [BookTurnSwitcher] changes the page in place: a page is built the first
-/// time it is shown and then kept, so its scroll position, search and filters
-/// survive a change. A tap during a change is never blocked.
+/// A [BookTurnSwitcher] changes the page in place: every page is kept once
+/// built, so its scroll position, search and filters survive a change. A tap
+/// during a change is never blocked.
+///
+/// The index tabs are built once, over the switcher: they belong to the page
+/// stack under every page, so they stay put while a leaf turns, and only the
+/// tapped tab springs. Each page keeps a room of the same height at its foot
+/// ([BookPage.tabs]), so its list and its toasts still clear the tabs.
 // TODO(design): search over the list (not built yet).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -74,6 +79,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late HomeTab _tab = widget.tab;
 
+  final GlobalKey _tabsKey = GlobalKey();
+
+  /// The height of the tabs as laid out, null before the first layout.
+  double? _tabsHeight;
+
   /// The tab the "Opens with" setting names: back from any other tab goes
   /// here first, and back on it leaves Home. Read once, like [OpeningHome].
   late final HomeTab _opening = switch (CollectionScope.storeOf(context)
@@ -89,8 +99,49 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _tab = next);
   }
 
-  /// One page of the book. The header and the tabs are the same on all
-  /// three; the Overview builds its own [BookPage] around them.
+  /// Reads the height of the tabs after layout. A new height (a first
+  /// layout that differs from the guess, a new text scale) gives the pages
+  /// a new room once.
+  void _measureTabs(Duration _) {
+    if (!mounted) return;
+    final box = _tabsKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    var stale = false;
+    assert(() {
+      stale = box.debugNeedsLayout;
+      return true;
+    }());
+    if (stale) return;
+    final height = box.size.height;
+    if ((height - _roomHeight(context)).abs() > 0.5) {
+      setState(() => _tabsHeight = height);
+    }
+  }
+
+  /// The room each page keeps for the tabs: their laid-out height, or before
+  /// that the height of a tab with a one-line label.
+  double _roomHeight(BuildContext context) =>
+      _tabsHeight ??
+      BookTokens.tabSpring +
+          BookTokens.tabMinHeight +
+          MediaQuery.paddingOf(context).bottom;
+
+  BookTabs _tabs() => BookTabs(
+    selected: _tab.index,
+    onSelected: (i) => _select(HomeTab.values[i]),
+    items: [
+      BookTabItem(PencilGlyph.mug, Strings.tabShelf, PencilTint.lamp),
+      BookTabItem(
+        PencilGlyph.wishlistOutline,
+        Strings.tabMissing,
+        PencilTint.heart,
+      ),
+      BookTabItem(PencilGlyph.overview, Strings.navOverview, PencilTint.spruce),
+    ],
+  );
+
+  /// One page of the book. The header and the tabs' room are the same on
+  /// all three; the Overview builds its own [BookPage] around them.
   Widget _page(BuildContext context, int index) {
     final tab = HomeTab.values[index];
     // The "new scene is ready" note stands above the tabs, so its host sits
@@ -107,23 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-    final tabs = BookTabs(
-      selected: _tab.index,
-      onSelected: (i) => _select(HomeTab.values[i]),
-      items: [
-        BookTabItem(PencilGlyph.mug, Strings.tabShelf, PencilTint.lamp),
-        BookTabItem(
-          PencilGlyph.wishlistOutline,
-          Strings.tabMissing,
-          PencilTint.heart,
-        ),
-        BookTabItem(
-          PencilGlyph.overview,
-          Strings.navOverview,
-          PencilTint.spruce,
-        ),
-      ],
-    );
+    final tabs = _TabsRoom(height: _roomHeight(context));
     return switch (tab) {
       HomeTab.overview => OverviewBody(header: header, tabs: tabs),
       HomeTab.shelf => BookPage(
@@ -147,6 +182,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // A new text scale lays the tabs out again: measure them after it.
+    MediaQuery.textScalerOf(context);
+    WidgetsBinding.instance.addPostFrameCallback(_measureTabs);
     return PopScope(
       // Back on another tab goes to the opening tab; back there leaves Home.
       canPop: _tab == _opening,
@@ -155,14 +193,43 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: HomeTabs(
         select: _select,
-        child: BookTurnSwitcher(
-          index: _tab.index,
-          count: HomeTab.values.length,
-          builder: _page,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            BookTurnSwitcher(
+              index: _tab.index,
+              count: HomeTab.values.length,
+              builder: _page,
+            ),
+            // Where `BookPage` puts its tabs: between the gutter and the page
+            // stack, at the foot.
+            Positioned(
+              left: BookGutter.width,
+              right: BookTokens.stackEdge,
+              bottom: 0,
+              child: KeyedSubtree(key: _tabsKey, child: _tabs()),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+void _noTab(int _) {}
+
+/// The room a page keeps at its foot for Home's tabs, which are drawn once
+/// over all pages. A [BookTabs] by type, so `BookPage` lays it out where its
+/// tabs go, measures it for [BookTabs.insetOf] and draws the page stack's
+/// bottom edge under it; it draws nothing and takes no tap.
+class _TabsRoom extends BookTabs {
+  const _TabsRoom({required this.height})
+    : super(selected: 0, onSelected: _noTab, items: const []);
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: height);
 }
 
 /// Lets a page inside Home switch the tab (the empty shelf's button).

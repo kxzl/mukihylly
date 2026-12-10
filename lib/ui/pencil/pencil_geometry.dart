@@ -333,12 +333,9 @@ abstract final class PencilPopUp {
   static const double shadowAlphaDay = BookTokens.shadowAlphaDay,
       shadowAlphaNight = BookTokens.shadowAlphaNight;
 
-  /// A V-fold step: the top face and the front lip (dp), and the default
-  /// height of the whole piece.
-  static const double stepTop = 9, stepLip = 12, stepHeight = 26;
-
-  /// How far the back edge of a step's top face is drawn in from each side.
-  static const double stepInset = 7;
+  /// The default height of a V-fold step (its top face and front lip are
+  /// `StepPainter.top` and `StepPainter.lip`).
+  static const double stepHeight = 26;
 
   /// The dashes of a printed (unselected) outline: dash and gap in dp.
   static const double dashLength = 5, dashGap = 3.5;

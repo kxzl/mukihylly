@@ -883,8 +883,8 @@ class PencilBadge extends StatelessWidget {
 /// A shelf plank, as wide as it is given.
 ///
 /// With [step] it is a V-fold step of the pop-up book instead ([StepPainter]):
-/// a top face of [PencilPopUp.stepTop] leaning back, a front lip of
-/// [PencilPopUp.stepLip], nails; its height defaults to
+/// a top face of [StepPainter.top] leaning back, a front lip of
+/// [StepPainter.lip], nails; its height defaults to
 /// [PencilPopUp.stepHeight]. It stands on its base: put it in a `StandUp`,
 /// whose flat shadow follows the step's silhouette
 /// ([PencilPiecePainter.silhouetteAt]).

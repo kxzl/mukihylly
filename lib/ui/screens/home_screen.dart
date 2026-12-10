@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crease: BookCrease.short,
         header: header,
         tabs: tabs,
-        gagSpots: const [HomeGags.missingRim],
+        gagSpots: const [HomeGags.missingHeart],
         slivers: [MissingBody(wishlistOnly: widget.wishlistOnly)],
       ),
     };

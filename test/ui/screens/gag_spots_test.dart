@@ -158,8 +158,8 @@ void main() {
     // The page change count rises by the route that opens the tab: try the
     // turn that picks the spot, as it is and one lower.
     final turn = turnFor('missing', const [
-      HomeGags.missingRim,
-    ], HomeGags.missingRim);
+      HomeGags.missingHeart,
+    ], HomeGags.missingHeart);
     for (final start in [turn, turn - 1]) {
       BookGag.turns = start;
       await tester.pumpWidget(const SizedBox());

@@ -307,7 +307,7 @@ class _MugRow extends StatelessWidget {
                           bottom: AppSizes.tap - 6,
                           right: -(_birdSize - AppSizes.tap) / 2,
                           child: BookGag(
-                            spot: HomeGags.missingRim,
+                            spot: HomeGags.missingHeart,
                             child: StandUp(
                               depth: BookDepth.floor,
                               child: PencilCritter(

@@ -710,10 +710,8 @@ abstract final class DetailBookTokens {
   /// The room the stage keeps clear above the big mug for its steam.
   static const double steamRoom = 36;
 
-  /// The frame trees on the Mug spread: tallest height, and how far in from
-  /// the page edge they stand.
+  /// The frame trees on the Mug spread: tallest height.
   static const double treeMaxHeight = 300;
-  static const double treeInset = 4;
 
   /// A tiny die-cut mug on an Overview series step (its box includes the
   /// paper margin and the tab).

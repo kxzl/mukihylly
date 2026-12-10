@@ -9,12 +9,14 @@ import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
 import 'package:mukihylly/ui/screens/scenery_screen.dart';
+import 'package:mukihylly/ui/screens/scenery/tipped_print.dart';
+import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 import 'package:mukihylly/ui/screens/thanks_screen.dart';
@@ -62,16 +64,19 @@ void main() {
       await pumpScenery(tester);
 
       expect(find.byType(ScenePlate), findsNWidgets(allScenes.length));
+      // "Change each time" is chosen, so every scene is a print tipped into
+      // the page, with its four paper corners.
       for (final scene in allScenes) {
         expect(
           find.descendant(
             of: find.byKey(ValueKey(scene.id)),
-            matching: find.byType(PencilPhotoPlate),
+            matching: find.byType(TippedPrint),
           ),
           findsOneWidget,
           reason: scene.id,
         );
       }
+      expect(find.byType(PencilPhotoPlate), findsOneWidget, reason: 'shuffle');
       expect(
         find.descendant(
           of: find.byKey(const ValueKey(AppSettings.randomScenery)),
@@ -149,21 +154,77 @@ void main() {
     });
   });
 
-  group('cards', () {
-    testWidgets('every scene is a tappable plate with its name on a tag', (
+  group('plates on the page', () {
+    testWidgets('the chosen scene stands up, the others are tipped in', (
+      tester,
+    ) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-sea-rocks'),
+      );
+
+      final chosen = find.byKey(const ValueKey('pencil-sea-rocks'));
+      expect(
+        find.descendant(of: chosen, matching: find.byType(StandUp)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: chosen, matching: find.byType(PencilPhotoPlate)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: chosen, matching: find.byType(TippedPrint)),
+        findsNothing,
+      );
+      // The shuffle choice is no longer chosen: tipped in, not standing.
+      final random = find.byKey(const ValueKey(AppSettings.randomScenery));
+      expect(
+        find.descendant(of: random, matching: find.byType(StandUp)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: random, matching: find.byType(TippedPrint)),
+        findsOneWidget,
+      );
+      // Every other scene: one print, four corners, nothing standing.
+      for (final scene in allScenes.where((s) => s.id != 'pencil-sea-rocks')) {
+        final plate = find.byKey(ValueKey(scene.id));
+        expect(
+          find.descendant(of: plate, matching: find.byType(TippedPrint)),
+          findsOneWidget,
+          reason: scene.id,
+        );
+        expect(
+          find.descendant(of: plate, matching: find.byType(StandUp)),
+          findsNothing,
+          reason: scene.id,
+        );
+      }
+      expect(TippedCornersPainter.corners(const Size(100, 70)), hasLength(4));
+    });
+
+    testWidgets('the text is printed flat: no tag, no card, no note', (
+      tester,
+    ) async {
+      await pumpScenery(tester);
+
+      expect(find.byType(PencilTag), findsNothing);
+      expect(find.byType(PencilCard), findsNothing);
+      expect(find.byType(PencilNote), findsNothing);
+    });
+
+    testWidgets('every scene is a tappable plate with its name printed under', (
       tester,
     ) async {
       await pumpScenery(tester);
 
       for (final scene in allScenes) {
         final plate = find.byKey(ValueKey(scene.id));
-        final tag = find.descendant(
-          of: plate,
-          matching: find.byWidgetPredicate(
-            (w) => w is PencilTag && w.label == scene.title && !w.hanging,
-          ),
+        expect(
+          find.descendant(of: plate, matching: find.text(scene.title)),
+          findsOneWidget,
+          reason: scene.id,
         );
-        expect(tag, findsOneWidget, reason: scene.id);
       }
       // The free and the tip scenes can be tapped, the treat scene cannot.
       PencilPressable pressable(String id) => tester.widget<PencilPressable>(
@@ -185,7 +246,7 @@ void main() {
       Rect rect(String id) => tester.getRect(
         find.descendant(
           of: find.byKey(ValueKey(id)),
-          matching: find.byType(PencilPhotoPlate),
+          matching: find.byType(TippedPrint),
         ),
       );
       final first = rect(scenes[0].id);
@@ -208,19 +269,16 @@ void main() {
       expect(find.text(Strings.sceneryPlateRandomTitle), findsOneWidget);
       expect(find.text(Strings.sceneryRandomNote), findsOneWidget);
       final treat = find.byKey(ValueKey(treatScenes.first.id));
-      final tag = tester.widget<PencilTag>(
-        find.descendant(
-          of: treat,
-          matching: find.byWidgetPredicate(
-            (w) => w is PencilTag && w.label.contains('\n'),
-          ),
-        ),
-      );
-      final lines = tag.label.split('\n');
-      expect(lines, hasLength(2));
-      expect(lines[0], matches(RegExp(r'^\d+ of \d+ mugs$')));
-      expect(lines[1], contains('left'));
-      expect(tag.maxLines, 2);
+      // Two printed lines, one Text each, under the name.
+      final lines = [
+        for (final t in tester.widgetList<Text>(
+          find.descendant(of: treat, matching: find.byType(Text)),
+        ))
+          t.data!,
+      ];
+      expect(lines, hasLength(3), reason: 'name and two lines');
+      expect(lines[1], matches(RegExp(r'^\d+ of \d+ mugs$')));
+      expect(lines[2], contains('left'));
     });
 
     testWidgets('the chosen plate has the radio mark in its corner, a locked '
@@ -294,17 +352,10 @@ void main() {
         expect(r.left, greaterThanOrEqualTo(0), reason: scene.id);
         expect(r.right, lessThanOrEqualTo(360), reason: scene.id);
       }
-      // The group titles stay on their tags, inside the 360 dp page.
+      // The group titles are printed on the page, inside the 360 dp page.
       for (final title in [Strings.sceneryPencilNote, Strings.sceneryInkNote]) {
-        final tag = find.ancestor(
-          of: find.text(title),
-          matching: find.byWidgetPredicate(
-            (w) => w is CustomPaint && w.painter is TagPainter,
-          ),
-        );
-        expect(tag, findsOneWidget, reason: title);
         expect(
-          tester.getRect(tag).right,
+          tester.getRect(find.text(title)).right,
           lessThanOrEqualTo(360),
           reason: title,
         );
@@ -374,23 +425,12 @@ void main() {
   });
 
   group('groups', () {
-    testWidgets('two groups by style, each title on a non-hanging tag', (
+    testWidgets('two groups by style, each title printed on the page', (
       tester,
     ) async {
       await pumpScenery(tester);
 
       for (final title in [Strings.sceneryPencilNote, Strings.sceneryInkNote]) {
-        final tag = find.ancestor(
-          of: find.text(title),
-          matching: find.byWidgetPredicate(
-            (w) => w is CustomPaint && w.painter is TagPainter,
-          ),
-        );
-        expect(tag, findsOneWidget, reason: title);
-        expect(
-          (tester.widget<CustomPaint>(tag).painter! as TagPainter).hanging,
-          isFalse,
-        );
         expect(
           tester
               .widget<PencilSectionTitle>(
@@ -400,7 +440,7 @@ void main() {
                 ),
               )
               .onScene,
-          isTrue,
+          isFalse,
         );
       }
       // The pencil scenes come before the ink title, the ink scenes after.
@@ -546,15 +586,17 @@ void main() {
   group('unlock rule', () {
     final rule = Strings.sceneryUnlockRule(10, 14);
 
-    testWidgets('shows once, on a paper tag above the pencil group, while '
-        'a plate is locked; the plates keep their lines', (tester) async {
+    testWidgets('shows once, printed on the page above the pencil group, '
+        'while a plate is locked; the plates keep their lines', (tester) async {
       await pumpScenery(tester);
 
       expect(rule, 'Add 10 mugs or wait 14 days to unlock a scene');
-      final tag = find.byWidgetPredicate(
-        (w) => w is PencilTag && w.label == rule && !w.hanging,
+      final tag = find.ancestor(
+        of: find.text(rule),
+        matching: find.byType(PrintedPanel),
       );
       expect(tag, findsOneWidget);
+      expect(find.text(rule), findsOneWidget);
       // Above the first group title, which holds the locked treat plate.
       final title = find.text(Strings.sceneryPencilNote);
       expect(
@@ -567,10 +609,9 @@ void main() {
           tester.getRect(find.text(Strings.sceneryPlateRandomTitle)).bottom,
         ),
       );
-      expect(find.text(Strings.sceneryLockedMugs(0, 10)), findsNothing);
       expect(
         find.byWidgetPredicate(
-          (w) => w is PencilTag && w.label.startsWith('0 of 10 mugs'),
+          (w) => w is Text && (w.data?.startsWith('0 of 10 mugs') ?? false),
         ),
         findsOneWidget,
       );
@@ -584,10 +625,7 @@ void main() {
         ),
       );
 
-      expect(
-        find.byWidgetPredicate((w) => w is PencilTag && w.label == rule),
-        findsNothing,
-      );
+      expect(find.text(rule), findsNothing);
     });
 
     testWidgets('stays inside the page at text scale 2.0', (tester) async {
@@ -611,8 +649,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final tag = find.byWidgetPredicate(
-        (w) => w is PencilTag && w.label == rule,
+      final tag = find.ancestor(
+        of: find.text(rule),
+        matching: find.byType(PrintedPanel),
       );
       expect(tag, findsOneWidget);
       final r = tester.getRect(tag);

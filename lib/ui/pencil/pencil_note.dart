@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../motion/motion_pose.dart';
+import '../motion/motion_pose_box.dart';
 import 'pencil_geometry.dart';
 import 'pencil_painters.dart';
 import 'pencil_widgets.dart';
@@ -126,46 +128,48 @@ class PencilNoteDialog extends StatelessWidget {
                   constraints: const BoxConstraints(
                     maxWidth: _T.dialogMaxWidth,
                   ),
-                  child: PencilNote(
-                    tint: tint,
-                    index: 0,
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.l,
-                      AppSpacing.m,
-                      AppSpacing.l,
-                      AppSpacing.m,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(title, style: style.sectionTitle),
-                        ),
-                        if (body != null) ...[
-                          const SizedBox(height: AppSpacing.s),
-                          DefaultTextStyle.merge(
-                            style: pencilLabelStyle(
-                              context,
-                              AppTextSizes.body,
-                              style.colors.noteInk,
-                              weight: AppFontWeights.body,
-                            ).copyWith(height: 1.35),
-                            child: body,
+                  child: _Flap(
+                    child: PencilNote(
+                      tint: tint,
+                      index: 0,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.l,
+                        AppSpacing.m,
+                        AppSpacing.l,
+                        AppSpacing.m,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(title, style: style.sectionTitle),
                           ),
+                          if (body != null) ...[
+                            const SizedBox(height: AppSpacing.s),
+                            DefaultTextStyle.merge(
+                              style: pencilLabelStyle(
+                                context,
+                                AppTextSizes.body,
+                                style.colors.noteInk,
+                                weight: AppFontWeights.body,
+                              ).copyWith(height: 1.35),
+                              child: body,
+                            ),
+                          ],
+                          if (actions.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.m),
+                            OverflowBar(
+                              alignment: MainAxisAlignment.end,
+                              overflowAlignment: OverflowBarAlignment.end,
+                              spacing: AppSpacing.s,
+                              overflowSpacing: AppSpacing.s,
+                              children: actions,
+                            ),
+                          ],
                         ],
-                        if (actions.isNotEmpty) ...[
-                          const SizedBox(height: AppSpacing.m),
-                          OverflowBar(
-                            alignment: MainAxisAlignment.end,
-                            overflowAlignment: OverflowBarAlignment.end,
-                            spacing: AppSpacing.s,
-                            overflowSpacing: AppSpacing.s,
-                            children: actions,
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -178,9 +182,10 @@ class PencilNoteDialog extends StatelessWidget {
   }
 }
 
-/// Shows [builder] (usually a [PencilNoteDialog]) as a modal note over a
-/// flat scrim: it drops in with a short fade (a plain fade under reduced
-/// motion). No blur, no shadow. Pop it with `Navigator.pop(context, value)`.
+/// Shows [builder] (usually a [PencilNoteDialog]) as a modal flap over a
+/// flat scrim: the scrim fades in with the route, and the [PencilNoteDialog]
+/// unfolds from the crease at its top ([_Flap]); a plain fade under reduced
+/// motion. No blur, no shadow. Pop it with `Navigator.pop(context, value)`.
 Future<T?> showPencilDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -197,26 +202,66 @@ Future<T?> showPencilDialog<T>(
     ),
     transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
     pageBuilder: (context, _, _) => builder(context),
-    transitionBuilder: (context, animation, _, child) {
-      final faded = FadeTransition(
-        opacity: animation,
-        child: _NoteSnapshot(animation: animation, child: child),
-      );
-      if (motion.reduced) return faded;
-      return SlideTransition(
-        position: Tween(
-          begin: const Offset(0, -0.03),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: motion.noteCurve)),
-        child: faded,
-      );
-    },
+    // The flap plays inside the dialog, hinged on the note's own top edge.
+    transitionBuilder: (context, animation, _, child) => child,
   );
 }
 
-/// While the note fades and slides it is drawn from one picture (text-bearing
-/// motion plays from a snapshot, as the mug flight and the page turn do). At
-/// rest it is live, so a field or a button press inside works as usual.
+/// The paper of a dialog as a flap (plan, "Dialogs"): it hangs from a crease
+/// at its top and unfolds from lying back (`PagesBookTokens.flapDegrees`) to
+/// flat as the dialog route runs, and folds back on the way out. It plays
+/// from one snapshot, so the text is not drawn again per frame; at rest the
+/// note is live. Under reduced motion it fades. Without a route animation
+/// (a note laid in a page) it is the note as it is.
+class _Flap extends StatelessWidget {
+  const _Flap({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null) return child;
+    final motion = context.appMotion;
+    return MotionPoseBox(
+      animation: animation,
+      pose: motion.reduced ? const FadePose() : FlapPose(motion.noteCurve),
+      child: _NoteSnapshot(animation: animation, child: child),
+    );
+  }
+}
+
+/// The flap's pose: hidden at 0, then hinged on the top edge and unfolding
+/// from `PagesBookTokens.flapDegrees` to flat, with the note's overshoot.
+class FlapPose extends MotionPose {
+  const FlapPose(this.curve);
+
+  /// Easing of the unfolding, `AppMotion.noteCurve`.
+  final Curve curve;
+
+  static const double _toRadians = 3.141592653589793 / 180;
+
+  @override
+  double opacityAt(double t) => t <= 0 ? 0 : 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    if (t >= 1) return false;
+    final cx = size.width / 2;
+    out.translateByDouble(cx, 0, 0, 1);
+    applyPerspective(out, PagesBookTokens.flapPerspective);
+    out
+      ..rotateX(
+        PagesBookTokens.flapDegrees * _toRadians * (1 - curve.transform(t)),
+      )
+      ..translateByDouble(-cx, 0, 0, 1);
+    return true;
+  }
+}
+
+/// While the note moves it is drawn from one picture (text-bearing motion
+/// plays from a snapshot, as the mug flight and the page turn do). At rest it
+/// is live, so a field or a button press inside works as usual.
 class _NoteSnapshot extends StatefulWidget {
   const _NoteSnapshot({required this.animation, required this.child});
 
@@ -286,12 +331,14 @@ Future<bool> showPencilConfirm(
       actions: [
         PencilButton(
           label: cancelLabel,
+          pullTab: true,
           primary: false,
           index: 1,
           onPressed: () => Navigator.of(context).pop(false),
         ),
         PencilButton(
           label: confirmLabel,
+          pullTab: true,
           onPressed: () => Navigator.of(context).pop(true),
         ),
       ],

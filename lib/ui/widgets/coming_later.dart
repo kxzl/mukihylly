@@ -6,12 +6,12 @@ import '../../theme/app_theme.dart';
 import '../motion/sticky_note_toast.dart';
 import '../pencil/pencil.dart';
 
-/// Tells the user that a feature is not built yet, on a sticky note.
+/// Tells the user that a feature is not built yet, on a toast slip.
 void showComingLater(BuildContext context) {
   StickyNoteToast.show(context, message: Strings.comingLater);
 }
 
-/// A stub screen body for a feature that comes later: one pencil card.
+/// A stub screen body for a feature that comes later: two printed lines.
 class ComingLaterBody extends StatelessWidget {
   const ComingLaterBody({super.key, this.intro});
 
@@ -25,34 +25,30 @@ class ComingLaterBody extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.m),
-        child: PencilCard(
-          index: 0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (intro != null)
-                Text(
-                  intro,
-                  textAlign: TextAlign.center,
-                  style: pencilLabelStyle(
-                    context,
-                    AppTextSizes.body,
-                    c.ink,
-                    weight: AppFontWeights.body,
-                  ),
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (intro != null)
               Text(
-                Strings.comingLater,
+                intro,
                 textAlign: TextAlign.center,
-                style: PencilStyle.hand(
-                  Theme.of(context).textTheme.headlineSmall ??
-                      const TextStyle(),
-                  AppTextSizes.title,
+                style: pencilLabelStyle(
+                  context,
+                  AppTextSizes.body,
                   c.ink,
+                  weight: AppFontWeights.body,
                 ),
               ),
-            ],
-          ),
+            Text(
+              Strings.comingLater,
+              textAlign: TextAlign.center,
+              style: PencilStyle.hand(
+                Theme.of(context).textTheme.headlineSmall ?? const TextStyle(),
+                AppTextSizes.title,
+                c.ink,
+              ),
+            ),
+          ],
         ),
       ),
     );

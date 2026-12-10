@@ -15,35 +15,34 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final paragraphs = Strings.aboutParagraphs;
-    return SubPage(
+    return SubPage.slivers(
       title: Strings.aboutTitle,
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        children: [
-          // One taped lavender note, tucked in the back of the book; one
-          // section per paragraph, split by a thin line.
-          TextSections(
-            paragraphs,
-            index: 0,
-            strongFirst: true,
-            tint: PencilTint.lavender,
-            doodle: PencilDoodleKind.letter,
-          ),
-          const SizedBox(height: AppSpacing.m),
-          // The licence page lists the packages and the two bundled fonts.
-          Align(
-            alignment: Alignment.centerLeft,
-            child: WrapButton(
-              primary: false,
-              label: Strings.aboutLicenses,
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: Strings.appName,
+      slivers: [
+        SliverList.list(
+          children: [
+            // Printed on the page: one section per paragraph, split by a
+            // thin rule, with one standing doodle.
+            TextSections(
+              paragraphs,
+              strongFirst: true,
+              doodle: PencilDoodleKind.letter,
+            ),
+            const SizedBox(height: AppSpacing.m),
+            // The licence page lists the packages and the two bundled fonts.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: WrapButton(
+                primary: false,
+                label: Strings.aboutLicenses,
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: Strings.appName,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -8,11 +8,12 @@ import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/logic/tip_credits.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/thanks/scene_picker.dart';
+import 'package:mukihylly/ui/screens/thanks/text_card.dart';
 import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 import '../../helpers/fake_catalog.dart';
@@ -138,24 +139,27 @@ void main() {
     );
   });
 
-  testWidgets('the two intro paragraphs share one heart-tint note', (
-    tester,
-  ) async {
+  testWidgets('the two intro paragraphs are printed together with one '
+      'standing doodle', (tester) async {
     await pumpThanks(tester);
 
-    final note = find.ancestor(
+    final sections = find.ancestor(
       of: find.text(Strings.thanksText1),
-      matching: find.byType(PencilNote),
+      matching: find.byType(TextSections),
     );
-    expect(note, findsOneWidget);
-    expect(tester.widget<PencilNote>(note).tint, PencilTint.heart);
+    expect(sections, findsOneWidget);
+    expect(find.byType(PencilNote), findsNothing);
     final doodle = find.descendant(
-      of: note,
+      of: sections,
       matching: find.byType(PencilDoodle),
     );
     expect(tester.widget<PencilDoodle>(doodle).kind, PencilDoodleKind.flower);
     expect(
-      find.descendant(of: note, matching: find.text(Strings.thanksText2)),
+      find.descendant(of: sections, matching: find.byType(StandUp)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sections, matching: find.text(Strings.thanksText2)),
       findsOneWidget,
     );
   });
@@ -357,6 +361,9 @@ void main() {
       settings: const AppSettings(ownedTips: [TipIds.small]),
     );
     expect(h.support.credits, 1);
+    // Tall enough for every plate: the rows are built on demand.
+    tester.view.physicalSize = const Size(800, 4000);
+    addTearDown(tester.view.reset);
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .pushNamed(AppRoutes.scenery);

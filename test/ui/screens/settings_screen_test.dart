@@ -12,6 +12,7 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
@@ -20,6 +21,7 @@ import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
+import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/settings/setting_row.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 
@@ -145,13 +147,18 @@ void main() {
 
         expect(tester.takeException(), isNull);
         // Scroll to the end: every group builds once.
-        await tester.drag(find.byType(ListView), const Offset(0, -8000));
+        await tester.drag(
+          find.byType(CustomScrollView),
+          const Offset(0, -8000),
+        );
         await tester.pump();
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('each group is one tinted note with a heading', (tester) async {
+    testWidgets('each group is one tinted printed panel with a heading', (
+      tester,
+    ) async {
       await pumpSettingsNarrow(tester);
 
       for (final heading in [
@@ -162,7 +169,7 @@ void main() {
         expect(
           find.ancestor(
             of: find.text(heading),
-            matching: find.byType(PencilNote),
+            matching: find.byType(PrintedPanel),
           ),
           findsOneWidget,
           reason: heading,
@@ -171,25 +178,21 @@ void main() {
       // The groups take the four note tints in turn.
       expect(
         [
-          for (final n in tester.widgetList<PencilNote>(
-            find.byType(PencilNote, skipOffstage: false),
+          for (final n in tester.widgetList<PrintedPanel>(
+            find.byType(PrintedPanel, skipOffstage: false),
           ))
             n.tint,
         ].take(5),
         [...settingsNoteTints, settingsNoteTints.first],
       );
       expect(settingsNoteTints.toSet(), PencilTint.values.toSet());
-      // Lamp is not the top note, and the three notes of chips (their
+      // Lamp is not the top panel, and the three panels of chips (their
       // selected wash is lavender) are not lavender.
       expect(settingsNoteTints.first, isNot(PencilTint.lamp));
       expect(settingsNoteTints.take(3), isNot(contains(PencilTint.lavender)));
-      // No card is tappable: a row inside it is, and a tappable child inside
-      // a tappable card could not be reached by a screen reader.
-      for (final card in tester.widgetList<PencilCard>(
-        find.byType(PencilCard, skipOffstage: false),
-      )) {
-        expect(card.onTap, isNull);
-      }
+      // Printed flat (owner decision D6): no card, no taped note, no sliver.
+      expect(find.byType(PencilCard, skipOffstage: false), findsNothing);
+      expect(find.byType(PencilNote, skipOffstage: false), findsNothing);
     });
 
     testWidgets('each note has its doodle by the title', (tester) async {
@@ -214,13 +217,18 @@ void main() {
         PencilDoodleKind.letter,
       ]);
       expect(kinds.toSet(), PencilDoodleKind.notes.toSet());
-      // The first doodle stands by the Look heading, inside its note.
+      // The first doodle stands by the Look heading, inside its panel, and
+      // it is the one piece that stands up.
       final look = find.ancestor(
         of: find.text(Strings.groupLook),
-        matching: find.byType(PencilNote),
+        matching: find.byType(PrintedPanel),
       );
       expect(
         find.descendant(of: look, matching: find.byType(PencilDoodle)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: look, matching: find.byType(StandUp)),
         findsOneWidget,
       );
     });

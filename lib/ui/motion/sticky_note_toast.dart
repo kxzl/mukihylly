@@ -1,10 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
-import '../pencil/pencil_note.dart';
+import '../book/book_tabs.dart';
 import '../pencil/pencil_widgets.dart';
 import '../widgets/home_nav_inset.dart';
 import 'motion_pose.dart';
@@ -13,7 +14,33 @@ import 'motion_specs.dart';
 
 const MotionPose _reducedPose = FadeInOutPose();
 
-/// The soft paper tints of a sticky note (style guide section 3).
+/// A toast slip rising out of the page stack and sinking back into it (plan,
+/// "Toasts"): over `t` from 0 to 1 it comes up from
+/// `PagesBookTokens.slipRise` of its own height below its place, with the
+/// note's overshoot; over `t` from 1 to 2 it goes back down. It is only
+/// hidden at the two ends: no fade, so no layer.
+class SlipPose extends MotionPose {
+  const SlipPose({this.inCurve = Curves.easeOut});
+
+  /// Easing of the rise, `AppMotion.noteCurve`.
+  final Curve inCurve;
+
+  @override
+  double opacityAt(double t) => t <= 0 || t >= 2 ? 0 : 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    if (t == 1) return false;
+    final double gap = PagesBookTokens.slipRise * size.height;
+    final double dy = t < 1
+        ? gap * (1 - inCurve.transform(t))
+        : gap * MotionSpecs.noteOutCurve.transform(t - 1);
+    out.translateByDouble(0, dy, 0, 1);
+    return true;
+  }
+}
+
+/// The soft paper tints of a toast slip (style guide section 3).
 enum StickyTint {
   lamp(PencilTint.lamp),
   lavender(PencilTint.lavender),
@@ -26,10 +53,11 @@ enum StickyTint {
   final PencilTint pencil;
 }
 
-/// A toast as a sticky note (a kit [PencilNote]: scissor cut, pencil line,
-/// tape, the dimmed note tint at night): it flips down from its top edge, stays for
-/// [hold], then peels off up and to the side. With reduced motion it fades in
-/// and out over `AppMotion.fade` each.
+/// A toast as a paper slip (flat note paper in the tint, the dimmed tint at
+/// night, a pencil outline, no tape): it rises out of the page stack, stays
+/// for [hold], then sinks back into it. With reduced motion it fades in and
+/// out over `AppMotion.fade` each. The message is printed flat on the slip;
+/// the one button is a small tab.
 ///
 /// Normally shown with [StickyNoteToast.show]. The widget itself can also sit
 /// in any tree (a test, a custom overlay). It starts when it is built.
@@ -38,7 +66,6 @@ class StickyNoteToast extends StatefulWidget {
     super.key,
     required this.message,
     this.tint = StickyTint.lamp,
-    this.tiltDegrees = 0,
     this.hold = MotionSpecs.noteHold,
     this.onDismissed,
     this.actionLabel,
@@ -48,44 +75,39 @@ class StickyNoteToast extends StatefulWidget {
   /// The text. It comes from `lib/strings.dart`, never a literal.
   final String message;
 
-  /// Paper tint of the note.
+  /// Paper tint of the slip.
   final StickyTint tint;
 
-  /// Resting tilt, clamped to +/- `AppSticker.maxTiltDegrees`. Fixed per note,
-  /// not random.
-  final double tiltDegrees;
-
-  /// How long the note stays after it has flipped down.
+  /// How long the slip stays after it has risen.
   final Duration hold;
 
-  /// Called once, after the note has peeled off.
+  /// Called once, after the slip has sunk back.
   final VoidCallback? onDismissed;
 
   /// The text of the one button on the note (from `lib/strings.dart`), or null
   /// for a note with no button. Comes with [onAction].
   final String? actionLabel;
 
-  /// Called when the button is tapped; the note then peels off at once.
+  /// Called when the button is tapped; the slip then sinks at once.
   final VoidCallback? onAction;
 
-  /// Shows a note on the nearest [Overlay], near the bottom of the screen, so
-  /// it never covers the app bar title or the picture at the top of a page.
-  /// Shown from inside Home, it stands [HomeNavInset] higher, above the nav
-  /// strip. The height is read once: a note shown on a pushed page that then
-  /// pops back to Home stays where it was for the rest of its short hold. A
-  /// note that is still showing in the same overlay is replaced. The note
-  /// takes no touches, except that a note with an [actionLabel] and an
-  /// [onAction] has one button that does.
+  /// Shows a slip on the nearest [Overlay], near the bottom of the screen, so
+  /// it never covers the title sign or the scene at the top of a page. Shown
+  /// from inside a book page with tabs, it stands [BookTabs.insetOf] higher,
+  /// above the tabs. The height is read once: a slip shown on a pushed page
+  /// that then pops back to Home stays where it was for the rest of its
+  /// short hold. A slip that is still showing in the same overlay is
+  /// replaced. The slip takes no touches, except that a slip with an
+  /// [actionLabel] and an [onAction] has one button that does.
   ///
-  /// The note stays [hold] after it has flipped down. Without [hold] an info
-  /// note stays `MotionSpecs.noteHold` (1.8 s), an [isError] note
-  /// `MotionSpecs.noteHoldError` (4 s) and a note with a button
+  /// The slip stays [hold] after it has risen. Without [hold] an info slip
+  /// stays `MotionSpecs.noteHold` (1.8 s), an [isError] slip
+  /// `MotionSpecs.noteHoldError` (4 s) and a slip with a button
   /// `MotionSpecs.noteHoldUndo` (4 s).
   static StickyNoteToastHandle show(
     BuildContext context, {
     required String message,
     StickyTint tint = StickyTint.lamp,
-    double tiltDegrees = 0,
     bool isError = false,
     Duration? hold,
     String? actionLabel,
@@ -99,9 +121,14 @@ class StickyNoteToast extends StatefulWidget {
             ? MotionSpecs.noteHoldError
             : MotionSpecs.noteHold);
     final OverlayState overlay = Overlay.of(context);
-    // On Home the note stands above the nav strip, never over its tabs (art
-    // pass 3, finding 10). Read once: the strip does not move while it shows.
-    final double nav = HomeNavInset.read(context);
+    // On Home the slip stands above the tabs, never over them (art pass 3,
+    // finding 10). Read once: the tabs do not move while it shows.
+    // Until Home moves onto BookTabs (package C), its nav strip still reports
+    // its room as HomeNavInset: the larger of the two. C deletes the second.
+    final double nav = math.max(
+      BookTabs.insetOf(context),
+      HomeNavInset.read(context),
+    );
     _shown[overlay]?._remove();
     final GlobalKey<StickyNoteToastState> key =
         GlobalKey<StickyNoteToastState>();
@@ -110,10 +137,10 @@ class StickyNoteToast extends StatefulWidget {
       builder: (BuildContext context) {
         final EdgeInsets inset = MediaQuery.paddingOf(context);
         final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
+        // The tabs' room already holds the bottom safe area.
+        final double base = nav > 0 ? nav : inset.bottom;
         return Positioned(
-          bottom:
-              (keyboard > inset.bottom + nav ? keyboard : inset.bottom + nav) +
-              AppSpacing.l,
+          bottom: (keyboard > base ? keyboard : base) + AppSpacing.l,
           left: 0,
           right: 0,
           child: IgnorePointer(
@@ -124,7 +151,6 @@ class StickyNoteToast extends StatefulWidget {
                 key: key,
                 message: message,
                 tint: tint,
-                tiltDegrees: tiltDegrees,
                 hold: holdFor,
                 onDismissed: () => handle._remove(),
                 actionLabel: actionLabel,
@@ -160,7 +186,7 @@ class StickyNoteToastHandle {
   /// True once the note has left the overlay.
   bool get isGone => _removed;
 
-  /// Peels the note off now.
+  /// Sinks the slip now.
   void dismiss() {
     final StickyNoteToastState? state = _key.currentState;
     if (state == null) {
@@ -184,7 +210,7 @@ class StickyNoteToastHandle {
 /// State of [StickyNoteToast]. Public so a handle can call [dismiss].
 class StickyNoteToastState extends State<StickyNoteToast>
     with SingleTickerProviderStateMixin {
-  /// 0 to 1 is the flip down, 1 to 2 is the peel off.
+  /// 0 to 1 is the rise, 1 to 2 is the sink.
   late final AnimationController _controller = AnimationController(
     vsync: this,
     upperBound: 2,
@@ -201,10 +227,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
     _motion = AppMotion.of(context);
     _pose = _motion.reduced
         ? _reducedPose
-        : StickyNotePose(
-            tilt: AppSticker.tilt(widget.tiltDegrees),
-            inCurve: _motion.noteCurve,
-          );
+        : SlipPose(inCurve: _motion.noteCurve);
     if (_started) return;
     _started = true;
     _controller
@@ -223,7 +246,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
     dismiss();
   }
 
-  /// Peels the note off now. Does nothing if it is already leaving.
+  /// Sinks the slip now. Does nothing if it is already leaving.
   void dismiss() {
     if (_leaving || !mounted) return;
     _leaving = true;
@@ -266,8 +289,9 @@ class StickyNoteToastState extends State<StickyNoteToast>
   }
 }
 
-/// The paper of the note: a kit note with its strip of tape, the message
-/// and, when there is one, the one button.
+/// The paper of the slip: flat note paper with a pencil outline, the message
+/// printed straight on it and, when there is one, the one button as a small
+/// tab under the message.
 class _Note extends StatelessWidget {
   const _Note({
     required this.message,
@@ -291,7 +315,8 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     final String? label = actionLabel;
     final VoidCallback? action = onAction;
-    // The message is read out by the live region around the note.
+    final AppColors colors = context.pencil.colors;
+    // The message is read out by the live region around the slip.
     final Widget text = ExcludeSemantics(
       child: Text(
         message,
@@ -301,34 +326,74 @@ class _Note extends StatelessWidget {
     );
     return SizedBox(
       width: _width,
-      child: PencilNote(
-        tint: tint,
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          AppSpacing.s,
-          AppSpacing.m,
-          // The button is a tap-sized piece with its own air.
-          label == null ? AppSpacing.m : AppSpacing.s,
-        ),
-        child: label == null || action == null
-            ? Center(child: text)
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  // Only the button takes touches, not the paper.
-                  IgnorePointer(child: text),
-                  const SizedBox(height: AppSpacing.s),
-                  Align(
-                    child: PencilButton(
-                      label: label,
-                      primary: false,
-                      onPressed: action,
+      child: CustomPaint(
+        painter: SlipPainter(fill: colors.noteFill(tint), line: colors.pencil),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.m,
+            AppSpacing.s,
+            AppSpacing.m,
+            // The button is a tap-sized piece with its own air.
+            label == null ? AppSpacing.s : AppSpacing.xs,
+          ),
+          child: label == null || action == null
+              ? Center(child: text)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    // Only the button takes touches, not the paper.
+                    IgnorePointer(child: text),
+                    const SizedBox(height: AppSpacing.xs),
+                    Align(
+                      child: _UndoTab(label: label, onPressed: action),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }
+}
+
+/// The slip's one button: a small standing pull-tab.
+class _UndoTab extends StatelessWidget {
+  const _UndoTab({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) =>
+      PencilButton(label: label, pullTab: true, onPressed: onPressed);
+}
+
+/// A flat slip of paper: the fill and a pencil outline. No shadow, no tape.
+class SlipPainter extends CustomPainter {
+  SlipPainter({required this.fill, required this.line});
+
+  final Color fill;
+  final Color line;
+
+  /// Corner radius of the slip, in dp.
+  static const double radius = 4;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final RRect box = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(PencilTokens.lineWidth / 2),
+      const Radius.circular(radius),
+    );
+    canvas.drawRRect(box, Paint()..color = fill);
+    canvas.drawRRect(
+      box,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = PencilTokens.lineWidth
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(SlipPainter old) => old.fill != fill || old.line != line;
 }

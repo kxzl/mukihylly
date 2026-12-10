@@ -8,25 +8,28 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
+import '../book/book.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../treat_scope.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
 import 'scenery/scene_plate.dart';
+import 'scenery/tipped_print.dart';
+import 'settings/printed_panel.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_segments.dart';
 import 'settings/setting_text.dart';
 
 /// Settings, Scenery: which picture sits at the top of the shelf. "Change each
-/// time" comes first; its style card (pencil, ink or both) shows only while it
-/// is on. Then the scenes in two groups, coloured pencil and ink print, each
-/// under a tag title (no text stands straight on the washed scene), as a
-/// two-column grid of photo plates with their names on tags. A scene that a
-/// tip or use unlocks is a locked plate (its picture under a paper wash, the
-/// lock badge) with a hint; a tap on a tip scene opens Thanks. While a use
-/// scene is locked, the rule ("Add 10 mugs or wait 14 days...") shows once on
-/// a paper tag above its group.
+/// time" comes first; its style panel (pencil, ink or both) shows only while
+/// it is on. Then the scenes in two groups, coloured pencil and ink print,
+/// each under a printed title, two plates to a row. The chosen scene's plate
+/// stands up on the page; the others are prints tipped in with four paper
+/// corners. A scene that a tip or use unlocks is a faint print with the lock
+/// badge and a hint; a tap on a tip scene opens Thanks. While a use scene is
+/// locked, the rule ("Add 10 mugs or wait 14 days...") is printed once above
+/// its group.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
@@ -44,14 +47,12 @@ class SceneryScreen extends StatelessWidget {
         .where((s) => s.treatUnlocks && !s.isAvailable(settings.unlockedScenes))
         .map((s) => s.style)
         .firstOrNull;
-    return SubPage(
+    return SubPage.slivers(
       title: Strings.sceneryTitle,
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        children: [
-          _Choice(
+      slivers: [
+        SliverToBoxAdapter(
+          child: _Choice(
             key: const ValueKey(AppSettings.randomScenery),
-            index: 1,
             title: Strings.sceneryPlateRandomTitle,
             note: Strings.sceneryRandomNote,
             selected: fixed == null,
@@ -59,12 +60,13 @@ class SceneryScreen extends StatelessWidget {
               (s) => s.copyWith(scenery: AppSettings.randomScenery),
             ),
           ),
-          if (fixed == null)
-            Padding(
+        ),
+        if (fixed == null)
+          SliverToBoxAdapter(
+            child: Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: PencilCard(
-                index: 0,
-                tint: PencilTint.lavender,
+              child: PrintedPanel(
+                tint: PencilTint.spruce,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -92,29 +94,57 @@ class SceneryScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.s),
                     Text(
                       Strings.sceneryStyleNote,
-                      style: settingState(context),
+                      style: settingState(context, onNote: true),
                     ),
                   ],
                 ),
               ),
             ),
-          for (final (group, style) in [
-            (Strings.sceneryPencilNote, SceneStyleSet.pencil),
-            (Strings.sceneryInkNote, SceneStyleSet.ink),
-          ]) ...[
-            // The rule once, above the first group with a locked use plate.
-            if (style == ruleStyle) const _UnlockRule(),
-            PencilSectionTitle(group, onScene: true),
-            _Grid(
-              plates: [
-                for (var i = 0; i < allScenes.length; i++)
-                  if (allScenes[i].style == style)
-                    _plate(context, allScenes[i], i + 2, settings, store),
-              ],
-            ),
-          ],
+          ),
+        for (final (group, style) in [
+          (Strings.sceneryPencilNote, SceneStyleSet.pencil),
+          (Strings.sceneryInkNote, SceneStyleSet.ink),
+        ]) ...[
+          // The rule once, above the first group with a locked use plate.
+          if (style == ruleStyle)
+            const SliverToBoxAdapter(child: _UnlockRule()),
+          SliverToBoxAdapter(child: PencilSectionTitle(group)),
+          _grid(context, style, settings, store),
         ],
-      ),
+      ],
+    );
+  }
+
+  /// The plates of one [style], two to a row, each row as tall as its
+  /// tallest plate. Rows are built on demand.
+  Widget _grid(
+    BuildContext context,
+    SceneStyleSet style,
+    AppSettings settings,
+    CollectionStore store,
+  ) {
+    final of = [
+      for (var i = 0; i < allScenes.length; i++)
+        if (allScenes[i].style == style) i,
+    ];
+    return SliverList.builder(
+      itemCount: (of.length + 1) ~/ 2,
+      itemBuilder: (context, row) {
+        Widget? plate(int k) => k < of.length
+            ? _plate(context, allScenes[of[k]], of[k] + 2, settings, store)
+            : null;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.m,
+            children: [
+              Expanded(child: plate(row * 2)!),
+              Expanded(child: plate(row * 2 + 1) ?? const SizedBox()),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -156,47 +186,29 @@ Widget _plate(
   );
 }
 
-/// The unlock rule on a small paper tag, left-aligned above a group title.
-/// The tag is its own paper, so no text stands straight on the washed scene.
+/// The unlock rule, printed on the page above a group: a small dashed panel
+/// of lamp paper, left-aligned. It is part of the print, so no tape and no
+/// tilt.
 class _UnlockRule extends StatelessWidget {
   const _UnlockRule();
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: PencilTag(
-      label: Strings.sceneryUnlockRule(treatMugs, treatDays),
-      index: 3,
-      hanging: false,
-      maxLines: 4,
-    ),
-  );
-}
-
-/// Plates two to a row, each row as tall as its tallest plate.
-class _Grid extends StatelessWidget {
-  const _Grid({required this.plates});
-
-  final List<Widget> plates;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: AppSpacing.m,
-    children: [
-      for (var i = 0; i < plates.length; i += 2)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpacing.m,
-          children: [
-            Expanded(child: plates[i]),
-            Expanded(
-              child: i + 1 < plates.length ? plates[i + 1] : const SizedBox(),
-            ),
-          ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.s),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: PrintedPanel(
+        tint: PencilTint.lamp,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.s,
         ),
-      const SizedBox(height: AppSpacing.s),
-    ],
+        child: Text(
+          Strings.sceneryUnlockRule(treatMugs, treatDays),
+          style: settingState(context, onNote: true),
+        ),
+      ),
+    ),
   );
 }
 
@@ -210,71 +222,86 @@ List<String> _progressLines(BuildContext context) {
 }
 
 /// The picture slot of the "change each time" choice: a shuffle mark on a flat
-/// tile the size of a scene thumbnail.
+/// tile the size of a scene thumbnail. Chosen, it stands up as a die-cut
+/// plate; otherwise it is a print tipped into the page.
 class _RandomThumb extends StatelessWidget {
-  const _RandomThumb();
+  const _RandomThumb({required this.selected});
+
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
-    return SceneThumbFrame(
-      child: ColoredBox(
-        color: c.lavender,
-        child: Center(
-          child: InkIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
-        ),
+    final tile = ColoredBox(
+      color: c.lavender,
+      child: Center(
+        child: InkIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
       ),
+    );
+    if (selected) {
+      return StandUp(
+        depth: BookDepth.floor,
+        shadow: PaperShadow.path((size) => Path()..addRect(Offset.zero & size)),
+        child: SceneThumbFrame(child: tile),
+      );
+    }
+    return SizedBox(
+      width: SceneThumb.width,
+      height: SceneThumb.height,
+      child: TippedPrint(child: tile),
     );
   }
 }
 
-/// The "change each time" choice on its own pencil card: the shuffle tile, the
-/// title and a note, and a radio mark on the right.
+/// The "change each time" choice, printed on the page: the shuffle tile, the
+/// title and a note, and a radio mark on the right, a pencil rule under it.
 class _Choice extends StatelessWidget {
   const _Choice({
     super.key,
-    required this.index,
     required this.title,
     required this.note,
     required this.selected,
     required this.onTap,
   });
 
-  final int index;
   final String title;
   final String note;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Semantics(
-      inMutuallyExclusiveGroup: true,
-      selected: selected,
-      child: PencilCard(
-        index: index,
-        onTap: onTap,
-        semanticLabel: settingLabel(title, note),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.m,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
+  Widget build(BuildContext context) => Semantics(
+    inMutuallyExclusiveGroup: true,
+    selected: selected,
+    child: PencilPressable(
+      onTap: onTap,
+      semanticLabel: settingLabel(title, note),
+      builder: (context, press, lift, focused) => PencilLiftChild(
+        press: press,
+        lift: lift,
+        child: Column(
           children: [
-            const _RandomThumb(),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSizes.tap),
+              child: Row(
                 children: [
-                  Text(title, style: settingTitle(context)),
-                  Text(note, style: settingState(context)),
+                  _RandomThumb(selected: selected),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: settingTitle(context)),
+                        Text(note, style: settingState(context)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s),
+                  PencilRadioMark(selected: selected),
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.s),
-            PencilRadioMark(selected: selected),
+            const PrintedRule(),
           ],
         ),
       ),

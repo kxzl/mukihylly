@@ -9,7 +9,8 @@ import '../../pencil/pencil_painters.dart' show PillPainter;
 /// whose label wraps instead of ending in an ellipsis. The tip buttons carry
 /// the price, and at text scale 2.0 a long Finnish or Norwegian name plus a
 /// price does not fit on one line. Same pill, wash, press and semantics as
-/// [PencilButton]; built from the kit's [PencilPressable] and [PillPainter].
+/// [PencilButton] (a pull-tab: a primary one stands, the others are printed);
+/// built from the kit's [PencilPressable] and [PillPainter].
 class WrapButton extends StatelessWidget {
   const WrapButton({
     super.key,
@@ -48,6 +49,9 @@ class WrapButton extends StatelessWidget {
             wash: style.primaryWash,
             seed: 2 + pencilHash(index) % 8,
             focused: focused,
+            pullTab: true,
+            printed: !washed,
+            standing: washed,
             press: press,
             lift: lift,
           ),
@@ -59,7 +63,8 @@ class WrapButton extends StatelessWidget {
                 horizontal:
                     PencilTokens.buttonBand +
                     PencilTokens.calmSide +
-                    AppSpacing.m,
+                    AppSpacing.m +
+                    PencilPopUp.slotWidth,
                 vertical: AppSpacing.s,
               ),
               child: Center(

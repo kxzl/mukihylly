@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
+import 'package:mukihylly/ui/screens/thanks/text_card.dart';
 import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 void main() {
@@ -32,7 +34,7 @@ void main() {
     expect(Strings.aboutAi, contains('AI coding tools'));
   });
 
-  testWidgets('About is one taped lavender note with every paragraph in it', (
+  testWidgets('About is printed flat on the page, one doodle standing', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 4000);
@@ -42,23 +44,34 @@ void main() {
       MaterialApp(theme: AppTheme.light, home: const AboutScreen()),
     );
 
-    final note = find.byType(PencilNote);
-    expect(note, findsOneWidget);
-    expect(tester.widget<PencilNote>(note).tint, PencilTint.lavender);
-    expect(tester.widget<PencilNote>(note).tape, isTrue);
+    // No taped note, no card (owner decision D6).
+    expect(find.byType(PencilNote), findsNothing);
+    expect(find.byType(PencilCard), findsNothing);
+    final sections = find.byType(TextSections);
+    expect(sections, findsOneWidget);
     for (final paragraph in Strings.aboutParagraphs) {
       expect(
-        find.descendant(of: note, matching: find.text(paragraph)),
+        find.descendant(of: sections, matching: find.text(paragraph)),
         findsOneWidget,
       );
     }
-    // The letter doodle sits on the note.
+    // The letter doodle is the one piece that stands up.
     final doodle = find.descendant(
-      of: note,
+      of: sections,
       matching: find.byType(PencilDoodle),
     );
     expect(doodle, findsOneWidget);
     expect(tester.widget<PencilDoodle>(doodle).kind, PencilDoodleKind.letter);
+    expect(
+      find.descendant(of: sections, matching: find.byType(StandUp)),
+      findsOneWidget,
+    );
+    // A dog-ear goes back; the page is a book page with the endpaper print.
+    expect(find.byType(DogEarBack), findsOneWidget);
+    expect(
+      tester.widget<BookPage>(find.byType(BookPage)).print,
+      BookPrint.endpaper,
+    );
   });
 
   testWidgets('About names the fonts and opens the licence page', (
@@ -79,7 +92,7 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
-  testWidgets('About sits on a note and holds text scale 2.0', (tester) async {
+  testWidgets('About holds text scale 2.0', (tester) async {
     tester.view.physicalSize = const Size(411, 914);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -96,7 +109,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(PencilNote), findsOneWidget);
     // Scroll to the licence button: it is there, and nothing overflowed.
     await tester.scrollUntilVisible(
       find.text(Strings.aboutLicenses),

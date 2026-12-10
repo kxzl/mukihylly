@@ -3,7 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-export '../widgets/page_insets.dart' show HomeNavInset;
+export '../widgets/home_nav_inset.dart' show HomeNavInset;
 
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
@@ -13,7 +13,7 @@ import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
 import '../routes.dart';
 import '../scene/scene_front.dart';
-import '../widgets/page_insets.dart';
+import '../widgets/home_nav_inset.dart';
 import '../widgets/treat_message.dart';
 import 'missing/missing_body.dart';
 import 'overview_screen.dart';

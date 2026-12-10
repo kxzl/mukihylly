@@ -11,6 +11,7 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
@@ -110,10 +111,11 @@ void main() {
       expect(files, hasLength(5));
       expect(files.every((f) => f.contains('pencil-meadow-day/')), isTrue);
       expect(files.any((f) => f.contains('-dark')), isFalse);
-      // The scene is behind the app bar and the list, not over them.
+      // The scene stands on the back wall of the page, above the floor.
       final scene = tester.getRect(diorama());
-      expect(scene.top, 0);
-      expect(scene.size, const Size(400, 800));
+      expect(scene.top, BookTokens.wallTop);
+      expect(scene.size.width, lessThan(400));
+      expect(scene.bottom, lessThanOrEqualTo(800 * BookTokens.creaseTall));
     });
   }
 
@@ -159,18 +161,24 @@ void main() {
     await open(tester, AppRoutes.shelf, owned: 12, height: 480);
     final before = strip(tester, 0);
     final front = strip(tester, 3);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(before.dy - strip(tester, 0).dy, greaterThan(1));
-    expect(before.dy - strip(tester, 0).dy, lessThan(40));
-    expect(strip(tester, 3), front);
+    // The back wall moves at a quarter of the scroll (BookTokens.parallaxWall).
+    expect(before.dy - strip(tester, 0).dy, lessThan(100));
+    // The wall moves as one panel until the scene is split into sky and
+    // strips (package A2): every strip slides the same way.
+    expect(
+      strip(tester, 3).dy - front.dy,
+      closeTo(strip(tester, 0).dy - before.dy, 0.01),
+    );
   });
 
   testWidgets('a mug opened from a scrolled Shelf stands the scene on its own '
       'wall, and the Shelf is as it was when the mug closes', (tester) async {
     await open(tester, AppRoutes.shelf, owned: 12, height: 480);
     final rest = strip(tester, 0);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     final home = [for (var i = 0; i < 4; i++) strip(tester, i)];
     expect(home.first, isNot(rest), reason: 'the Shelf slid its scene');
@@ -194,7 +202,7 @@ void main() {
   ) async {
     await open(tester, AppRoutes.missing, owned: 0);
     final before = strip(tester, 0);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(before.dy - strip(tester, 0).dy, greaterThan(1));
   });
@@ -202,11 +210,14 @@ void main() {
   testWidgets('a scroll builds no list row again', (tester) async {
     // Short, so the planks do not fit and the shelf is the lazy list.
     await open(tester, AppRoutes.shelf, owned: 12, height: 480);
-    final listBefore = tester.widget<ListView>(find.byType(ListView));
-    await tester.drag(find.byType(ListView), const Offset(0, -100));
+    final rowBefore = tester.widget<ShelfRow>(find.byType(ShelfRow).first);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -100));
     await tester.pump();
     expect(
-      identical(tester.widget<ListView>(find.byType(ListView)), listBefore),
+      identical(
+        tester.widget<ShelfRow>(find.byType(ShelfRow).first),
+        rowBefore,
+      ),
       isTrue,
     );
   });
@@ -220,7 +231,7 @@ void main() {
       motion: MotionSetting.reduced,
     );
     final rest = [for (var i = 0; i < 4; i++) strip(tester, i)];
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect([for (var i = 0; i < 4; i++) strip(tester, i)], rest);
   });

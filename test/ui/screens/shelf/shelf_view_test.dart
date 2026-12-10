@@ -8,12 +8,11 @@ import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
-import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/screens/shelf/shelf_empty.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -154,7 +153,7 @@ void main() {
       ]);
     });
 
-    testWidgets('three mugs to a plank', (tester) async {
+    testWidgets('three mugs to a step', (tester) async {
       await pumpShelf(tester, store(ownedIds: ids));
       expect(find.byType(PencilPlank), findsNWidgets(2));
       final y = [
@@ -166,7 +165,7 @@ void main() {
       expect(y[3], greaterThan(y[2]));
     });
 
-    testWidgets('a name tag hangs under its card and never overlaps the mug', (
+    testWidgets('a name is printed under its step and never over the mug', (
       tester,
     ) async {
       phone(tester);
@@ -188,28 +187,29 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final step = tester.getRect(find.byType(PencilPlank));
       for (final id in ['a', 'b', 'c']) {
         final mug = find.byKey(ValueKey(id));
         final picture = tester.getRect(
           find.descendant(of: mug, matching: find.byType(MugPicture)),
         );
-        final card = tester.getRect(
+        final name = tester.getRect(
+          find.byWidgetPredicate((w) => w is ShelfName && w.mug.id == id),
+        );
+        // The mug stands on the step; its name is under the step.
+        expect(picture.bottom, lessThanOrEqualTo(step.bottom), reason: id);
+        expect(name.top, greaterThanOrEqualTo(step.bottom - 1), reason: id);
+        // No card, no tag, no string: text on the page.
+        expect(
           find.descendant(of: mug, matching: find.byType(PencilCard)),
+          findsNothing,
         );
-        final tag = tester.getRect(
-          find.descendant(of: mug, matching: find.byType(PencilTag)),
-        );
-        expect(picture.bottom, lessThanOrEqualTo(card.bottom), reason: id);
-        // The tag is tilted: its bounding box is the widest it gets.
-        expect(tag.top, greaterThanOrEqualTo(picture.bottom), reason: id);
-        expect(tag.left, greaterThanOrEqualTo(card.left - 8), reason: id);
-        expect(tag.right, lessThanOrEqualTo(card.right + 8), reason: id);
       }
+      expect(find.byType(PencilTag), findsNothing);
     });
 
-    testWidgets('a long name wraps on a two-line tag at the one size', (
-      tester,
-    ) async {
+    testWidgets('a long name wraps on two lines at the one size and then '
+        'ends in an ellipsis', (tester) async {
       phone(tester);
       const name = 'A very long mug name that cannot fit on one small tag';
       await tester.pumpWidget(
@@ -224,23 +224,25 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final tag = tester.widget<PencilTag>(find.byType(PencilTag));
-      // The name is handed to the kit whole: it wraps to two lines and
-      // only then ends in an ellipsis. It is never shrunk.
-      expect(tag.label, name);
-      expect(tag.maxLines, 2);
+      final text = tester.widget<Text>(
+        find.descendant(of: find.byType(ShelfName), matching: find.text(name)),
+      );
+      // The name is handed whole: it wraps to two lines and only then ends
+      // in an ellipsis. It is never shrunk.
+      expect(text.maxLines, 2);
+      expect(text.overflow, TextOverflow.ellipsis);
       expect(
         find.ancestor(
-          of: find.byType(PencilTag),
+          of: find.byType(ShelfName),
           matching: find.byType(FittedBox),
         ),
         findsNothing,
       );
-      // The full name stays the label of the card for a screen reader.
+      // The full name is the label of the mug for a screen reader, once.
       expect(find.bySemanticsLabel(name), findsOneWidget);
     });
 
-    testWidgets('a short and a long name on one plank share one plank', (
+    testWidgets('a short and a long name on one step share one step', (
       tester,
     ) async {
       phone(tester);
@@ -262,39 +264,30 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // One plank, as tall as the tallest tag needs.
       expect(find.byType(PencilPlank), findsOneWidget);
-      final plank = tester.getRect(find.byType(PencilPlank));
-      for (final tag in tester.widgetList<PencilTag>(find.byType(PencilTag))) {
-        expect(tag.maxLines, 2);
+      expect(find.byType(ShelfName), findsNWidgets(3));
+      final step = tester.getRect(find.byType(PencilPlank));
+      for (final name in tester.widgetList<ShelfName>(find.byType(ShelfName))) {
+        expect(
+          tester.getRect(find.byWidget(name)).top,
+          greaterThanOrEqualTo(step.bottom - 1),
+        );
       }
-      final tags = tester.getRect(find.byType(PencilTag).at(1));
-      expect(plank.bottom, greaterThanOrEqualTo(tags.bottom - 4));
     });
 
-    testWidgets('the rows leave no empty band between planks', (tester) async {
+    testWidgets('the rows leave no empty band between steps', (tester) async {
       await pumpShelf(tester, store(ownedIds: ids));
-      final planks = [
+      final steps = [
         for (var i = 0; i < 2; i++)
           tester.getRect(find.byType(PencilPlank).at(i)),
       ];
-      expect(planks, hasLength(2));
-      final cards = tester.getRect(
-        find.descendant(
-          of: find.byType(ShelfMug).at(3),
-          matching: find.byType(PencilCard),
-        ),
-      );
-      // The first plank ends, then the next row of cards starts: a natural
-      // gap, well under one card.
-      final gap = cards.top - planks[0].bottom;
+      expect(steps, hasLength(2));
+      final next = tester.getRect(find.byType(ShelfMug).at(3));
+      // The first step ends, its names print, then the next row of mugs
+      // starts: a natural gap, well under one mug.
+      final gap = next.top - steps[0].bottom;
       expect(gap, greaterThan(0));
-      expect(gap, lessThan(ShelfView.rowGap + 8));
-      // A plank is about as tall as its tags, not a deep band.
-      expect(
-        planks[0].height,
-        lessThan(PencilTokens.plankHeight + 12 + AppTextSizes.tag * 1.4),
-      );
+      expect(gap, lessThan(ShelfView.rowGap + 2 * AppTextSizes.tag * 1.6 + 12));
     });
 
     testWidgets('lays out at text scale 2.0 and 360 dp without an overflow', (
@@ -315,8 +308,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ShelfMug), findsWidgets);
       final screen = tester.getRect(find.byType(Scaffold).first);
-      for (final tag in tester.widgetList(find.byType(PencilTag))) {
-        final r = tester.getRect(find.byWidget(tag));
+      for (final name in tester.widgetList(find.byType(ShelfName))) {
+        final r = tester.getRect(find.byWidget(name));
         expect(r.left, greaterThanOrEqualTo(screen.left));
         expect(r.right, lessThanOrEqualTo(screen.right));
       }
@@ -383,52 +376,48 @@ void main() {
       expect(find.text(Strings.mugCount(mugs.length)), findsOneWidget);
     });
 
-    testWidgets('the empty message is a roomy card, not a button-sized pill', (
+    testWidgets('the empty message is printed on the page, not on a card', (
       tester,
     ) async {
       await pumpShelf(tester, fakeCollection());
 
-      final card = find.ancestor(
-        of: find.text(Strings.emptyShelfTitle),
-        matching: find.byType(PencilCard),
-      );
-      final button = find.ancestor(
-        of: find.text(Strings.emptyShelfButton),
-        matching: find.byType(PencilButton),
-      );
-      expect(card, findsOneWidget);
-      expect(tester.getSize(card).width, lessThanOrEqualTo(260));
+      final message = find.text(Strings.emptyShelfTitle);
+      expect(find.byType(PencilCard), findsNothing);
+      expect(tester.getSize(message).width, lessThanOrEqualTo(260));
+      // A printed arrow under the button points to the tabs.
       expect(
-        tester.getSize(card).height,
-        greaterThan(tester.getSize(button).height),
+        tester.getRect(find.byType(RotatedBox).last).top,
+        greaterThan(
+          tester
+              .getRect(
+                find.widgetWithText(PencilButton, Strings.emptyShelfButton),
+              )
+              .bottom,
+        ),
       );
     });
 
-    testWidgets('the empty shelf has one sleepy mug doodle on its card', (
+    testWidgets('the empty shelf has one step with a sleeping cat on it', (
       tester,
     ) async {
       await pumpShelf(tester, fakeCollection());
-      final sleepy = find.byType(PencilDoodle);
-      expect(sleepy, findsOneWidget);
+      final cat = find.byType(PencilCritter);
+      expect(cat, findsOneWidget);
       expect(
-        tester.widget<PencilDoodle>(sleepy).kind,
-        PencilDoodleKind.sleepyFace,
+        tester.widget<PencilCritter>(cat).kind,
+        PencilCritterKind.catSleeping,
       );
-      final card = find.descendant(
-        of: find.byType(ShelfEmpty),
-        matching: find.byType(PencilCard),
-      );
-      // Inside the mug card (the first card), clear of every text.
-      final box = tester.getRect(card.first);
-      expect(tester.getRect(sleepy).top, greaterThanOrEqualTo(box.top));
-      expect(tester.getRect(sleepy).bottom, lessThanOrEqualTo(box.bottom));
+      expect(find.byType(PencilPlank), findsOneWidget);
+      expect(tester.widget<PencilPlank>(find.byType(PencilPlank)).step, isTrue);
+      // On the step, clear of every text.
+      final step = tester.getRect(find.byType(PencilPlank));
+      expect(tester.getRect(cat).bottom, lessThanOrEqualTo(step.bottom));
       expect(
-        tester.getRect(sleepy).bottom,
+        tester.getRect(cat).bottom,
         lessThanOrEqualTo(
           tester.getRect(find.text(Strings.emptyShelfTitle)).top,
         ),
       );
-      expect(find.byType(PencilMug), findsOneWidget, reason: 'the sleepy one');
     });
 
     testWidgets('the newest mug has steam over it, and nothing else does', (
@@ -464,14 +453,14 @@ void main() {
         find.descendant(of: newest, matching: find.byType(PencilDoodle)),
         findsOneWidget,
       );
-      // Over the mouth of the mug, inside the width of its card.
-      final card = tester.getRect(
-        find.descendant(of: newest, matching: find.byType(PencilCard)),
+      // Over the mouth of the mug, inside the width of its picture.
+      final picture = tester.getRect(
+        find.descendant(of: newest, matching: find.byType(MugPicture)),
       );
       final rect = tester.getRect(steam);
-      expect(rect.left, greaterThanOrEqualTo(card.left));
-      expect(rect.right, lessThanOrEqualTo(card.right));
-      expect(rect.top, lessThan(card.top));
+      expect(rect.left, greaterThanOrEqualTo(picture.left));
+      expect(rect.right, lessThanOrEqualTo(picture.right));
+      expect(rect.top, lessThan(picture.top));
     });
 
     testWidgets('mugs added the same day get one steam doodle in all', (
@@ -488,27 +477,62 @@ void main() {
       expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
     });
 
-    testWidgets('mugs pop up inside one scope, after the page turn', (
+    testWidgets('each step is one piece that stands up with the page', (
       tester,
     ) async {
+      await pumpShelf(tester, store(ownedIds: ids));
+      expect(find.byType(PopUpScope), findsNothing);
+      for (var row = 0; row < 2; row++) {
+        final stand = find.descendant(
+          of: find.byType(ShelfRow).at(row),
+          matching: find.byType(StandUp),
+        );
+        expect(tester.widget<StandUp>(stand).depth, BookDepth.floor);
+        expect(tester.widget<StandUp>(stand).order, row);
+      }
+      // The names are text: they never stand up.
+      expect(
+        find.descendant(
+          of: find.byType(StandUp),
+          matching: find.byType(ShelfName),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a mark rebuilds only the row it is in, with 500 mugs', (
+      tester,
+    ) async {
+      final many = [
+        for (var i = 0; i < 500; i++) Mug(id: 'm$i', name: 'Mug $i'),
+      ];
+      final collection = fakeCollection(
+        entries: {for (final m in many) m.id: owned()},
+      );
       phone(tester);
       await tester.pumpWidget(
         MukihyllyApp(
-          repository: fakeRepository(catalog: sampleCatalog()),
-          collection: store(ownedIds: ids),
+          repository: fakeRepository(catalog: Catalog(version: 1, mugs: many)),
+          collection: collection,
         ),
-      );
-      expect(find.byType(PopUpScope), findsOneWidget);
-      expect(find.byType(PopUp), findsNWidgets(4));
-      expect(
-        find.descendant(
-          of: find.byType(PopUpScope),
-          matching: find.byType(MotionPoseBox),
-        ),
-        findsNWidgets(4),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ShelfMug), findsNWidgets(4));
+      final shown = tester.widgetList<ShelfRow>(find.byType(ShelfRow)).length;
+      expect(shown, greaterThan(1));
+
+      var rebuilt = 0;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        if (element.widget is ShelfRow) rebuilt++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      // One more copy of the first mug on the page.
+      collection.value = CollectionState(
+        entries: {...collection.value.entries, 'm0': owned(duplicates: 1)},
+        loaded: true,
+      );
+      await tester.pump();
+      expect(rebuilt, 1, reason: 'of $shown rows on screen');
+      expect(find.text(Strings.copiesBadge(2)), findsOneWidget);
     });
 
     testWidgets('long collections build only the planks on screen', (
@@ -671,85 +695,19 @@ void main() {
     );
   });
 
-  group('planks stand on the ground when they fit (decision R)', () {
-    Finder planks() => find.byType(PencilPlank);
-    Finder grounded() => find.ancestor(
-      of: planks().last,
-      matching: find.byType(SingleChildScrollView),
+  testWidgets('with big text the steps and names still fit: no overflow, '
+      'and the page scrolls from the top', (tester) async {
+    phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store(ownedIds: ids),
+      ),
     );
-
-    testWidgets('two planks: the last one stands just above the nav room, '
-        'the sky is over the first', (tester) async {
-      await pumpShelf(tester, store(ownedIds: ids));
-      expect(planks(), findsNWidgets(2));
-      expect(grounded(), findsOneWidget);
-
-      final area = tester.getRect(grounded());
-      final inset = HomeNavInset.of(tester.element(find.byType(ShelfView)));
-      final last = tester.getRect(planks().last);
-      // The row's gap under the plank is the only room below it.
-      expect(last.bottom, closeTo(area.bottom - inset - ShelfView.rowGap, 1.5));
-      // The first plank is well below the top: empty sky above it.
-      final first = tester.getRect(planks().first);
-      expect(first.top - area.top, greaterThan(100));
-      // And the rows are in order, top to bottom.
-      expect(first.top, lessThan(last.top));
-    });
-
-    testWidgets('one plank also stands on the ground', (tester) async {
-      await pumpShelf(tester, store(ownedIds: ids.sublist(0, 2)));
-      final area = tester.getRect(grounded());
-      final inset = HomeNavInset.of(tester.element(find.byType(ShelfView)));
-      expect(
-        tester.getRect(planks().last).bottom,
-        closeTo(area.bottom - inset - ShelfView.rowGap, 1.5),
-      );
-    });
-
-    testWidgets('when they do not fit it is the lazy list from the top, as '
-        'before', (tester) async {
-      tester.view.physicalSize = const Size(400, 420);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MukihyllyApp(
-          repository: fakeRepository(catalog: sampleCatalog()),
-          collection: store(ownedIds: ids),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(grounded(), findsNothing);
-      final list = find.descendant(
-        of: find.byType(ShelfView),
-        matching: find.byType(ListView),
-      );
-      expect(list, findsOneWidget);
-      final top = tester.getRect(list).top;
-      expect(
-        tester.getRect(planks().first).top - top,
-        lessThan(AppSpacing.m + 200),
-      );
-      expect(tester.getRect(find.byType(ShelfMug).first).top, greaterThan(top));
-      await tester.drag(list, const Offset(0, -2000));
-      await tester.pumpAndSettle();
-      expect(planks().evaluate(), isNotEmpty);
-    });
-
-    testWidgets('big text: no overflow, and it scrolls from the top if the '
-        'rows grow past the page', (tester) async {
-      phone(tester);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await tester.pumpWidget(
-        MukihyllyApp(
-          repository: fakeRepository(catalog: sampleCatalog()),
-          collection: store(ownedIds: ids),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.text(byId('vd-1991-lantern').name), findsOneWidget);
-    });
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(byId('vd-1991-lantern').name), findsOneWidget);
   });
 }

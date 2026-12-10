@@ -481,7 +481,38 @@ class AppColors extends ThemeExtension<AppColors> {
 
 /// Tokens of the Home book pages (Shelf, Not yet owned, tabs): package C
 /// edits only this class.
-abstract final class HomeBookTokens {}
+abstract final class HomeBookTokens {
+  /// Mugs on one step on a phone. Wider pages fit more
+  /// ([shelfTargetCell]).
+  static const int shelfPhoneColumns = 3;
+
+  /// Below this page width a step holds [shelfPhoneColumns] mugs.
+  static const double shelfPhoneWidth = 600;
+  static const double shelfTargetCell = 160;
+
+  /// Space between the mugs of one step.
+  static const double shelfGap = 10;
+
+  /// The biggest a shelf mug is drawn, and the smallest.
+  static const double shelfMugMax = 112;
+  static const double shelfMugMin = 48;
+
+  /// How far the foot of a die-cut mug stands above the bottom of the step
+  /// it is slotted into (its tab goes into the step's top face).
+  static const double stepFoot = 10;
+
+  /// Air under a step and its printed names, before the next step.
+  static const double shelfRowGap = 14;
+
+  /// The picture of a Not yet owned row, and the room its row needs round it.
+  static const double missingMug = 72;
+  static const double missingRowPad = 8;
+
+  /// The dotted rule between Not yet owned rows: dot size and spacing.
+  static const double ruleDot = 1.5;
+  static const double ruleGap = 6;
+  static const double ruleAlpha = 0.45;
+}
 
 /// The four note tints (style guide section 3): the paper of a `PencilNote`,
 /// a tinted `PencilCard` and the sticky-note toast.

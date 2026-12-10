@@ -93,16 +93,9 @@ class _OverviewBodyState extends State<OverviewBody> {
     final stats = _stats;
     final currency = _collection!.settings.currency;
     final series = stats.series;
-    final bare =
-        widget.header == null &&
-        widget.tabs == null &&
-        HomeTabs.maybeOf(context) != null;
-    EdgeInsets sides({double top = 0, double bottom = 0}) => bare
-        ? EdgeInsets.fromLTRB(AppSpacing.m, top, AppSpacing.m, bottom)
-        : printedSides(top: top, bottom: bottom);
     final slivers = [
       SliverPadding(
-        padding: sides(top: AppSpacing.m),
+        padding: printedSides(top: AppSpacing.m),
         sliver: SliverToBoxAdapter(
           child: OverviewTiles(
             stats: stats,
@@ -115,11 +108,11 @@ class _OverviewBodyState extends State<OverviewBody> {
       ),
       if (series.isNotEmpty) ...[
         SliverPadding(
-          padding: sides(top: AppSpacing.l, bottom: AppSpacing.s),
+          padding: printedSides(top: AppSpacing.l, bottom: AppSpacing.s),
           sliver: const SliverToBoxAdapter(child: SeriesHeading()),
         ),
         SliverPadding(
-          padding: sides(),
+          padding: printedSides(),
           sliver: SliverList.separated(
             itemCount: series.length,
             separatorBuilder: (_, _) => const Padding(
@@ -135,24 +128,6 @@ class _OverviewBodyState extends State<OverviewBody> {
         ),
       ],
     ];
-    if (bare) {
-      // Interim, until Home is a book page (package C): today's Home owns
-      // the scene, the header and the nav strip, so the body is the printed
-      // page on plain paper under them. C passes [OverviewBody.header] and
-      // [OverviewBody.tabs] and deletes this branch.
-      final paper = Theme.of(context).colorScheme.surface;
-      return ColoredBox(
-        color: paper,
-        child: CustomScrollView(
-          slivers: [
-            ...slivers,
-            SliverToBoxAdapter(
-              child: SizedBox(height: HomeNavInset.of(context)),
-            ),
-          ],
-        ),
-      );
-    }
     return BookPage(
       pageKey: OverviewBody.pageKey,
       crease: BookCrease.short,

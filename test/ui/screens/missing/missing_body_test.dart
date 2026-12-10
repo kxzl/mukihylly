@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,8 +11,10 @@ import 'package:mukihylly/ui/widgets/mug_picture.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/missing/dotted_rule.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 
@@ -56,6 +56,10 @@ double top(WidgetTester tester, String name) =>
     tester.getTopLeft(find.text(name)).dy;
 
 Finder heart(String id) => find.byKey(ValueKey('wish-$id'));
+
+/// The row of the mug named [name]: the one button that holds its words.
+Finder rowOf(String name) =>
+    find.ancestor(of: find.text(name), matching: find.byType(PencilPressable));
 
 void main() {
   testWidgets('shows every mug that is not owned, and the count', (
@@ -338,83 +342,86 @@ void main() {
     expect(find.bySemanticsLabel(Strings.wishRemove), findsNothing);
   });
 
-  testWidgets('every row is a kit card with the heart beside its content', (
-    tester,
-  ) async {
+  testWidgets('every row is printed on the page with the heart disc beside '
+      'it', (tester) async {
     await pumpMissing(tester);
 
-    // The rows only: the hint above the list and the Home header (tabs and
-    // stickers) are kit pieces too.
     final body = find.byType(MissingBody);
-    final cards = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byType(PencilCard),
+    // One dotted rule closes each row; no card is left on the list.
+    expect(find.byType(DottedRule), findsNWidgets(4));
+    expect(
+      find.descendant(of: body, matching: find.byType(PencilCard)),
+      findsNothing,
     );
-    expect(cards, findsNWidgets(4));
     expect(
       find.descendant(of: body, matching: find.byType(PencilStickerButton)),
       findsNWidgets(4),
     );
-    // A button inside a tappable card cannot be reached on its own.
+    // A button inside the row button cannot be reached on its own: the
+    // heart is beside it.
     expect(
-      find.descendant(of: cards, matching: find.byType(PencilStickerButton)),
+      find.descendant(
+        of: rowOf('Alpha Mug'),
+        matching: find.byType(PencilStickerButton),
+      ),
       findsNothing,
     );
-    // The filters, the search and the count are kit pieces too.
+    // The filters and the search are kit pieces; the count is text.
     expect(
       find.descendant(of: body, matching: find.byType(PencilChip)),
       findsNWidgets(6),
     );
     expect(find.byType(PencilTextField), findsOneWidget);
+    expect(find.text(Strings.mugCount(4)), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text(Strings.mugCount(4)),
+        matching: find.byType(PencilTag),
+      ),
+      findsNothing,
+    );
+    // The mug and the heart stand up with the page; the words do not.
+    expect(find.byType(StandUp), findsNWidgets(8));
     expect(
       find.descendant(
-        of: find.byType(PencilTag),
-        matching: find.text(Strings.mugCount(4)),
+        of: find.byType(StandUp),
+        matching: find.text('Alpha Mug'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     // No Material chip, field or flat plate is left.
     expect(
-      find.descendant(
-        of: find.byType(MissingBody),
-        matching: find.byType(RawChip),
-      ),
+      find.descendant(of: body, matching: find.byType(RawChip)),
       findsNothing,
     );
   });
 
   testWidgets(
-    'a row shows the cut-paper mug, a 18 dp name and the status in the meta line',
+    'a row shows the die-cut mug, an 18 dp name and the status in the meta line',
     (tester) async {
       await pumpMissing(tester);
 
-      final rows = find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(PencilCard),
-      );
-      final mug = find.descendant(
-        of: rows.first,
-        matching: find.byType(PencilMug),
-      );
+      final row = rowOf('Alpha Mug');
+      final mug = find.descendant(of: row, matching: find.byType(PencilMug));
       expect(mug, findsOneWidget);
-      expect(tester.getSize(mug).shortestSide, 64);
+      expect(tester.getSize(mug).shortestSide, lessThanOrEqualTo(72));
 
       final name = tester.widget<Text>(
-        find.descendant(of: rows.first, matching: find.text('Alpha Mug')),
+        find.descendant(of: row, matching: find.text('Alpha Mug')),
       );
       expect(name.style?.fontSize, 18);
       expect(name.style?.fontWeight, FontWeight.w700);
 
       // The status is quiet text in the meta line (decision L): no tag, no
-      // bordered box in the card, so a row has nothing that looks like a button
-      // besides the heart.
+      // bordered box in the row, so a row has nothing that looks like a
+      // button besides the heart.
       expect(
-        find.descendant(of: rows.first, matching: find.byType(PencilTag)),
+        find.descendant(of: row, matching: find.byType(PencilTag)),
         findsNothing,
       );
       expect(
         find.descendant(
-          of: rows.first,
+          of: row,
           matching: find.byWidgetPredicate(
             (w) =>
                 w is DecoratedBox &&
@@ -426,7 +433,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: rows.first,
+          of: row,
           matching: find.textContaining(Strings.inShops),
         ),
         findsOneWidget,
@@ -438,13 +445,9 @@ void main() {
     tester,
   ) async {
     await pumpMissing(tester);
-    final rows = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byType(PencilCard),
-    );
     final line = tester.widget<Text>(
       find.descendant(
-        of: rows.first,
+        of: rowOf('Alpha Mug'),
         matching: find.textContaining(Strings.inShops),
       ),
     );
@@ -452,26 +455,20 @@ void main() {
     expect(line.style?.fontSize, lessThan(18));
   });
 
-  testWidgets(
-    'the count is a tag with no string and the Wishlist chip a heart',
-    (tester) async {
-      await pumpMissing(tester);
+  testWidgets('the Wishlist chip shows a heart that fills when it is on', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
 
-      final count = tester.widget<PencilTag>(
-        find.widgetWithText(PencilTag, Strings.mugCount(4)),
-      );
-      expect(count.hanging, isFalse);
-
-      PencilChip chip() => tester.widget<PencilChip>(
-        find.widgetWithText(PencilChip, Strings.filterWishlist),
-      );
-      expect(chip().glyph, PencilGlyph.wishlistOutline);
-      await tester.tap(find.text(Strings.filterWishlist));
-      await tester.pumpAndSettle();
-      expect(chip().selected, isTrue);
-      expect(chip().glyph, PencilGlyph.wishlistFilled);
-    },
-  );
+    PencilChip chip() => tester.widget<PencilChip>(
+      find.widgetWithText(PencilChip, Strings.filterWishlist),
+    );
+    expect(chip().glyph, PencilGlyph.wishlistOutline);
+    await tester.tap(find.text(Strings.filterWishlist));
+    await tester.pumpAndSettle();
+    expect(chip().selected, isTrue);
+    expect(chip().glyph, PencilGlyph.wishlistFilled);
+  });
 
   testWidgets('there is no standing doodle, by day or at night', (
     tester,
@@ -502,16 +499,17 @@ void main() {
     }
   });
 
-  testWidgets('rows have room between them', (tester) async {
+  testWidgets('a dotted rule runs between the rows, with room round it', (
+    tester,
+  ) async {
     await pumpMissing(tester);
 
-    final rows = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byType(PencilCard),
-    );
-    final a = tester.getRect(rows.at(0));
-    final b = tester.getRect(rows.at(1));
-    expect(b.top - a.bottom, greaterThanOrEqualTo(12));
+    final rule = tester.getRect(find.byType(DottedRule).first);
+    final next = tester.getRect(find.text('Beta Mug'));
+    final name = tester.getRect(find.text('Alpha Mug'));
+    expect(rule.top, greaterThan(name.bottom));
+    expect(next.top - rule.bottom, greaterThanOrEqualTo(6));
+    expect(rule.width, greaterThan(300));
   });
 
   testWidgets('a row is one labelled button and a long press opens the menu', (
@@ -551,11 +549,12 @@ void main() {
       store: fakeCollection(settings: const AppSettings(language: 'nb')),
     );
     expect(tester.takeException(), isNull);
-    expect(find.byType(PencilCard), findsWidgets);
-    // The status tags wrap inside their rows and stay on the screen.
+    expect(find.byType(DottedRule), findsWidgets);
+    // The meta lines wrap inside their rows and stay on the screen.
     final screen = tester.getRect(find.byType(Scaffold).first);
-    for (final tag in tester.widgetList(find.byType(PencilTag))) {
-      final rect = tester.getRect(find.byWidget(tag));
+    final rules = find.byType(DottedRule);
+    for (var i = 0; i < rules.evaluate().length; i++) {
+      final rect = tester.getRect(rules.at(i));
       expect(rect.left, greaterThanOrEqualTo(screen.left - 4));
       expect(rect.right, lessThanOrEqualTo(screen.right + 4));
     }
@@ -591,10 +590,12 @@ void main() {
       find.text('Extra 0499'),
       2000,
       maxScrolls: 100,
-      scrollable: find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     expect(find.text('Extra 0499'), findsOneWidget);
   });
@@ -613,11 +614,15 @@ void main() {
     expect(find.byType(PencilCard), findsNothing);
   });
 
-  testWidgets('rows pop up with the page', (tester) async {
+  testWidgets('rows stand up with the page', (tester) async {
     await pumpMissing(tester);
 
-    expect(find.byType(PopUpScope), findsOneWidget);
-    expect(find.byType(PopUp), findsWidgets);
+    expect(find.byType(PopUpScope), findsNothing);
+    final pieces = tester.widgetList<StandUp>(find.byType(StandUp));
+    expect(pieces, isNotEmpty);
+    for (final piece in pieces) {
+      expect(piece.depth, BookDepth.floor);
+    }
   });
 
   group('placeholder look by series and place (decision P)', () {
@@ -714,13 +719,7 @@ void main() {
     });
     await pumpMissing(tester, catalog: catalog);
     final inList = tester.widget<PencilMug>(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Mug b'),
-          matching: find.byType(PencilCard),
-        ),
-        matching: find.byType(PencilMug),
-      ),
+      find.descendant(of: rowOf('Mug b'), matching: find.byType(PencilMug)),
     );
 
     await tester.tap(find.text('Mug b'));
@@ -737,89 +736,38 @@ void main() {
     expect(onDetail.shape, inList.shape);
   });
 
-  group('the rows are loose cut-outs, not a uniform list', () {
-    final rows = [
-      for (final n in ['a', 'b', 'c', 'd']) n,
-    ];
+  group('the rows are printed on the page', () {
     Catalog catalog() => Catalog.fromJson({
       'version': 1,
       'mugs': [
-        for (final n in rows) {'id': n, 'name': 'Mug $n', 'series': 'Brook'},
+        for (final n in ['a', 'b', 'c', 'd'])
+          {'id': n, 'name': 'Mug $n', 'series': 'Brook'},
       ],
     });
 
-    /// The card of the row of 'Mug <n>'.
-    Finder card(String n) => find.ancestor(
-      of: find.text('Mug $n'),
-      matching: find.byType(PencilCard),
-    );
-
-    testWidgets('cards take about 92 percent of the width, pushed left and '
-        'right in turn', (tester) async {
+    testWidgets('every row starts at the same left edge, with its mug left '
+        'of its words', (tester) async {
       await pumpMissing(tester, catalog: catalog());
-      final page = tester.getRect(find.byType(ListView));
-      final rects = [for (final n in rows) tester.getRect(card(n))];
-      for (final r in rects) {
-        // A tilt of the paper widens its bounds by a hair.
-        expect(r.width / page.width, closeTo(0.92, 0.04));
+      final lefts = [
+        for (final n in ['a', 'b', 'c', 'd'])
+          tester.getTopLeft(find.text('Mug $n')).dx,
+      ];
+      for (final left in lefts) {
+        expect(left, closeTo(lefts.first, 0.01));
       }
-      final centres = [for (final r in rects) r.center.dx];
-      expect(centres[0], lessThan(centres[1]));
-      expect(centres[2], lessThan(centres[3]));
-      expect(centres[1] - centres[0], greaterThan(8));
-      expect(centres[0], closeTo(centres[2], 1));
+      final mug = tester.getRect(
+        find.descendant(of: rowOf('Mug a'), matching: find.byType(MugPicture)),
+      );
+      expect(mug.right, lessThanOrEqualTo(lefts.first));
+      // The heart stays inside the page at the right.
+      expect(
+        tester.getRect(find.byKey(const ValueKey('wish-a'))).right,
+        lessThanOrEqualTo(360 + 440),
+      );
     });
 
-    testWidgets('the paper tilts and the text stays straight', (tester) async {
-      await pumpMissing(tester, catalog: catalog());
-      for (final n in rows) {
-        final turns = tester
-            .widgetList<Transform>(
-              find.ancestor(
-                of: find.text('Mug $n'),
-                matching: find.byType(Transform),
-              ),
-            )
-            .toList();
-        // The text sits under the card's tilt and its own turn back: the
-        // two cancel, so the words are level.
-        final total = turns.fold<double>(
-          0,
-          (sum, t) =>
-              sum +
-              math.atan2(t.transform.entry(1, 0), t.transform.entry(0, 0)),
-        );
-        expect(total, closeTo(0, 1e-9), reason: n);
-        final tilt = math.atan2(
-          turns
-              .firstWhere((t) => t.transform.entry(1, 0).abs() > 0)
-              .transform
-              .entry(1, 0),
-          1,
-        );
-        expect(tilt.abs() * 180 / math.pi, inInclusiveRange(0.29, 0.61));
-      }
-    });
-
-    testWidgets('the mug stands above the top edge of its card', (
-      tester,
-    ) async {
-      await pumpMissing(tester, catalog: catalog());
-      for (final n in rows) {
-        final mug = find.descendant(
-          of: card(n),
-          matching: find.byType(MugPicture),
-        );
-        final mugRect = tester.getRect(mug);
-        final cardRect = tester.getRect(card(n));
-        expect(cardRect.top - mugRect.top, closeTo(8, 2), reason: n);
-        // Its foot stands in the card.
-        expect(mugRect.bottom, lessThan(cardRect.bottom), reason: n);
-      }
-    });
-
-    testWidgets('at text scale 2.0 the mug still stands above, nothing '
-        'overflows', (tester) async {
+    testWidgets('at text scale 2.0 nothing overflows and the heart is a '
+        'whole tap target', (tester) async {
       tester.view.physicalSize = const Size(360, 740);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -827,16 +775,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await pumpMissing(tester, tall: false, catalog: catalog());
       expect(tester.takeException(), isNull);
-      final mugRect = tester.getRect(
-        find.descendant(of: card('a'), matching: find.byType(MugPicture)),
-      );
-      final cardRect = tester.getRect(card('a'));
-      expect(cardRect.top - mugRect.top, closeTo(8, 2));
-      expect(
-        tester.getRect(find.text('Mug a')).right,
-        lessThanOrEqualTo(cardRect.right),
-      );
-      // The heart is still a whole tap target.
+      expect(tester.getRect(find.text('Mug a')).right, lessThanOrEqualTo(360));
       expect(
         tester.getSize(find.byKey(const ValueKey('wish-a'))).width,
         greaterThanOrEqualTo(AppSizes.tap),

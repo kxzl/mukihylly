@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -313,16 +314,22 @@ void main() {
 
     final context = tester.element(find.byType(HomeScreen));
     expect(Theme.of(context).scaffoldBackgroundColor, AppColors.light.paper);
-    // The scene of the session stands behind the home screen, so the page is
-    // see-through (the paper is drawn under the scene) and the header is made
-    // of paper pieces, not an app bar.
+    // Home is a page of the book: paper under a back wall with the scene
+    // and a header of paper pieces, not an app bar.
+    expect(
+      find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(BookPage),
+      ),
+      findsOneWidget,
+    );
     final page = tester.widget<Scaffold>(
       find.descendant(
         of: find.byType(HomeScreen),
         matching: find.byType(Scaffold),
       ),
     );
-    expect(page.backgroundColor, AppColors.light.paper.withValues(alpha: 0));
+    expect(page.backgroundColor, AppColors.light.paper);
     expect(page.appBar, isNull);
   });
 

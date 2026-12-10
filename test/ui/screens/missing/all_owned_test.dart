@@ -79,8 +79,8 @@ void main() {
       expect(find.text(Strings.allOwnedTitle), findsOneWidget);
       expect(find.text(Strings.allOwned), findsOneWidget);
       expect(find.byKey(const ValueKey('all-owned-art')), findsOneWidget);
-      // Over a scene the text sits on a kit card.
-      expect(find.byType(PencilCard), findsOneWidget);
+      // The text is printed on the page: no card.
+      expect(find.byType(PencilCard), findsNothing);
       expect(Strings.allOwnedQuotes, contains(shownQuote(tester)));
     });
 
@@ -130,16 +130,22 @@ void main() {
       expect(art.right, lessThanOrEqualTo(360));
     });
 
-    testWidgets('the art is a cut-paper mug with no doodle', (tester) async {
+    testWidgets('the art is a tower of three cut-paper mugs under stars', (
+      tester,
+    ) async {
       await tester.pumpWidget(panel());
       await tester.pumpAndSettle();
       final art = find.byKey(const ValueKey('all-owned-art'));
       expect(
         find.descendant(of: art, matching: find.byType(PencilMug)),
-        findsOneWidget,
+        findsNWidgets(3),
       );
-      // Stars come only as a one-shot when a heart fills, never standing.
-      expect(find.byType(PencilDoodle), findsNothing);
+      final stars = find.descendant(
+        of: art,
+        matching: find.byType(PencilDoodle),
+      );
+      expect(stars, findsOneWidget);
+      expect(tester.widget<PencilDoodle>(stars).kind, PencilDoodleKind.stars);
     });
 
     testWidgets('the art is hidden from a screen reader', (tester) async {

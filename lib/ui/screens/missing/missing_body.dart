@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -11,6 +9,7 @@ import '../../../data/collection_store.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../book/book.dart';
 import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../motion/motion.dart';
@@ -19,18 +18,23 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
-import '../../widgets/mug_picture.dart';
 import '../../widgets/mug_menu.dart';
+import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
-import '../../widgets/page_insets.dart';
+import '../shelf/home_gags.dart';
 import 'all_owned.dart';
+import 'dotted_rule.dart';
 import 'missing_chips.dart';
 import 'missing_filters.dart';
 
-/// The Not yet owned page: the catalog without the owned mugs, in the order of
-/// the sort setting, with a search over the names and the two filter groups.
-/// A mug on the wishlist stays in the list. Pressing and holding a row opens
-/// the quick actions menu. When every mug is owned it shows [AllOwnedPanel].
+/// The Not yet owned page, as the slivers of its book page: the catalog
+/// without the owned mugs, in the order of the sort setting, with a search
+/// slip over the names and the two filter groups. A mug on the wishlist stays
+/// in the list. Rows are printed on the page (name, meta, a dotted rule); the
+/// die-cut mug on its tab and the heart disc stand up. Pressing and holding a
+/// row opens the quick actions menu. When every mug is owned it shows
+/// [AllOwnedPanel]. The page ([BookPage]) owns the scroll and the room at the
+/// foot: the list adds no bottom padding.
 class MissingBody extends StatefulWidget {
   const MissingBody({super.key, this.wishlistOnly = false});
 
@@ -76,77 +80,80 @@ class _MissingBodyState extends State<MissingBody> {
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
     final catalog = state.catalog;
-    if (catalog == null) return CatalogPending(state: state);
+    if (catalog == null) {
+      return SliverToBoxAdapter(child: CatalogPending(state: state));
+    }
     final collection = CollectionScope.of(context);
     final base = _base(catalog, collection);
-    final Widget content;
     if (base.isEmpty) {
-      content = const AllOwnedPanel();
-    } else {
-      final lower = _query.trim().toLowerCase();
-      final shown = [
-        for (final m in base)
-          if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id)) &&
-              matchesQuery(m, lower))
-            m,
-      ];
-      content = Column(
-        children: [
-          PopUp(
-            child: _SearchField(
-              onChanged: (text) => setState(() => _query = text),
-            ),
-          ),
-          PopUp(
-            child: MissingFilterChips(
-              filters: _filters,
-              onChanged: (next) => setState(() => _filters = next),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-            child: Row(
-              children: [
-                PencilTag(
-                  label: Strings.mugCount(shown.length),
-                  hanging: false,
-                ),
-                const Spacer(),
-              ],
-            ),
-          ),
-          const LongPressHint(),
-          Expanded(
-            child: shown.isEmpty
-                ? Center(
-                    child: Text(
-                      lower.isEmpty ? Strings.noMatchFilters : Strings.noMatch,
-                    ),
-                  )
-                : ListView.builder(
-                    // The nav strip lies over the page: the rows slide under
-                    // it, and the last one scrolls clear of it.
-                    padding: EdgeInsets.only(
-                      bottom: math.max(pageBottomInset(context), AppSpacing.l),
-                    ),
-                    itemCount: shown.length,
-                    itemBuilder: (context, index) {
-                      final mug = shown[index];
-                      return PopUp(
-                        key: ValueKey(mug.id),
-                        child: _MugRow(
-                          mug: mug,
-                          index: index,
-                          wished: collection.isWishlisted(mug.id),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      );
+      return const SliverToBoxAdapter(child: AllOwnedPanel());
     }
-    return PopUpScope(child: content);
+    final lower = _query.trim().toLowerCase();
+    final shown = [
+      for (final m in base)
+        if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id)) &&
+            matchesQuery(m, lower))
+          m,
+    ];
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              _SearchField(onChanged: (text) => setState(() => _query = text)),
+              MissingFilterChips(
+                filters: _filters,
+                onChanged: (next) => setState(() => _filters = next),
+              ),
+              // Printed: the count is a line of text, not a tag.
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.m,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    Strings.mugCount(shown.length),
+                    style: pencilLabelStyle(
+                      context,
+                      AppTextSizes.tag,
+                      context.pencil.colors.ink,
+                    ),
+                  ),
+                ),
+              ),
+              const LongPressHint(),
+            ],
+          ),
+        ),
+        if (shown.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.l),
+              child: Center(
+                child: Text(
+                  lower.isEmpty ? Strings.noMatchFilters : Strings.noMatch,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          )
+        else
+          SliverList.builder(
+            itemCount: shown.length,
+            itemBuilder: (context, index) {
+              final mug = shown[index];
+              return _MugRow(
+                key: ValueKey(mug.id),
+                mug: mug,
+                index: index,
+                wished: collection.isWishlisted(mug.id),
+              );
+            },
+          ),
+      ],
+    );
   }
 }
 
@@ -172,43 +179,27 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// The room around a row: the card tilts a little and the mug stands above
-/// it, so rows need air like the gallery's cards.
-const double _rowGap = 6;
-
-/// How far the mug stands above the top edge of its card, like a cut-out
-/// standing in a slot.
-const double _mugRise = 8;
-
-/// The share of the page width a row card takes (the rest shows the scene).
-const double _cardWidthFactor = 0.92;
-
-/// How far a card is pushed left or right in turn, by index.
-const double _cardOffset = 6;
-
-/// The top and bottom padding inside a card.
-const double _cardPadV = 10;
-
 /// Between the year, series, status and edition in a row (a middle dot).
 const String _statusJoin = ' \u00b7 ';
 
-/// The picture of a row: the same mug as on the shelf, a little smaller.
-const double _mugSize = 64;
-
-/// The room the mug takes in the card's layout: its foot stands in the card,
-/// the rest of it (the [_mugRise] above the edge and the padding) rises over
-/// the card's top.
-const double _mugSlot = _mugSize - _mugRise - _cardPadV;
-
 /// The width the heart takes at the end of a row, with its margin.
-const double _heartSpace = AppSizes.tap + AppSpacing.m;
+const double _heartSpace = AppSizes.tap + AppSpacing.s;
 
+/// One mug of the list, printed on the page: the die-cut mug stands on the
+/// left, the name and the meta line are text, the heart disc stands on the
+/// right and a dotted rule closes the row. A whole row is one button; the
+/// heart is a button of its own beside it (not inside it).
 class _MugRow extends StatelessWidget {
-  const _MugRow({required this.mug, required this.index, required this.wished});
+  const _MugRow({
+    super.key,
+    required this.mug,
+    required this.index,
+    required this.wished,
+  });
 
   final Mug mug;
 
-  /// The place in the list: seeds the cut of the card, so it stays on scroll.
+  /// The place in the list: the stand-up order of its pieces.
   final int index;
   final bool wished;
 
@@ -231,103 +222,59 @@ class _MugRow extends StatelessWidget {
       status,
       ?edition,
     ].join(_statusJoin);
-    // The heart sits over the end of the card, not inside it: a button inside
-    // a tappable card cannot be reached on its own.
-    // The card tilts its paper by this angle for its index; the contents turn
-    // back by the same angle, so the words and the mug stay straight.
-    final tilt = pencilTilt(
-      index,
-      PencilTokens.textCardTiltMin,
-      PencilTokens.textCardTiltMax,
-    );
-    final side = index.isEven ? -_cardOffset : _cardOffset;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
-        _rowGap + _mugRise,
+        HomeBookTokens.missingRowPad,
         AppSpacing.m,
-        _rowGap,
+        0,
       ),
-      child: Transform.translate(
-        offset: Offset(side, 0),
-        child: FractionallySizedBox(
-          widthFactor: _cardWidthFactor,
-          child: Stack(
-            clipBehavior: Clip.none,
+      child: Column(
+        children: [
+          Row(
             children: [
-              GestureDetector(
-                onLongPress: () => showMugMenu(context, mug),
-                // The paper tilts, the text turns back the same angle: the
-                // words stay straight (a tilt this small moves them under
-                // a dp).
-                child: PencilCard(
-                  index: index,
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.m,
-                    _cardPadV,
-                    _heartSpace,
-                    _cardPadV,
-                  ),
-                  onTap: () => AppRoutes.openMug(context, mug.id),
-                  // One button: the name, then what the row shows below it.
-                  semanticLabel: [mug.name, ?meta, status, ?edition].join(', '),
-                  child: Transform.rotate(
-                    angle: -tilt,
-                    child: Semantics(
+              Expanded(
+                child: GestureDetector(
+                  onLongPress: () => showMugMenu(context, mug),
+                  child: PencilPressable(
+                    onTap: () => AppRoutes.openMug(context, mug.id),
+                    // One button: the name, then what the row shows below it.
+                    semanticLabel: [
+                      mug.name,
+                      ?meta,
+                      status,
+                      ?edition,
+                    ].join(', '),
+                    builder: (context, press, lift, focused) => Semantics(
                       customSemanticsActions: {
                         CustomSemanticsAction(label: Strings.menuAction): () =>
                             showMugMenu(context, mug),
                       },
                       child: ExcludeSemantics(
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: AppSpacing.sm,
                           children: [
-                            // The mug stands in a slot: its foot in the
-                            // card, its top above the card's edge.
-                            SizedBox(
-                              width: _mugSize,
-                              height: _mugSlot,
-                              child: OverflowBox(
-                                alignment: Alignment.bottomCenter,
-                                minHeight: _mugSize,
-                                maxHeight: _mugSize,
-                                child: MugHero(
-                                  mugId: mug.id,
-                                  spot: MugHeroSpot.list,
-                                  child: MugPicture(
-                                    mug: mug,
-                                    size: _mugSize,
-                                    pencilPlaceholder: true,
-                                  ),
-                                ),
-                              ),
+                            PencilLiftChild(
+                              press: press,
+                              lift: lift,
+                              child: _RowMug(mug: mug, index: index),
                             ),
                             Expanded(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minHeight: _mugSlot,
-                                ),
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    spacing: AppSpacing.xs,
-                                    children: [
-                                      Text(
-                                        mug.name,
-                                        style: pencilLabelStyle(
-                                          context,
-                                          AppTextSizes.button,
-                                          context.pencil.colors.ink,
-                                        ),
-                                      ),
-                                      Text(metaLine, style: text.bodySmall),
-                                    ],
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: AppSpacing.xs,
+                                children: [
+                                  Text(
+                                    mug.name,
+                                    style: pencilLabelStyle(
+                                      context,
+                                      AppTextSizes.button,
+                                      context.pencil.colors.ink,
+                                    ),
                                   ),
-                                ),
+                                  Text(metaLine, style: text.bodySmall),
+                                ],
                               ),
                             ),
                           ],
@@ -337,24 +284,71 @@ class _MugRow extends StatelessWidget {
                   ),
                 ),
               ),
-              Positioned.directional(
-                textDirection: Directionality.of(context),
-                end: AppSpacing.sm,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: _Heart(mug: mug, wished: wished),
+              SizedBox(
+                width: _heartSpace,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: StandUp(
+                    depth: BookDepth.floor,
+                    order: index,
+                    child: _Heart(mug: mug, wished: wished),
+                  ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: HomeBookTokens.missingRowPad),
+          const DottedRule(),
+        ],
+      ),
+    );
+  }
+}
+
+/// The die-cut mug of a row, standing on its tab: the same mug as on the
+/// shelf, a little smaller. The first row may hold the bird's spot on its rim.
+class _RowMug extends StatelessWidget {
+  const _RowMug({required this.mug, required this.index});
+
+  final Mug mug;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return StandUp(
+      depth: BookDepth.floor,
+      order: index,
+      child: SizedBox.square(
+        dimension: HomeBookTokens.missingMug,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            MugHero(
+              mugId: mug.id,
+              spot: MugHeroSpot.list,
+              child: MugPicture(
+                mug: mug,
+                size: HomeBookTokens.missingMug,
+                dieCut: true,
+              ),
+            ),
+            if (index == 0)
+              const Positioned(
+                top: -24,
+                right: 0,
+                child: BookGag(
+                  spot: HomeGags.missingRim,
+                  child: PencilCritter(PencilCritterKind.bird),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// The wishlist heart: a kit sticker button. The outline stays; the filled
+/// The wishlist heart: a kit sticker button, a disc that stands. The outline stays; the filled
 /// heart is the tag that pops or fades in.
 class _Heart extends StatelessWidget {
   const _Heart({required this.mug, required this.wished});

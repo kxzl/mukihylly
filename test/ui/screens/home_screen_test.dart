@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
@@ -7,11 +8,15 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
-import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/screens/missing/dotted_rule.dart';
+import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
+import 'package:mukihylly/ui/screens/settings_screen.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -36,11 +41,12 @@ Future<void> pumpHome(
   await tester.pumpAndSettle();
 }
 
-/// A label in the nav strip (the Overview tiles use the same words).
-Finder navLabel(String label) => find.descendant(
-  of: find.byType(PencilNavStrip),
-  matching: find.text(label),
-);
+/// A label on an index tab.
+Finder tabLabel(String label) =>
+    find.descendant(of: find.byType(BookTabs), matching: find.text(label));
+
+int selectedTab(WidgetTester tester) =>
+    tester.widgetList<BookTabs>(find.byType(BookTabs)).first.selected;
 
 void main() {
   // The test font is wider than a phone font, so this is a hard case for a
@@ -61,66 +67,107 @@ void main() {
         Strings.tabMissing,
         Strings.navOverview,
       ]) {
-        final rect = tester.getRect(navLabel(label));
+        final rect = tester.getRect(tabLabel(label));
         expect(rect.left, greaterThanOrEqualTo(0), reason: label);
         expect(rect.right, lessThanOrEqualTo(360), reason: label);
       }
-      // The three tabs are in the nav strip, at the foot: no chips on top.
-      expect(find.byType(PencilNavStrip), findsOneWidget);
+      // The three tabs stick out of the page stack at the foot: no strip, no
+      // chips on top, the Settings ribbon in the header.
+      expect(find.byType(BookTabs), findsOneWidget);
+      expect(find.byType(PencilNavStrip), findsNothing);
+      expect(find.byType(RibbonBookmark), findsOneWidget);
       expect(find.widgetWithText(PencilChip, Strings.tabShelf), findsNothing);
-      expect(find.byTooltip(Strings.navOverview), findsNothing);
-      expect(
-        tester.getRect(find.byType(PencilNavStrip)).bottom,
-        greaterThan(600),
-      );
+      expect(tester.getRect(find.byType(BookTabs)).bottom, greaterThan(600));
+    });
+
+    testWidgets('$route at text scale 2.0 and 360 dp does not overflow', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await pumpHome(tester, route);
+
+      expect(tester.takeException(), isNull);
+      for (final label in [
+        Strings.tabShelf,
+        Strings.tabMissing,
+        Strings.navOverview,
+      ]) {
+        final rect = tester.getRect(tabLabel(label));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: label);
+        expect(rect.right, lessThanOrEqualTo(360), reason: label);
+      }
     });
   }
 
-  testWidgets('the Overview reads the nav inset: its last row scrolls clear '
-      'of the strip', (tester) async {
-    await pumpHome(tester, AppRoutes.overview);
-    final strip = find.byType(PencilNavStrip);
-    final inset = HomeNavInset.of(tester.element(find.byType(OverviewTiles)));
-    expect(inset, greaterThan(0));
-
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
-    await tester.pumpAndSettle();
-    final last = find.byType(SeriesRow).last;
-    expect(
-      tester.getRect(last).bottom,
-      lessThanOrEqualTo(tester.getRect(strip).top),
-    );
-  });
-
-  testWidgets('Not yet owned ends clear of the strip, with air above it', (
-    tester,
-  ) async {
+  testWidgets('the tabs take the room at the foot of the list: Overview and '
+      'Not yet owned end clear of them', (tester) async {
     await pumpHome(tester, AppRoutes.missing);
-    final strip = tester.getRect(find.byType(PencilNavStrip));
+    final tabs = tester.getRect(find.byType(BookTabs));
+    final inset = BookTabs.insetOf(tester.element(find.byType(MissingBody)));
+    expect(inset, greaterThanOrEqualTo(tabs.height));
 
-    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -3000),
+    );
     await tester.pumpAndSettle();
-    final last = find.byType(PencilCard).last;
     expect(
-      strip.top - tester.getRect(last).bottom,
-      greaterThanOrEqualTo(AppSpacing.l),
+      tabs.top - tester.getRect(find.byType(DottedRule).last).bottom,
+      greaterThanOrEqualTo(0),
     );
   });
+
+  testWidgets(
+    'the Overview floor ends above the tabs: its last row scrolls clear '
+    'of the tabs',
+    (tester) async {
+      await pumpHome(tester, AppRoutes.overview);
+      final tabs = find.byType(BookTabs);
+      final inset = BookTabs.insetOf(
+        tester.element(find.byType(OverviewTiles)),
+      );
+      expect(inset, greaterThan(0));
+
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      final last = find.byType(SeriesRow).last;
+      expect(
+        tester.getRect(last).bottom,
+        lessThanOrEqualTo(tester.getRect(tabs).top),
+      );
+    },
+  );
 
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);
 
-    expect(tester.getCenter(find.byType(PencilSignTitle)).dx, closeTo(180, 1));
+    // Centred on the page between the gutter and the page stack.
+    expect(
+      tester.getCenter(find.byType(PencilSignTitle)).dx,
+      closeTo((BookGutter.width + 360 - BookTokens.stackEdge) / 2, 1),
+    );
   });
 
-  testWidgets('the nav strip switches the tab and says which is selected', (
+  testWidgets('the ribbon bookmark opens Settings', (tester) async {
+    await pumpHome(tester, AppRoutes.shelf);
+
+    await tester.tap(find.byType(RibbonBookmark));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('the tabs switch the page and say which is selected', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
     await pumpHome(tester, AppRoutes.shelf);
 
     Finder tab(String label) => find.ancestor(
-      of: navLabel(label),
+      of: tabLabel(label),
       matching: find.byType(PencilPressable),
     );
     expect(
@@ -132,7 +179,7 @@ void main() {
       isSemantics(label: Strings.tabMissing, isButton: true, isSelected: false),
     );
 
-    await tester.tap(navLabel(Strings.tabMissing));
+    await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pumpAndSettle();
     expect(
       tester.getSemantics(tab(Strings.tabMissing)),
@@ -142,7 +189,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a tab keeps its state while another tab is shown', (
+  testWidgets('a page keeps its state while another page is shown', (
     tester,
   ) async {
     await pumpHome(tester, AppRoutes.missing);
@@ -154,13 +201,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.noMatch), findsOneWidget);
 
-    await tester.tap(navLabel(Strings.navOverview));
+    await tester.tap(tabLabel(Strings.navOverview));
     await tester.pumpAndSettle();
     expect(find.text(Strings.overviewOwned), findsOneWidget);
-    // The hidden tab does not show, take taps or speak.
+    // The hidden page does not show, take taps or speak.
     expect(find.text(Strings.noMatch), findsNothing);
 
-    await tester.tap(navLabel(Strings.tabMissing));
+    await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pumpAndSettle();
     expect(find.text(Strings.noMatch), findsOneWidget);
     expect(
@@ -172,6 +219,83 @@ void main() {
           .text,
       'zzz',
     );
+  });
+
+  testWidgets('a page keeps its scroll offset while another page is shown', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.missing);
+    final list = find.byType(CustomScrollView).first;
+    await tester.drag(list, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final scrolled = tester.getTopLeft(find.byType(DottedRule).first).dy;
+
+    await tester.tap(tabLabel(Strings.navOverview));
+    await tester.pumpAndSettle();
+    await tester.tap(tabLabel(Strings.tabMissing));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(DottedRule).first).dy, scrolled);
+  });
+
+  testWidgets('a tap on a tab during a page change is not blocked: the '
+      'running change lands and the next one starts', (tester) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    await tester.tap(tabLabel(Strings.tabMissing));
+    // Part-way through the change (under the 580 ms it takes): both pages
+    // show their tabs, the new one is first.
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(tabLabel(Strings.navOverview).first);
+    await tester.pump();
+    expect(selectedTab(tester), HomeTab.overview.index);
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), HomeTab.overview.index);
+    expect(find.text(Strings.overviewOwned), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the new page takes taps while the change runs', (tester) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    await tester.tap(tabLabel(Strings.tabMissing));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterShops));
+    await tester.pump();
+    expect(
+      tester
+          .widget<PencilChip>(
+            find.widgetWithText(PencilChip, Strings.filterShops),
+          )
+          .selected,
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a screen reader meets the sign, then the Settings ribbon, '
+      'and the tabs last', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester, AppRoutes.missing);
+    final order = <String>[];
+    void walk(SemanticsNode node) {
+      if (node.label.isNotEmpty) order.add(node.label);
+      node.visitChildren((child) {
+        walk(child);
+        return true;
+      });
+    }
+
+    // ignore: deprecated_member_use
+    walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    int at(String label) => order.indexWhere((l) => l.contains(label));
+    final reason = order.join(' | ');
+    expect(at(Strings.appName), greaterThanOrEqualTo(0), reason: reason);
+    expect(at(Strings.navSettings), greaterThan(at(Strings.appName)));
+    // The tabs are the last of the page.
+    expect(at(Strings.tabShelf), greaterThan(at('Alpha Mug')), reason: reason);
+    expect(at(Strings.navOverview), greaterThan(at(Strings.tabMissing)));
+    expect(order.last, Strings.navOverview, reason: reason);
+    // TODO(A): the page puts its header after the content (the sign and the
+    // ribbon should come first, page plan section 2); a change in BookPage.
+    handle.dispose();
   });
 
   group('back', () {
@@ -197,13 +321,11 @@ void main() {
       await tester.pumpAndSettle();
       final homes = find.byType(HomeScreen, skipOffstage: false);
       expect(homes, findsNWidgets(2));
-      int selected() =>
-          tester.widget<PencilNavStrip>(find.byType(PencilNavStrip)).selected;
-      expect(selected(), HomeTab.overview.index);
+      expect(selectedTab(tester), HomeTab.overview.index);
 
       await back(tester);
       expect(homes, findsNWidgets(2));
-      expect(selected(), HomeTab.shelf.index);
+      expect(selectedTab(tester), HomeTab.shelf.index);
 
       // On the opening tab, back leaves this Home.
       await back(tester);
@@ -211,36 +333,14 @@ void main() {
     });
   });
 
-  testWidgets('the scene slides to the offset of the tab that is shown', (
-    tester,
-  ) async {
-    await pumpHome(tester, AppRoutes.missing);
-    double scene() =>
-        tester.widget<SceneBackdrop>(find.byType(SceneBackdrop)).scroll!.value;
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-    await tester.pumpAndSettle();
-    final scrolled = scene();
-    expect(scrolled, greaterThan(0));
-
-    // The Overview was never scrolled: the scene goes back to 0.
-    await tester.tap(navLabel(Strings.navOverview));
-    await tester.pumpAndSettle();
-    expect(scene(), 0);
-
-    // And back to where Not yet owned was left.
-    await tester.tap(navLabel(Strings.tabMissing));
-    await tester.pumpAndSettle();
-    expect(scene(), scrolled);
-  });
-
   for (final route in [AppRoutes.shelf, AppRoutes.missing]) {
-    testWidgets('on $route the strip lies over the list, and the last row '
-        'scrolls clear of it', (tester) async {
+    testWidgets('on $route the last row scrolls clear of the tabs', (
+      tester,
+    ) async {
       await pumpHome(
         tester,
         route,
-        // Short, so the planks do not fit and the shelf scrolls.
+        // Short, so the steps do not fit and the shelf scrolls.
         height: 480,
         collection: fakeCollection(
           entries: {
@@ -262,37 +362,15 @@ void main() {
           },
         ),
       );
-      final list = find.byType(ListView).first;
-      final strip = find.byType(PencilNavStrip);
+      final list = find.byType(CustomScrollView).first;
+      final tabs = tester.getRect(find.byType(BookTabs));
 
-      // No hard edge: the list runs to the foot of the body, under the strip.
-      expect(
-        tester.getRect(list).bottom,
-        greaterThanOrEqualTo(tester.getRect(strip).bottom),
-      );
-      // Its bottom padding is the strip and the gaps round it.
-      final padding = tester
-          .widget<ListView>(list)
-          .padding!
-          .resolve(TextDirection.ltr);
-      expect(
-        padding.bottom,
-        greaterThanOrEqualTo(tester.getSize(strip).height + AppSpacing.s),
-      );
-
-      // Scrolled to the end, the last card stands above the strip.
       await tester.fling(list, const Offset(0, -3000), 3000);
       await tester.pumpAndSettle();
-      final cards = find.descendant(
-        of: list,
-        matching: route == AppRoutes.missing
-            ? find.byType(PencilCard)
-            : find.byType(PencilTag),
-      );
-      expect(
-        tester.getRect(cards.last).bottom,
-        lessThanOrEqualTo(tester.getRect(strip).top + 0.5),
-      );
+      final last = route == AppRoutes.missing
+          ? find.byType(DottedRule).last
+          : find.byType(ShelfName).last;
+      expect(tester.getRect(last).bottom, lessThanOrEqualTo(tabs.top + 0.5));
     });
   }
 }

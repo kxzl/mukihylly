@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../book/book_tabs.dart';
 import '../pencil/pencil_widgets.dart';
-import '../widgets/home_nav_inset.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
@@ -123,12 +121,7 @@ class StickyNoteToast extends StatefulWidget {
     final OverlayState overlay = Overlay.of(context);
     // On Home the slip stands above the tabs, never over them (art pass 3,
     // finding 10). Read once: the tabs do not move while it shows.
-    // Until Home moves onto BookTabs (package C), its nav strip still reports
-    // its room as HomeNavInset: the larger of the two. C deletes the second.
-    final double nav = math.max(
-      BookTabs.insetOf(context),
-      HomeNavInset.read(context),
-    );
+    final double nav = BookTabs.insetOf(context);
     _shown[overlay]?._remove();
     final GlobalKey<StickyNoteToastState> key =
         GlobalKey<StickyNoteToastState>();

@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -88,8 +89,8 @@ void main() {
 
       expect(find.text(Strings.overviewOwned), findsOneWidget);
       expect(find.byType(HomeScreen), findsWidgets);
-      final strip = tester.widget<PencilNavStrip>(find.byType(PencilNavStrip));
-      expect(strip.selected, HomeTab.overview.index);
+      final tabs = tester.widget<BookTabs>(find.byType(BookTabs));
+      expect(tabs.selected, HomeTab.overview.index);
     });
 
     testWidgets('both home tabs open', (tester) async {

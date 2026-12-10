@@ -118,24 +118,29 @@ void main() {
     );
   });
 
-  testWidgets('the Overview reads the tabs inset: its last row scrolls clear '
-      'of the tabs', (tester) async {
-    await pumpHome(tester, AppRoutes.overview);
-    final tabs = find.byType(BookTabs);
-    final inset = HomeNavInset.of(tester.element(find.byType(OverviewTiles)));
-    expect(inset, greaterThan(0));
+  testWidgets(
+    'the Overview floor ends above the tabs: its last row scrolls clear '
+    'of the tabs',
+    (tester) async {
+      await pumpHome(tester, AppRoutes.overview);
+      final tabs = find.byType(BookTabs);
+      final inset = BookTabs.insetOf(
+        tester.element(find.byType(OverviewTiles)),
+      );
+      expect(inset, greaterThan(0));
 
-    await tester.drag(
-      find.byType(CustomScrollView).last,
-      const Offset(0, -3000),
-    );
-    await tester.pumpAndSettle();
-    final last = find.byType(SeriesRow).last;
-    expect(
-      tester.getRect(last).bottom,
-      lessThanOrEqualTo(tester.getRect(tabs).top),
-    );
-  });
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      final last = find.byType(SeriesRow).last;
+      expect(
+        tester.getRect(last).bottom,
+        lessThanOrEqualTo(tester.getRect(tabs).top),
+      );
+    },
+  );
 
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);

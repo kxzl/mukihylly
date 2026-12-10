@@ -1,9 +1,5 @@
-import 'dart:math' as math;
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-
-export '../widgets/home_nav_inset.dart' show HomeNavInset;
 
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
@@ -12,8 +8,6 @@ import '../book/book.dart';
 import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
 import '../routes.dart';
-import '../scene/scene_front.dart';
-import '../widgets/home_nav_inset.dart';
 import '../widgets/treat_message.dart';
 import 'missing/missing_body.dart';
 import 'overview_screen.dart';
@@ -95,21 +89,14 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _tab = next);
   }
 
-  /// The sliver of the floor of [tab]'s page.
-  Widget _floor(HomeTab tab) => switch (tab) {
-    HomeTab.shelf => ShelfView(series: widget.series),
-    HomeTab.missing => MissingBody(wishlistOnly: widget.wishlistOnly),
-    HomeTab.overview => const _OverviewFloor(),
-  };
-
-  /// One page of the book. The tabs and the header are the same on all
-  /// three; only the crease, the floor and the gag spots differ.
+  /// One page of the book. The header and the tabs are the same on all
+  /// three; the Overview builds its own [BookPage] around them.
   Widget _page(BuildContext context, int index) {
     final tab = HomeTab.values[index];
-    return BookPage(
-      pageKey: tab.name,
-      crease: tab == HomeTab.shelf ? BookCrease.tall : BookCrease.short,
-      header: BookHeader(
+    // The "new scene is ready" note stands above the tabs, so its host sits
+    // inside the page ([BookTabs.insetOf]), around the header.
+    final header = TreatMessageHost(
+      child: BookHeader(
         title: Strings.appName,
         signSize: AppTextSizes.headline,
         // The strings of the sign stay short: they only need to reach the top.
@@ -119,37 +106,43 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
         ),
       ),
-      tabs: BookTabs(
-        selected: _tab.index,
-        onSelected: (i) => _select(HomeTab.values[i]),
-        items: [
-          BookTabItem(PencilGlyph.mug, Strings.tabShelf, PencilTint.lamp),
-          BookTabItem(
-            PencilGlyph.wishlistOutline,
-            Strings.tabMissing,
-            PencilTint.heart,
-          ),
-          BookTabItem(
-            PencilGlyph.overview,
-            Strings.navOverview,
-            PencilTint.spruce,
-          ),
-        ],
-      ),
-      gagSpots: switch (tab) {
-        HomeTab.shelf => const [HomeGags.shelfBird, HomeGags.shelfCat],
-        HomeTab.missing => const [HomeGags.missingRim],
-        HomeTab.overview => const [],
-      },
-      slivers: [
-        // The "new scene is ready" note stands above the tabs, so it is
-        // shown from inside the page ([BookTabs.insetOf]).
-        const SliverToBoxAdapter(
-          child: TreatMessageHost(child: SizedBox.shrink()),
+    );
+    final tabs = BookTabs(
+      selected: _tab.index,
+      onSelected: (i) => _select(HomeTab.values[i]),
+      items: [
+        BookTabItem(PencilGlyph.mug, Strings.tabShelf, PencilTint.lamp),
+        BookTabItem(
+          PencilGlyph.wishlistOutline,
+          Strings.tabMissing,
+          PencilTint.heart,
         ),
-        _floor(tab),
+        BookTabItem(
+          PencilGlyph.overview,
+          Strings.navOverview,
+          PencilTint.spruce,
+        ),
       ],
     );
+    return switch (tab) {
+      HomeTab.overview => OverviewBody(header: header, tabs: tabs),
+      HomeTab.shelf => BookPage(
+        pageKey: tab.name,
+        crease: BookCrease.tall,
+        header: header,
+        tabs: tabs,
+        gagSpots: const [HomeGags.shelfBird, HomeGags.shelfCat],
+        slivers: [ShelfView(series: widget.series)],
+      ),
+      HomeTab.missing => BookPage(
+        pageKey: tab.name,
+        crease: BookCrease.short,
+        header: header,
+        tabs: tabs,
+        gagSpots: const [HomeGags.missingRim],
+        slivers: [MissingBody(wishlistOnly: widget.wishlistOnly)],
+      ),
+    };
   }
 
   @override
@@ -184,24 +177,4 @@ class HomeTabs extends InheritedWidget {
 
   @override
   bool updateShouldNotify(HomeTabs old) => select != old.select;
-}
-
-/// The Overview's floor. Package D turns `OverviewBody` into slivers; until
-/// then its own scroll view fills the room under the crease, with the room
-/// for the tabs and the front strip at its foot (what `HomeNavInset` was).
-class _OverviewFloor extends StatelessWidget {
-  const _OverviewFloor();
-
-  @override
-  Widget build(BuildContext context) => SliverFillRemaining(
-    child: Builder(
-      builder: (context) => HomeNavInset(
-        bottom: math.max(
-          BookTabs.insetOf(context),
-          SceneFront.insetOf(context),
-        ),
-        child: const OverviewBody(),
-      ),
-    ),
-  );
 }

@@ -120,8 +120,8 @@ class _ShelfViewState extends State<ShelfView> {
             builder: (context, constraints) =>
                 _rowList(mugs, collection, constraints.crossAxisExtent),
           ),
-          // Where the cat may lie, at the left foot of the page.
-          const SliverToBoxAdapter(child: _FootGag()),
+          // Where the cat may lie: a short step of its own under the last one.
+          const SliverToBoxAdapter(child: CatPerch()),
         ],
       ],
     );
@@ -184,10 +184,16 @@ class _ShelfViewState extends State<ShelfView> {
   }
 }
 
-/// The cat's spot at the left foot of the shelf: nothing takes room unless
-/// the page picked it.
-class _FootGag extends StatelessWidget {
-  const _FootGag();
+/// The cat's spot (owner decision D8): a short step at the left end of the
+/// shelf, under the last one, with the cat curled up on it. Nothing takes
+/// room unless the page picked the spot, and the cat never lies on bare paper
+/// or over a printed name.
+class CatPerch extends StatelessWidget {
+  const CatPerch({super.key});
+
+  /// The perch is this wide and this high, the cat on it included.
+  static const double stepWidth = 150;
+  static const double height = 84;
 
   @override
   Widget build(BuildContext context) => const Align(
@@ -196,7 +202,29 @@ class _FootGag extends StatelessWidget {
       padding: EdgeInsets.only(left: AppSpacing.m),
       child: BookGag(
         spot: HomeGags.shelfCat,
-        child: PencilCritter(PencilCritterKind.catSleeping),
+        child: StandUp(
+          depth: BookDepth.floor,
+          child: SizedBox(
+            width: stepWidth,
+            height: height,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: PencilPopUp.stepHeight,
+                  child: PencilPlank(step: true, seed: 7),
+                ),
+                Positioned(
+                  bottom: HomeBookTokens.stepFoot + 4,
+                  child: PencilCritter(PencilCritterKind.catSleeping),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -249,6 +277,15 @@ class ShelfRow extends StatelessWidget {
     required this.steamId,
   });
 
+  /// The bird on the first step is the plan's size (48) times 1.3, and
+  /// perches on the very end of the step, a little past the mugs' edge.
+  static const Size birdSize = Size(62, 62);
+  static const double birdOut = 4;
+
+  /// How much higher than the token the mugs' feet stand: the slot line
+  /// sits in the middle of the step's top face, not on its crease.
+  static const double footLift = 6;
+
   final int columns;
   final double mugSize;
 
@@ -264,6 +301,8 @@ class ShelfRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const step = PencilPopUp.stepHeight;
+    const stepShadow = StepContactShadow.height;
+    const footLift = ShelfRow.footLift;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
@@ -279,18 +318,26 @@ class ShelfRow extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
+                // A flat shadow on the floor under the step's front lip.
+                Positioned(
+                  left: 6 - AppSpacing.m + 2,
+                  right: 6 - AppSpacing.m + 2,
+                  bottom: 0,
+                  height: stepShadow,
+                  child: const StepContactShadow(),
+                ),
                 // The step lies under the mugs' feet and reaches 6 dp from
                 // the page edges, past the mugs' own margin.
                 Positioned(
                   left: 6 - AppSpacing.m,
                   right: 6 - AppSpacing.m,
-                  bottom: 0,
+                  bottom: stepShadow,
                   height: step,
                   child: PencilPlank(step: true, seed: 5 + row % 3),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(
-                    bottom: HomeBookTokens.stepFoot,
+                    bottom: HomeBookTokens.stepFoot + stepShadow + footLift,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,11 +361,14 @@ class ShelfRow extends StatelessWidget {
                 // The bird's spot: the right end of the first step.
                 if (row == 0)
                   const Positioned(
-                    right: AppSpacing.m,
-                    bottom: step - 6,
+                    right: -ShelfRow.birdOut,
+                    bottom: stepShadow + step - 6,
                     child: BookGag(
                       spot: HomeGags.shelfBird,
-                      child: PencilCritter(PencilCritterKind.bird),
+                      child: PencilCritter(
+                        PencilCritterKind.bird,
+                        size: ShelfRow.birdSize,
+                      ),
                     ),
                   ),
               ],
@@ -337,6 +387,25 @@ class ShelfRow extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A flat shadow on the floor under the front lip of a step: a band of
+/// [height] dp in ink at the shadow alpha. Never blurred.
+class StepContactShadow extends StatelessWidget {
+  const StepContactShadow({super.key});
+
+  /// The band's height, in dp.
+  static const double height = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    return ExcludeSemantics(
+      child: ColoredBox(
+        color: PaperShadow.colorOf(style.colors.ink, dark: style.isDark),
       ),
     );
   }

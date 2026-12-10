@@ -156,7 +156,7 @@ void main() {
       });
     }
 
-    testWidgets('each group is one tinted printed panel with a heading', (
+    testWidgets('each group is a tint band behind its heading, with no box', (
       tester,
     ) async {
       await pumpSettingsNarrow(tester);
@@ -169,42 +169,48 @@ void main() {
         expect(
           find.ancestor(
             of: find.text(heading),
-            matching: find.byType(PrintedPanel),
+            matching: find.byType(SettingsGroupHeader),
           ),
           findsOneWidget,
           reason: heading,
         );
       }
-      // The groups take the four note tints in turn.
+      // No group is a boxed panel any more: the page has none.
+      expect(find.byType(PrintedPanel, skipOffstage: false), findsNothing);
+      // The bands take the four note tints in turn.
       expect(
         [
-          for (final n in tester.widgetList<PrintedPanel>(
-            find.byType(PrintedPanel, skipOffstage: false),
+          for (final h in tester.widgetList<SettingsGroupHeader>(
+            find.byType(SettingsGroupHeader, skipOffstage: false),
           ))
-            n.tint,
+            h.tint,
         ].take(5),
         [...settingsNoteTints, settingsNoteTints.first],
       );
       expect(settingsNoteTints.toSet(), PencilTint.values.toSet());
-      // Lamp is not the top panel, and the three panels of chips (their
+      // Lamp is not the top band, and the three groups of chips (their
       // selected wash is lavender) are not lavender.
       expect(settingsNoteTints.first, isNot(PencilTint.lamp));
       expect(settingsNoteTints.take(3), isNot(contains(PencilTint.lavender)));
       // Printed flat (owner decision D6): no card, no taped note, no sliver.
       expect(find.byType(PencilCard, skipOffstage: false), findsNothing);
       expect(find.byType(PencilNote, skipOffstage: false), findsNothing);
+      // The rows between the headings are split by printed rules.
+      expect(find.byType(PrintedRule, skipOffstage: false), findsWidgets);
     });
 
-    testWidgets('each note has its doodle by the title', (tester) async {
+    testWidgets('each group has one standing doodle of 60 dp on its band', (
+      tester,
+    ) async {
       await pumpSettingsNarrow(tester);
 
       final kinds = [
-        for (final d in tester.widgetList<PencilDoodle>(
-          find.byType(PencilDoodle, skipOffstage: false),
+        for (final d in tester.widgetList<PencilDoodleSticker>(
+          find.byType(PencilDoodleSticker, skipOffstage: false),
         ))
           d.kind,
       ];
-      // In the order of the notes on the page: Look, Collection, Language,
+      // In the order of the groups on the page: Look, Collection, Language,
       // Catalog, Backup, Pictures, Say thanks, About.
       expect(kinds, [
         PencilDoodleKind.mountain,
@@ -217,19 +223,30 @@ void main() {
         PencilDoodleKind.letter,
       ]);
       expect(kinds.toSet(), PencilDoodleKind.notes.toSet());
-      // The first doodle stands by the Look heading, inside its panel, and
-      // it is the one piece that stands up.
+      // The first doodle stands on the Look band, at its right end, and it
+      // is the one piece that stands up in the group.
       final look = find.ancestor(
         of: find.text(Strings.groupLook),
-        matching: find.byType(PrintedPanel),
+        matching: find.byType(SettingsGroupHeader),
       );
-      expect(
-        find.descendant(of: look, matching: find.byType(PencilDoodle)),
-        findsOneWidget,
+      final doodle = find.descendant(
+        of: look,
+        matching: find.byType(PencilDoodleSticker),
       );
+      expect(doodle, findsOneWidget);
       expect(
         find.descendant(of: look, matching: find.byType(StandUp)),
         findsOneWidget,
+      );
+      expect(tester.getSize(doodle), const Size.square(60));
+      expect(
+        tester.getTopRight(doodle).dx,
+        greaterThan(tester.getCenter(look).dx),
+      );
+      // The doodle is clear of the heading.
+      expect(
+        tester.getTopLeft(doodle).dx,
+        greaterThan(tester.getTopRight(find.text(Strings.groupLook)).dx),
       );
     });
 

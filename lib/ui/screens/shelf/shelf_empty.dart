@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../book/book.dart';
-import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
 import '../home_screen.dart';
 
 /// The shelf with no mug on it: one empty step with a sleeping cat on it
 /// (the page's one doodle), a warm line printed on the page, the way to the
-/// mugs the user does not own yet and a printed arrow down to its tab.
+/// mugs the user does not own yet and a printed pencil arrow down to its tab.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
 class ShelfEmpty extends StatelessWidget {
@@ -76,13 +75,9 @@ class ShelfEmpty extends StatelessWidget {
                   : tabs.select(HomeTab.missing);
             },
           ),
-          // A printed arrow towards the Not yet owned tab at the foot.
-          ExcludeSemantics(
-            child: RotatedBox(
-              quarterTurns: 1,
-              child: PencilIcon(PencilGlyph.forward, size: 28, ink: c.ink),
-            ),
-          ),
+          // A printed pencil arrow, down towards the Not yet owned tab at the
+          // foot of the page (the middle one of the three).
+          const PencilPrintedArrow(),
         ],
       ),
     );

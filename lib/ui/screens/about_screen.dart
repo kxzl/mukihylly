@@ -17,11 +17,12 @@ class AboutScreen extends StatelessWidget {
     final paragraphs = Strings.aboutParagraphs;
     return SubPage.slivers(
       title: Strings.aboutTitle,
+      gagSpots: const [TextGags.doodle],
       slivers: [
         SliverList.list(
           children: [
             // Printed on the page: one section per paragraph, split by a
-            // thin rule, with one standing doodle.
+            // thin rule, with one standing doodle beside the first.
             TextSections(
               paragraphs,
               strongFirst: true,

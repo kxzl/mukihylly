@@ -151,9 +151,12 @@ void main() {
     expect(find.byType(PencilNote), findsNothing);
     final doodle = find.descendant(
       of: sections,
-      matching: find.byType(PencilDoodle),
+      matching: find.byType(PencilDoodleSticker),
     );
-    expect(tester.widget<PencilDoodle>(doodle).kind, PencilDoodleKind.flower);
+    expect(
+      tester.widget<PencilDoodleSticker>(doodle).kind,
+      PencilDoodleKind.flower,
+    );
     expect(
       find.descendant(of: sections, matching: find.byType(StandUp)),
       findsOneWidget,

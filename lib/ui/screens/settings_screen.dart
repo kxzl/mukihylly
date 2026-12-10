@@ -51,8 +51,9 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// Settings: one tinted printed panel per group, with one standing doodle by
-/// its title. Every row that has a field in the store is a picker that saves
+/// Settings: one group after the other on the page, each a tint band behind
+/// its title with one standing doodle on it, the rows below split by pencil
+/// rules (no box, no card). Every row that has a field in the store is a picker that saves
 /// at once; the chosen chip is the one that stands.
 // TODO(design): the final row list and order are open (PLAN step 2). Rows with
 // 2 to 4 options are one chip group; scenes open their own
@@ -242,35 +243,92 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No box: a group is a tint band behind its title with the doodle
+    // standing on it, and the rows below it, split by pencil rules.
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.m),
-      child: PrintedPanel(
-        // The four tints in turn, so neighbours differ.
-        tint: settingsNoteTints[index % settingsNoteTints.length],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              spacing: AppSpacing.s,
-              children: [
-                // The one piece of the panel that stands up, with its own
-                // flat cast shadow.
-                StandUp(
-                  depth: BookDepth.floor,
-                  order: index,
-                  child: PencilDoodle.note(doodle),
-                ),
-                Expanded(child: PencilSectionTitle(title, first: true)),
-              ],
-            ),
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const PrintedRule(onNote: true),
-              rows[i],
-            ],
+      padding: const EdgeInsets.only(bottom: AppSpacing.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsGroupHeader(title: title, doodle: doodle, index: index),
+          const SizedBox(height: AppSpacing.s),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const PrintedRule(),
+            rows[i],
           ],
-        ),
+        ],
       ),
+    );
+  }
+}
+
+/// The title of a group, printed on a band of its tint, and the doodle that
+/// stands on the band's lower edge at the top right: 60 dp, with a die-cut
+/// edge and a flat shadow. The band is part of the print and never moves.
+class SettingsGroupHeader extends StatelessWidget {
+  const SettingsGroupHeader({
+    super.key,
+    required this.title,
+    required this.doodle,
+    required this.index,
+  });
+
+  final String title;
+  final PencilDoodleKind doodle;
+  final int index;
+
+  /// The band's height, and how far the doodle rises over its top.
+  static const double band = 44;
+  static const double doodleSize = PencilDoodleSticker.defaultSize;
+
+  /// The tint of the band: the four note tints in turn, so neighbours differ.
+  PencilTint get tint => settingsNoteTints[index % settingsNoteTints.length];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pencil.colors;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: doodleSize - band),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.noteFill(tint),
+              border: Border(
+                bottom: BorderSide(
+                  color: c.pencil.withValues(alpha: 0.6),
+                  width: PencilTokens.smallLineWidth,
+                ),
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: band),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.m,
+                  AppSpacing.xs,
+                  doodleSize + AppSpacing.m,
+                  AppSpacing.xs,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: PencilSectionTitle(title, first: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+        PositionedDirectional(
+          end: AppSpacing.s,
+          top: 0,
+          child: StandUp(
+            depth: BookDepth.floor,
+            order: index,
+            child: PencilDoodleSticker(doodle),
+          ),
+        ),
+      ],
     );
   }
 }

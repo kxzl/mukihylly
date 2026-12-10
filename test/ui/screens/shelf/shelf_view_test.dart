@@ -383,9 +383,9 @@ void main() {
       final message = find.text(Strings.emptyShelfTitle);
       expect(find.byType(PencilCard), findsNothing);
       expect(tester.getSize(message).width, lessThanOrEqualTo(260));
-      // A printed arrow under the button points to the tabs.
+      // A printed pencil arrow under the button points down to the tabs.
       expect(
-        tester.getRect(find.byType(RotatedBox).last).top,
+        tester.getRect(find.byType(PencilPrintedArrow)).top,
         greaterThan(
           tester
               .getRect(

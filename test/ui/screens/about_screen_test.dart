@@ -55,13 +55,30 @@ void main() {
         findsOneWidget,
       );
     }
-    // The letter doodle is the one piece that stands up.
+    // The letter doodle is the one piece that stands up: 72 dp, die-cut.
     final doodle = find.descendant(
       of: sections,
-      matching: find.byType(PencilDoodle),
+      matching: find.byType(PencilDoodleSticker),
     );
     expect(doodle, findsOneWidget);
-    expect(tester.widget<PencilDoodle>(doodle).kind, PencilDoodleKind.letter);
+    expect(
+      tester.widget<PencilDoodleSticker>(doodle).kind,
+      PencilDoodleKind.letter,
+    );
+    expect(tester.getSize(doodle), const Size.square(TextSections.doodleSize));
+    // The doodle stands beside the lead paragraph, not under it.
+    expect(
+      tester.getTopLeft(doodle).dx,
+      greaterThan(
+        tester.getTopRight(find.text(Strings.aboutParagraphs.first)).dx - 1,
+      ),
+    );
+    expect(
+      tester.getTopLeft(doodle).dy,
+      lessThan(
+        tester.getBottomLeft(find.text(Strings.aboutParagraphs.first)).dy,
+      ),
+    );
     expect(
       find.descendant(of: sections, matching: find.byType(StandUp)),
       findsOneWidget,

@@ -30,11 +30,19 @@ class TextCard extends StatelessWidget {
       Text(text, style: _bodyStyle(context, strong: strong));
 }
 
+/// Where a critter may land on About and Say thanks ([BookGag], owner
+/// decision D8): on top of the page's doodle.
+abstract final class TextGags {
+  static const doodle = BookGagSpot('text-doodle');
+}
+
 /// Several paragraphs printed flat on the page, in reading order. With
 /// [divided] a thin printed rule sits between them, so each paragraph reads
 /// as its own section; without it they are only spaced apart. [strongFirst]
-/// sets the first paragraph bolder, as the lead. With a [doodle] one small
-/// drawing stands at the top right: the only piece of the block that stands.
+/// sets the first paragraph bolder, as the lead. With a [doodle] one
+/// [doodleSize] drawing stands at the top, beside the first paragraph, with
+/// a die-cut edge and a flat shadow: the only piece of the block that
+/// stands. A critter may perch on it ([TextGags.doodle]).
 class TextSections extends StatelessWidget {
   const TextSections(
     this.texts, {
@@ -48,31 +56,68 @@ class TextSections extends StatelessWidget {
   final bool divided;
   final bool strongFirst;
 
-  /// A note doodle in the top right corner, or null.
+  /// A note doodle standing at the top right, or null.
   final PencilDoodleKind? doodle;
+
+  /// The doodle's box, margin included.
+  static const double doodleSize = 72;
+
+  /// The room kept over the doodle for a critter on it.
+  static const double perchRoom = 28;
+
+  /// The bird on the doodle.
+  static const double birdSize = 48;
 
   @override
   Widget build(BuildContext context) {
+    final mark = doodle;
+    Widget text(int i) => Text(
+      texts[i],
+      style: _bodyStyle(context, strong: strongFirst && i == 0),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (doodle != null)
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: StandUp(
-              depth: BookDepth.floor,
-              child: PencilDoodle.note(doodle!),
+        if (mark != null)
+          Padding(
+            padding: const EdgeInsets.only(top: perchRoom),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.m,
+              children: [
+                Expanded(child: texts.isEmpty ? const SizedBox() : text(0)),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    StandUp(
+                      depth: BookDepth.floor,
+                      child: PencilDoodleSticker(mark, size: doodleSize),
+                    ),
+                    Positioned(
+                      top: 6 - birdSize,
+                      right: AppSpacing.s,
+                      child: const BookGag(
+                        spot: TextGags.doodle,
+                        child: StandUp(
+                          depth: BookDepth.floor,
+                          child: PencilCritter(
+                            PencilCritterKind.bird,
+                            size: Size.square(birdSize),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        for (var i = 0; i < texts.length; i++) ...[
+        for (var i = mark != null ? 1 : 0; i < texts.length; i++) ...[
           if (i > 0)
             divided
                 ? const PrintedRule(space: AppSpacing.sm)
                 : const SizedBox(height: AppSpacing.sm),
-          Text(
-            texts[i],
-            style: _bodyStyle(context, strong: strongFirst && i == 0),
-          ),
+          text(i),
         ],
       ],
     );

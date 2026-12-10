@@ -128,8 +128,10 @@ void main() {
     for (final dark in [false, true]) {
       final style = dark ? PencilStyle.dark : PencilStyle.light;
       for (final shape in PencilMugShape.values) {
-        testWidgets('its silhouette holds the mug and the tab inside the '
-            'box, ${dark ? 'dark' : 'light'}, $shape', (tester) async {
+        testWidgets('its silhouette holds the mug inside the box, with no '
+            'wedge under the base, ${dark ? 'dark' : 'light'}, $shape', (
+          tester,
+        ) async {
           await tester.runAsync(PencilGrain.ensure);
           const size = Size(104, 104);
           final p = MugPainter(
@@ -152,13 +154,14 @@ void main() {
           expect(b.top, greaterThanOrEqualTo(-1.5));
           expect(b.right, lessThanOrEqualTo(size.width + 1.5));
           expect(b.bottom, lessThanOrEqualTo(size.height + 1.5));
-          expect(b.bottom, greaterThan(size.height - 4), reason: 'foot');
-          // The tab is at the foot: the cut is there, somewhere along the
-          // row just above the slot line.
+          // The cut ends with the margin under the base: it leaves room for
+          // the slot line below, and has no tab or wedge down to the foot.
+          expect(b.bottom, lessThan(size.height - 4), reason: 'no wedge');
+          expect(b.bottom, greaterThan(size.height - 14), reason: 'base');
           expect([
             for (var x = 0.0; x < size.width; x += 2)
               cut.contains(Offset(x, size.height - 4)),
-          ], contains(true));
+          ], isNot(contains(true)));
           // The margin is wider than the mug: the cut is bigger than the
           // bare body.
           final bodyBox = MugPainter.bodyBounds(shape, size);
@@ -344,7 +347,11 @@ void main() {
       final painter = _painter<StepPainter>(tester, find.byType(PencilPlank));
       final cut = painter.silhouetteAt(const Size(300, 26))!;
       final b = cut.getBounds();
-      expect(b.height, closeTo(21, 1.5), reason: '9 + 12, no margin');
+      expect(
+        b.height,
+        closeTo(StepPainter.top + StepPainter.lip, 1.5),
+        reason: 'top face and lip, no margin',
+      );
       expect(b.bottom, closeTo(24.5, 1.3), reason: 'the foot is straight');
       // The back edge is drawn in from the sides.
       expect(cut.contains(Offset(b.left + 2, b.top + 2)), isFalse);
@@ -691,7 +698,7 @@ void main() {
         await _pump(tester, PencilFrameTree(kind: kind, height: 280));
         final size = tester.getSize(find.byType(PencilFrameTree));
         expect(size.height, 280);
-        expect(size.width, PencilFrameTree.widthOf(280));
+        expect(size.width, PencilFrameTree.widthOf(280, kind: kind));
         expect(size.width, greaterThan(280 * PencilPopUp.treeAspect));
         final painter = _painter<TreePainter>(
           tester,

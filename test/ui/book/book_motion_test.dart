@@ -169,7 +169,7 @@ void main() {
         if (find.byKey(ValueKey('p1-piece-$row')).evaluate().isNotEmpty)
           (row, _boxOf(tester, 'p1-piece-$row')),
     ];
-    // All built rows are on screen (the page builds no cache extent).
+    // Far more rows are built and on screen than the cap.
     expect(pieces.length, greaterThan(BookTokens.maxMovingPieces + 10));
     final moving = [
       for (final (row, box) in pieces)
@@ -188,6 +188,12 @@ void main() {
     expect(still.length, pieces.length - moving.length);
     expect(still, isNotEmpty);
     expect(still.first, greaterThan(moving.last));
+    // They are plain children again: no layer of their own, no image tier.
+    for (final (row, box) in pieces) {
+      if (still.contains(row)) {
+        expect(box.mode, MotionPoseMode.rest, reason: 'row $row');
+      }
+    }
     await tester.pumpAndSettle();
     expect(_moving(tester), isEmpty);
     for (final box in poseBoxes(tester)) {
@@ -281,6 +287,51 @@ void main() {
     for (final box in poseBoxes(tester)) {
       expect(box.mode, MotionPoseMode.rest);
     }
+  });
+
+  testWidgets('a page under a push folds, and on pop stands up as on a page '
+      'change, not its fold backwards', (tester) async {
+    await tester.pumpWidget(motionApp(home: const SizedBox()));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // Home is a page route of the app's own (it folds under a push).
+    navigator.push(
+      BookTurnRoute<void>(
+        builder: (_) => const BookPage(
+          pageKey: 'under',
+          crease: BookCrease.short,
+          slivers: [
+            SliverToBoxAdapter(
+              child: StandUp(
+                depth: BookDepth.floor,
+                child: SizedBox(width: 100, height: 40),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    BookStandUpScope under() => tester.widget<BookStandUpScope>(
+      find.byType(BookStandUpScope, skipOffstage: false).first,
+    );
+    navigator.push(
+      BookTurnRoute<void>(
+        builder: (_) => const BookPage(
+          pageKey: 'over',
+          crease: BookCrease.low,
+          slivers: [SliverToBoxAdapter(child: SizedBox(height: 10))],
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(under().folding, isTrue);
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(under().folding, isFalse);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the tapped tab springs up, the others drop back', (

@@ -63,6 +63,11 @@ class PaperShadow {
   /// Depth steps that override the piece's (a mask baked at one step).
   final double? steps;
 
+  /// The outline of a box of [size]: for a rectangular piece (a plate, a
+  /// frame), `const PaperShadow.path(PaperShadow.boxOf)`. A tear-off, so
+  /// the shadow is equal from build to build and is not painted again.
+  static Path boxOf(Size size) => Path()..addRect(Offset.zero & size);
+
   /// The shadow's offset for a piece [steps] depth steps in front of what it
   /// falls on, standing [stand] (0 flat: no shadow shows, 1 upright).
   static Offset offsetFor(double steps, double stand) =>
@@ -102,17 +107,66 @@ class PaperShadow {
 /// chosen chip, a primary pull-tab) leaves it to the `StandUp`: one shadow,
 /// and one that folds with the piece.
 class PaperShadowCast extends InheritedWidget {
-  const PaperShadowCast({super.key, required this.casts, required super.child});
+  const PaperShadowCast({
+    super.key,
+    required this.casts,
+    this.slot,
+    required super.child,
+  });
 
   /// True: the `StandUp` casts the piece's shadow.
   final bool casts;
+
+  /// Where a piece deeper down hands in its outline (a `StandUp` with a cut
+  /// shadow whose child is not a [PaperSilhouette] itself), or null.
+  final PaperSilhouetteSlot? slot;
 
   /// True when a `StandUp` above [context] casts its cut shadow.
   static bool of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PaperShadowCast>()?.casts ??
       false;
 
+  /// A kit piece calls this from its build: when it sits deeper inside a
+  /// `StandUp` with a cut shadow (behind a `MugPicture`, a `ShelfMug`, a
+  /// `PencilPressable`), its outline becomes the shadow.
+  static void claim(BuildContext context, PaperSilhouette piece) => context
+      .getInheritedWidgetOfExactType<PaperShadowCast>()
+      ?.slot
+      ?.claim(piece, context);
+
   @override
   bool updateShouldNotify(PaperShadowCast oldWidget) =>
-      casts != oldWidget.casts;
+      casts != oldWidget.casts || slot != oldWidget.slot;
+}
+
+/// The piece whose outline a `StandUp`'s cut shadow follows when the
+/// `StandUp`'s own child is not a [PaperSilhouette]: the last piece that
+/// claimed it, at its place in the `StandUp`'s box.
+class PaperSilhouetteSlot extends ChangeNotifier {
+  PaperSilhouette? _piece;
+  BuildContext? _context;
+
+  /// The claimed piece, or null when there is none (or it has gone).
+  PaperSilhouette? get piece => _context?.mounted ?? false ? _piece : null;
+
+  /// Where [piece] is built.
+  BuildContext? get context => _context?.mounted ?? false ? _context : null;
+
+  void claim(PaperSilhouette piece, BuildContext context) {
+    if (identical(piece, _piece) && identical(context, _context)) return;
+    _piece = piece;
+    _context = context;
+    // Built in this frame: the shadow follows it after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }

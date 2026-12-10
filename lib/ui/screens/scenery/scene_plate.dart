@@ -134,7 +134,7 @@ class ScenePlate extends StatelessWidget {
       depth: BookDepth.floor,
       order: index,
       // The plate's flat shadow: its box, as long as the cut is a plate.
-      shadow: PaperShadow.path((size) => Path()..addRect(Offset.zero & size)),
+      shadow: const PaperShadow.path(PaperShadow.boxOf),
       child: PencilPhotoPlate(
         index: pencilHashText(scene.id),
         child: _Art(scene: scene),

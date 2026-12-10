@@ -231,6 +231,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 
   @override
   Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
     final style = context.pencil;
     final c = style.colors;
     final washed = _washed;
@@ -252,7 +253,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
             focused: focused,
             press: press,
             lift: lift,
-          ),
+          ).tiered(context),
           child: PencilLiftChild(
             press: press,
             lift: lift,
@@ -383,6 +384,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
 
   @override
   Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
     final style = context.pencil;
     final c = style.colors;
     final cb = onSelected;
@@ -402,7 +404,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
             focused: focused,
             press: press,
             lift: lift,
-          ),
+          ).tiered(context),
           child: PencilLiftChild(
             press: press,
             lift: lift,
@@ -705,7 +707,7 @@ class PencilStickerButton extends StatelessWidget {
             focused: focused,
             press: press,
             lift: lift,
-          ),
+          ).tiered(context),
           child: g == null
               ? null
               : PencilLiftChild(
@@ -908,11 +910,14 @@ class PencilPlank extends StatelessWidget implements PaperSilhouette {
       _painter(style).silhouetteAt(size);
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    width: double.infinity,
-    child: CustomPaint(painter: _painter(context.pencil)),
-  );
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(painter: _painter(context.pencil).tiered(context)),
+    );
+  }
 }
 
 /// A placeholder mug, cut from coloured paper. Take palette colours from
@@ -963,7 +968,10 @@ class PencilMug extends StatelessWidget implements PaperSilhouette {
 
   @override
   Widget build(BuildContext context) {
-    final paint = CustomPaint(painter: _painter(context.pencil));
+    PaperShadowCast.claim(context, this);
+    final paint = CustomPaint(
+      painter: _painter(context.pencil).tiered(context),
+    );
     final label = semanticLabel;
     if (label == null) return ExcludeSemantics(child: paint);
     return Semantics(label: label, image: true, child: paint);
@@ -989,25 +997,28 @@ class PencilMugPrint extends StatelessWidget implements PaperSilhouette {
       MugPrintPainter(style).silhouetteAt(size);
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CustomPaint(
-      painter: MugPrintPainter(context.pencil),
-      child: Stack(
-        children: [
-          Positioned.fromRect(
-            rect: photoRect(size),
-            // A hard edge: no anti-aliased clip on scrolling content.
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(2)),
-              clipBehavior: Clip.hardEdge,
-              child: child,
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: MugPrintPainter(context.pencil).tiered(context),
+        child: Stack(
+          children: [
+            Positioned.fromRect(
+              rect: photoRect(size),
+              // A hard edge: no anti-aliased clip on scrolling content.
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(2)),
+                clipBehavior: Clip.hardEdge,
+                child: child,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The page title for an app bar: a paper sign board hanging from two
@@ -1399,7 +1410,11 @@ class PencilDoodle extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = context.pencil;
     final face = CustomPaint(
-      painter: DoodlePainter(style, kind: kind, mugShape: _sleepyShape),
+      painter: DoodlePainter(
+        style,
+        kind: kind,
+        mugShape: _sleepyShape,
+      ).tiered(context),
     );
     return ExcludeSemantics(
       child: SizedBox.fromSize(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../book/paper_shadow.dart';
+import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
 import 'pencil_grain.dart';
 import 'pencil_line.dart';
@@ -656,14 +657,21 @@ class PencilCritter extends StatelessWidget implements PaperSilhouette {
       CritterPainter(style, kind: kind, seed: seed).silhouetteAt(size);
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.fromSize(
-      size: size ?? defaultSize(kind),
-      child: CustomPaint(
-        painter: CritterPainter(context.pencil, kind: kind, seed: seed),
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return ExcludeSemantics(
+      child: SizedBox.fromSize(
+        size: size ?? defaultSize(kind),
+        child: CustomPaint(
+          painter: CritterPainter(
+            context.pencil,
+            kind: kind,
+            seed: seed,
+          ).tiered(context),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The two trees that frame the Mug spread.
@@ -850,13 +858,20 @@ class PencilFrameTree extends StatelessWidget implements PaperSilhouette {
       TreePainter(style, kind: kind, seed: seed).silhouetteAt(size);
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      width: widthOf(height),
-      height: height,
-      child: CustomPaint(
-        painter: TreePainter(context.pencil, kind: kind, seed: seed),
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: widthOf(height),
+        height: height,
+        child: CustomPaint(
+          painter: TreePainter(
+            context.pencil,
+            kind: kind,
+            seed: seed,
+          ).tiered(context),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

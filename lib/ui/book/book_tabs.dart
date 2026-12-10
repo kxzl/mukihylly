@@ -196,7 +196,7 @@ class _TabRiseState extends State<_TabRise>
     ),
     value: widget.up ? 1 : 0,
   );
-  late final Animation<double> _curve = CurvedAnimation(
+  late final CurvedAnimation _curve = CurvedAnimation(
     parent: _rise,
     curve: BookMotion.tabSpringCurve,
     reverseCurve: Curves.easeIn,
@@ -217,6 +217,7 @@ class _TabRiseState extends State<_TabRise>
 
   @override
   void dispose() {
+    _curve.dispose();
     _rise.dispose();
     super.dispose();
   }

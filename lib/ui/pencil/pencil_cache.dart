@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
@@ -205,15 +204,16 @@ abstract class PencilPainter extends CustomPainter {
     );
   }
 
-  /// The pixel ratio of the image tier while a [PencilImageTier] paints a
-  /// moving piece, else null.
-  static double? _tierDpr;
+  /// The pixel ratio to draw from the image tier at, or null to draw the
+  /// picture. A kit widget sets it from [PencilImageTier.dprOf] (see
+  /// [PencilImageTiered.tiered]).
+  double? imageDpr;
 
   /// Paints the sliver at [sliver] (or none) and the piece raised by [lift].
-  /// Inside a moving [PencilImageTier] it draws from the image tier.
+  /// With an [imageDpr] it draws from the image tier.
   void paintPiece(Canvas canvas, Size size, {Offset? sliver, double lift = 0}) {
     if (size.isEmpty) return;
-    final dpr = _tierDpr;
+    final dpr = imageDpr;
     if (dpr != null) {
       paintImage(canvas, size, dpr, sliver: sliver, lift: lift);
       return;
@@ -274,66 +274,36 @@ abstract class PencilPainter extends CustomPainter {
   @override
   bool shouldRepaint(PencilPainter oldDelegate) =>
       oldDelegate.runtimeType != runtimeType ||
-      oldDelegate.cacheKey != cacheKey;
+      oldDelegate.cacheKey != cacheKey ||
+      oldDelegate.imageDpr != imageDpr;
 }
 
-/// Kit painters under it draw from the image tier ([PencilImageCache]) at
-/// [dpr] while [moving]: a `StandUp` puts one around its piece, on, while
-/// the piece stands up or folds. Only painting under this box (up to the
-/// next repaint boundary) is affected; at rest nothing changes.
-class PencilImageTier extends SingleChildRenderObjectWidget {
-  const PencilImageTier({
-    super.key,
-    required this.moving,
-    required this.dpr,
-    super.child,
-  });
+/// Tells the kit pieces under it to draw from the image tier
+/// ([PencilImageCache]) at [dpr], or from their pictures when [dpr] is null.
+/// A `StandUp` puts one around its piece and turns it on while that piece
+/// moves. It is data, read in build, so it reaches pieces behind their own
+/// repaint boundaries (a `PencilPressable`): each one repaints once when it
+/// changes, inside its own boundary.
+class PencilImageTier extends InheritedWidget {
+  const PencilImageTier({super.key, required this.dpr, required super.child});
 
-  final bool moving;
-  final double dpr;
+  /// The pixel ratio while the piece moves, else null.
+  final double? dpr;
 
-  @override
-  RenderPencilImageTier createRenderObject(BuildContext context) =>
-      RenderPencilImageTier(moving: moving, dpr: dpr);
+  /// The tier's pixel ratio above [context], or null (at rest, or no tier).
+  static double? dprOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PencilImageTier>()?.dpr;
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderPencilImageTier renderObject,
-  ) => renderObject
-    ..moving = moving
-    ..dpr = dpr;
+  bool updateShouldNotify(PencilImageTier oldWidget) => dpr != oldWidget.dpr;
 }
 
-/// The render object of [PencilImageTier].
-class RenderPencilImageTier extends RenderProxyBox {
-  RenderPencilImageTier({required this._moving, required this._dpr});
-
-  bool _moving;
-  set moving(bool value) {
-    if (value == _moving) return;
-    _moving = value;
-    markNeedsPaint();
-  }
-
-  double _dpr;
-  set dpr(double value) {
-    if (value == _dpr) return;
-    _dpr = value;
-    if (_moving) markNeedsPaint();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (!_moving) return super.paint(context, offset);
-    final outer = PencilPainter._tierDpr;
-    PencilPainter._tierDpr = _dpr;
-    try {
-      super.paint(context, offset);
-    } finally {
-      PencilPainter._tierDpr = outer;
-    }
-  }
+/// Lets a kit widget hand its painter the tier: `MugPainter(...).tiered(c)`.
+extension PencilImageTiered<T extends PencilPainter> on T {
+  /// This painter, drawing from the image tier when [context] is under a
+  /// moving [PencilImageTier].
+  T tiered(BuildContext context) =>
+      this..imageDpr = PencilImageTier.dprOf(context);
 }
 
 /// Drops every cached picture and grain tint, so edited painters and tokens

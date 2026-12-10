@@ -443,9 +443,11 @@ still stand (shadow, no motion).
   stands up around it. 280 ms in, 240 ms back.
 - Gags (D8): one critter on about one change in three (`pencilHash(pageKey, turnCount) % 3 == 0`), at a spot the page
   names. Never on the first frame of a cold start.
-- Text never moves in 3D. A moving kit piece draws from one raster while it moves: every `StandUp` puts its piece
-  under a `PencilImageTier`, so the kit painters in it draw from `PencilImageCache` (one image per look and size), and
-  a piece with text uses a snapshot. At rest it draws its picture again.
+- Text never moves in 3D. A moving kit piece draws from one raster while it moves: a `StandUp` whose piece the plan
+  moves turns on the `PencilImageTier` above it, and the kit widgets in it (also behind a `PencilPressable`) draw from
+  `PencilImageCache`, one image per look and size. A piece with text uses a snapshot. At rest, and for pieces past the
+  cap, it draws its picture. The rasters are let go when the change ends, on memory pressure and on a platform
+  brightness change.
 
 | Other motion | What it does | Timing |
 |---|---|---|

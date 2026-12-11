@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'data/camera_gateway.dart';
+import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
@@ -106,10 +107,17 @@ Future<void> main() async {
 
 /// The camera, cutout and photo storage. Creating them touches nothing: the
 /// camera opens and the segmenter loads only on the "my photo" screen.
-CaptureServices _captureServices(Directory documents) => CaptureServices(
-  photos: PhotoStore(documents),
-  pipeline: PhotoPipeline(
-    Platform.isAndroid ? MlKitSubjectSegmenter() : const NoSegmenter(),
-  ),
-  camera: PluginCameraGateway.new,
-);
+CaptureServices _captureServices(Directory documents) {
+  // The readout of a debug build or a phone test build (see
+  // kCaptureDiagnostics); a normal release build has none.
+  final diagnostics = kCaptureDiagnostics ? CaptureDiagnostics() : null;
+  return CaptureServices(
+    photos: PhotoStore(documents),
+    pipeline: PhotoPipeline(
+      Platform.isAndroid ? MlKitSubjectSegmenter() : const NoSegmenter(),
+      diagnostics: diagnostics,
+    ),
+    camera: () => PluginCameraGateway(diagnostics: diagnostics),
+    diagnostics: diagnostics,
+  );
+}

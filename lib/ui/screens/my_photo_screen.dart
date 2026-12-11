@@ -13,6 +13,7 @@ import '../collection_scope.dart';
 import '../motion/page_turn.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sub_page.dart';
 import 'capture_screen.dart';
@@ -99,7 +100,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final path = await Navigator.of(context).push<String>(
       PageTurnRoute<String>(
         settings: const RouteSettings(name: '/photo/camera'),
-        builder: (_) => CaptureScreen(gateway: camera),
+        builder: (_) =>
+            CaptureScreen(gateway: camera, diagnostics: services.diagnostics),
       ),
     );
     if (!mounted) {
@@ -115,6 +117,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       return;
     }
     _shot = File(path);
+    services.diagnostics?.event('photo taken');
     await _process();
   }
 
@@ -160,7 +163,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         _png = png;
         _step = _Step.preview;
       });
-    } catch (_) {
+    } catch (e) {
+      services.diagnostics?.event('as-is failed: $e');
       if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
     }
   }
@@ -184,10 +188,12 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         path,
         at: DateTime.now().millisecondsSinceEpoch,
       );
-    } catch (_) {
+    } catch (e) {
+      services.diagnostics?.event('save failed: $e');
       if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
       return;
     }
+    services.diagnostics?.event('saved ${widget.mugId}');
     _forgetShot();
     if (mounted) Navigator.of(context).pop();
   }
@@ -203,7 +209,19 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       ),
       _Step.preview => _Preview(png: _png!, onKeep: _keep, onRetake: _retake),
     };
-    return SubPage(title: Strings.photoTitle, body: body);
+    return SubPage(
+      title: Strings.photoTitle,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          body,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: DiagnosticsPanel(diagnostics: _services?.diagnostics),
+          ),
+        ],
+      ),
+    );
   }
 }
 

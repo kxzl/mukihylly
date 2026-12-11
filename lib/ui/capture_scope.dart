@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/camera_gateway.dart';
+import '../data/capture_diagnostics.dart';
 import '../data/photo_pipeline.dart';
 import '../data/photo_store.dart';
 
@@ -11,6 +12,7 @@ class CaptureServices {
     required this.photos,
     required this.pipeline,
     required this.camera,
+    this.diagnostics,
   });
 
   final PhotoStore photos;
@@ -18,6 +20,9 @@ class CaptureServices {
 
   /// Makes a new camera session. The capture screen opens and disposes it.
   final CameraGateway Function() camera;
+
+  /// The diagnostics readout of a phone test build, or null.
+  final CaptureDiagnostics? diagnostics;
 }
 
 /// Gives the screens the [CaptureServices], or nothing: without services the

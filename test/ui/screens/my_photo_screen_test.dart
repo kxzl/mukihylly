@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
@@ -57,10 +58,13 @@ class _ShotCamera extends FakeCameraGateway {
 /// One test's world: a temp documents folder, a folder for camera files, and
 /// fakes for the camera, the segmenter and the pipeline.
 class World {
-  World({PhotoPipeline? pipeline, Map<String, CollectionEntry>? entries})
-    : docs = Directory.systemTemp.createTempSync('docs'),
-      cameraDir = Directory.systemTemp.createTempSync('camera'),
-      store = fakeCollection(entries: entries ?? {'alpha': owned()}) {
+  World({
+    PhotoPipeline? pipeline,
+    Map<String, CollectionEntry>? entries,
+    this.diagnostics,
+  }) : docs = Directory.systemTemp.createTempSync('docs'),
+       cameraDir = Directory.systemTemp.createTempSync('camera'),
+       store = fakeCollection(entries: entries ?? {'alpha': owned()}) {
     photos = PhotoStore(docs);
     this.pipeline = pipeline ?? FakePipeline();
     services = CaptureServices(
@@ -74,9 +78,11 @@ class World {
         cameras.add(camera);
         return camera;
       },
+      diagnostics: diagnostics,
     );
   }
 
+  final CaptureDiagnostics? diagnostics;
   final Directory docs;
   final Directory cameraDir;
   final CollectionStore store;
@@ -169,6 +175,35 @@ Future<void> keepIt(WidgetTester tester, World world) async {
 }
 
 void main() {
+  group('diagnostics', () {
+    testWidgets('the readout follows the flow and is gone without them', (
+      tester,
+    ) async {
+      final d = CaptureDiagnostics();
+      final world = World(diagnostics: d);
+      await pumpDetail(tester, 'alpha', world: world);
+      final panel = find.byKey(const ValueKey('diagnostics-panel'));
+
+      await takePhoto(tester);
+
+      expect(panel, findsOneWidget);
+      expect(find.textContaining('photo taken'), findsOneWidget);
+
+      await keepIt(tester, world);
+
+      expect(d.events.last, endsWith('saved alpha'));
+      expect(panel, findsNothing);
+    });
+
+    testWidgets('there is no readout in a normal build', (tester) async {
+      await pumpDetail(tester, 'alpha');
+
+      await takePhoto(tester);
+
+      expect(find.byKey(const ValueKey('diagnostics-panel')), findsNothing);
+    });
+  });
+
   group('the button', () {
     testWidgets('shows on an owned mug only', (tester) async {
       await pumpDetail(tester, 'alpha');

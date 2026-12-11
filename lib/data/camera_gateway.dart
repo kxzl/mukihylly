@@ -2,6 +2,8 @@ import 'package:camera/camera.dart' as plugin;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'capture_diagnostics.dart';
+
 /// Why the camera could not be used.
 enum CameraFailure {
   /// The user refused the permission (or the phone blocks it).
@@ -55,15 +57,26 @@ abstract interface class CameraGateway {
 /// The gateway the app uses, on the official `camera` plugin (CameraX on
 /// Android, AVFoundation on iPhone).
 class PluginCameraGateway implements CameraGateway {
+  /// [diagnostics] gets the camera id, sizes, timings and errors (a phone test
+  /// build only; null otherwise).
+  PluginCameraGateway({this.diagnostics});
+
+  final CaptureDiagnostics? diagnostics;
   plugin.CameraController? _controller;
+
+  /// The release that is still running. [open] waits for it, so a camera that
+  /// is being released is never opened again before it is free.
+  Future<void> _releasing = Future.value();
 
   @override
   Future<void> open() async {
     await dispose();
+    final watch = Stopwatch()..start();
     final List<plugin.CameraDescription> cameras;
     try {
       cameras = await plugin.availableCameras();
     } on plugin.CameraException catch (e) {
+      diagnostics?.set('camera error', '${e.code}: ${e.description}');
       throw mapCameraException(e);
     }
     if (cameras.isEmpty) {
@@ -84,9 +97,36 @@ class PluginCameraGateway implements CameraGateway {
       await controller.initialize();
       await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
     } on plugin.CameraException catch (e) {
+      diagnostics?.set('camera error', '${e.code}: ${e.description}');
       await dispose();
       throw mapCameraException(e);
     }
+    _report(back, cameras.length, controller, watch.elapsedMilliseconds);
+  }
+
+  void _report(
+    plugin.CameraDescription camera,
+    int count,
+    plugin.CameraController controller,
+    int openMs,
+  ) {
+    final d = diagnostics;
+    if (d == null) return;
+    final size = controller.value.previewSize;
+    d.set(
+      'camera',
+      'id ${camera.name}, ${camera.lensDirection.name}, '
+          'sensor ${camera.sensorOrientation} deg, $count found',
+    );
+    d.set(
+      'preview',
+      size == null
+          ? 'unknown'
+          : '${size.width.round()}x${size.height.round()}, '
+                'aspect ${controller.value.aspectRatio.toStringAsFixed(3)}',
+    );
+    d.set('camera open', '$openMs ms');
+    d.set('camera error', 'none');
   }
 
   @override
@@ -105,18 +145,28 @@ class PluginCameraGateway implements CameraGateway {
     if (controller == null || !controller.value.isInitialized) {
       throw const CameraGatewayException(CameraFailure.error, 'not open');
     }
+    final watch = Stopwatch()..start();
     try {
-      return (await controller.takePicture()).path;
+      final path = (await controller.takePicture()).path;
+      diagnostics?.set('shutter', '${watch.elapsedMilliseconds} ms');
+      return path;
     } on plugin.CameraException catch (e) {
+      diagnostics?.set('camera error', '${e.code}: ${e.description}');
       throw mapCameraException(e);
     }
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> dispose() {
     final controller = _controller;
     _controller = null;
-    if (controller == null) return;
+    if (controller != null) {
+      _releasing = _releasing.then((_) => _release(controller));
+    }
+    return _releasing;
+  }
+
+  Future<void> _release(plugin.CameraController controller) async {
     try {
       await controller.dispose();
     } catch (_) {

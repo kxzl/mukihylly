@@ -1498,12 +1498,6 @@ abstract final class BookTokens {
   /// seen on it.
   static const Color creaseBandNight = Color(0xBF0F121B);
 
-  /// The side supports of the wall (the flaps of a pop-up book): a flat
-  /// paper triangle at each side of the wall, [gussetReach] dp wide and up
-  /// to [gussetHeight] dp tall, from the wall's side edge down to the floor.
-  static const double gussetReach = 20;
-  static const double gussetHeight = 72;
-
   /// On a page without index tabs the scene's front strip is a low lip of
   /// this height: no prop taller than it, so it never covers printed text.
   static const double frontLip = 28;

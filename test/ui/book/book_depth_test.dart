@@ -1,6 +1,6 @@
 // Stage depth at rest (art pass 4, P1): the valley fold and the sheet edge
-// of the floor, the wall's side supports, the stronger shadows, the resting
-// lean behind its token, and a frozen run that plans late pieces.
+// of the floor, the stronger shadows, the resting lean behind its token,
+// and a frozen run that plans late pieces.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,29 +132,14 @@ void main() {
     });
   });
 
-  group('the side supports', () {
-    test('two flat triangles, vertical towards the wall, sloping out', () {
-      const size = Size(200, 72);
-      final path = gussetShape(size);
-      // Foot of each triangle, on the floor line, at the outer corner.
-      expect(path.contains(const Offset(2, 70)), isTrue);
-      expect(path.contains(const Offset(198, 70)), isTrue);
-      // Beside the wall at the top, and out past the slope: empty.
-      expect(path.contains(const Offset(19, 10)), isTrue);
-      expect(path.contains(const Offset(2, 10)), isFalse);
-      expect(path.contains(const Offset(198, 10)), isFalse);
-      // The middle is the wall's: nothing there.
-      expect(path.contains(const Offset(100, 36)), isFalse);
-      final bounds = path.getBounds();
-      expect(bounds.top, 0);
-      expect(bounds.bottom, 72);
-    });
-
-    Future<void> pumpPage(WidgetTester tester, BookCrease crease) {
+  testWidgets('no gusset or support piece is built on a book page', (
+    tester,
+  ) async {
+    for (final crease in [BookCrease.tall, BookCrease.low]) {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      return tester.pumpWidget(
+      await tester.pumpWidget(
         motionApp(
           home: BookPage(
             pageKey: 'depth',
@@ -164,47 +149,15 @@ void main() {
           ),
         ),
       );
+      // The wall is the only stand-up this page builds (no scene, no
+      // pieces): no flap or support stands at its sides.
+      final standUps = tester.widgetList<StandUp>(find.byType(StandUp));
+      expect(standUps.map((w) => w.depth), [BookDepth.wall]);
+      expect(
+        standUps.where((w) => w.shadow.kind == PaperShadowKind.path),
+        isEmpty,
+      );
     }
-
-    Finder supports() => find.byWidgetPredicate(
-      (w) => w is StandUp && w.shadow == const PaperShadow.path(gussetShape),
-    );
-
-    testWidgets('a tall wall has them, standing on the crease at each side '
-        'of the panel', (tester) async {
-      await pumpPage(tester, BookCrease.tall);
-      expect(supports(), findsOneWidget);
-      final rect = tester.getRect(supports());
-      expect(rect.height, BookTokens.gussetHeight);
-      expect(rect.bottom, closeTo(0.36 * 800, 0.01), reason: 'on the crease');
-      expect(
-        rect.left,
-        BookGutter.width + BookTokens.wallInset - BookTokens.gussetReach,
-      );
-      expect(
-        rect.right,
-        400 -
-            BookTokens.stackEdge -
-            BookTokens.wallInset +
-            BookTokens.gussetReach,
-      );
-      // They stand up with the strips, and cast a flat shadow.
-      expect(tester.widget<StandUp>(supports()).depth, BookDepth.far);
-    });
-
-    testWidgets('a low wall has shorter ones, a header-band wall none', (
-      tester,
-    ) async {
-      await pumpPage(tester, BookCrease.low);
-      final low = tester.getRect(supports());
-      expect(low.height, lessThanOrEqualTo(BookTokens.gussetHeight));
-      expect(low.height, greaterThan(0));
-      tester.view.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.view.platformDispatcher.clearAllTestValues);
-      await pumpPage(tester, BookCrease.low);
-      await tester.pump();
-      expect(supports(), findsNothing);
-    });
   });
 
   testWidgets('at night the crease and the sheet edge use the dark flat ink, '

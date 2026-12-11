@@ -423,12 +423,6 @@ class _BookPageState extends State<BookPage>
           size.width - BookTokens.stackEdge - BookTokens.wallInset,
           crease,
         );
-        // The supports are half as tall as the wall, at most
-        // `BookTokens.gussetHeight`; at large text the wall is the header
-        // band only and has none.
-        final gusset = large
-            ? 0.0
-            : math.min(BookTokens.gussetHeight, (crease - wall.top) / 2);
         final list = _list(context, crease - band);
         return Stack(
           fit: StackFit.expand,
@@ -465,38 +459,6 @@ class _BookPageState extends State<BookPage>
                 child: SceneBackdrop(
                   layers: front ? SceneLayers.strips : SceneLayers.allStrips,
                   scroll: scroll,
-                ),
-              ),
-            // The wall's side supports: paper flaps in front of the strips,
-            // from the wall's side edges down to the floor. They move with
-            // the wall and lean with it.
-            if (gusset > 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: crease,
-                child: _Parallax(
-                  scroll: scroll,
-                  factor: BookTokens.parallaxWall,
-                  child: _RestLean(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Positioned(
-                          left: wall.left - BookTokens.gussetReach,
-                          width: wall.width + 2 * BookTokens.gussetReach,
-                          bottom: 0,
-                          height: gusset,
-                          child: StandUp(
-                            depth: BookDepth.far,
-                            shadow: const PaperShadow.path(gussetShape),
-                            child: const _Gussets(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             // Wall props on the stage.
@@ -819,70 +781,6 @@ class FloorSheetPainter extends CustomPainter {
       old.line != line ||
       old.shadow != shadow ||
       old.lead != lead;
-}
-
-/// The wall's side supports as one paper cut-out: at each end of its box a
-/// flat triangle, vertical on the side facing the wall and sloping out to the
-/// floor, in paper with a pencil outline. The box is the wall's width plus
-/// the reach at each side; the middle stays empty.
-class _Gussets extends StatelessWidget {
-  const _Gussets();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _GussetPainter(paper: colors.card, line: colors.pencil),
-        ),
-      ),
-    );
-  }
-}
-
-/// The outline of both supports in a box of [size]: what the flat shadow
-/// of the [_Gussets] follows. A top-level function, so it is equal from
-/// build to build.
-Path gussetShape(Size size) {
-  const reach = BookTokens.gussetReach;
-  final h = size.height;
-  final w = size.width;
-  return Path()
-    ..moveTo(reach, 0)
-    ..lineTo(reach, h)
-    ..lineTo(0, h)
-    ..close()
-    ..moveTo(w - reach, 0)
-    ..lineTo(w - reach, h)
-    ..lineTo(w, h)
-    ..close();
-}
-
-class _GussetPainter extends CustomPainter {
-  _GussetPainter({required this.paper, required this.line});
-
-  final Color paper;
-  final Color line;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final path = gussetShape(size);
-    canvas.drawPath(path, Paint()..color = paper);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = PencilTokens.lineWidth
-        ..color = line,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GussetPainter old) =>
-      old.paper != paper || old.line != line;
 }
 
 /// Tips [child] back on its base by `BookTokens.restLeanDegrees` while

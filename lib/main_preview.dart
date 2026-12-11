@@ -16,6 +16,7 @@ import 'preview/book_gallery.dart';
 import 'preview/kit_gallery.dart';
 import 'preview/memory_collection_file.dart';
 import 'ui/book/book_preview.dart';
+import 'ui/book/paper_lift.dart';
 import 'ui/pencil/pencil.dart';
 import 'ui/scene/scene_precache.dart';
 import 'preview/preview_config.dart';
@@ -34,6 +35,8 @@ Future<void> main() async {
   BookPreview.turnFrom = config.turnFrom;
   BookPreview.turnT = config.turnT;
   BookPreview.scroll = config.scroll;
+  PaperLiftScrollBehavior.platformOverride = TargetPlatform.values
+      .asNameMap()[config.platform];
   // `#/kit`: the kit gallery instead of the app.
   if (Uri.base.fragment.startsWith('/kit')) {
     runApp(

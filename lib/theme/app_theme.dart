@@ -1514,6 +1514,18 @@ abstract final class BookTokens {
   static bool restLean = const bool.fromEnvironment('MUKI_REST_LEAN');
   static const double restLeanDegrees = 8;
 
+  /// The paper lift at the end of a scroll (`PaperLift`, timing in
+  /// `AppMotion.liftSettle`): the floor sheet, hinged at the spine, lifts its
+  /// free edge up to [liftRise] dp, and the flat shadow of the lifted edge
+  /// grows by up to [liftShadow] dp. The finger drags [liftDrag] dp past the
+  /// end for the full lift; a fling that hits the end lifts by its speed over
+  /// [liftFlingVelocity] dp/s, at most [liftFlingMax] of the full lift.
+  static const double liftRise = 8;
+  static const double liftShadow = 4;
+  static const double liftDrag = 96;
+  static const double liftFlingVelocity = 3000;
+  static const double liftFlingMax = 0.6;
+
   /// A tapped index tab rises this far, with one overshoot.
   static const double tabSpring = 8;
 

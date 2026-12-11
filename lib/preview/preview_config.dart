@@ -10,7 +10,8 @@ import '../ui/screens/settings/scenes.dart';
 /// `?motion=reduced|full`, `?turn=<from>&t=<0..1>` (freeze a page change
 /// from tab `<from>`, an index or a Home tab name, into the shown page at
 /// `t`; motion is then full unless `motion=` says otherwise), `?scroll=<dp>`
-/// (book pages start scrolled), `?page=<n>` (the `#/book` gallery's first
+/// (book pages start scrolled), `?platform=android|ios` (scroll like that
+/// platform: a desktop browser would bounce), `?page=<n>` (the `#/book` gallery's first
 /// page). The route is the hash: `#/missing`. The real app
 /// has none of this: it is read only by `lib/main_preview.dart`.
 class PreviewConfig {
@@ -25,6 +26,7 @@ class PreviewConfig {
     this.turnT = 1,
     this.scroll = 0,
     this.page = 0,
+    this.platform,
   });
 
   /// Reads [query], the query parameters of the page address.
@@ -41,6 +43,7 @@ class PreviewConfig {
       turnT: (double.tryParse(query['t'] ?? '') ?? 1).clamp(0.0, 1.0),
       scroll: double.tryParse(query['scroll'] ?? '') ?? 0,
       page: int.tryParse(query['page'] ?? '') ?? 0,
+      platform: query['platform'],
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.light),
       language: query['lang'] ?? 'en',
       owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
@@ -68,6 +71,9 @@ class PreviewConfig {
 
   /// The first page of the `#/book` gallery.
   final int page;
+
+  /// A `TargetPlatform` name to scroll like, or null for the browser's own.
+  final String? platform;
 
   final ThemeSetting theme;
   final String language;

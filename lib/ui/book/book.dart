@@ -17,5 +17,6 @@ export 'book_print.dart';
 export 'book_tabs.dart';
 export 'book_turn_switcher.dart';
 export 'die_cut.dart';
+export 'paper_lift.dart';
 export 'paper_shadow.dart';
 export 'stand_up.dart';

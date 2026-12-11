@@ -589,6 +589,9 @@ class _BookPageState extends State<BookPage>
       onNotification: (n) => _lift.handle(n, motion),
       child: CustomScrollView(
         controller: _controller,
+        // Also set here, not only on the app: the page is safe under any
+        // host `MaterialApp` (tests, the gallery). It replaces an ambient
+        // `ScrollConfiguration` for this list.
         scrollBehavior: const PaperLiftScrollBehavior(),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: gap)),
@@ -793,7 +796,7 @@ class FloorSheetPainter extends CustomPainter {
         final reach = BookTokens.sheetEdgeShadow + (lifted > 0 ? raise : 0);
         canvas.drawRect(
           Rect.fromLTRB(0, top - reach, size.width, top),
-          Paint()..color = _scaled(lifted > 0 ? 1 : edge),
+          Paint()..color = _scaled(lifted > 0 ? math.max(edge, lifted) : edge),
         );
       }
       if (lifted < 0) {

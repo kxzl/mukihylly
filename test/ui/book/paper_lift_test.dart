@@ -12,23 +12,52 @@ import '../../helpers/fake_catalog.dart';
 import '../motion/motion_test_utils.dart';
 
 final _android = AppTheme.light.copyWith(platform: TargetPlatform.android);
+final _ios = AppTheme.light.copyWith(platform: TargetPlatform.iOS);
 
-Widget _page({bool reduced = false}) => motionApp(
-  theme: _android,
+const _lastRow = ValueKey('last-row');
+
+/// A long page: [before] slivers, 1200 dp of floor, a tappable row, then the
+/// end.
+Widget _page({
+  bool reduced = false,
+  ThemeData? theme,
+  List<Widget> before = const [],
+  VoidCallback? onLastRow,
+}) => motionApp(
+  theme: theme ?? _android,
   reduced: reduced,
-  home: const BookPage(
+  home: BookPage(
     pageKey: 'lift',
     crease: BookCrease.tall,
-    header: BookHeader(title: 'Title'),
-    slivers: [SliverToBoxAdapter(child: SizedBox(height: 1200))],
+    header: const BookHeader(title: 'Title'),
+    slivers: [
+      ...before,
+      const SliverToBoxAdapter(child: SizedBox(height: 1200)),
+      SliverToBoxAdapter(
+        child: GestureDetector(
+          key: _lastRow,
+          behavior: HitTestBehavior.opaque,
+          onTap: onLastRow,
+          child: const SizedBox(height: 60),
+        ),
+      ),
+    ],
   ),
 );
 
-Future<void> _pump(WidgetTester tester, {bool reduced = false}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  bool reduced = false,
+  ThemeData? theme,
+  List<Widget> before = const [],
+  VoidCallback? onLastRow,
+}) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_page(reduced: reduced));
+  await tester.pumpWidget(
+    _page(reduced: reduced, theme: theme, before: before, onLastRow: onLastRow),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -50,8 +79,12 @@ double _lift(WidgetTester tester) => tester
     .value;
 
 /// Drags the finger [pull] dp past the end it is at, and keeps it down.
-Future<TestGesture> _pull(WidgetTester tester, double pull) async {
-  final gesture = await tester.startGesture(const Offset(200, 400));
+Future<TestGesture> _pull(
+  WidgetTester tester,
+  double pull, {
+  Offset from = const Offset(200, 400),
+}) async {
+  final gesture = await tester.startGesture(from);
   // The touch slop eats the first move; the rest of it is past the end.
   await gesture.moveBy(Offset(0, pull.sign * 30));
   await gesture.moveBy(Offset(0, pull));
@@ -99,47 +132,191 @@ void main() {
       expect(_lift(tester), 0);
     });
 
-    testWidgets('the list is skewed with the sheet, and the end stays '
-        'reachable', (tester) async {
-      await _pump(tester);
+    testWidgets('the list is skewed with the sheet, and its last row can '
+        'still be tapped while it is lifted', (tester) async {
+      var taps = 0;
+      await _pump(tester, onLastRow: () => taps++);
       _jump(tester, end: true);
       await tester.pump();
       final gesture = await _pull(tester, -96);
-      final skews = tester
-          .widgetList<Transform>(
-            find.descendant(
-              of: find.byType(PaperLiftSkew),
-              matching: find.byType(Transform),
-            ),
-          )
-          .first;
-      expect(skews.transform.entry(1, 0), isNot(0));
       await gesture.up();
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(
-        tester
-            .state<ScrollableState>(find.byType(Scrollable).first)
-            .position
-            .extentAfter,
-        0,
-      );
-    });
-
-    testWidgets('a fling into the end gives a small kick that settles', (
-      tester,
-    ) async {
-      await _pump(tester);
-      _jump(tester, end: true);
+      // Finger up, the lift is still on its way back.
       await tester.pump();
-      await tester.fling(
-        find.byType(CustomScrollView),
-        const Offset(0, -300),
-        3000,
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(_lift(tester), lessThan(-0.3));
+      final skew = tester.widget<Transform>(
+        find.descendant(
+          of: find.byType(PaperLiftSkew),
+          matching: find.byType(Transform),
+        ),
       );
-      await tester.pump();
-      expect(_lift(tester), lessThan(0));
+      expect(skew.transform.entry(1, 0), isNot(0));
+      await tester.tapAt(tester.getCenter(find.byKey(_lastRow)));
+      expect(taps, 1);
       await tester.pump(const Duration(milliseconds: 250));
       expect(_lift(tester), 0);
+    });
+
+    testWidgets('a fling that runs into the end kicks the lift by its speed '
+        'and settles', (tester) async {
+      await _pump(tester);
+      // Mid-list: the fling itself does not drag past the end.
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      position.jumpTo(position.maxScrollExtent - 300);
+      await tester.pump();
+      expect(_lift(tester), 0);
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, -200),
+        4000,
+      );
+      var deepest = 0.0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        deepest = deepest < _lift(tester) ? deepest : _lift(tester);
+      }
+      expect(deepest, lessThan(-0.2), reason: 'the kick');
+      expect(deepest, greaterThanOrEqualTo(-BookTokens.liftFlingMax));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(_lift(tester), 0);
+    });
+
+    testWidgets('on iOS the lift follows the bounce past the end', (
+      tester,
+    ) async {
+      await _pump(tester, theme: _ios);
+      _jump(tester, end: true);
+      await tester.pump();
+      final gesture = await _pull(tester, -90);
+      expect(_lift(tester), lessThan(-0.1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lift(tester), 0);
+      // And at the top.
+      _jump(tester, end: false);
+      await tester.pump();
+      final top = await _pull(tester, 90);
+      expect(_lift(tester), greaterThan(0.1));
+      await top.up();
+      await tester.pumpAndSettle();
+      expect(_lift(tester), 0);
+    });
+
+    testWidgets('a nested scrollable never lifts the page', (tester) async {
+      await _pump(
+        tester,
+        before: [
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 50,
+              child: SingleChildScrollView(
+                key: const ValueKey('chips'),
+                scrollDirection: Axis.horizontal,
+                child: Container(width: 900, height: 50, color: Colors.red),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 100,
+              child: ListView(
+                key: const ValueKey('inner'),
+                children: const [SizedBox(height: 400)],
+              ),
+            ),
+          ),
+        ],
+      );
+      for (final key in const ['chips', 'inner']) {
+        final at = tester.getCenter(find.byKey(ValueKey(key)));
+        // Past the start of the inner one, which is where it is at rest.
+        final gesture = await tester.startGesture(at);
+        await gesture.moveBy(const Offset(40, 30));
+        await gesture.moveBy(const Offset(60, 90));
+        await tester.pump();
+        expect(_lift(tester), 0, reason: key);
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('lifting does not rebuild the list', (tester) async {
+      var builds = 0;
+      await _pump(
+        tester,
+        before: [
+          SliverToBoxAdapter(
+            child: Builder(
+              builder: (context) {
+                builds++;
+                return const SizedBox(height: 10);
+              },
+            ),
+          ),
+        ],
+      );
+      _jump(tester, end: true);
+      await tester.pump();
+      _jump(tester, end: false);
+      await tester.pump();
+      final before = builds;
+      final gesture = await _pull(tester, 90);
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(_lift(tester), greaterThan(0.5));
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(_lift(tester), 0);
+      expect(builds, before, reason: 'only the transform and the sheet change');
+    });
+
+    testWidgets('the top shadow grows from nothing, it does not pop in', (
+      tester,
+    ) async {
+      final lift = ValueNotifier<double>(0.05);
+      final scroll = ValueNotifier<double>(0);
+      addTearDown(lift.dispose);
+      addTearDown(scroll.dispose);
+      const shadow = Color(0x2E2A3A2E);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: CustomPaint(
+              size: const Size(400, 600),
+              painter: FloorSheetPainter(
+                scroll: scroll,
+                gap: 200,
+                lead: 4,
+                paper: const Color(0xFFFFFFFF),
+                line: const Color(0xFF000000),
+                shadow: shadow,
+                lift: lift,
+              ),
+            ),
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(find.byType(CustomPaint));
+      const top = 4 + 200.0;
+      final reach = BookTokens.sheetEdgeShadow + 0.05 * BookTokens.liftShadow;
+      expect(
+        box,
+        paints
+          ..rect() // the paper
+          ..rect() // the valley bands, under the line
+          ..rect()
+          ..rect(
+            rect: Rect.fromLTRB(0, top - reach, 400, top),
+            color: shadow.withValues(alpha: shadow.a * 0.05),
+          ),
+      );
     });
 
     testWidgets('reduced motion: a hard stop, no lift', (tester) async {

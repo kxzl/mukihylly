@@ -10,13 +10,13 @@ import '../../theme/app_theme.dart';
 /// Android's stretch (and the older glow) is gone; a [BookPage] shows the
 /// paper lift ([PaperLift]) instead, and other scrollables simply stop at
 /// their end. The physics stay the platform's own: clamping on Android,
-/// bouncing on iOS.
+/// bouncing on iOS (where [PaperLift] follows the bounce).
 class PaperLiftScrollBehavior extends MaterialScrollBehavior {
   const PaperLiftScrollBehavior();
 
   /// Pretends to run on this platform, for the web preview (`?platform=`):
-  /// a browser on a desktop would scroll with iOS physics. The app never
-  /// sets it.
+  /// a browser on a desktop would scroll with iOS physics. Only
+  /// `lib/main_preview.dart` sets it; the app never does.
   static TargetPlatform? platformOverride;
 
   @override
@@ -36,8 +36,10 @@ class PaperLiftScrollBehavior extends MaterialScrollBehavior {
 /// negative at the trailing end (the bottom): it has the sign of the way the
 /// page was pushed, so a viewer reads it as the page following the finger.
 ///
-/// Feed it the page's scroll notifications ([handle]). While a finger drags
-/// past the end the lift follows it (`BookTokens.liftDrag` dp of drag for
+/// Feed it the page's scroll notifications ([handle]). On iOS, whose bouncing
+/// physics send no overscroll notification, the lift follows the bounce
+/// itself (how far the position is out of range). On Android's clamping
+/// physics, while a finger drags past the end the lift follows it (`BookTokens.liftDrag` dp of drag for
 /// the full lift). A fling that hits the end gives a small kick by its speed.
 /// When the finger lets go, or the kick is given, the lift settles back to
 /// flat in `AppMotion.liftSettle`. Under reduced motion there is no lift.
@@ -60,7 +62,7 @@ class PaperLift extends ValueNotifier<double> {
   double _pull = 0;
 
   /// The skew of the floor for a lift of [lift], as a matrix: hinged at the
-  /// left edge, the right edge moves `BookTokens.liftRise * lift` dp down
+  /// left edge (the spine, the gutter being a few dp wide), the right edge moves `BookTokens.liftRise * lift` dp down
   /// (up when negative). Text stays flat in its plane.
   static Matrix4 skewOf(double lift, double width) {
     final m = Matrix4.identity();
@@ -76,7 +78,16 @@ class PaperLift extends ValueNotifier<double> {
       if (value != 0) _reset();
       return false;
     }
-    if (n is ScrollStartNotification) {
+    final out = _outOfRange(n.metrics);
+    if (out != 0) {
+      // Bouncing physics (iOS): the position itself is past the end, in a
+      // drag and in the spring back. The lift follows it and needs no settle.
+      if (n is ScrollUpdateNotification) {
+        _settle.stop();
+        _pull = out.clamp(-BookTokens.liftDrag, BookTokens.liftDrag);
+        value = -_pull / BookTokens.liftDrag;
+      }
+    } else if (n is ScrollStartNotification) {
       _settle.stop();
       _pull = -value * BookTokens.liftDrag;
     } else if (n is OverscrollNotification) {
@@ -104,6 +115,14 @@ class PaperLift extends ValueNotifier<double> {
       _release(motion);
     }
     return false;
+  }
+
+  /// How far [m] is past its nearest end, with the sign of an overscroll
+  /// (negative at the top), or 0 within range.
+  static double _outOfRange(ScrollMetrics m) {
+    if (m.pixels < m.minScrollExtent) return m.pixels - m.minScrollExtent;
+    if (m.pixels > m.maxScrollExtent) return m.pixels - m.maxScrollExtent;
+    return 0;
   }
 
   /// A fling hit the end: lift by its speed, then settle.

@@ -37,4 +37,24 @@ void main() {
       ),
     );
   });
+
+  test('the manifest drops the microphone the camera plugin adds', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+
+    expect(
+      manifest,
+      contains(
+        '<uses-permission android:name="android.permission.RECORD_AUDIO" '
+        'tools:node="remove"/>',
+      ),
+    );
+    expect(
+      manifest,
+      contains(
+        '<uses-feature android:name="android.hardware.microphone" '
+        'tools:node="remove"/>',
+      ),
+    );
+  });
 }

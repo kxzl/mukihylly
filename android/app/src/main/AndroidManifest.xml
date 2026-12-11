@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- To fetch the catalog. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- For the guided photo of the user's own mug. The camera is optional, so
@@ -6,6 +7,13 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- The camera plugin adds these for video, which the app never records:
+         a microphone permission the app never asks for would show in the
+         phone's app info, and a required microphone or "any camera" feature
+         would keep some phones from installing it. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:node="replace"/>
+    <uses-feature android:name="android.hardware.microphone" tools:node="remove"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
     <application
         android:label="Mukihylly"
         android:name="${applicationName}"

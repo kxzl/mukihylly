@@ -7,7 +7,7 @@ import '../../theme/app_theme.dart';
 /// The camera diagnostics readout: a small dark box of `name: value` lines
 /// and the latest events, for a screenshot when a phone test fails. Draws
 /// nothing when [diagnostics] is null (a normal build). Ignores touches.
-/// Developer text: English only, not in `strings.dart`.
+/// DEBUG ONLY developer text: English on purpose, not in `strings.dart`.
 class DiagnosticsPanel extends StatelessWidget {
   const DiagnosticsPanel({super.key, required this.diagnostics});
 

@@ -49,6 +49,10 @@ abstract interface class SubjectSegmenter {
   /// Cuts the subject out of [photo] (a JPEG or PNG file; a huge photo is
   /// scaled down first). Throws [SegmenterUnavailable] or [CutoutFailed].
   Future<Cutout> cut(File photo);
+
+  /// Frees the native segmenter. Safe at any time, also while a [cut] is
+  /// stuck; the next [cut] or [warmUp] makes a new one.
+  Future<void> release();
 }
 
 /// The segmenter of a platform that has none: every cut says unavailable.
@@ -61,4 +65,7 @@ class NoSegmenter implements SubjectSegmenter {
   @override
   Future<Cutout> cut(File photo) =>
       Future.error(const SegmenterUnavailable('no implementation'));
+
+  @override
+  Future<void> release() async {}
 }

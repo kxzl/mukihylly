@@ -31,6 +31,13 @@ class PhotoRefused extends PhotoResult {
   final MaskVerdict verdict;
 }
 
+/// The cutout took longer than the limit (see [PhotoPipeline.cutTimeout]):
+/// most likely the model is still downloading. The user retakes, waits for a
+/// better connection, or uses the photo as it is.
+class PhotoTimedOut extends PhotoResult {
+  const PhotoTimedOut();
+}
+
 /// This phone cannot cut out a subject (see [SegmenterUnavailable]).
 class PhotoUnavailable extends PhotoResult {
   const PhotoUnavailable();
@@ -77,9 +84,11 @@ class PhotoPipeline {
       d?.set('cutout', 'unavailable: ${e.reason}');
       return const PhotoUnavailable();
     } on TimeoutException {
-      // The model is most likely still downloading.
+      // The model is most likely still downloading. The stuck call cannot be
+      // cancelled, so the native client is freed: a retake starts a clean one.
       d?.set('cutout', 'timed out after ${cutTimeout.inSeconds} s');
-      return const PhotoUnavailable();
+      unawaited(segmenter.release().then<void>((_) {}, onError: (Object _) {}));
+      return const PhotoTimedOut();
     } on CutoutFailed catch (e) {
       d?.set('cutout', 'failed: ${e.reason}');
       return const PhotoFailed();

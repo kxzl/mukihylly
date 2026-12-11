@@ -10,6 +10,8 @@ const bool kCaptureDiagnostics =
 /// `name: value` lines the owner can screenshot, and the same lines in the log
 /// (`adb logcat -s flutter`). Developer text, English only, never user
 /// facing: a normal build creates none of this (see [kCaptureDiagnostics]).
+/// DEBUG ONLY: the lines are English on purpose and stay out of
+/// `lib/strings.dart`.
 class CaptureDiagnostics extends ChangeNotifier {
   /// [now] is a seam for tests.
   CaptureDiagnostics({DateTime Function()? now}) : _now = now ?? DateTime.now;

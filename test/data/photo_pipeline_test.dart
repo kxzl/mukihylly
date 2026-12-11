@@ -71,7 +71,7 @@ void main() {
   });
 
   group('a cutout that never ends', () {
-    test('times out into "unavailable", so the user can go on', () async {
+    test('times out into "too slow" and frees the native segmenter', () async {
       final segmenter = _HangingSegmenter();
 
       final result = await PhotoPipeline(
@@ -79,8 +79,9 @@ void main() {
         cutTimeout: const Duration(milliseconds: 30),
       ).makeStandard(anyPhoto);
 
-      expect(result, isA<PhotoUnavailable>());
+      expect(result, isA<PhotoTimedOut>());
       expect(segmenter.cuts, 1);
+      expect(segmenter.releases, 1);
     });
   });
 
@@ -195,6 +196,7 @@ void main() {
 /// A segmenter whose cutout never answers (a model download that stalls).
 class _HangingSegmenter implements SubjectSegmenter {
   int cuts = 0;
+  int releases = 0;
 
   @override
   Future<void> warmUp() async {}
@@ -204,4 +206,7 @@ class _HangingSegmenter implements SubjectSegmenter {
     cuts++;
     return Completer<Cutout>().future;
   }
+
+  @override
+  Future<void> release() async => releases++;
 }

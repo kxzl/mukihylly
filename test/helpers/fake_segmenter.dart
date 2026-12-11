@@ -19,9 +19,13 @@ class FakeSegmenter implements SubjectSegmenter {
 
   int cuts = 0;
   int warmUps = 0;
+  int releases = 0;
 
   @override
   Future<void> warmUp() async => warmUps++;
+
+  @override
+  Future<void> release() async => releases++;
 
   @override
   Future<Cutout> cut(File photo) async {

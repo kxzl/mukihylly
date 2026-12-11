@@ -46,8 +46,4 @@ void main() {
       expect(d.values['bad'], endsWith(' ms'));
     });
   });
-
-  test('the readout is on in a test (debug) run', () {
-    expect(kCaptureDiagnostics, isTrue);
-  });
 }

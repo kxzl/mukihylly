@@ -52,9 +52,14 @@ void main() {
     final d = CaptureDiagnostics()..set('a', 'b');
     await tester.pumpWidget(host(d));
 
+    // The Material app puts its own IgnorePointer above every widget, so only
+    // the panel's own subtree counts.
     expect(
-      find.ancestor(of: panel, matching: find.byType(IgnorePointer)),
-      findsWidgets,
+      find.descendant(
+        of: find.byType(DiagnosticsPanel),
+        matching: find.byType(IgnorePointer),
+      ),
+      findsOneWidget,
     );
   });
 }

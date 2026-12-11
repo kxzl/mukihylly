@@ -58,19 +58,68 @@ abstract interface class CameraGateway {
 /// Android, AVFoundation on iPhone).
 class PluginCameraGateway implements CameraGateway {
   /// [diagnostics] gets the camera id, sizes, timings and errors (a phone test
-  /// build only; null otherwise).
-  PluginCameraGateway({this.diagnostics});
+  /// build only; null otherwise). [releaseWait] is the longest [open] waits
+  /// for a camera that is still closing.
+  PluginCameraGateway({
+    this.diagnostics,
+    this.releaseWait = defaultReleaseWait,
+  });
 
   final CaptureDiagnostics? diagnostics;
+  final Duration releaseWait;
+
+  /// Long enough for CameraX to close, short enough that a close that never
+  /// ends does not hold the screen on "Starting the camera".
+  static const Duration defaultReleaseWait = Duration(seconds: 3);
+
   plugin.CameraController? _controller;
 
-  /// The release that is still running. [open] waits for it, so a camera that
-  /// is being released is never opened again before it is free.
-  Future<void> _releasing = Future.value();
+  /// Counts opens and releases. An [open] that finds the number changed was
+  /// overtaken (a pause, a close, a newer open): it frees only its own camera
+  /// and gives up, so it never frees or replaces the newer one.
+  int _generation = 0;
+
+  /// The release that is still running. Shared by every gateway: each visit to
+  /// the capture screen makes a new gateway, and its [open] must still wait
+  /// for the camera the last visit is closing.
+  static Future<void> _releasing = Future.value();
+
+  /// Forgets the release in progress (for tests).
+  @visibleForTesting
+  static void forgetReleases() => _releasing = Future.value();
+
+  /// Waits for the running release, for at most [releaseWait].
+  Future<void> _settled() => _releasing.timeout(releaseWait, onTimeout: () {});
+
+  /// Queues the release of [controller] behind the one that is running.
+  void _release(plugin.CameraController controller) {
+    _releasing = _settled().then((_) async {
+      try {
+        await controller.dispose();
+      } catch (_) {
+        // Already released by the system: nothing left to free.
+      }
+    });
+  }
+
+  /// Gives up an [open] that was overtaken: frees its own [controller], never
+  /// the current one.
+  Never _overtaken(plugin.CameraController? controller) {
+    if (controller != null) {
+      if (identical(_controller, controller)) _controller = null;
+      _release(controller);
+    }
+    throw const CameraGatewayException(CameraFailure.error, 'open overtaken');
+  }
 
   @override
   Future<void> open() async {
-    await dispose();
+    final mine = ++_generation;
+    final old = _controller;
+    _controller = null;
+    if (old != null) _release(old);
+    await _settled();
+    if (mine != _generation) _overtaken(null);
     final watch = Stopwatch()..start();
     final List<plugin.CameraDescription> cameras;
     try {
@@ -79,6 +128,7 @@ class PluginCameraGateway implements CameraGateway {
       diagnostics?.set('camera error', '${e.code}: ${e.description}');
       throw mapCameraException(e);
     }
+    if (mine != _generation) _overtaken(null);
     if (cameras.isEmpty) {
       throw const CameraGatewayException(CameraFailure.noCamera);
     }
@@ -95,12 +145,17 @@ class PluginCameraGateway implements CameraGateway {
     _controller = controller;
     try {
       await controller.initialize();
-      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      if (mine == _generation) {
+        await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      }
     } on plugin.CameraException catch (e) {
+      if (mine != _generation) _overtaken(controller);
       diagnostics?.set('camera error', '${e.code}: ${e.description}');
-      await dispose();
+      _controller = null;
+      _release(controller);
       throw mapCameraException(e);
     }
+    if (mine != _generation) _overtaken(controller);
     _report(back, cameras.length, controller, watch.elapsedMilliseconds);
   }
 
@@ -158,20 +213,11 @@ class PluginCameraGateway implements CameraGateway {
 
   @override
   Future<void> dispose() {
+    _generation++;
     final controller = _controller;
     _controller = null;
-    if (controller != null) {
-      _releasing = _releasing.then((_) => _release(controller));
-    }
-    return _releasing;
-  }
-
-  Future<void> _release(plugin.CameraController controller) async {
-    try {
-      await controller.dispose();
-    } catch (_) {
-      // Already released by the system: nothing left to free.
-    }
+    if (controller != null) _release(controller);
+    return _settled();
   }
 }
 

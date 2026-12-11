@@ -155,4 +155,5 @@ const Map<String, String> stringsSv = {
   'editionRegular': 'Vanlig',
   'dateFormat': '{day} {month} {year}',
   'monthsShort': 'jan.,feb.,mars,apr.,maj,juni,juli,aug.,sep.,okt.,nov.,dec.',
+  'photoCutoutSlow': 'Frilägget tar för lång tid. Kontrollera anslutningen (Wi-Fi fungerar bäst), ta sedan om bilden eller använd den som den är.',
 };

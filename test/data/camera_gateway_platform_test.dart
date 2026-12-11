@@ -1,7 +1,4 @@
-// The camera plugin's platform interface and its test mixin are not direct
-// dependencies of the app; they are the plugin's own seam, used here only to
-// stand in for the phone.
-// ignore_for_file: depend_on_referenced_packages
+// The camera plugin's own platform seam stands in for the phone here.
 import 'dart:async';
 
 import 'package:camera/camera.dart' as plugin;
@@ -21,18 +18,24 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   final CameraException? createError;
   final List<String> log = [];
   Completer<void>? holdDispose;
+  Completer<void>? holdCameras;
+  Completer<void>? holdInit;
   int _nextId = 0;
 
   @override
-  Future<List<CameraDescription>> availableCameras() async =>
-      cameras ??
-      const [
-        CameraDescription(
-          name: '0',
-          lensDirection: CameraLensDirection.back,
-          sensorOrientation: 90,
-        ),
-      ];
+  Future<List<CameraDescription>> availableCameras() async {
+    final hold = holdCameras;
+    holdCameras = null;
+    await hold?.future;
+    return cameras ??
+        const [
+          CameraDescription(
+            name: '0',
+            lensDirection: CameraLensDirection.back,
+            sensorOrientation: 90,
+          ),
+        ];
+  }
 
   @override
   Future<int> createCameraWithSettings(
@@ -72,7 +75,13 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Future<void> initializeCamera(
     int cameraId, {
     ImageFormatGroup imageFormatGroup = ImageFormatGroup.unknown,
-  }) async => log.add('init $cameraId');
+  }) async {
+    log.add('init $cameraId');
+    final hold = holdInit;
+    holdInit = null;
+    await hold?.future;
+    log.add('init done $cameraId');
+  }
 
   @override
   Future<void> lockCaptureOrientation(
@@ -95,8 +104,16 @@ void main() {
   late _FakePlatform platform;
 
   Future<void> install(_FakePlatform p) async {
+    PluginCameraGateway.forgetReleases();
     platform = p;
     CameraPlatform.instance = p;
+  }
+
+  /// Lets queued microtasks and zero timers run.
+  Future<void> settle() async {
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
   }
 
   test(
@@ -167,8 +184,7 @@ void main() {
       // The screen releases without waiting, then the app resumes.
       unawaited(gateway.dispose());
       final reopened = gateway.open();
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+      await settle();
 
       expect(platform.log, isNot(contains('create 1')));
 
@@ -179,6 +195,150 @@ void main() {
         platform.log.indexOf('release end 0'),
         lessThan(platform.log.indexOf('create 1')),
       );
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'a new gateway (the next visit) also waits for the closing camera',
+    () async {
+      await install(_FakePlatform());
+      final first = PluginCameraGateway();
+      await first.open();
+      platform.holdDispose = Completer<void>();
+
+      // Leave the capture screen, and at once open "Add my photo" again: the
+      // new visit has a new gateway.
+      unawaited(first.dispose());
+      final second = PluginCameraGateway();
+      final reopened = second.open();
+      await settle();
+
+      expect(platform.log, isNot(contains('create 1')));
+
+      platform.holdDispose!.complete();
+      await reopened;
+
+      expect(
+        platform.log.indexOf('release end 0'),
+        lessThan(platform.log.indexOf('create 1')),
+      );
+      await second.dispose();
+    },
+  );
+
+  test(
+    'a release that never ends does not hold the next open for ever',
+    () async {
+      await install(_FakePlatform());
+      final first = PluginCameraGateway();
+      await first.open();
+      platform.holdDispose = Completer<void>();
+      unawaited(first.dispose());
+
+      final second = PluginCameraGateway(
+        releaseWait: const Duration(milliseconds: 40),
+      );
+      await second.open();
+
+      expect(platform.log, contains('create 1'));
+      expect(platform.log, isNot(contains('release end 0')));
+      // Let the stuck release go, so no test after this one waits for it.
+      platform.holdDispose!.complete();
+      await second.dispose();
+    },
+  );
+
+  test(
+    'a pause during availableCameras does not start a second camera',
+    () async {
+      await install(_FakePlatform());
+      final gateway = PluginCameraGateway();
+      final hold = Completer<void>();
+      platform.holdCameras = hold;
+
+      // Open #1 is still looking for cameras when the app pauses and resumes.
+      final first = gateway.open();
+      final firstEnds = expectLater(
+        first,
+        throwsA(isA<CameraGatewayException>()),
+      );
+      await settle();
+      unawaited(gateway.dispose());
+      await gateway.open();
+      // Now #1 gets its answer, far too late.
+      hold.complete();
+      await settle();
+
+      expect(platform.log.where((l) => l.startsWith('create')), ['create 0']);
+      await firstEnds;
+      expect(await gateway.takePicture(), '/cache/shot.jpg');
+      // Only one camera was made, and it is still the open one.
+      expect(platform.log.where((l) => l.startsWith('release')), isEmpty);
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'a stale open that ends later does not close the newer camera',
+    () async {
+      await install(_FakePlatform());
+      final gateway = PluginCameraGateway(
+        releaseWait: const Duration(milliseconds: 40),
+      );
+      final hold = Completer<void>();
+      platform.holdInit = hold;
+
+      // Open #1 is starting its camera when the app pauses and resumes.
+      final first = gateway.open();
+      final firstEnds = expectLater(
+        first,
+        throwsA(isA<CameraGatewayException>()),
+      );
+      await settle();
+      unawaited(gateway.dispose());
+      await gateway.open();
+      expect(platform.log, contains('create 1'));
+
+      // Camera 0 finishes starting, long after it was given up.
+      hold.complete();
+      await firstEnds;
+      await settle();
+
+      // Camera 1 is still the open one: it was never released and still shoots.
+      expect(platform.log, isNot(contains('release start 1')));
+      expect(await gateway.takePicture(), '/cache/shot.jpg');
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'a pause while an open waits for the old camera makes no extra camera',
+    () async {
+      await install(_FakePlatform());
+      final gateway = PluginCameraGateway();
+      await gateway.open();
+      platform.holdDispose = Completer<void>();
+      unawaited(gateway.dispose());
+
+      // Open #1 waits for camera 0 to close; the app pauses and resumes.
+      final first = gateway.open();
+      final firstEnds = expectLater(
+        first,
+        throwsA(isA<CameraGatewayException>()),
+      );
+      await settle();
+      unawaited(gateway.dispose());
+      final second = gateway.open();
+      await settle();
+      platform.holdDispose!.complete();
+      await second;
+      await firstEnds;
+
+      expect(platform.log.where((l) => l.startsWith('create')), [
+        'create 0',
+        'create 1',
+      ]);
       await gateway.dispose();
     },
   );

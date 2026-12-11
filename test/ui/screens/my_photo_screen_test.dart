@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,6 +12,7 @@ import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
+import 'package:mukihylly/logic/subject_segmenter.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -174,7 +176,94 @@ Future<void> keepIt(WidgetTester tester, World world) async {
   await tester.pumpAndSettle();
 }
 
+/// A segmenter whose cutout waits for the test to end it.
+class _StuckSegmenter extends FakeSegmenter {
+  final Completer<Cutout> answer = Completer<Cutout>();
+
+  @override
+  Future<Cutout> cut(File photo) {
+    cuts++;
+    return answer.future;
+  }
+}
+
 void main() {
+  group('a cutout that takes too long', () {
+    testWidgets('says so, frees the segmenter, and ignores a late answer', (
+      tester,
+    ) async {
+      final segmenter = _StuckSegmenter();
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(
+          pipeline: PhotoPipeline(
+            segmenter,
+            cutTimeout: const Duration(seconds: 5),
+          ),
+        ),
+      );
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(shutter);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
+      expect(find.text(Strings.photoNoCutout), findsNothing);
+      expect(retake, findsOneWidget);
+      expect(asIs, findsOneWidget);
+      expect(segmenter.releases, 1);
+
+      // The stuck call ends at last: nothing changes and nothing throws.
+      segmenter.answer.completeError(const CutoutFailed('late'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(world.savedFiles(), isEmpty);
+    });
+
+    testWidgets('the slow message is a "choice" screen like the others', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(result: const PhotoTimedOut())),
+      );
+
+      await takePhoto(tester);
+
+      expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
+      expect(retake, findsOneWidget);
+      expect(asIs, findsOneWidget);
+    });
+  });
+
+  group('leaving the photo flow', () {
+    testWidgets('frees the native segmenter', (tester) async {
+      final segmenter = FakeSegmenter.unavailable();
+      await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(segmenter: segmenter)),
+      );
+      expect(segmenter.releases, 0);
+
+      // Open the flow and close the camera at once: the flow ends.
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+
+      expect(segmenter.warmUps, 1);
+      expect(segmenter.releases, 1);
+    });
+  });
+
   group('diagnostics', () {
     testWidgets('the readout follows the flow and is gone without them', (
       tester,

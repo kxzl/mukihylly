@@ -91,11 +91,9 @@ class _CaptureScreenState extends State<CaptureScreen>
       if (session == _session && mounted) _fail(CameraFailure.error);
       return;
     }
-    if (session != _session || !mounted) {
-      // Released or closed while opening.
-      await widget.gateway.dispose();
-      return;
-    }
+    // Released or closed while opening: the gateway has freed its own camera
+    // (a late dispose here could free a newer one).
+    if (session != _session || !mounted) return;
     setState(() => _phase = _Phase.ready);
   }
 
@@ -137,30 +135,33 @@ class _CaptureScreenState extends State<CaptureScreen>
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final body = switch (_phase) {
+      _Phase.failed => _Problem(failure: _failure, onClose: _close),
+      _Phase.opening => _Opening(onClose: _close),
+      _ => _Viewfinder(
+        gateway: widget.gateway,
+        busy: _phase == _Phase.taking,
+        onShoot: _shoot,
+        onClose: _close,
+      ),
+    };
     return Scaffold(
       backgroundColor: colors.inkFixed,
       body: SafeArea(
         child: Stack(
           fit: StackFit.expand,
           children: [
-            switch (_phase) {
-              _Phase.failed => _Problem(failure: _failure, onClose: _close),
-              _Phase.opening => _Opening(onClose: _close),
-              _ => _Viewfinder(
-                gateway: widget.gateway,
-                busy: _phase == _Phase.taking,
-                onShoot: _shoot,
-                onClose: _close,
+            body,
+            // Only in a phone test build; top right, clear of the close
+            // button.
+            if (widget.diagnostics != null)
+              Align(
+                alignment: Alignment.topRight,
+                child: FractionallySizedBox(
+                  widthFactor: 0.6,
+                  child: DiagnosticsPanel(diagnostics: widget.diagnostics),
+                ),
               ),
-            },
-            // Top right, clear of the close button.
-            Align(
-              alignment: Alignment.topRight,
-              child: FractionallySizedBox(
-                widthFactor: 0.6,
-                child: DiagnosticsPanel(diagnostics: widget.diagnostics),
-              ),
-            ),
           ],
         ),
       ),

@@ -154,4 +154,5 @@ const Map<String, String> stringsNb = {
   'editionRegular': 'Vanlig',
   'dateFormat': '{day}. {month} {year}',
   'monthsShort': 'jan.,feb.,mars,apr.,mai,juni,juli,aug.,sep.,okt.,nov.,des.',
+  'photoCutoutSlow': 'Utklippet tar for lang tid. Sjekk nettforbindelsen (Wi-Fi fungerer best), og ta bildet på nytt, eller bruk det som det er.',
 };

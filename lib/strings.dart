@@ -1006,6 +1006,12 @@ abstract final class Strings {
     'This phone cannot cut the mug out of the picture. Retake the photo, or use it as it is.',
   );
 
+  /// The cutout took too long (the model may still be downloading).
+  static String get photoCutoutSlow => _t(
+    'photoCutoutSlow',
+    'The cutout is taking too long. Check your connection (Wi-Fi works best), then retake the photo, or use it as it is.',
+  );
+
   /// The cutout failed on this photo.
   static String get photoCutoutFailed => _t(
     'photoCutoutFailed',

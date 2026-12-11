@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../data/photo_pipeline.dart';
+import '../../logic/subject_segmenter.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
@@ -13,6 +14,7 @@ import '../collection_scope.dart';
 import '../motion/page_turn.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sub_page.dart';
 import 'capture_screen.dart';
@@ -67,13 +69,19 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     // and the segmenter warms up while the user frames the mug.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(_services?.pipeline.segmenter.warmUp());
+      _segmenter = _services?.pipeline.segmenter;
+      unawaited(_segmenter?.warmUp());
       _capture();
     });
   }
 
+  /// The cutout, kept to free it when the screen leaves (the services cannot
+  /// be looked up in [dispose]).
+  SubjectSegmenter? _segmenter;
+
   @override
   void dispose() {
+    unawaited(_segmenter?.release());
     _forgetShot();
     super.dispose();
   }
@@ -99,7 +107,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final path = await Navigator.of(context).push<String>(
       PageTurnRoute<String>(
         settings: const RouteSettings(name: '/photo/camera'),
-        builder: (_) => CaptureScreen(gateway: camera),
+        builder: (_) =>
+            CaptureScreen(gateway: camera, diagnostics: services.diagnostics),
       ),
     );
     if (!mounted) {
@@ -115,6 +124,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       return;
     }
     _shot = File(path);
+    services.diagnostics?.event('photo taken');
     await _process();
   }
 
@@ -133,6 +143,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         });
       case PhotoRefused():
         _choose(Strings.photoRefused);
+      case PhotoTimedOut():
+        _choose(Strings.photoCutoutSlow);
       case PhotoUnavailable():
         _choose(Strings.photoNoCutout);
       case PhotoFailed():
@@ -160,7 +172,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         _png = png;
         _step = _Step.preview;
       });
-    } catch (_) {
+    } catch (e) {
+      services.diagnostics?.event('as-is failed: $e');
       if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
     }
   }
@@ -184,10 +197,12 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         path,
         at: DateTime.now().millisecondsSinceEpoch,
       );
-    } catch (_) {
+    } catch (e) {
+      services.diagnostics?.event('save failed: $e');
       if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
       return;
     }
+    services.diagnostics?.event('saved ${widget.mugId}');
     _forgetShot();
     if (mounted) Navigator.of(context).pop();
   }
@@ -203,7 +218,23 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       ),
       _Step.preview => _Preview(png: _png!, onKeep: _keep, onRetake: _retake),
     };
-    return SubPage(title: Strings.photoTitle, body: body);
+    final diagnostics = _services?.diagnostics;
+    return SubPage(
+      title: Strings.photoTitle,
+      // The readout only in a phone test build.
+      body: diagnostics == null
+          ? body
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                body,
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: DiagnosticsPanel(diagnostics: diagnostics),
+                ),
+              ],
+            ),
+    );
   }
 }
 

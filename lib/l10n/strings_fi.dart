@@ -154,4 +154,5 @@ const Map<String, String> stringsFi = {
   'shelfSeriesFilter': 'Sarja: {series}',
   'editionRegular': 'Tavallinen',
   'dateFormat': '{day}.{monthNumber}.{year}',
+  'photoCutoutSlow': 'Rajaus kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja ota kuva uudelleen tai käytä sitä sellaisenaan.',
 };

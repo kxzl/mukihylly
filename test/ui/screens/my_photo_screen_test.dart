@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,11 +6,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
+import 'package:mukihylly/logic/subject_segmenter.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -57,10 +60,13 @@ class _ShotCamera extends FakeCameraGateway {
 /// One test's world: a temp documents folder, a folder for camera files, and
 /// fakes for the camera, the segmenter and the pipeline.
 class World {
-  World({PhotoPipeline? pipeline, Map<String, CollectionEntry>? entries})
-    : docs = Directory.systemTemp.createTempSync('docs'),
-      cameraDir = Directory.systemTemp.createTempSync('camera'),
-      store = fakeCollection(entries: entries ?? {'alpha': owned()}) {
+  World({
+    PhotoPipeline? pipeline,
+    Map<String, CollectionEntry>? entries,
+    this.diagnostics,
+  }) : docs = Directory.systemTemp.createTempSync('docs'),
+       cameraDir = Directory.systemTemp.createTempSync('camera'),
+       store = fakeCollection(entries: entries ?? {'alpha': owned()}) {
     photos = PhotoStore(docs);
     this.pipeline = pipeline ?? FakePipeline();
     services = CaptureServices(
@@ -74,9 +80,11 @@ class World {
         cameras.add(camera);
         return camera;
       },
+      diagnostics: diagnostics,
     );
   }
 
+  final CaptureDiagnostics? diagnostics;
   final Directory docs;
   final Directory cameraDir;
   final CollectionStore store;
@@ -168,7 +176,123 @@ Future<void> keepIt(WidgetTester tester, World world) async {
   await tester.pumpAndSettle();
 }
 
+/// A segmenter whose cutout waits for the test to end it.
+class _StuckSegmenter extends FakeSegmenter {
+  final Completer<Cutout> answer = Completer<Cutout>();
+
+  @override
+  Future<Cutout> cut(File photo) {
+    cuts++;
+    return answer.future;
+  }
+}
+
 void main() {
+  group('a cutout that takes too long', () {
+    testWidgets('says so, frees the segmenter, and ignores a late answer', (
+      tester,
+    ) async {
+      final segmenter = _StuckSegmenter();
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(
+          pipeline: PhotoPipeline(
+            segmenter,
+            cutTimeout: const Duration(seconds: 5),
+          ),
+        ),
+      );
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(shutter);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
+      expect(find.text(Strings.photoNoCutout), findsNothing);
+      expect(retake, findsOneWidget);
+      expect(asIs, findsOneWidget);
+      expect(segmenter.releases, 1);
+
+      // The stuck call ends at last: nothing changes and nothing throws.
+      segmenter.answer.completeError(const CutoutFailed('late'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(world.savedFiles(), isEmpty);
+    });
+
+    testWidgets('the slow message is a "choice" screen like the others', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(result: const PhotoTimedOut())),
+      );
+
+      await takePhoto(tester);
+
+      expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
+      expect(retake, findsOneWidget);
+      expect(asIs, findsOneWidget);
+    });
+  });
+
+  group('leaving the photo flow', () {
+    testWidgets('frees the native segmenter', (tester) async {
+      final segmenter = FakeSegmenter.unavailable();
+      await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(segmenter: segmenter)),
+      );
+      expect(segmenter.releases, 0);
+
+      // Open the flow and close the camera at once: the flow ends.
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+
+      expect(segmenter.warmUps, 1);
+      expect(segmenter.releases, 1);
+    });
+  });
+
+  group('diagnostics', () {
+    testWidgets('the readout follows the flow and is gone without them', (
+      tester,
+    ) async {
+      final d = CaptureDiagnostics();
+      final world = World(diagnostics: d);
+      await pumpDetail(tester, 'alpha', world: world);
+      final panel = find.byKey(const ValueKey('diagnostics-panel'));
+
+      await takePhoto(tester);
+
+      expect(panel, findsOneWidget);
+      expect(find.textContaining('photo taken'), findsOneWidget);
+
+      await keepIt(tester, world);
+
+      expect(d.events.last, endsWith('saved alpha'));
+      expect(panel, findsNothing);
+    });
+
+    testWidgets('there is no readout in a normal build', (tester) async {
+      await pumpDetail(tester, 'alpha');
+
+      await takePhoto(tester);
+
+      expect(find.byKey(const ValueKey('diagnostics-panel')), findsNothing);
+    });
+  });
+
   group('the button', () {
     testWidgets('shows on an owned mug only', (tester) async {
       await pumpDetail(tester, 'alpha');

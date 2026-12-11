@@ -37,6 +37,25 @@ Future<ui.Image> decodeScaled(File file, {required int maxSide}) async {
   }
 }
 
+/// The width and height of the image in [file], as the engine reads it (EXIF
+/// rotation applied), without decoding the pixels. Throws if it is not an
+/// image.
+Future<(int, int)> readImageSize(File file) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(
+    await file.readAsBytes(),
+  );
+  try {
+    final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      return (descriptor.width, descriptor.height);
+    } finally {
+      descriptor.dispose();
+    }
+  } finally {
+    buffer.dispose();
+  }
+}
+
 /// The straight (not premultiplied) RGBA pixels of [image].
 Future<RgbaImage> toRgba(ui.Image image) async {
   final data = await image.toByteData(

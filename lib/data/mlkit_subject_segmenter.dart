@@ -88,8 +88,8 @@ class MlKitSubjectSegmenter implements SubjectSegmenter {
     }
   }
 
-  /// Frees the native segmenter.
-  Future<void> close() async {
+  @override
+  Future<void> release() async {
     final client = _client;
     _client = null;
     try {

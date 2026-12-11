@@ -33,6 +33,15 @@ void main() {
     await MlKitSubjectSegmenter(isAndroid: true).warmUp();
   });
 
+  test('releasing is safe before any use and twice', () async {
+    final segmenter = MlKitSubjectSegmenter(isAndroid: true);
+
+    await segmenter.release();
+    await segmenter.warmUp();
+    await segmenter.release();
+    await segmenter.release();
+  });
+
   test('an unreadable photo is a failed cutout', () {
     final segmenter = MlKitSubjectSegmenter(isAndroid: true);
 

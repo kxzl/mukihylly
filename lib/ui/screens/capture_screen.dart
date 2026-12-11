@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/camera_gateway.dart';
+import '../../data/capture_diagnostics.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_outline.dart';
 
 /// Guided capture: a full-screen camera preview with the mug outline in the
@@ -17,10 +19,13 @@ import '../widgets/mug_outline.dart';
 /// the screen closes and when the app goes to the background, and opened again
 /// when the app comes back. The screen locks to portrait while it is open.
 class CaptureScreen extends StatefulWidget {
-  const CaptureScreen({super.key, required this.gateway});
+  const CaptureScreen({super.key, required this.gateway, this.diagnostics});
 
   /// The camera. The screen opens it and disposes it.
   final CameraGateway gateway;
+
+  /// The readout of a phone test build, or null.
+  final CaptureDiagnostics? diagnostics;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -61,6 +66,7 @@ class _CaptureScreenState extends State<CaptureScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    widget.diagnostics?.event('app ${state.name}');
     if (state == AppLifecycleState.paused) {
       _release();
     } else if (state == AppLifecycleState.resumed &&
@@ -77,17 +83,17 @@ class _CaptureScreenState extends State<CaptureScreen>
     try {
       await widget.gateway.open();
     } on CameraGatewayException catch (e) {
+      widget.diagnostics?.event('open failed: ${e.failure.name} ${e.detail}');
       if (session == _session && mounted) _fail(e.failure);
       return;
-    } catch (_) {
+    } catch (e) {
+      widget.diagnostics?.event('open failed: $e');
       if (session == _session && mounted) _fail(CameraFailure.error);
       return;
     }
-    if (session != _session || !mounted) {
-      // Released or closed while opening.
-      await widget.gateway.dispose();
-      return;
-    }
+    // Released or closed while opening: the gateway has freed its own camera
+    // (a late dispose here could free a newer one).
+    if (session != _session || !mounted) return;
     setState(() => _phase = _Phase.ready);
   }
 
@@ -116,8 +122,10 @@ class _CaptureScreenState extends State<CaptureScreen>
       final path = await widget.gateway.takePicture();
       if (mounted) Navigator.of(context).pop(path);
     } on CameraGatewayException catch (e) {
+      widget.diagnostics?.event('shot failed: ${e.failure.name} ${e.detail}');
       if (session == _session && mounted) _fail(e.failure);
-    } catch (_) {
+    } catch (e) {
+      widget.diagnostics?.event('shot failed: $e');
       if (session == _session && mounted) _fail(CameraFailure.error);
     }
   }
@@ -127,19 +135,35 @@ class _CaptureScreenState extends State<CaptureScreen>
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final body = switch (_phase) {
+      _Phase.failed => _Problem(failure: _failure, onClose: _close),
+      _Phase.opening => _Opening(onClose: _close),
+      _ => _Viewfinder(
+        gateway: widget.gateway,
+        busy: _phase == _Phase.taking,
+        onShoot: _shoot,
+        onClose: _close,
+      ),
+    };
     return Scaffold(
       backgroundColor: colors.inkFixed,
       body: SafeArea(
-        child: switch (_phase) {
-          _Phase.failed => _Problem(failure: _failure, onClose: _close),
-          _Phase.opening => _Opening(onClose: _close),
-          _ => _Viewfinder(
-            gateway: widget.gateway,
-            busy: _phase == _Phase.taking,
-            onShoot: _shoot,
-            onClose: _close,
-          ),
-        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            body,
+            // Only in a phone test build; top right, clear of the close
+            // button.
+            if (widget.diagnostics != null)
+              Align(
+                alignment: Alignment.topRight,
+                child: FractionallySizedBox(
+                  widthFactor: 0.6,
+                  child: DiagnosticsPanel(diagnostics: widget.diagnostics),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

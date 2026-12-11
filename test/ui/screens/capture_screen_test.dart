@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -15,9 +16,10 @@ import '../../helpers/fake_camera_gateway.dart';
 
 /// Opens the capture screen from a button, and shows what it returned.
 class _Host extends StatefulWidget {
-  const _Host({required this.gateway});
+  const _Host({required this.gateway, this.diagnostics});
 
   final CameraGateway gateway;
+  final CaptureDiagnostics? diagnostics;
 
   @override
   State<_Host> createState() => _HostState();
@@ -36,7 +38,10 @@ class _HostState extends State<_Host> {
             onPressed: () async {
               final value = await Navigator.of(context).push<String>(
                 MaterialPageRoute(
-                  builder: (_) => CaptureScreen(gateway: widget.gateway),
+                  builder: (_) => CaptureScreen(
+                    gateway: widget.gateway,
+                    diagnostics: widget.diagnostics,
+                  ),
                 ),
               );
               setState(() => result = value);
@@ -49,11 +54,15 @@ class _HostState extends State<_Host> {
   }
 }
 
-Future<void> openScreen(WidgetTester tester, CameraGateway gateway) async {
+Future<void> openScreen(
+  WidgetTester tester,
+  CameraGateway gateway, {
+  CaptureDiagnostics? diagnostics,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: _Host(gateway: gateway),
+      home: _Host(gateway: gateway, diagnostics: diagnostics),
     ),
   );
   await tester.tap(find.text('open'));
@@ -74,6 +83,74 @@ void main() {
     expect(find.text(Strings.captureHint), findsOneWidget);
     expect(shutter, findsOneWidget);
     expect(camera.isOpen, isTrue);
+  });
+
+  group('diagnostics', () {
+    final panel = find.byKey(const ValueKey('diagnostics-panel'));
+
+    testWidgets('there is no readout without diagnostics', (tester) async {
+      await openScreen(tester, FakeCameraGateway());
+
+      expect(panel, findsNothing);
+    });
+
+    testWidgets('the readout shows what the gateway reported and the '
+        'lifecycle', (tester) async {
+      final d = CaptureDiagnostics()..set('camera', 'id 0, back');
+      await openScreen(tester, FakeCameraGateway(), diagnostics: d);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(panel, findsOneWidget);
+      expect(find.textContaining('camera: id 0, back'), findsOneWidget);
+      expect(find.textContaining('app paused'), findsOneWidget);
+      expect(find.textContaining('app resumed'), findsOneWidget);
+      // The close button and the shutter are still there to tap.
+      expect(shutter, findsOneWidget);
+      expect(find.byTooltip(Strings.captureClose), findsOneWidget);
+    });
+
+    testWidgets('a refused permission is in the readout', (tester) async {
+      final d = CaptureDiagnostics();
+      await openScreen(
+        tester,
+        FakeCameraGateway(
+          openFailure: const CameraGatewayException(
+            CameraFailure.permissionDenied,
+            'CameraAccessDenied: no',
+          ),
+        ),
+        diagnostics: d,
+      );
+
+      expect(
+        find.textContaining('open failed: permissionDenied CameraAccessDenied'),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.capturePermissionDenied), findsOneWidget);
+    });
+
+    testWidgets('a failed shot is in the readout', (tester) async {
+      final d = CaptureDiagnostics();
+      await openScreen(
+        tester,
+        FakeCameraGateway(
+          shotFailure: const CameraGatewayException(
+            CameraFailure.error,
+            'boom',
+          ),
+        ),
+        diagnostics: d,
+      );
+
+      await tester.tap(shutter);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('shot failed: error boom'), findsOneWidget);
+    });
   });
 
   testWidgets('the outline sits in its own repaint boundary', (tester) async {

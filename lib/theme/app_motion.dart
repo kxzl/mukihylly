@@ -33,6 +33,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
     required this.press,
     required this.pressRelease,
     required this.pressReleaseCurve,
+    required this.liftSettle,
+    required this.liftSettleCurve,
   });
 
   /// True for the reduced-motion set.
@@ -82,6 +84,12 @@ class AppMotion extends ThemeExtension<AppMotion> {
   final Duration pressRelease;
   final Curve pressReleaseCurve;
 
+  /// The paper lift at the end of a scroll (`BookTokens.liftRise`) settles
+  /// back flat this fast once the finger lets go. While the finger drags it
+  /// follows at once. Reduced motion: no lift, the page stops hard.
+  final Duration liftSettle;
+  final Curve liftSettleCurve;
+
   /// Normal motion. The page turn is under 300 ms and the pop-up content
   /// settles within 300 ms after it.
   static const AppMotion standard = AppMotion(
@@ -105,6 +113,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
     press: Duration(milliseconds: 90),
     pressRelease: Duration(milliseconds: 180),
     pressReleaseCurve: SpringCurve(ratio: 0.6, stiffness: 60),
+    liftSettle: Duration(milliseconds: 200),
+    liftSettleCurve: Curves.easeOut,
   );
 
   /// Reduced motion: every duration is the 150 ms fade, curves are linear,
@@ -130,6 +140,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
     press: Duration.zero,
     pressRelease: Duration.zero,
     pressReleaseCurve: Curves.linear,
+    liftSettle: Duration.zero,
+    liftSettleCurve: Curves.linear,
   );
 
   /// How far a page turns, in degrees (the old page swings away over the
@@ -232,6 +244,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Duration? press,
     Duration? pressRelease,
     Curve? pressReleaseCurve,
+    Duration? liftSettle,
+    Curve? liftSettleCurve,
   }) {
     return AppMotion(
       reduced: reduced ?? this.reduced,
@@ -254,6 +268,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
       press: press ?? this.press,
       pressRelease: pressRelease ?? this.pressRelease,
       pressReleaseCurve: pressReleaseCurve ?? this.pressReleaseCurve,
+      liftSettle: liftSettle ?? this.liftSettle,
+      liftSettleCurve: liftSettleCurve ?? this.liftSettleCurve,
     );
   }
 

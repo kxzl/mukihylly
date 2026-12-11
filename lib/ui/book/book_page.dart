@@ -14,6 +14,7 @@ import 'book_gag.dart';
 import 'book_preview.dart';
 import 'book_print.dart';
 import 'book_tabs.dart';
+import 'paper_lift.dart';
 import 'paper_shadow.dart';
 import 'stand_up.dart';
 
@@ -81,6 +82,11 @@ abstract class BookPageState {
 /// under it), two paper supports hold the wall up at its sides, and the
 /// strips' shadows are strong enough to read. `BookTokens.restLean` (off)
 /// tips the wall and strips back at rest for the owner to try.
+///
+/// End of the scroll: no stretch or glow ([PaperLiftScrollBehavior]); the
+/// floor sheet lifts its free edge a few dp instead ([PaperLift]), with a flat
+/// shadow under it, and settles in `AppMotion.liftSettle`. Reduced motion: a
+/// hard stop.
 ///
 /// Scroll: the floor sheet moves with the list and slides up over the stage
 /// until it reaches the header band, its edge casting a flat shadow up; the wall moves at
@@ -157,7 +163,7 @@ class _BookPageScope extends InheritedWidget {
 }
 
 class _BookPageState extends State<BookPage>
-    with SingleTickerProviderStateMixin
+    with TickerProviderStateMixin
     implements BookPageState {
   late final ScrollController _controller = ScrollController(
     initialScrollOffset: BookPreview.scroll,
@@ -165,6 +171,10 @@ class _BookPageState extends State<BookPage>
   late final ValueNotifier<double> _scroll = ValueNotifier(
     SceneDiorama.clampScroll(BookPreview.scroll),
   );
+
+  /// The paper lift at the end of the scroll: it only repaints the floor
+  /// sheet and moves the list's transform.
+  late final PaperLift _lift = PaperLift(this);
 
   /// The page's own run, from its stand-up to the end of its gag, when no
   /// page change drives it (a pushed page, after its turn).
@@ -385,6 +395,7 @@ class _BookPageState extends State<BookPage>
     _controller.dispose();
     _scroll.dispose();
     _own.dispose();
+    _lift.dispose();
     _extent.dispose();
     _tabsInset.dispose();
     super.dispose();
@@ -496,6 +507,7 @@ class _BookPageState extends State<BookPage>
                     shadow: dark
                         ? BookTokens.creaseBandNight
                         : PaperShadow.colorOf(colors.inkFixed, dark: false),
+                    lift: _lift,
                     print: BookPrintPainter(widget.print, dark: dark),
                   ),
                 ),
@@ -506,9 +518,13 @@ class _BookPageState extends State<BookPage>
               right: 0,
               top: band,
               bottom: 0,
-              child: front
-                  ? SceneFrontInset(extent: _extent, child: list)
-                  : list,
+              child: PaperLiftSkew(
+                lift: _lift,
+                width: size.width,
+                child: front
+                    ? SceneFrontInset(extent: _extent, child: list)
+                    : list,
+              ),
             ),
             // 6. The front strip: fixed, no taps.
             if (front)
@@ -568,25 +584,33 @@ class _BookPageState extends State<BookPage>
   }
 
   Widget _list(BuildContext context, double gap) {
-    return CustomScrollView(
-      controller: _controller,
-      slivers: [
-        SliverToBoxAdapter(child: SizedBox(height: gap)),
-        ...widget.slivers,
-        SliverToBoxAdapter(
-          child: Builder(
-            builder: (context) => SizedBox(
-              height:
-                  math.max(
-                    BookTabs.insetOf(context),
-                    SceneFront.insetOf(context),
-                  ) +
-                  MediaQuery.viewInsetsOf(context).bottom +
-                  AppSpacing.l,
+    final motion = AppMotion.of(context);
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) => _lift.handle(n, motion),
+      child: CustomScrollView(
+        controller: _controller,
+        // Also set here, not only on the app: the page is safe under any
+        // host `MaterialApp` (tests, the gallery). It replaces an ambient
+        // `ScrollConfiguration` for this list.
+        scrollBehavior: const PaperLiftScrollBehavior(),
+        slivers: [
+          SliverToBoxAdapter(child: SizedBox(height: gap)),
+          ...widget.slivers,
+          SliverToBoxAdapter(
+            child: Builder(
+              builder: (context) => SizedBox(
+                height:
+                    math.max(
+                      BookTabs.insetOf(context),
+                      SceneFront.insetOf(context),
+                    ) +
+                    MediaQuery.viewInsetsOf(context).bottom +
+                    AppSpacing.l,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -702,7 +726,14 @@ class FloorSheetPainter extends CustomPainter {
     required this.shadow,
     this.lead = 0,
     this.print,
-  }) : super(repaint: scroll);
+    this.lift,
+  }) : super(repaint: lift == null ? scroll : Listenable.merge([scroll, lift]));
+
+  /// The paper lift at the end of the scroll ([PaperLift]): the whole sheet
+  /// is skewed about its left edge, so its free edge rises or sinks by up to
+  /// `BookTokens.liftRise` dp, and the flat shadow under that edge grows by
+  /// up to `BookTokens.liftShadow` dp. Null for none.
+  final ValueListenable<double>? lift;
 
   /// The print on the floor paper, drawn in the floor's rect.
   final CustomPainter? print;
@@ -726,6 +757,11 @@ class FloorSheetPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final top = lead + math.max(0.0, gap - scroll.value);
     final edge = edgeAt(scroll.value);
+    final lifted = lift?.value ?? 0;
+    if (lifted != 0) {
+      canvas.save();
+      canvas.transform(PaperLift.skewOf(lifted, size.width).storage);
+    }
     final sheet = Rect.fromLTRB(0, top, size.width, size.height);
     canvas.drawRect(sheet, Paint()..color = paper);
     final p = print;
@@ -753,10 +789,20 @@ class FloorSheetPainter extends CustomPainter {
           Paint()..color = _scaled(valley * BookTokens.creaseBandStepAlpha),
         );
       }
-      if (edge > 0) {
+      // The lifted edge casts a flat shadow: above the sheet's top edge
+      // when the page was pulled at the top, under its foot at the bottom.
+      final raise = lifted.abs() * BookTokens.liftShadow;
+      if (edge > 0 || lifted > 0) {
+        final reach = BookTokens.sheetEdgeShadow + (lifted > 0 ? raise : 0);
         canvas.drawRect(
-          Rect.fromLTRB(0, top - BookTokens.sheetEdgeShadow, size.width, top),
-          Paint()..color = _scaled(edge),
+          Rect.fromLTRB(0, top - reach, size.width, top),
+          Paint()..color = _scaled(lifted > 0 ? math.max(edge, lifted) : edge),
+        );
+      }
+      if (lifted < 0) {
+        canvas.drawRect(
+          Rect.fromLTWH(0, size.height, size.width, raise),
+          Paint()..color = _scaled(1),
         );
       }
     }
@@ -769,6 +815,7 @@ class FloorSheetPainter extends CustomPainter {
             (BookTokens.sheetEdgeLine - PencilTokens.lineWidth) * edge
         ..color = line,
     );
+    if (lifted != 0) canvas.restore();
   }
 
   Color _scaled(double share) => shadow.withValues(alpha: shadow.a * share);
@@ -780,7 +827,8 @@ class FloorSheetPainter extends CustomPainter {
       old.paper != paper ||
       old.line != line ||
       old.shadow != shadow ||
-      old.lead != lead;
+      old.lead != lead ||
+      old.lift != lift;
 }
 
 /// Tips [child] back on its base by `BookTokens.restLeanDegrees` while

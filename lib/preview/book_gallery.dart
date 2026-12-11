@@ -46,6 +46,7 @@ class BookGalleryApp extends StatelessWidget {
       session: session,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
+        scrollBehavior: const PaperLiftScrollBehavior(),
         theme: dark ? AppTheme.dark : AppTheme.light,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduced),

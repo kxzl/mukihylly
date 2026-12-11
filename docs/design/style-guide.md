@@ -454,6 +454,7 @@ still stand (shadow, no motion).
 | Sticky note, dialog flap | unfolds down around its top edge (X axis); later folds away | 220 ms in, 180 ms out |
 | Mark a mug | the piece hops (scale 1 to 1.12 to 1) and the heart pops | 200 ms |
 | Press | the piece rises 2 dp and its sliver grows, springs back | 90 ms, 180 ms |
+| Paper lift | at the end of a scroll the floor sheet, hinged at the spine, lifts its free edge up to 8 dp under the finger (flat shadow under the edge grows 4 dp), then settles (on iOS it follows the bounce; a page shorter than the screen does not scroll, so it does not lift); no stretch or glow; none under reduced motion | follows the finger, settles in 200 ms (`BookTokens.lift*`, `AppMotion.liftSettle`) |
 
 ## 11. Voice
 

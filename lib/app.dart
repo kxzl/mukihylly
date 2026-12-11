@@ -31,6 +31,7 @@ import 'ui/collection_scope.dart';
 import 'ui/image_pack_scope.dart';
 import 'ui/flush_on_pause.dart';
 import 'ui/glyph_warm_up.dart';
+import 'ui/book/paper_lift.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
 import 'ui/support_scope.dart';
@@ -227,6 +228,7 @@ class _AppShellState extends State<_AppShell> {
     return MaterialApp(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const PaperLiftScrollBehavior(),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: switch (settings.theme) {

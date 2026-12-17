@@ -33,6 +33,13 @@ way the app starts would be bare paper. `lib/main_preview.dart` therefore warms 
 most 5 s): shots show the scene at rest. Only the preview does this. The app's own start-up (`lib/main.dart`)
 still draws paper first and stands the scene up. To see that start-up, capture in real time, not with this script.
 
+## Real mug pictures (local pack)
+
+`?pack=local` gives the sample mugs the pictures of a folder baked by `tools/photos/cutout.py bake` (see
+`tools/photos/README.md`): copy the folder to `build/web/localpack/` (it holds `index.json` and the WebP files) and open
+`phone.html?pack=local#/shelf`. The pictures are dealt to the mugs in catalog order, every fifth mug stays a pencil
+mug for comparison. The folder is never committed.
+
 ## Limits
 
 - Not wired: camera, "my photo" (so the button is missing and its screens cannot be opened), photo storage, the

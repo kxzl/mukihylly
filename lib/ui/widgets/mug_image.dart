@@ -1,9 +1,13 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import 'cutout_tone.dart';
 
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
@@ -17,7 +21,27 @@ class MugImage extends StatelessWidget {
     required this.image,
     required this.size,
     this.print = false,
+    this.cutout = false,
+    this.greyed = false,
   }) : assert(size > 0);
+
+  /// True to grey the picture out: the mug is not owned (see [cutoutMatrix]).
+  /// It holds for every catalog picture, a cut-out or a plain one on its
+  /// print card, so a list never mixes grey and colour for no reason. One
+  /// colour filter on the image paint, no layer. The caller never sets it for
+  /// the user's own photo.
+  final bool greyed;
+
+  /// True when [image] is a baked paper cut-out (see `PackEntry.cutout`):
+  /// transparent outside its paper margin, with its own pencil edge and flat
+  /// shadow. It is drawn bare, with no white print card and no clip, even when
+  /// [print] is set. With [print] it stands in the footprint of a die-cut
+  /// pencil mug: the square above the slot room, at the top of the frame.
+  /// Without it, it fills the whole square. At night it is darkened a little
+  /// ([BookTokens.cutoutNightTint]) so its pale paper does not glow. The one
+  /// colour filter does both that and [greyed]. A cut-out brings its own
+  /// shadow, so it hands the `StandUp` an empty outline ([_CutoutSilhouette]).
+  final bool cutout;
 
   /// True to set the picture on a small white print that stands on a tab
   /// ([PencilMugPrint]): the pop-up look of a photo until it has a cut-out
@@ -43,26 +67,68 @@ class MugImage extends StatelessWidget {
     final source = image;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final pixels = (size * dpr).ceil();
-    if (print && source != null) {
-      final photo = PencilMugPrint.photoRect(size);
-      return PencilMugPrint(
-        size: size,
-        child: Image(
-          image: ResizeImage(
-            source,
-            width: (photo.width * dpr).ceil(),
-            height: (photo.height * dpr).ceil(),
-            policy: ResizeImagePolicy.fit,
+    if (cutout && source != null) {
+      // The pencil mug's footprint: everything above the slot room.
+      final side = print ? size - PencilPopUp.mugSlotRoom : size;
+      final px = (side * dpr).ceil();
+      return SizedBox.square(
+        dimension: size,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: _CutoutSilhouette(
+            child: _FilteredPicture(
+              image: ResizeImage(
+                source,
+                width: px,
+                height: px,
+                policy: ResizeImagePolicy.fit,
+              ),
+              width: side,
+              height: side,
+              filter: cutoutFilter(owned: !greyed, dark: context.pencil.isDark),
+              placeholder: placeholder,
+            ),
           ),
-          width: photo.width,
-          height: photo.height,
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-          errorBuilder: (_, _, _) => placeholder,
         ),
       );
     }
+    if (print && source != null) {
+      final photo = PencilMugPrint.photoRect(size);
+      final resized = ResizeImage(
+        source,
+        width: (photo.width * dpr).ceil(),
+        height: (photo.height * dpr).ceil(),
+        policy: ResizeImagePolicy.fit,
+      );
+      return PencilMugPrint(
+        size: size,
+        child: greyed
+            ? _FilteredPicture(
+                image: resized,
+                width: photo.width,
+                height: photo.height,
+                filter: cutoutFilter(owned: false, dark: false),
+                placeholder: placeholder,
+              )
+            : Image(
+                image: resized,
+                width: photo.width,
+                height: photo.height,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
+      );
+    }
 
+    final resized = source == null
+        ? null
+        : ResizeImage(
+            source,
+            width: pixels,
+            height: pixels,
+            policy: ResizeImagePolicy.fit,
+          );
     // The frame stays square: Align absorbs a width or height forced by the
     // parent, and AspectRatio shrinks both sides if the parent is below [size].
     return Align(
@@ -76,31 +142,114 @@ class MugImage extends StatelessWidget {
             // No tile colour of its own: the mug is a cut-out that sits on the
             // paper or on a kit card, never a second frame inside one.
             decoration: const BoxDecoration(borderRadius: _corners),
-            child: source == null
+            child: resized == null
                 ? placeholder
                 // A hard edge: no anti-aliased clip on scrolling content.
                 : ClipRRect(
                     borderRadius: _corners,
                     clipBehavior: Clip.hardEdge,
-                    child: Image(
-                      // `fit` keeps the aspect ratio and never upscales. The
-                      // default policy would stretch the picture to a square.
-                      image: ResizeImage(
-                        source,
-                        width: pixels,
-                        height: pixels,
-                        policy: ResizeImagePolicy.fit,
-                      ),
-                      width: size,
-                      height: size,
-                      fit: BoxFit.contain,
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => placeholder,
-                    ),
+                    child: greyed
+                        ? _FilteredPicture(
+                            image: resized,
+                            width: size,
+                            height: size,
+                            filter: cutoutFilter(owned: false, dark: false),
+                            placeholder: placeholder,
+                          )
+                        : Image(
+                            // `fit` keeps the aspect ratio and never upscales.
+                            // The default policy would stretch it to a square.
+                            image: resized,
+                            width: size,
+                            height: size,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, _, _) => placeholder,
+                          ),
                   ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A cut-out brings its own shadow, so it tells the `StandUp` it stands in
+/// that its outline is empty. A mug that had claimed the slot (the pencil
+/// placeholder, before the pack opened) then no longer leaves its shadow
+/// behind: the claim makes the shadow repaint.
+class _CutoutSilhouette extends StatelessWidget implements PaperSilhouette {
+  const _CutoutSilhouette({required this.child});
+
+  final Widget child;
+
+  @override
+  Path? silhouetteFor(Size size, PencilStyle style) => null;
+
+  @override
+  Widget build(BuildContext context) {
+    PaperShadowCast.claim(context, this);
+    return child;
+  }
+}
+
+/// A picture of [MugImage] with a colour filter (grey, night tone): drawn as a
+/// box decoration so the filter sits on the image paint itself (the `Image`
+/// widget has none, and a `ColorFiltered` widget would open a layer). A
+/// picture that fails to load shows [placeholder].
+class _FilteredPicture extends StatefulWidget {
+  const _FilteredPicture({
+    required this.image,
+    required this.width,
+    required this.height,
+    required this.filter,
+    required this.placeholder,
+  });
+
+  final ImageProvider image;
+  final double width;
+  final double height;
+  final ColorFilter? filter;
+  final Widget placeholder;
+
+  @override
+  State<_FilteredPicture> createState() => _FilteredPictureState();
+}
+
+class _FilteredPictureState extends State<_FilteredPicture> {
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_FilteredPicture old) {
+    super.didUpdateWidget(old);
+    if (old.image != widget.image) _failed = false;
+  }
+
+  /// The image stream reports a failure in its own time, never inside a build,
+  /// but a stream that already holds an error may call at once: wait a frame.
+  void _fail() {
+    scheduleMicrotask(() {
+      if (mounted && !_failed) setState(() => _failed = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: _failed
+          ? widget.placeholder
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: widget.image,
+                  fit: BoxFit.contain,
+                  colorFilter: widget.filter,
+                  onError: (_, _) => _fail(),
+                ),
+              ),
+            ),
     );
   }
 }

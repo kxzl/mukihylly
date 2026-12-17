@@ -129,6 +129,12 @@ class CollectionEntry {
   /// Fields this app version does not know, written back unchanged.
   final Map<String, Object?> extra;
 
+  /// True when the own photo is a baked paper cut-out (the style C look), drawn
+  /// bare with no print card. Read from the `photoCutout` field, which the
+  /// camera flow writes (a later change); it is missing on every photo saved
+  /// before, which then keep the print card.
+  bool get photoCutout => photo != null && extra[photoCutoutKey] == true;
+
   /// The first copy plus [duplicates]. Zero for a wishlist mug.
   int get copies => mark == Mark.owned ? 1 + duplicates : 0;
 
@@ -155,19 +161,33 @@ class CollectionEntry {
     extra: extra,
   );
 
-  /// Same entry with the photo at [path] (see [photo]), saved at [at].
-  CollectionEntry withPhoto(String path, int at) => CollectionEntry(
-    mark: mark,
-    added: added,
-    value: value,
-    currency: currency,
-    duplicates: duplicates,
-    everOwned: everOwned,
-    note: note,
-    photo: path,
-    photoAt: at,
-    extra: extra,
-  );
+  /// The key in [extra] that [photoCutout] reads.
+  static const String photoCutoutKey = 'photoCutout';
+
+  /// [extra] for a new photo: the cut-out flag belongs to one photo file, so
+  /// it never carries over to the next. [cutout] sets it for the new one.
+  Map<String, Object?> _extraForPhoto({bool cutout = false}) => {
+    for (final e in extra.entries)
+      if (e.key != photoCutoutKey) e.key: e.value,
+    if (cutout) photoCutoutKey: true,
+  };
+
+  /// Same entry with the photo at [path] (see [photo]), saved at [at]. The
+  /// old photo's cut-out flag is dropped; [cutout] says the new photo is a
+  /// baked cut-out.
+  CollectionEntry withPhoto(String path, int at, {bool cutout = false}) =>
+      CollectionEntry(
+        mark: mark,
+        added: added,
+        value: value,
+        currency: currency,
+        duplicates: duplicates,
+        everOwned: everOwned,
+        note: note,
+        photo: path,
+        photoAt: at,
+        extra: _extraForPhoto(cutout: cutout),
+      );
 
   /// Same entry with no photo.
   CollectionEntry withoutPhoto() => CollectionEntry(
@@ -178,7 +198,7 @@ class CollectionEntry {
     duplicates: duplicates,
     everOwned: everOwned,
     note: note,
-    extra: extra,
+    extra: _extraForPhoto(),
   );
 
   /// Same entry with no value (and so back to the default currency).

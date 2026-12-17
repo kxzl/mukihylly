@@ -80,6 +80,17 @@ class CatalogImages extends ChangeNotifier {
         : PackImageProvider(reader, name, read: read);
   }
 
+  /// True when the catalog picture of [mug] is a baked paper cut-out (its pack
+  /// entry carries `cutout`): `MugImage` then draws it bare, with no print
+  /// card. False when there is no picture, as for [forMug]. Cheap: it reads
+  /// nothing. The user's own photo is not asked here (see `MugPicture`).
+  bool isCutout(Mug mug) {
+    final name = mug.image;
+    final reader = _reader;
+    if (name == null || reader == null || !_active) return false;
+    return reader.isCutout(name);
+  }
+
   /// Follows the pack and the kill switch: opens the reader for the stored
   /// version, or drops it when the pack is gone or the switch is on.
   void _sync() {

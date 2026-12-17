@@ -68,6 +68,64 @@ void main() {
       },
     );
 
+    test('the cutout flag survives, and is only written when true', () async {
+      final writer = PackWriter()
+        ..addBytes('cut.webp', [1, 2], cutout: true)
+        ..addBytes('plain.webp', [3])
+        ..addFile(
+          'file.webp',
+          File('${dir.path}/f.webp')..writeAsBytesSync([4]),
+          cutout: true,
+        );
+      final out = File('${dir.path}/out.mkh');
+      await writer.writeTo(out);
+
+      final reader = await PackReader.open(out);
+      expect(reader.isCutout('cut.webp'), isTrue);
+      expect(reader.isCutout('plain.webp'), isFalse);
+      expect(reader.isCutout('file.webp'), isTrue);
+      expect(reader.isCutout('nope'), isFalse);
+      expect([for (final e in reader.entries) e.cutout], [true, false, true]);
+      final bytes = out.readAsBytesSync();
+      final text = utf8.decode(bytes, allowMalformed: true);
+      expect('"cutout":true'.allMatches(text), hasLength(2));
+      expect(text.contains('"cutout":false'), isFalse);
+    });
+
+    test(
+      'a pack with no cutout is the same bytes as before the flag',
+      () async {
+        final out = File('${dir.path}/out.mkh');
+        await (PackWriter()..addBytes('a', [1])).writeTo(out);
+        final bytes = out.readAsBytesSync();
+        final length = ByteData.sublistView(bytes).getUint32(4);
+        expect(
+          utf8.decode(bytes.sublist(8, 8 + length)),
+          '{"entries":[{"name":"a","offset":0,"length":1}]}',
+        );
+      },
+    );
+
+    test('a hand-written header reads cutout true only for true', () async {
+      final reader = await readRaw(
+        rawPack(
+          header: {
+            'entries': [
+              {'name': 'a', 'offset': 0, 'length': 1, 'cutout': true},
+              {'name': 'b', 'offset': 1, 'length': 1, 'cutout': 'yes'},
+              {'name': 'c', 'offset': 2, 'length': 1, 'cutout': 1},
+              {'name': 'd', 'offset': 3, 'length': 1},
+            ],
+          },
+          data: [1, 2, 3, 4],
+        ),
+      );
+      expect(
+        [for (final e in reader.entries) e.cutout],
+        [true, false, false, false],
+      );
+    });
+
     test('an entry can be read as a stream', () async {
       final writer = PackWriter()
         ..addBytes('one', [1, 1])

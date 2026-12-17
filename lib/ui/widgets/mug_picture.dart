@@ -127,9 +127,13 @@ class MugPicture extends StatefulWidget {
 
   /// True for the pop-up look (owner decision D7): the placeholder mug is
   /// cut out along its outline with a white margin, its base in a short slot
-  /// line ([PencilMug.dieCut]); a picture sits on a small white print with a
-  /// 3 dp border, also in a slot line ([PencilMugPrint]), until a cut-out
-  /// mask exists. The whole piece, slot included, fits the square of [size].
+  /// line ([PencilMug.dieCut]); a plain picture sits on a small white print
+  /// with a 3 dp border, also in a slot line ([PencilMugPrint]). A picture
+  /// that is a baked paper cut-out (pack entry or photo flagged `cutout`)
+  /// is drawn bare in the footprint of the pencil mug ([MugImage.cutout]),
+  /// greyed out unless the mug is owned ([MugImage.greyed]; the wishlist is
+  /// not owned).
+  /// The whole piece, slot included, fits the square of [size].
   /// It implies [pencilPlaceholder]. In a `StandUp` the die-cut mug or the
   /// print inside hands its outline to the `StandUp`'s flat shadow
   /// (`PaperShadowCast.claim`).
@@ -144,7 +148,8 @@ class MugPicture extends StatefulWidget {
 
 class _MugPictureState extends State<MugPicture> {
   CollectionStore? _store;
-  (String, int)? _photo;
+  (String, int, bool)? _photo;
+  bool _owned = false;
 
   @override
   void didChangeDependencies() {
@@ -154,14 +159,18 @@ class _MugPictureState extends State<MugPicture> {
       _store?.removeListener(_changed);
       _store = store..addListener(_changed);
     }
-    _photo = _read(store.value.entryOf(widget.mug.id));
+    final entry = store.value.entryOf(widget.mug.id);
+    _photo = _read(entry);
+    _owned = entry?.mark == Mark.owned;
   }
 
   @override
   void didUpdateWidget(MugPicture old) {
     super.didUpdateWidget(old);
     if (old.mug.id != widget.mug.id) {
-      _photo = _read(_store?.value.entryOf(widget.mug.id));
+      final entry = _store?.value.entryOf(widget.mug.id);
+      _photo = _read(entry);
+      _owned = entry?.mark == Mark.owned;
     }
   }
 
@@ -171,17 +180,24 @@ class _MugPictureState extends State<MugPicture> {
     super.dispose();
   }
 
-  /// The photo path and revision that count, or null: only an owned mug shows
-  /// its photo.
-  (String, int)? _read(CollectionEntry? entry) {
+  /// The photo path, revision and cut-out flag that count, or null: only an
+  /// owned mug shows its photo.
+  (String, int, bool)? _read(CollectionEntry? entry) {
     final path = entry?.photo;
     if (entry == null || path == null || entry.mark != Mark.owned) return null;
-    return (path, entry.photoAt ?? 0);
+    return (path, entry.photoAt ?? 0, entry.photoCutout);
   }
 
   void _changed() {
-    final next = _read(_store!.value.entryOf(widget.mug.id));
-    if (next != _photo) setState(() => _photo = next);
+    final entry = _store!.value.entryOf(widget.mug.id);
+    final next = _read(entry);
+    final owned = entry?.mark == Mark.owned;
+    if (next != _photo || owned != _owned) {
+      setState(() {
+        _photo = next;
+        _owned = owned;
+      });
+    }
   }
 
   @override
@@ -191,14 +207,31 @@ class _MugPictureState extends State<MugPicture> {
     final ImageProvider? own = photo == null || services == null
         ? null
         : PhotoFileImage(services.photos.file(photo.$1), photo.$2);
+    final ownCutout = photo?.$3 ?? false;
     if (!widget.pencilPlaceholder && !widget.dieCut) {
-      return CatalogMugImage(mug: widget.mug, size: widget.size, own: own);
+      return CatalogMugImage(
+        mug: widget.mug,
+        size: widget.size,
+        own: own,
+        ownCutout: ownCutout,
+        greyed: !_owned,
+      );
     }
-    final image =
-        CatalogImagesScope.maybeOf(context)?.forMug(widget.mug, own: own) ??
-        own;
+    final source = mugSourceOf(
+      context,
+      widget.mug,
+      own: own,
+      ownCutout: ownCutout,
+    );
+    final image = source.image;
     if (image != null) {
-      return MugImage(image: image, size: widget.size, print: widget.dieCut);
+      return MugImage(
+        image: image,
+        cutout: source.cutout,
+        greyed: !_owned && own == null,
+        size: widget.size,
+        print: widget.dieCut,
+      );
     }
     return _PlaceholderMug(
       mug: widget.mug,

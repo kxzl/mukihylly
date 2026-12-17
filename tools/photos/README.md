@@ -1,0 +1,70 @@
+# muki-photos: the style C cut-out baker
+
+Turns real mug photos (white or transparent background) into the paper cut-outs the app shows for real mug pictures:
+the mug cut free, a loose scissor cut round it with a paper-toned margin, a lighter fibre rim, a thin pencil edge line
+and a flat hard-edged shadow. One 512 px WebP with alpha per photo. The app draws it bare (no white print card) in the
+footprint of a pencil mug.
+
+Python 3.12+, [uv](https://docs.astral.sh/uv/). Dependencies: numpy, scipy, Pillow, opencv-python-headless (offline
+tool, never part of the app). No images live in git: official photos are third-party copyright and stay on the machine.
+
+## Run it
+
+From `tools/photos`:
+
+    uv sync                                              # once
+    uv run python -I cutout.py bake SRC_DIR OUT_DIR      # every photo of SRC_DIR -> OUT_DIR/<name>.webp
+    uv run python -I cutout.py bake SRC_DIR OUT_DIR --pack OUT.pack --jobs 6   # 6 photos at a time
+    uv run python -I cutout.py one SRC OUT.webp --name vd-1998-lantern
+    uv run pytest
+
+- `bake` also writes `OUT_DIR/index.json`: `{"entries":[{"name":"x.webp","length":N,"cutout":true}]}`, the same entry
+  shape as a pack header. With `--pack` it writes the pack file itself (`MKHP`, header length, JSON header, bytes,
+  `docs/SPEC.md` section 6) with every entry flagged `"cutout": true`.
+- A photo is read by content, not by extension (some `.jpg` files are PNG). A photo with real alpha uses it and skips
+  background removal. Otherwise the near-white background joined to the border is removed (`--thresh N` changes the
+  brightness limit, default 250). The photo is stood upright by its EXIF orientation first.
+- A cut that cannot be a whole mug is refused and left out with a message, because a wrong picture is worse than none:
+  the mask touches the photo border (more than `max_border_touch_frac`, a cropped mug or a floor band), covers under
+  3 % or over 90 % of the photo, or is longer than 4:1. Two photos with the same name (stem, case ignored) would give
+  a pack the app refuses whole, so the second is left out. One bad photo, of any kind, never stops the run: the rest
+  are baked, `index.json` and the pack are still written, and the exit status is 1 when anything was left out. Files
+  that are not `.jpg`, `.png` or `.webp` are named and ignored.
+- The seed of the cut is the file name (for `one`, `--name`), so the same photo always gives the same paper. Name the
+  files after the pack entry (`<mug id>.webp` in a real pack).
+- About 8 s per photo; 25 to 40 KiB per WebP.
+
+## The style: one table
+
+All numbers of the look are the fields of `StyleC` in `cutout.py` (`STYLE`). The Dart port that bakes the user's own
+photos on the phone uses the same table; change a number there and in the Dart constants together. Lengths are in
+512 px output units.
+
+| Field | Value | What |
+|---|---|---|
+| `white_thresh` | 250 | darkest channel at least this and joined to the border = background |
+| `hole_white`, `hole_min_frac` | 254, 0.0005 | enclosed pure white at least this large (share of the photo) = handle opening, shown as paper |
+| `matte_erode_px`, `matte_blur_sigma` | 3, 0.9 | shrink the mask (source px) and soften it, drops the white fringe |
+| `mug_size` | 436 | longest side of the mug on the canvas |
+| `foot_gap_px` | 35 | foot of the mug above the canvas bottom (it stands on its foot like a pencil mug) |
+| `margin_px`, `wobble_px` | 25, 6.5 | paper margin round the mug, and how far it wanders |
+| `simplify_px`, `vertex_jitter_px` | 5.5, 1.3 | the cut is a polygon with straight runs, every vertex shifted a little |
+| `snips`, `snip_len_px` | 6, 80 | straight shortcuts across corners |
+| `fibre_jitter_px` | 0.7 | fine roughness of the edge |
+| `close_px`, `keep_rim_px` | 7, 3 | scissors skip dents smaller than this; the cut never comes closer to the mug than this |
+| `paper`, `grain`, `fibres` | (233, 225, 207), 3.4, 40 | paper tone, grain strength, faint fibre strokes |
+| `rim_px`, `rim_colour`, `rim_gap` | 3.2, (248, 244, 233), 0.55 | lighter torn-fibre rim at the cut edge, patchy |
+| `line_px`, `line_colour`, `line_alpha` | 1.3, (92, 90, 98), 0.6 | pencil edge line inside the cut |
+| `shadow_dx`, `shadow_dy`, `shadow_colour`, `shadow_alpha` | 5, 7, (46, 40, 56), 0.38 | flat shadow, never blurred |
+| `webp_quality` | 88 | lossy colour; alpha is always lossless |
+
+The random parts (cut wobble, grain, rim patches) come from numpy's generator seeded by the name. They are not
+portable to Dart: a Dart port matches the look and the geometry, not the pixels. The Dart port needs its own seeded
+noise.
+
+## What the app reads
+
+The pack entry flag `cutout` (see `docs/SPEC.md` section 6). In the app, `MugImage(cutout: true)` draws the picture
+bare in the footprint of a pencil mug. Not owned mugs (wishlist included) are drawn greyed out; in the night theme
+the picture is also multiplied by `BookTokens.cutoutNightTint` so the pale paper does not glow. The web preview loads a
+baked folder with `?pack=local` (`docs/preview.md`).

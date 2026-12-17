@@ -267,8 +267,11 @@ Manifest (`manifest.json`, next to the catalog on the host):
 
 Pack file (used by the image pack and by the backup file): one plain file with a 4-byte magic, a 4-byte header
 length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), then the bytes of all entries. The
-image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. The backup holds
-`collection.json` and `photos/<mug id>.png`. See issue 17.
+image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
+`"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
+margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
+in the footprint of a pencil mug. A photo of the user's own carries the same flag as `photoCutout` in its collection
+entry. The backup holds `collection.json` and `photos/<mug id>.png`. See issue 17.
 
 Collection (local, one JSON document, `collection.json` in a backup):
 

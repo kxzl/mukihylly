@@ -12,7 +12,8 @@ import '../ui/screens/settings/scenes.dart';
 /// `t`; motion is then full unless `motion=` says otherwise), `?scroll=<dp>`
 /// (book pages start scrolled), `?platform=android|ios` (scroll like that
 /// platform: a desktop browser would bounce), `?page=<n>` (the `#/book` gallery's first
-/// page). The route is the hash: `#/missing`. The real app
+/// page), `?pack=local` (give the sample mugs the pictures of a pack baked
+/// by `tools/photos/cutout.py` and served as `localpack/`, see `LocalPackImages`). The route is the hash: `#/missing`. The real app
 /// has none of this: it is read only by `lib/main_preview.dart`.
 class PreviewConfig {
   const PreviewConfig({
@@ -27,6 +28,7 @@ class PreviewConfig {
     this.scroll = 0,
     this.page = 0,
     this.platform,
+    this.localPack = false,
   });
 
   /// Reads [query], the query parameters of the page address.
@@ -44,6 +46,7 @@ class PreviewConfig {
       scroll: double.tryParse(query['scroll'] ?? '') ?? 0,
       page: int.tryParse(query['page'] ?? '') ?? 0,
       platform: query['platform'],
+      localPack: query['pack'] == 'local',
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.light),
       language: query['lang'] ?? 'en',
       owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
@@ -74,6 +77,9 @@ class PreviewConfig {
 
   /// A `TargetPlatform` name to scroll like, or null for the browser's own.
   final String? platform;
+
+  /// True to load the local pack folder next to the page (see [LocalPackImages]).
+  final bool localPack;
 
   final ThemeSetting theme;
   final String language;

@@ -15,8 +15,17 @@ class CatalogMugImage extends StatelessWidget {
     required this.mug,
     required this.size,
     this.own,
+    this.ownCutout = false,
+    this.greyed = false,
     this.print = false,
   });
+
+  /// True when the mug is not owned: a catalog cut-out is then greyed out
+  /// ([MugImage.greyed]). The own photo is never greyed.
+  final bool greyed;
+
+  /// True when [own] is already a baked paper cut-out (drawn bare).
+  final bool ownCutout;
 
   /// True to set the picture on a small white print on a tab (see
   /// [MugImage.print]).
@@ -30,9 +39,11 @@ class CatalogMugImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final images = CatalogImagesScope.maybeOf(context);
+    final source = mugSourceOf(context, mug, own: own, ownCutout: ownCutout);
     return MugImage(
-      image: images?.forMug(mug, own: own) ?? own,
+      image: source.image,
+      cutout: source.cutout,
+      greyed: greyed && own == null,
       size: size,
       print: print,
     );

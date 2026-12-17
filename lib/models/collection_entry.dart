@@ -129,6 +129,12 @@ class CollectionEntry {
   /// Fields this app version does not know, written back unchanged.
   final Map<String, Object?> extra;
 
+  /// True when the own photo is a baked paper cut-out (the style C look), drawn
+  /// bare with no print card. Read from the `photoCutout` field, which the
+  /// camera flow writes (a later change); it is missing on every photo saved
+  /// before, which then keep the print card.
+  bool get photoCutout => photo != null && extra['photoCutout'] == true;
+
   /// The first copy plus [duplicates]. Zero for a wishlist mug.
   int get copies => mark == Mark.owned ? 1 + duplicates : 0;
 

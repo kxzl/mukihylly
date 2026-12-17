@@ -5,7 +5,9 @@ import 'dart:typed_data';
 // The pack file format (`docs/SPEC.md`, section 6): the 4 bytes `MKHP`, a
 // 4-byte big-endian header length, a UTF-8 JSON header
 // `{"entries":[{"name":"...","offset":0,"length":0}]}`, then the bytes of all
-// entries one after another. `offset` counts from the start of the data.
+// entries one after another. `offset` counts from the start of the data. An
+// entry may carry `"cutout":true`: its picture is already a paper cut-out with
+// its own margin and shadow, which the app draws bare (`PackEntry.cutout`).
 // The image pack and the backup file both use it. Plain `dart:io` only.
 
 const List<int> _magic = [0x4d, 0x4b, 0x48, 0x50]; // MKHP
@@ -33,11 +35,15 @@ void checkPackName(String name) {
 /// One entry of a pack: where its bytes are, counted from the start of the
 /// data section.
 class PackEntry {
-  const PackEntry(this.name, this.offset, this.length);
+  const PackEntry(this.name, this.offset, this.length, {this.cutout = false});
 
   final String name;
   final int offset;
   final int length;
+
+  /// True when the picture is a baked paper cut-out (transparent outside its
+  /// paper margin, own shadow), drawn with no print card. Missing means false.
+  final bool cutout;
 }
 
 /// Collects entries and writes them as one pack file.
@@ -46,14 +52,16 @@ class PackWriter {
   final Set<String> _names = {};
 
   /// Adds an entry from [bytes]. Throws a [FormatException] for a refused or
-  /// repeated [name].
-  void addBytes(String name, List<int> bytes) =>
-      _add(_Source(name, bytes: bytes));
+  /// repeated [name]. [cutout] marks a baked paper cut-out (`PackEntry.cutout`).
+  void addBytes(String name, List<int> bytes, {bool cutout = false}) =>
+      _add(_Source(name, bytes: bytes, cutout: cutout));
 
   /// Adds an entry from [file]. The file is read when [writeTo] runs, as a
   /// stream, so it is never held in memory whole. Throws a [FormatException]
-  /// for a refused or repeated [name].
-  void addFile(String name, File file) => _add(_Source(name, file: file));
+  /// for a refused or repeated [name]. [cutout] marks a baked paper cut-out
+  /// (`PackEntry.cutout`).
+  void addFile(String name, File file, {bool cutout = false}) =>
+      _add(_Source(name, file: file, cutout: cutout));
 
   void _add(_Source source) {
     checkPackName(source.name);
@@ -76,6 +84,9 @@ class PackWriter {
         'name': _sources[i].name,
         'offset': offset,
         'length': lengths[i],
+        // Written only when true: a pack with no cut-outs is the same bytes as
+        // before the flag existed.
+        if (_sources[i].cutout) 'cutout': true,
       });
       offset += lengths[i];
     }
@@ -111,9 +122,10 @@ class PackWriter {
 }
 
 class _Source {
-  _Source(this.name, {this.bytes, this.file});
+  _Source(this.name, {this.bytes, this.file, this.cutout = false});
 
   final String name;
+  final bool cutout;
   final List<int>? bytes;
   final File? file;
 
@@ -217,7 +229,12 @@ class PackReader {
       if (entries.containsKey(name)) {
         throw FormatException('Repeated pack entry name', name);
       }
-      entries[name] = PackEntry(name, offset, length);
+      entries[name] = PackEntry(
+        name,
+        offset,
+        length,
+        cutout: raw['cutout'] == true,
+      );
     }
     return entries;
   }
@@ -229,6 +246,10 @@ class PackReader {
   List<String> get names => [for (final e in _entries.values) e.name];
 
   bool contains(String name) => _entries.containsKey(name);
+
+  /// True when entry [name] is flagged as a baked paper cut-out. False for a
+  /// plain entry and for a name that is not there.
+  bool isCutout(String name) => _entries[name]?.cutout ?? false;
 
   /// The length of entry [name], or null if there is none.
   int? lengthOf(String name) => _entries[name]?.length;

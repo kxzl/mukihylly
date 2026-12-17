@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import 'cutout_tone.dart';
 
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
@@ -17,7 +18,23 @@ class MugImage extends StatelessWidget {
     required this.image,
     required this.size,
     this.print = false,
+    this.cutout = false,
+    this.greyed = false,
   }) : assert(size > 0);
+
+  /// True to grey out a [cutout] picture: the mug is not owned (see
+  /// [cutoutMatrix]). Ignored for a picture that is not a cut-out.
+  final bool greyed;
+
+  /// True when [image] is a baked paper cut-out (see `PackEntry.cutout`):
+  /// transparent outside its paper margin, with its own pencil edge and flat
+  /// shadow. It is drawn bare, with no white print card and no clip, even when
+  /// [print] is set. With [print] it stands in the footprint of a die-cut
+  /// pencil mug: the square above the slot room, at the top of the frame.
+  /// Without it, it fills the whole square. At night it is darkened a little
+  /// ([BookTokens.cutoutNightTint]) so its pale paper does not glow. One colour
+  /// filter on the image paint does both that and [greyed]: no layer.
+  final bool cutout;
 
   /// True to set the picture on a small white print that stands on a tab
   /// ([PencilMugPrint]): the pop-up look of a photo until it has a cut-out
@@ -43,6 +60,28 @@ class MugImage extends StatelessWidget {
     final source = image;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final pixels = (size * dpr).ceil();
+    if (cutout && source != null) {
+      // The pencil mug's footprint: everything above the slot room.
+      final side = print ? size - PencilPopUp.mugSlotRoom : size;
+      final px = (side * dpr).ceil();
+      return SizedBox.square(
+        dimension: size,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: _CutoutPicture(
+            image: ResizeImage(
+              source,
+              width: px,
+              height: px,
+              policy: ResizeImagePolicy.fit,
+            ),
+            side: side,
+            filter: cutoutFilter(owned: !greyed, dark: context.pencil.isDark),
+            placeholder: placeholder,
+          ),
+        ),
+      );
+    }
     if (print && source != null) {
       final photo = PencilMugPrint.photoRect(size);
       return PencilMugPrint(
@@ -98,6 +137,60 @@ class MugImage extends StatelessWidget {
                       errorBuilder: (_, _, _) => placeholder,
                     ),
                   ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The cut-out picture of [MugImage]: drawn as a box decoration so its colour
+/// filter sits on the image paint itself (the `Image` widget has none, and a
+/// `ColorFiltered` widget would open a layer). A picture that fails to load
+/// shows [placeholder].
+class _CutoutPicture extends StatefulWidget {
+  const _CutoutPicture({
+    required this.image,
+    required this.side,
+    required this.filter,
+    required this.placeholder,
+  });
+
+  final ImageProvider image;
+  final double side;
+  final ColorFilter? filter;
+  final Widget placeholder;
+
+  @override
+  State<_CutoutPicture> createState() => _CutoutPictureState();
+}
+
+class _CutoutPictureState extends State<_CutoutPicture> {
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_CutoutPicture old) {
+    super.didUpdateWidget(old);
+    if (old.image != widget.image) _failed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final side = widget.side;
+    if (_failed) {
+      return SizedBox.square(dimension: side, child: widget.placeholder);
+    }
+    return SizedBox.square(
+      dimension: side,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: widget.image,
+            fit: BoxFit.contain,
+            colorFilter: widget.filter,
+            onError: (_, _) {
+              if (mounted) setState(() => _failed = true);
+            },
           ),
         ),
       ),

@@ -82,6 +82,57 @@ void main() {
     expect(probe.images.forMug(lantern), probe.images.forMug(lantern));
   });
 
+  group('cut-out entries', () {
+    test('a flagged entry is a cut-out, a plain one is not', () async {
+      await writePack(temp, [1, 4], cutouts: {1});
+      make().install();
+      await pictures();
+
+      expect(probe.images.isCutout(lantern), isTrue);
+      expect(
+        probe.images.isCutout(
+          const Mug(id: 'm4', name: 'Plain', image: 'm4.webp'),
+        ),
+        isFalse,
+      );
+    });
+
+    test(
+      'no image, a name not in the pack, or no pack is no cut-out',
+      () async {
+        make();
+        expect(probe.images.isCutout(lantern), isFalse, reason: 'no pack yet');
+
+        await writePack(temp, [1], cutouts: {1});
+        probe.install();
+        await pictures();
+
+        expect(probe.images.isCutout(plain), isFalse);
+        expect(probe.images.isCutout(missing), isFalse);
+      },
+    );
+
+    test('the kill switch hides the flag with the picture', () async {
+      await writePack(temp, [1], cutouts: {1});
+      make(enabled: false).install();
+      await letItNotHappen();
+
+      expect(probe.images.isCutout(lantern), isFalse);
+    });
+
+    test('asking reads no entry', () async {
+      await writePack(temp, [1], cutouts: {1});
+      make().install();
+      await pictures();
+
+      for (var i = 0; i < 20; i++) {
+        probe.images.isCutout(lantern);
+      }
+
+      expect(probe.reads, isEmpty);
+    });
+  });
+
   group('the kill switch', () {
     test('on from the start: nothing is opened or read', () async {
       await writePack(temp, [1, 2]);

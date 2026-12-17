@@ -68,11 +68,16 @@ Catalog catalogWithImages(int count, {Set<int> noImage = const {}}) =>
     });
 
 /// Writes `<temp>/image_pack/pack.mkh` with an entry `m<i>.webp` for each
-/// index in [indexes] (the bytes are [tinyPng]) and returns the file.
-Future<File> writePack(Directory temp, Iterable<int> indexes) async {
+/// index in [indexes] (the bytes are [tinyPng]) and returns the file. The
+/// entries whose index is in [cutouts] carry the `cutout` flag.
+Future<File> writePack(
+  Directory temp,
+  Iterable<int> indexes, {
+  Set<int> cutouts = const {},
+}) async {
   final writer = PackWriter();
   for (final i in indexes) {
-    writer.addBytes('m$i.webp', tinyPng);
+    writer.addBytes('m$i.webp', tinyPng, cutout: cutouts.contains(i));
   }
   final file = File('${temp.path}/image_pack/pack.mkh');
   await writer.writeTo(file);

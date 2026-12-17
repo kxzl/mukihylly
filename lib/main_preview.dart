@@ -7,13 +7,18 @@ import 'package:flutter/widgets.dart';
 
 import 'app.dart';
 import 'data/catalog_cache.dart';
+import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
+import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
 import 'font_licenses.dart';
+import 'data/catalog_images.dart';
 import 'models/app_settings.dart';
+import 'models/mug.dart';
 import 'logic/scene_pick.dart';
 import 'preview/book_gallery.dart';
 import 'preview/kit_gallery.dart';
+import 'preview/local_pack.dart';
 import 'preview/memory_collection_file.dart';
 import 'ui/book/book_preview.dart';
 import 'ui/book/paper_lift.dart';
@@ -93,10 +98,37 @@ Future<void> main() async {
   // first. The seed stays below 2^31 (`1 << 32` is 0 on the web).
   final sceneSeed = Random().nextInt(0x7fffffff);
   _holdForScene(collection, sceneSeed);
+  // `?pack=local`: the sample mugs show the pictures of a pack folder next to
+  // the page (see [LocalPackImages]). No folder, no change.
+  CatalogRefresh? refresh;
+  ImagePackRepository? imagePack;
+  CatalogImages? images;
+  if (config.localPack) {
+    final base = Uri.base.resolve('localpack/');
+    final byMug = await LocalPackImages.deal(base, [
+      for (final mug in catalog?.mugs ?? const <Mug>[]) mug.id,
+    ]);
+    if (byMug != null) {
+      refresh = CatalogRefresh(repository: repository, manifestUrl: '');
+      imagePack = ImagePackRepository(
+        documents: () async => throw UnsupportedError('No documents folder.'),
+        refresh: refresh,
+      );
+      images = LocalPackImages(
+        pack: imagePack,
+        refresh: refresh,
+        byMug: byMug,
+        base: base,
+      );
+    }
+  }
   runApp(
     MukihyllyApp(
       repository: repository,
       collection: collection,
+      refresh: refresh,
+      imagePack: imagePack,
+      images: images,
       random: Random(sceneSeed),
     ),
   );

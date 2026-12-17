@@ -13,6 +13,7 @@ import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/widgets/catalog_mug_image.dart';
+import 'package:mukihylly/ui/widgets/cutout_tone.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 
 import '../helpers/fake_catalog.dart';
@@ -58,9 +59,13 @@ void main() {
 
   /// Writes a pack with the entries [indexes] and tells the probe it is on the
   /// phone. The probe opens it in the real zone, where file I/O finishes.
-  Future<File> install(WidgetTester tester, List<int> indexes) async {
+  Future<File> install(
+    WidgetTester tester,
+    List<int> indexes, {
+    Set<int> cutouts = const {},
+  }) async {
     final file = await tester.runAsync(() async {
-      final file = await writePack(temp, indexes);
+      final file = await writePack(temp, indexes, cutouts: cutouts);
       probe.install();
       if (probe.refresh.imagesEnabled && probe.refresh.restored) {
         await waitFor(() => probe.images.active, reason: 'the pack to open');
@@ -117,6 +122,142 @@ void main() {
       expect(shownEntries(tester), ['m1.webp']);
       expect(probe.reads, ['m1.webp']);
       expect(placeholders(), findsNothing);
+    });
+
+    testWidgets('a cut-out entry is drawn bare on the detail screen', (
+      tester,
+    ) async {
+      await install(tester, [1, 2], cutouts: {1});
+
+      await pumpAt(tester, AppRoutes.mug('m1'), catalog: catalogWithImages(4));
+      await settleImages(tester);
+
+      expect(tester.widget<MugImage>(find.byType(MugImage)).cutout, isTrue);
+      expect(find.byType(PencilMugPrint), findsNothing);
+      final shown = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(MugImage),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final image = (shown.decoration as BoxDecoration).image!.image;
+      expect(
+        ((image as ResizeImage).imageProvider as PackImageProvider).name,
+        'm1.webp',
+      );
+    });
+
+    /// The colour filter the cut-out of the only [MugImage] on screen is drawn
+    /// with: null is full colour.
+    ColorFilter? filterShown(WidgetTester tester) {
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(MugImage),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      return (box.decoration as BoxDecoration).image!.colorFilter;
+    }
+
+    testWidgets('a mug that is not owned is greyed, owning it brings colour', (
+      tester,
+    ) async {
+      await install(tester, [1], cutouts: {1});
+      final store = await pumpAt(
+        tester,
+        AppRoutes.mug('m1'),
+        catalog: catalogWithImages(2),
+      );
+      await settleImages(tester);
+
+      expect(tester.widget<MugImage>(find.byType(MugImage)).greyed, isTrue);
+      expect(filterShown(tester), cutoutFilter(owned: false, dark: false));
+
+      store.toggle('m1', Mark.owned);
+      await tester.pumpAndSettle();
+      await settleImages(tester);
+
+      expect(tester.widget<MugImage>(find.byType(MugImage)).greyed, isFalse);
+      expect(filterShown(tester), isNull);
+
+      store.toggle('m1', Mark.wishlist);
+      await tester.pumpAndSettle();
+      await settleImages(tester);
+
+      expect(
+        tester.widget<MugImage>(find.byType(MugImage)).greyed,
+        isTrue,
+        reason: 'the wishlist is not owned',
+      );
+    });
+
+    testWidgets('the shelf shows colour, Not yet owned shows grey', (
+      tester,
+    ) async {
+      await install(tester, [0, 1], cutouts: {0, 1});
+      await pumpAt(
+        tester,
+        AppRoutes.shelf,
+        catalog: catalogWithImages(2),
+        entries: {'m1': owned()},
+      );
+      await settleImages(tester);
+      expect(tester.widget<MugImage>(find.byType(MugImage)).greyed, isFalse);
+
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.missing);
+      await tester.pumpAndSettle();
+      await settleImages(tester);
+      expect(tester.widget<MugImage>(find.byType(MugImage)).greyed, isTrue);
+    });
+
+    testWidgets('a plain (not cut-out) entry is never greyed', (tester) async {
+      await install(tester, [1]);
+      await pumpAt(tester, AppRoutes.mug('m1'), catalog: catalogWithImages(2));
+      await settleImages(tester);
+
+      final mug = tester.widget<MugImage>(find.byType(MugImage));
+      expect(mug.cutout, isFalse);
+      expect(find.byType(PencilMugPrint), findsOneWidget);
+    });
+
+    testWidgets('a plain entry keeps the print card', (tester) async {
+      await install(tester, [1, 2], cutouts: {1});
+
+      await pumpAt(tester, AppRoutes.mug('m2'), catalog: catalogWithImages(4));
+      await settleImages(tester);
+
+      expect(tester.widget<MugImage>(find.byType(MugImage)).cutout, isFalse);
+      expect(find.byType(PencilMugPrint), findsOneWidget);
+    });
+
+    testWidgets('shelf and list rows draw a cut-out entry bare', (
+      tester,
+    ) async {
+      await install(tester, [0, 1], cutouts: {0, 1});
+
+      await pumpAt(
+        tester,
+        AppRoutes.shelf,
+        catalog: catalogWithImages(2),
+        entries: {'m1': owned()},
+      );
+      await settleImages(tester);
+      expect(tester.widget<MugImage>(find.byType(MugImage)).cutout, isTrue);
+      expect(find.byType(PencilMugPrint), findsNothing);
+
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.missing);
+      await tester.pumpAndSettle();
+      await settleImages(tester);
+      final rows = tester
+          .widgetList<MugImage>(find.byType(MugImage))
+          .map((m) => m.cutout);
+      expect(rows, hasLength(1), reason: "m0 is the one not owned");
+      expect(rows, everyElement(isTrue));
+      expect(find.byType(PencilMugPrint), findsNothing);
     });
 
     testWidgets('a mug with no image shows the placeholder', (tester) async {

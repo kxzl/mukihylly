@@ -29,6 +29,12 @@ void main() {
     expect(config.owned, PreviewOwned.all);
   });
 
+  test('pack=local turns the local pack on, nothing else does', () {
+    expect(PreviewConfig.fromQuery(const {}).localPack, isFalse);
+    expect(PreviewConfig.fromQuery(const {'pack': 'x'}).localPack, isFalse);
+    expect(PreviewConfig.fromQuery(const {'pack': 'local'}).localPack, isTrue);
+  });
+
   test('a bad value falls back to the default', () {
     final config = PreviewConfig.fromQuery(const {
       'theme': 'purple',

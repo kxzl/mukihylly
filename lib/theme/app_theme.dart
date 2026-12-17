@@ -1466,6 +1466,17 @@ abstract final class BookTokens {
   /// The white paper margin of a die-cut piece, in dp.
   static const double dieCutMargin = 3;
 
+  /// Multiplied over a baked photo cut-out at night, so its pale paper margin
+  /// does not glow on the night page. Part of the one colour filter on the
+  /// image paint (`cutoutFilter`).
+  static const Color cutoutNightTint = Color(0xFFCFCBC6);
+
+  /// A cut-out of a mug the user does not own: this share of its colour is
+  /// taken out (0 = untouched, 1 = grey) and this share is faded toward the
+  /// paper tone [cutoutFadeTone] (`cutoutFilter`).
+  static const double cutoutGrey = 0.88, cutoutFade = 0.18;
+  static const Color cutoutFadeTone = Color(0xFFE9E1CF);
+
   /// Byte cap of the image tier of the picture cache (moving pieces).
   static const int imageCacheBytes = 24 << 20;
 

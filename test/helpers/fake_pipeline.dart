@@ -39,10 +39,16 @@ class FakePipeline extends PhotoPipeline {
   String? lastSeed;
   int asIsCalls = 0;
 
+  /// How often the screen asked to stop a running bake.
+  int bakeCancels = 0;
+
+  @override
+  void cancelBake() => bakeCancels++;
+
   @override
   Future<PhotoResult> makeStandard(
     File photo, {
-    String seedName = 'photo',
+    required String seedName,
   }) async {
     made++;
     lastSeed = seedName;

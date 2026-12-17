@@ -131,8 +131,8 @@ class CollectionEntry {
 
   /// True when the own photo is a baked paper cut-out (the style C look), drawn
   /// bare with no print card. Read from the `photoCutout` field, which the
-  /// camera flow writes (a later change); it is missing on every photo saved
-  /// before, which then keep the print card.
+  /// camera flow writes when it bakes the cut-out; it is missing on every photo
+  /// saved before, and on a print-card photo, which keep the print card.
   bool get photoCutout => photo != null && extra[photoCutoutKey] == true;
 
   /// The first copy plus [duplicates]. Zero for a wishlist mug.

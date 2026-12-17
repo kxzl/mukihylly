@@ -272,8 +272,9 @@ image pack holds one WebP per mug, named by the catalog `image` field, all on th
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
 in the footprint of a pencil mug. A photo of the user's own carries the same flag as `photoCutout` in its collection
 entry. The camera flow bakes it on the phone (`lib/logic/cutout_bake.dart`, same look as the Python tool, numbers in
-`lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG; when the segmenter
-fails, times out or its mask is refused, the picture is the print-card photo and the flag is not set. The backup holds `collection.json` and `photos/<mug id>.png`. See issue 17.
+`lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG, in its own isolate,
+one bake at a time. When the segmenter fails, times out or its mask is refused, the picture is the print-card photo
+and the flag is not set. The backup holds `collection.json` and `photos/<mug id>.png`. See issue 17.
 
 Collection (local, one JSON document, `collection.json` in a backup):
 

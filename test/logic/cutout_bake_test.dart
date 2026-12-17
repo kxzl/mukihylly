@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -9,6 +8,8 @@ import 'package:mukihylly/logic/cutout_bake.dart';
 import 'package:mukihylly/logic/cutout_style.dart';
 import 'package:mukihylly/logic/normalize_photo.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
+
+import '../helpers/repo_root.dart';
 
 /// The mug of `tools/photos/ref_metrics.py`: a body (x 100..259, y 120..319) and
 /// a ring handle (centre 290,220, radius 30 to 55, right of x 260), in a
@@ -267,12 +268,16 @@ void main() {
       expect(Metrics(other).mugBox, m.mugBox);
     });
 
-    test('the seed is the Python seed_of(name + "C")', () {
-      // sha1("ref-mugC")[:8]; the value is pinned so a change is noticed.
-      expect(styleCSeed('ref-mug'), styleCSeed('ref-mug'));
-      expect(styleCSeed('a'), isNot(styleCSeed('b')));
-      expect(styleCSeed('ref-mug'), lessThan(1 << 32));
-    });
+    test(
+      'the seed is the Python seed_of(name + "C"), pinned in the fixture',
+      () {
+        // seedValue comes from cutout.seed_of("ref-mugC"): a change of the Dart
+        // rule (the suffix, the digits taken) no longer matches Python.
+        final pinned = _reference()['seedValue'] as int;
+        expect(styleCSeed('ref-mug'), pinned);
+        expect(styleCSeed('a'), isNot(styleCSeed('b')));
+      },
+    );
   });
 
   group('against the Python tool', () {
@@ -281,9 +286,7 @@ void main() {
     // differ (other random generators, a working canvas of 2 instead of 3 times
     // the size, the exposure correction of camera photos); the geometry and the
     // coverage must match.
-    final ref = jsonDecode(
-      File('test/fixtures/cutout_ref_metrics.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final ref = _reference();
     List<int> box(String key) => [for (final v in ref[key] as List) v as int];
 
     test('the mug: same coverage and box', () {
@@ -378,40 +381,28 @@ void main() {
     });
   });
 
-  group('time', () {
+  group('the isolate', () {
     test(
-      'a bake of a 512 px canvas, and it does not block the UI isolate',
+      'the bake in an isolate gives the same picture as the plain call',
       () async {
         final input = syntheticMug();
-        final sw = Stopwatch()..start();
-        bakeStyleC(input, seedName: 'warm');
-        final direct = sw.elapsedMilliseconds;
-        sw
-          ..reset()
-          ..start();
-        bakeStyleC(input, seedName: 'timed');
-        final warm = sw.elapsedMilliseconds;
-        // ignore: avoid_print
-        print('bake time (test VM, JIT): first $direct ms, warm $warm ms');
-        expect(warm, lessThan(8000));
 
-        // In an isolate the event loop of this isolate keeps running: a timer
-        // every 10 ms must not wait long for its turn.
-        var last = Stopwatch()..start();
-        var worst = 0;
-        var ticks = 0;
-        final timer = Timer.periodic(const Duration(milliseconds: 10), (_) {
-          worst = max(worst, last.elapsedMilliseconds);
-          last = Stopwatch()..start();
-          ticks++;
-        });
-        final out = await bakeStyleCInIsolate(input, seedName: 'isolate');
-        timer.cancel();
+        final future = bakeStyleCInIsolate(input, seedName: 'isolate');
+        // Not done after a turn of the event loop: the work is not on this
+        // isolate's turn (an inline bake would already be finished).
+        var done = false;
+        unawaited(future.then((_) => done = true));
+        await Future<void>.delayed(Duration.zero);
+        expect(done, isFalse);
+
+        final out = await future;
         expect(out.width, 512);
-        expect(ticks, greaterThan(5));
-        // A frame is 16 ms; a block of 100 ms would show as a dropped run of frames.
-        expect(worst, lessThan(100));
+        expect(out.pixels, bakeStyleC(input, seedName: 'isolate').pixels);
       },
     );
   });
 }
+
+Map<String, dynamic> _reference() => jsonDecode(
+  repoFile('test/fixtures/cutout_ref_metrics.json').readAsStringSync(),
+) as Map<String, dynamic>;

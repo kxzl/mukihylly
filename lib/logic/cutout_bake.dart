@@ -109,32 +109,19 @@ RgbaImage bakeStyleC(RgbaImage cutout, {required String seedName}) {
   final ox = _w ~/ 2 - mw ~/ 2;
   final oy = _w - (StyleC.footGapPx * _ss).round() - mh;
 
-  // The solid mask of the biggest piece on the working canvas.
-  final solid = Uint8List(n);
-  for (var y = 0; y < mh; y++) {
-    for (var x = 0; x < mw; x++) {
-      if (mp[(y * mw + x) * 4 + 3] > 0.5) solid[(oy + y) * _w + ox + x] = 1;
-    }
-  }
-  final base = _largest(solid);
-
+  // Big temporaries live in helpers, so each is garbage as soon as it returns
+  // (a phone has little memory; the peak counts, not only the live buffers).
+  final base = _baseMask(mug, ox, oy);
   final d1 = _distanceTo(base); // distance to the mug, 0 inside
-  final region = _cutRegion(base, d1, rng);
-  final piece = _scissorCut(region, base, d1, rng);
+  final region = _cutRegion(d1, rng);
+  final piece = _scissorCut(region, d1, rng);
   final pieceA = _blur(piece);
-
-  // Inside distances give the rim and the line (erosion of the piece).
-  final de = _distanceTo(piece, toZero: true);
-  final rimR = (StyleC.rimPx * _ss).floor();
-  final lineR = (StyleC.linePx * _ss).floor();
-  final inRim = Uint8List(n);
-  final inLine = Uint8List(n);
+  // Pixels of the cutout kept: the mug's own piece and its soft edge.
+  final near = Uint8List(n);
   for (var i = 0; i < n; i++) {
-    if (de[i] > rimR) inRim[i] = 1;
-    if (de[i] > lineR) inLine[i] = 1;
+    if (d1[i] <= 2.0) near[i] = 1;
   }
-  final rimInnerA = _blur(inRim);
-  final lineInnerA = _blur(inLine);
+  final (rimInnerA, lineInnerA) = _insideEdges(piece);
 
   final paper = _Paper(rng);
   final patchNoise = _Noise(rng, _w, 3.0 * _ss);
@@ -171,7 +158,7 @@ RgbaImage bakeStyleC(RgbaImage cutout, {required String seedName}) {
           var ma = 0.0, mr = 0.0, mg = 0.0, mb = 0.0;
           final mx = x - ox;
           final my = y - oy;
-          if (mx >= 0 && my >= 0 && mx < mw && my < mh && d1[i] <= 2.0) {
+          if (mx >= 0 && my >= 0 && mx < mw && my < mh && near[i] == 1) {
             final k = (my * mw + mx) * 4;
             ma = mp[k + 3];
             if (ma > 0) {
@@ -232,9 +219,42 @@ int _byte(double v) => (v + 0.5).floor().clamp(0, 255);
 
 // ------------------------------------------------------------------ the cut
 
+/// The solid mask of the biggest piece of the mug placed on the working canvas.
+/// A part of the cutout that is loose from the main piece (a handle that came
+/// loose, a speck) is dropped here, as the Python tool keeps one label only
+/// (`ndi.label`, the biggest): the cut goes round the main piece.
+Uint8List _baseMask(PreparedMug mug, int ox, int oy) {
+  final solid = Uint8List(_w * _w);
+  final mp = mug.pixels;
+  for (var y = 0; y < mug.height; y++) {
+    for (var x = 0; x < mug.width; x++) {
+      if (mp[(y * mug.width + x) * 4 + 3] > 0.5) {
+        solid[(oy + y) * _w + ox + x] = 1;
+      }
+    }
+  }
+  return _largest(solid);
+}
+
+/// The anti-aliased insides of [piece] eroded by the rim width and by the line
+/// width: what the rim and the pencil line are cut out of.
+(Float32List, Float32List) _insideEdges(Uint8List piece) {
+  const n = _w * _w;
+  final de = _distanceTo(piece, toZero: true);
+  final rimR = (StyleC.rimPx * _ss).floor();
+  final lineR = (StyleC.linePx * _ss).floor();
+  final inRim = Uint8List(n);
+  final inLine = Uint8List(n);
+  for (var i = 0; i < n; i++) {
+    if (de[i] > rimR) inRim[i] = 1;
+    if (de[i] > lineR) inLine[i] = 1;
+  }
+  return (_blur(inRim), _blur(inLine));
+}
+
 /// The region within the margin of the mug: the distance to the loose mug
 /// (small dents closed) against a wobbling margin. Only its biggest piece.
-Uint8List _cutRegion(Uint8List base, Float32List d1, Random rng) {
+Uint8List _cutRegion(Float32List d1, Random rng) {
   const n = _w * _w;
   // Scissors skip dents smaller than closePx: close the mug (dilate, erode).
   final closeR = (StyleC.closePx * _ss).floor();
@@ -271,12 +291,7 @@ Uint8List _cutRegion(Uint8List base, Float32List d1, Random rng) {
 /// The hand cut round the region: its outline as a polygon with straight
 /// scissor runs, shortcuts across corners and a rough edge, filled; the cut
 /// never comes closer to the mug than keepRimPx. A boolean mask (0 or 1).
-Uint8List _scissorCut(
-  Uint8List region,
-  Uint8List base,
-  Float32List d1,
-  Random rng,
-) {
+Uint8List _scissorCut(Uint8List region, Float32List d1, Random rng) {
   final contour = _traceOuter(region);
   var pts = _approxClosed(contour, StyleC.simplifyPx * _ss);
   for (var s = 0; s < StyleC.snips; s++) {
@@ -406,8 +421,10 @@ Uint8List _largest(Uint8List mask) {
 /// Exact Euclidean (Felzenszwalb and Huttenlocher), two passes.
 Float32List _distanceTo(Uint8List mask, {bool toZero = false}) {
   const n = _w * _w;
+  // Squared distances stay below 2 * _w^2 (exact in a float); "far" stands for
+  // infinity. One 4 MB list holds the squares, then the distances, in place.
   const far = 1e12;
-  final f = Float64List(n);
+  final f = Float32List(n);
   for (var i = 0; i < n; i++) {
     f[i] = ((mask[i] != 0) != toZero) ? 0 : far;
   }
@@ -424,17 +441,16 @@ Float32List _distanceTo(Uint8List mask, {bool toZero = false}) {
       f[y * _w + x] = outLine[y];
     }
   }
-  final result = Float32List(n);
   for (var y = 0; y < _w; y++) {
     for (var x = 0; x < _w; x++) {
       line[x] = f[y * _w + x];
     }
     _squaredLine(line, outLine, v, z);
     for (var x = 0; x < _w; x++) {
-      result[y * _w + x] = sqrt(outLine[x]);
+      f[y * _w + x] = sqrt(outLine[x]);
     }
   }
-  return result;
+  return f;
 }
 
 void _squaredLine(Float64List f, Float64List d, Int32List v, Float64List z) {

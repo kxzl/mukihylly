@@ -1,12 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/logic/cutout_style.dart';
+
+import '../helpers/repo_root.dart';
 
 /// `StyleC` in the Python tool is the master table; the Dart constants must
 /// carry the same numbers. A value changed on one side only fails here.
 void main() {
-  final source = File('tools/photos/cutout.py').readAsStringSync();
+  final source = repoFile('tools/photos/cutout.py').readAsStringSync();
   final body = source.substring(
     source.indexOf('class StyleC:'),
     source.indexOf('STYLE = StyleC()'),
@@ -19,7 +19,13 @@ void main() {
       multiLine: true,
     ).firstMatch(body);
     expect(m, isNotNull, reason: 'no field $name in StyleC');
-    final text = m!.group(1)!;
+    // A trailing comment or comma does not belong to the value.
+    final text = m!
+        .group(1)!
+        .split('#')
+        .first
+        .trim()
+        .replaceAll(RegExp(r',$'), '');
     if (text.startsWith('(')) {
       final parts = text
           .substring(1, text.length - 1)

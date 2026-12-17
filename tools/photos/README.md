@@ -64,6 +64,11 @@ portable to Dart: the Dart port matches the look and the geometry, not the pixel
 seed rule: sha1 of the mug id plus `C`). It also works on a 2x supersampled canvas (this tool uses 3x) to keep a phone's
 memory and time small, and corrects the exposure of a camera photo like the print-card path does.
 
+Time and memory of the Dart bake, measured on a Mac with an AOT build (`dart compile exe`) and a 1024 px mask: about
+0.22 s for the bake and 0.08 s for the PNG; peak resident memory about 36 MB above the idle process (52 MB against 16 MB),
+23 MB after the bake. Not measured on a phone, where it will take a few times longer. It runs in its own isolate, never
+more than one at a time, and is killed when the photo screen closes.
+
 `ref_metrics.py` bakes one synthetic mug and prints coverage and box metrics; `test/fixtures/cutout_ref_metrics.json`
 holds them for the Dart test, which compares the Dart bake of the same mug within a tolerance. After a change to the look,
 regenerate: `uv run python -I ref_metrics.py --write ../../test/fixtures/cutout_ref_metrics.json` (a Python test fails

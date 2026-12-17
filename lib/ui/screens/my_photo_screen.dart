@@ -74,6 +74,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _segmenter = _services?.pipeline.segmenter;
+      _pipeline = _services?.pipeline;
       unawaited(_segmenter?.warmUp());
       _capture();
     });
@@ -83,9 +84,13 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
   /// be looked up in [dispose]).
   SubjectSegmenter? _segmenter;
 
+  /// The pipeline, kept to stop a running bake when the screen leaves.
+  PhotoPipeline? _pipeline;
+
   @override
   void dispose() {
     unawaited(_segmenter?.release());
+    _pipeline?.cancelBake();
     _forgetShot();
     super.dispose();
   }

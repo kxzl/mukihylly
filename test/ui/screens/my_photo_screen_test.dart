@@ -265,6 +265,19 @@ void main() {
   });
 
   group('leaving the photo flow', () {
+    testWidgets('stops a running bake', (tester) async {
+      final pipeline = FakePipeline();
+      await pumpDetail(tester, 'alpha', world: World(pipeline: pipeline));
+      expect(pipeline.bakeCancels, 0);
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+
+      expect(pipeline.bakeCancels, 1);
+    });
+
     testWidgets('frees the native segmenter', (tester) async {
       final segmenter = FakeSegmenter.unavailable();
       await pumpDetail(
@@ -784,7 +797,15 @@ void main() {
         await tester.pumpAndSettle();
 
         await takePhoto(tester);
-        await settleReal(tester, find.byType(PencilButton));
+        // The preview (Keep) or the choice (as it is): the bake is over.
+        await settleReal(
+          tester,
+          find.byWidgetPredicate(
+            (w) =>
+                w.key == const ValueKey('photo-keep') ||
+                w.key == const ValueKey('photo-as-is'),
+          ),
+        );
 
         if (keep.evaluate().isEmpty) {
           // Failed or unavailable: the choice. Use the photo as it is.

@@ -70,7 +70,7 @@ def reference() -> dict:
         src = Path(tmp) / "mug.png"
         Image.fromarray(synthetic_mug(), "RGBA").save(src)
         rgba = cutout.bake(src, SEED, st)
-    return {"seed": SEED, **metrics_of(rgba)}
+    return {"seed": SEED, "seedValue": cutout.seed_of(SEED + "C"), **metrics_of(rgba)}
 
 
 def main() -> int:

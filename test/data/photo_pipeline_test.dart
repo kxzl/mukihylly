@@ -24,6 +24,16 @@ RgbaImage goodCutout() => GeneratedMug(
   bodyHeight: 260,
 ).build();
 
+/// A mug that runs over the frame: the cut-out rules refuse it.
+RgbaImage _touching() => GeneratedMug(
+  canvasWidth: 400,
+  canvasHeight: 400,
+  left: 0,
+  top: 20,
+  bodyWidth: 300,
+  bodyHeight: 330,
+).build();
+
 final File anyPhoto = File('/nonexistent/photo.jpg');
 
 void main() {
@@ -31,7 +41,8 @@ void main() {
     test('a good cutout becomes a PNG', () async {
       final segmenter = FakeSegmenter(cutout: goodCutout());
 
-      final result = await PhotoPipeline(segmenter).makeStandard(anyPhoto);
+      final result = await PhotoPipeline(segmenter)
+          .makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(result, isA<PhotoReady>());
       expect((result as PhotoReady).png.sublist(1, 4), [0x50, 0x4E, 0x47]);
@@ -40,14 +51,14 @@ void main() {
 
     test('an unavailable segmenter is a result, not a crash', () async {
       final result = await PhotoPipeline(FakeSegmenter.unavailable())
-          .makeStandard(anyPhoto);
+          .makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(result, isA<PhotoUnavailable>());
     });
 
     test('a failed cutout is a result, not a crash', () async {
       final result = await PhotoPipeline(FakeSegmenter.failing())
-          .makeStandard(anyPhoto);
+          .makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(result, isA<PhotoFailed>());
     });
@@ -55,7 +66,7 @@ void main() {
     test('any other error from the segmenter is a failed cutout', () async {
       final result = await PhotoPipeline(
         FakeSegmenter(error: StateError('plugin broke')),
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(result, isA<PhotoFailed>());
     });
@@ -64,7 +75,7 @@ void main() {
       final empty = RgbaImage.blank(100, 100);
 
       final result = await PhotoPipeline(FakeSegmenter(cutout: empty))
-          .makeStandard(anyPhoto);
+          .makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(result, isA<PhotoRefused>());
       expect((result as PhotoRefused).verdict, MaskVerdict.tooSmall);
@@ -114,7 +125,7 @@ void main() {
         ).build();
 
         final result = await PhotoPipeline(FakeSegmenter(cutout: cut))
-            .makeStandard(anyPhoto);
+            .makeStandard(anyPhoto, seedName: 'alpha');
 
         result as PhotoReady;
         expect(result.cutout, isFalse);
@@ -141,6 +152,76 @@ void main() {
       expect(pngSize(picture.png), (PhotoCanvas.size, PhotoCanvas.size));
     });
 
+    test('a bake that throws keeps the print card and says why', () {
+      final picture = bakeOrNormalize(
+        goodCutout(),
+        'alpha',
+        bake: (_, _) => throw StateError('boom'),
+      );
+
+      expect(picture.cutout, isFalse);
+      expect(picture.why, 'bake failed: Bad state: boom');
+      expect(pngSize(picture.png), (PhotoCanvas.size, PhotoCanvas.size));
+    });
+
+    test('a refused cut-out mask says which rule', () {
+      expect(bakeOrNormalize(_touching(), 'alpha').why, 'mask: touchesBorder');
+      expect(bakeOrNormalize(goodCutout(), 'alpha').why, isNull);
+    });
+
+    test('the readout says why a picture is a print card', () async {
+      final d = CaptureDiagnostics();
+
+      await PhotoPipeline(
+        FakeSegmenter(cutout: _touching()),
+        diagnostics: d,
+      ).makeStandard(anyPhoto, seedName: 'alpha');
+
+      expect(d.values['picture'], 'print card (mask: touchesBorder)');
+    });
+
+    test('bakes run one at a time', () async {
+      final pipeline = PhotoPipeline(FakeSegmenter(cutout: goodCutout()));
+
+      final results = await Future.wait([
+        for (final id in ['a', 'b', 'c'])
+          pipeline.makeStandard(anyPhoto, seedName: id),
+      ]);
+
+      expect(results.every((r) => r is PhotoReady && r.cutout), isTrue);
+      expect(PhotoPipeline.peakConcurrentBakes, 1);
+    });
+
+    test('cancelling before the bake starts gives no picture', () async {
+      final d = CaptureDiagnostics();
+      final pipeline = PhotoPipeline(
+        FakeSegmenter(cutout: goodCutout()),
+        diagnostics: d,
+      );
+
+      final future = pipeline.makeStandard(anyPhoto, seedName: 'alpha');
+      pipeline.cancelBake();
+
+      expect(await future, isA<PhotoFailed>());
+      expect(d.values['cutout'], 'cancelled');
+      // The next photo is baked as usual.
+      final next = await pipeline.makeStandard(anyPhoto, seedName: 'alpha');
+      expect(next, isA<PhotoReady>());
+    });
+
+    test('cancelling a running bake kills it', () async {
+      final pipeline = PhotoPipeline(FakeSegmenter(cutout: goodCutout()));
+
+      final future = pipeline.makeStandard(anyPhoto, seedName: 'alpha');
+      // Let the isolate start (a bake takes far longer than this).
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      pipeline.cancelBake();
+
+      expect(await future, isA<PhotoFailed>());
+      final next = await pipeline.makeStandard(anyPhoto, seedName: 'alpha');
+      expect(next, isA<PhotoReady>());
+    });
+
     test(
       'a refused mask, a failed or missing segmenter are no cut-out',
       () async {
@@ -149,7 +230,8 @@ void main() {
           FakeSegmenter.failing(),
           FakeSegmenter.unavailable(),
         ]) {
-          final result = await PhotoPipeline(segmenter).makeStandard(anyPhoto);
+          final result = await PhotoPipeline(segmenter)
+              .makeStandard(anyPhoto, seedName: 'alpha');
           expect(result, isNot(isA<PhotoReady>()));
         }
       },
@@ -160,7 +242,7 @@ void main() {
       await PhotoPipeline(
         FakeSegmenter(cutout: goodCutout()),
         diagnostics: d,
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
       expect(d.values['picture'], 'style C cut-out');
     });
   });
@@ -172,7 +254,7 @@ void main() {
       final result = await PhotoPipeline(
         segmenter,
         cutTimeout: const Duration(milliseconds: 30),
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(result, isA<PhotoTimedOut>());
       expect(segmenter.cuts, 1);
@@ -193,7 +275,7 @@ void main() {
         await PhotoPipeline(
           FakeSegmenter(cutout: goodCutout()),
           diagnostics: d,
-        ).makeStandard(photo);
+        ).makeStandard(photo, seedName: 'alpha');
 
         expect(d.values['photo'], startsWith('30x20, '));
         expect(d.values['cutout'], 'ok 400x400');
@@ -208,7 +290,7 @@ void main() {
       await PhotoPipeline(
         FakeSegmenter.unavailable(),
         diagnostics: d,
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(d.values['cutout'], 'unavailable: fake');
       expect(d.values['photo'], startsWith('unreadable'));
@@ -219,14 +301,14 @@ void main() {
       await PhotoPipeline(
         FakeSegmenter.failing(),
         diagnostics: failed,
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
       expect(failed.values['cutout'], 'failed: fake');
 
       final refused = CaptureDiagnostics();
       await PhotoPipeline(
         FakeSegmenter(cutout: RgbaImage.blank(100, 100)),
         diagnostics: refused,
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
       expect(refused.values['cutout'], 'mask refused: tooSmall');
     });
 
@@ -237,7 +319,7 @@ void main() {
         _HangingSegmenter(),
         cutTimeout: const Duration(milliseconds: 30),
         diagnostics: d,
-      ).makeStandard(anyPhoto);
+      ).makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(d.values['cutout'], startsWith('timed out'));
     });

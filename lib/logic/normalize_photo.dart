@@ -61,8 +61,14 @@ PreparedMug prepareMug(RgbaImage cutout, {required int longestSide}) {
   final mugW = max(1, (cropW * scale).round());
   final mugH = max(1, (cropH * scale).round());
 
-  final cropped = _cropPremultiplied(cutout, box);
-  final mug = _resample(cropped, cropW, cropH, mugW, mugH);
+  // The crop is not kept in a variable: it is garbage as soon as it is scaled.
+  final mug = _resample(
+    _cropPremultiplied(cutout, box),
+    cropW,
+    cropH,
+    mugW,
+    mugH,
+  );
   _fillSmallHoles(mug, mugW, mugH);
   _softenEdge(mug, mugW, mugH);
   _correctColour(mug);

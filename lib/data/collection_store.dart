@@ -218,12 +218,18 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// Records that the photo file of [mugId] was saved at [path] (relative to
   /// the documents folder, see [CollectionEntry.photo]) at time [at]. Does
   /// nothing for a mug that is not owned, or for a path that is not a photo
-  /// path. A second photo replaces the first.
-  void setPhoto(String mugId, String path, {required int at}) {
+  /// path. A second photo replaces the first. [cutout] says the file is a
+  /// baked paper cut-out (see [CollectionEntry.photoCutout]).
+  void setPhoto(
+    String mugId,
+    String path, {
+    required int at,
+    bool cutout = false,
+  }) {
     final old = value.entries[mugId];
     if (old == null || old.mark != Mark.owned) return;
     if (!CollectionEntry.isPhotoPath(path)) return;
-    _setEntry(mugId, old.withPhoto(path, at));
+    _setEntry(mugId, old.withPhoto(path, at, cutout: cutout));
   }
 
   /// Forgets the photo of [mugId]. The file is the caller's to delete.

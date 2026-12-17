@@ -16,6 +16,22 @@ void main() {
     expect(entry.toJson()['photo'], 'photos/alpha.png');
   });
 
+  test('the cut-out flag belongs to the photo it was set with', () {
+    final store = fakeCollection();
+    store.mark('alpha', Mark.owned);
+
+    store.setPhoto('alpha', 'photos/alpha.png', at: 5, cutout: true);
+    expect(store.value.entryOf('alpha')!.photoCutout, isTrue);
+    expect(store.value.entryOf('alpha')!.toJson()['photoCutout'], isTrue);
+
+    store.setPhoto('alpha', 'photos/alpha.png', at: 6);
+    expect(store.value.entryOf('alpha')!.photoCutout, isFalse);
+    expect(
+      store.value.entryOf('alpha')!.toJson().containsKey('photoCutout'),
+      isFalse,
+    );
+  });
+
   test('a mug that is not owned takes no photo', () {
     final store = fakeCollection();
 

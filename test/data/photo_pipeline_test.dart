@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +28,7 @@ final File anyPhoto = File('/nonexistent/photo.jpg');
 
 void main() {
   group('makeStandard', () {
-    test('a good cutout becomes the normalized PNG', () async {
+    test('a good cutout becomes a PNG', () async {
       final segmenter = FakeSegmenter(cutout: goodCutout());
 
       final result = await PhotoPipeline(segmenter).makeStandard(anyPhoto);
@@ -67,6 +68,100 @@ void main() {
 
       expect(result, isA<PhotoRefused>());
       expect((result as PhotoRefused).verdict, MaskVerdict.tooSmall);
+    });
+  });
+
+  group('the style C cut-out', () {
+    /// Width and height from the PNG header.
+    (int, int) pngSize(List<int> png) {
+      final d = ByteData.sublistView(Uint8List.fromList(png.sublist(16, 24)));
+      return (d.getUint32(0), d.getUint32(4));
+    }
+
+    test('a good cutout is baked into the 512 px paper cut-out', () async {
+      final result = await PhotoPipeline(FakeSegmenter(cutout: goodCutout()))
+          .makeStandard(anyPhoto, seedName: 'alpha');
+
+      result as PhotoReady;
+      expect(result.cutout, isTrue);
+      expect(pngSize(result.png), (512, 512));
+    });
+
+    test(
+      'the same mug id gives the same picture, another id another',
+      () async {
+        Future<List<int>> bake(String id) async {
+          final r = await PhotoPipeline(FakeSegmenter(cutout: goodCutout()))
+              .makeStandard(anyPhoto, seedName: id);
+          return (r as PhotoReady).png;
+        }
+
+        expect(await bake('alpha'), await bake('alpha'));
+        expect(await bake('alpha'), isNot(await bake('beta')));
+      },
+    );
+
+    test(
+      'a mask that touches the frame keeps the print card, no flag',
+      () async {
+        final cut = GeneratedMug(
+          canvasWidth: 400,
+          canvasHeight: 400,
+          left: 0,
+          top: 20,
+          bodyWidth: 300,
+          bodyHeight: 330,
+        ).build();
+
+        final result = await PhotoPipeline(FakeSegmenter(cutout: cut))
+            .makeStandard(anyPhoto);
+
+        result as PhotoReady;
+        expect(result.cutout, isFalse);
+        expect(pngSize(result.png), (PhotoCanvas.size, PhotoCanvas.size));
+      },
+    );
+
+    test('a thin bar keeps the print card too', () {
+      final bar = RgbaImage.blank(400, 400);
+      for (var y = 180; y < 220; y++) {
+        for (var x = 20; x < 380; x++) {
+          bar.pixels.setRange((y * 400 + x) * 4, (y * 400 + x) * 4 + 4, const [
+            90,
+            90,
+            90,
+            255,
+          ]);
+        }
+      }
+
+      final picture = bakeOrNormalize(bar, 'x');
+
+      expect(picture.cutout, isFalse);
+      expect(pngSize(picture.png), (PhotoCanvas.size, PhotoCanvas.size));
+    });
+
+    test(
+      'a refused mask, a failed or missing segmenter are no cut-out',
+      () async {
+        for (final segmenter in [
+          FakeSegmenter(cutout: RgbaImage.blank(100, 100)),
+          FakeSegmenter.failing(),
+          FakeSegmenter.unavailable(),
+        ]) {
+          final result = await PhotoPipeline(segmenter).makeStandard(anyPhoto);
+          expect(result, isNot(isA<PhotoReady>()));
+        }
+      },
+    );
+
+    test('the picture kind is recorded in the diagnostics', () async {
+      final d = CaptureDiagnostics();
+      await PhotoPipeline(
+        FakeSegmenter(cutout: goodCutout()),
+        diagnostics: d,
+      ).makeStandard(anyPhoto);
+      expect(d.values['picture'], 'style C cut-out');
     });
   });
 

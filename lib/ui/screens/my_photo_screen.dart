@@ -23,7 +23,9 @@ import 'capture_screen.dart';
 /// and the normalized picture with a short working state, then a preview with
 /// Keep and Retake. If the cutout is unavailable or refused, the choice is
 /// Retake or "Use the photo as it is" (a centre-cropped square, no cutout, no
-/// shadow). Keep saves `photos/<mug id>.png`; the camera file is deleted
+/// shadow). A good cutout is baked into the style C paper cut-out (margin,
+/// pencil edge, flat shadow), or, when that cannot be done, the print-card
+/// picture. Keep saves `photos/<mug id>.png` and its cut-out flag; the camera file is deleted
 /// whatever happens. Needs [CaptureScope] services.
 class MyPhotoScreen extends StatefulWidget {
   const MyPhotoScreen({super.key, required this.mugId});
@@ -51,8 +53,10 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
   /// The photo the camera just took; deleted when it is no longer needed.
   File? _shot;
 
-  /// The picture to keep, and whether it is a cutout (else the photo as it is).
+  /// The picture to keep, and whether it is the style C paper cut-out (else the
+  /// print-card cutout, or the photo as it is).
   Uint8List? _png;
+  bool _cutout = false;
 
   /// Why the user is asked to choose, for [_Step.choice].
   String _message = '';
@@ -133,12 +137,16 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final shot = _shot;
     if (services == null || shot == null) return;
     setState(() => _step = _Step.working);
-    final result = await services.pipeline.makeStandard(shot);
+    final result = await services.pipeline.makeStandard(
+      shot,
+      seedName: widget.mugId,
+    );
     if (!mounted) return;
     switch (result) {
-      case PhotoReady(:final png):
+      case PhotoReady(:final png, :final cutout):
         setState(() {
           _png = png;
+          _cutout = cutout;
           _step = _Step.preview;
         });
       case PhotoRefused():
@@ -170,6 +178,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       if (!mounted) return;
       setState(() {
         _png = png;
+        _cutout = false;
         _step = _Step.preview;
       });
     } catch (e) {
@@ -181,6 +190,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
   Future<void> _retake() async {
     _forgetShot();
     _png = null;
+    _cutout = false;
     await _capture();
   }
 
@@ -196,6 +206,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         widget.mugId,
         path,
         at: DateTime.now().millisecondsSinceEpoch,
+        cutout: _cutout,
       );
     } catch (e) {
       services.diagnostics?.event('save failed: $e');
@@ -216,7 +227,12 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         onRetake: _retake,
         onUseAsIs: _canUseAsIs ? _useAsIs : null,
       ),
-      _Step.preview => _Preview(png: _png!, onKeep: _keep, onRetake: _retake),
+      _Step.preview => _Preview(
+        png: _png!,
+        cutout: _cutout,
+        onKeep: _keep,
+        onRetake: _retake,
+      ),
     };
     final diagnostics = _services?.diagnostics;
     return SubPage(
@@ -314,11 +330,13 @@ class _Choice extends StatelessWidget {
 class _Preview extends StatelessWidget {
   const _Preview({
     required this.png,
+    required this.cutout,
     required this.onKeep,
     required this.onRetake,
   });
 
   final Uint8List png;
+  final bool cutout;
   final VoidCallback onKeep;
   final VoidCallback onRetake;
 
@@ -363,6 +381,7 @@ class _Preview extends StatelessWidget {
                     key: const ValueKey('photo-preview'),
                     image: MemoryImage(png),
                     size: size,
+                    cutout: cutout,
                   ),
                 ),
               ),

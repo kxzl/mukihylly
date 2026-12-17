@@ -2,6 +2,7 @@
 
 import json
 import struct
+from pathlib import Path
 
 import numpy as np
 from scipy import ndimage as ndi
@@ -245,3 +246,13 @@ def test_a_cut_that_cannot_be_a_mug_is_refused(tmp_path, why, draw):
 def test_style_is_one_frozen_table():
     with pytest.raises(Exception):
         cutout.STYLE.margin_px = 1  # type: ignore[misc]
+
+
+def test_dart_reference_metrics_are_current():
+    """test/fixtures/cutout_ref_metrics.json is what the Dart test compares against: it must match this tool."""
+    import ref_metrics
+
+    path = Path(__file__).resolve().parents[3] / "test" / "fixtures" / "cutout_ref_metrics.json"
+    assert json.loads(path.read_text()) == ref_metrics.reference(), (
+        "stale: uv run python -I ref_metrics.py --write ../../test/fixtures/cutout_ref_metrics.json"
+    )

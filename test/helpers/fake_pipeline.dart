@@ -34,11 +34,18 @@ class FakePipeline extends PhotoPipeline {
   final FakeSegmenter fakeSegmenter;
 
   int made = 0;
+
+  /// The seed name the last `makeStandard` call got (the mug id).
+  String? lastSeed;
   int asIsCalls = 0;
 
   @override
-  Future<PhotoResult> makeStandard(File photo) async {
+  Future<PhotoResult> makeStandard(
+    File photo, {
+    String seedName = 'photo',
+  }) async {
     made++;
+    lastSeed = seedName;
     return result;
   }
 

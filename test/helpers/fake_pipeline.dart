@@ -34,11 +34,24 @@ class FakePipeline extends PhotoPipeline {
   final FakeSegmenter fakeSegmenter;
 
   int made = 0;
+
+  /// The seed name the last `makeStandard` call got (the mug id).
+  String? lastSeed;
   int asIsCalls = 0;
 
+  /// How often the screen asked to stop a running bake.
+  int bakeCancels = 0;
+
   @override
-  Future<PhotoResult> makeStandard(File photo) async {
+  void cancelBake() => bakeCancels++;
+
+  @override
+  Future<PhotoResult> makeStandard(
+    File photo, {
+    required String seedName,
+  }) async {
     made++;
+    lastSeed = seedName;
     return result;
   }
 

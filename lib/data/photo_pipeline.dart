@@ -3,9 +3,13 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import '../logic/cutout_bake.dart';
 import '../logic/mask_check.dart';
 import '../logic/normalize_photo.dart';
 import '../logic/png_encoder.dart';
+import '../logic/rgba_image.dart';
 import '../logic/subject_segmenter.dart';
 import 'capture_diagnostics.dart';
 import 'photo_decode.dart';
@@ -15,12 +19,16 @@ sealed class PhotoResult {
   const PhotoResult();
 }
 
-/// The cutout worked and passed the mask check: [png] is the normalized
-/// picture (transparent background, soft shadow baked in).
+/// The cutout worked and passed the mask check: [png] is the picture to keep.
+/// With [cutout] it is the style C paper cut-out (the mug with its paper
+/// margin, pencil edge and flat shadow, drawn bare); without, the normalized
+/// print-card picture (transparent background, soft shadow baked in), which is
+/// the fallback when the cut-out could not be baked.
 class PhotoReady extends PhotoResult {
-  const PhotoReady(this.png);
+  const PhotoReady(this.png, {this.cutout = false});
 
   final Uint8List png;
+  final bool cutout;
 }
 
 /// The cutout ran, but the mask is not one solid mug ([verdict]). The user
@@ -48,10 +56,180 @@ class PhotoFailed extends PhotoResult {
   const PhotoFailed();
 }
 
-/// Cutout, mask check and normalized canvas in one go, and the "as it is"
-/// fallback. Every pixel loop runs in a background isolate; the file reading
-/// and image decoding are async work on the engine's threads. It never throws
-/// for a segmenter problem: those come back as a [PhotoResult].
+/// The picture [bakeOrNormalize] made: PNG bytes, and whether it is the paper
+/// cut-out. A print card says in [why] why there is no cut-out.
+class StandardPicture {
+  const StandardPicture(this.png, this.cutout, {this.why});
+
+  final Uint8List png;
+  final bool cutout;
+
+  /// Null for a cut-out; else the verdict of the mask rules or the error of the
+  /// bake, for the phone readout.
+  final String? why;
+}
+
+/// The style C paper cut-out of [image] as PNG, when its mask passes the
+/// cut-out rules ([checkCutoutMask]) and the bake works; else the normalized
+/// print-card canvas, with the reason in [StandardPicture.why]. [bake] is the
+/// baker (a seam for tests). Synchronous: runs in an isolate. Throws
+/// [NormalizeFailed] only when even the print card cannot be made.
+StandardPicture bakeOrNormalize(
+  RgbaImage image,
+  String seedName, {
+  RgbaImage Function(RgbaImage image, String seedName) bake = _bake,
+}) {
+  String why;
+  final verdict = checkCutoutMask(image);
+  if (verdict == CutoutVerdict.ok) {
+    try {
+      return StandardPicture(encodePng(bake(image, seedName)), true);
+    } catch (e) {
+      // Any trouble in the bake: keep the print card, and say what it was.
+      why = 'bake failed: $e';
+    }
+  } else {
+    why = 'mask: ${verdict.name}';
+  }
+  return StandardPicture(encodePng(normalizeToCanvas(image)), false, why: why);
+}
+
+RgbaImage _bake(RgbaImage image, String seedName) =>
+    bakeStyleC(image, seedName: seedName);
+
+// ---------------------------------------------------------------- the isolate
+
+/// What the bake isolate gets.
+class _BakeJob {
+  const _BakeJob(this.reply, this.image, this.seedName);
+
+  final SendPort reply;
+  final RgbaImage image;
+  final String seedName;
+}
+
+/// The bake isolate failed with [message].
+class _BakeError {
+  const _BakeError(this.message, {this.normalize = false});
+
+  final String message;
+
+  /// The print card could not be made either (nothing opaque).
+  final bool normalize;
+}
+
+/// The bake isolate was killed ([PhotoPipeline.cancelBake]).
+class _BakeCancelled {
+  const _BakeCancelled();
+}
+
+/// The mask check and the bake, in the isolate. Answers a [MaskVerdict], a
+/// [StandardPicture] or a [_BakeError], never throws.
+void _bakeMain(_BakeJob job) {
+  Object answer;
+  try {
+    final verdict = checkMask(job.image);
+    answer = verdict != MaskVerdict.ok
+        ? verdict
+        : bakeOrNormalize(job.image, job.seedName);
+  } on NormalizeFailed {
+    answer = const _BakeError('normalize failed', normalize: true);
+  } catch (e) {
+    answer = _BakeError('$e');
+  }
+  Isolate.exit(job.reply, answer);
+}
+
+/// Runs the bakes. One at a time: a bake for another photo waits for the one
+/// before it (two bakes would double the memory peak on a small phone), and
+/// [cancel] kills the running isolate and drops the waiting ones. A bake costs
+/// well under a second on a phone, so the wait is short.
+abstract final class _Bakes {
+  /// True while a bake holds the turn; [_waiting] are the callers in line.
+  static bool _busy = false;
+  static final List<Completer<void>> _waiting = [];
+  static Isolate? _current;
+  static int _epoch = 0;
+  static int running = 0;
+  static int peak = 0;
+
+  static void cancel() {
+    _epoch++;
+    _current?.kill(priority: Isolate.immediate);
+  }
+
+  static int get epoch => _epoch;
+
+  static Future<Object> run(RgbaImage image, String seedName, int epoch) async {
+    if (_busy) {
+      final turn = Completer<void>();
+      _waiting.add(turn);
+      await turn.future;
+    }
+    _busy = true;
+    try {
+      if (epoch != _epoch) return const _BakeCancelled();
+      running++;
+      peak = running > peak ? running : peak;
+      try {
+        return await _spawn(image, seedName, epoch);
+      } finally {
+        running--;
+      }
+    } finally {
+      // The turn goes to the next in line, or is free.
+      if (_waiting.isEmpty) {
+        _busy = false;
+      } else {
+        _waiting.removeAt(0).complete();
+      }
+    }
+  }
+
+  static Future<Object> _spawn(
+    RgbaImage image,
+    String seedName,
+    int epoch,
+  ) async {
+    final reply = ReceivePort();
+    final exit = ReceivePort();
+    final error = ReceivePort();
+    final answer = Completer<Object>();
+    void settle(Object value) {
+      if (!answer.isCompleted) answer.complete(value);
+    }
+
+    reply.listen((Object? m) => settle(m ?? const _BakeCancelled()));
+    // A kill ends the isolate without an answer; let a sent answer arrive first.
+    exit.listen((_) => Future<void>(() => settle(const _BakeCancelled())));
+    error.listen((e) => settle(_BakeError('$e')));
+    try {
+      final isolate = await Isolate.spawn(
+        _bakeMain,
+        _BakeJob(reply.sendPort, image, seedName),
+        onExit: exit.sendPort,
+        onError: error.sendPort,
+        errorsAreFatal: true,
+      );
+      _current = isolate;
+      if (epoch != _epoch) isolate.kill(priority: Isolate.immediate);
+      return await answer.future;
+    } catch (e) {
+      return _BakeError('$e');
+    } finally {
+      _current = null;
+      reply.close();
+      exit.close();
+      error.close();
+    }
+  }
+}
+
+/// Cutout, mask check, style C bake (or the normalized print-card canvas as its
+/// fallback) in one go, and the "as it is" fallback. Every pixel loop runs in a
+/// background isolate; the file reading and image decoding are async work on
+/// the engine's threads. It never throws for a segmenter problem: those come
+/// back as a [PhotoResult].
 class PhotoPipeline {
   const PhotoPipeline(
     this.segmenter, {
@@ -72,9 +250,22 @@ class PhotoPipeline {
 
   static const Duration defaultCutTimeout = Duration(seconds: 45);
 
-  /// Cuts the mug out of [photo], checks the mask and normalizes it.
-  Future<PhotoResult> makeStandard(File photo) async {
+  /// Cuts the mug out of [photo], checks the mask and bakes the paper cut-out
+  /// (style C). [seedName] (the mug id) seeds its random parts: the same id
+  /// gives the same paper with one Dart SDK (Dart does not promise its
+  /// generator stays the same across versions). When the mask is not fit for
+  /// the cut-out (it touches the frame, is too thin) or the bake fails, the
+  /// result is the normalized print-card picture with `cutout` false, and the
+  /// readout says why. The bake runs in its own isolate, one at a time;
+  /// [cancelBake] stops it (the result then is a [PhotoFailed], which a caller
+  /// that went away ignores).
+  Future<PhotoResult> makeStandard(
+    File photo, {
+    required String seedName,
+  }) async {
     final d = diagnostics;
+    // A cancel from now on (the screen left) also stops the bake that follows.
+    final epoch = _Bakes.epoch;
     if (d != null) await _describe(d, photo);
     final Cutout cutout;
     final watch = Stopwatch()..start();
@@ -100,30 +291,51 @@ class PhotoPipeline {
     d?.set('cutout time', '${watch.elapsedMilliseconds} ms');
     try {
       final image = cutout.image;
-      final Object outcome = await Isolate.run(() {
-        final verdict = checkMask(image);
-        return verdict == MaskVerdict.ok
-            ? encodePng(normalizeToCanvas(image))
-            : verdict;
-      });
+      final outcome = await _Bakes.run(image, seedName, epoch);
+      if (outcome is _BakeError) {
+        d?.set(
+          'cutout',
+          outcome.normalize ? 'normalize failed' : 'failed: ${outcome.message}',
+        );
+        return const PhotoFailed();
+      }
+      if (outcome is _BakeCancelled) {
+        d?.set('cutout', 'cancelled');
+        return const PhotoFailed();
+      }
       d?.set(
         'cutout',
         outcome is MaskVerdict
             ? 'mask refused: ${outcome.name}'
             : 'ok ${image.width}x${image.height}',
       );
+      if (outcome is StandardPicture) {
+        d?.set(
+          'picture',
+          outcome.cutout ? 'style C cut-out' : 'print card (${outcome.why})',
+        );
+      }
       d?.set('pipeline time', '${watch.elapsedMilliseconds} ms');
       return outcome is MaskVerdict
           ? PhotoRefused(outcome)
-          : PhotoReady(outcome as Uint8List);
-    } on NormalizeFailed {
-      d?.set('cutout', 'normalize failed');
-      return const PhotoFailed();
+          : PhotoReady(
+              (outcome as StandardPicture).png,
+              cutout: outcome.cutout,
+            );
     } catch (e) {
       d?.set('cutout', 'failed: $e');
       return const PhotoFailed();
     }
   }
+
+  /// Stops the bake that runs now, and drops the ones waiting (the photo flow
+  /// left the screen). Nothing happens when none runs.
+  void cancelBake() => _Bakes.cancel();
+
+  /// The most bakes that ran at the same time since the start (a test checks
+  /// it stays 1).
+  @visibleForTesting
+  static int get peakConcurrentBakes => _Bakes.peak;
 
   /// Notes the size of the camera photo, in bytes and pixels.
   Future<void> _describe(CaptureDiagnostics d, File photo) async {

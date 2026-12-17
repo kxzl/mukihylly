@@ -2,6 +2,7 @@
 
 import json
 import struct
+from pathlib import Path
 
 import numpy as np
 from scipy import ndimage as ndi
@@ -245,3 +246,20 @@ def test_a_cut_that_cannot_be_a_mug_is_refused(tmp_path, why, draw):
 def test_style_is_one_frozen_table():
     with pytest.raises(Exception):
         cutout.STYLE.margin_px = 1  # type: ignore[misc]
+
+
+def test_dart_reference_metrics_are_current():
+    """test/fixtures/cutout_ref_metrics.json is what the Dart test compares against: it must match this tool.
+
+    Same spirit as the Dart side: the seed is exact, coverage within 0.002 and box edges within 1 px, so a numpy or
+    scipy update that moves one pixel does not fail the suite."""
+    import ref_metrics
+
+    path = Path(__file__).resolve().parents[3] / "test" / "fixtures" / "cutout_ref_metrics.json"
+    stored, fresh = json.loads(path.read_text()), ref_metrics.reference()
+    stale = "stale: uv run python -I ref_metrics.py --write ../../test/fixtures/cutout_ref_metrics.json"
+    assert stored["seed"] == fresh["seed"] and stored["seedValue"] == fresh["seedValue"], stale
+    for key in ("pieceCover", "mugCover"):
+        assert abs(stored[key] - fresh[key]) <= 0.002, f"{key}: {stale}"
+    for key in ("pieceBox", "seenBox", "mugBox"):
+        assert all(abs(a - b) <= 1 for a, b in zip(stored[key], fresh[key])), f"{key}: {stale}"

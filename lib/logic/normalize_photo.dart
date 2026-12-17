@@ -37,23 +37,52 @@ Future<Uint8List> squarePhoto(RgbaImage photo) =>
 /// unless you are in an isolate already (or in a test). Throws
 /// [NormalizeFailed] if nothing in [cutout] is opaque.
 RgbaImage normalizeToCanvas(RgbaImage cutout) {
+  final mug = prepareMug(
+    cutout,
+    longestSide: PhotoCanvas.size - 2 * PhotoCanvas.margin,
+  );
+  return _compose(mug.pixels, mug.width, mug.height);
+}
+
+/// The mug of a cutout, cropped to its box, scaled so its longest side is
+/// [longestSide] pixels, with small holes filled, the edge softened
+/// and the colour and exposure corrected. Premultiplied float pixels (red,
+/// green, blue, alpha, 0 to 1), as the canvas and the paper cut-out bake
+/// ([bakeStyleC]) both need them. Throws [NormalizeFailed] if nothing in
+/// [cutout] is opaque.
+PreparedMug prepareMug(RgbaImage cutout, {required int longestSide}) {
   final box = _mugBox(cutout);
   if (box == null) {
     throw const NormalizeFailed('The picture has no mug in it.');
   }
   final cropW = box.right - box.left;
   final cropH = box.bottom - box.top;
-  final room = PhotoCanvas.size - 2 * PhotoCanvas.margin;
-  final scale = min(room / cropW, room / cropH);
+  final scale = longestSide / max(cropW, cropH);
   final mugW = max(1, (cropW * scale).round());
   final mugH = max(1, (cropH * scale).round());
 
-  final cropped = _cropPremultiplied(cutout, box);
-  final mug = _resample(cropped, cropW, cropH, mugW, mugH);
+  // The crop is not kept in a variable: it is garbage as soon as it is scaled.
+  final mug = _resample(
+    _cropPremultiplied(cutout, box),
+    cropW,
+    cropH,
+    mugW,
+    mugH,
+  );
   _fillSmallHoles(mug, mugW, mugH);
   _softenEdge(mug, mugW, mugH);
   _correctColour(mug);
-  return _compose(mug, mugW, mugH);
+  return PreparedMug(mug, mugW, mugH);
+}
+
+/// A mug ready to be placed: [pixels] are premultiplied floats, 4 per pixel,
+/// [width] by [height].
+class PreparedMug {
+  const PreparedMug(this.pixels, this.width, this.height);
+
+  final Float32List pixels;
+  final int width;
+  final int height;
 }
 
 /// [photo] centre-cropped to a square and scaled to [PhotoCanvas.size], fully

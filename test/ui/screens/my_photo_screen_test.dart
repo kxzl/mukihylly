@@ -29,6 +29,7 @@ import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
 import '../../helpers/fake_segmenter.dart';
 import '../../helpers/fixture_catalog.dart';
+import '../../helpers/generated_mug.dart';
 import '../../helpers/wait_for.dart';
 
 final Finder add = find.byKey(const ValueKey('photo-add'));
@@ -37,6 +38,26 @@ final Finder keep = find.byKey(const ValueKey('photo-keep'));
 final Finder retake = find.byKey(const ValueKey('photo-retake'));
 final Finder asIs = find.byKey(const ValueKey('photo-as-is'));
 final Finder shutter = find.byKey(const ValueKey('shutter'));
+
+/// A mug cutout that a style C bake accepts.
+RgbaImage _goodMug() => GeneratedMug(
+  canvasWidth: 400,
+  canvasHeight: 400,
+  left: 60,
+  top: 50,
+  bodyWidth: 200,
+  bodyHeight: 260,
+).build();
+
+/// A mug cutout that runs over the frame: the bake refuses it.
+RgbaImage _touchingFrame() => GeneratedMug(
+  canvasWidth: 400,
+  canvasHeight: 400,
+  left: 0,
+  top: 20,
+  bodyWidth: 300,
+  bodyHeight: 330,
+).build();
 
 CollectionEntry owned() =>
     CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1));
@@ -244,6 +265,19 @@ void main() {
   });
 
   group('leaving the photo flow', () {
+    testWidgets('stops a running bake', (tester) async {
+      final pipeline = FakePipeline();
+      await pumpDetail(tester, 'alpha', world: World(pipeline: pipeline));
+      expect(pipeline.bakeCancels, 0);
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+
+      expect(pipeline.bakeCancels, 1);
+    });
+
     testWidgets('frees the native segmenter', (tester) async {
       final segmenter = FakeSegmenter.unavailable();
       await pumpDetail(
@@ -608,6 +642,241 @@ void main() {
       expect(size, (PhotoCanvas.size, PhotoCanvas.size));
       expect(world.shots.single.existsSync(), isFalse);
     });
+  });
+
+  group('style C cut-out', () {
+    testWidgets('a baked cut-out previews bare and Keep saves its flag', (
+      tester,
+    ) async {
+      final pipeline = FakePipeline(
+        result: PhotoReady(tinyPng(width: 12, height: 12), cutout: true),
+      );
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: pipeline),
+      );
+
+      await takePhoto(tester);
+
+      expect(
+        tester
+            .widget<MugImage>(find.byKey(const ValueKey('photo-preview')))
+            .cutout,
+        isTrue,
+      );
+      // The seed of the cut is the mug id.
+      expect(pipeline.lastSeed, 'alpha');
+      await keepIt(tester, world);
+
+      final entry = world.store.value.entryOf('alpha')!;
+      expect(entry.photo, 'photos/alpha.png');
+      expect(entry.photoCutout, isTrue);
+      expect(entry.toJson()['photoCutout'], isTrue);
+    });
+
+    testWidgets('the print-card fallback has no flag', (tester) async {
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(
+          pipeline: FakePipeline(
+            result: PhotoReady(tinyPng(width: 12, height: 12)),
+          ),
+        ),
+      );
+
+      await takePhoto(tester);
+      expect(
+        tester
+            .widget<MugImage>(find.byKey(const ValueKey('photo-preview')))
+            .cutout,
+        isFalse,
+      );
+      await keepIt(tester, world);
+
+      final entry = world.store.value.entryOf('alpha')!;
+      expect(entry.photo, 'photos/alpha.png');
+      expect(entry.photoCutout, isFalse);
+      expect(entry.toJson().containsKey('photoCutout'), isFalse);
+    });
+
+    testWidgets('a photo as it is has no flag, after a cut-out was retaken', (
+      tester,
+    ) async {
+      final pipeline = FakePipeline(
+        result: PhotoReady(tinyPng(width: 12, height: 12), cutout: true),
+        asItIs: tinyPng(width: 24, height: 24),
+      );
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: pipeline),
+      );
+      await takePhoto(tester);
+      expect(keep, findsOneWidget);
+
+      // Retake, the next one is refused: use it as it is.
+      pipeline.result = FakePipeline.refused();
+      await tester.tap(retake);
+      await tester.pumpAndSettle();
+      await tester.tap(shutter);
+      await tester.pumpAndSettle();
+      await tester.tap(asIs);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<MugImage>(find.byKey(const ValueKey('photo-preview')))
+            .cutout,
+        isFalse,
+      );
+      await keepIt(tester, world);
+
+      expect(world.store.value.entryOf('alpha')!.photoCutout, isFalse);
+    });
+
+    testWidgets('a new photo without the flag replaces a cut-out photo', (
+      tester,
+    ) async {
+      final pipeline = FakePipeline(
+        result: PhotoReady(tinyPng(width: 8, height: 8), cutout: true),
+      );
+      final world = await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: pipeline),
+      );
+      await takePhoto(tester);
+      await keepIt(tester, world);
+      expect(world.store.value.entryOf('alpha')!.photoCutout, isTrue);
+
+      pipeline.result = PhotoReady(tinyPng(width: 9, height: 9));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await takePhoto(tester);
+      await keepIt(tester, world);
+
+      expect(world.store.value.entryOf('alpha')!.photoCutout, isFalse);
+    });
+
+    for (final (name, segmenter) in [
+      ('a failing segmenter', FakeSegmenter.failing()),
+      ('an unavailable segmenter', FakeSegmenter.unavailable()),
+      (
+        'a mask the cut-out refuses (it touches the frame)',
+        FakeSegmenter(cutout: _touchingFrame()),
+      ),
+    ]) {
+      testWidgets('with $name nothing is baked and the old look stays', (
+        tester,
+      ) async {
+        // The real pipeline, a real shot on disk.
+        final world = World(pipeline: PhotoPipeline(segmenter));
+        final services = CaptureServices(
+          photos: world.photos,
+          pipeline: world.pipeline,
+          camera: () {
+            final shot = File('${world.cameraDir.path}/real.jpg')
+              ..writeAsBytesSync(tinyPng(width: 30, height: 20));
+            world.shots.add(shot);
+            return FakeCameraGateway(photoPath: shot.path);
+          },
+        );
+        addTearDown(world.dispose);
+        await tester.pumpWidget(
+          MukihyllyApp(
+            repository: fakeRepository(catalog: fixtureCatalog()),
+            collection: world.store,
+            capture: services,
+          ),
+        );
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushReplacementNamed(AppRoutes.mug('alpha'));
+        await tester.pumpAndSettle();
+
+        await takePhoto(tester);
+        // The preview (Keep) or the choice (as it is): the bake is over.
+        await settleReal(
+          tester,
+          find.byWidgetPredicate(
+            (w) =>
+                w.key == const ValueKey('photo-keep') ||
+                w.key == const ValueKey('photo-as-is'),
+          ),
+        );
+
+        if (keep.evaluate().isEmpty) {
+          // Failed or unavailable: the choice. Use the photo as it is.
+          await settleReal(tester, asIs);
+          await tester.tap(asIs);
+          await tester.pump();
+          await settleReal(tester, keep);
+        }
+        expect(
+          tester
+              .widget<MugImage>(find.byKey(const ValueKey('photo-preview')))
+              .cutout,
+          isFalse,
+        );
+        await keepIt(tester, world);
+
+        final entry = world.store.value.entryOf('alpha')!;
+        expect(entry.photo, 'photos/alpha.png');
+        expect(entry.photoCutout, isFalse);
+      });
+    }
+
+    testWidgets(
+      'the real pipeline bakes the style C cut-out and Keep saves it',
+      (tester) async {
+        final world = World(
+          pipeline: PhotoPipeline(FakeSegmenter(cutout: _goodMug())),
+        );
+        final services = CaptureServices(
+          photos: world.photos,
+          pipeline: world.pipeline,
+          camera: () {
+            final shot = File('${world.cameraDir.path}/real.jpg')
+              ..writeAsBytesSync(tinyPng(width: 30, height: 20));
+            world.shots.add(shot);
+            return FakeCameraGateway(photoPath: shot.path);
+          },
+        );
+        addTearDown(world.dispose);
+        await tester.pumpWidget(
+          MukihyllyApp(
+            repository: fakeRepository(catalog: fixtureCatalog()),
+            collection: world.store,
+            capture: services,
+          ),
+        );
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushReplacementNamed(AppRoutes.mug('alpha'));
+        await tester.pumpAndSettle();
+
+        await takePhoto(tester);
+        await settleReal(tester, keep);
+        expect(
+          tester
+              .widget<MugImage>(find.byKey(const ValueKey('photo-preview')))
+              .cutout,
+          isTrue,
+        );
+        await keepIt(tester, world);
+
+        final saved = File('${world.docs.path}/photos/alpha.png');
+        final size = await tester.runAsync(() async {
+          final codec = await ui.instantiateImageCodec(saved.readAsBytesSync());
+          final image = (await codec.getNextFrame()).image;
+          return (image.width, image.height);
+        });
+        expect(size, (512, 512));
+        expect(world.store.value.entryOf('alpha')!.photoCutout, isTrue);
+      },
+    );
   });
 
   group('remove', () {

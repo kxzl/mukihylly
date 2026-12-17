@@ -37,7 +37,8 @@ From `tools/photos`:
 ## The style: one table
 
 All numbers of the look are the fields of `StyleC` in `cutout.py` (`STYLE`). The Dart port that bakes the user's own
-photos on the phone uses the same table; change a number there and in the Dart constants together. Lengths are in
+photos on the phone (`lib/logic/cutout_bake.dart`) reads the same table as the constants of `lib/logic/cutout_style.dart`;
+change a number there and in the Dart constants together (`test/logic/cutout_style_test.dart` fails when they differ). Lengths are in
 512 px output units.
 
 | Field | Value | What |
@@ -59,8 +60,19 @@ photos on the phone uses the same table; change a number there and in the Dart c
 | `webp_quality` | 88 | lossy colour; alpha is always lossless |
 
 The random parts (cut wobble, grain, rim patches) come from numpy's generator seeded by the name. They are not
-portable to Dart: a Dart port matches the look and the geometry, not the pixels. The Dart port needs its own seeded
-noise.
+portable to Dart: the Dart port matches the look and the geometry, not the pixels, and has its own seeded noise (same
+seed rule: sha1 of the mug id plus `C`). It also works on a 2x supersampled canvas (this tool uses 3x) to keep a phone's
+memory and time small, and corrects the exposure of a camera photo like the print-card path does.
+
+Time and memory of the Dart bake, measured on a Mac with an AOT build (`dart compile exe`) and a 1024 px mask: about
+0.22 s for the bake and 0.08 s for the PNG; peak resident memory about 36 MB above the idle process (52 MB against 16 MB),
+23 MB after the bake. Not measured on a phone, where it will take a few times longer. It runs in its own isolate, never
+more than one at a time, and is killed when the photo screen closes.
+
+`ref_metrics.py` bakes one synthetic mug and prints coverage and box metrics; `test/fixtures/cutout_ref_metrics.json`
+holds them for the Dart test, which compares the Dart bake of the same mug within a tolerance. After a change to the look,
+regenerate: `uv run python -I ref_metrics.py --write ../../test/fixtures/cutout_ref_metrics.json` (a Python test fails
+when the file is stale).
 
 ## What the app reads
 

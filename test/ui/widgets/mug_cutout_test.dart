@@ -48,8 +48,12 @@ Finder inImage(Finder matching) =>
 /// The one box that paints the cut-out.
 Finder get cutBox => inImage(find.byType(DecoratedBox));
 
-DecorationImage drawn(WidgetTester tester) =>
-    (tester.widget<DecoratedBox>(cutBox).decoration as BoxDecoration).image!;
+/// The picture box decoration (the frame of a list row has none).
+DecorationImage drawn(WidgetTester tester) => tester
+    .widgetList<DecoratedBox>(cutBox)
+    .map((b) => (b.decoration as BoxDecoration).image)
+    .whereType<DecorationImage>()
+    .single;
 
 /// Pumps and lets a failing picture report its failure.
 Future<void> pumpAndFail(WidgetTester tester, Widget widget) async {
@@ -220,7 +224,7 @@ void main() {
       );
     });
 
-    testWidgets('greyed does nothing to a picture that is not a cut-out', (
+    testWidgets('a plain picture on its print card is greyed too', (
       tester,
     ) async {
       final image = await picture(tester);
@@ -230,7 +234,49 @@ void main() {
       );
 
       expect(find.byType(PencilMugPrint), findsOneWidget);
-      expect(cutBox, findsNothing);
+      expect(find.byType(Image), findsNothing);
+      expect(
+        drawn(tester).colorFilter,
+        cutoutFilter(owned: false, dark: false),
+      );
+    });
+
+    testWidgets('a plain picture in a list row is greyed, and not when owned', (
+      tester,
+    ) async {
+      final image = await picture(tester);
+
+      await tester.pumpWidget(
+        host(MugImage(image: image, size: size, greyed: true)),
+      );
+      expect(
+        drawn(tester).colorFilter,
+        cutoutFilter(owned: false, dark: false),
+      );
+      expect(inImage(find.byType(ClipRRect)), findsOneWidget);
+
+      await tester.pumpWidget(host(MugImage(image: image, size: size)));
+      expect(find.byType(Image), findsOneWidget, reason: 'owned: plain Image');
+      expect(
+        tester
+            .widgetList<DecoratedBox>(cutBox)
+            .map((b) => (b.decoration as BoxDecoration).image),
+        everyElement(isNull),
+      );
+    });
+
+    testWidgets('a plain greyed picture that fails shows the placeholder', (
+      tester,
+    ) async {
+      final broken = MemoryImage(Uint8List.fromList([1, 2, 3]));
+
+      await pumpAndFail(
+        tester,
+        host(MugImage(image: broken, size: size, print: true, greyed: true)),
+      );
+
+      expect(find.byType(PencilIcon), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('costs no extra layer: no opacity, filter or shader widget', (

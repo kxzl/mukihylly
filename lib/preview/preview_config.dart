@@ -11,10 +11,11 @@ import '../ui/screens/settings/scenes.dart';
 /// from tab `<from>`, an index or a Home tab name, into the shown page at
 /// `t`; motion is then full unless `motion=` says otherwise), `?scroll=<dp>`
 /// (book pages start scrolled), `?platform=android|ios` (scroll like that
-/// platform: a desktop browser would bounce), `?page=<n>` (the `#/book` gallery's first
-/// page), `?pack=local` (give the sample mugs the pictures of a pack baked
-/// by `tools/photos/cutout.py` and served as `localpack/`, see `LocalPackImages`). The route is the hash: `#/missing`. The real app
-/// has none of this: it is read only by `lib/main_preview.dart`.
+/// platform: a desktop browser would bounce), `?page=<n>` (the `#/book`
+/// gallery's first page), `?pack=local` (give the sample mugs the pictures of
+/// a folder baked by `tools/photos/cutout.py` and served as `localpack/`, see
+/// `LocalPackImages`). The route is the hash: `#/missing`. The real app has
+/// none of this: it is read only by `lib/main_preview.dart`.
 class PreviewConfig {
   const PreviewConfig({
     this.theme = ThemeSetting.light,

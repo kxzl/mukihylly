@@ -288,6 +288,8 @@ Collection (local, one JSON document, `collection.json` in a backup):
 - `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".
 - `duplicates`: how many extra copies beyond the first, a whole number, 0 by default. Only for owned mugs.
 - `added`: an ISO date, set by the app when the mug gets its mark (and again when the mark changes). Never typed.
+- `photoCutout`: `true` when the own photo is a baked paper cut-out (drawn bare, no print card). Belongs to one photo file: a new
+  photo or none drops it. Missing means false.
 - Entries for an id that is not in the catalog are kept, because the catalog may change. Unknown fields are kept.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted

@@ -159,6 +159,89 @@ def test_bake_folder_with_jobs_gives_the_same_files(tmp_path):
         assert (tmp_path / "one" / name).read_bytes() == (tmp_path / "two" / name).read_bytes()
 
 
+def test_same_stem_is_refused_not_written_twice(tmp_path, capsys):
+    src, out = tmp_path / "src", tmp_path / "out"
+    src.mkdir()
+    synthetic().save(src / "dup.png")
+    synthetic().convert("RGB").save(src / "dup.jpg")
+    synthetic().convert("RGB").save(src / "Other.jpg")
+    synthetic().convert("RGB").save(src / "other.png")
+    failed = cutout.bake_folder(src, out, tmp_path / "p.pack", None, jobs=2)
+    names = [e["name"] for e in json.loads((out / "index.json").read_text())["entries"]]
+    assert failed == 2
+    assert len(names) == len({n.lower() for n in names}) == 2
+    err = capsys.readouterr().err
+    assert "same name as" in err and "must be unique" in err
+
+
+def test_one_bad_photo_does_not_lose_the_batch(tmp_path, monkeypatch, capsys):
+    src, out = tmp_path / "src", tmp_path / "out"
+    src.mkdir()
+    synthetic().convert("RGB").save(src / "a-good.jpg")
+    (src / "b-garbage.jpg").write_bytes(b"not an image at all")
+    synthetic().convert("RGB").save(src / "c-good.jpg")
+    (src / "notes.txt").write_text("hello")
+    real = cutout.bake
+
+    def flaky(path, name, *args, **kw):
+        if name == "c-good":
+            raise ValueError("odd colour mode")
+        return real(path, name, *args, **kw)
+
+    monkeypatch.setattr(cutout, "bake", flaky)
+    failed = cutout.bake_folder(src, out, tmp_path / "p.pack", None, jobs=1)
+    index = json.loads((out / "index.json").read_text())
+    assert [e["name"] for e in index["entries"]] == ["a-good.webp"]
+    assert (tmp_path / "p.pack").read_bytes()[:4] == b"MKHP"
+    assert failed == 2
+    err = capsys.readouterr().err
+    assert "b-garbage.jpg" in err and "c-good.jpg: ValueError: odd colour mode" in err
+    assert "ignored notes.txt" in err
+
+
+def test_one_command_prints_a_clean_error(tmp_path, capsys):
+    bad = tmp_path / "bad.jpg"
+    bad.write_bytes(b"nope")
+    assert cutout.main(["one", str(bad), str(tmp_path / "o.webp")]) == 1
+    err = capsys.readouterr().err
+    assert "bad.jpg" in err and "Traceback" not in err
+
+
+def test_exif_orientation_is_applied(tmp_path):
+    # a wide mug stored on its side, with the tag that says "turn it clockwise"
+    sideways = synthetic().convert("RGB").rotate(90, expand=True)
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    path = tmp_path / "phone.jpg"
+    sideways.save(path, exif=exif)
+    out = cutout.bake(path, "phone")
+    ys, xs = np.where(red_pixels(out))
+    assert xs.max() - xs.min() > ys.max() - ys.min()
+
+
+def photo_with(draw):
+    im = Image.new("RGB", (640, 640), (255, 255, 255))
+    draw(ImageDraw.Draw(im))
+    return im
+
+
+@pytest.mark.parametrize(
+    "why, draw",
+    [
+        ("edge", lambda d: d.rectangle([0, 200, 400, 500], fill=RED)),  # cut off by the frame
+        ("floor", lambda d: (d.rectangle([0, 450, 639, 520], fill=(235, 235, 235)), d.rectangle([200, 200, 420, 450], fill=RED))),
+        ("speck", lambda d: d.rectangle([300, 300, 330, 330], fill=RED)),
+        ("thin", lambda d: d.rectangle([100, 300, 540, 320], fill=RED)),
+        ("filled", lambda d: d.rectangle([5, 5, 634, 634], fill=RED)),
+    ],
+)
+def test_a_cut_that_cannot_be_a_mug_is_refused(tmp_path, why, draw):
+    path = tmp_path / f"{why}.png"
+    photo_with(draw).save(path)
+    with pytest.raises(cutout.CutoutError):
+        cutout.bake(path, why)
+
+
 def test_style_is_one_frozen_table():
     with pytest.raises(Exception):
         cutout.STYLE.margin_px = 1  # type: ignore[misc]

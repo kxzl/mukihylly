@@ -23,7 +23,13 @@ From `tools/photos`:
   `docs/SPEC.md` section 6) with every entry flagged `"cutout": true`.
 - A photo is read by content, not by extension (some `.jpg` files are PNG). A photo with real alpha uses it and skips
   background removal. Otherwise the near-white background joined to the border is removed (`--thresh N` changes the
-  brightness limit, default 250). A photo with no such background is refused and skipped with a message.
+  brightness limit, default 250). The photo is stood upright by its EXIF orientation first.
+- A cut that cannot be a whole mug is refused and left out with a message, because a wrong picture is worse than none:
+  the mask touches the photo border (more than `max_border_touch_frac`, a cropped mug or a floor band), covers under
+  3 % or over 90 % of the photo, or is longer than 4:1. Two photos with the same name (stem, case ignored) would give
+  a pack the app refuses whole, so the second is left out. One bad photo, of any kind, never stops the run: the rest
+  are baked, `index.json` and the pack are still written, and the exit status is 1 when anything was left out. Files
+  that are not `.jpg`, `.png` or `.webp` are named and ignored.
 - The seed of the cut is the file name (for `one`, `--name`), so the same photo always gives the same paper. Name the
   files after the pack entry (`<mug id>.webp` in a real pack).
 - About 8 s per photo; 25 to 40 KiB per WebP.
@@ -39,7 +45,7 @@ photos on the phone uses the same table; change a number there and in the Dart c
 | `white_thresh` | 250 | darkest channel at least this and joined to the border = background |
 | `hole_white`, `hole_min_frac` | 254, 0.0005 | enclosed pure white at least this large (share of the photo) = handle opening, shown as paper |
 | `matte_erode_px`, `matte_blur_sigma` | 3, 0.9 | shrink the mask (source px) and soften it, drops the white fringe |
-| `mug_size` | 444 | longest side of the mug on the canvas |
+| `mug_size` | 436 | longest side of the mug on the canvas |
 | `foot_gap_px` | 35 | foot of the mug above the canvas bottom (it stands on its foot like a pencil mug) |
 | `margin_px`, `wobble_px` | 25, 6.5 | paper margin round the mug, and how far it wanders |
 | `simplify_px`, `vertex_jitter_px` | 5.5, 1.3 | the cut is a polygon with straight runs, every vertex shifted a little |

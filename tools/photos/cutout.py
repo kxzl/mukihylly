@@ -25,7 +25,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy import ndimage as ndi
 
 OUT = 512  # output size in px, always square
@@ -48,6 +48,14 @@ class StyleC:
     """Below this share of border-joined background the photo is refused (no plain background found)."""
     alpha_present_frac: float = 0.01
     """When more than this share of the source is not opaque, its own alpha is used and no flood fill runs."""
+    max_border_touch_frac: float = 0.02
+    """Refused when the mug mask covers more than this share of the image border: the mug is cut off by the frame,
+    or a floor or shadow band reaches the edge and was taken for part of the mug."""
+    min_area_frac: float = 0.03
+    max_area_frac: float = 0.90
+    """Refused when the mask covers less or more than this share of the image (a speck, or nearly the whole frame)."""
+    max_aspect: float = 4.0
+    """Refused when the mask's bounding box is longer than this many times its short side."""
     matte_erode_px: int = 3
     """The mug mask shrinks by this much (source photo px, before scaling) to drop the white fringe."""
     matte_blur_sigma: float = 0.9
@@ -56,8 +64,9 @@ class StyleC:
     """Source px kept round the mug bounding box before scaling."""
 
     # --- placement
-    mug_size: int = 444
-    """The longest side of the mug (handle included) on the 512 canvas, before margin and shadow."""
+    mug_size: int = 436
+    """The longest side of the mug (handle included) on the 512 canvas, before margin and shadow. The 38 px left
+    each side of a wide mug hold margin 25, wobble 6.5 and shadow 5."""
     foot_gap_px: float = 35.0
     """Gap between the foot of the mug and the bottom of the canvas (margin, shadow and a little air). The mug
     stands on the foot of its box like a pencil mug, so a wide mug sits low in the square, not in the middle. A mug
@@ -137,7 +146,8 @@ def load_rgb_mask(path: Path | str, st: StyleC = STYLE, thresh: int | None = Non
     """
     thresh = st.white_thresh if thresh is None else thresh
     with Image.open(path) as im:
-        a = np.array(im.convert("RGBA"))
+        # phone and shop photos carry an orientation tag: stand the mug upright first
+        a = np.array(ImageOps.exif_transpose(im).convert("RGBA"))
     rgb = a[..., :3].copy()
     alpha = a[..., 3].astype(np.float32) / 255.0
     hole = np.zeros(alpha.shape, bool)
@@ -168,7 +178,24 @@ def load_rgb_mask(path: Path | str, st: StyleC = STYLE, thresh: int | None = Non
         mask = lab == (1 + int(np.argmax(areas)))
     if not mask.any():
         raise CutoutError("nothing left after cleanup")
+    check_mask(mask, st)
     return rgb, mask, hole & mask
+
+
+def check_mask(mask: np.ndarray, st: StyleC = STYLE) -> None:
+    """Refuses a mask that cannot be a whole mug on a plain background. A wrong picture is worse than none."""
+    border = np.concatenate([mask[0], mask[-1], mask[:, 0], mask[:, -1]])
+    if border.mean() > st.max_border_touch_frac:
+        raise CutoutError(f"the mug touches the edge of the photo ({border.mean():.0%} of the border)")
+    area = mask.mean()
+    if area < st.min_area_frac:
+        raise CutoutError(f"the mug fills only {area:.1%} of the photo")
+    if area > st.max_area_frac:
+        raise CutoutError(f"the mug fills {area:.0%} of the photo: no plain background found")
+    ys, xs = np.where(mask)
+    w, h = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
+    if max(w, h) / min(w, h) > st.max_aspect:
+        raise CutoutError(f"the cut is {w}x{h} px, too long and thin for a mug")
 
 
 def finish_matte(hard: np.ndarray, st: StyleC) -> np.ndarray:
@@ -371,24 +398,43 @@ def _bake_one(job: tuple[Path, Path, int | None]) -> tuple[str, int | str]:
     src, out, thresh = job
     try:
         return src.name, save_webp(bake(src, src.stem, STYLE, thresh), out)
-    except (CutoutError, OSError) as e:
-        return src.name, str(e)
+    except Exception as e:  # any one bad photo must not lose the batch
+        return src.name, f"{type(e).__name__}: {e}" if not isinstance(e, CutoutError) else str(e)
 
 
 def bake_folder(
     src_dir: Path, out_dir: Path, pack: Path | None, thresh: int | None, jobs: int = 1, st: StyleC = STYLE
 ) -> int:
     """Bakes every photo of `src_dir` to `out_dir/<stem>.webp`, `jobs` at a time. Writes `out_dir/index.json` (the
-    pack entries) and, with `pack`, the pack file. A photo that cannot be cut out is reported and left out. Returns
-    how many failed."""
-    files = sorted(p for p in src_dir.iterdir() if p.suffix.lower() in SOURCE_SUFFIXES)
-    work = [(f, out_dir / f"{f.stem}.webp", thresh) for f in files]
-    if jobs > 1:
+    pack entries) and, with `pack`, the pack file, whatever went wrong with single photos. A photo that cannot be
+    cut out, or has the same stem as an earlier one (the pack names must be unique), is reported and left out. A file
+    with an unknown suffix is named and ignored. Returns how many were left out."""
+    failed, work, stems = 0, [], {}
+    for f in sorted(src_dir.iterdir()):
+        if f.is_dir() or f.name.startswith("."):
+            continue
+        if f.suffix.lower() not in SOURCE_SUFFIXES:
+            print(f"ignored {f.name}: not a .jpg, .png or .webp photo", file=sys.stderr)
+            continue
+        key = f.stem.lower()  # case-insensitive disks would write one file for two names
+        if key in stems:
+            print(f"skip {f.name}: same name as {stems[key]} (pack names must be unique)", file=sys.stderr)
+            failed += 1
+            continue
+        stems[key] = f.name
+        work.append((f, out_dir / f"{f.stem}.webp", thresh))
+    results = []
+    if jobs > 1 and len(work) > 1:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
-            results = list(pool.map(_bake_one, work))
+            futures = [pool.submit(_bake_one, w) for w in work]
+            for w, fut in zip(work, futures):
+                try:
+                    results.append(fut.result())
+                except Exception as e:  # a worker killed (memory) breaks the pool
+                    results.append((w[0].name, f"worker failed: {type(e).__name__}"))
     else:
         results = [_bake_one(w) for w in work]
-    entries, failed = [], 0
+    entries = []
     for (_, out, _), (name, outcome) in zip(work, results):
         if isinstance(outcome, str):
             print(f"skip {name}: {outcome}", file=sys.stderr)
@@ -400,6 +446,7 @@ def bake_folder(
     (out_dir / "index.json").write_text(json.dumps({"entries": index}, indent=1) + "\n")
     if pack is not None:
         write_pack(pack, entries)
+    print(f"{len(entries)} baked, {failed} left out", file=sys.stderr)
     return failed
 
 
@@ -422,8 +469,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if bake_folder(args.src_dir, args.out_dir, args.pack, args.thresh, args.jobs) else 0
     try:
         save_webp(bake(args.src, args.name or args.src.stem, STYLE, args.thresh), args.out)
-    except CutoutError as e:
-        print(f"{args.src}: {e}", file=sys.stderr)
+    except Exception as e:
+        print(f"{args.src}: {e}" if isinstance(e, CutoutError) else f"{args.src}: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     return 0
 

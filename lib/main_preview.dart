@@ -7,24 +7,24 @@ import 'package:flutter/widgets.dart';
 
 import 'app.dart';
 import 'data/catalog_cache.dart';
+import 'data/catalog_images.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
-import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
+import 'data/image_pack_repository.dart';
 import 'font_licenses.dart';
-import 'data/catalog_images.dart';
+import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'models/mug.dart';
-import 'logic/scene_pick.dart';
 import 'preview/book_gallery.dart';
 import 'preview/kit_gallery.dart';
 import 'preview/local_pack.dart';
 import 'preview/memory_collection_file.dart';
+import 'preview/preview_config.dart';
 import 'ui/book/book_preview.dart';
 import 'ui/book/paper_lift.dart';
 import 'ui/pencil/pencil.dart';
 import 'ui/scene/scene_precache.dart';
-import 'preview/preview_config.dart';
 
 /// Runs the real [MukihyllyApp] in a browser, with the bundled sample catalog
 /// and an in-memory collection. The page address chooses what it shows: the

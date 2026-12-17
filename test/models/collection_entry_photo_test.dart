@@ -103,6 +103,40 @@ void photoCutoutTests() {
       expect(e.toJson()['photoCutout'], isTrue);
     });
 
+    CollectionEntry flagged() => _read({
+      'mark': 'owned',
+      'added': '2026-12-03',
+      'photo': 'photos/alpha.png',
+      'photoAt': 5,
+      'photoCutout': true,
+      'future': 7,
+    })!;
+
+    test('a new photo does not inherit the flag of the old one', () {
+      final next = flagged().withPhoto('photos/alpha.png', 9);
+      expect(next.photoCutout, isFalse);
+      expect(next.toJson().containsKey('photoCutout'), isFalse);
+      expect(next.toJson()['future'], 7, reason: 'other unknown fields stay');
+    });
+
+    test('a new photo can bring its own flag', () {
+      final plain = flagged().withoutPhoto().withPhoto(
+        'photos/alpha.png',
+        9,
+        cutout: true,
+      );
+      expect(plain.photoCutout, isTrue);
+      expect(_read(plain.toJson())!.photoCutout, isTrue);
+    });
+
+    test('removing the photo drops the flag', () {
+      final gone = flagged().withoutPhoto();
+      expect(gone.photo, isNull);
+      expect(gone.photoCutout, isFalse);
+      expect(gone.toJson().containsKey('photoCutout'), isFalse);
+      expect(gone.withPhoto('photos/alpha.png', 3).photoCutout, isFalse);
+    });
+
     test('only true counts, and only with a photo', () {
       final text = _read({
         'mark': 'owned',

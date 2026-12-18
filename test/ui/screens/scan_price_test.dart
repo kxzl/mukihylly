@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
+
+import 'package:mukihylly/ui/screens/overview/overview_stats.dart';
 
 import 'scan_live_test.dart' as live;
 import 'scan_screen_test.dart' as base;
@@ -8,7 +12,38 @@ import 'scan_screen_test.dart' as base;
 /// "gamma" has a value range of 20 to 40 EUR and "alpha" and "beta" have none.
 final String gammaPrice = Strings.scanPrice('€20 to €40');
 
+Mug mugWith(num low, num high, String currency) => Mug(
+  id: 'm',
+  name: 'M',
+  valueHint: ValueHint(low: low, high: high, currency: currency),
+);
+
 void main() {
+  group('the price text', () {
+    test('a EUR range in EUR, NOK and SEK', () {
+      final mug = mugWith(20, 40, 'EUR');
+      expect(mugGuideText(mug, DisplayCurrency.eur), '€20 to €40');
+      expect(mugGuideText(mug, DisplayCurrency.nok), 'NOK 232 to NOK 464');
+    });
+
+    test('a single NOK price (the built catalog) shows as it is in NOK', () {
+      final mug = mugWith(289, 289, 'NOK');
+      expect(mugGuideText(mug, DisplayCurrency.nok), 'NOK 289');
+      expect(mugGuideText(mug, DisplayCurrency.eur), '€25');
+    });
+
+    test(
+      'nothing without a hint or with a currency the app has no rate for',
+      () {
+        expect(
+          mugGuideText(const Mug(id: 'm', name: 'M'), DisplayCurrency.eur),
+          isNull,
+        );
+        expect(mugGuideText(mugWith(5, 6, 'XYZ'), DisplayCurrency.eur), isNull);
+      },
+    );
+  });
+
   group('suggested price on the confirm card', () {
     testWidgets('shows the catalog range when the mug has one', (tester) async {
       final rig = await live.openLive(tester, [

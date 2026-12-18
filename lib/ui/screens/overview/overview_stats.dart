@@ -35,16 +35,22 @@ num? toEur(num amount, String from) {
 const String catalogCurrency = 'EUR';
 
 /// The catalog's rough value of [mug] as text in the display [currency], for
-/// example "€30 to €40", or null when the mug has no `value_hint` (or one in
-/// another currency). One shared format for the detail page and the scan.
+/// example "€30 to €40", or null when the mug has no `value_hint` or one in a
+/// currency the app has no rate for. A hint in another known currency (the
+/// built catalog uses NOK) is converted through EUR at the fixed [eurRates],
+/// so it comes back unchanged when shown in its own currency. Used by the scan
+/// screens; the detail page keeps its own EUR-only rule.
 String? mugGuideText(Mug mug, DisplayCurrency currency) {
   final hint = mug.valueHint;
-  if (hint == null || hint.currency != catalogCurrency) return null;
+  if (hint == null) return null;
+  final low = toEur(hint.low, hint.currency);
+  final high = toEur(hint.high, hint.currency);
+  if (low == null || high == null) return null;
   final rate = eurRates[currency] ?? 1;
   String money(num eur) => Strings.money(eur * rate, currency);
   return hint.low == hint.high
-      ? money(hint.low)
-      : Strings.guideRange(money(hint.low), money(hint.high));
+      ? money(low)
+      : Strings.guideRange(money(low), money(high));
 }
 
 /// One mug of a series, as the Overview's mini plank draws it.

@@ -1,5 +1,7 @@
 # Recognition and capture: research notes
 
+> Note 2026-12-18: base scanning was dropped by the owner (side scan only). This document is history; see `docs/SPEC.md` section 4.
+
 > **Correction, 2026-12-07.** The verdict "Bottom stamp: do not build it" (recommendation 1 and section 1) was wrong for current mugs. Current bases print the design name, and on-device text recognition read it in a spike. A real photo of 14 bases gave a printed name on 9 of them. Older bases (crown stamp, era marks) and ABC Collection mugs still do not name the design in text. Single-base scan is now part of v1. See `base-scan-ocr-spike.md` and `ocr-launch-packaging.md` in this folder, `docs/SPEC.md` and issues 30 to 35. **Second update, 2026-12-07:** matching a photo against the user's own stored side photos is now v1 if issue 29 says go (issue 37). Matching the whole catalog by photo stays v2, because it needs licensed reference images. Where the text below says "v2" for recognition, read it that way. **Third update, 2026-12-07:** the size target is now the arm64 download size under 15 MB, not the 15 MB and 25 MB APK file ceilings quoted below (`docs/SPEC.md` section 3). The text below is unchanged history.
 
 Date: 2026-12-03. Scope: can the app identify a mug from a photo, and can it make clean "stock" photos on the phone?

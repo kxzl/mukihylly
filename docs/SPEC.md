@@ -4,7 +4,7 @@
 
 A free app for collectors of Arabia character mugs (the Finnish maker, popular in Norway). Users browse a catalog of
 all mugs ever made, mark each one as owned or on the wishlist, note what it is worth and how many copies they have,
-and take a clean photo of their own mug. To add a mug fast, the user can photograph its base and let the app read the design name on the device. The user can also point the camera at a mug and ask whether they already own it, matched against their own photos on the device. The app has no mug limit and no account. It is built with Flutter for Android and iPhone from one code base, with a simple, playful, flat look of its own. It must be very fast, responsive and light.
+and take a clean photo of their own mug. To add a mug fast, the user points the camera at the side of a mug and the app suggests the matching catalog mug, with its suggested price when the catalog has one. The match runs on the device. The app never scans the base of a mug. The app has no mug limit and no account. It is built with Flutter for Android and iPhone from one code base, with a simple, playful, flat look of its own. It must be very fast, responsive and light.
 
 All user data and photos stay on the device. The user can export a backup file and import it again. The catalog (names,
 years, series, edition, a rough value range) is a JSON file the maintainer writes by hand and hosts as static files.
@@ -29,9 +29,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
 | MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
 | MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
-| MUST | Single-base scan: the user photographs a mug base, the app reads the design name on the device (OCR), matches it to the catalog, prefills the name, and the user confirms or edits. Names that are not printed or not readable fall back to fast manual search (section 4, issues 30 to 33) |
-| MUST | Owned check: when a base scan matches a catalog entry, the result says whether the mug is in the collection and how many copies (issue 32) |
-| MUST | "Is this mine?": the user photographs a mug side (or a base with no readable name) and the app says whether it matches a mug they own, using an image embedding of their own side photos, on the device only. Starts only if the spike says go (section 4, issues 29 and 37) |
+| MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device, asks "Is this the right mug?" with the catalog picture, shows the suggested price when the catalog has one, and says whether the mug is already owned and how many copies. Auto-add is an opt-in setting, off by default (section 4). Base scanning is dropped (owner, 2026-12-18) |
 | MUST | Catalog images as a separate, optional image pack (maintainer's own photos), with a remote kill switch |
 | MUST | Simple, flat, playful design in the app's own style |
 | MUST | **Fast, responsive, lightweight** (section 3) |
@@ -42,9 +40,6 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | English UI, all text in one place so more languages can be added |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
 | NICE | Norwegian, Finnish and Swedish UI |
-| SHOULD | Identify with Google Lens: when a scan finds no name, one tap hands the photo to Google Lens; the user brings the name back by paste. Nothing is sent before the tap (issue 36) |
-| NICE | Bulk scan: many bases in one photo, with a review grid (v1.1 or later, issue 34) |
-| NICE | Flip-card capture: the side photo taken in the same flow as the base scan (v1.1 or later, issue 35) |
 | NICE | Identify any catalog mug from a photo (v2): needs licensed reference images, so it stays out of v1 (section 4) |
 
 ## 3. Fast, responsive, lightweight (MUST)
@@ -69,7 +64,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 - Catalog JSON is parsed off the UI thread (`compute` or an isolate).
 - Few and small dependencies. A new package needs a reason in the pull request.
 - Camera, cutout, text recognition, image matching, billing and review code run only when the user opens that feature. Nothing of it runs at start.
-- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic. Android text recognition uses the unbundled ML Kit model (about +0.7 MB on the arm64 APK, measured). The bundled model (about +11.6 MB on the arm64 APK, about +5.8 MB download) is not allowed.
+- The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic.
 
 ## 4. Decisions
 
@@ -90,57 +85,17 @@ Made by the owner on 2026-12-03 unless noted.
   guides the shot. The shutter fires by itself when the mug is centred, the phone is steady and the frame is sharp.
   A manual shutter is always there. The cutout runs on the device (ML Kit Subject Segmentation on Android, iOS later).
   The result is placed on a normalized canvas with a soft shadow baked into the image. Photos never leave the device.
-- **Single-base scan is in v1** (owner, 2026-12-07). The user photographs the base of a mug in a circle guide. The app
-  crops to the circle, reads the text on the device, drops the maker's boilerplate lines, matches the rest to the
-  catalog (edit distance of 2 or less), and prefills the name field. The user confirms or edits. The scan never saves
-  a result on its own, and OCR confidence is not used to rank matches (the catalog distance is). Several catalog
-  entries with the same printed name show a short pick list with thumbnails, year and series. The feature is labelled
-  "works for current mugs".
-  - **Fallbacks:** about 4 of 14 bases in the real test photo print no design name. In the Android spike 13 of 32 bases (about 40 %) gave no readable name, mostly curved script, and some reads fail. These go to
-    fast manual search, prefilled with any partial text. Manual search stays the main path and works at once without
-    the scan. If the text engine is not available (no Play services, model not downloaded yet), the app says so and
-    shows manual search. It never crashes.
-  - **ABC Collection:** the base prints "ABC COLLECTION" and the letter is a drawn glyph, not text. When the app reads
-    "ABC COLLECTION" it shows an A to Z letter picker.
-  - **Packaging:** Android uses ML Kit Text Recognition, unbundled (model delivered by Google Play services, about
-    +0.7 MB on the arm64 APK, measured, same pattern as the cutout). R8 strips ML Kit classes, so the app needs keep
-    rules for `com.google.mlkit.**` and `com.google.android.gms.internal.mlkit_*`, and a release build must be started
-    on a phone to test it (issue 31). iPhone uses Apple Vision `VNRecognizeTextRequest` (0 MB, no third-party
-    SDK). Both sit behind one small Dart interface that returns text lines with boxes, through our own small platform
-    channel. The `google_mlkit_text_recognition` plugin is not used: it hard-codes the bundled Android model (about
-    +11.6 MB arm64) and pulls a large third-party iOS mirror.
-  - **Privacy:** photos and recognized text stay on the device on both platforms. ML Kit sends diagnostics to Google
-    (device and app information, performance data) and has no opt-out, so the Play Data safety form must declare it.
-    On iPhone, Vision sends nothing. This is on top of the ML Kit cutout that the app already uses on Android.
-  - **Gate, passed 2026-12-07:** the Android ML Kit spike on a real phone (issue 30) said go. 19 of 19 current-design
-    bases with a plain name were read, and 12 of 12 snapped right where the name was in the test list. See
-    `docs/research/android-ocr-spike.md`. Not tested: airplane mode after a fresh install, phones without Play services.
-  - **Owned check:** when the scan matches a catalog entry, the result screen says "You have this, 2 copies" or "Not in
-    your collection yet". It reads the collection data (section 6: mark and duplicates; copies are 1 plus
-    duplicates). Only an `owned` mark counts. It never writes anything.
-  - **Later (v1.1 or later):** bulk scan of many bases in one photo with a review grid (issue 34), and flip-card
-    capture of the side photo in the same flow (issue 35).
-- **"Is this mine?" is in v1** (owner, 2026-12-07), if the spike says go. The user points the camera at a mug side, or
-  at a base with no readable name, and the app says whether it matches a mug they already own. The reference images
-  are the user's own side photos (issue 23), never shop or catalog images. That avoids the copyright problem that
-  parked catalog matching: shop terms forbid downloading their images.
-  - **How:** an image embedding per stored side photo (DINOv2-small or MobileNetV3; not MobileCLIP, its licence is
-    research-only) and nearest-neighbour search over the owned mugs, hundreds at most. It runs on the phone only. The
-    model is downloaded after install with the user's go-ahead and is never in the APK. Photos and vectors never
-    leave the device. The camera entry reuses the guided capture (issues 19 to 22).
-  - **Vectors:** one per side photo, computed when the photo is saved and again when the model version changes. They
-    are stored with the collection data, not the catalog (section 6).
-  - **Risk and threshold:** a false "you already own this" is worse than a miss. The answer needs a similarity
-    threshold. Below it the app says "no match in your collection" and offers manual search and the Google Lens
-    button (issue 36). The same print in two colours or two sizes is the hard case.
-  - **Gate:** a spike on the owner's own mugs and phone comes first (issue 29). Go means top-1 right on at least 90 %
-    of owned mugs and at most 1 false "owned" for 20 not-owned mugs at the chosen threshold.
-  - **Base scan stays as it is.** Base scans are still deleted after use. Bases with no name look alike, so the side
-    print carries the matching. Only the side photo is stored.
-  - **Not in v1:** matching the whole catalog by photo (v2). It would need licensed reference images. Scanning the
-    base cannot identify designs whose base prints no name (older mugs, crown stamps, ABC Collection glyphs): the
-    earlier verdict "bottom-stamp scanning is rejected" was wrong for current mugs (correction in
-    `docs/research/recognition-and-capture.md`).
+- **Base scanning is dropped (owner decision 2026-12-18: base scanning dropped; side scan only).** The app never scans or
+  reads the base of a mug, so there is no base OCR, no ABC Collection letter picker, no bulk base scan, no flip-card
+  capture and no Google Lens handoff for unread bases (issues 30 to 36). The earlier single-base scan decision of
+  2026-12-07 and its spike (`docs/research/android-ocr-spike.md`) stay as history only. No text-recognition code or
+  ML Kit text model ships in the app.
+- **Side scan only.** The user points the camera at the side of a mug (quick scan, below) and the app suggests the
+  mug from the catalog. The suggested price is the catalog value hint, shown on the confirm card, the top-5 rows and
+  the scan summary, and only when the catalog has one. The scan already says whether the user owns the mug and how
+  many copies, so a separate "Is this mine?" feature is folded into it (issue 37). The mug is never added without the
+  question "Is this the right mug?" unless the opt-in setting for automatic adding is on (off by default). A mug with
+  no catalog match goes to manual search.
 - **Quick scan** (owner, 2026-12-17; started in pull requests `feat/scan-matcher` and the scan screen). The user points the camera at
   one mug at a time and the app adds it to the collection with its catalog data (name, year, series, price).
   - **Matches against the catalog.** This replaces "never match the catalog" for this feature. The reference images are
@@ -358,11 +313,6 @@ Collection (local, one JSON document, `collection.json` in a backup):
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.
 - User photos are files, not fields: `<documents>/photos/<mug id>.png`. Image pack: `<documents>/image_pack/`.
   Catalog cache: `<documents>/catalog/`.
-- Image vectors for "Is this mine?" (issue 37): one file per model version, `<documents>/vectors/<model id>.bin`, with
-  one vector per side photo, keyed by mug id. They are not in `collection.json` and not in the catalog. They can be
-  rebuilt from the photos, so they need no backup of their own: the backup file and the system backup leave them
-  out, like the catalog cache. A missing file, or a file from another model version, is rebuilt from the photos. The
-  downloaded model lives in `<documents>/models/` and is also left out of backups.
 
 ## 7. Work items
 
@@ -398,14 +348,14 @@ for the maintainer say so.
 27. Everyone's treat and the store-rating prompt. Waits for issue 12 and a scene to unlock.
 28. About screen.
 29. Spike: match a new side photo against the owner's own stored side photos by image embeddings (gate for 37). Needs the owner's mugs and phone.
-30. Spike: Android ML Kit text recognition on a real phone (gate for 31 to 33). Done 2026-12-07, go.
-31. Text recognition interface: Dart API, Android unbundled ML Kit and iPhone Vision channels.
-32. Single-base scan flow: circle guide, crop, OCR, boilerplate filter, catalog snap, editable confirm, owned check, fallback search.
-33. ABC Collection letter picker.
-34. Bulk scan with a review grid. Later.
-35. Flip-card side-photo capture, reusing issues 19 to 23. Later.
-36. Identify with Google Lens: photo handoff when no name is read.
-37. "Is this mine?": match a camera photo against the user's own side photos on the device. Waits for issue 29 to say go.
+30. Spike: Android ML Kit text recognition on a real phone (gate for 31 to 33). Done 2026-12-07, go. Dropped (owner, 2026-12-18).
+31. Text recognition interface: Dart API, Android unbundled ML Kit and iPhone Vision channels. Dropped (owner, 2026-12-18).
+32. Single-base scan flow: circle guide, crop, OCR, boilerplate filter, catalog snap, editable confirm, owned check, fallback search. Dropped (owner, 2026-12-18).
+33. ABC Collection letter picker. Dropped (owner, 2026-12-18).
+34. Bulk scan with a review grid. Later. Dropped (owner, 2026-12-18).
+35. Flip-card side-photo capture, reusing issues 19 to 23. Later. Dropped (owner, 2026-12-18).
+36. Identify with Google Lens: photo handoff when no name is read. Dropped (owner, 2026-12-18).
+37. "Is this mine?": folded into quick scan (the scan says owned and copies); the own-photos matcher is dropped (owner, 2026-12-18).
 
 Not in the app code: the catalog build (`tools/catalog/`, which may move to its own repository), the Forgejo correction
 template and the Play Console setup.

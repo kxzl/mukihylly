@@ -1,5 +1,7 @@
 # Bulk scan: many bases in one photo, with a review grid
 
+Status: dropped (owner, 2026-12-18): base scanning is out; side scan only.
+
 Labels: blocked, later
 Add `ready` when: never until the owner asks. It needs issue #32 shipped and real use of it.
 

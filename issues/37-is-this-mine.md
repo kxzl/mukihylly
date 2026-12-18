@@ -1,5 +1,7 @@
 # "Is this mine?": match a camera photo against my own side photos
 
+Status: dropped (owner, 2026-12-18): folded into quick scan, which already says whether a scanned mug is owned and how many copies. Base scanning is out; side scan only. The text below is history.
+
 Labels: blocked, needs-owner
 Add `ready` when: issue #29 says go, and issues #11, #15, #19, #20, #21, #22, #23 and #36 are merged.
 

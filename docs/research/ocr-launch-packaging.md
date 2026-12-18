@@ -1,5 +1,7 @@
 # OCR at launch: ship with or without? (Mukihylly)
 
+> Note 2026-12-18: base scanning was dropped by the owner (side scan only). This document is history; see `docs/SPEC.md` section 4.
+
 Date: 2026-12-07. Read-only research.
 
 **Owner decision, 2026-12-07 (supersedes conclusion 1 and the recommendation below):** v1 ships WITH single-base scan. Bulk scan and flip-card side-photo capture come in v1.1 or later. The packaging in conclusion 3 stands: Android ML Kit unbundled, iPhone Apple Vision, one Dart interface, own platform channel. The one-day Android spike comes first. See `docs/SPEC.md` and issues 30 to 35.

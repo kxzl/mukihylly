@@ -1,5 +1,7 @@
 # Spike: read the design name from a photo of the mug base
 
+> Note 2026-12-18: base scanning was dropped by the owner (side scan only). This document is history; see `docs/SPEC.md` section 4.
+
 Date: 2026-12-07. Proxy engine: Apple Vision `VNRecognizeTextRequest`, accurate level, English, on-device (macOS). The real target, ML Kit Text Recognition v2 (Latin), was not run. See "What this does not prove".
 
 Update 2026-12-07: the owner decided to ship single-base scan in v1, not v1.1 as the recommendation below says. See `docs/research/ocr-launch-packaging.md` and issues 30 to 35.

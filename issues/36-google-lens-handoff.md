@@ -1,5 +1,7 @@
 # Identify with Google Lens: hand the photo to Lens when the base gives no name
 
+Status: dropped (owner, 2026-12-18): base scanning is out; side scan only.
+
 Labels: (none)
 Add `ready` when: issue #32 is merged.
 

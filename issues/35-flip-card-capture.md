@@ -1,5 +1,7 @@
 # Flip-card side-photo capture
 
+Status: dropped (owner, 2026-12-18): base scanning is out; side scan only.
+
 Labels: blocked, later
 Add `ready` when: never until the owner asks. It needs issues #19 to #23 and #32 merged.
 

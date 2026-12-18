@@ -52,12 +52,15 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    model = Path(a.model) if a.model else out / "model.tflite"
+    # One file per precision, so a run with another precision never reuses (or mislabels) the wrong one.
+    # Delete out/model-*.tflite after changing --hf.
+    model = Path(a.model) if a.model else out / f"model-{a.precision}.tflite"
     if not model.exists():
         print(f"exporting {a.precision} model ...", flush=True)
         export_model.make(model, a.precision, a.hf)
-    elif a.model and model != out / "model.tflite":
+    if model != out / "model.tflite":
         (out / "model.tflite").write_bytes(model.read_bytes())
+    model = out / "model.tflite"
     emb = Embedder(model)
     pack = packfile.ids_of_pack(packfile.read_pack(a.pack), a.catalog)
     print(f"embedding {len(pack)} references x 4 ...", flush=True)
@@ -65,21 +68,30 @@ def main(argv=None):
     pairs = R.find_twins(vecs, owner, ids, a.twin_cutoff)
     for x, c, y in pairs:
         print(f"twin {c:.3f} {x} {y}")
-    vf = vectors.VectorFile(MODEL_ID.format(precision=a.precision), ids, owner, vecs, a.T or DEFAULT_T, a.M or DEFAULT_M,
-                            [(x, y) for x, _, y in pairs])
+    size, sha8 = vectors.model_fingerprint(model)
+    vf = vectors.VectorFile(MODEL_ID.format(precision=a.precision), ids, owner, vecs,
+                            DEFAULT_T if a.T is None else a.T, DEFAULT_M if a.M is None else a.M,
+                            [(x, y) for x, _, y in pairs], size, sha8)
+    fitted_on = "spike defaults, not fitted for this model"
 
     report = {"model_id": vf.model_id, "twins": [[x, round(c, 4), y] for x, c, y in pairs], "model_bytes": model.stat().st_size}
     if a.queries:
         qs = sum((fit.load_queries(s) for s in a.queries), [])
         print(f"embedding {len(qs)} queries ...", flush=True)
-        Q = fit.embed_queries(emb, qs, out / "queries.cache.npz")
+        Q = fit.embed_queries(emb, qs, out / "queries.cache.npz", model)
         rows = fit.table(Q, [t for _, _, t, _ in qs], [s for s, *_ in qs], vf)
         res = fit.run(rows, sorted({s for s, *_ in qs}))
         report["fit"] = res
-        if res["T"] is not None and a.T is None:
-            vf.T, vf.M = res["T"], res["M"]
+        if res["T"] is not None:
+            if a.T is None:
+                vf.T = res["T"]
+            if a.M is None:
+                vf.M = res["M"]
+            fitted_on = ", ".join(sorted({s for s, *_ in qs}))
         print(json.dumps(res, indent=1))
-    report.update(T=vf.T, M=vf.M)
+    report.update(T=vf.T, M=vf.M, fitted_on=fitted_on, fitted_on_real_photos="real" in fitted_on.split(", "))
+    if not report["fitted_on_real_photos"]:
+        print("WARNING: T and M are not fitted on real photos (name a query set 'real'); do not ship them.")
     vectors.write(out / "catalog.vec", vf)
     (out / "build-report.json").write_text(json.dumps(report, indent=1))
     print(f"wrote {out / 'catalog.vec'} ({(out / 'catalog.vec').stat().st_size} bytes), T={vf.T:.4f} M={vf.M:.4f}")

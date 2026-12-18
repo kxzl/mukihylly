@@ -1,8 +1,10 @@
 """The catalog vector file (`docs/SPEC.md`, section 6, "Catalog vectors"). Little endian.
 
     magic          4 bytes "MKVC"
-    version        u16 = 1
-    model id       u16 length, utf-8 bytes (names model + preprocessing; the app wants the same string as its model)
+    version        u16 = 2
+    model id       u16 length, utf-8 bytes (names the model and the preprocessing)
+    model bytes    u32, the exact size of the model file these vectors were made with
+    model sha256   8 bytes, the first 8 bytes of the SHA-256 of that file (the app checks both before it trusts a model)
     dims           u16 (576)
     dtype          u8: 0 = float32, 1 = float16 (the app reads 0 only)
     count          u32 number of vectors
@@ -25,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 MAGIC = b"MKVC"
-VERSION = 1
+VERSION = 2
 
 
 @dataclass
@@ -37,14 +39,27 @@ class VectorFile:
     T: float
     M: float
     twins: list[tuple[str, str]] = field(default_factory=list)
+    model_bytes: int = 0
+    model_sha8: bytes = bytes(8)
+
+
+def model_fingerprint(path: str | Path) -> tuple[int, bytes]:
+    """(size, first 8 bytes of the SHA-256) of a model file."""
+    import hashlib
+
+    data = Path(path).read_bytes()
+    return len(data), hashlib.sha256(data).digest()[:8]
 
 
 def write(path: str | Path, vf: VectorFile) -> None:
+    if not (np.isfinite(vf.T) and 0 < vf.T <= 1 and np.isfinite(vf.M) and 0 <= vf.M <= 1):
+        raise ValueError(f"T {vf.T} and M {vf.M} must be finite, 0 < T <= 1, 0 <= M <= 1")
     count, dims = vf.vectors.shape
     index = {i: n for n, i in enumerate(vf.ids)}
     b = bytearray(MAGIC)
     mid = vf.model_id.encode()
     b += struct.pack("<HH", VERSION, len(mid)) + mid
+    b += struct.pack("<I", vf.model_bytes) + bytes(vf.model_sha8)
     b += struct.pack("<HBII", dims, 0, count, len(vf.ids))
     b += struct.pack("<ff", vf.T, vf.M)
     for i in vf.ids:
@@ -68,6 +83,8 @@ def read(path: str | Path) -> VectorFile:
     if version != VERSION:
         raise ValueError(f"vector file version {version}")
     model_id = d[p:p + n].decode(); p += n
+    (model_bytes,) = struct.unpack_from("<I", d, p); p += 4
+    model_sha8 = bytes(d[p:p + 8]); p += 8
     dims, dtype, count, nids = struct.unpack_from("<HBII", d, p); p += 11
     if dtype != 0:
         raise ValueError(f"dtype {dtype}")
@@ -84,4 +101,4 @@ def read(path: str | Path) -> VectorFile:
         twins.append((ids[x], ids[y]))
     p += -p % 8
     vec = np.frombuffer(d, "<f4", count * dims, p).reshape(count, dims).astype(np.float32)
-    return VectorFile(model_id, ids, owner, vec, T, M, twins)
+    return VectorFile(model_id, ids, owner, vec, T, M, twins, model_bytes, model_sha8)

@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_litert/flutter_litert.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/photo_decode.dart';
 import 'package:mukihylly/data/tflite_mug_matcher.dart';
 import 'package:mukihylly/logic/mug_features.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/rgba_image.dart';
 
 import '../helpers/recognition_fixtures.dart';
 
@@ -22,14 +27,16 @@ File? _model() {
 
 const _noModel =
     'No model.tflite: build one with tools/recognition (README) and set '
-    'MUKI_RECOGNITION_DIR, then this parity test runs.';
+    'MUKI_RECOGNITION_DIR, then this test runs.';
 
-/// A vector file of the three fixtures (ids fx0..fx2, one vector each, taken
-/// from Python's vectors), the format of `docs/SPEC.md` section 6.
+/// A vector file (version 2) of 576-d vectors, ids fx0, fx1, ...: the format of
+/// `docs/SPEC.md` section 6.
 Uint8List _vectorFile(
   List<List<double>> vectors, {
   double t = 0.9,
   double m = 0.05,
+  int modelBytes = 1,
+  List<int>? sha8,
 }) {
   final b = BytesBuilder();
   void u16(int v) =>
@@ -40,10 +47,12 @@ Uint8List _vectorFile(
     (ByteData(4)..setFloat32(0, v, Endian.little)).buffer.asUint8List(),
   );
   b.add(utf8.encode('MKVC'));
-  u16(1);
+  u16(2);
   final id = utf8.encode('parity');
   u16(id.length);
   b.add(id);
+  u32(modelBytes);
+  b.add(sha8 ?? List.filled(8, 0));
   u16(576);
   b.addByte(0);
   u32(vectors.length);
@@ -70,52 +79,247 @@ Uint8List _vectorFile(
   return b.toBytes();
 }
 
+List<double> _unit(int i) => List<double>.filled(576, 0)..[i] = 1;
+
+/// Puts a model of [model] bytes and vectors into `<docs>/recognition`.
+void _install(
+  Directory docs, {
+  Uint8List? model,
+  Uint8List? vectors,
+  List<double>? one,
+}) {
+  final dir = Directory('${docs.path}/recognition')..createSync();
+  final m = model ?? Uint8List.fromList([1, 2, 3]);
+  File('${dir.path}/model.tflite').writeAsBytesSync(m);
+  File('${dir.path}/catalog.vec').writeAsBytesSync(
+    vectors ??
+        _vectorFile(
+          [one ?? _unit(0)],
+          modelBytes: m.length,
+          sha8: sha256.convert(m).bytes.sublist(0, 8),
+        ),
+  );
+}
+
+/// A worker that counts what is asked of it.
+class _FakeWorker implements MatcherWorker {
+  _FakeWorker(this.log, this.n);
+  final List<String> log;
+  final int n;
+  Completer<void>? hold;
+
+  @override
+  Future<MatchResult> match(Uint8List pixels) async {
+    log.add('match $n');
+    await hold?.future;
+    return const MatchResult(top: [MatchCandidate('fx0', 0.99)], autoAdd: true);
+  }
+
+  @override
+  Future<void> stop() async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    log.add('stop $n');
+  }
+}
+
 void main() {
   late Directory docs;
   setUp(() => docs = Directory.systemTemp.createTempSync('recog_test'));
   tearDown(() => docs.deleteSync(recursive: true));
 
-  test('no files: no matcher', () async {
-    expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+  Future<RgbaImage> fixtureDecoder(Uint8List b) async =>
+      recognitionFixture(b[0]);
+
+  group('what is installed', () {
+    test('no files: no matcher', () async {
+      expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+    });
+
+    test('a model but no vectors: no matcher', () async {
+      Directory('${docs.path}/recognition').createSync();
+      File('${docs.path}/recognition/model.tflite').writeAsBytesSync([1]);
+      expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+    });
+
+    test('a vector file of another kind: no matcher', () async {
+      _install(docs, vectors: Uint8List.fromList([1, 2, 3]));
+      expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+    });
+
+    test(
+      'both files there and matching: a matcher that knows the model id',
+      () async {
+        _install(docs);
+        final m = await TfliteMugMatcher.ifInstalled(docs);
+        expect(m, isNotNull);
+        expect(m!.header.modelId, 'parity');
+        expect(m.header.count, 1);
+        expect(m.loaded, isFalse, reason: 'the model loads at the first match');
+        await m.dispose();
+      },
+    );
+
+    test('a vector file that is cut off is not installed', () async {
+      final whole = _vectorFile([_unit(0)], modelBytes: 3);
+      _install(docs, vectors: whole.sublist(0, whole.length - 100));
+      expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+    });
+
+    test(
+      'a model of another size than the vectors name is not installed',
+      () async {
+        _install(docs, vectors: _vectorFile([_unit(0)], modelBytes: 999));
+        expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+        _install(
+          docs,
+          model: Uint8List(0),
+          vectors: _vectorFile([_unit(0)], modelBytes: 0),
+        );
+        expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+      },
+    );
   });
 
-  test('a model but no vectors: no matcher', () async {
-    Directory('${docs.path}/recognition').createSync();
-    File('${docs.path}/recognition/model.tflite').writeAsBytesSync([1]);
-    expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
+  group('the matcher around a worker', () {
+    Future<(TfliteMugMatcher, List<String>, List<Object>)> make({
+      Duration idle = const Duration(milliseconds: 80),
+      int failStarts = 0,
+    }) async {
+      _install(docs);
+      final log = <String>[];
+      final workers = <Object>[];
+      var starts = 0;
+      final m = (await TfliteMugMatcher.ifInstalled(
+        docs,
+        decode: fixtureDecoder,
+        idleTimeout: idle,
+        startWorker: (model, vectors, header) async {
+          starts++;
+          log.add('start $starts');
+          if (starts <= failStarts) throw const MatcherException('no start');
+          final w = _FakeWorker(log, starts);
+          workers.add(w);
+          return w;
+        },
+      ))!;
+      return (m, log, workers);
+    }
+
+    test('a failed start is not kept: the next call starts again', () async {
+      final (m, log, _) = await make(failStarts: 1);
+      await expectLater(
+        m.match(Uint8List.fromList([0])),
+        throwsA(isA<MatcherException>()),
+      );
+      final r = await m.match(Uint8List.fromList([0]));
+      expect(r.top.first.mugId, 'fx0');
+      expect(log, ['start 1', 'start 2', 'match 2']);
+      await m.dispose();
+    });
+
+    test(
+      'the model unloads after the idle time and loads again at the next match',
+      () async {
+        final (m, log, _) = await make();
+        await m.match(Uint8List.fromList([0]));
+        expect(m.loaded, isTrue);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(m.loaded, isFalse);
+        expect(log, ['start 1', 'match 1', 'stop 1']);
+        await m.match(Uint8List.fromList([0]));
+        expect(log.sublist(3), ['start 2', 'match 2']);
+        await m.dispose();
+        expect(log.last, 'stop 2');
+      },
+    );
+
+    test('a match in progress keeps the model loaded; the idle time counts from its end', () async {
+      final (m, log, workers) = await make(
+        idle: const Duration(milliseconds: 80),
+      );
+      await m.match(Uint8List.fromList([0]));
+      (workers.single as _FakeWorker).hold = Completer<void>();
+      final slow = m.match(Uint8List.fromList([0]));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(log, isNot(contains('stop 1')), reason: 'busy, not idle');
+      (workers.single as _FakeWorker).hold!.complete();
+      await slow;
+      expect(m.loaded, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(log, contains('stop 1'));
+      await m.dispose();
+    });
+
+    test(
+      'dispose waits for queued matches and for the model to be freed',
+      () async {
+        final (m, log, _) = await make(idle: const Duration(minutes: 1));
+        final a = m.match(Uint8List.fromList([0]));
+        final b = m.match(Uint8List.fromList([1]));
+        await m.dispose();
+        expect((await a).autoAdd, isTrue);
+        expect((await b).autoAdd, isTrue);
+        expect(log, ['start 1', 'match 1', 'match 1', 'stop 1']);
+      },
+    );
+
+    test(
+      'after dispose, match fails in the returned future, not at the call',
+      () async {
+        final (m, _, _) = await make();
+        await m.dispose();
+        late Future<MatchResult> f;
+        expect(() => f = m.match(Uint8List(1)), returnsNormally);
+        await expectLater(f, throwsA(isA<MatcherException>()));
+      },
+    );
+
+    test('a cut-out that is not 512x512 is refused', () async {
+      _install(docs);
+      final m = (await TfliteMugMatcher.ifInstalled(
+        docs,
+        decode: (_) async => RgbaImage.blank(8, 8),
+        startWorker: (a, b, c) async => _FakeWorker([], 1),
+      ))!;
+      await expectLater(
+        m.match(Uint8List(1)),
+        throwsA(isA<MatcherException>()),
+      );
+      await m.dispose();
+    });
   });
 
-  test('a vector file of another kind: no matcher', () async {
-    Directory('${docs.path}/recognition').createSync();
-    File('${docs.path}/recognition/model.tflite').writeAsBytesSync([1]);
-    File('${docs.path}/recognition/catalog.vec').writeAsBytesSync([1, 2, 3]);
-    expect(await TfliteMugMatcher.ifInstalled(docs), isNull);
-  });
-
-  test('both files there: a matcher that knows the model id', () async {
-    final vectors = [List<double>.filled(576, 0)..[0] = 1];
-    Directory('${docs.path}/recognition').createSync();
-    File('${docs.path}/recognition/model.tflite').writeAsBytesSync([1]);
-    File('${docs.path}/recognition/catalog.vec')
-        .writeAsBytesSync(_vectorFile(vectors));
-    final m = await TfliteMugMatcher.ifInstalled(docs);
-    expect(m, isNotNull);
-    expect(m!.header.modelId, 'parity');
-    expect(m.header.count, 1);
-    await m.dispose();
-  });
-
-  test('a bad model file makes match fail with a MatcherException, and the next call too', () async {
-    Directory('${docs.path}/recognition').createSync();
-    File('${docs.path}/recognition/model.tflite').writeAsBytesSync([1, 2, 3]);
-    File('${docs.path}/recognition/catalog.vec')
-        .writeAsBytesSync(_vectorFile([List<double>.filled(576, 0)..[0] = 1]));
-    final m = (await TfliteMugMatcher.ifInstalled(
-      docs,
-      decode: (_) async => recognitionFixture(0),
-    ))!;
-    await expectLater(m.match(Uint8List(1)), throwsA(isA<MatcherException>()));
-    await m.dispose();
+  group('the real decoder', () {
+    testWidgets('PNG bytes decode to the fixture pixels (straight alpha)', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final fx = recognitionFixture(1);
+        final completer = Completer<ui.Image>();
+        ui.decodeImageFromPixels(
+          fx.pixels,
+          512,
+          512,
+          ui.PixelFormat.rgba8888,
+          completer.complete,
+        );
+        final image = await completer.future;
+        final png = await toPng(image);
+        final back = await decodeToRgba(png);
+        expect(back.width, 512);
+        var worst = 0;
+        for (var i = 0; i < 512 * 512; i++) {
+          if (fx.pixels[i * 4 + 3] < 230) continue;
+          for (var c = 0; c < 3; c++) {
+            worst = max(
+              worst,
+              (fx.pixels[i * 4 + c] - back.pixels[i * 4 + c]).abs(),
+            );
+          }
+        }
+        expect(worst, lessThanOrEqualTo(2));
+      });
+    });
   });
 
   group('with the real model', () {
@@ -125,6 +329,10 @@ void main() {
             File('test/fixtures/recognition/parity.json').readAsStringSync(),
           )
         : null;
+    List<double> want(int k) => [
+      for (final x in doc['fixtures'][k]['vector'] as List)
+        (x as num).toDouble(),
+    ];
 
     test(
       'Dart vectors of the fixtures are the Python vectors (cosine >= 0.99)',
@@ -140,51 +348,122 @@ void main() {
             out,
             MugFeatures.hsvHistogram(rgb, MugFeatures.mugMask(image)),
           );
-          final want = [
-            for (final x in doc['fixtures'][k]['vector'] as List)
-              (x as num).toDouble(),
-          ];
+          final w = want(k);
           var dot = 0.0, a = 0.0, b = 0.0;
           for (var i = 0; i < 576; i++) {
-            dot += v[i] * want[i];
+            dot += v[i] * w[i];
             a += v[i] * v[i];
-            b += want[i] * want[i];
+            b += w[i] * w[i];
           }
           final cos = dot / sqrt(a * b);
           // ignore: avoid_print
           print('parity fixture $k: cosine ${cos.toStringAsFixed(6)}');
-          expect(cos, greaterThanOrEqualTo(0.99));
+          expect(
+            cos,
+            greaterThanOrEqualTo(0.99),
+            reason: 'parity.json is for model ${doc['model_id']}',
+          );
         }
       },
       skip: model == null ? _noModel : false,
     );
 
-    test('the matcher finds each fixture among the three', () async {
+    Directory install(Directory docs, {List<int>? shaOverride}) {
       final dir = Directory('${docs.path}/recognition')..createSync();
-      Link('${dir.path}/model.tflite').createSync(model!.absolute.path);
-      final vectors = [
-        for (var k = 0; k < 3; k++)
-          [
-            for (final x in doc['fixtures'][k]['vector'] as List)
-              (x as num).toDouble(),
-          ],
-      ];
-      File('${dir.path}/catalog.vec').writeAsBytesSync(_vectorFile(vectors));
+      final bytes = model!.readAsBytesSync();
+      File('${dir.path}/model.tflite').writeAsBytesSync(bytes);
+      File('${dir.path}/catalog.vec').writeAsBytesSync(
+        _vectorFile(
+          [for (var k = 0; k < 3; k++) want(k)],
+          modelBytes: bytes.length,
+          sha8: shaOverride ?? sha256.convert(bytes).bytes.sublist(0, 8),
+        ),
+      );
+      return dir;
+    }
+
+    test(
+      'the matcher finds each fixture among the three, also with noise',
+      () async {
+        install(docs);
+        final m = (await TfliteMugMatcher.ifInstalled(
+          docs,
+          decode: fixtureDecoder,
+        ))!;
+        final results = await Future.wait([
+          for (var k = 0; k < 3; k++) m.match(Uint8List.fromList([k])),
+        ]);
+        for (var k = 0; k < 3; k++) {
+          expect(results[k].top.first.mugId, 'fx$k');
+          expect(results[k].top.first.score, greaterThan(0.99));
+          expect(results[k].autoAdd, isTrue, reason: '${results[k].why}');
+          expect(results[k].top.length, 3);
+        }
+        await m.dispose();
+
+        // A picture that is not the reference: noise of up to 12 levels on every pixel.
+        final noisy = (await TfliteMugMatcher.ifInstalled(
+          docs,
+          decode: (b) async {
+            final img = recognitionFixture(b[0]);
+            final rnd = Random(7);
+            final px = Uint8List.fromList(img.pixels);
+            for (var i = 0; i < px.length; i++) {
+              if (i % 4 == 3) continue;
+              px[i] = (px[i] + rnd.nextInt(25) - 12).clamp(0, 255);
+            }
+            return RgbaImage(512, 512, px);
+          },
+        ))!;
+        for (var k = 0; k < 3; k++) {
+          final r = await noisy.match(Uint8List.fromList([k]));
+          expect(r.top.first.mugId, 'fx$k');
+          expect(r.top.first.score, lessThan(0.9999));
+          expect(r.top.first.score, greaterThan(0.6));
+        }
+        await noisy.dispose();
+      },
+      skip: model == null ? _noModel : false,
+    );
+
+    test('a model that is not the one the vectors were made with is refused when it loads', () async {
+      install(docs, shaOverride: List.filled(8, 7));
       final m = (await TfliteMugMatcher.ifInstalled(
         docs,
-        decode: (bytes) async => recognitionFixture(bytes[0]),
+        decode: fixtureDecoder,
       ))!;
-      final results = await Future.wait([
-        for (var k = 0; k < 3; k++) m.match(Uint8List.fromList([k])),
-      ]);
-      for (var k = 0; k < 3; k++) {
-        expect(results[k].top.first.mugId, 'fx$k');
-        expect(results[k].top.first.score, greaterThan(0.99));
-        expect(results[k].autoAdd, isTrue, reason: '${results[k].why}');
-        expect(results[k].top.length, 3);
-      }
+      await expectLater(
+        m.match(Uint8List.fromList([0])),
+        throwsA(
+          isA<MatcherException>().having(
+            (e) => e.message,
+            'message',
+            contains('not the file'),
+          ),
+        ),
+      );
+      expect(m.loaded, isFalse);
       await m.dispose();
-      expect(() => m.match(Uint8List(1)), throwsA(isA<MatcherException>()));
     }, skip: model == null ? _noModel : false);
+
+    test(
+      'a bad model file makes match fail with a MatcherException, twice',
+      () async {
+        _install(docs, model: Uint8List.fromList(List.filled(64, 3)));
+        final m = (await TfliteMugMatcher.ifInstalled(
+          docs,
+          decode: fixtureDecoder,
+        ))!;
+        await expectLater(
+          m.match(Uint8List(1)),
+          throwsA(isA<MatcherException>()),
+        );
+        await expectLater(
+          m.match(Uint8List(1)),
+          throwsA(isA<MatcherException>()),
+        );
+        await m.dispose();
+      },
+    );
   });
 }

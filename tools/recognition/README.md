@@ -23,7 +23,9 @@ From `tools/recognition`:
 
 It exports the model (`facebook/dinov2-small` from Hugging Face, or a local folder with `--hf`), embeds the 212 pack
 pictures x 4 copies with that very model file, finds the twin pairs, fits T and M on the query pictures, and writes
-`out/model.tflite`, `out/catalog.vec` and `out/build-report.json` (twins, accuracy, T, M). About 6 minutes.
+`out/model.tflite`, `out/catalog.vec` and `out/build-report.json` (twins, accuracy, T, M, `fitted_on`). About 6 minutes.
+The vector file records the model's size and SHA-256 start, so the app only uses the model it was built with. The
+export is kept as `out/model-<precision>.tflite`; delete it after changing `--hf`.
 
 - `--pack`: the image pack (`MKHP`, the pack the app shows). Entries are style C cut-outs.
 - `--catalog`: names the pack entries by catalog mug id. Without it the file stem is the id.
@@ -45,9 +47,15 @@ Then put the files on the emulator (debug build of the app installed, emulator `
 - **Twins.** Two mugs whose best cross cosine (any vector of one against any of the other) is above the cutoff cannot
   be told apart by picture: same print in 0.3 L and 0.4 L, two colours of one print, one source photo for two ids. They
   are stored in the vector file and are never auto-added; the app shows them in the top 5 to pick from.
-- **T and M.** The most auto-adds with at most 1 % wrong (weighted: closed-set queries 80 %, "the mug is not in the
-  catalog" queries 20 %), within 1 % of the best rule the one with the fewest wrong, then the highest T and M.
-  Re-fit whenever the model, the precision or the preprocessing changes: the numbers do not carry over.
+- **T and M.** The most auto-adds with at most 1 % wrong (weighted: every mug counts the same, a mug's weight is split
+  equally between its query sets so cross-source queries weigh as much as synthetic ones; closed-set queries 80 %,
+  "the mug is not in the catalog" queries 20 %), within 1 % of the best rule the one with the fewest wrong, then the highest T and M.
+  Re-fit whenever the model, the precision or the preprocessing changes: the numbers do not carry over. The hold-out
+  numbers in the report test the fitting procedure (fit on half of the mugs, test on the other half), not the shipped
+  T and M. **The synthetic queries are made from the reference photos themselves, so T and M are optimistic until
+  they are fitted on real phone photos: the owner's real photos must refit them before the scan screen (PR B)
+  merges.** Name that query set `real` (`--queries real=DIR,JSON`); `build-report.json` says `fitted_on_real_photos`,
+  and the build prints a warning while it is false.
 - **Precision.** `int8w` (weights int8, activations float) matches fp32 to cosine 0.9985 and gives the same vector on
   every runtime. Dynamic-range int8 was tried and dropped: Python's and the phone's LiteRT rounded the activations
   differently (cosine 0.98 between them on the same picture), so vectors made on the Mac would not match the phone's.
@@ -57,7 +65,7 @@ Then put the files on the emulator (debug build of the app installed, emulator `
 `recog/preprocess.py` and `lib/logic/mug_features.dart` do the same steps. `recog/fixtures.py` draws three invented
 cut-outs (also drawn by `test/helpers/recognition_fixtures.dart`); `test/fixtures/recognition/parity.json` holds what
 Python makes of them. Dart tests check the picture hash, the mask, the histogram and the network input always, and the
-final vectors (cosine at least 0.99) when a model file is there (`MUKI_RECOGNITION_DIR=out flutter test`). Regenerate
+final vectors (cosine at least 0.99) when a model file is there (`MUKI_RECOGNITION_DIR=tools/recognition/out flutter test` from the repository root). Regenerate
 the file after changing the preprocessing or the model:
 
     uv run python -m recog.make_parity --model out/model.tflite --model-id <id> --out ../../test/fixtures/recognition/parity.json

@@ -27,3 +27,18 @@ def test_twin_top1_is_never_usable():
     usable = np.array([True, False])  # the wrong one is a twin: not auto-added, so it does not count against the rule
     t, m = fit.fit_rule(s1, mg, ok, np.array([0.5, 0.5]), usable)
     assert t is not None
+
+
+def test_each_mug_counts_the_same_and_each_set_gets_half_of_it():
+    truth = ["a"] * 6 + ["b"] * 1  # a has 5 synthetic + 1 cross query, b only a cross query
+    sets = ["synth"] * 5 + ["cross", "cross"]
+    w = fit.weights(truth, sets, np.zeros(7, bool))
+    assert abs(w.sum() - 0.8) < 1e-9
+    assert abs(w[:5].sum() - 0.2) < 1e-9 and abs(w[5] - 0.2) < 1e-9  # mug a: half synthetic, half cross
+    assert abs(w[6] - 0.4) < 1e-9  # mug b: all of it on its one cross query
+
+
+def test_open_rows_weigh_a_fifth():
+    truth = ["a", "a"]
+    w = fit.weights(truth, ["s", "s"], np.array([False, True]))
+    assert abs(w[0] - 0.8) < 1e-9 and abs(w[1] - 0.2) < 1e-9

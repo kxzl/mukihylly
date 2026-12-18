@@ -305,20 +305,27 @@ and out of the APK. Little endian:
 | field | type | meaning |
 |---|---|---|
 | magic | 4 bytes | `MKVC` |
-| version | u16 | 1 |
-| model id | u16 length, then UTF-8 | names the model and the preprocessing (`dinov2-small-cls224-hsv03-int8w-v1`); the model file must be the one that made the vectors |
+| version | u16 | 2 |
+| model id | u16 length, then UTF-8 | names the model and the preprocessing (`dinov2-small-cls224-hsv03-int8w-v1`) |
+| model bytes | u32 | the exact size of the model file that made the vectors |
+| model sha256 | 8 bytes | the first 8 bytes of that file's SHA-256 |
 | dims | u16 | 576 |
 | dtype | u8 | 0 = float32 (the only one the app reads), 1 = float16 (reserved) |
 | count | u32 | number of vectors |
 | id count | u32 | number of mugs |
-| T | f32 | auto-add score threshold |
-| M | f32 | auto-add margin |
+| T | f32 | auto-add score threshold, finite, above 0 and at most 1 |
+| M | f32 | auto-add margin, finite, 0 to 1 |
 | ids | id count x (u16 length, UTF-8) | catalog mug ids |
 | owner | count x u16 | for each vector, the index into ids (a mug has 4 vectors: the cut-out and 3 augmented copies) |
 | twin count | u32 | |
 | twins | twin count x (u16, u16) | id indexes of two mugs that must never be auto-added |
 | padding | zeros | up to the next multiple of 8 from the file start |
 | vectors | count x dims x dtype | each row has length 1 |
+
+The app checks the file before it trusts it: the model has the size named in the header (at start-up) and the SHA-256
+start (when the model loads), the file is as long as its header says (checked before anything is allocated), T and
+M are in range (a NaN or negative T would auto-add every scan), and `dims` is 576. A file that fails is treated as
+not installed. The model loads at the first match and is unloaded after 60 seconds with no match.
 
 A vector is 576 floats: the 384-d CLS token of DINOv2-small (L2-normalised) and a 192-bin HSV histogram of the mug
 pixels (12 x 4 x 4, square root, L2-normalised, weight 0.3), the whole thing L2-normalised again. The score of a

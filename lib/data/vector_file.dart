@@ -9,6 +9,8 @@ import '../logic/mug_matcher.dart';
 class VectorFile {
   VectorFile({
     required this.modelId,
+    this.modelBytes = 0,
+    Uint8List? modelSha8,
     required this.dims,
     required this.ids,
     required this.owner,
@@ -16,14 +18,19 @@ class VectorFile {
     required this.threshold,
     required this.margin,
     required this.twins,
-  });
+  }) : modelSha8 = modelSha8 ?? Uint8List(8);
 
   static const List<int> _magic = [0x4D, 0x4B, 0x56, 0x43]; // MKVC
-  static const int version = 1;
+  static const int version = 2;
 
   /// Names the model and the preprocessing the vectors came from. The app's
   /// model file must carry the same one.
   final String modelId;
+
+  /// The exact size and the first 8 bytes of the SHA-256 of the model file
+  /// these vectors were made with. Another model file gives other vectors.
+  final int modelBytes;
+  final Uint8List modelSha8;
   final int dims;
 
   /// The catalog mug ids, in file order.
@@ -48,12 +55,15 @@ class VectorFile {
   int get count => owner.length;
 
   /// Reads a whole file. Throws [MatcherException] when it is not a vector
-  /// file of version 1 with float32 vectors, or is cut short.
+  /// file of version 2 with float32 vectors, is cut short, or carries numbers
+  /// that would let every scan through (T or M not finite or out of range).
   static VectorFile parse(Uint8List bytes) {
     try {
       return _parse(bytes);
     } on RangeError {
       throw const MatcherException('The vector file is cut short.');
+    } on FormatException {
+      throw const MatcherException('The vector file has a bad text.');
     }
   }
 
@@ -64,6 +74,8 @@ class VectorFile {
       return _header(ByteData.sublistView(bytes)).$1;
     } on RangeError {
       throw const MatcherException('The vector file is cut short.');
+    } on FormatException {
+      throw const MatcherException('The vector file has a bad text.');
     }
   }
 
@@ -79,10 +91,15 @@ class VectorFile {
     if (v != version) throw MatcherException('Vector file version $v.');
     final idLen = d.getUint16(p, Endian.little);
     p += 2;
-    final modelId = utf8.decode(
-      d.buffer.asUint8List(d.offsetInBytes + p, idLen),
-    );
+    if (p + idLen > d.lengthInBytes) {
+      throw const MatcherException('The vector file is cut short.');
+    }
+    final modelId = utf8.decode(Uint8List.sublistView(d, p, p + idLen));
     p += idLen;
+    final modelBytes = d.getUint32(p, Endian.little);
+    p += 4;
+    final modelSha8 = Uint8List.fromList(Uint8List.sublistView(d, p, p + 8));
+    p += 8;
     final dims = d.getUint16(p, Endian.little);
     p += 2;
     final dtype = d.getUint8(p);
@@ -96,9 +113,16 @@ class VectorFile {
     p += 4;
     final m = d.getFloat32(p, Endian.little);
     p += 4;
+    // Fail closed: a T or M that is NaN, zero, negative or above 1 would
+    // let every scan be added, so such a file is not read at all.
+    if (!(t.isFinite && t > 0 && t <= 1 && m.isFinite && m >= 0 && m <= 1)) {
+      throw const MatcherException('The vector file has bad T or M.');
+    }
     return (
       VectorHeader(
         modelId: modelId,
+        modelBytes: modelBytes,
+        modelSha8: modelSha8,
         dims: dims,
         count: count,
         idCount: idCount,
@@ -115,11 +139,19 @@ class VectorFile {
     if (h.dims < 1 || h.count < 1 || h.idCount < 1) {
       throw const MatcherException('The vector file is empty.');
     }
+    // The header says how much follows; check it against the real length
+    // before anything is allocated (a bad count must not ask for gigabytes).
+    if (start + h.minFileBytes > bytes.length) {
+      throw const MatcherException('The vector file is cut short.');
+    }
     var p = start;
     final ids = <String>[];
     for (var i = 0; i < h.idCount; i++) {
       final n = d.getUint16(p, Endian.little);
       p += 2;
+      if (p + n > bytes.length) {
+        throw const MatcherException('The vector file is cut short.');
+      }
       ids.add(utf8.decode(bytes.sublist(p, p + n)));
       p += n;
     }
@@ -155,6 +187,8 @@ class VectorFile {
     }
     return VectorFile(
       modelId: h.modelId,
+      modelBytes: h.modelBytes,
+      modelSha8: h.modelSha8,
       dims: h.dims,
       ids: ids,
       owner: owner,
@@ -170,6 +204,8 @@ class VectorFile {
 class VectorHeader {
   const VectorHeader({
     required this.modelId,
+    required this.modelBytes,
+    required this.modelSha8,
     required this.dims,
     required this.count,
     required this.idCount,
@@ -178,9 +214,15 @@ class VectorHeader {
   });
 
   final String modelId;
+  final int modelBytes;
+  final Uint8List modelSha8;
   final int dims;
   final int count;
   final int idCount;
   final double threshold;
   final double margin;
+
+  /// The fewest bytes a whole file with this header can have (ids count at
+  /// least their length field). A shorter file is cut off.
+  int get minFileBytes => count * (2 + dims * 4) + idCount * 2 + 4;
 }

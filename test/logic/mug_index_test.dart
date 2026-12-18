@@ -116,6 +116,23 @@ void main() {
       expect(i.decide(top(0.99, 0.10)).autoAdd, isFalse);
     });
 
+    test('a NaN score or a NaN limit never adds (fail closed)', () {
+      expect(index().decide(top(double.nan, 0.1)).autoAdd, isFalse);
+      expect(index().decide(top(0.99, double.nan)).autoAdd, isFalse);
+      final nanT = MugIndex(_file([('a', 1.0, 0.0)], t: double.nan, m: 0.05));
+      expect(nanT.decide(top(0.5, 0.1)).autoAdd, isFalse);
+      final nanM = MugIndex(_file([('a', 1.0, 0.0)], t: 0.8, m: double.nan));
+      expect(nanM.decide(top(0.99, 0.1)).autoAdd, isFalse);
+    });
+
+    test(
+      'a twin in second place does not block (only the best mug counts)',
+      () {
+        final i = index(twins: [('b', 'z')]);
+        expect(i.decide(top(0.99, 0.10)).autoAdd, isTrue);
+      },
+    );
+
     test('a single candidate leads by its whole score', () {
       final r = index().decide([const MatchCandidate('a', 0.9)]);
       expect(r.autoAdd, isTrue);

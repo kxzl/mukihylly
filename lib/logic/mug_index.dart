@@ -63,7 +63,8 @@ class MugIndex {
     if (twin != null) {
       return MatchResult(top: top, autoAdd: false, why: 'twin of $twin');
     }
-    if (first.score < file.threshold) {
+    // Written so that a NaN score or number refuses (fail closed).
+    if (!(first.score >= file.threshold)) {
       return MatchResult(
         top: top,
         autoAdd: false,
@@ -74,7 +75,7 @@ class MugIndex {
     }
     final second = top.length > 1 ? top[1].score : -1.0;
     final lead = first.score - second;
-    if (lead < file.margin) {
+    if (!(lead >= file.margin)) {
       return MatchResult(
         top: top,
         autoAdd: false,

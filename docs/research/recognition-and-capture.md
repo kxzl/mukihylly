@@ -190,9 +190,9 @@ that same file, and T and M are fitted again, because they move with the precisi
 | model file | size | cross top-1 / top-5 | synthetic top-1 / top-5 | auto-added (cross, synthetic) | wrong auto-adds | not-in-catalog auto-added |
 |---|---|---|---|---|---|---|
 | fp32 TFLite | 88 MB | 99.1 / 100.0 | 97.5 / 99.6 | 109, 846 of 1060 | 0 | 33 of 1173 (2.8 %) |
-| **weight-only int8 TFLite (chosen)** | **25 MB** | **99.1 / 100.0** | **97.2 / 99.6** | **109, 838 of 1060** | **0** | **32 of 1173 (2.7 %)** |
+| **weight-only int8 TFLite (chosen)** | **25 MB** | **99.1 / 100.0** | **97.2 / 99.6** | **109 of 113, 830 of 1060** | **0** | **27 of 1173 (2.3 %)** |
 
-- **Chosen: weight-only int8, T 0.817, M 0.040, 6 twin pairs** (cutoff 0.92 on the best cross cosine). Top-1 is within
+- **Chosen: weight-only int8, T 0.824, M 0.040, 6 twin pairs** (cutoff 0.92 on the best cross cosine). Top-1 is within
   0.4 points of fp32. The vector is 576 numbers: the 384-d CLS token plus the colour block.
 - Dynamic-range int8 (also int8 activations, 24 MB) was dropped: Python's and the phone's LiteRT rounded the activations
   differently (cosine 0.98 between them on one picture), so vectors made on the Mac would not match the phone's.
@@ -200,9 +200,14 @@ that same file, and T and M are fitted again, because they move with the precisi
 - Differences from the first spike numbers (98.1 % top-1): the mug mask for the colour block is now derived from the
   finished cut-out (the phone has no segmenter mask at match time; mask overlap 0.97 with the true mask), and twins are
   refused instead of counted as correct. The rule T 0.864 and M 0.048 of the first spike does not carry over.
-- Hold-out (fit on half of the mugs, test on the other half, both ways): 959 of 1173 closed-set queries auto-added, 0
-  wrong; 35 of 1173 not-in-catalog queries auto-added wrongly (3.0 %). So a mug that is not in the catalog is still
-  auto-added about 1 time in 35, which is why auto-add has an Undo chip.
+- **How T and M are fitted:** each mug counts the same, and a mug's weight is split equally between its cross-source
+  and its synthetic queries (113 cross-source queries weigh as much as 1060 synthetic ones; the synthetic ones are made
+  from the reference photos themselves and are the easy set). Closed set 80 %, not-in-catalog queries 20 %. Fitting with
+  90 % synthetic weight gave T 0.817 and M 0.040, so the weighting moved the rule very little on this data.
+- Hold-out (fit on half of the mugs, test on the other half, both ways; it tests the fitting procedure, not the shipped
+  T and M): on the cross-source queries alone 109 of 113 auto-added, 0 wrong; on the synthetic ones 843 of 1060, 0 wrong;
+  34 of 1173 not-in-catalog queries auto-added wrongly (2.9 %). So a mug that is not in the catalog is still auto-added
+  about 1 time in 35, which is why auto-add has an Undo chip.
 - **Size and speed in the app:** arm64 split release APK +6.0 MB (24.5 MB to 30.5 MB, `flutter_litert` runtime
   `libLiteRt.so`, GPU accelerator left out). Model 25 MB and vectors 2 MB are downloaded or pushed, never in the APK.
   On the Android emulator (arm64, this Mac, release build, other jobs running on the Mac): median warm match

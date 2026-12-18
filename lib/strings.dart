@@ -1037,6 +1037,12 @@ abstract final class Strings {
     'The cutout is taking too long. Check your connection (Wi-Fi works best), then retake the photo, or use it as it is.',
   );
 
+  /// The camera would not start the live view; the shutter and Gallery stay.
+  static String get scanLiveFailed => _t(
+    'scanLiveFailed',
+    'The live view could not start. Use the shutter or Gallery.',
+  );
+
   /// The cutout failed on this photo.
   static String get photoCutoutFailed => _t(
     'photoCutoutFailed',

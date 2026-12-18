@@ -145,4 +145,89 @@ void main() {
     expect(p.top, closeTo(0.3, 1e-9));
     expect(p.bottom, closeTo(0.7, 1e-9));
   });
+
+  group('crop of a turned colour picture', () {
+    // Raw 4 x 2, the left two columns red, the right two blue.
+    CameraFrame split(int rotation, {bool interleaved = false}) {
+      final Uint8List u;
+      final Uint8List v;
+      if (interleaved) {
+        // CbCr CbCr in one plane: v starts one byte after u.
+        final uv = Uint8List.fromList([90, 240, 240, 110]);
+        u = uv;
+        v = Uint8List.sublistView(uv, 1);
+      } else {
+        u = Uint8List.fromList([90, 240]);
+        v = Uint8List.fromList([240, 110]);
+      }
+      return CameraFrame.yuv(
+        atMs: 0,
+        rawWidth: 4,
+        rawHeight: 2,
+        rotation: rotation,
+        y: Uint8List.fromList(List.filled(8, 100)),
+        yRowStride: 4,
+        u: u,
+        v: v,
+        uvRowStride: interleaved ? 4 : 2,
+        uvPixelStride: interleaved ? 2 : 1,
+      );
+    }
+
+    (int, int, int) at(RgbaImage i, int x, int y) {
+      final o = (y * i.width + x) * 4;
+      return (i.pixels[o], i.pixels[o + 1], i.pixels[o + 2]);
+    }
+
+    bool red((int, int, int) p) => p.$1 > p.$3 + 60;
+    bool blue((int, int, int) p) => p.$3 > p.$1 + 60;
+
+    for (final interleaved in [false, true]) {
+      final label = interleaved ? 'interleaved chroma' : 'separate chroma';
+      test('at 0 ($label): red left, blue right', () {
+        final i = split(
+          0,
+          interleaved: interleaved,
+        ).crop(const FrameRegion(0, 0, 1, 1), maxSide: 100);
+        expect((i.width, i.height), (4, 2));
+        expect(red(at(i, 0, 0)) && red(at(i, 1, 1)), isTrue);
+        expect(blue(at(i, 2, 0)) && blue(at(i, 3, 1)), isTrue);
+      });
+
+      test('at 90 ($label): red on top, blue below', () {
+        final i = split(
+          90,
+          interleaved: interleaved,
+        ).crop(const FrameRegion(0, 0, 1, 1), maxSide: 100);
+        expect((i.width, i.height), (2, 4));
+        expect(red(at(i, 0, 0)) && red(at(i, 1, 1)), isTrue);
+        expect(blue(at(i, 0, 2)) && blue(at(i, 1, 3)), isTrue);
+      });
+
+      test('at 270 ($label): blue on top, red below', () {
+        final i = split(
+          270,
+          interleaved: interleaved,
+        ).crop(const FrameRegion(0, 0, 1, 1), maxSide: 100);
+        expect(blue(at(i, 0, 0)) && blue(at(i, 1, 1)), isTrue);
+        expect(red(at(i, 0, 2)) && red(at(i, 1, 3)), isTrue);
+      });
+
+      test('at 180 ($label): blue left, red right', () {
+        final i = split(
+          180,
+          interleaved: interleaved,
+        ).crop(const FrameRegion(0, 0, 1, 1), maxSide: 100);
+        expect(blue(at(i, 0, 0)) && blue(at(i, 1, 1)), isTrue);
+        expect(red(at(i, 2, 0)) && red(at(i, 3, 1)), isTrue);
+      });
+    }
+
+    test('a region of a turned frame takes the upright area', () {
+      // At 90 the top half is red: a crop of the bottom half is all blue.
+      final i = split(90).crop(const FrameRegion(0, 0.5, 1, 1), maxSide: 100);
+      expect((i.width, i.height), (2, 2));
+      expect(blue(at(i, 0, 0)) && blue(at(i, 1, 1)), isTrue);
+    });
+  });
 }

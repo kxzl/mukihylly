@@ -25,6 +25,16 @@ abstract final class ScanGates {
   /// yet.
   static const double minSharpness = 0.10;
 
+  /// Mean luma change (0 to 255) between the small picture of the outline area
+  /// now and the one when the last look found nothing new (no mug, or the mug
+  /// that was just dealt with), at or above which the scene counts as changed
+  /// and looking resumes at once.
+  static const double sceneChange = 6.0;
+
+  /// While the scene is unchanged since such a look, the app only looks again
+  /// this often (a still desk or a mug left standing costs almost nothing).
+  static const int idleRecheckMs = 3000;
+
   /// The longest side of the picture the sharpness is measured on.
   static const int statsSide = 160;
 }
@@ -42,6 +52,7 @@ class FrameGate {
   int _prevAt = 0;
   bool _steady = false;
   bool _flat = false;
+  Uint8List? _ref;
 
   /// True when [frame] (arriving at its own `atMs`) is steady. Looks at the
   /// area at most every [ScanGates.steadySpacingMs]; between looks the last
@@ -53,6 +64,8 @@ class FrameGate {
     }
     final now = frame.signature(region, cols: cols, rows: rows);
     _flat = _spread(now) < ScanGates.minContrast;
+    // An empty outline forgets what was marked: whatever comes next is new.
+    if (_flat) _ref = null;
     if (prev == null) {
       _steady = false;
     } else {
@@ -65,6 +78,23 @@ class FrameGate {
     _prev = now;
     _prevAt = frame.atMs;
     return _steady;
+  }
+
+  /// Remembers the outline area as it is now: a look found nothing new in it.
+  void mark() => _ref = _prev;
+
+  /// True when the outline area differs from the one at the last [mark] by
+  /// [ScanGates.sceneChange] or more, or when nothing is marked (or the
+  /// outline was empty since).
+  bool get changed {
+    final ref = _ref;
+    final now = _prev;
+    if (ref == null || now == null) return true;
+    var sum = 0;
+    for (var i = 0; i < now.length; i++) {
+      sum += (now[i] - ref[i]).abs();
+    }
+    return sum / now.length >= ScanGates.sceneChange;
   }
 
   /// True when the last look found the outline area flat (no mug, no detail):
@@ -89,6 +119,7 @@ class FrameGate {
     _prev = null;
     _steady = false;
     _flat = false;
+    _ref = null;
   }
 }
 

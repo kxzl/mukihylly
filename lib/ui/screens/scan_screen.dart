@@ -53,7 +53,8 @@ import 'scan_summary_screen.dart';
 /// after that asks "add another copy?" if it is already owned. The loop stops
 /// while a card, sheet or question is open, while the app is in the
 /// background and when the screen closes. The gallery button and a small
-/// shutter stay as a second way in: one photo, the same checks.
+/// shutter stay as a second way in: one photo, the same checks, and the same
+/// card for a sure match.
 ///
 /// The camera lifecycle is the guided capture's ([CameraSession]); the live
 /// frames come from the camera gateway; the cut-out and the bake are the "my
@@ -98,11 +99,16 @@ class ScanScreen extends StatefulWidget {
 
 /// The card that asks "Is this the right mug?".
 class _Confirm {
-  const _Confirm(this.mug, this.cutout, this.result);
+  const _Confirm(this.mug, this.result, {this.cutout, this.png})
+    : assert(cutout != null || png != null);
 
   final Mug mug;
-  final RgbaImage cutout;
   final MatchResult result;
+
+  /// The user's cut-out (the live loop; its photo is baked after the add) or
+  /// the finished picture (a shutter or gallery photo, or a verified bake).
+  final RgbaImage? cutout;
+  final Uint8List? png;
 }
 
 class _ScanScreenState extends State<ScanScreen>
@@ -134,6 +140,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// True while the app finishes the bakes of this session's photos.
   bool _finishing = false;
+
+  /// True once the screen is on its way out (close, back or Done).
+  bool _leaving = false;
 
   /// True while a scan, a shot, the picker, the question, the card or the list
   /// holds the screen: the shutter, Gallery and Done wait, and the live loop
@@ -190,6 +199,12 @@ class _ScanScreenState extends State<ScanScreen>
   bool _syncing = false;
   bool _inFlight = false;
   bool _unavailable = false;
+  int _startFailures = 0;
+  bool _loggedView = false;
+
+  /// True after a look found nothing new (no mug, or the mug just dealt with):
+  /// the next looks wait for the outline to change, or for a slow recheck.
+  bool _quiet = false;
   int _lastStart = -1000000;
 
   /// Counts pauses of the loop: an analysis that ends after a pause is dropped.
@@ -253,13 +268,25 @@ class _ScanScreenState extends State<ScanScreen>
       while (_streamOn != _wantStream) {
         if (_wantStream) {
           _streamOn = true;
+          _loggedView = false;
           try {
             await _camera.startFrames(_onFrame);
+            _startFailures = 0;
           } catch (e) {
             diagnostics?.event('frames failed: $e');
             _streamOn = false;
-            _unavailable = true;
-            if (mounted) setState(() => _notice = Strings.scanCutoutFailed);
+            // A start that fails because the camera went away meanwhile (the
+            // app paused, the screen closed) is not a failure of the camera:
+            // the loop simply starts again when it is back. Only a camera that
+            // is ready and refuses three times in a row stops the live view.
+            if (mounted && phase == CameraPhase.ready && _wantStream) {
+              if (++_startFailures >= 3) {
+                _unavailable = true;
+                setState(() => _notice = Strings.scanLiveFailed);
+              } else {
+                await Future<void>.delayed(const Duration(milliseconds: 300));
+              }
+            }
           }
         } else {
           _streamOn = false;
@@ -299,10 +326,21 @@ class _ScanScreenState extends State<ScanScreen>
   void _onFrame(CameraFrame frame) {
     final view = _view;
     if (!_wantStream || !_streamOn || view == null) return;
-    final region = OutlineGeometry.outlineRegion(
-      view,
-      frame.width / frame.height,
-    );
+    // The outline is mapped with the preview's own shape: that is what the
+    // user sees it on. (The frame and the preview should have the same shape;
+    // the first frame of a stream logs both.)
+    final region = OutlineGeometry.outlineRegion(view, _camera.previewAspect);
+    if (!_loggedView) {
+      _loggedView = true;
+      diagnostics?.event(
+        'frame ${frame.width}x${frame.height} aspect '
+        '${(frame.width / frame.height).toStringAsFixed(3)}, preview aspect '
+        '${_camera.previewAspect.toStringAsFixed(3)}, view '
+        '${view.width.round()}x${view.height.round()}, outline region '
+        '${region.left.toStringAsFixed(2)},${region.top.toStringAsFixed(2)}'
+        '..${region.right.toStringAsFixed(2)},${region.bottom.toStringAsFixed(2)}',
+      );
+    }
     final steady = _gate.isSteady(frame, region);
     // A flat outline (nothing in it) needs no look: it only counts as empty.
     if (_gate.flat) {
@@ -310,10 +348,18 @@ class _ScanScreenState extends State<ScanScreen>
       return;
     }
     if (!steady) {
-      _apply(_decider.unsteady());
+      _apply(_decider.unsteady(frame.atMs));
       return;
     }
     if (_inFlight || frame.atMs - _lastStart < ScanScreen.minGapMs) return;
+    // After a look that found nothing new, only a changed outline, or the slow
+    // recheck, starts the next one: a still desk or a mug left standing in the
+    // outline does not keep the segmenter and the matcher busy.
+    if (_quiet &&
+        !_gate.changed &&
+        frame.atMs - _lastStart < ScanGates.idleRecheckMs) {
+      return;
+    }
     _lastStart = frame.atMs;
     unawaited(_analyze(frame, region));
   }
@@ -335,7 +381,7 @@ class _ScanScreenState extends State<ScanScreen>
     );
     switch (outcome) {
       case FrameBlurry():
-        _apply(_decider.unsteady());
+        _apply(_decider.unsteady(frame.atMs));
       case FrameEmpty():
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
@@ -353,6 +399,13 @@ class _ScanScreenState extends State<ScanScreen>
       case FrameFailed(:final why):
         diagnostics?.event('live frame failed: $why');
     }
+    // Nothing new in the outline (empty, or the mug just dealt with): look
+    // less often until it changes.
+    final pill = _decider.pill;
+    _quiet =
+        (outcome is FrameEmpty || outcome is FrameMatched) &&
+        (pill == ScanPill.fit || pill == ScanPill.done);
+    if (_quiet) _gate.mark();
   }
 
   /// Shows what [decision] says and acts on a sure mug.
@@ -375,12 +428,64 @@ class _ScanScreenState extends State<ScanScreen>
     final sure = decision.sureId;
     if (sure == null || matched == null) return;
     final mug = _mug(sure);
-    if (mug == null) return;
+    if (mug == null) {
+      // The matcher knows a mug the loaded catalog does not: skip it (it is
+      // blocked, so it is not offered again until it has been away).
+      diagnostics?.event('matched mug $sure is not in the catalog');
+      _decider.dismiss();
+      setState(() => _pill = ScanPill.fit);
+      return;
+    }
     if (CollectionScope.of(context).settings.autoAddScans) {
-      unawaited(_addMug(mug, cutout: matched.cutout));
+      unawaited(_autoAdd(mug, matched));
     } else {
       _holdUndo(true);
-      _update(() => _confirm = _Confirm(mug, matched.cutout, matched.result));
+      _update(
+        () => _confirm = _Confirm(mug, matched.result, cutout: matched.cutout),
+      );
+    }
+  }
+
+  /// The setting "Add sure matches automatically": the loop matched the fast
+  /// picture, so the mug is matched again on the style C bake, the picture the
+  /// catalog was tuned for. Only when the bake agrees (same mug, still sure)
+  /// is it added, with that bake as its photo; if not, the card asks.
+  Future<void> _autoAdd(Mug mug, FrameMatched matched) async {
+    _update(() => _working = true);
+    _holdUndo(true);
+    Uint8List? png;
+    var agrees = false;
+    try {
+      final r = await widget.services.pipeline.bakeCutout(
+        matched.cutout,
+        seedName: 'scan-${_seq++}',
+      );
+      if (r is PhotoReady && r.cutout) {
+        final again = await widget.matcher.match(r.png);
+        agrees =
+            again.autoAdd &&
+            again.top.isNotEmpty &&
+            again.top.first.mugId == mug.id;
+        png = r.png;
+      }
+    } catch (e) {
+      diagnostics?.event('auto add check failed: $e');
+    }
+    if (!mounted) return;
+    diagnostics?.event('auto add: bake ${agrees ? 'agrees' : 'differs'}');
+    try {
+      if (agrees) {
+        _update(() => _working = false);
+        _holdUndo(false);
+        await _addMug(mug, png: png);
+      } else {
+        _update(() {
+          _working = false;
+          _confirm = _Confirm(mug, matched.result, cutout: matched.cutout);
+        });
+      }
+    } finally {
+      if (mounted && _working) _update(() => _working = false);
     }
   }
 
@@ -468,8 +573,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   void _say(String message) => setState(() => _notice = message);
 
-  /// The manual path's answer: a sure match is added at once (the photo was
-  /// taken on purpose), else the list.
+  /// The manual path's answer: a sure match asks "Is this the right mug?" (or
+  /// is added at once with the setting "Add sure matches automatically"), else
+  /// the list.
   Future<void> _match(Uint8List png) async {
     final MatchResult result;
     try {
@@ -491,7 +597,12 @@ class _ScanScreenState extends State<ScanScreen>
     if (mugs.isEmpty) {
       _say(Strings.scanNoMatch);
     } else if (result.autoAdd && result.top.first.mugId == mugs.first.id) {
-      await _addMug(mugs.first, png: png);
+      if (CollectionScope.of(context).settings.autoAddScans) {
+        await _addMug(mugs.first, png: png);
+      } else {
+        _holdUndo(true);
+        _update(() => _confirm = _Confirm(mugs.first, result, png: png));
+      }
     } else {
       _update(() {
         _choices = mugs;
@@ -614,29 +725,39 @@ class _ScanScreenState extends State<ScanScreen>
   // --------------------------------------------------------- card and sheets
 
   /// "Yes, add" on the card.
-  void _confirmYes() {
+  Future<void> _confirmYes() async {
     final c = _confirm;
     if (c == null) return;
-    _update(() => _confirm = null);
+    // The card closes and the screen stays busy in one step, so the camera
+    // stream does not start and stop again around the add.
+    _update(() {
+      _confirm = null;
+      _working = true;
+    });
     _holdUndo(false);
-    unawaited(_addMug(c.mug, cutout: c.cutout));
+    try {
+      await _addMug(c.mug, png: c.png, cutout: c.cutout);
+    } finally {
+      if (mounted) _update(() => _working = false);
+    }
   }
 
   /// "No" on the card: the likeliest mugs to pick from.
   void _confirmNo() {
     final c = _confirm;
     if (c == null) return;
-    _openChoices(c.result, c.cutout);
+    _decider.dismiss();
+    _openChoices(c.result, cutout: c.cutout, png: c.png);
   }
 
   /// The strip's "More".
   void _more() {
     final m = _lastMatched;
     if (m == null) return;
-    _openChoices(m.result, m.cutout);
+    _openChoices(m.result, cutout: m.cutout);
   }
 
-  void _openChoices(MatchResult result, RgbaImage cutout) {
+  void _openChoices(MatchResult result, {RgbaImage? cutout, Uint8List? png}) {
     final mugs = [
       for (final c in result.top.take(5))
         if (_mug(c.mugId) case final Mug m) m,
@@ -645,7 +766,7 @@ class _ScanScreenState extends State<ScanScreen>
       _confirm = null;
       _strip = const [];
       _choices = mugs;
-      _choicePng = null;
+      _choicePng = png;
       _choiceCutout = cutout;
     });
     _holdUndo(true);
@@ -655,8 +776,19 @@ class _ScanScreenState extends State<ScanScreen>
   void _pickFromStrip(Mug mug) {
     final m = _lastMatched;
     if (m == null || _busy) return;
-    _update(() => _strip = const []);
-    unawaited(_addMug(mug, cutout: m.cutout));
+    unawaited(_addFromStrip(mug, m));
+  }
+
+  Future<void> _addFromStrip(Mug mug, FrameMatched m) async {
+    _update(() {
+      _strip = const [];
+      _working = true;
+    });
+    try {
+      await _addMug(mug, cutout: m.cutout);
+    } finally {
+      if (mounted) _update(() => _working = false);
+    }
   }
 
   Future<void> _choose(Mug mug) async {
@@ -678,6 +810,7 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   void _noneOfThese() {
+    _decider.dismiss();
     _update(() {
       _choices = null;
       _choicePng = null;
@@ -689,6 +822,10 @@ class _ScanScreenState extends State<ScanScreen>
   /// Waits (a few seconds at most) for the photos still being baked, so a
   /// mug added just now keeps its own picture, then runs [then].
   Future<void> _afterBakes(VoidCallback then) async {
+    // One way out only: a second tap on X (or Done) while the first waits for
+    // the bakes must not pop a second route.
+    if (_leaving) return;
+    _leaving = true;
     if (_bakes.isNotEmpty) {
       _update(() => _finishing = true);
       try {
@@ -780,58 +917,70 @@ class _ScanScreenState extends State<ScanScreen>
     final undoable = _undoable;
     final undoMug = undoable == null ? null : _mug(undoable.mugId);
     final confirm = _confirm;
-    return Scaffold(
-      backgroundColor: colors.inkFixed,
-      body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            base,
-            // Only in a phone test build; below the buttons and the undo chip.
-            if (diagnosticsReadout != null)
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    top: AppSizes.tap + AppSpacing.m + 80,
-                  ),
-                  child: FractionallySizedBox(
-                    widthFactor: 0.6,
-                    child: DiagnosticsPanel(diagnostics: diagnosticsReadout),
-                  ),
-                ),
-              ),
-            // Without the live view (the camera is off or opening) the status
-            // still shows, so the gallery path has feedback.
-            if (status != null &&
-                (phase == CameraPhase.opening || phase == CameraPhase.failed))
-              _StatusPill(text: status.$1, working: status.$2 && !_asking),
-            if (_choices case final List<Mug> mugs)
-              _ChoiceSheet(mugs: mugs, onPick: _choose, onNone: _noneOfThese),
-            if (confirm != null)
-              _ConfirmCard(data: confirm, onYes: _confirmYes, onNo: _confirmNo),
-            _TopBar(
-              count: _added.length,
-              onClose: _close,
-              onDone: busy ? null : _done,
-            ),
-            if (undoable != null && undoMug != null)
-              Align(
-                alignment: Alignment.topCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    top: AppSizes.tap + AppSpacing.m,
-                    left: AppSpacing.m,
-                    right: AppSpacing.m,
-                  ),
-                  child: _UndoChip(
-                    mug: undoMug,
-                    copy: undoable.copy,
-                    onUndo: _undo,
+    // The back gesture does what the close button does: it waits for the
+    // photo bake of the last add, so the mug keeps its own picture.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: Scaffold(
+        backgroundColor: colors.inkFixed,
+        body: SafeArea(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              base,
+              // Only in a phone test build; below the buttons and the undo chip.
+              if (diagnosticsReadout != null)
+                Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppSizes.tap + AppSpacing.m + 80,
+                    ),
+                    child: FractionallySizedBox(
+                      widthFactor: 0.6,
+                      child: DiagnosticsPanel(diagnostics: diagnosticsReadout),
+                    ),
                   ),
                 ),
+              // Without the live view (the camera is off or opening) the status
+              // still shows, so the gallery path has feedback.
+              if (status != null &&
+                  (phase == CameraPhase.opening || phase == CameraPhase.failed))
+                _StatusPill(text: status.$1, working: status.$2 && !_asking),
+              if (_choices case final List<Mug> mugs)
+                _ChoiceSheet(mugs: mugs, onPick: _choose, onNone: _noneOfThese),
+              if (confirm != null)
+                _ConfirmCard(
+                  data: confirm,
+                  onYes: _confirmYes,
+                  onNo: _confirmNo,
+                ),
+              _TopBar(
+                count: _added.length,
+                onClose: _close,
+                onDone: busy ? null : _done,
               ),
-          ],
+              if (undoable != null && undoMug != null)
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppSizes.tap + AppSpacing.m,
+                      left: AppSpacing.m,
+                      right: AppSpacing.m,
+                    ),
+                    child: _UndoChip(
+                      mug: undoMug,
+                      copy: undoable.copy,
+                      onUndo: _undo,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1196,6 +1345,7 @@ class _ConfirmCard extends StatelessWidget {
                         _CutoutView(
                           key: const ValueKey('scan-confirm-yours'),
                           image: data.cutout,
+                          png: data.png,
                         ),
                       ),
                       side(
@@ -1253,9 +1403,12 @@ class _ConfirmCard extends StatelessWidget {
 /// A cut-out picture from plain pixels, drawn fitted in its box. It turns the
 /// pixels into an engine image once, off the UI thread.
 class _CutoutView extends StatefulWidget {
-  const _CutoutView({super.key, required this.image});
+  const _CutoutView({super.key, this.image, this.png})
+    : assert(image != null || png != null);
 
-  final RgbaImage image;
+  /// Plain pixels, or a finished PNG.
+  final RgbaImage? image;
+  final Uint8List? png;
 
   @override
   State<_CutoutView> createState() => _CutoutViewState();
@@ -1269,6 +1422,7 @@ class _CutoutViewState extends State<_CutoutView> {
   void initState() {
     super.initState();
     final src = widget.image;
+    if (src == null) return;
     // The engine reads the pixels premultiplied.
     final px = Uint8List.fromList(src.pixels);
     for (var i = 0; i < px.length; i += 4) {
@@ -1302,6 +1456,8 @@ class _CutoutViewState extends State<_CutoutView> {
 
   @override
   Widget build(BuildContext context) {
+    final png = widget.png;
+    if (png != null) return Image.memory(png, fit: BoxFit.contain);
     final image = _image;
     return image == null
         ? const SizedBox.shrink()

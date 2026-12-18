@@ -206,4 +206,64 @@ void main() {
       );
     });
   });
+
+  group('a result that is older than the last bad frame', () {
+    test('does not advance the run or the cool-down', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      d.empty(500);
+      // The look of the frame at 300 ends after the empty frame at 500.
+      expect(d.matched(300, sure('a')).sureId, isNull);
+      // The run was broken by the empty frame, so two new hits are needed.
+      expect(d.matched(900, sure('a')).sureId, isNull);
+      expect(d.matched(1300, sure('a')).sureId, 'a');
+    });
+
+    test('a stale hit does not reset the away clock of a blocked mug', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      expect(d.matched(400, sure('a')).sureId, 'a');
+      d.empty(1000);
+      d.empty(2000);
+      d.empty(2600);
+      // 1.6 s empty: the mug is free. A stale look of frame 900 changes nothing.
+      d.matched(900, sure('a'));
+      expect(d.blocked, isNull);
+    });
+
+    test('an unsteady frame also makes older results stale', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      d.unsteady(600);
+      expect(d.matched(400, sure('a')).sureId, isNull);
+      expect(d.matched(1000, sure('a')).sureId, isNull);
+      expect(d.matched(1400, sure('a')).sureId, 'a');
+    });
+
+    test('a result for a newer frame still counts', () {
+      final d = ScanDecider();
+      d.empty(500);
+      expect(d.matched(900, sure('a')).pill, ScanPill.looking);
+    });
+  });
+
+  group('a mug that was turned down', () {
+    test('stays blocked but the pill does not say it was dealt with', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      expect(d.matched(400, sure('a')).pill, ScanPill.done);
+      d.dismiss();
+      final next = d.matched(800, sure('a'));
+      expect(next.sureId, isNull);
+      expect(next.pill, ScanPill.fit);
+      expect(d.blocked, 'a');
+    });
+
+    test('a mug that was added says it was dealt with', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      d.matched(400, sure('a'));
+      expect(d.matched(800, sure('a')).pill, ScanPill.done);
+    });
+  });
 }

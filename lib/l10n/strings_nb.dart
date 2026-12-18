@@ -185,6 +185,8 @@ const Map<String, String> stringsNb = {
   'scanRefused': 'Vi så ikke ett tydelig krus. Prøv en jevn, mørkere bakgrunn borte fra vinduer.',
   'scanSlow': 'Utklippet tar for lang tid. Sjekk tilkoblingen (Wi-Fi er best), og prøv igjen.',
   'scanNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet, så den kan ikke skanne.',
+  'scanLiveFailed':
+      'Direktevisningen kunne ikke starte. Bruk lukkeren eller Galleri.',
   'scanCutoutFailed':
       'Kruset kunne ikke klippes ut fra dette bildet. Prøv igjen.',
   'scanHaveTitle': 'Du har allerede {name}',

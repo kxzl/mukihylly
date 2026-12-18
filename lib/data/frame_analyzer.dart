@@ -122,7 +122,7 @@ _CropResult _cropJob(_CropJob job) {
   return _CropResult(
     image,
     stats,
-    stats.empty || stats.blurry ? null : _bmp(image),
+    stats.empty || stats.blurry ? null : encodeBmp(image),
   );
 }
 
@@ -156,7 +156,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
     required this.segmenter,
     required this.matcher,
     this.cropSide = 640,
-    this.fastRender = false,
+    this.fastRender = true,
     this.cutTimeout = const Duration(seconds: 8),
     Directory? temp,
   }) : _temp = temp ?? Directory.systemTemp;
@@ -167,9 +167,12 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
   /// The longest side of the crop that goes to the segmenter.
   final int cropSide;
 
-  /// True to match on the fast picture ([renderMatchInput]) instead of the
-  /// style C bake. Off: its scores differ from the bake's by up to 0.02 on real
-  /// photos (`test/logic/match_render_test.dart`), more than the 0.01 allowed.
+  /// True (the default) to match on the fast picture ([renderMatchInput])
+  /// instead of the style C bake. Its scores are up to 0.02 lower than the
+  /// bake's on real photos, with the same top-1 mug and the same auto-add
+  /// decision on all of them (`test/logic/match_render_test.dart`). That is
+  /// enough for a question the user answers ("Is this the right mug?"); an
+  /// automatic add re-matches on the bake first (the scan screen does it).
   final bool fastRender;
 
   final Duration cutTimeout;
@@ -177,9 +180,16 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
   PixelWorker? _worker;
   bool _disposed = false;
 
+  /// The cut that runs now, if any. A cut that timed out is not cancelled in
+  /// the segmenter, so no new look starts until it has really ended.
+  Future<void>? _cutRunning;
+
   @override
   Future<FrameOutcome> analyze(CameraFrame frame, FrameRegion region) async {
     if (_disposed) return const FrameFailed(FrameTimings(), 'disposed');
+    if (_cutRunning != null) {
+      return const FrameFailed(FrameTimings(), 'the last cut is still running');
+    }
     final worker = _worker ??= PixelWorker();
     final watch = Stopwatch()..start();
     var crop = 0, cut = 0, render = 0;
@@ -199,8 +209,18 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
       final dir = await _temp.createTemp('scan-frame');
       try {
         final file = File('${dir.path}/frame.bmp');
-        await file.writeAsBytes(cropped.bmp!, flush: true);
-        cutout = await segmenter.cut(file).timeout(cutTimeout);
+        // Not flushed to flash: a closed file is readable, and it is deleted
+        // a moment later.
+        await file.writeAsBytes(cropped.bmp!);
+        final job = segmenter.cut(file);
+        final ended = job.then<void>((_) {}, onError: (Object _) {});
+        _cutRunning = ended;
+        unawaited(
+          ended.whenComplete(() {
+            if (identical(_cutRunning, ended)) _cutRunning = null;
+          }),
+        );
+        cutout = await job.timeout(cutTimeout);
       } finally {
         unawaited(
           dir.delete(recursive: true).then<void>((_) {}, onError: (_) {}),
@@ -259,39 +279,74 @@ class PixelWorker {
 
   Future<SendPort>? _port;
   Isolate? _isolate;
+  ReceivePort? _ready;
   final ReceivePort _exit = ReceivePort();
+  final Set<Completer<Object?>> _pending = {};
   bool _gone = false;
 
   Future<SendPort> _start() async {
-    final ready = ReceivePort();
-    _isolate = await Isolate.spawn(
+    final ready = _ready = ReceivePort();
+    final isolate = await Isolate.spawn(
       _workerMain,
       ready.sendPort,
       debugName: 'scan-pixels',
       onExit: _exit.sendPort,
     );
-    final port = await ready.first as SendPort;
+    if (_gone) {
+      // Stopped while it was starting: do not leave it running.
+      isolate.kill(priority: Isolate.immediate);
+      throw StateError('The pixel worker is stopped.');
+    }
+    _isolate = isolate;
+    final SendPort port;
+    try {
+      port = await ready.first as SendPort;
+    } on StateError {
+      // The port was closed by [dispose].
+      throw StateError('The pixel worker is stopped.');
+    }
     ready.close();
     return port;
   }
 
   /// Runs [job] on [arg] in the worker and returns its result. Throws what
-  /// the job threw, or a [StateError] when the worker is gone.
+  /// the job threw, or a [StateError] when the worker is, or gets, stopped.
   Future<R> run<A, R>(R Function(A) job, A arg) async {
     if (_gone) throw StateError('The pixel worker is stopped.');
     final port = await (_port ??= _start());
+    if (_gone) throw StateError('The pixel worker is stopped.');
     final reply = ReceivePort();
+    final done = Completer<Object?>();
+    _pending.add(done);
+    reply.listen((Object? m) {
+      if (!done.isCompleted) done.complete(m);
+      reply.close();
+    });
     port.send((job, arg, reply.sendPort));
-    final Object? answer = await reply.first;
-    reply.close();
+    final Object? answer;
+    try {
+      answer = await done.future;
+    } finally {
+      _pending.remove(done);
+      reply.close();
+    }
     if (answer is _Failure) throw StateError(answer.message);
     return answer as R;
   }
 
+  /// Stops the isolate; every job still waiting ends with a [StateError].
   Future<void> dispose() async {
+    if (_gone) return;
     _gone = true;
     _isolate?.kill(priority: Isolate.immediate);
+    _ready?.close();
     _exit.close();
+    for (final p in _pending.toList()) {
+      if (!p.isCompleted) {
+        p.completeError(StateError('The pixel worker is stopped.'));
+      }
+    }
+    _pending.clear();
   }
 }
 
@@ -318,7 +373,7 @@ void _workerMain(SendPort ready) {
 
 /// [image] as an uncompressed 24-bit BMP: the segmenter's input costs no
 /// compression time. Alpha is dropped (a camera crop is opaque).
-Uint8List _bmp(RgbaImage image) {
+Uint8List encodeBmp(RgbaImage image) {
   final w = image.width;
   final h = image.height;
   final row = (w * 3 + 3) & ~3;

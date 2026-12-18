@@ -11,6 +11,7 @@ import 'package:mukihylly/data/fake_mug_matcher.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
@@ -79,8 +80,12 @@ class World {
     this.matcher, {
     Map<String, CollectionEntry>? entries,
     PhotoResult? result,
+    bool autoAdd = true,
   }) : docs = Directory.systemTemp.createTempSync('scan-docs'),
-       store = fakeCollection(entries: entries ?? {}) {
+       store = fakeCollection(
+         entries: entries ?? {},
+         settings: AppSettings(autoAddScans: autoAdd),
+       ) {
     photos = PhotoStore(docs);
     pipeline = FakePipeline(
       result: result ?? PhotoReady(tinyPng(), cutout: true),
@@ -119,8 +124,9 @@ Future<World> pumpScan(
   Map<String, CollectionEntry>? entries,
   PhotoResult? result,
   bool openIt = true,
+  bool autoAdd = true,
 }) async {
-  final w = World(matcher, entries: entries, result: result);
+  final w = World(matcher, entries: entries, result: result, autoAdd: autoAdd);
   addTearDown(w.dispose);
   _phone(tester);
   await tester.pumpWidget(

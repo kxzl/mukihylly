@@ -185,6 +185,8 @@ const Map<String, String> stringsFi = {
   'scanSlow': 'Rajaus kestää liian kauan. Tarkista yhteys (Wi-Fi on paras) ja yritä uudelleen.',
   'scanNoCutout':
       'Tämä puhelin ei osaa rajata mukia kuvasta, joten se ei voi skannata.',
+  'scanLiveFailed':
+      'Live-näkymä ei käynnistynyt. Käytä suljinta tai Galleriaa.',
   'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',
   'scanHaveTitle': 'Sinulla on jo {name}',
   'scanHaveBody': 'Lisätäänkö toinen kappale?',

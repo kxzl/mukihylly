@@ -144,4 +144,63 @@ void main() {
       expect(cropStats(b).sharpness, closeTo(cropStats(a).sharpness, 0.01));
     });
   });
+
+  group('scene change since a mark', () {
+    CameraFrame mugAt(int atMs, {int shift = 0}) {
+      final image = RgbaImage.blank(64, 64);
+      for (var y = 0; y < 64; y++) {
+        for (var x = 0; x < 64; x++) {
+          final v = ((x + shift) ~/ 8 + y ~/ 8).isEven ? 40 : 220;
+          final i = (y * 64 + x) * 4;
+          image.pixels[i] = image.pixels[i + 1] = image.pixels[i + 2] = v;
+          image.pixels[i + 3] = 255;
+        }
+      }
+      return CameraFrame.rgba(image, atMs: atMs);
+    }
+
+    test('nothing marked counts as changed', () {
+      final g = FrameGate()..isSteady(mugAt(0), all);
+      expect(g.changed, isTrue);
+    });
+
+    test('the same scene after a mark is not a change', () {
+      final g = FrameGate()
+        ..isSteady(mugAt(0), all)
+        ..isSteady(mugAt(150), all)
+        ..mark();
+      g.isSteady(mugAt(300), all);
+      expect(g.changed, isFalse);
+    });
+
+    test('another picture after a mark is a change', () {
+      final g = FrameGate()
+        ..isSteady(mugAt(0), all)
+        ..isSteady(mugAt(150), all)
+        ..mark();
+      g.isSteady(grey(30, 300), all);
+      expect(g.changed, isTrue);
+    });
+
+    test('an empty outline forgets the mark: the same scene is new again', () {
+      final g = FrameGate()
+        ..isSteady(mugAt(0), all)
+        ..isSteady(mugAt(150), all)
+        ..mark()
+        ..isSteady(grey(240, 300), all);
+      expect(g.flat, isTrue);
+      g.isSteady(mugAt(450), all);
+      expect(g.changed, isTrue);
+    });
+
+    test('reset forgets the mark', () {
+      final g = FrameGate()
+        ..isSteady(mugAt(0), all)
+        ..isSteady(mugAt(150), all)
+        ..mark()
+        ..reset();
+      g.isSteady(mugAt(300), all);
+      expect(g.changed, isTrue);
+    });
+  });
 }

@@ -104,9 +104,10 @@ Made by the owner on 2026-12-03 unless noted.
     local builds until licensed reference images exist. The code takes its references from a vector file, so
     licensed images later mean new vectors, not new code (section 6, Catalog vectors).
   - **One mug at a time** first. A shelf photo with many mugs is a later, separate project.
-  - **Auto-add with undo, else the top 5.** When the match is very sure (best score at or above T, a clear lead of at
-    least M over the second, and the mug has no twin) the mug is added at once with an Undo chip. Otherwise the app
-    shows the 5 closest catalog mugs to pick from. Twins are mugs that look too alike to tell apart by picture (the
+  - **Ask when sure, else the top 5.** When the match is very sure (best score at or above T, a clear lead of at
+    least M over the second, and the mug has no twin) the app asks "Is this the right mug?" (the setting "Add sure
+    matches automatically" adds at once instead, with an Undo chip). Otherwise the app shows the 5 closest catalog
+    mugs to pick from. Twins are mugs that look too alike to tell apart by picture (the
     same print in 0.3 L and 0.4 L, or two colours of one print, or the very same photo): they are never auto-added.
   - **On the phone.** DINOv2-small as a TFLite model (flutter_litert, GPU accelerator off), downloaded or pushed
     after install, never in the APK; the vector file lives next to it. No MobileCLIP (research-only licence).
@@ -192,14 +193,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
-- **Quick scan (decided 2026-12-17):** point the camera at one mug at a time (no shelf mode). The app cuts the mug out
-  (style C), asks the on-device matcher, and when it is very sure adds the catalog mug at once with an Undo chip and a
-  running count; otherwise it lists the top five to pick from, with "None of these". All data (name, year, series, value
-  range) stays in the catalog entry; the user's cut-out is kept as their photo. A mug already owned is asked about ("add
-  another copy?"); a wishlist mug moves to owned. A gallery photo is a second input. The scan button shows only when a
-  matcher is installed. Earlier plan (matching only against the user's own photos) is replaced for the catalog; the
-  matcher is a separate change (`MugMatcher`).
-- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow above).** The scan screen
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; the user's cut-out is kept as their photo; a wishlist mug moves to owned; the scan button shows only when a matcher is installed. The scan screen
   shows the camera with the mug outline and keeps looking: about 2 to 3 analysed frames a second, one at a time, only
   when the picture is steady and sharp and the outline is not empty. When the same mug passes the matcher's auto-add
   rule on two analysed frames in a row, the app **asks "Is this the right mug?"** with the user's cut-out next to the
@@ -210,7 +204,9 @@ Made by the owner on 2026-12-03 unless noted.
   frames, a strip of the three likeliest catalog mugs shows above the controls (tap to add, "More" for the top 5); it
   goes when the outline has been empty for 1 s. The loop stops while a card, sheet or question is open and while the
   app is in the background. The user's photo is the style C bake of the matching frame's cut-out, baked in the
-  background. The gallery button and a small shutter stay as a second way in. Debug builds can feed the loop from
+  background. The gallery button and a small shutter stay as a second way in, with the same question for a sure match. With the
+  automatic setting on, the loop matches the fast picture first and re-matches on the style C bake before it adds; if
+  the bake disagrees, the card asks. Debug builds can feed the loop from
   picture files (`--dart-define=FRAMES=fake`, `tools/push_frames.sh`).
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.

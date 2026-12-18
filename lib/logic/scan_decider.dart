@@ -62,6 +62,13 @@ class ScanDecider {
   int? _awaySince;
   int? _steadySince;
   int? _emptySince;
+
+  /// The time of the newest empty or unsteady frame: a result for a frame
+  /// older than that is stale (the mug may be gone) and is dropped.
+  int _lastBadAt = -1;
+
+  /// True when the blocked mug was turned down ("No"), not added.
+  bool _dismissed = false;
   List<String> _strip = const [];
   ScanPill _pill = ScanPill.fit;
 
@@ -73,8 +80,9 @@ class ScanDecider {
   /// The strip as it is now.
   List<String> get strip => _strip;
 
-  /// The picture moves or is too blurry to look at.
-  ScanDecision unsteady() {
+  /// The picture moves or is too blurry to look at, at [at] (when known).
+  ScanDecision unsteady([int? at]) {
+    if (at != null && at > _lastBadAt) _lastBadAt = at;
     _streakId = null;
     _streak = 0;
     _steadySince = null;
@@ -84,6 +92,7 @@ class ScanDecider {
 
   /// Nothing (a mug) in the outline at [at].
   ScanDecision empty(int at) {
+    if (at > _lastBadAt) _lastBadAt = at;
     _streakId = null;
     _streak = 0;
     _steadySince = null;
@@ -96,6 +105,9 @@ class ScanDecider {
 
   /// The matcher's [result] for a steady frame taken at [at].
   ScanDecision matched(int at, MatchResult result) {
+    // A look takes a moment; if the outline went empty or the picture moved
+    // since the frame it was made from, its answer is about the past.
+    if (at < _lastBadAt) return _decision();
     if (result.top.isEmpty) return empty(at);
     _emptySince = null;
     final id = result.top.first.mugId;
@@ -105,6 +117,7 @@ class ScanDecider {
         if (since != null && at - since >= awayMs) {
           _blocked = null;
           _awaySince = null;
+          _dismissed = false;
         } else {
           // Still the mug that was just dealt with.
           _awaySince = null;
@@ -112,7 +125,7 @@ class ScanDecider {
           _streak = 0;
           _steadySince = null;
           _strip = const [];
-          _pill = ScanPill.done;
+          _pill = _dismissed ? ScanPill.fit : ScanPill.done;
           return _decision();
         }
       } else {
@@ -131,6 +144,7 @@ class ScanDecider {
     }
     if (sure != null) {
       _blocked = sure;
+      _dismissed = false;
       _awaySince = null;
       _streakId = null;
       _streak = 0;
@@ -144,6 +158,13 @@ class ScanDecider {
       _strip = [for (final c in result.top.take(3)) c.mugId];
     }
     return _decision();
+  }
+
+  /// The blocked mug was turned down, not added: it stays blocked (it is not
+  /// asked about again) but the pill does not say it was dealt with.
+  void dismiss() {
+    if (_blocked != null) _dismissed = true;
+    if (_pill == ScanPill.done) _pill = ScanPill.fit;
   }
 
   /// A pause (a card or sheet was open, the app went away): the run and the
@@ -162,6 +183,7 @@ class ScanDecider {
     if (at - since >= awayMs) {
       _blocked = null;
       _awaySince = null;
+      _dismissed = false;
     }
   }
 

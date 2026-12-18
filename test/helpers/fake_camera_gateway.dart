@@ -24,6 +24,9 @@ class FakeCameraGateway implements CameraGateway {
   int frameStarts = 0;
   int frameStops = 0;
 
+  /// How many of the next [startFrames] calls throw.
+  int failStarts = 0;
+
   /// True while the live stream runs.
   bool get streaming => _onFrame != null;
   void Function(CameraFrame)? _onFrame;
@@ -60,6 +63,10 @@ class FakeCameraGateway implements CameraGateway {
   @override
   Future<void> startFrames(void Function(CameraFrame frame) onFrame) async {
     frameStarts++;
+    if (failStarts > 0) {
+      failStarts--;
+      throw StateError('the stream would not start');
+    }
     _onFrame = onFrame;
   }
 

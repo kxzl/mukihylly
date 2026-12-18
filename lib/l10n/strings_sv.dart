@@ -186,6 +186,8 @@ const Map<String, String> stringsSv = {
   'scanRefused': 'Vi såg inte en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster.',
   'scanSlow': 'Urklippet tar för lång tid. Kontrollera anslutningen (Wi-Fi är bäst) och försök igen.',
   'scanNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden, så den kan inte skanna.',
+  'scanLiveFailed':
+      'Liveläget kunde inte starta. Använd slutaren eller Galleri.',
   'scanCutoutFailed':
       'Muggen kunde inte klippas ut ur den här bilden. Försök igen.',
   'scanHaveTitle': 'Du har redan {name}',

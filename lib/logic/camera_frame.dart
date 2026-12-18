@@ -125,6 +125,15 @@ class CameraFrame {
   final int uvPixelStride;
   final int _rotation;
 
+  /// Where the upright pixel [x], [y] sits in the raw (sensor direction)
+  /// picture. One mapping for the luma and the colour.
+  (int, int) _source(int x, int y) => switch (_rotation) {
+    90 => (y, rawHeight - 1 - x),
+    180 => (rawWidth - 1 - x, rawHeight - 1 - y),
+    270 => (rawWidth - 1 - y, x),
+    _ => (x, y),
+  };
+
   /// The luma (0 to 255) of the upright pixel at [x], [y].
   int lumaAt(int x, int y) {
     final image = rgba;
@@ -133,22 +142,7 @@ class CameraFrame {
       final p = image.pixels;
       return (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8;
     }
-    final int rx;
-    final int ry;
-    switch (_rotation) {
-      case 90:
-        rx = y;
-        ry = rawHeight - 1 - x;
-      case 180:
-        rx = rawWidth - 1 - x;
-        ry = rawHeight - 1 - y;
-      case 270:
-        rx = rawWidth - 1 - y;
-        ry = x;
-      default:
-        rx = x;
-        ry = y;
-    }
+    final (rx, ry) = _source(x, y);
     return this.y![ry * yRowStride + rx];
   }
 
@@ -221,22 +215,7 @@ class CameraFrame {
   /// Writes the colour of the upright pixel [x], [y] to `out[o..o+2]`
   /// (BT.601, full range).
   void _yuvPixel(int x, int y, Uint8List out, int o) {
-    final int rx;
-    final int ry;
-    switch (_rotation) {
-      case 90:
-        rx = y;
-        ry = rawHeight - 1 - x;
-      case 180:
-        rx = rawWidth - 1 - x;
-        ry = rawHeight - 1 - y;
-      case 270:
-        rx = rawWidth - 1 - y;
-        ry = x;
-      default:
-        rx = x;
-        ry = y;
-    }
+    final (rx, ry) = _source(x, y);
     final luma = this.y![ry * yRowStride + rx];
     final ci = (ry >> 1) * uvRowStride + (rx >> 1) * uvPixelStride;
     final cb = (ci < u!.length ? u![ci] : 128) - 128;

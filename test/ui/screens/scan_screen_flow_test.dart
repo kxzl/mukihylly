@@ -84,8 +84,9 @@ Future<Rig> openRig(
   FakeCameraGateway? camera,
   FakePipeline? pipeline,
   Map<String, CollectionEntry>? entries,
+  bool autoAdd = true,
 }) async {
-  final world = base.World(matcher, entries: entries);
+  final world = base.World(matcher, entries: entries, autoAdd: autoAdd);
   addTearDown(world.dispose);
   final cam = camera ?? FakeCameraGateway();
   final pipe = pipeline ?? world.pipeline;

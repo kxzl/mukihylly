@@ -3,6 +3,8 @@
 Labels: blocked, needs-owner
 Add `ready` when: issue #29 says go, and issues #11, #15, #19, #20, #21, #22, #23 and #36 are merged.
 
+Status 2026-12-18: quick scan added an on-device matcher (`lib/logic/mug_matcher.dart`, TFLite through flutter_litert, DINOv2-small, `lib/logic/mug_features.dart` for the preprocessing) that this issue can reuse with the user's own photos as the references. Still blocked as above; the interface and the model file format are already there.
+
 ## Goal
 
 Let the user point the camera at a mug (the side print, or a base with no readable name) and learn whether it matches a mug they already own, using only their own side photos on the phone.

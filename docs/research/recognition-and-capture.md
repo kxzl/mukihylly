@@ -148,6 +148,73 @@ Yes for "consistent and clean". A uniform canvas, size, margin and soft shadow g
 - **v2, identify by photo:** catalog build also writes vectors for the chosen model. App downloads the model pack and the vector file on demand. Two-shot capture, top 5 results, user confirms. Before building it, run a 1-day experiment: take 30 real mugs, 2 photos each, DINOv2-small and MobileNetV3 against catalog images, and measure top-1 and top-5. If top-5 is under about 90 %, stop.
 - **Never:** bottom-stamp scanning, MobileCLIP, a model bundled in the APK.
 
+## Spike result 2026-12-17
+
+Quick scan (catalog matching, `docs/SPEC.md` section 4) was tested on a computer before any app code: no real phone
+photos, no real segmenter, nothing left the machine. The scripts are not in the repository; `tools/recognition` redoes
+the fit and the numbers below for the chosen model.
+
+**Go, with DINOv2-small as the embedder.** The stop rule (cross-source top-5 under 90 % for every model) did not
+trigger: cross-source top-5 was 100 % for every DINOv2 variant and for MobileNetV3.
+
+What was tested:
+
+- **References:** the 212 catalog cut-outs in the image pack (6 catalog ids have no picture and cannot be scanned), plus
+  3 augmented copies each (warm, cool, rotate/blur/noise/JPEG).
+- **Cross-source queries (113):** other photos of the same mug (106 from a fan site, 7 from older lists), cut out the
+  same way. Different crops and renders, but still studio pictures on white, so this set is nearly saturated.
+- **Synthetic queries (1060):** the 212 source photos x 5 recipes: partial side view, perspective with glare, white
+  balance with blur and noise, a table background with a contact shadow, and all of these together ("hard").
+- **Models:** DINOv2-small CLS token (22 M parameters, Apache 2.0) against MobileNetV3-Large; MobileCLIP not tested
+  (research-only licence). A colour histogram of the mug pixels was added at weight 0.3.
+
+| variant | cross-source top-1 / top-5 | synthetic top-1 / top-5 |
+|---|---|---|
+| DINOv2 CLS, 1 reference per mug | 100.0 / 100.0 | 96.0 / 98.9 |
+| **DINOv2 CLS + colour 0.3, 4 vectors per mug** | **100.0 / 100.0** | **98.1 / 99.6** |
+| MobileNetV3 + colour 0.3, 4 vectors per mug | 100.0 / 100.0 | 83.1 / 92.5 |
+| MobileNetV3, 1 reference per mug | 99.1 / 100.0 | 71.5 / 83.2 |
+
+Synthetic top-1 by recipe (chosen variant): side 97.6, perspective 99.5, white balance and blur 100, table 99.5, hard
+93.9. Colour weight 1.0 is too much (50.6 % top-1 with one reference); 0.3 helps only with the augmented copies.
+
+**Hard cases.** Same design in another size or colour cannot be told apart by picture, because the cut-out scales every
+mug to one size: Home at Last 0.3 L and 0.4 L (cosine 0.97), Sea Breeze and Platinum (0.97), Dive and Dive with Seashells
+(0.93), Peace 0.3 L and 0.4 L (0.93), Rose and Rose 0.4 L (0.93). Moominvalley Park Japan 2019 and 2023 use one source
+photo (0.998). Such pairs are marked as twins in the vector file and are never auto-added; the app shows them in the top
+5 with size and year. Partial side views are the weak spot (57 % auto-added, 17 % for "hard"), but top-5 stays at 98.6 %.
+
+**On the phone, `tools/recognition` (the shipped build):** the model is exported to TFLite, the vectors are made with
+that same file, and T and M are fitted again, because they move with the precision and the resize.
+
+| model file | size | cross top-1 / top-5 | synthetic top-1 / top-5 | auto-added (cross, synthetic) | wrong auto-adds | not-in-catalog auto-added |
+|---|---|---|---|---|---|---|
+| fp32 TFLite | 88 MB | 99.1 / 100.0 | 97.5 / 99.6 | 109, 846 of 1060 | 0 | 33 of 1173 (2.8 %) |
+| **weight-only int8 TFLite (chosen)** | **25 MB** | **99.1 / 100.0** | **97.2 / 99.6** | **109, 838 of 1060** | **0** | **32 of 1173 (2.7 %)** |
+
+- **Chosen: weight-only int8, T 0.817, M 0.040, 6 twin pairs** (cutoff 0.92 on the best cross cosine). Top-1 is within
+  0.4 points of fp32. The vector is 576 numbers: the 384-d CLS token plus the colour block.
+- Dynamic-range int8 (also int8 activations, 24 MB) was dropped: Python's and the phone's LiteRT rounded the activations
+  differently (cosine 0.98 between them on one picture), so vectors made on the Mac would not match the phone's.
+  Weight-only int8 gives cosine 0.9985 to fp32 and 1.0000 between the Mac and the phone's runtime.
+- Differences from the first spike numbers (98.1 % top-1): the mug mask for the colour block is now derived from the
+  finished cut-out (the phone has no segmenter mask at match time; mask overlap 0.97 with the true mask), and twins are
+  refused instead of counted as correct. The rule T 0.864 and M 0.048 of the first spike does not carry over.
+- Hold-out (fit on half of the mugs, test on the other half, both ways): 959 of 1173 closed-set queries auto-added, 0
+  wrong; 35 of 1173 not-in-catalog queries auto-added wrongly (3.0 %). So a mug that is not in the catalog is still
+  auto-added about 1 time in 35, which is why auto-add has an Undo chip.
+- **Size and speed in the app:** arm64 split release APK +6.0 MB (24.5 MB to 30.5 MB, `flutter_litert` runtime
+  `libLiteRt.so`, GPU accelerator left out). Model 25 MB and vectors 2 MB are downloaded or pushed, never in the APK.
+  On the Android emulator (arm64, this Mac, release build, other jobs running on the Mac): median warm match
+  350 ms over 10 pictures (the first run 575 ms; first match after start 1.3 s with the model load). Of that, the
+  inference is about 330 to 400 ms and the Dart steps (decode, white composite, mask, resize, histogram, search) about
+  15 ms. A phone will differ: measure on the owner's phone.
+
+**Not tested, so not proven:** real phone photos, the on-device segmenter's mask (shadows, hands, tables), different
+lighting on a real shelf. The owner's own photos (about 30 mugs x 2) decide go or no-go before the scan screen merges:
+`uv run python -m recog.build --queries ...` (see `tools/recognition/README.md`) refits T and M on them and reports
+top-1, top-5 and wrong auto-adds.
+
 ## Sources
 
 Bottom stamps

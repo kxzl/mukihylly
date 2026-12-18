@@ -18,6 +18,7 @@ import 'l10n/l10n.dart';
 import 'data/purchase_gateway.dart';
 import 'data/support_store.dart';
 import 'data/treat_store.dart';
+import 'logic/mug_matcher.dart';
 import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
@@ -29,6 +30,7 @@ import 'ui/capture_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/image_pack_scope.dart';
+import 'ui/recognition_scope.dart';
 import 'ui/flush_on_pause.dart';
 import 'ui/glyph_warm_up.dart';
 import 'ui/book/paper_lift.dart';
@@ -53,6 +55,7 @@ class MukihyllyApp extends StatefulWidget {
     this.support,
     this.treat,
     this.capture,
+    this.matcher,
   });
 
   /// The catalog the screens read.
@@ -94,6 +97,10 @@ class MukihyllyApp extends StatefulWidget {
   /// feature out (no button, no photo on the shelf): tests that do not need it
   /// pass nothing.
   final CaptureServices? capture;
+
+  /// Recognises a mug from its cut-out, for quick scan. Null when no model and
+  /// vectors are on the phone (and in tests): the feature is then absent.
+  final MugMatcher? matcher;
 
   @override
   State<MukihyllyApp> createState() => _MukihyllyAppState();
@@ -156,23 +163,26 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
         store: widget.collection,
         child: CaptureScope(
           services: widget.capture,
-          child: SceneScope(
-            session: _scenes,
-            child: SupportScope(
-              store: _support,
-              child: TreatScope(
-                store: _treat,
-                child: CatalogScope(
-                  repository: widget.repository,
-                  child: BackupScope(
-                    service: _backup,
-                    child: CatalogRefreshScope(
-                      refresh: _refresh,
-                      child: ImagePackScope(
-                        pack: _pack,
-                        child: CatalogImagesScope(
-                          images: _images,
-                          child: const _AppShell(),
+          child: RecognitionScope(
+            matcher: widget.matcher,
+            child: SceneScope(
+              session: _scenes,
+              child: SupportScope(
+                store: _support,
+                child: TreatScope(
+                  store: _treat,
+                  child: CatalogScope(
+                    repository: widget.repository,
+                    child: BackupScope(
+                      service: _backup,
+                      child: CatalogRefreshScope(
+                        refresh: _refresh,
+                        child: ImagePackScope(
+                          pack: _pack,
+                          child: CatalogImagesScope(
+                            images: _images,
+                            child: const _AppShell(),
+                          ),
                         ),
                       ),
                     ),

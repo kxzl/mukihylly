@@ -1,0 +1,145 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/vector_file.dart';
+import 'package:mukihylly/logic/mug_index.dart';
+import 'package:mukihylly/logic/mug_matcher.dart';
+
+/// A file of 2-d vectors: one row per (mug id, x, y).
+VectorFile _file(
+  List<(String, double, double)> rows, {
+  double t = 0.9,
+  double m = 0.1,
+  List<(String, String)> twins = const [],
+}) {
+  final ids = <String>[];
+  for (final r in rows) {
+    if (!ids.contains(r.$1)) ids.add(r.$1);
+  }
+  final vec = Float32List(rows.length * 2);
+  final owner = Uint16List(rows.length);
+  for (var i = 0; i < rows.length; i++) {
+    vec[i * 2] = rows[i].$2;
+    vec[i * 2 + 1] = rows[i].$3;
+    owner[i] = ids.indexOf(rows[i].$1);
+  }
+  return VectorFile(
+    modelId: 'test',
+    dims: 2,
+    ids: ids,
+    owner: owner,
+    vectors: vec,
+    threshold: t,
+    margin: m,
+    twins: twins,
+  );
+}
+
+void main() {
+  group('MugIndex.search', () {
+    final rows = [
+      ('a', 1.0, 0.0),
+      ('b', 0.0, 1.0),
+      ('c', -1.0, 0.0),
+      ('c', 0.0, -1.0), // second copy of c
+    ];
+
+    test('ranks by best copy, best first, at most five', () {
+      final index = MugIndex(_file(rows));
+      final r = index.search(Float32List.fromList([0.0, -1.0]));
+      expect(r.top.map((c) => c.mugId), ['c', 'a', 'b']);
+      expect(r.top.first.score, closeTo(1.0, 1e-6));
+      expect(r.top.length, lessThanOrEqualTo(MugIndex.topCount));
+    });
+
+    test('keeps at most 5 candidates', () {
+      final many = [for (var i = 0; i < 9; i++) ('m$i', 1.0 - i * 0.01, 0.0)];
+      final r = MugIndex(_file(many)).search(Float32List.fromList([1, 0]));
+      expect(r.top.length, 5);
+      expect(r.top.first.mugId, 'm0');
+    });
+
+    test('a query of the wrong length is refused', () {
+      expect(
+        () => MugIndex(_file(rows)).search(Float32List(3)),
+        throwsA(isA<MatcherException>()),
+      );
+    });
+  });
+
+  group('MugIndex.decide (the auto-add rule)', () {
+    MugIndex index({List<(String, String)> twins = const []}) => MugIndex(
+      _file(
+        [('a', 1.0, 0.0), ('b', 0.0, 1.0)],
+        t: 0.864,
+        m: 0.048,
+        twins: twins,
+      ),
+    );
+    List<MatchCandidate> top(double s1, double s2) => [
+      MatchCandidate('a', s1),
+      MatchCandidate('b', s2),
+    ];
+
+    test('sure and clear: auto-add, no reason', () {
+      final r = index().decide(top(0.95, 0.80));
+      expect(r.autoAdd, isTrue);
+      expect(r.why, isNull);
+    });
+
+    test('exactly at both limits still adds', () {
+      final r = index().decide(top(0.864, 0.864 - 0.048));
+      expect(r.autoAdd, isTrue);
+    });
+
+    test('best score below T: no auto-add, says why', () {
+      final r = index().decide(top(0.86, 0.50));
+      expect(r.autoAdd, isFalse);
+      expect(r.why, 'score 0.860 < 0.864');
+    });
+
+    test('lead below M: no auto-add, says why', () {
+      final r = index().decide(top(0.95, 0.93));
+      expect(r.autoAdd, isFalse);
+      expect(r.why, 'margin 0.020 < 0.048');
+    });
+
+    test('a twin is never auto-added, even when sure and clear', () {
+      final r = index(twins: [('a', 'z')]).decide(top(0.99, 0.10));
+      expect(r.autoAdd, isFalse);
+      expect(r.why, 'twin of z');
+    });
+
+    test('a twin pair blocks from either side', () {
+      final i = index(twins: [('x', 'a')]);
+      expect(i.twinOf('a'), 'x');
+      expect(i.decide(top(0.99, 0.10)).autoAdd, isFalse);
+    });
+
+    test('a single candidate leads by its whole score', () {
+      final r = index().decide([const MatchCandidate('a', 0.9)]);
+      expect(r.autoAdd, isTrue);
+    });
+
+    test('no candidates: nothing to add', () {
+      final r = index().decide(const []);
+      expect(r.autoAdd, isFalse);
+      expect(r.top, isEmpty);
+    });
+
+    test('search applies the rule to the real ranking', () {
+      final i = MugIndex(
+        _file(
+          [('a', 1.0, 0.0), ('b', 0.0, 1.0)],
+          t: 0.9,
+          m: 0.5,
+          twins: const [],
+        ),
+      );
+      expect(i.search(Float32List.fromList([1, 0])).autoAdd, isTrue);
+      // Halfway between a and b: both 0.707, no lead.
+      final half = Float32List.fromList([0.7071068, 0.7071068]);
+      expect(i.search(half).autoAdd, isFalse);
+    });
+  });
+}

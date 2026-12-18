@@ -9,7 +9,7 @@ and take a clean photo of their own mug. To add a mug fast, the user can photogr
 All user data and photos stay on the device. The user can export a backup file and import it again. The catalog (names,
 years, series, edition, a rough value range) is a JSON file the maintainer writes by hand and hosts as static files.
 The app ships a snapshot of it and refreshes it in the background. Catalog pictures are an optional image pack the user
-downloads, not part of the APK. Support is a small in-app tip that unlocks one cosmetic.
+downloads, not part of the APK. There is no tip or donation in v1 (section 4, Support).
 
 The app is fan-made and unofficial. It uses no licensed Moomin art and no Moomin names in its own name, icon, store
 title, interface or theme names. The one exception is the catalog, which uses the real mug names.
@@ -37,7 +37,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | **Fast, responsive, lightweight** (section 3) |
 | MUST | Faster, simpler UX than the existing apps: few taps, no clutter |
 | MUST | All catalog images look the same: same frame, same size, same background |
-| MUST | Support: 2 or 3 one-time tip products that unlock one small cosmetic. A second cosmetic unlocks for everyone by use |
+| LATER | Support: 2 or 3 one-time tip products that unlock one small cosmetic. Not in v1 (owner, 2026-12-18, section 4) |
 | MUST | Settings screen and About screen (unofficial fan project, non-profit, built with AI coding agents) |
 | MUST | English UI, all text in one place so more languages can be added |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
@@ -141,6 +141,27 @@ Made by the owner on 2026-12-03 unless noted.
     base cannot identify designs whose base prints no name (older mugs, crown stamps, ABC Collection glyphs): the
     earlier verdict "bottom-stamp scanning is rejected" was wrong for current mugs (correction in
     `docs/research/recognition-and-capture.md`).
+- **Quick scan** (owner, 2026-12-17; started in pull requests `feat/scan-matcher` and the scan screen). The user points the camera at
+  one mug at a time and the app adds it to the collection with its catalog data (name, year, series, price).
+  - **Matches against the catalog.** This replaces "never match the catalog" for this feature. The reference images are
+    the image pack's cut-outs, which are local only (the scraped pictures are not licensed), so quick scan works in
+    local builds until licensed reference images exist. The code takes its references from a vector file, so
+    licensed images later mean new vectors, not new code (section 6, Catalog vectors).
+  - **One mug at a time** first. A shelf photo with many mugs is a later, separate project.
+  - **Auto-add with undo, else the top 5.** When the match is very sure (best score at or above T, a clear lead of at
+    least M over the second, and the mug has no twin) the mug is added at once with an Undo chip. Otherwise the app
+    shows the 5 closest catalog mugs to pick from. Twins are mugs that look too alike to tell apart by picture (the
+    same print in 0.3 L and 0.4 L, or two colours of one print, or the very same photo): they are never auto-added.
+  - **On the phone.** DINOv2-small as a TFLite model (flutter_litert, GPU accelerator off), downloaded or pushed
+    after install, never in the APK; the vector file lives next to it. No MobileCLIP (research-only licence).
+    Numbers and the gate are in `docs/research/recognition-and-capture.md`, "Spike result 2026-12-17". The spike used
+    synthetic and cross-source photos; the owner's real photos still decide before the scan screen merges.
+- **Support: no tip in v1** (owner, 2026-12-18). The first Google Play release has no in-app purchase, so the
+  developer stays a non-trader on Google Play and their address and phone number stay private (from 1 March 2027
+  Google shows them for personal accounts that declare trader status, and in-app purchases count as a trader sign).
+  The tip products, the cosmetic they unlock and the 14-day or 10-mug unlock below stay as the design for later; they
+  are not part of the v1 release. No grant applications for now, and no permission request to Moomin Characters
+  before the app goes public (also owner, 2026-12-18).
 - **Catalog data:** JSON, not Parquet. The maintainer writes it by hand from facts, in own words, and publishes it as
   CC0. Corrections come in through a Forgejo issue template in the catalog repository. The catalog is built by the `muki` tool in
   `tools/catalog/` (plan in `docs/design/photo-to-catalog.md`).
@@ -162,7 +183,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
   value and the counts. Values are rough guides, not valuations.
-- **Support:** 2 or 3 non-consumable tip products through Play Billing (StoreKit later), using Flutter
+- **Support (design for later, not in v1, see "Support: no tip in v1" above):** 2 or 3 non-consumable tip products through Play Billing (StoreKit later), using Flutter
   `in_app_purchase`. All of them unlock the same one small cosmetic, for example a scenery theme. No functionality is
   ever locked. A second cosmetic unlocks for everyone after 14 days of use or 10 owned mugs, together with a gentle
   store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because store policy forbids
@@ -191,8 +212,8 @@ Made by the owner on 2026-12-03 unless noted.
 4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
    keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
    call.
-5. **Play Console and tax setup:** the maintainer must create the tip products, the payments profile, tax details and
-   the EU trader status before the support screen can go live. Not done.
+5. **Play Console and tax setup:** only needed when the tip comes back after v1: the tip products, the payments
+   profile, tax details and the EU trader status. Not needed for v1 (no tip, non-trader).
 6. **Release target and timeline:** not decided.
 7. **Licence of the code:** not chosen.
 8. **Image pack size and host:** one file about 6 MB for 200 mugs is expected. Cloudflare Pages allows files up to
@@ -276,6 +297,37 @@ entry. The camera flow bakes it on the phone (`lib/logic/cutout_bake.dart`, same
 one bake at a time. When the segmenter fails, times out or its mask is refused, the picture is the print-card photo
 and the flag is not set. The backup holds `collection.json` and `photos/<mug id>.png`. See issue 17.
 
+Catalog vectors (quick scan, `catalog.vec`; written by `tools/recognition`, read by `lib/data/vector_file.dart`). The
+catalog photos are turned into vectors once, on a computer, so the phone only embeds the scan. One file next to the
+model, `<documents>/recognition/model.tflite` and `<documents>/recognition/catalog.vec`, both left out of backups
+and out of the APK. Little endian:
+
+| field | type | meaning |
+|---|---|---|
+| magic | 4 bytes | `MKVC` |
+| version | u16 | 1 |
+| model id | u16 length, then UTF-8 | names the model and the preprocessing (`dinov2-small-cls224-hsv03-int8w-v1`); the model file must be the one that made the vectors |
+| dims | u16 | 576 |
+| dtype | u8 | 0 = float32 (the only one the app reads), 1 = float16 (reserved) |
+| count | u32 | number of vectors |
+| id count | u32 | number of mugs |
+| T | f32 | auto-add score threshold |
+| M | f32 | auto-add margin |
+| ids | id count x (u16 length, UTF-8) | catalog mug ids |
+| owner | count x u16 | for each vector, the index into ids (a mug has 4 vectors: the cut-out and 3 augmented copies) |
+| twin count | u32 | |
+| twins | twin count x (u16, u16) | id indexes of two mugs that must never be auto-added |
+| padding | zeros | up to the next multiple of 8 from the file start |
+| vectors | count x dims x dtype | each row has length 1 |
+
+A vector is 576 floats: the 384-d CLS token of DINOv2-small (L2-normalised) and a 192-bin HSV histogram of the mug
+pixels (12 x 4 x 4, square root, L2-normalised, weight 0.3), the whole thing L2-normalised again. The score of a
+mug is its best dot product. Preprocessing is fixed (512 px RGBA cut-out over white, area resize to 224, ImageNet
+mean and std) and lives in `tools/recognition/recog/preprocess.py` and `lib/logic/mug_features.dart`, which must stay
+equal; a parity test compares them. The mug mask for the histogram is derived from the finished cut-out (solid,
+not paper coloured, away from the edge). Rule: auto-add when the best score is at least T, leads the second by at
+least M, and the best mug is in no twin pair.
+
 Collection (local, one JSON document, `collection.json` in a backup):
 
 ```json
@@ -319,7 +371,7 @@ for the maintainer say so.
 7. Save marks on the device.
 8. Flat, playful theme.
 9. Same-frame image widget.
-10. Support: tip products that unlock a cosmetic. Waits for issue 12 and a scene to unlock.
+10. Support: tip products that unlock a cosmetic. Not in v1 (owner, 2026-12-18). Waits for issue 12 and a scene to unlock.
 11. English text in one place.
 12. Scenery themes. Waits for the scene images.
 13. Catalog manifest, SHA-256 check and background refresh.

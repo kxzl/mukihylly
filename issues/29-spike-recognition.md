@@ -3,6 +3,8 @@
 Labels: needs-owner
 Add `ready` when: issues #19 to #23 are merged (the photos must come from the guided capture) and the owner has about 50 mugs to hand (30 owned, 20 not owned) and a real Android phone.
 
+Status 2026-12-18: a first spike ran for quick scan (catalog matching, `docs/SPEC.md` section 4) on synthetic and cross-source photos: go, DINOv2-small, numbers in `docs/research/recognition-and-capture.md`, "Spike result 2026-12-17". This issue stays open for the owner's own photos: they still decide the auto-add rule and the "Is this mine?" threshold. Re-run with `tools/recognition` (`--queries`).
+
 ## Goal
 
 Find out in one day whether a new photo of a mug side can be matched against the user's own stored side photos well enough to say "you already own this" without wrong answers. The output is numbers and a go or stop decision, not app code. A go starts issue 37.

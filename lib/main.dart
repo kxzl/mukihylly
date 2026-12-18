@@ -16,6 +16,7 @@ import 'data/mlkit_subject_segmenter.dart';
 import 'data/photo_janitor.dart';
 import 'data/photo_pipeline.dart';
 import 'data/photo_store.dart';
+import 'data/tflite_mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
 import 'data/review_gateway.dart';
@@ -99,6 +100,7 @@ Future<void> main() async {
       imagePack: imagePack,
       random: Random(sceneSeed),
       capture: _captureServices(documents),
+      matcher: await _matcher(documents),
     ),
   );
   // Waits for the first frame, never throws, and runs at most once a day.
@@ -120,4 +122,11 @@ CaptureServices _captureServices(Directory documents) {
     camera: () => PluginCameraGateway(diagnostics: diagnostics),
     diagnostics: diagnostics,
   );
+}
+
+/// The mug recogniser when its model and vectors were put on the phone, else
+/// null. Only looks at the files: the model loads at the first match.
+Future<TfliteMugMatcher?> _matcher(Directory documents) async {
+  if (!Platform.isAndroid && !Platform.isIOS) return null;
+  return TfliteMugMatcher.ifInstalled(documents);
 }

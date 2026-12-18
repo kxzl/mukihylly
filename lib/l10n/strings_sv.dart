@@ -172,7 +172,7 @@ const Map<String, String> stringsSv = {
   'aboutReport': 'Kontakt / rapportera en bild',
 =======
   'scanOpen': 'Skanna muggar',
-  'scanHint': 'En mugg i taget. Fyll ramen och tryck på avtryckaren.',
+  'scanHint': 'Lägg en mugg i ramen',
   'scanGallery': 'Galleri',
   'scanDone': 'Klar',
   'scanLooking': 'Letar efter din mugg. Ett ögonblick.',
@@ -198,6 +198,22 @@ const Map<String, String> stringsSv = {
 >>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
 =======
   'scanCopyLimit': 'Du har redan flest exemplar av {name} som appen kan räkna.',
+  'scanHold': 'Håll kameran still',
+  'scanSearching': 'Letar...',
+  'scanNext': 'Visa nästa mugg',
+  'scanConfirmTitle': 'Är det här rätt mugg?',
+  'scanConfirmYes': 'Ja, lägg till',
+  'scanConfirmNo': 'Nej',
+  'scanConfirmYours': 'Din mugg',
+  'scanConfirmCatalog': 'I katalogen',
+  'scanMaybe': 'Kanske någon av dessa?',
+  'scanMore': 'Fler',
+  'scanAutoTitle': 'Lägg till säkra träffar automatiskt',
+  'scanAutoOnState': 'En mugg som skannern är säker på läggs till direkt. Ångra syns några sekunder.',
+  'scanAutoOffState':
+      'Skannern frågar "Är det här rätt mugg?" innan den lägger till.',
+  'settingOn': 'På',
+  'settingOff': 'Av',
   'scanSummaryCopy': 'Extra exemplar',
 >>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

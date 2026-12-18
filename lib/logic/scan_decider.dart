@@ -1,0 +1,170 @@
+import 'mug_matcher.dart';
+
+/// What the status pill of the live scan says.
+enum ScanPill {
+  /// Nothing in the outline: "Fit a mug in the outline".
+  fit,
+
+  /// The picture moves or is blurry: "Hold still".
+  hold,
+
+  /// A mug is in the outline and being looked up: "Looking...".
+  looking,
+
+  /// The mug that was just dealt with is still in the outline.
+  done,
+}
+
+/// What the scan loop should do after one more look.
+class ScanDecision {
+  const ScanDecision({required this.pill, this.sureId, this.strip = const []});
+
+  final ScanPill pill;
+
+  /// Set once: the same mug passed the matcher's auto-add rule on enough
+  /// analysed frames in a row. The screen then asks "is this the mug?" (or adds
+  /// it, when the owner chose automatic adds), and the mug is in cool-down.
+  final String? sureId;
+
+  /// The mugs of the "unsure" strip (best first, up to 3), or none.
+  final List<String> strip;
+}
+
+/// The rules of the live scan, with no camera, clock or widget in them: each
+/// look at a frame is fed in with the time it was taken, and the answer says
+/// what to show and whether a mug is sure.
+///
+/// - A mug is sure when it passes the matcher's auto-add rule on [needed]
+///   analysed frames in a row. A moving or blurry frame breaks the run.
+/// - After a mug was dealt with it is blocked until the outline has been empty,
+///   or has shown another mug, for [awayMs] without the mug between.
+/// - Steady frames for [unsureMs] with no sure mug put the top 3 in the strip,
+///   which then follows every frame until the outline has been empty for
+///   [stripGoneMs]; then it and its candidates go.
+class ScanDecider {
+  ScanDecider({
+    this.needed = 2,
+    this.awayMs = 1500,
+    this.unsureMs = 2500,
+    this.stripGoneMs = 1000,
+  });
+
+  final int needed;
+  final int awayMs;
+  final int unsureMs;
+
+  /// How long the outline must be empty before the strip goes.
+  final int stripGoneMs;
+
+  String? _streakId;
+  int _streak = 0;
+  String? _blocked;
+  int? _awaySince;
+  int? _steadySince;
+  int? _emptySince;
+  List<String> _strip = const [];
+  ScanPill _pill = ScanPill.fit;
+
+  /// The mug that is blocked now, or null.
+  String? get blocked => _blocked;
+
+  ScanPill get pill => _pill;
+
+  /// The strip as it is now.
+  List<String> get strip => _strip;
+
+  /// The picture moves or is too blurry to look at.
+  ScanDecision unsteady() {
+    _streakId = null;
+    _streak = 0;
+    _steadySince = null;
+    _pill = ScanPill.hold;
+    return _decision();
+  }
+
+  /// Nothing (a mug) in the outline at [at].
+  ScanDecision empty(int at) {
+    _streakId = null;
+    _streak = 0;
+    _steadySince = null;
+    final since = _emptySince ??= at;
+    if (at - since >= stripGoneMs) _strip = const [];
+    _noteAway(at);
+    _pill = ScanPill.fit;
+    return _decision();
+  }
+
+  /// The matcher's [result] for a steady frame taken at [at].
+  ScanDecision matched(int at, MatchResult result) {
+    if (result.top.isEmpty) return empty(at);
+    _emptySince = null;
+    final id = result.top.first.mugId;
+    if (_blocked != null) {
+      if (id == _blocked) {
+        final since = _awaySince;
+        if (since != null && at - since >= awayMs) {
+          _blocked = null;
+          _awaySince = null;
+        } else {
+          // Still the mug that was just dealt with.
+          _awaySince = null;
+          _streakId = null;
+          _streak = 0;
+          _steadySince = null;
+          _strip = const [];
+          _pill = ScanPill.done;
+          return _decision();
+        }
+      } else {
+        _noteAway(at);
+      }
+    }
+    _steadySince ??= at;
+    String? sure;
+    if (result.autoAdd) {
+      _streak = _streakId == id ? _streak + 1 : 1;
+      _streakId = id;
+      if (_streak >= needed) sure = id;
+    } else {
+      _streakId = null;
+      _streak = 0;
+    }
+    if (sure != null) {
+      _blocked = sure;
+      _awaySince = null;
+      _streakId = null;
+      _streak = 0;
+      _steadySince = null;
+      _strip = const [];
+      _pill = ScanPill.done;
+      return _decision(sureId: sure);
+    }
+    _pill = ScanPill.looking;
+    if (_strip.isNotEmpty || at - _steadySince! >= unsureMs) {
+      _strip = [for (final c in result.top.take(3)) c.mugId];
+    }
+    return _decision();
+  }
+
+  /// A pause (a card or sheet was open, the app went away): the run and the
+  /// steady clock start over; the cool-down stays.
+  void pause() {
+    _emptySince = null;
+    _streakId = null;
+    _streak = 0;
+    _steadySince = null;
+    _strip = const [];
+  }
+
+  void _noteAway(int at) {
+    if (_blocked == null) return;
+    final since = _awaySince ??= at;
+    if (at - since >= awayMs) {
+      _blocked = null;
+      _awaySince = null;
+    }
+  }
+
+  ScanDecision _decision({String? sureId}) =>
+      ScanDecision(pill: _pill, sureId: sureId, strip: _strip);
+}

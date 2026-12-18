@@ -290,8 +290,26 @@ class PhotoPipeline {
       return const PhotoFailed();
     }
     d?.set('cutout time', '${watch.elapsedMilliseconds} ms');
+    return _bakeCut(cutout.image, seedName, epoch, watch);
+  }
+
+  /// The mask check and the style C bake of a cut-out that is already made (the
+  /// live scan keeps the cut-out of the frame that matched), as
+  /// [makeStandard] does after its own cut. Same results, same one-at-a-time
+  /// bake and the same [cancelBake].
+  Future<PhotoResult> bakeCutout(
+    RgbaImage cutout, {
+    required String seedName,
+  }) => _bakeCut(cutout, seedName, _Bakes.epoch, Stopwatch()..start());
+
+  Future<PhotoResult> _bakeCut(
+    RgbaImage image,
+    String seedName,
+    int epoch,
+    Stopwatch watch,
+  ) async {
+    final d = diagnostics;
     try {
-      final image = cutout.image;
       final outcome = await _Bakes.run(image, seedName, epoch);
       if (outcome is _BakeError) {
         d?.set(

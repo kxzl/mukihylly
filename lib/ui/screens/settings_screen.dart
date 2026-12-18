@@ -192,6 +192,18 @@ List<_NoteData> _notes(
         value: settings.currency,
         onChanged: (v) => change((s) => s.copyWith(currency: v)),
       ),
+      SettingRow<bool>(
+        title: Strings.scanAutoTitle,
+        state: settings.autoAddScans
+            ? Strings.scanAutoOnState
+            : Strings.scanAutoOffState,
+        options: [
+          SegmentOption(false, Strings.settingOff),
+          SegmentOption(true, Strings.settingOn),
+        ],
+        value: settings.autoAddScans,
+        onChanged: (v) => change((s) => s.copyWith(autoAddScans: v)),
+      ),
     ]),
     _NoteData(Strings.groupLanguage, PencilDoodleKind.globe, [
       // The note heading names the row. The state line repeats the chosen

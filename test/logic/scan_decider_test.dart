@@ -1,0 +1,209 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/scan_decider.dart';
+
+MatchResult sure(String id, [List<String> more = const ['x', 'y']]) =>
+    MatchResult(
+      top: [
+        MatchCandidate(id, 0.97),
+        for (final m in more) MatchCandidate(m, 0.5),
+      ],
+      autoAdd: true,
+    );
+
+MatchResult unsure(String id, [List<String> more = const ['b', 'c']]) =>
+    MatchResult(
+      top: [
+        MatchCandidate(id, 0.6),
+        for (final m in more) MatchCandidate(m, 0.5),
+      ],
+      autoAdd: false,
+    );
+
+void main() {
+  group('a sure mug', () {
+    test('needs the same mug on two analysed frames in a row', () {
+      final d = ScanDecider();
+      expect(d.matched(0, sure('a')).sureId, isNull);
+      expect(d.matched(400, sure('a')).sureId, 'a');
+    });
+
+    test('is not there after one hit', () {
+      final d = ScanDecider();
+      expect(d.matched(0, sure('a')).sureId, isNull);
+      expect(d.matched(400, unsure('a')).sureId, isNull);
+      expect(d.matched(800, sure('a')).sureId, isNull);
+    });
+
+    test('a different mug in between starts the run again', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      expect(d.matched(400, sure('b')).sureId, isNull);
+      expect(d.matched(800, sure('a')).sureId, isNull);
+      expect(d.matched(1200, sure('a')).sureId, 'a');
+    });
+
+    test('a moving or empty frame breaks the run', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      d.unsteady();
+      expect(d.matched(400, sure('a')).sureId, isNull);
+      d.matched(800, sure('a')); // this one made it: ids are 'a' twice
+      final e = ScanDecider();
+      e.matched(0, sure('a'));
+      e.empty(400);
+      expect(e.matched(800, sure('a')).sureId, isNull);
+    });
+
+    test('says so once, then the mug is in cool-down', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      expect(d.matched(400, sure('a')).sureId, 'a');
+      expect(d.blocked, 'a');
+      for (var t = 800; t < 6000; t += 400) {
+        final r = d.matched(t, sure('a'));
+        expect(r.sureId, isNull, reason: 'at $t');
+        expect(r.pill, ScanPill.done);
+      }
+    });
+  });
+
+  group('cool-down', () {
+    ScanDecider added() {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      d.matched(400, sure('a'));
+      return d;
+    }
+
+    test('the same mug after an empty outline of 1.5 s is sure again', () {
+      final d = added();
+      d.empty(1000);
+      d.empty(2000);
+      d.empty(2600); // 1.6 s away
+      d.matched(3000, sure('a'));
+      expect(d.matched(3400, sure('a')).sureId, 'a');
+    });
+
+    test('coming back before 1.5 s changes nothing', () {
+      final d = added();
+      d.empty(1000);
+      d.empty(2000); // 1.0 s away
+      d.matched(2400, sure('a')); // back: blocked, the away time restarts
+      d.empty(2800);
+      d.matched(3200, sure('a'));
+      expect(d.matched(3600, sure('a')).sureId, isNull);
+      expect(d.blocked, 'a');
+    });
+
+    test('another mug for 1.5 s also frees it', () {
+      final d = added();
+      d.matched(1000, sure('b'));
+      d.matched(1700, unsure('b'));
+      d.matched(2600, unsure('b')); // 1.6 s of another mug
+      d.matched(3000, sure('a'));
+      expect(d.matched(3400, sure('a')).sureId, 'a');
+    });
+
+    test('another mug is not held back by it', () {
+      final d = added();
+      d.matched(1000, sure('b'));
+      expect(d.matched(1400, sure('b')).sureId, 'b');
+    });
+
+    test('moving frames do not count as away', () {
+      final d = added();
+      d.unsteady();
+      d.matched(5000, sure('a'));
+      expect(d.matched(5400, sure('a')).sureId, isNull);
+    });
+
+    test('a pause keeps it', () {
+      final d = added();
+      d.pause();
+      expect(d.blocked, 'a');
+    });
+  });
+
+  group('the unsure strip', () {
+    test('shows the top 3 after 2.5 s of steady frames with no sure mug', () {
+      final d = ScanDecider();
+      ScanDecision last = d.matched(0, unsure('a'));
+      expect(last.strip, isEmpty);
+      for (var t = 400; t < 2500; t += 400) {
+        last = d.matched(t, unsure('a'));
+        expect(last.strip, isEmpty, reason: 'at $t');
+      }
+      last = d.matched(2800, unsure('a', ['b', 'c', 'd']));
+      expect(last.strip, ['a', 'b', 'c']);
+    });
+
+    test('follows every frame once it shows', () {
+      final d = ScanDecider();
+      d.matched(0, unsure('a'));
+      d.matched(2600, unsure('a'));
+      final r = d.matched(3000, unsure('q', ['r', 's', 't']));
+      expect(r.strip, ['q', 'r', 's']);
+    });
+
+    test('stays through a short empty moment, goes after 1 s of empty', () {
+      final d = ScanDecider();
+      d.matched(0, unsure('a'));
+      d.matched(2600, unsure('a'));
+      expect(d.empty(3000).strip, isNotEmpty);
+      expect(d.empty(3600).strip, isNotEmpty);
+      expect(d.empty(4000).strip, isEmpty);
+      expect(d.strip, isEmpty);
+      // A new mug starts the 2.5 s clock again, with no old candidates.
+      expect(d.matched(4400, unsure('z')).strip, isEmpty);
+    });
+
+    test(
+      'a mug back before 1 s keeps the strip and the empty clock restarts',
+      () {
+        final d = ScanDecider();
+        d.matched(0, unsure('a'));
+        d.matched(2600, unsure('a'));
+        d.empty(3000);
+        expect(d.matched(3500, unsure('a')).strip, isNotEmpty);
+        // The empty time counts from here, not from 3000.
+        expect(d.empty(4200).strip, isNotEmpty);
+        expect(d.empty(5300).strip, isEmpty);
+      },
+    );
+
+    test('a moving frame restarts the clock', () {
+      final d = ScanDecider();
+      d.matched(0, unsure('a'));
+      d.unsteady();
+      expect(d.matched(2600, unsure('a')).strip, isEmpty);
+      expect(d.matched(5200, unsure('a')).strip, isNotEmpty);
+    });
+
+    test('a mug that is not sure but repeats never becomes sure', () {
+      final d = ScanDecider();
+      for (var t = 0; t < 4000; t += 400) {
+        expect(d.matched(t, unsure('a')).sureId, isNull);
+      }
+    });
+  });
+
+  group('the pill', () {
+    test('says fit, hold, looking, done', () {
+      final d = ScanDecider();
+      expect(d.empty(0).pill, ScanPill.fit);
+      expect(d.unsteady().pill, ScanPill.hold);
+      expect(d.matched(400, unsure('a')).pill, ScanPill.looking);
+      d.matched(800, sure('a'));
+      expect(d.matched(1200, sure('a')).pill, ScanPill.done);
+    });
+
+    test('an empty result list is an empty outline', () {
+      final d = ScanDecider();
+      expect(
+        d.matched(0, const MatchResult(top: [], autoAdd: false)).pill,
+        ScanPill.fit,
+      );
+    });
+  });
+}

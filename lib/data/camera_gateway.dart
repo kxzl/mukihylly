@@ -2,6 +2,7 @@ import 'package:camera/camera.dart' as plugin;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../logic/camera_frame.dart';
 import 'capture_diagnostics.dart';
 
 /// Why the camera could not be used.
@@ -50,6 +51,15 @@ abstract interface class CameraGateway {
   /// the file and deletes it. Throws [CameraGatewayException].
   Future<String> takePicture();
 
+  /// Starts the live stream of camera pictures: [onFrame] gets each one, about
+  /// as often as the camera makes them (a screen that cannot keep up drops
+  /// them). Only while the camera is open; [stopFrames] and [dispose] end it.
+  /// Throws [CameraGatewayException].
+  Future<void> startFrames(void Function(CameraFrame frame) onFrame);
+
+  /// Ends the live stream. Safe when it is not running.
+  Future<void> stopFrames();
+
   /// Releases the camera. Safe to call twice and when never opened.
   Future<void> dispose();
 }
@@ -73,6 +83,12 @@ class PluginCameraGateway implements CameraGateway {
   static const Duration defaultReleaseWait = Duration(seconds: 3);
 
   plugin.CameraController? _controller;
+
+  /// How far the sensor's picture is turned from upright, clockwise (the
+  /// camera's sensor orientation), and the clock the frames are stamped by.
+  int _sensorOrientation = 90;
+  final Stopwatch _clock = Stopwatch()..start();
+  bool _streaming = false;
 
   /// Counts opens and releases. An [open] that finds the number changed was
   /// overtaken (a pause, a close, a newer open): it frees only its own camera
@@ -140,9 +156,11 @@ class PluginCameraGateway implements CameraGateway {
       back,
       plugin.ResolutionPreset.high,
       enableAudio: false,
-      imageFormatGroup: plugin.ImageFormatGroup.jpeg,
+      // YUV, so the live scan can read the stream; the still is a JPEG anyway.
+      imageFormatGroup: plugin.ImageFormatGroup.yuv420,
     );
     _controller = controller;
+    _sensorOrientation = back.sensorOrientation;
     try {
       await controller.initialize();
       if (mine == _generation) {
@@ -212,8 +230,46 @@ class PluginCameraGateway implements CameraGateway {
   }
 
   @override
+  Future<void> startFrames(void Function(CameraFrame frame) onFrame) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      throw const CameraGatewayException(CameraFailure.error, 'not open');
+    }
+    if (_streaming) await stopFrames();
+    try {
+      _streaming = true;
+      await controller.startImageStream((image) {
+        final frame = frameOf(
+          image,
+          rotation: _sensorOrientation,
+          atMs: _clock.elapsedMilliseconds,
+        );
+        if (frame != null && _streaming) onFrame(frame);
+      });
+    } on plugin.CameraException catch (e) {
+      _streaming = false;
+      diagnostics?.set('camera error', '${e.code}: ${e.description}');
+      throw mapCameraException(e);
+    }
+  }
+
+  @override
+  Future<void> stopFrames() async {
+    if (!_streaming) return;
+    _streaming = false;
+    final controller = _controller;
+    if (controller == null || !controller.value.isStreamingImages) return;
+    try {
+      await controller.stopImageStream();
+    } on plugin.CameraException catch (e) {
+      diagnostics?.set('camera error', '${e.code}: ${e.description}');
+    }
+  }
+
+  @override
   Future<void> dispose() {
     _generation++;
+    _streaming = false;
     final controller = _controller;
     _controller = null;
     if (controller != null) _release(controller);
@@ -235,4 +291,45 @@ CameraGatewayException mapCameraException(plugin.CameraException e) {
         : CameraFailure.error,
     '${e.code}: ${e.description}',
   );
+}
+
+/// The live-scan frame of a plugin picture: three planes (Android) or two, the
+/// second holding the chroma samples interleaved (iPhone). Null for any other
+/// layout, which the scan then skips.
+CameraFrame? frameOf(
+  plugin.CameraImage image, {
+  required int rotation,
+  required int atMs,
+}) {
+  final planes = image.planes;
+  if (planes.length == 3) {
+    return CameraFrame.yuv(
+      atMs: atMs,
+      rawWidth: image.width,
+      rawHeight: image.height,
+      rotation: rotation,
+      y: planes[0].bytes,
+      yRowStride: planes[0].bytesPerRow,
+      u: planes[1].bytes,
+      v: planes[2].bytes,
+      uvRowStride: planes[1].bytesPerRow,
+      uvPixelStride: planes[1].bytesPerPixel ?? 1,
+    );
+  }
+  if (planes.length == 2) {
+    final uv = planes[1].bytes;
+    return CameraFrame.yuv(
+      atMs: atMs,
+      rawWidth: image.width,
+      rawHeight: image.height,
+      rotation: rotation,
+      y: planes[0].bytes,
+      yRowStride: planes[0].bytesPerRow,
+      u: uv,
+      v: Uint8List.sublistView(uv, 1),
+      uvRowStride: planes[1].bytesPerRow,
+      uvPixelStride: 2,
+    );
+  }
+  return null;
 }

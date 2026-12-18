@@ -171,7 +171,7 @@ const Map<String, String> stringsNb = {
   'aboutReport': 'Kontakt / meld fra om et bilde',
 =======
   'scanOpen': 'Skann krus',
-  'scanHint': 'Ett krus om gangen. Fyll rammen og trykk på utløseren.',
+  'scanHint': 'Legg et krus i rammen',
   'scanGallery': 'Galleri',
   'scanDone': 'Ferdig',
   'scanLooking': 'Leter etter kruset ditt. Et øyeblikk.',
@@ -198,6 +198,22 @@ const Map<String, String> stringsNb = {
 =======
   'scanCopyLimit':
       'Du har allerede flest eksemplarer av {name} som appen kan telle.',
+  'scanHold': 'Hold kameraet i ro',
+  'scanSearching': 'Leter...',
+  'scanNext': 'Vis neste krus',
+  'scanConfirmTitle': 'Er dette riktig krus?',
+  'scanConfirmYes': 'Ja, legg til',
+  'scanConfirmNo': 'Nei',
+  'scanConfirmYours': 'Kruset ditt',
+  'scanConfirmCatalog': 'I katalogen',
+  'scanMaybe': 'Kanskje ett av disse?',
+  'scanMore': 'Flere',
+  'scanAutoTitle': 'Legg til sikre treff automatisk',
+  'scanAutoOnState': 'Et krus skanneren er sikker på legges til med en gang. Angre vises noen sekunder.',
+  'scanAutoOffState':
+      'Skanneren spør «Er dette riktig krus?» før den legger til.',
+  'settingOn': 'På',
+  'settingOff': 'Av',
   'scanSummaryCopy': 'Ekstra eksemplar',
 >>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

@@ -55,10 +55,14 @@ class CaptureShutter extends StatelessWidget {
     super.key,
     required this.enabled,
     required this.onPressed,
+    this.size = AppSizes.shutter,
   });
 
   final bool enabled;
   final VoidCallback onPressed;
+
+  /// The width and height of the shutter.
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -74,8 +78,8 @@ class CaptureShutter extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onPressed : null,
         child: SizedBox(
-          width: AppSizes.shutter,
-          height: AppSizes.shutter,
+          width: size,
+          height: size,
           child: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,

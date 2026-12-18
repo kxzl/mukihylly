@@ -14,6 +14,7 @@ import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
+import 'data/fake_frames_gateway.dart';
 import 'data/fake_mug_matcher.dart';
 import 'data/fake_subject_segmenter.dart';
 import 'data/mlkit_subject_segmenter.dart';
@@ -150,6 +151,14 @@ const bool _fakeSegmenter =
     (String.fromEnvironment('SEGMENTER') == 'fake' ||
         String.fromEnvironment('MATCHER') == 'fake');
 
+/// True in a debug build started with `--dart-define=FRAMES=fake`: the camera
+/// is a set of picture files streamed as frames (see [FakeFramesGateway]), so
+/// the live scan can run on an emulator. The folder is `FRAMES_DIR`, else
+/// `fake-frames` in the app's documents folder (`tools/push_frames.sh` fills it).
+/// `FRAMES_SHOW_MS` (default 3000) is how long each picture stays.
+const bool _fakeFrames =
+    kDebugMode && String.fromEnvironment('FRAMES') == 'fake';
+
 /// The camera, cutout and photo storage. Creating them touches nothing: the
 /// camera opens and the segmenter loads only on the "my photo" screen.
 CaptureServices _captureServices(Directory documents, PhotoStore photos) {
@@ -166,7 +175,21 @@ CaptureServices _captureServices(Directory documents, PhotoStore photos) {
           : const NoSegmenter(),
       diagnostics: diagnostics,
     ),
-    camera: () => PluginCameraGateway(diagnostics: diagnostics),
+    camera: () => _fakeFrames
+        ? FakeFramesGateway(
+            Directory(
+              const String.fromEnvironment('FRAMES_DIR').isNotEmpty
+                  ? const String.fromEnvironment('FRAMES_DIR')
+                  : '${documents.path}/fake-frames',
+            ),
+            showFor: const Duration(
+              milliseconds: int.fromEnvironment(
+                'FRAMES_SHOW_MS',
+                defaultValue: 3000,
+              ),
+            ),
+          )
+        : PluginCameraGateway(diagnostics: diagnostics),
     diagnostics: diagnostics,
   );
 }

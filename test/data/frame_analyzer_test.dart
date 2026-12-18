@@ -1,0 +1,208 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/frame_analyzer.dart';
+import 'package:mukihylly/logic/camera_frame.dart';
+import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/rgba_image.dart';
+import 'package:mukihylly/logic/subject_segmenter.dart';
+
+import '../helpers/fake_segmenter.dart';
+import '../helpers/generated_mug.dart';
+
+const all = FrameRegion(0, 0, 1, 1);
+
+/// A camera frame of a drawn mug on white (so there is detail), 640 x 600.
+CameraFrame mugFrame() {
+  final mug = GeneratedMug(
+    canvasWidth: 640,
+    canvasHeight: 600,
+    left: 120,
+    top: 110,
+    bodyWidth: 300,
+    bodyHeight: 330,
+    color: const [0.8, 0.3, 0.2],
+  ).build();
+  final out = RgbaImage.blank(640, 600);
+  for (var i = 0; i < 640 * 600; i++) {
+    final a = mug.pixels[i * 4 + 3];
+    for (var c = 0; c < 3; c++) {
+      out.pixels[i * 4 + c] =
+          (mug.pixels[i * 4 + c] * a + 255 * (255 - a)) ~/ 255;
+    }
+    out.pixels[i * 4 + 3] = 255;
+  }
+  return CameraFrame.rgba(out, atMs: 0);
+}
+
+CameraFrame plainFrame() {
+  final out = RgbaImage.blank(320, 320);
+  out.pixels.fillRange(0, out.pixels.length, 235);
+  return CameraFrame.rgba(out, atMs: 0);
+}
+
+class RecordingMatcher implements MugMatcher {
+  int calls = 0;
+  Uint8List? last;
+
+  @override
+  Future<MatchResult> match(Uint8List cutout) async {
+    calls++;
+    last = cutout;
+    return const MatchResult(
+      top: [MatchCandidate('alpha', 0.97)],
+      autoAdd: true,
+    );
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// The cut-out of the drawn mug as the real segmenter would give it.
+RgbaImage drawnCutout() => GeneratedMug(
+  canvasWidth: 400,
+  canvasHeight: 400,
+  left: 60,
+  top: 50,
+  bodyWidth: 200,
+  bodyHeight: 260,
+).build();
+
+void main() {
+  late LiveFrameAnalyzer analyzer;
+  late RecordingMatcher matcher;
+  late FakeSegmenter segmenter;
+
+  tearDown(() => analyzer.dispose());
+
+  LiveFrameAnalyzer make(FakeSegmenter s) {
+    segmenter = s;
+    matcher = RecordingMatcher();
+    return analyzer = LiveFrameAnalyzer(segmenter: s, matcher: matcher);
+  }
+
+  test(
+    'a frame with a mug goes through the crop, the cut and the match',
+    () async {
+      make(FakeSegmenter(cutout: drawnCutout()));
+      final outcome = await analyzer.analyze(mugFrame(), all);
+      expect(outcome, isA<FrameMatched>());
+      outcome as FrameMatched;
+      expect(outcome.result.top.first.mugId, 'alpha');
+      expect(outcome.cutout.width, 400);
+      expect(segmenter.cuts, 1);
+      expect(matcher.calls, 1);
+      // The matcher got a PNG of the baked 512 picture.
+      expect(matcher.last!.sublist(1, 4), 'PNG'.codeUnits);
+      expect(outcome.timings.totalMs, greaterThanOrEqualTo(0));
+    },
+  );
+
+  test('a plain frame is empty and nothing heavy runs', () async {
+    make(FakeSegmenter(cutout: drawnCutout()));
+    final outcome = await analyzer.analyze(plainFrame(), all);
+    expect(outcome, isA<FrameEmpty>());
+    expect(segmenter.cuts, 0);
+    expect(matcher.calls, 0);
+  });
+
+  test('a blurred frame is blurry and nothing heavy runs', () async {
+    make(FakeSegmenter(cutout: drawnCutout()));
+    // A smooth ramp has contrast but no edges.
+    final out = RgbaImage.blank(320, 320);
+    for (var y = 0; y < 320; y++) {
+      for (var x = 0; x < 320; x++) {
+        final i = (y * 320 + x) * 4;
+        out.pixels[i] = out.pixels[i + 1] = out.pixels[i + 2] = x * 255 ~/ 319;
+        out.pixels[i + 3] = 255;
+      }
+    }
+    final outcome = await analyzer.analyze(CameraFrame.rgba(out, atMs: 0), all);
+    expect(outcome, isA<FrameBlurry>());
+    expect(segmenter.cuts, 0);
+  });
+
+  test('a cut-out that is no mug is empty, not matched', () async {
+    make(FakeSegmenter(cutout: RgbaImage.blank(64, 64)));
+    final outcome = await analyzer.analyze(mugFrame(), all);
+    expect(outcome, isA<FrameEmpty>());
+    expect((outcome as FrameEmpty).why, contains('mask'));
+    expect(matcher.calls, 0);
+  });
+
+  test('"no subject" from the segmenter is an empty outline', () async {
+    make(FakeSegmenter.failing());
+    expect(await analyzer.analyze(mugFrame(), all), isA<FrameEmpty>());
+  });
+
+  test('a phone that cannot cut out says so', () async {
+    make(FakeSegmenter.unavailable());
+    expect(await analyzer.analyze(mugFrame(), all), isA<FrameUnavailable>());
+  });
+
+  test('a matcher that throws is a failed frame, not a crash', () async {
+    segmenter = FakeSegmenter(cutout: drawnCutout());
+    analyzer = LiveFrameAnalyzer(segmenter: segmenter, matcher: _Throwing());
+    expect(await analyzer.analyze(mugFrame(), all), isA<FrameFailed>());
+  });
+
+  test(
+    'the segmenter gets a readable picture file, which is cleaned up',
+    () async {
+      final seen = <String>[];
+      final probe = _Probe(drawnCutout(), seen);
+      analyzer = LiveFrameAnalyzer(
+        segmenter: probe,
+        matcher: RecordingMatcher(),
+      );
+      await analyzer.analyze(mugFrame(), all);
+      expect(seen.single, startsWith('BM'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(File(probe.path!).existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'after dispose a frame is a failed one, and dispose is safe twice',
+    () async {
+      make(FakeSegmenter(cutout: drawnCutout()));
+      await analyzer.analyze(mugFrame(), all);
+      await analyzer.dispose();
+      await analyzer.dispose();
+      expect(await analyzer.analyze(mugFrame(), all), isA<FrameFailed>());
+    },
+  );
+}
+
+class _Throwing implements MugMatcher {
+  @override
+  Future<MatchResult> match(Uint8List cutout) =>
+      Future.error(const MatcherException('boom'));
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// A segmenter that records the first bytes of the file it is given.
+class _Probe implements SubjectSegmenter {
+  _Probe(this.image, this.seen);
+
+  final RgbaImage image;
+  final List<String> seen;
+  String? path;
+
+  @override
+  Future<void> warmUp() async {}
+
+  @override
+  Future<void> release() async {}
+
+  @override
+  Future<Cutout> cut(File photo) async {
+    path = photo.path;
+    seen.add(String.fromCharCodes(photo.readAsBytesSync().sublist(0, 2)));
+    return Cutout(image);
+  }
+}

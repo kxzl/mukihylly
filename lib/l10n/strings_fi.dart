@@ -171,7 +171,7 @@ const Map<String, String> stringsFi = {
   'aboutReport': 'Yhteystiedot / ilmoita kuvasta',
 =======
   'scanOpen': 'Skannaa mukeja',
-  'scanHint': 'Yksi muki kerrallaan. Täytä kehys ja paina suljinta.',
+  'scanHint': 'Aseta muki kehykseen',
   'scanGallery': 'Galleria',
   'scanDone': 'Valmis',
   'scanLooking': 'Etsitään mukia. Hetki.',
@@ -196,6 +196,22 @@ const Map<String, String> stringsFi = {
 >>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
 =======
   'scanCopyLimit': 'Sinulla on jo suurin määrä kappaleita mukista {name}, jonka sovellus laskee.',
+  'scanHold': 'Pidä kamera paikallaan',
+  'scanSearching': 'Etsitään...',
+  'scanNext': 'Näytä seuraava muki',
+  'scanConfirmTitle': 'Onko tämä oikea muki?',
+  'scanConfirmYes': 'Kyllä, lisää',
+  'scanConfirmNo': 'Ei',
+  'scanConfirmYours': 'Sinun mukisi',
+  'scanConfirmCatalog': 'Luettelossa',
+  'scanMaybe': 'Ehkä jokin näistä?',
+  'scanMore': 'Lisää',
+  'scanAutoTitle': 'Lisää varmat osumat automaattisesti',
+  'scanAutoOnState': 'Muki, josta skannaus on varma, lisätään heti. Kumoa näkyy muutaman sekunnin.',
+  'scanAutoOffState':
+      'Skannaus kysyy "Onko tämä oikea muki?" ennen lisäämistä.',
+  'settingOn': 'Päällä',
+  'settingOff': 'Pois',
   'scanSummaryCopy': 'Lisäkappale',
 >>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

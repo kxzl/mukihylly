@@ -55,6 +55,26 @@ class FakePipeline extends PhotoPipeline {
     return result;
   }
 
+  /// How many cut-outs the live scan asked to bake.
+  int baked = 0;
+
+  /// The seed name the last `bakeCutout` call got.
+  String? lastBakeSeed;
+
+  /// How long `bakeCutout` takes, when a test needs it slow.
+  Duration bakeDelay = Duration.zero;
+
+  @override
+  Future<PhotoResult> bakeCutout(
+    RgbaImage cutout, {
+    required String seedName,
+  }) async {
+    baked++;
+    lastBakeSeed = seedName;
+    if (bakeDelay > Duration.zero) await Future<void>.delayed(bakeDelay);
+    return result;
+  }
+
   @override
   Future<Uint8List> useAsItIs(File photo) async {
     asIsCalls++;

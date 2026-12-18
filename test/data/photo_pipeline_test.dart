@@ -89,6 +89,22 @@ void main() {
       return (d.getUint32(0), d.getUint32(4));
     }
 
+    test('bakeCutout bakes a cut-out that is already made', () async {
+      final result = await PhotoPipeline(FakeSegmenter.unavailable())
+          .bakeCutout(goodCutout(), seedName: 'scan-1');
+
+      result as PhotoReady;
+      expect(result.cutout, isTrue);
+      expect(pngSize(result.png), (512, 512));
+    });
+
+    test('bakeCutout refuses a mask that is not one mug', () async {
+      final result = await PhotoPipeline(FakeSegmenter.unavailable())
+          .bakeCutout(RgbaImage.blank(64, 64), seedName: 'scan-1');
+
+      expect(result, isA<PhotoRefused>());
+    });
+
     test('a good cutout is baked into the 512 px paper cut-out', () async {
       final result = await PhotoPipeline(FakeSegmenter(cutout: goodCutout()))
           .makeStandard(anyPhoto, seedName: 'alpha');

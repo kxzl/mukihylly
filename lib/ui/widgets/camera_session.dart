@@ -34,6 +34,10 @@ mixin CameraSession<T extends StatefulWidget>
   /// True while the camera is released because the app is in the background.
   bool _released = false;
 
+  /// Called after [phase] changed (opening, ready, taking, failed). A screen
+  /// that reads the camera's live stream starts and stops it here.
+  void cameraPhaseChanged() {}
+
   /// Call from `initState`.
   void initCamera() {
     WidgetsBinding.instance.addObserver(this);
@@ -67,6 +71,7 @@ mixin CameraSession<T extends StatefulWidget>
     if (!mounted) return;
     final session = ++_session;
     setState(() => phase = CameraPhase.opening);
+    cameraPhaseChanged();
     try {
       await gateway.open();
     } on CameraGatewayException catch (e) {
@@ -82,6 +87,7 @@ mixin CameraSession<T extends StatefulWidget>
     // (a late dispose here could free a newer one).
     if (session != _session || !mounted) return;
     setState(() => phase = CameraPhase.ready);
+    cameraPhaseChanged();
   }
 
   void _fail(CameraFailure why) {
@@ -89,6 +95,7 @@ mixin CameraSession<T extends StatefulWidget>
       failure = why;
       phase = CameraPhase.failed;
     });
+    cameraPhaseChanged();
   }
 
   /// Frees the camera while the app is in the background. The next resume
@@ -99,6 +106,7 @@ mixin CameraSession<T extends StatefulWidget>
     _session++;
     gateway.dispose();
     if (mounted) setState(() => phase = CameraPhase.opening);
+    cameraPhaseChanged();
   }
 
   /// Takes a picture and returns the path of the JPEG file (the caller owns
@@ -109,6 +117,7 @@ mixin CameraSession<T extends StatefulWidget>
     if (phase != CameraPhase.ready) return null;
     final session = _session;
     setState(() => phase = CameraPhase.taking);
+    cameraPhaseChanged();
     try {
       return await gateway.takePicture();
     } on CameraGatewayException catch (e) {
@@ -125,6 +134,7 @@ mixin CameraSession<T extends StatefulWidget>
   void shotHandled() {
     if (mounted && phase == CameraPhase.taking) {
       setState(() => phase = CameraPhase.ready);
+      cameraPhaseChanged();
     }
   }
 }

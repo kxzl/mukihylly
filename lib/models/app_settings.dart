@@ -46,6 +46,7 @@ class AppSettings {
     this.treatMessageShown = false,
     this.reviewAsked = false,
     this.longPressHintViews = 0,
+    this.autoAddScans = false,
   });
 
   /// [scenery] value for "a new scene each time".
@@ -98,6 +99,7 @@ class AppSettings {
       treatMessageShown: json['treatMessageShown'] == true,
       reviewAsked: json['reviewAsked'] == true,
       longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
+      autoAddScans: json['autoAddScans'] == true,
     );
   }
 
@@ -143,6 +145,10 @@ class AppSettings {
   /// stops after a few times (`LongPressHint.maxViews`).
   final int longPressHintViews;
 
+  /// True when the quick scan adds a mug the matcher is sure of without
+  /// asking "is this the right mug?". Off by default.
+  final bool autoAddScans;
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
@@ -159,6 +165,7 @@ class AppSettings {
     bool? treatMessageShown,
     bool? reviewAsked,
     int? longPressHintViews,
+    bool? autoAddScans,
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
@@ -175,6 +182,7 @@ class AppSettings {
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
     reviewAsked: reviewAsked ?? this.reviewAsked,
     longPressHintViews: longPressHintViews ?? this.longPressHintViews,
+    autoAddScans: autoAddScans ?? this.autoAddScans,
   );
 
   Map<String, dynamic> toJson() => {
@@ -193,6 +201,7 @@ class AppSettings {
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
     'longPressHintViews': longPressHintViews,
+    'autoAddScans': autoAddScans,
   };
 
   @override
@@ -212,7 +221,8 @@ class AppSettings {
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
-      other.longPressHintViews == longPressHintViews;
+      other.longPressHintViews == longPressHintViews &&
+      other.autoAddScans == autoAddScans;
 
   @override
   int get hashCode => Object.hash(
@@ -231,6 +241,7 @@ class AppSettings {
     treatMessageShown,
     reviewAsked,
     longPressHintViews,
+    autoAddScans,
   );
 }
 

@@ -199,6 +199,19 @@ Made by the owner on 2026-12-03 unless noted.
   another copy?"); a wishlist mug moves to owned. A gallery photo is a second input. The scan button shows only when a
   matcher is installed. Earlier plan (matching only against the user's own photos) is replaced for the catalog; the
   matcher is a separate change (`MugMatcher`).
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow above).** The scan screen
+  shows the camera with the mug outline and keeps looking: about 2 to 3 analysed frames a second, one at a time, only
+  when the picture is steady and sharp and the outline is not empty. When the same mug passes the matcher's auto-add
+  rule on two analysed frames in a row, the app **asks "Is this the right mug?"** with the user's cut-out next to the
+  catalog picture, the name, year and series; "Yes, add" adds it (Undo chip, count, haptic tick), "No" lists the top 5
+  with "None of these". It does not add by itself unless the setting "Add sure matches automatically" is on (off by
+  default). After a mug was dealt with, the same mug is not offered again until the outline has been empty or has
+  shown another mug for 1.5 s; then an owned mug asks "add another copy?". If the app stays unsure for 2.5 s of steady
+  frames, a strip of the three likeliest catalog mugs shows above the controls (tap to add, "More" for the top 5); it
+  goes when the outline has been empty for 1 s. The loop stops while a card, sheet or question is open and while the
+  app is in the background. The user's photo is the style C bake of the matching frame's cut-out, baked in the
+  background. The gallery button and a small shutter stay as a second way in. Debug builds can feed the loop from
+  picture files (`--dart-define=FRAMES=fake`, `tools/push_frames.sh`).
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.
 

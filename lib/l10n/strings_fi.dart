@@ -214,6 +214,7 @@ const Map<String, String> stringsFi = {
       'Skannaus kysyy "Onko tämä oikea muki?" ennen lisäämistä.',
   'settingOn': 'Päällä',
   'settingOff': 'Pois',
+  'scanPrice': 'Ohjehinta: {price}',
   'scanSummaryCopy': 'Lisäkappale',
 >>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

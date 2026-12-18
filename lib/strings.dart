@@ -1185,6 +1185,11 @@ abstract final class Strings {
   static String get scanConfirmCatalog =>
       _t('scanConfirmCatalog', 'In the catalog');
 
+  /// The catalog's rough price of a scanned mug, under its name. [price] is
+  /// text such as "€30 to €40".
+  static String scanPrice(String price) =>
+      _f('scanPrice', 'Suggested price: {price}', {'price': price});
+
   /// Heading of the live strip of likely mugs on the scan screen.
   static String get scanMaybe => _t('scanMaybe', 'Maybe one of these?');
 

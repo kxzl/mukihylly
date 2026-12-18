@@ -1,6 +1,7 @@
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/mug.dart';
+import '../../../strings.dart';
 import '../../widgets/mug_picture.dart';
 
 /// Rough rates from EUR, the catalog currency. They are fixed on purpose. A
@@ -32,6 +33,19 @@ num? toEur(num amount, String from) {
 /// The currency of the catalog's `value_hint`. Hints in another currency are
 /// ignored.
 const String catalogCurrency = 'EUR';
+
+/// The catalog's rough value of [mug] as text in the display [currency], for
+/// example "€30 to €40", or null when the mug has no `value_hint` (or one in
+/// another currency). One shared format for the detail page and the scan.
+String? mugGuideText(Mug mug, DisplayCurrency currency) {
+  final hint = mug.valueHint;
+  if (hint == null || hint.currency != catalogCurrency) return null;
+  final rate = eurRates[currency] ?? 1;
+  String money(num eur) => Strings.money(eur * rate, currency);
+  return hint.low == hint.high
+      ? money(hint.low)
+      : Strings.guideRange(money(hint.low), money(hint.high));
+}
 
 /// One mug of a series, as the Overview's mini plank draws it.
 class SeriesMug {

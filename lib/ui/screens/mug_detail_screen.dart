@@ -247,17 +247,9 @@ class _MugFloor extends StatelessWidget {
     final collection = CollectionScope.of(context);
     final entry = collection.entryOf(mug.id);
     final currency = collection.settings.currency;
-    final rate = eurRates[currency] ?? 1;
     final year = mug.year;
     final series = mug.localSeries;
-    final hint = mug.valueHint;
-    final guideShown = hint != null && hint.currency == catalogCurrency;
-    String money(num eur) => Strings.money(eur * rate, currency);
-    final guide = !guideShown
-        ? null
-        : hint.low == hint.high
-        ? money(hint.low)
-        : Strings.guideRange(money(hint.low), money(hint.high));
+    final guide = mugGuideText(mug, currency);
     final mid = _guideMid();
     final rows = <Widget>[
       if (year != null) _Fact(Strings.detailYear, '$year'),

@@ -216,6 +216,7 @@ const Map<String, String> stringsNb = {
       'Skanneren spør «Er dette riktig krus?» før den legger til.',
   'settingOn': 'På',
   'settingOff': 'Av',
+  'scanPrice': 'Veiledende pris: {price}',
   'scanSummaryCopy': 'Ekstra eksemplar',
 >>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

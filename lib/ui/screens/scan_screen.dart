@@ -35,6 +35,7 @@ import '../widgets/catalog_mug_image.dart';
 import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_outline.dart';
 import '../widgets/mug_picture.dart';
+import '../widgets/suggested_price.dart';
 import 'scan_summary_screen.dart';
 
 /// Quick scan: the camera looks at the outline all the time, like a code
@@ -1369,6 +1370,12 @@ class _ConfirmCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: text.bodySmall,
                     ),
+                  SuggestedPrice(
+                    key: const ValueKey('scan-confirm-price'),
+                    mug: mug,
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium,
+                  ),
                   Row(
                     spacing: AppSpacing.s,
                     children: [
@@ -1642,6 +1649,11 @@ class _ChoiceSheet extends StatelessWidget {
                                         )
                                         case final String meta)
                                       Text(meta, style: text.bodySmall),
+                                    SuggestedPrice(
+                                      key: ValueKey('scan-price-${mugs[i].id}'),
+                                      mug: mugs[i],
+                                      style: text.bodySmall,
+                                    ),
                                   ],
                                 ),
                               ),

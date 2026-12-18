@@ -1057,6 +1057,94 @@ abstract final class Strings {
   static String get photoPreviewLabel =>
       _t('photoPreviewLabel', 'Preview of your photo');
 
+  // Quick scan.
+
+  /// Label of the button on Home that opens the scan screen.
+  static String get scanOpen => _t('scanOpen', 'Scan mugs');
+
+  /// Hint under the mug outline on the scan screen.
+  static String get scanHint => _t(
+    'scanHint',
+    'One mug at a time. Fill the outline, then tap the shutter.',
+  );
+
+  /// Button on the scan screen that scans a photo from the gallery.
+  static String get scanGallery => _t('scanGallery', 'Gallery');
+
+  /// Button that ends the scan session and shows what was added.
+  static String get scanDone => _t('scanDone', 'Done');
+
+  /// Shown while a scan is cut out and looked up.
+  static String get scanLooking =>
+      _t('scanLooking', 'Looking for your mug. One moment.');
+
+  /// The running count on the scan screen: how many mugs this session added.
+  static String scanCount(int n) => _f('scanCount', '{n} added', {'n': n});
+
+  /// The chip after a mug was added by a scan; the button next to it is Undo.
+  static String scanAdded(String name) =>
+      _f('scanAdded', 'Added {name}', {'name': name});
+
+  /// The chip after one more copy of an owned mug was added.
+  static String scanCopyAdded(String name) =>
+      _f('scanCopyAdded', 'Added another {name}', {'name': name});
+
+  /// Title of the list of likely mugs, when the scan is not sure.
+  static String get scanWhich => _t('scanWhich', 'Which mug is this?');
+
+  /// Closes the list of likely mugs without adding any.
+  static String get scanNone => _t('scanNone', 'None of these');
+
+  /// The scan found no mug in the catalog that looks like the photo.
+  static String get scanNoMatch => _t(
+    'scanNoMatch',
+    'We could not tell which mug this is. Try again, or use a photo.',
+  );
+
+  /// The cutout found no single clear mug.
+  static String get scanRefused => _t(
+    'scanRefused',
+    'We could not see one clear mug. Try a plain, darker background away from windows.',
+  );
+
+  /// The cutout took too long.
+  static String get scanSlow => _t(
+    'scanSlow',
+    'The cutout is taking too long. Check your connection (Wi-Fi works best), then try again.',
+  );
+
+  /// This phone cannot cut a mug out of a picture, so it cannot scan.
+  static String get scanNoCutout => _t(
+    'scanNoCutout',
+    'This phone cannot cut the mug out of the picture, so it cannot scan.',
+  );
+
+  /// The cutout failed on this photo.
+  static String get scanCutoutFailed => _t(
+    'scanCutoutFailed',
+    'The mug could not be cut out of this photo. Try again.',
+  );
+
+  /// Title of the question when a scanned mug is already owned.
+  static String scanHaveTitle(String name) =>
+      _f('scanHaveTitle', 'You already have {name}', {'name': name});
+
+  /// The question when a scanned mug is already owned.
+  static String get scanHaveBody => _t('scanHaveBody', 'Add another copy?');
+
+  /// Confirm button of that question.
+  static String get scanHaveYes => _t('scanHaveYes', 'Add a copy');
+
+  /// Cancel button of that question.
+  static String get scanHaveNo => _t('scanHaveNo', 'No');
+
+  /// Title of the page that lists what a scan session added.
+  static String get scanSummaryTitle => _t('scanSummaryTitle', 'Added mugs');
+
+  /// Button on that page that goes back to the shelf.
+  static String get scanSummaryClose =>
+      _t('scanSummaryClose', 'Back to the shelf');
+
   /// A day, as in "8 Dec 2026". The order and the month names are the
   /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),
   /// `{monthNumber}` and `{year}`.

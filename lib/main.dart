@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -13,6 +14,8 @@ import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
+import 'data/fake_mug_matcher.dart';
+import 'data/fake_subject_segmenter.dart';
 import 'data/mlkit_subject_segmenter.dart';
 import 'data/photo_encoder.dart';
 import 'data/photo_janitor.dart';
@@ -21,6 +24,7 @@ import 'data/photo_pipeline.dart';
 import 'data/photo_store.dart';
 import 'data/purchase_gateway.dart';
 import 'data/tflite_mug_matcher.dart';
+import 'logic/mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
 import 'data/review_gateway.dart';
@@ -118,7 +122,7 @@ Future<void> main() async {
       imagePack: imagePack,
       random: Random(sceneSeed),
       capture: _captureServices(documents, photoStore),
-      matcher: await _matcher(documents),
+      matcher: await _matcher(documents, repository),
     ),
   );
   // Moves the PNG photos of earlier versions to WebP, one at a time, once the
@@ -132,6 +136,20 @@ Future<void> main() async {
 PhotoEncoder? _photoEncoder() =>
     Platform.isAndroid ? const ChannelPhotoEncoder() : null;
 
+/// True in a debug build started with `--dart-define=MATCHER=fake`: a fake
+/// matcher that picks mugs from the catalog, to try the scan screen without
+/// the model.
+const bool _fakeMatcher =
+    kDebugMode && String.fromEnvironment('MATCHER') == 'fake';
+
+/// True in a debug build started with `--dart-define=SEGMENTER=fake` (or
+/// `MATCHER=fake`): a fake cut-out, since an emulator cannot download the
+/// Google model. It works with the real matcher too.
+const bool _fakeSegmenter =
+    kDebugMode &&
+    (String.fromEnvironment('SEGMENTER') == 'fake' ||
+        String.fromEnvironment('MATCHER') == 'fake');
+
 /// The camera, cutout and photo storage. Creating them touches nothing: the
 /// camera opens and the segmenter loads only on the "my photo" screen.
 CaptureServices _captureServices(Directory documents, PhotoStore photos) {
@@ -141,7 +159,11 @@ CaptureServices _captureServices(Directory documents, PhotoStore photos) {
   return CaptureServices(
     photos: photos,
     pipeline: PhotoPipeline(
-      Platform.isAndroid ? MlKitSubjectSegmenter() : const NoSegmenter(),
+      _fakeSegmenter
+          ? const FakeSubjectSegmenter()
+          : Platform.isAndroid
+          ? MlKitSubjectSegmenter()
+          : const NoSegmenter(),
       diagnostics: diagnostics,
     ),
     camera: () => PluginCameraGateway(diagnostics: diagnostics),
@@ -150,8 +172,17 @@ CaptureServices _captureServices(Directory documents, PhotoStore photos) {
 }
 
 /// The mug recogniser when its model and vectors were put on the phone, else
-/// null. Only looks at the files: the model loads at the first match.
-Future<TfliteMugMatcher?> _matcher(Directory documents) async {
+/// null. Only looks at the files: the model loads at the first match. A debug
+/// build started with `--dart-define=MATCHER=fake` gets the fake one instead.
+Future<MugMatcher?> _matcher(
+  Directory documents,
+  CatalogRepository repository,
+) async {
+  if (_fakeMatcher) {
+    return FakeMugMatcher(
+      () => [for (final m in repository.value.catalog?.mugs ?? const []) m.id],
+    );
+  }
   if (!Platform.isAndroid && !Platform.isIOS) return null;
   return TfliteMugMatcher.ifInstalled(documents);
 }

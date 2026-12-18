@@ -155,6 +155,7 @@ const Map<String, String> stringsNb = {
   'dateFormat': '{day}. {month} {year}',
   'monthsShort': 'jan.,feb.,mars,apr.,mai,juni,juli,aug.,sep.,okt.,nov.,des.',
   'photoCutoutSlow': 'Utklippet tar for lang tid. Sjekk nettforbindelsen (Wi-Fi fungerer best), og ta bildet på nytt, eller bruk det som det er.',
+<<<<<<< HEAD
   'aboutTitle': 'Om Mukihylly',
   'aboutState': 'Et uoffisielt fanprosjekt',
   'aboutWhat': 'Mukihylly er et gratis, uoffisielt fanprosjekt for folk som samler på Arabia-krus med figurer. Det er laget med kjærlighet, ikke for fortjeneste.',
@@ -168,4 +169,29 @@ const Map<String, String> stringsNb = {
   'aboutLicenses': 'Lisenser',
   'aboutSource': 'Kildekode og bidrag',
   'aboutReport': 'Kontakt / meld fra om et bilde',
+=======
+  'scanOpen': 'Skann krus',
+  'scanHint': 'Ett krus om gangen. Fyll rammen og trykk på utløseren.',
+  'scanGallery': 'Galleri',
+  'scanDone': 'Ferdig',
+  'scanLooking': 'Leter etter kruset ditt. Et øyeblikk.',
+  'scanCount': '{n} lagt til',
+  'scanAdded': 'La til {name}',
+  'scanCopyAdded': 'La til en til av {name}',
+  'scanWhich': 'Hvilket krus er dette?',
+  'scanNone': 'Ingen av disse',
+  'scanNoMatch':
+      'Vi fant ikke ut hvilket krus dette er. Prøv igjen, eller bruk et bilde.',
+  'scanRefused': 'Vi så ikke ett tydelig krus. Prøv en jevn, mørkere bakgrunn borte fra vinduer.',
+  'scanSlow': 'Utklippet tar for lang tid. Sjekk tilkoblingen (Wi-Fi er best), og prøv igjen.',
+  'scanNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet, så den kan ikke skanne.',
+  'scanCutoutFailed':
+      'Kruset kunne ikke klippes ut fra dette bildet. Prøv igjen.',
+  'scanHaveTitle': 'Du har allerede {name}',
+  'scanHaveBody': 'Legge til et eksemplar til?',
+  'scanHaveYes': 'Legg til',
+  'scanHaveNo': 'Nei',
+  'scanSummaryTitle': 'Nye krus',
+  'scanSummaryClose': 'Tilbake til hylla',
+>>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
 };

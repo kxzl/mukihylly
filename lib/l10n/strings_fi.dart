@@ -155,6 +155,7 @@ const Map<String, String> stringsFi = {
   'editionRegular': 'Tavallinen',
   'dateFormat': '{day}.{monthNumber}.{year}',
   'photoCutoutSlow': 'Rajaus kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja ota kuva uudelleen tai käytä sitä sellaisenaan.',
+<<<<<<< HEAD
   'aboutTitle': 'Tietoja Mukihyllystä',
   'aboutState': 'Epävirallinen fanihanke',
   'aboutWhat': 'Mukihylly on ilmainen, epävirallinen fanihanke Arabian hahmomukien keräilijöille. Se on tehty rakkaudesta, ei voiton vuoksi.',
@@ -168,4 +169,28 @@ const Map<String, String> stringsFi = {
   'aboutLicenses': 'Lisenssit',
   'aboutSource': 'Lähdekoodi ja osallistuminen',
   'aboutReport': 'Yhteystiedot / ilmoita kuvasta',
+=======
+  'scanOpen': 'Skannaa mukeja',
+  'scanHint': 'Yksi muki kerrallaan. Täytä kehys ja paina suljinta.',
+  'scanGallery': 'Galleria',
+  'scanDone': 'Valmis',
+  'scanLooking': 'Etsitään mukia. Hetki.',
+  'scanCount': '{n} lisätty',
+  'scanAdded': 'Lisättiin {name}',
+  'scanCopyAdded': 'Lisättiin toinen {name}',
+  'scanWhich': 'Mikä muki tämä on?',
+  'scanNone': 'Ei mikään näistä',
+  'scanNoMatch': 'Emme tunnistaneet mukia. Yritä uudelleen tai käytä kuvaa.',
+  'scanRefused': 'Emme nähneet yhtä selvää mukia. Kokeile tasaista, tummempaa taustaa kauempana ikkunoista.',
+  'scanSlow': 'Rajaus kestää liian kauan. Tarkista yhteys (Wi-Fi on paras) ja yritä uudelleen.',
+  'scanNoCutout':
+      'Tämä puhelin ei osaa rajata mukia kuvasta, joten se ei voi skannata.',
+  'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',
+  'scanHaveTitle': 'Sinulla on jo {name}',
+  'scanHaveBody': 'Lisätäänkö toinen kappale?',
+  'scanHaveYes': 'Lisää kappale',
+  'scanHaveNo': 'Ei',
+  'scanSummaryTitle': 'Lisätyt mukit',
+  'scanSummaryClose': 'Takaisin hyllyyn',
+>>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
 };

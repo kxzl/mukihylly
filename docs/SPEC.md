@@ -192,6 +192,13 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
+- **Quick scan (decided 2026-12-17):** point the camera at one mug at a time (no shelf mode). The app cuts the mug out
+  (style C), asks the on-device matcher, and when it is very sure adds the catalog mug at once with an Undo chip and a
+  running count; otherwise it lists the top five to pick from, with "None of these". All data (name, year, series, value
+  range) stays in the catalog entry; the user's cut-out is kept as their photo. A mug already owned is asked about ("add
+  another copy?"); a wishlist mug moves to owned. A gallery photo is a second input. The scan button shows only when a
+  matcher is installed. Earlier plan (matching only against the user's own photos) is replaced for the catalog; the
+  matcher is a separate change (`MugMatcher`).
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.
 

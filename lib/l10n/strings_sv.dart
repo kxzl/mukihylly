@@ -156,6 +156,7 @@ const Map<String, String> stringsSv = {
   'dateFormat': '{day} {month} {year}',
   'monthsShort': 'jan.,feb.,mars,apr.,maj,juni,juli,aug.,sep.,okt.,nov.,dec.',
   'photoCutoutSlow': 'Frilägget tar för lång tid. Kontrollera anslutningen (Wi-Fi fungerar bäst), ta sedan om bilden eller använd den som den är.',
+<<<<<<< HEAD
   'aboutTitle': 'Om Mukihylly',
   'aboutState': 'Ett inofficiellt fanprojekt',
   'aboutWhat': 'Mukihylly är ett gratis, inofficiellt fanprojekt för dig som samlar på Arabias figurmuggar. Det är gjort med kärlek, inte för vinst.',
@@ -169,4 +170,29 @@ const Map<String, String> stringsSv = {
   'aboutLicenses': 'Licenser',
   'aboutSource': 'Källkod och bidrag',
   'aboutReport': 'Kontakt / rapportera en bild',
+=======
+  'scanOpen': 'Skanna muggar',
+  'scanHint': 'En mugg i taget. Fyll ramen och tryck på avtryckaren.',
+  'scanGallery': 'Galleri',
+  'scanDone': 'Klar',
+  'scanLooking': 'Letar efter din mugg. Ett ögonblick.',
+  'scanCount': '{n} tillagda',
+  'scanAdded': 'Lade till {name}',
+  'scanCopyAdded': 'Lade till en till av {name}',
+  'scanWhich': 'Vilken mugg är det här?',
+  'scanNone': 'Ingen av dessa',
+  'scanNoMatch':
+      'Vi kunde inte se vilken mugg det är. Försök igen, eller använd en bild.',
+  'scanRefused': 'Vi såg inte en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster.',
+  'scanSlow': 'Urklippet tar för lång tid. Kontrollera anslutningen (Wi-Fi är bäst) och försök igen.',
+  'scanNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden, så den kan inte skanna.',
+  'scanCutoutFailed':
+      'Muggen kunde inte klippas ut ur den här bilden. Försök igen.',
+  'scanHaveTitle': 'Du har redan {name}',
+  'scanHaveBody': 'Lägga till ett exemplar till?',
+  'scanHaveYes': 'Lägg till',
+  'scanHaveNo': 'Nej',
+  'scanSummaryTitle': 'Tillagda muggar',
+  'scanSummaryClose': 'Tillbaka till hyllan',
+>>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
 };

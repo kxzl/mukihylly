@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/camera_gateway.dart';
 import '../data/capture_diagnostics.dart';
 import '../data/photo_pipeline.dart';
+import '../data/photo_picker.dart';
 import '../data/photo_store.dart';
 
 /// What the "my photo" feature needs: where photos are kept, the cutout and
@@ -13,6 +16,7 @@ class CaptureServices {
     required this.pipeline,
     required this.camera,
     this.diagnostics,
+    this.pickPhoto = pickGalleryPhoto,
   });
 
   final PhotoStore photos;
@@ -23,6 +27,10 @@ class CaptureServices {
 
   /// The diagnostics readout of a phone test build, or null.
   final CaptureDiagnostics? diagnostics;
+
+  /// Lets the user pick one photo from the gallery (the scan screen's second
+  /// input), or null when they cancel. Tests give a fake.
+  final Future<File?> Function() pickPhoto;
 }
 
 /// Gives the screens the [CaptureServices], or nothing: without services the

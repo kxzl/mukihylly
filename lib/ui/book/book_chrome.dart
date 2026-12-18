@@ -16,6 +16,7 @@ class BookHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.back = false,
+    this.leading,
     this.ribbon,
     this.signSize = PencilTokens.handJitterFrom,
     this.stringLength = 12,
@@ -25,6 +26,10 @@ class BookHeader extends StatelessWidget {
 
   /// Show the dog-ear corner (Back) on the left.
   final bool back;
+
+  /// A button on the left in place of the dog-ear (Home's scan button), or
+  /// null. It takes the same room as the dog-ear.
+  final Widget? leading;
 
   /// The bookmark on the right, or null.
   final Widget? ribbon;
@@ -43,7 +48,9 @@ class BookHeader extends StatelessWidget {
       children: [
         SizedBox(
           width: side,
-          child: back
+          child: leading != null
+              ? Align(alignment: Alignment.topLeft, child: leading)
+              : back
               ? const Align(alignment: Alignment.topLeft, child: DogEarBack())
               : null,
         ),

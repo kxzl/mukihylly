@@ -192,5 +192,10 @@ const Map<String, String> stringsFi = {
   'scanHaveNo': 'Ei',
   'scanSummaryTitle': 'Lisätyt mukit',
   'scanSummaryClose': 'Takaisin hyllyyn',
+<<<<<<< HEAD
 >>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
+=======
+  'scanCopyLimit': 'Sinulla on jo suurin määrä kappaleita mukista {name}, jonka sovellus laskee.',
+  'scanSummaryCopy': 'Lisäkappale',
+>>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

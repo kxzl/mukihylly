@@ -1138,6 +1138,17 @@ abstract final class Strings {
   /// Cancel button of that question.
   static String get scanHaveNo => _t('scanHaveNo', 'No');
 
+  /// A scanned mug is owned and already has the most copies the app counts.
+  static String scanCopyLimit(String name) => _f(
+    'scanCopyLimit',
+    'You already have the most copies of {name} the app can count.',
+    {'name': name},
+  );
+
+  /// Under a mug on the summary page: this add was one more of a mug the user
+  /// already owned.
+  static String get scanSummaryCopy => _t('scanSummaryCopy', 'Extra copy');
+
   /// Title of the page that lists what a scan session added.
   static String get scanSummaryTitle => _t('scanSummaryTitle', 'Added mugs');
 

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
+import '../../data/fake_mug_matcher.dart';
 import '../../data/photo_pipeline.dart';
 import '../../data/scan_adder.dart';
 import '../../logic/mug_matcher.dart';
@@ -81,6 +82,16 @@ class _ScanScreenState extends State<ScanScreen>
   /// True while a photo is being cut out and looked up.
   bool _working = false;
 
+  /// True from the shutter tap until its photo is back, and while the gallery
+  /// picker is open: no second scan may start in either.
+  bool _shooting = false;
+  bool _picking = false;
+
+  /// True while a scan, a shot, the picker, the question or the list holds the
+  /// screen: the shutter, Gallery and Done wait.
+  bool get _busy =>
+      _working || _shooting || _picking || _asking || _choices != null;
+
   /// Why the last scan added nothing, or null.
   String? _notice;
 
@@ -145,23 +156,40 @@ class _ScanScreenState extends State<ScanScreen>
   // ---------------------------------------------------------------- a scan
 
   Future<void> _shoot() async {
-    if (_working || _choices != null) return;
-    final path = await takePhoto();
-    if (path == null || !mounted) return;
-    await _scan(File(path), ownsFile: true);
-    shotHandled();
+    if (_busy) return;
+    setState(() => _shooting = true);
+    try {
+      final path = await takePhoto();
+      if (path == null) return;
+      if (!mounted) {
+        // The screen closed during the shot: the file is ours to delete.
+        unawaited(
+          File(path).delete().then<void>((_) {}, onError: (Object _) {}),
+        );
+        return;
+      }
+      await _scan(File(path), ownsFile: true);
+    } finally {
+      if (mounted) {
+        setState(() => _shooting = false);
+        shotHandled();
+      }
+    }
   }
 
   Future<void> _pickFromGallery() async {
-    if (_working || _choices != null) return;
-    final File? file;
+    if (_busy) return;
+    setState(() => _picking = true);
+    File? file;
     try {
       file = await widget.services.pickPhoto();
     } catch (e) {
       diagnostics?.event('gallery pick failed: $e');
-      return;
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
-    if (file == null || !mounted) return;
+    // Looked at again after the wait: something may have started meanwhile.
+    if (file == null || !mounted || _busy) return;
     // The gallery file is the user's: never deleted here.
     await _scan(file, ownsFile: false);
   }
@@ -195,6 +223,10 @@ class _ScanScreenState extends State<ScanScreen>
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);
       }
+    } catch (e) {
+      // The pipeline promises never to throw; if it does, the screen lives on.
+      diagnostics?.event('scan failed: $e');
+      if (mounted) _say(Strings.scanCutoutFailed);
     } finally {
       if (ownsFile) {
         unawaited(photo.delete().then<void>((_) {}, onError: (Object _) {}));
@@ -225,13 +257,14 @@ class _ScanScreenState extends State<ScanScreen>
     ];
     if (mugs.isEmpty) {
       _say(Strings.scanNoMatch);
-    } else if (result.autoAdd && _mug(result.top.first.mugId) == mugs.first) {
+    } else if (result.autoAdd && result.top.first.mugId == mugs.first.id) {
       await _addMug(mugs.first, png);
     } else {
       setState(() {
         _choices = mugs;
         _choicePng = png;
       });
+      _holdUndo(true);
     }
   }
 
@@ -239,26 +272,54 @@ class _ScanScreenState extends State<ScanScreen>
   Future<void> _addMug(Mug mug, Uint8List png) async {
     final adder = _adder!;
     if (adder.owns(mug.id)) {
+      if (adder.atCopyLimit(mug.id)) {
+        _say(Strings.scanCopyLimit(mug.name));
+        return;
+      }
       setState(() => _asking = true);
-      final more = await showPencilConfirm(
-        context,
-        title: Strings.scanHaveTitle(mug.name),
-        message: Strings.scanHaveBody,
-        confirmLabel: Strings.scanHaveYes,
-        cancelLabel: Strings.scanHaveNo,
-      );
-      if (!mounted) return;
-      setState(() => _asking = false);
-      if (!more) return;
+      _holdUndo(true);
+      final bool more;
+      try {
+        more = await showPencilConfirm(
+          context,
+          title: Strings.scanHaveTitle(mug.name),
+          message: Strings.scanHaveBody,
+          confirmLabel: Strings.scanHaveYes,
+          cancelLabel: Strings.scanHaveNo,
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _asking = false);
+          _holdUndo(false);
+        }
+      }
+      if (!more || !mounted) return;
     }
     final added = await adder.add(mug.id, png);
     if (!mounted) return;
-    _undoTimer?.cancel();
-    _undoTimer = Timer(MotionSpecs.noteHoldUndo, _forgetUndo);
+    _armUndo();
     setState(() {
       _added.add(added);
       _undoable = added;
     });
+  }
+
+  /// Starts the Undo chip's whole countdown over.
+  void _armUndo() {
+    _undoTimer?.cancel();
+    _undoTimer = Timer(MotionSpecs.noteHoldUndo, _forgetUndo);
+  }
+
+  /// Holds the Undo chip's countdown while the question or the list is on
+  /// screen, so the chip never runs out behind them; when they close, it
+  /// gets its full time again.
+  void _holdUndo(bool hold) {
+    if (_undoable == null) return;
+    if (hold) {
+      _undoTimer?.cancel();
+    } else {
+      _armUndo();
+    }
   }
 
   void _forgetUndo() {
@@ -284,6 +345,7 @@ class _ScanScreenState extends State<ScanScreen>
       _choicePng = null;
       _working = true;
     });
+    _holdUndo(false);
     try {
       await _addMug(mug, png);
     } finally {
@@ -291,20 +353,23 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  void _noneOfThese() => setState(() {
-    _choices = null;
-    _choicePng = null;
-  });
+  void _noneOfThese() {
+    setState(() {
+      _choices = null;
+      _choicePng = null;
+    });
+    _holdUndo(false);
+  }
 
   void _close() => Navigator.of(context).pop();
 
   void _done() {
     if (_added.isEmpty) return _close();
-    final ids = [for (final a in _added) a.mugId];
+    final added = List<ScanAdded>.of(_added);
     Navigator.of(context).pushReplacement(
       PageTurnRoute<void>(
         settings: const RouteSettings(name: '/scan/done'),
-        builder: (_) => ScanSummaryScreen(mugIds: ids),
+        builder: (_) => ScanSummaryScreen(added: added),
       ),
     );
   }
@@ -316,7 +381,14 @@ class _ScanScreenState extends State<ScanScreen>
     final colors = context.appColors;
     // Reading the catalog here rebuilds the screen when it loads.
     CatalogScope.of(context);
-    final busy = _working || _choices != null;
+    final busy = _busy;
+    // What the scan is doing or why it added nothing; the question and the
+    // list speak for themselves.
+    final status = _asking || _choices != null
+        ? null
+        : _working
+        ? Strings.scanLooking
+        : _notice;
     final base = switch (phase) {
       CameraPhase.failed => CameraProblem(
         failure: failure,
@@ -334,10 +406,10 @@ class _ScanScreenState extends State<ScanScreen>
       CameraPhase.opening => const CameraOpening(),
       _ => _Viewfinder(
         gateway: _camera,
-        working: _working,
-        // The pill gives way to the question and to the list.
-        showPill: !_asking && _choices == null,
-        notice: _notice,
+        busy: busy,
+        // The hint gives way to the status, the question and the list.
+        showHint: status == null && !_asking && _choices == null,
+        fake: widget.matcher is FakeMugMatcher,
         onShoot: _shoot,
         onGallery: busy ? null : _pickFromGallery,
       ),
@@ -370,6 +442,9 @@ class _ScanScreenState extends State<ScanScreen>
                   ),
                 ),
               ),
+            // In every branch: the camera may be off and the gallery still on.
+            if (status != null)
+              _StatusPill(text: status, working: _working && !_asking),
             if (_choices case final List<Mug> mugs)
               _ChoiceSheet(mugs: mugs, onPick: _choose, onNone: _noneOfThese),
             _TopBar(
@@ -449,24 +524,23 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// The preview with the outline and hint, the notice or working card, the
-/// gallery button and the shutter.
+/// The preview with the outline and hint, the gallery button and the shutter.
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
     required this.gateway,
-    required this.working,
-    required this.showPill,
-    required this.notice,
+    required this.busy,
+    required this.showHint,
+    required this.fake,
     required this.onShoot,
     required this.onGallery,
   });
 
   final CameraGateway gateway;
-  final bool working;
+  final bool busy;
+  final bool showHint;
 
-  /// False while the question or the list of mugs is on screen.
-  final bool showPill;
-  final String? notice;
+  /// A fake matcher is on (a debug build): say so on screen.
+  final bool fake;
   final VoidCallback onShoot;
   final VoidCallback? onGallery;
 
@@ -491,25 +565,16 @@ class _Viewfinder extends StatelessWidget {
                   spacing: AppSpacing.m,
                   children: [
                     MugOutline(width: width),
-                    if (showPill)
+                    if (showHint)
                       PencilCard(
-                        key: working
-                            ? const ValueKey('scan-working')
-                            : notice != null
-                            ? const ValueKey('scan-notice')
-                            : const ValueKey('scan-hint'),
+                        key: const ValueKey('scan-hint'),
                         carriesText: false,
-                        tint: notice != null && !working
-                            ? PencilTint.heart
-                            : null,
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.m,
                           vertical: AppSpacing.s,
                         ),
                         child: Text(
-                          working
-                              ? Strings.scanLooking
-                              : (notice ?? Strings.scanHint),
+                          Strings.scanHint,
                           textAlign: TextAlign.center,
                           style: text.bodyMedium,
                         ),
@@ -543,14 +608,73 @@ class _Viewfinder extends StatelessWidget {
                       ),
                     ),
                   ),
-                  CaptureShutter(enabled: !working, onPressed: onShoot),
-                  const Expanded(child: SizedBox.shrink()),
+                  CaptureShutter(enabled: !busy, onPressed: onShoot),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: fake
+                          ? const Padding(
+                              padding: EdgeInsets.only(right: AppSpacing.s),
+                              // Developer text, English only: a debug build
+                              // with a fake matcher adds random mugs.
+                              child: PencilTag(
+                                key: ValueKey('scan-fake-badge'),
+                                label: 'FAKE MATCHER',
+                                hanging: false,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// What the scan is doing ("looking for your mug") or why it added nothing, on
+/// a card above the buttons. Drawn over the camera view and over the problem
+/// view alike, so the gallery path always has feedback.
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.text, required this.working});
+
+  final String text;
+  final bool working;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.m,
+          right: AppSpacing.m,
+          bottom: AppSizes.shutter + AppSpacing.l * 2,
+        ),
+        child: Semantics(
+          liveRegion: true,
+          child: PencilCard(
+            key: working
+                ? const ValueKey('scan-working')
+                : const ValueKey('scan-notice'),
+            carriesText: false,
+            tint: working ? null : PencilTint.heart,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.m,
+              vertical: AppSpacing.s,
+            ),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -532,6 +532,17 @@ def set_b2(big):
     e += [L(hs.smooth(finger)), L(hs.smooth(nail), O * 0.85)] + ripple(ar1, O) + ripple(ar2, O)
     I['touch'] = e
 
+    # camera: a body with a raised viewfinder bump and a round lens. Its own hand, so the glyphs above keep their data.
+    hc = Hand(37, 0.2, 0.04)
+    cam = [rect_ring(3.6, 8.9, 20.4, 18.4)]
+    lens = [circ_ring(12, 13.6, 3.2, 16)]
+    e = [HT(hc, cam, 'lav', HS, HW, HO, inset=(0.8, 1.2))]
+    e += [HT(hc, lens, 'cot', HS, HW, HO, inset=(0.5, 0.9))]
+    e += [L(hc.bowed([(3.2, 8.4), (8.5, 8.5), (9.7, 5.7), (14.3, 5.6), (15.5, 8.4), (20.8, 8.3), (20.9, 19), (3.1, 19)],
+                     0.2, end='gap', ge=0.8)),
+          L(hc.smooth(circ(12, 13.6, 3.2, 20, 370, 9, 0.3)), O * 0.9)]
+    I['camera'] = e
+
     # Optical centring: the floor line pulls the overview low and small, so it
     # is moved up to the middle of the grid and scaled up a little.
     I['overview'] = [transform_stroke(st, 1.1, 0, -1.87) for st in I['overview']]
@@ -754,7 +765,7 @@ GLYPHS = [('overview', 'overview'), ('settings', 'settings'), ('heart', 'wishlis
           ('heartf', 'wishlistFilled'), ('owned', 'owned'), ('back', 'back'), ('forward', 'forward'),
           ('search', 'search'), ('sort', 'sort'), ('filter', 'filter'), ('mug', 'mug'),
           ('lock', 'lock'), ('shuffle', 'shuffle'), ('plus', 'plus'), ('minus', 'minus'),
-          ('radioOff', 'radioOff'), ('touch', 'touch')]
+          ('radioOff', 'radioOff'), ('touch', 'touch'), ('camera', 'camera')]
 
 
 def dart_wrap(items, indent, width=78):

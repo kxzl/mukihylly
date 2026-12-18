@@ -171,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   excludeFromSemantics: true,
                   child: PencilStickerButton(
                     key: const ValueKey('scan-open'),
-                    glyph: PencilGlyph.plus,
+                    glyph: PencilGlyph.camera,
                     label: Strings.scanOpen,
                     onPressed: () => ScanScreen.open(context),
                   ),

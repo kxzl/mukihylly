@@ -176,7 +176,7 @@ const Map<String, String> stringsSv = {
   'scanGallery': 'Galleri',
   'scanDone': 'Klar',
   'scanLooking': 'Letar efter din mugg. Ett ögonblick.',
-  'scanCount': '{n} tillagda',
+  'scanCount': 'Tillagda: {n}',
   'scanAdded': 'Lade till {name}',
   'scanCopyAdded': 'Lade till en till av {name}',
   'scanWhich': 'Vilken mugg är det här?',
@@ -194,5 +194,10 @@ const Map<String, String> stringsSv = {
   'scanHaveNo': 'Nej',
   'scanSummaryTitle': 'Tillagda muggar',
   'scanSummaryClose': 'Tillbaka till hyllan',
+<<<<<<< HEAD
 >>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
+=======
+  'scanCopyLimit': 'Du har redan flest exemplar av {name} som appen kan räkna.',
+  'scanSummaryCopy': 'Extra exemplar',
+>>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

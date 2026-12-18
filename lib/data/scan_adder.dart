@@ -39,6 +39,15 @@ class ScanAdder {
   /// more copy).
   bool owns(String mugId) => store.value.isOwned(mugId);
 
+  /// True when [mugId] is owned and already has the most copies the app counts
+  /// ([CollectionEntry.maxDuplicates] extra ones): one more cannot be added.
+  bool atCopyLimit(String mugId) {
+    final entry = store.value.entryOf(mugId);
+    return entry != null &&
+        entry.mark == Mark.owned &&
+        entry.duplicates >= CollectionEntry.maxDuplicates;
+  }
+
   /// Marks [mugId] as owned and keeps [png] as its photo. A wishlist mug moves
   /// to owned. An owned mug gets one more copy ([CollectionEntry.duplicates]);
   /// the caller asks first. A mug that already has a photo keeps it: a scan

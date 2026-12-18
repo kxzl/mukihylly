@@ -69,6 +69,7 @@ void main() {
       PencilGlyph.minus,
       PencilGlyph.radioOff,
       PencilGlyph.touch,
+      PencilGlyph.camera,
     ];
 
     test('each has an ink outline in both drawings', () {

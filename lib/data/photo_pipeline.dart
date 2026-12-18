@@ -253,7 +253,8 @@ class PhotoPipeline {
   /// Cuts the mug out of [photo], checks the mask and bakes the paper cut-out
   /// (style C). [seedName] (the mug id) seeds its random parts: the same id
   /// gives the same paper with one Dart SDK (Dart does not promise its
-  /// generator stays the same across versions). When the mask is not fit for
+  /// generator stays the same across versions). The quick scan does not know
+  /// the mug yet and passes a scan counter instead. When the mask is not fit for
   /// the cut-out (it touches the frame, is too thin) or the bake fails, the
   /// result is the normalized print-card picture with `cutout` false, and the
   /// readout says why. The bake runs in its own isolate, one at a time;

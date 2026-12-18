@@ -36,7 +36,6 @@ import 'ui/glyph_warm_up.dart';
 import 'ui/book/paper_lift.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
-import 'ui/recognition_scope.dart';
 import 'ui/support_scope.dart';
 import 'ui/treat_scope.dart';
 

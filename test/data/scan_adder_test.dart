@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_encoder.dart';
+import 'package:mukihylly/data/photo_migrator.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/data/scan_adder.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -265,6 +266,160 @@ void main() {
       expect(store.value.entryOf('alpha')!.photo, 'photos/alpha.webp');
       expect(store.value.entryOf('alpha')!.duplicates, 0);
       expect(photo('alpha.webp').readAsBytesSync(), [9, 9, 9]);
+    });
+
+    group('Undo reverts only what the add did (review of 9d5d3e7)', () {
+      PhotoMigrator migratorOf(CollectionStore store) =>
+          PhotoMigrator(collection: store, photos: webpStore(), log: (_) {});
+
+      test(
+        'Undo of a copy keeps a photo the migrator converted meanwhile',
+        () async {
+          // An owned mug with a PNG photo from before WebP; the scan adds one
+          // more copy; the migrator moves the photo to WebP; then Undo.
+          final store = storeOf({
+            'alpha': CollectionEntry(
+              mark: Mark.owned,
+              added: DateTime(2026, 12, 1),
+              photo: 'photos/alpha.png',
+              photoAt: 5,
+            ),
+          });
+          photo('alpha.png')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(List.filled(1000, 1));
+          final adder = ScanAdder(store: store, photos: webpStore());
+          final added = await adder.add('alpha', null);
+          expect(added.copy, isTrue);
+          expect(await migratorOf(store).run(), 1);
+          expect(store.value.entryOf('alpha')!.photo, 'photos/alpha.webp');
+          await adder.undo(added);
+          final entry = store.value.entryOf('alpha')!;
+          expect(entry.duplicates, 0);
+          expect(entry.photo, 'photos/alpha.webp');
+          expect(entry.photoAt, 5);
+          expect(photo('alpha.webp').existsSync(), isTrue);
+        },
+      );
+
+      test(
+        'Undo of wishlist to owned keeps the wishlist mug\'s photo',
+        () async {
+          final store = storeOf({
+            'alpha': CollectionEntry(
+              mark: Mark.wishlist,
+              added: DateTime(2026, 12, 1),
+              everOwned: true,
+              photo: 'photos/alpha.png',
+              photoAt: 5,
+            ),
+          });
+          photo('alpha.png')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(List.filled(1000, 1));
+          final adder = ScanAdder(store: store, photos: webpStore());
+          final added = await adder.add('alpha', null);
+          expect(await migratorOf(store).run(), 1);
+          await adder.undo(added);
+          final entry = store.value.entryOf('alpha')!;
+          expect(entry.mark, Mark.wishlist);
+          expect(entry.photo, 'photos/alpha.webp');
+          expect(photo('alpha.webp').existsSync(), isTrue);
+        },
+      );
+
+      test(
+        'Undo of a copy keeps the photo of the earlier add\'s bake',
+        () async {
+          final store = storeOf({});
+          final adder = ScanAdder(store: store, photos: webpStore());
+          final a1 = await adder.add(
+            'alpha',
+            null,
+          ); // its bake is still running
+          final a2 = await adder.add('alpha', null); // one more copy
+          expect(a2.copy, isTrue);
+          final a1Done = await adder.attachPhoto(a1, tinyPng());
+          expect(a1Done.photoSaved, isTrue);
+          await adder.undo(a2);
+          final entry = store.value.entryOf('alpha')!;
+          expect(entry.mark, Mark.owned);
+          expect(entry.duplicates, 0);
+          expect(entry.photo, 'photos/alpha.webp');
+          expect(photo('alpha.webp').existsSync(), isTrue);
+        },
+      );
+
+      test('Undo of the add that wrote the photo removes it, also after a conversion', () async {
+        final store = storeOf({});
+        // Saved as PNG (no encoder), converted later by the migrator.
+        final adder = ScanAdder(store: store, photos: PhotoStore(docs));
+        final added = await adder.add('alpha', tinyPng());
+        expect(store.value.entryOf('alpha')!.photo, 'photos/alpha.png');
+        // The PNG here is far smaller than a real one; make the fake smaller.
+        final tiny = _Enc(Uint8List.fromList([1]));
+        final migrator = PhotoMigrator(
+          collection: store,
+          photos: PhotoStore(docs, encoder: tiny, verify: (_, _) async => true),
+          log: (_) {},
+        );
+        expect(await migrator.run(), 1);
+        expect(store.value.entryOf('alpha')!.photo, 'photos/alpha.webp');
+        await adder.undo(added);
+        expect(store.value.entryOf('alpha'), isNull);
+        expect(photo('alpha.webp').existsSync(), isFalse);
+        expect(photo('alpha.png').existsSync(), isFalse);
+      });
+
+      test(
+        'a scan attach does not take a photo the mug got meanwhile',
+        () async {
+          final store = storeOf({});
+          final inEncoder = Completer<void>();
+          final release = Completer<void>();
+          final enc = _Enc(
+            webpBytes,
+            gate: () async {
+              inEncoder.complete();
+              await release.future;
+            },
+          );
+          final adder = ScanAdder(
+            store: store,
+            photos: webpStore(enc: enc),
+          );
+          final added = await adder.add('alpha', null);
+          final attach = adder.attachPhoto(added, tinyPng());
+          await inEncoder.future;
+          // The entry got a photo of its own while the encoder worked.
+          store.setPhoto('alpha', 'photos/other.png', at: 9);
+          release.complete();
+          final done = await attach;
+          expect(identical(done, added), isTrue);
+          expect(store.value.entryOf('alpha')!.photo, 'photos/other.png');
+        },
+      );
+
+      test('Undo runs inside the migrator\'s exclusive turn', () async {
+        final store = storeOf({});
+        final migrator = migratorOf(store);
+        final adder = ScanAdder(
+          store: store,
+          photos: webpStore(),
+          migrator: migrator,
+        );
+        final added = await adder.add('alpha', null);
+        final gate = Completer<void>();
+        var undone = false;
+        final hold = migrator.exclusive(() => gate.future);
+        final undo = adder.undo(added).then((_) => undone = true);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(undone, isFalse, reason: 'waits for the exclusive turn');
+        expect(store.value.entryOf('alpha'), isNotNull);
+        gate.complete();
+        await Future.wait<void>([hold, undo]);
+        expect(store.value.entryOf('alpha'), isNull);
+      });
     });
   });
 }

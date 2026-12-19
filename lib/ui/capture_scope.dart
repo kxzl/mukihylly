@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../data/camera_gateway.dart';
 import '../data/capture_diagnostics.dart';
 import '../data/frame_analyzer.dart';
+import '../data/photo_migrator.dart';
 import '../data/photo_pipeline.dart';
 import '../data/photo_picker.dart';
 import '../data/photo_store.dart';
@@ -20,6 +21,7 @@ class CaptureServices {
     this.diagnostics,
     this.pickPhoto = pickGalleryPhoto,
     this.frameAnalyzer,
+    this.migrator,
   });
 
   final PhotoStore photos;
@@ -38,6 +40,9 @@ class CaptureServices {
   /// Makes the analyzer of the scan screen's live loop for a matcher, or null
   /// for the real one ([LiveFrameAnalyzer]). Tests give a fake.
   final FrameAnalyzer Function(MugMatcher matcher)? frameAnalyzer;
+
+  /// The photo migrator, so the scan's Undo runs in its exclusive turn.
+  final PhotoMigrator? migrator;
 }
 
 /// Gives the screens the [CaptureServices], or nothing: without services the

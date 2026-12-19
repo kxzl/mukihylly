@@ -122,7 +122,7 @@ Future<void> main() async {
       ),
       imagePack: imagePack,
       random: Random(sceneSeed),
-      capture: _captureServices(documents, photoStore),
+      capture: _captureServices(documents, photoStore, migrator),
       matcher: await _matcher(documents, repository),
     ),
   );
@@ -161,12 +161,17 @@ const bool _fakeFrames =
 
 /// The camera, cutout and photo storage. Creating them touches nothing: the
 /// camera opens and the segmenter loads only on the "my photo" screen.
-CaptureServices _captureServices(Directory documents, PhotoStore photos) {
+CaptureServices _captureServices(
+  Directory documents,
+  PhotoStore photos,
+  PhotoMigrator migrator,
+) {
   // The readout of a debug build or a phone test build (see
   // kCaptureDiagnostics); a normal release build has none.
   final diagnostics = kCaptureDiagnostics ? CaptureDiagnostics() : null;
   return CaptureServices(
     photos: photos,
+    migrator: migrator,
     pipeline: PhotoPipeline(
       _fakeSegmenter
           ? const FakeSubjectSegmenter()

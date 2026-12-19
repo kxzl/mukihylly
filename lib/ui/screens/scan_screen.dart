@@ -234,6 +234,7 @@ class _ScanScreenState extends State<ScanScreen>
     _adder ??= ScanAdder(
       store: CollectionScope.storeOf(context),
       photos: widget.services.photos,
+      migrator: widget.services.migrator,
     );
   }
 

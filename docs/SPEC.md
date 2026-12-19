@@ -218,8 +218,9 @@ Made by the owner on 2026-12-03 unless noted.
    pack exists, the app frames whatever image it gets (issue 9).
 2. **Mug data fields:** beyond the fields in section 6: volume, EAN, designer, market (country-only releases),
    Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
-3. **Currency:** v1 shows values in the currency of the catalog's `value_hint` (EUR). A user-chosen currency is not
-   decided.
+3. **Currency:** a `value_hint` in any currency the app has a fixed rate for (EUR, NOK, SEK) is converted through EUR
+   and shown in the display currency chosen in Settings (the detail page, the scan and the Overview total agree).
+   A hint in another currency is ignored.
 4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
    keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
    call.

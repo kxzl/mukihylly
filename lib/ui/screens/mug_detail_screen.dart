@@ -233,32 +233,16 @@ class _MugFloor extends StatelessWidget {
   /// Large text: the stage has no room, so the mug sits on the floor.
   final bool mugOnFloor;
 
-  /// The middle of the catalog range in EUR, or null. A range in another
-  /// currency is ignored.
-  num? _guideMid() {
-    final hint = mug.valueHint;
-    if (hint == null || hint.currency != catalogCurrency) return null;
-    return (hint.low + hint.high) / 2;
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final collection = CollectionScope.of(context);
     final entry = collection.entryOf(mug.id);
     final currency = collection.settings.currency;
-    final rate = eurRates[currency] ?? 1;
     final year = mug.year;
     final series = mug.localSeries;
-    final hint = mug.valueHint;
-    final guideShown = hint != null && hint.currency == catalogCurrency;
-    String money(num eur) => Strings.money(eur * rate, currency);
-    final guide = !guideShown
-        ? null
-        : hint.low == hint.high
-        ? money(hint.low)
-        : Strings.guideRange(money(hint.low), money(hint.high));
-    final mid = _guideMid();
+    final guide = mugGuideText(mug, currency);
+    final mid = guideMiddleEur(mug.valueHint);
     final rows = <Widget>[
       if (year != null) _Fact(Strings.detailYear, '$year'),
       if (series != null) _Fact(Strings.detailSeries, series),

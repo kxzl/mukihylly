@@ -40,6 +40,9 @@ void main() {
     );
   });
 
+  // The picture is on show for the first 150 ms of each 300 ms cycle.
+  bool onShow(CameraFrame f) => f.atMs % 300 < 150;
+
   testWidgets('streams each picture on a white frame, then a blank gap', (
     tester,
   ) async {
@@ -55,8 +58,11 @@ void main() {
     await tester.runAsync(() async {
       await gateway.open();
       await gateway.startFrames(frames.add);
+      // Wait for a frame of each phase of the 300 ms cycle, not for fixed
+      // times: on a busy machine a timer tick can skip a whole phase of one
+      // cycle, but the next cycle brings it again.
       await waitFor(
-        () => frames.any((f) => f.atMs >= 150) && frames.length > 12,
+        () => frames.any(onShow) && frames.any((f) => !onShow(f)),
         reason: 'frames of a picture and of a gap',
       );
       await gateway.stopFrames();
@@ -67,8 +73,8 @@ void main() {
     expect(frames.first.width, FakeFramesGateway.frameWidth);
     expect(frames.first.height, FakeFramesGateway.frameHeight);
     // On show the middle has the picture's red; in the gap it is all white.
-    final show = frames.firstWhere((f) => f.atMs < 100);
-    final gap = frames.firstWhere((f) => f.atMs >= 170 && f.atMs < 290);
+    final show = frames.firstWhere(onShow);
+    final gap = frames.firstWhere((f) => !onShow(f));
     int red(CameraFrame f) =>
         f.crop(const FrameRegion(0.4, 0.35, 0.6, 0.45), maxSide: 8).pixels[1];
     expect(red(show), lessThan(100));

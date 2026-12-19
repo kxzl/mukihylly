@@ -137,6 +137,18 @@ void main() {
     expect(s.noValue, 1);
   });
 
+  test('a hint in NOK counts through EUR', () {
+    final s = computeOverviewStats(
+      mugs: [
+        _mug('x', hint: const ValueHint(low: 580, high: 580, currency: 'NOK')),
+      ],
+      entries: {'x': _own(duplicates: 1)},
+    );
+    expect(s.total, closeTo(100, 1e-9));
+    expect(s.fromGuide, 1);
+    expect(s.noValue, 0);
+  });
+
   test('all owned mugs without a value', () {
     final s = computeOverviewStats(
       mugs: mugs,

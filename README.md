@@ -3,8 +3,10 @@
 A free app for collectors of Arabia character mugs. Browse a catalog, mark each mug as owned or on the wishlist. No
 mug limit, no account, everything stored on your phone. For Android and iPhone, built with Flutter. Fast, light and flat.
 
-This is a fan project. It is not affiliated with or endorsed by Arabia or Moomin Characters. It uses no licensed Moomin
-art and no Moomin names in the app itself.
+This is an unofficial fan app. It is not affiliated with, authorised by or endorsed by Moomin Characters, Arabia or
+Fiskars. Moomin, Arabia and related names, characters and artwork belong to their owners. The app is free, has no ads and
+makes no money. Mug pictures belong to their rights holders and are shown only to help collectors identify mugs. If you
+hold rights to a picture and want it removed, open an issue and it goes.
 
 ## Status
 
@@ -43,7 +45,12 @@ Every pull request must pass `flutter analyze`, `flutter test` and `flutter buil
 
 ## Contributing
 
-Read `AGENTS.md` (rules for automated workers, and good rules for people too) and `docs/SPEC.md`.
+Contributions are welcome: bug reports, catalog corrections, translations and code.
+
+- Open an issue or a pull request on GitHub: <https://github.com/kxzl/mukihylly>.
+- The maintainer keeps the source of truth on a private Forgejo server and syncs it to GitHub. Accepted pull requests are
+  merged there and appear on GitHub with the next sync.
+- Read `AGENTS.md` (rules for automated workers, and good rules for people too) and `docs/SPEC.md` first.
 
 ## Licence
 

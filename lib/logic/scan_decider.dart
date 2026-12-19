@@ -80,11 +80,14 @@ class ScanDecider {
   /// The ask score for looks that match a segmented cut-out. Fitted on the
   /// benchmark of real photos (2026-12-19, DINOv2-224, 276 positive and 39
   /// negative looks): at 0.72, 38% of the mugs shown were wrong; at 0.88
-  /// none were (22 shown). Target: at most 2% wrong suggestions.
+  /// none were (22 shown). Refit against the mug-only catalog (#153): still
+  /// 0.88 (20 shown, none wrong; 0.72: 40% wrong). Target: at most 2% wrong
+  /// suggestions.
   static const double askScoreCutout = 0.88;
 
   /// The ask score for looks that match a box crop (no segmenter): the same
-  /// fit on box crops gives 0.83 (22 shown, none wrong; 0.82: 1 of 29).
+  /// fit on box crops gives 0.83 (22 shown, none wrong; 0.82: 1 of 29;
+  /// mug-only catalog: 0.83, 18 shown, none wrong).
   static const double askScoreBox = 0.83;
 
   final int needed;

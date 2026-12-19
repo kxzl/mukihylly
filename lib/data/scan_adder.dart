@@ -7,13 +7,7 @@ import 'photo_store.dart';
 
 /// What [ScanAdder.add] changed, so [ScanAdder.undo] can put it back.
 class ScanAdded {
-  const ScanAdded({
-    required this.mugId,
-    required this.before,
-    required this.copy,
-    this.photoPath,
-    this.photoAt,
-  });
+  ScanAdded({required this.mugId, required this.before, required this.copy});
 
   final String mugId;
 
@@ -24,14 +18,19 @@ class ScanAdded {
   /// True when the add was one more copy of a mug that was already owned.
   final bool copy;
 
+  String? _photoPath;
+  int? _photoAt;
+
   /// The path and the save time of the photo this add wrote, or null when it
-  /// wrote none (the mug had a photo, or the photo is still being baked).
-  /// Undo removes a photo only when the entry still has exactly this one.
-  final String? photoPath;
-  final int? photoAt;
+  /// wrote none (the mug had a photo, or the photo is not saved yet). Set
+  /// synchronously at the moment the entry gets the photo, so an Undo during
+  /// the save sees it. Undo removes a photo only when the entry still has
+  /// exactly this one.
+  String? get photoPath => _photoPath;
+  int? get photoAt => _photoAt;
 
   /// True when the scan's cut-out was saved as the mug's photo.
-  bool get photoSaved => photoPath != null;
+  bool get photoSaved => _photoPath != null;
 }
 
 /// Adds a scanned mug to the collection: the mark, and the scan's style C
@@ -74,42 +73,24 @@ class ScanAdder {
     } else {
       store.mark(mugId, Mark.owned);
     }
-    final saved = png != null && before?.photo == null
-        ? await _save(mugId, png)
-        : null;
-    return ScanAdded(
-      mugId: mugId,
-      before: before,
-      copy: copy,
-      photoPath: saved?.$1,
-      photoAt: saved?.$2,
-    );
+    final added = ScanAdded(mugId: mugId, before: before, copy: copy);
+    if (png != null && before?.photo == null) await _save(added, png);
+    return added;
   }
 
   /// Keeps [png] as the photo of the mug [added] (an [add] that had none),
-  /// when the mug is still owned and has no photo. Returns [added] with the
-  /// photo noted, or [added] itself when nothing was saved. [cancelled] is
-  /// asked inside the lock of the mug, just before the file is written: true
-  /// (the add was undone meanwhile) writes nothing.
+  /// when the mug is still owned and has no photo. Returns [added], which
+  /// notes the photo ([ScanAdded.photoSaved]) when one was saved. [cancelled]
+  /// is asked inside the lock of the mug, just before the file is written:
+  /// true (the add was undone meanwhile) writes nothing.
   Future<ScanAdded> attachPhoto(
     ScanAdded added,
     Uint8List png, {
     bool Function()? cancelled,
   }) async {
     if (added.photoSaved || !_canAttach(added.mugId)) return added;
-    final saved = await _save(
-      added.mugId,
-      png,
-      allowed: () => !(cancelled?.call() ?? false),
-    );
-    if (saved == null) return added;
-    return ScanAdded(
-      mugId: added.mugId,
-      before: added.before,
-      copy: added.copy,
-      photoPath: saved.$1,
-      photoAt: saved.$2,
-    );
+    await _save(added, png, allowed: () => !(cancelled?.call() ?? false));
+    return added;
   }
 
   bool _canAttach(String mugId) {
@@ -120,28 +101,35 @@ class ScanAdder {
   /// The file, the entry and the collection on disk, in that order, under the
   /// lock of the mug ([PhotoStore.keep]). The lock-side checks ([allowed] and
   /// "owned, no photo yet") run before the file is written and again when the
-  /// entry is changed. Returns the path and save time written, or null when
-  /// nothing was kept. A photo that cannot be saved does not stop the add.
-  Future<(String, int)?> _save(
-    String mugId,
+  /// entry is changed. The moment the entry gets the photo, its path and save
+  /// time are noted on [added], with no await in between, so an Undo that
+  /// lands while the collection is being saved knows the photo is this add's.
+  /// A photo that cannot be saved does not stop the add.
+  Future<void> _save(
+    ScanAdded added,
     Uint8List png, {
     bool Function()? allowed,
   }) async {
+    final mugId = added.mugId;
     final at = DateTime.now().millisecondsSinceEpoch;
     try {
-      final path = await photos.keep(
+      await photos.keep(
         mugId,
         png,
         current: () => (allowed?.call() ?? true) && _canAttach(mugId),
-        record: (path) =>
-            _canAttach(mugId) &&
-            store.setPhoto(mugId, path, at: at, cutout: true),
+        record: (path) {
+          if (!_canAttach(mugId) ||
+              !store.setPhoto(mugId, path, at: at, cutout: true)) {
+            return false;
+          }
+          added._photoPath = path;
+          added._photoAt = at;
+          return true;
+        },
         flush: store.flushChecked,
       );
-      return path == null ? null : (path, at);
     } catch (_) {
       // The mug is added; only its own picture is missing.
-      return null;
     }
   }
 
@@ -159,29 +147,37 @@ class ScanAdder {
 
   /// Takes back what [added] did and nothing else, on the entry as it is now:
   /// the mark, the copies and the date go back to what they were; the photo
-  /// stays, unless the entry still has exactly the one this add wrote (path
-  /// and save time), which is then removed. A photo the mug had before the
-  /// add, or got from another add, is never touched, whatever the saved
-  /// snapshot says (the migrator may have converted it since). The collection
-  /// is saved first, and only when that worked are files deleted, and only
-  /// those no entry points at. A failed save leaves the files to the photo
-  /// janitor.
+  /// stays, unless the entry has exactly the one this add wrote (path and save
+  /// time), which is then removed. A photo the mug had before the add, or got
+  /// from another add, is never touched, whatever the saved snapshot says (the
+  /// migrator may have converted it since).
+  ///
+  /// The change to the collection happens at once, before the call returns, so
+  /// a scan of the same mug right after sees the undone state. The checked
+  /// save and the deletes then run inside the migrator's exclusive turn: files
+  /// go only when that save worked, and only those no entry points at. A
+  /// failed save leaves the files to the photo janitor.
   Future<void> undo(ScanAdded added) {
+    if (!_revert(added)) return Future.value();
     final m = migrator;
-    return m == null ? _undo(added) : m.exclusive(() => _undo(added));
+    final id = added.mugId;
+    return m == null ? _clean(id) : m.exclusive(() => _clean(id));
   }
 
-  Future<void> _undo(ScanAdded added) async {
+  /// Puts the entry back (see [undo]). True when files may need clearing: the
+  /// add wrote the photo, or began without one (a bake that was still being
+  /// saved may have left a file).
+  bool _revert(ScanAdded added) {
     final id = added.mugId;
     final now = store.value.entryOf(id);
     final before = added.before;
-    var removePhoto = false;
+    var ours = false;
     if (now != null) {
-      removePhoto = _isOurs(now, added);
+      ours = _isOurs(now, added);
       if (before == null) {
-        // A mug the add marked. A photo of another origin (never seen: the
-        // scan screen is the only writer) keeps the mark rather than lose it.
-        if (now.photo == null || removePhoto) store.unmark(id);
+        // A mug the add marked. A photo that is not this add's keeps the mark
+        // rather than be lost.
+        if (now.photo == null || ours) store.unmark(id);
       } else {
         var back = now.copyWith(
           mark: before.mark,
@@ -189,14 +185,15 @@ class ScanAdder {
           duplicates: before.duplicates,
           everOwned: before.everOwned,
         );
-        if (removePhoto) back = back.withoutPhoto();
+        if (ours) back = back.withoutPhoto();
         store.unmark(id);
         store.restore(id, back);
       }
     }
-    // Files to clear: the photo this add wrote, or what a bake that was still
-    // being saved left behind (only for an add that began without a photo).
-    if (!removePhoto && before?.photo != null) return;
+    return ours || before?.photo == null;
+  }
+
+  Future<void> _clean(String id) async {
     try {
       if (!await store.flushChecked()) return;
       for (final webp in [false, true]) {

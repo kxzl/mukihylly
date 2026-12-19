@@ -669,22 +669,14 @@ class _ScanScreenState extends State<ScanScreen>
           seedName: 'scan-${_seq++}',
         );
         if (r is! PhotoReady || !r.cutout || _undone.contains(added)) return;
-        final updated = await adder.attachPhoto(
+        // The adder notes the photo on [added] itself. An Undo during the
+        // save removes the file itself once the saved collection no longer
+        // points at it (it waits for this save in the lock of the mug).
+        await adder.attachPhoto(
           added,
           r.png,
           cancelled: () => _undone.contains(added),
         );
-        if (identical(updated, added)) return;
-        // Undone while the photo was being saved: the Undo itself removes the
-        // file once the saved collection no longer points at it (it waits for
-        // this save in the lock of the mug), so nothing is undone twice.
-        if (_undone.contains(added)) return;
-        if (!mounted) return;
-        setState(() {
-          final i = _added.indexOf(added);
-          if (i >= 0) _added[i] = updated;
-          if (identical(_undoable, added)) _undoable = updated;
-        });
       } catch (e) {
         diagnostics?.event('photo bake failed: $e');
       }

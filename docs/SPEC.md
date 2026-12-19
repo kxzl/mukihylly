@@ -210,7 +210,7 @@ Made by the owner on 2026-12-03 unless noted.
   picture files (`--dart-define=FRAMES=fake`, `tools/push_frames.sh`).
   Every scan photo is written and deleted through `PhotoStore` (WebP on Android, under the lock of the mug): the file
   is written before the entry, the collection is saved (checked) before any other file goes, and Undo deletes the photo
-  only after the collection without it is saved. A bake that ends after Undo writes nothing. Undo takes back only what the add did, on the entry as it is now (mark, copies, date): it removes a photo only when the entry still has the exact path and save time this add wrote, and never a photo the mug had before or got from another add; it runs inside the photo migrator's exclusive turn.
+  only after the collection without it is saved. A bake that ends after Undo writes nothing. Undo takes back only what the add did, on the entry as it is now (mark, copies, date): it removes a photo only when the entry still has the exact path and save time this add wrote, and never a photo the mug had before or got from another add; the collection change happens at once, and only the checked save and the deletes run inside the photo migrator's exclusive turn.
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.
 

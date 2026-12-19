@@ -400,7 +400,63 @@ void main() {
         },
       );
 
-      test('Undo runs inside the migrator\'s exclusive turn', () async {
+      test(
+        'Undo while the bake\'s collection save runs removes the mug',
+        () async {
+          final store = storeOf({});
+          final inFlush = Completer<void>();
+          final release = Completer<void>();
+          final added0 = ScanAdder(store: store, photos: webpStore());
+          final added = await added0.add('alpha', null);
+          store
+            ..inFirst = inFlush
+            ..gateFirst = release.future;
+          final attach = added0.attachPhoto(added, tinyPng());
+          await inFlush.future; // the entry has the photo, the save is running
+          expect(store.value.entryOf('alpha')!.photo, isNotNull);
+          expect(
+            added.photoSaved,
+            isTrue,
+            reason: 'noted when the entry changed',
+          );
+          final undo = added0.undo(added);
+          release.complete();
+          await Future.wait<void>([attach, undo]);
+          expect(store.value.entryOf('alpha'), isNull);
+          expect(photo('alpha.webp').existsSync(), isFalse);
+          expect(photo('alpha.png').existsSync(), isFalse);
+        },
+      );
+
+      test(
+        'Undo changes the collection at once, before the migrator\'s turn',
+        () async {
+          final store = storeOf({});
+          final migrator = migratorOf(store);
+          final adder = ScanAdder(
+            store: store,
+            photos: webpStore(),
+            migrator: migrator,
+          );
+          final a1 = await adder.add('alpha', null);
+          final gate = Completer<void>();
+          final hold = migrator.exclusive(() => gate.future);
+          final undo = adder.undo(a1);
+          expect(store.value.entryOf('alpha'), isNull, reason: 'at once');
+          // The mug is scanned again in the gap: a fresh add, then a copy.
+          await adder.add('alpha', null);
+          final a3 = await adder.add('alpha', null);
+          expect(a3.copy, isTrue);
+          expect(store.value.entryOf('alpha')!.duplicates, 1);
+          gate.complete();
+          await Future.wait<void>([hold, undo]);
+          // The old Undo did not touch the new adds.
+          expect(store.value.entryOf('alpha')!.duplicates, 1);
+        },
+      );
+
+      test('Undo\'s save and deletes run inside the migrator\'s exclusive '
+          'turn', () async {
         final store = storeOf({});
         final migrator = migratorOf(store);
         final adder = ScanAdder(
@@ -415,7 +471,11 @@ void main() {
         final undo = adder.undo(added).then((_) => undone = true);
         await Future<void>.delayed(const Duration(milliseconds: 50));
         expect(undone, isFalse, reason: 'waits for the exclusive turn');
-        expect(store.value.entryOf('alpha'), isNotNull);
+        expect(
+          store.value.entryOf('alpha'),
+          isNull,
+          reason: 'reverted at once',
+        );
         gate.complete();
         await Future.wait<void>([hold, undo]);
         expect(store.value.entryOf('alpha'), isNull);
@@ -447,12 +507,23 @@ class _Store extends CollectionStore {
   _Store({required super.file, super.saveDelay, required this.onFlush});
 
   final List<bool> Function() onFlush;
+
+  /// The first checked save waits for this (when set): the moment "the
+  /// collection is being written".
+  Future<void>? gateFirst;
+  Completer<void>? inFirst;
   final List<List<bool>> flushes = [];
   bool failFlush = false;
 
   @override
   Future<bool> flushChecked() async {
     flushes.add(onFlush());
+    final gate = gateFirst;
+    if (gate != null) {
+      gateFirst = null;
+      inFirst?.complete();
+      await gate;
+    }
     if (failFlush) return false;
     return super.flushChecked();
   }

@@ -204,10 +204,21 @@ class _ScanScreenState extends State<ScanScreen>
 
   final FrameGate _gate = FrameGate();
   final ScanDecider _decider = ScanDecider(
-    askScore: kLiveSegmentation
-        ? ScanDecider.askScoreCutout
-        : ScanDecider.askScoreBox,
+    askScore:
+        double.tryParse(const String.fromEnvironment('MUKI_ASK_SCORE')) ??
+        (kLiveSegmentation
+            ? ScanDecider.askScoreCutout
+            : ScanDecider.askScoreBox),
+    askMargin: ScanDecider.defaultAskMargin,
+    stripScore: kLiveSegmentation
+        ? ScanDecider.stripScoreCutout
+        : ScanDecider.stripScoreBox,
+    needed: ScanDecider.defaultNeeded,
   );
+
+  /// When the mug now in the outline was first looked at (wall clock), for
+  /// the "first card at" diagnostic. Cleared by an empty outline.
+  DateTime? _seenAt;
 
   /// The size of the view the outline is drawn in, from the last layout.
   Size? _view;
@@ -411,6 +422,7 @@ class _ScanScreenState extends State<ScanScreen>
     if (_strip.isNotEmpty) return;
     // A flat outline (nothing in it) needs no look: it only counts as empty.
     if (_gate.flat) {
+      _seenAt = null;
       _apply(_decider.empty(frame.atMs));
       return;
     }
@@ -436,6 +448,7 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _analyze(CameraFrame frame, FrameRegion region) async {
+    final started = DateTime.now();
     _inFlight++;
     final epoch = _epoch;
     final FrameOutcome outcome;
@@ -459,8 +472,10 @@ class _ScanScreenState extends State<ScanScreen>
         _apply(_decider.unsteady(frame.atMs));
       case FrameEmpty(:final why):
         diagnostics?.event('live: empty, $why');
+        _seenAt = null;
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
+        _seenAt ??= started;
         _lastMatched = outcome;
         final top = outcome.result.top;
         diagnostics?.event(
@@ -500,6 +515,7 @@ class _ScanScreenState extends State<ScanScreen>
         strip.length == _strip.length &&
         [for (var i = 0; i < strip.length; i++) strip[i].id == _strip[i].id]
             .every((same) => same);
+    final wasEmpty = _strip.isEmpty;
     if (decision.pill != _pill || !sameStrip) {
       // A strip that comes freezes: looks still under way are dropped.
       if (_strip.isEmpty && strip.isNotEmpty) {
@@ -511,6 +527,14 @@ class _ScanScreenState extends State<ScanScreen>
         _strip = strip;
         _notice = null;
       });
+      if (diagnostics != null && !sameStrip) {
+        final ids = [for (final m in strip) m.id].join(', ');
+        diagnostics!.event(
+          strip.isEmpty
+              ? 'strip gone'
+              : (wasEmpty ? 'strip shown: $ids' : 'strip changed: $ids'),
+        );
+      }
     }
     final sure = decision.sureId;
     if (sure == null || matched == null) return;
@@ -543,6 +567,13 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   void _ask(Mug mug, FrameMatched matched) {
+    final seen = _seenAt;
+    if (seen != null) {
+      diagnostics?.event(
+        'first card at ${DateTime.now().difference(seen).inMilliseconds} ms',
+      );
+      _seenAt = null;
+    }
     _holdUndo(true);
     _update(
       () => _confirm = _Confirm(

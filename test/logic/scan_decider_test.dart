@@ -86,6 +86,71 @@ void main() {
       },
     );
 
+    group('the live multi-look rule (3 looks, 0.03 ahead)', () {
+      ScanDecider live() => ScanDecider(
+        askScore: 0.88,
+        askMargin: ScanDecider.defaultAskMargin,
+        needed: ScanDecider.defaultNeeded,
+      );
+      MatchResult look(String a, double s1, String b, double s2) => MatchResult(
+        top: [MatchCandidate(a, s1), MatchCandidate(b, s2)],
+        autoAdd: false,
+      );
+
+      test('the same mug on 3 looks asks on the third', () {
+        final d = live();
+        expect(d.matched(0, look('a', 0.9, 'b', 0.8)).sureId, isNull);
+        expect(d.matched(200, look('a', 0.9, 'b', 0.8)).sureId, isNull);
+        expect(d.matched(400, look('a', 0.9, 'b', 0.8)).sureId, 'a');
+      });
+
+      test('a tie with a twin never asks, the strip shows the pair', () {
+        final d = live();
+        ScanDecision last = d.matched(0, look('a', 0.92, 'b', 0.915));
+        for (var t = 300; t <= 3000; t += 300) {
+          final r = t ~/ 300 % 2 == 0
+              ? look('a', 0.92, 'b', 0.915)
+              : look('b', 0.92, 'a', 0.915);
+          last = d.matched(t, r);
+          expect(last.sureId, isNull, reason: 'at $t');
+        }
+        expect(last.strip.toSet().containsAll({'a', 'b'}), isTrue);
+      });
+
+      test('the 2011 phone looks of m-19 read as m-116 never ask', () {
+        // Build 2011 phone log, 23:13:00-05: the owner's m-19 mug, box looks,
+        // read as m-116 (top / second score; the second id was not logged).
+        final d = live();
+        const logged = [
+          (0.579, 0.567),
+          (0.753, 0.736),
+          (0.763, 0.729),
+          (0.701, 0.669),
+          (0.704, 0.675),
+          (0.694, 0.674),
+          (0.702, 0.684),
+          (0.688, 0.662),
+          (0.682, 0.667),
+          (0.678, 0.656),
+          (0.684, 0.662),
+        ];
+        var t = 0;
+        for (final (s1, s2) in logged) {
+          expect(
+            d.matched(t += 220, look('m-116', s1, 'm-19', s2)).sureId,
+            isNull,
+          );
+        }
+      });
+
+      test('under the score floor nothing is asked', () {
+        final d = live();
+        for (var t = 0; t < 3000; t += 200) {
+          expect(d.matched(t, look('a', 0.87, 'b', 0.5)).sureId, isNull);
+        }
+      });
+    });
+
     test('one frame that passes the strict rule asks at once', () {
       final d = ScanDecider();
       expect(d.matched(0, strict('a')).sureId, 'a');

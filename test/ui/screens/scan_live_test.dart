@@ -374,17 +374,18 @@ void main() {
     });
 
     testWidgets(
-      'the same top mug on two frames asks, even when the auto-add rule says no',
+      'the same top mug on three frames asks, even when the auto-add rule '
+      'says no',
       (tester) async {
         // Live phone frames scored under the auto-add rule's limits (fitted on
         // product photos), so the question never came.
         final close = MatchResult(
           top: const [
-            MatchCandidate('alpha', 0.9),
-            MatchCandidate('beta', 0.89),
+            MatchCandidate('alpha', 0.92),
+            MatchCandidate('beta', 0.88),
           ],
           autoAdd: false,
-          why: 'margin 0.010 < 0.040',
+          why: 'margin 0.040 < 0.050',
         );
         final rig = await openLive(tester, [always(matched(close))]);
         await rig.feed(tester, 1600);
@@ -963,9 +964,10 @@ void main() {
     testWidgets('a look that ends after a card opened is dropped', (
       tester,
     ) async {
-      // Look 1 and 2 are quick and sure; look 3 is slow and would be sure too.
+      // Looks 1 to 3 are quick and sure; look 4 is slow and would be sure too.
       final late = Completer<FrameOutcome>();
       final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
         always(matched(run('alpha'))),
         always(matched(run('alpha'))),
         () => late.future,
@@ -1033,6 +1035,12 @@ void main() {
       expect(done, hasLength(2));
       await send(trembled);
       done[1].complete(matched(run('alpha')));
+      await tester.pump();
+      await send(frame);
+      await send(frame);
+      expect(done, hasLength(3));
+      await send(trembled);
+      done[2].complete(matched(run('alpha')));
       await tester.pump();
       await tester.pump();
       expect(confirm, findsOneWidget);

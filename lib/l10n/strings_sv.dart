@@ -156,7 +156,6 @@ const Map<String, String> stringsSv = {
   'dateFormat': '{day} {month} {year}',
   'monthsShort': 'jan.,feb.,mars,apr.,maj,juni,juli,aug.,sep.,okt.,nov.,dec.',
   'photoCutoutSlow': 'Frilägget tar för lång tid. Kontrollera anslutningen (Wi-Fi fungerar bäst), ta sedan om bilden eller använd den som den är.',
-<<<<<<< HEAD
   'aboutTitle': 'Om Mukihylly',
   'aboutState': 'Ett inofficiellt fanprojekt',
   'aboutWhat': 'Mukihylly är ett gratis, inofficiellt fanprojekt för dig som samlar på Arabias figurmuggar. Det är gjort med kärlek, inte för vinst.',
@@ -170,7 +169,6 @@ const Map<String, String> stringsSv = {
   'aboutLicenses': 'Licenser',
   'aboutSource': 'Källkod och bidrag',
   'aboutReport': 'Kontakt / rapportera en bild',
-=======
   'scanOpen': 'Skanna muggar',
   'scanHint': 'Lägg en mugg i ramen',
   'scanGallery': 'Galleri',
@@ -196,9 +194,6 @@ const Map<String, String> stringsSv = {
   'scanHaveNo': 'Nej',
   'scanSummaryTitle': 'Tillagda muggar',
   'scanSummaryClose': 'Tillbaka till hyllan',
-<<<<<<< HEAD
->>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
-=======
   'scanCopyLimit': 'Du har redan flest exemplar av {name} som appen kan räkna.',
   'scanHold': 'Håll kameran still',
   'scanSearching': 'Letar...',
@@ -219,5 +214,4 @@ const Map<String, String> stringsSv = {
   'settingOff': 'Av',
   'scanPrice': 'Riktpris: {price}',
   'scanSummaryCopy': 'Extra exemplar',
->>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

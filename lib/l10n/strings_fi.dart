@@ -155,7 +155,6 @@ const Map<String, String> stringsFi = {
   'editionRegular': 'Tavallinen',
   'dateFormat': '{day}.{monthNumber}.{year}',
   'photoCutoutSlow': 'Rajaus kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja ota kuva uudelleen tai käytä sitä sellaisenaan.',
-<<<<<<< HEAD
   'aboutTitle': 'Tietoja Mukihyllystä',
   'aboutState': 'Epävirallinen fanihanke',
   'aboutWhat': 'Mukihylly on ilmainen, epävirallinen fanihanke Arabian hahmomukien keräilijöille. Se on tehty rakkaudesta, ei voiton vuoksi.',
@@ -169,7 +168,6 @@ const Map<String, String> stringsFi = {
   'aboutLicenses': 'Lisenssit',
   'aboutSource': 'Lähdekoodi ja osallistuminen',
   'aboutReport': 'Yhteystiedot / ilmoita kuvasta',
-=======
   'scanOpen': 'Skannaa mukeja',
   'scanHint': 'Aseta muki kehykseen',
   'scanGallery': 'Galleria',
@@ -194,9 +192,6 @@ const Map<String, String> stringsFi = {
   'scanHaveNo': 'Ei',
   'scanSummaryTitle': 'Lisätyt mukit',
   'scanSummaryClose': 'Takaisin hyllyyn',
-<<<<<<< HEAD
->>>>>>> c5b6d8f (Quick scan: point the camera at one mug, add it from the catalog with Undo or a top-5 pick)
-=======
   'scanCopyLimit': 'Sinulla on jo suurin määrä kappaleita mukista {name}, jonka sovellus laskee.',
   'scanHold': 'Pidä kamera paikallaan',
   'scanSearching': 'Etsitään...',
@@ -217,5 +212,4 @@ const Map<String, String> stringsFi = {
   'settingOff': 'Pois',
   'scanPrice': 'Ohjehinta: {price}',
   'scanSummaryCopy': 'Lisäkappale',
->>>>>>> 5848819 (Quick scan: one scan at a time, status shown without a camera, copy limit, Undo held while asking, copies in the summary)
 };

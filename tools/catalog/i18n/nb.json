@@ -1,0 +1,1075 @@
+{
+ "language": "nb",
+ "series": {
+  "First colours": "Første farger",
+  "Character mugs": "Figurkrus",
+  "Summer mugs": "Sommerkrus",
+  "Winter mugs": "Vinterkrus",
+  "Moomin Day": "Mummidagen",
+  "Special editions": "Spesialutgaver",
+  "ABC letter mugs": "ABC-bokstavkrus",
+  "Other cups": "Andre kopper"
+ },
+ "mugs": {
+  "m-1": {
+   "en": "Green",
+   "source": "translated",
+   "name": "Grønn"
+  },
+  "m-2": {
+   "en": "Rose",
+   "source": "translated",
+   "name": "Rosa"
+  },
+  "m-3": {
+   "en": "Blue",
+   "source": "translated",
+   "name": "Blå"
+  },
+  "m-4": {
+   "en": "Yellow",
+   "source": "translated",
+   "name": "Gul"
+  },
+  "m-5": {
+   "en": "Dark Green",
+   "source": "translated",
+   "name": "Mørk grønn"
+  },
+  "m-6": {
+   "en": "Dark Rose",
+   "source": "translated",
+   "name": "Mørk rosa"
+  },
+  "m-7": {
+   "en": "Dark Blue",
+   "source": "translated",
+   "name": "Mørk blå"
+  },
+  "m-8": {
+   "en": "Dark Yellow",
+   "source": "translated",
+   "name": "Mørk gul"
+  },
+  "m-9": {
+   "en": "Drawing",
+   "source": "translated",
+   "name": "Tegning"
+  },
+  "m-10": {
+   "en": "Peace",
+   "source": "translated",
+   "name": "Fred"
+  },
+  "m-11": {
+   "en": "Office",
+   "source": "translated",
+   "name": "Kontoret"
+  },
+  "m-12": {
+   "en": "Love",
+   "source": "translated",
+   "name": "Kjærlighet"
+  },
+  "m-13": {
+   "en": "Christmas Greeting",
+   "source": "translated",
+   "name": "Julehilsen"
+  },
+  "m-14": {
+   "en": "Moominpappa Thinking",
+   "source": "translated",
+   "name": "Mummipappa tenker"
+  },
+  "m-15": {
+   "en": "Moominmamma and Berries",
+   "source": "translated",
+   "name": "Mummimamma og bærene"
+  },
+  "m-16": {
+   "en": "Moomintroll on Ice",
+   "source": "translated",
+   "name": "Mummitrollet på isen"
+  },
+  "m-17": {
+   "en": "Little My Sliding",
+   "source": "translated",
+   "name": "Lille My på sklie"
+  },
+  "m-18": {
+   "en": "Millennium",
+   "source": "translated",
+   "name": "Tusenårsskiftet"
+  },
+  "m-19": {
+   "en": "Stinky",
+   "source": "unchanged"
+  },
+  "m-20": {
+   "en": "Snorkmaiden (yellow)",
+   "source": "translated",
+   "name": "Snorkfrøken (gul)"
+  },
+  "m-21": {
+   "en": "Snufkin",
+   "source": "official",
+   "name": "Snusmumrikken"
+  },
+  "m-22": {
+   "en": "Family",
+   "source": "translated",
+   "name": "Familien"
+  },
+  "m-23": {
+   "en": "Sniff",
+   "source": "unchanged"
+  },
+  "m-24": {
+   "en": "Fazer Special Mug",
+   "source": "translated",
+   "name": "Fazer spesialkrus"
+  },
+  "m-25": {
+   "en": "Christmas Mug",
+   "source": "translated",
+   "name": "Julekrus"
+  },
+  "m-26": {
+   "en": "Fillyjonk",
+   "source": "official",
+   "name": "Filifjonka"
+  },
+  "m-27": {
+   "en": "Hemulen",
+   "source": "unchanged"
+  },
+  "m-28": {
+   "en": "Moomintroll Daydreaming",
+   "source": "translated",
+   "name": "Mummitrollet drømmer seg bort"
+  },
+  "m-29": {
+   "en": "Groke",
+   "source": "official",
+   "name": "Hufsa"
+  },
+  "m-30": {
+   "en": "Thingumy and Bob",
+   "source": "official",
+   "name": "Tufsla & Vifsla"
+  },
+  "m-31": {
+   "en": "Too-Ticky",
+   "source": "official",
+   "name": "Tootikki"
+  },
+  "m-32": {
+   "en": "Dive",
+   "source": "translated",
+   "name": "Stupehopp"
+  },
+  "m-33": {
+   "en": "Dive with Seashells",
+   "source": "translated",
+   "name": "Stupehopp med skjell"
+  },
+  "m-34": {
+   "en": "Winternight",
+   "source": "translated",
+   "name": "Vinternatt"
+  },
+  "m-35": {
+   "en": "Hattifatteners",
+   "source": "official",
+   "name": "Hattifnattene"
+  },
+  "m-36": {
+   "en": "Dolphin Dive",
+   "source": "translated",
+   "name": "Delfindykk"
+  },
+  "m-37": {
+   "en": "Snow Lantern",
+   "source": "official",
+   "name": "Snølykt"
+  },
+  "m-38": {
+   "en": "Sniff Turquoise",
+   "source": "translated",
+   "name": "Sniff turkis"
+  },
+  "m-39": {
+   "en": "On the Beach",
+   "source": "official",
+   "name": "Strandliv"
+  },
+  "m-40": {
+   "en": "Little My",
+   "source": "official",
+   "name": "Lille My"
+  },
+  "m-41": {
+   "en": "Mymble",
+   "source": "official",
+   "name": "Mymlen"
+  },
+  "m-42": {
+   "en": "Winter Bonfire",
+   "source": "translated",
+   "name": "Vinterbål"
+  },
+  "m-43": {
+   "en": "Siesta",
+   "source": "unchanged"
+  },
+  "m-44": {
+   "en": "Inspector",
+   "source": "translated",
+   "name": "Politimesteren"
+  },
+  "m-45": {
+   "en": "Adventure",
+   "source": "translated",
+   "name": "Eventyr"
+  },
+  "m-46": {
+   "en": "Christmas Surprise",
+   "source": "translated",
+   "name": "Juleoverraskelse"
+  },
+  "m-47": {
+   "en": "Night Sailing",
+   "source": "translated",
+   "name": "Kveldsseiling"
+  },
+  "m-48": {
+   "en": "Muddler",
+   "source": "translated",
+   "name": "Råddyret"
+  },
+  "m-49": {
+   "en": "Rose Garden",
+   "source": "translated",
+   "name": "Rosehagen"
+  },
+  "m-50": {
+   "en": "Skiing Competition",
+   "source": "translated",
+   "name": "Skirenn"
+  },
+  "m-51": {
+   "en": "Fuzzy",
+   "source": "unchanged"
+  },
+  "m-52": {
+   "en": "Soap Bubbles",
+   "source": "translated",
+   "name": "Såpebobler"
+  },
+  "m-53": {
+   "en": "Winter Games",
+   "source": "translated",
+   "name": "Vinterleker"
+  },
+  "m-54": {
+   "en": "Mymble's Mother",
+   "source": "translated",
+   "name": "Mymlens mor"
+  },
+  "m-55": {
+   "en": "Primadonna's Horse",
+   "source": "official",
+   "name": "Primadonnas hest"
+  },
+  "m-56": {
+   "en": "Hurray!",
+   "source": "translated",
+   "name": "Hurra!"
+  },
+  "m-57": {
+   "en": "Stockmann 150th Anniversary",
+   "source": "translated",
+   "name": "Stockmann 150 år"
+  },
+  "m-58": {
+   "en": "Winter Forest",
+   "source": "translated",
+   "name": "Vinterskog"
+  },
+  "m-59": {
+   "en": "Snorkmaiden and Poet",
+   "source": "translated",
+   "name": "Snorkfrøken og dikteren"
+  },
+  "m-60": {
+   "en": "Snorkmaiden Pink",
+   "source": "translated",
+   "name": "Snorkfrøken rosa"
+  },
+  "m-61": {
+   "en": "Moomintroll Turquoise",
+   "source": "translated",
+   "name": "Mummitrollet turkis"
+  },
+  "m-62": {
+   "en": "Adventure Move",
+   "source": "official",
+   "name": "På eventyr – Flytter"
+  },
+  "m-63": {
+   "en": "Under the Tree",
+   "source": "translated",
+   "name": "Under grana"
+  },
+  "m-64": {
+   "en": "Moominpappa Dark Blue",
+   "source": "translated",
+   "name": "Mummipappa mørkeblå"
+  },
+  "m-65": {
+   "en": "Sailing with Nibling and Too-Ticky",
+   "source": "translated",
+   "name": "Seiling med Nibling og Tootikki"
+  },
+  "m-66": {
+   "en": "Tove's Jubilee",
+   "source": "translated",
+   "name": "Toves jubileum"
+  },
+  "m-67": {
+   "en": "Tove's Jubilee (with Glasses)",
+   "source": "translated",
+   "name": "Toves jubileum (med briller)"
+  },
+  "m-68": {
+   "en": "Moominmamma Apricot",
+   "source": "translated",
+   "name": "Mummimamma aprikos"
+  },
+  "m-69": {
+   "en": "Skiing with Mr. Brisk",
+   "source": "translated",
+   "name": "På ski med herr Brisk"
+  },
+  "m-70": {
+   "en": "Snufkin Green",
+   "source": "translated",
+   "name": "Snusmumrikken grønn"
+  },
+  "m-71": {
+   "en": "Moominhouse",
+   "source": "official",
+   "name": "Mummihuset"
+  },
+  "m-72": {
+   "en": "Moment on the Shore",
+   "source": "translated",
+   "name": "Øyeblikk ved stranden"
+  },
+  "m-73": {
+   "en": "Little My Red",
+   "source": "translated",
+   "name": "Lille My rød"
+  },
+  "m-74": {
+   "en": "Keep Waters Clean",
+   "source": "translated",
+   "name": "Hold vannet rent"
+  },
+  "m-75": {
+   "en": "Hibernation",
+   "source": "translated",
+   "name": "Vinterdvale"
+  },
+  "m-76": {
+   "en": "Our Coast",
+   "source": "translated",
+   "name": "Vår kyst"
+  },
+  "m-77": {
+   "en": "Too-Ticky Violet",
+   "source": "translated",
+   "name": "Tootikki fiolett"
+  },
+  "m-78": {
+   "en": "Ancestor Black",
+   "source": "translated",
+   "name": "Stamfaren svart"
+  },
+  "m-79": {
+   "en": "Midsummer",
+   "source": "official",
+   "name": "Midtsommer"
+  },
+  "m-80": {
+   "en": "Snow Horse",
+   "source": "translated",
+   "name": "Snøhesten"
+  },
+  "m-81": {
+   "en": "Moominvalley",
+   "source": "translated",
+   "name": "Mummidalen"
+  },
+  "m-82": {
+   "en": "Summer Theatre",
+   "source": "translated",
+   "name": "Sommerteater"
+  },
+  "m-83": {
+   "en": "True to Its Origins",
+   "source": "official",
+   "name": "Tro mot opprinnelsen"
+  },
+  "m-84": {
+   "en": "Spring Winter",
+   "source": "translated",
+   "name": "Vårvinter"
+  },
+  "m-85": {
+   "en": "Thingumy and Bob Green",
+   "source": "official",
+   "name": "Tufsla & Vifsla grønn"
+  },
+  "m-86": {
+   "en": "Hobgoblin Purple",
+   "source": "official",
+   "name": "Trollmannen lilla"
+  },
+  "m-87": {
+   "en": "Going on vacation",
+   "source": "translated",
+   "name": "Vi drar på ferie"
+  },
+  "m-88": {
+   "en": "Friendship",
+   "source": "translated",
+   "name": "Vennskap"
+  },
+  "m-89": {
+   "en": "Moomin's Day 2018",
+   "source": "translated",
+   "name": "Mummidagen 2018"
+  },
+  "m-90": {
+   "en": "Light Snowfall",
+   "source": "translated",
+   "name": "Lett snøfall"
+  },
+  "m-91": {
+   "en": "Moomintroll Grass Green",
+   "source": "translated",
+   "name": "Mummitrollet gressgrønn"
+  },
+  "m-92": {
+   "en": "Ninny Powder",
+   "source": "translated",
+   "name": "Ninni pudder"
+  },
+  "m-93": {
+   "en": "Moominvalley Park Japan 2019",
+   "source": "unchanged"
+  },
+  "m-94": {
+   "en": "Evening Swim",
+   "source": "translated",
+   "name": "Kveldsbad"
+  },
+  "m-95": {
+   "en": "The Last Dragon",
+   "source": "translated",
+   "name": "Den siste dragen"
+  },
+  "m-96": {
+   "en": "Night of the Groke",
+   "source": "translated",
+   "name": "Hufsas natt"
+  },
+  "m-97": {
+   "en": "Golden Tale",
+   "source": "translated",
+   "name": "Den gyldne halen"
+  },
+  "m-98": {
+   "en": "Midwinter",
+   "source": "translated",
+   "name": "Midtvinter"
+  },
+  "m-99": {
+   "en": "Sleep Well",
+   "source": "official",
+   "name": "Sov godt"
+  },
+  "m-100": {
+   "en": "Crown Snow-Load",
+   "source": "translated",
+   "name": "Snølast i trekronene"
+  },
+  "m-101": {
+   "en": "Snorkmaiden (lilac)",
+   "source": "official",
+   "name": "Snorkfrøken lilla"
+  },
+  "m-102": {
+   "en": "Misabel",
+   "source": "unchanged"
+  },
+  "m-103": {
+   "en": "Relaxing",
+   "source": "official",
+   "name": "Hvilestund",
+   "note": "retailer title matched by theme (Moomin family on a summer day), check it is the Relaxing mug"
+  },
+  "m-104": {
+   "en": "The Fire Spirit",
+   "source": "translated",
+   "name": "Ildånden"
+  },
+  "m-105": {
+   "en": "Moominmamma's Mural",
+   "source": "translated",
+   "name": "Mummimammas veggmaleri"
+  },
+  "m-106": {
+   "en": "Snow Blizzard",
+   "source": "translated",
+   "name": "Snøstorm"
+  },
+  "m-107": {
+   "en": "Moominmamma Marmalade",
+   "source": "official",
+   "name": "Mummimamma marmelade"
+  },
+  "m-108": {
+   "en": "Fillyjonk Grey",
+   "source": "translated",
+   "name": "Filifjonka grå"
+  },
+  "m-109": {
+   "en": "Summer Together",
+   "source": "translated",
+   "name": "Sammen om sommeren"
+  },
+  "m-110": {
+   "en": "Moomin's Day 2021",
+   "source": "translated",
+   "name": "Mummidagen 2021"
+  },
+  "m-111": {
+   "en": "In the Mountains",
+   "source": "translated",
+   "name": "I fjellet"
+  },
+  "m-112": {
+   "en": "Snow Moonlight",
+   "source": "translated",
+   "name": "Snø og måneskinn"
+  },
+  "m-113": {
+   "en": "Yellow 0.4 L",
+   "source": "translated",
+   "name": "Gul 0,4 L"
+  },
+  "m-114": {
+   "en": "Blue 0.4 L",
+   "source": "translated",
+   "name": "Blå 0,4 L"
+  },
+  "m-115": {
+   "en": "Little My and Meadow",
+   "source": "official",
+   "name": "Lille My i engen"
+  },
+  "m-116": {
+   "en": "Stinky in Action",
+   "source": "official",
+   "name": "Stinky i aksjon"
+  },
+  "m-117": {
+   "en": "Fishing",
+   "source": "translated",
+   "name": "Fisketur"
+  },
+  "m-118": {
+   "en": "ABC Snufkin",
+   "source": "translated",
+   "name": "ABC Snusmumrikken"
+  },
+  "m-119": {
+   "en": "ABC Moomintroll",
+   "source": "translated",
+   "name": "ABC Mummitrollet"
+  },
+  "m-120": {
+   "en": "Winter Wonders",
+   "source": "translated",
+   "name": "Vinterunder"
+  },
+  "m-121": {
+   "en": "ABC L",
+   "source": "unchanged"
+  },
+  "m-122": {
+   "en": "ABC O",
+   "source": "unchanged"
+  },
+  "m-123": {
+   "en": "ABC V",
+   "source": "unchanged"
+  },
+  "m-124": {
+   "en": "ABC E",
+   "source": "unchanged"
+  },
+  "m-125": {
+   "en": "ABC H",
+   "source": "unchanged"
+  },
+  "m-126": {
+   "en": "ABC M",
+   "source": "unchanged"
+  },
+  "m-127": {
+   "en": "Moominpappa Grey",
+   "source": "official",
+   "name": "Mummipappa grå"
+  },
+  "m-128": {
+   "en": "Hemulen Yellow",
+   "source": "official",
+   "name": "Hemulen gul"
+  },
+  "m-129": {
+   "en": "Moominvalley Park Japan 2023",
+   "source": "unchanged"
+  },
+  "m-130": {
+   "en": "Garden Party",
+   "source": "translated",
+   "name": "Hagefest"
+  },
+  "m-131": {
+   "en": "Sea Breeze",
+   "source": "translated",
+   "name": "Havbris"
+  },
+  "m-132": {
+   "en": "Sea Breeze Platinum",
+   "source": "translated",
+   "name": "Havbris Platina"
+  },
+  "m-133": {
+   "en": "Love 0.4 L",
+   "source": "translated",
+   "name": "Kjærlighet 0,4 L"
+  },
+  "m-134": {
+   "en": "Peace 0.4 L",
+   "source": "translated",
+   "name": "Fred 0,4 L"
+  },
+  "m-135": {
+   "en": "Journey",
+   "source": "translated",
+   "name": "Reisen"
+  },
+  "m-136": {
+   "en": "Sliding",
+   "source": "translated",
+   "name": "Aking"
+  },
+  "m-137": {
+   "en": "Muskrat",
+   "source": "official",
+   "name": "Bisamrotta"
+  },
+  "m-138": {
+   "en": "Sniff Blue",
+   "source": "official",
+   "name": "Sniff blå"
+  },
+  "m-139": {
+   "en": "Love Blue 0.4 L",
+   "source": "translated",
+   "name": "Kjærlighet blå 0,4 L"
+  },
+  "m-140": {
+   "en": "Berry Season",
+   "source": "translated",
+   "name": "Bærsesong"
+  },
+  "m-141": {
+   "en": "Moomin's Day 2024 (Spring)",
+   "source": "translated",
+   "name": "Mummidagen 2024 (vår)"
+  },
+  "m-142": {
+   "en": "Moomintroll on Ice 0.4 L",
+   "source": "translated",
+   "name": "Mummitrollet på isen 0,4 L"
+  },
+  "m-143": {
+   "en": "Little My Sliding 0.4 L",
+   "source": "translated",
+   "name": "Lille My på sklie 0,4 L"
+  },
+  "m-144": {
+   "en": "Snorkmaiden 0.4 L",
+   "source": "translated",
+   "name": "Snorkfrøken 0,4 L"
+  },
+  "m-145": {
+   "en": "Family 0.4 L",
+   "source": "translated",
+   "name": "Familien 0,4 L"
+  },
+  "m-146": {
+   "en": "Ski Jumping",
+   "source": "official",
+   "name": "Skihopp"
+  },
+  "m-147": {
+   "en": "ABC C",
+   "source": "unchanged"
+  },
+  "m-148": {
+   "en": "ABC J",
+   "source": "unchanged"
+  },
+  "m-149": {
+   "en": "ABC K",
+   "source": "unchanged"
+  },
+  "m-150": {
+   "en": "ABC P",
+   "source": "unchanged"
+  },
+  "m-151": {
+   "en": "ABC T",
+   "source": "unchanged"
+  },
+  "m-152": {
+   "en": "ABC W",
+   "source": "unchanged"
+  },
+  "m-153": {
+   "en": "Home, Hand-painted",
+   "source": "translated",
+   "name": "Hjem, håndmalt"
+  },
+  "m-154": {
+   "en": "Home at Last",
+   "source": "translated",
+   "name": "Endelig hjemme"
+  },
+  "m-155": {
+   "en": "Family Time",
+   "source": "official",
+   "name": "Familietid"
+  },
+  "m-156": {
+   "en": "Friends Forever",
+   "source": "official",
+   "name": "Venner for alltid"
+  },
+  "m-157": {
+   "en": "ABC B",
+   "source": "unchanged"
+  },
+  "m-158": {
+   "en": "ABC G",
+   "source": "unchanged"
+  },
+  "m-159": {
+   "en": "ABC Q",
+   "source": "unchanged"
+  },
+  "m-160": {
+   "en": "ABC U",
+   "source": "unchanged"
+  },
+  "m-161": {
+   "en": "ABC X",
+   "source": "unchanged"
+  },
+  "m-162": {
+   "en": "ABC Z",
+   "source": "unchanged"
+  },
+  "m-163": {
+   "en": "Opera",
+   "source": "unchanged"
+  },
+  "m-164": {
+   "en": "Home at Last 0.4 L",
+   "source": "translated",
+   "name": "Endelig hjemme 0,4 L"
+  },
+  "m-165": {
+   "en": "Moomin's Day 2025",
+   "source": "translated",
+   "name": "Mummidagen 2025"
+  },
+  "m-166": {
+   "en": "Daydreams",
+   "source": "translated",
+   "name": "Dagdrømmer"
+  },
+  "m-167": {
+   "en": "Ice Swimming",
+   "source": "translated",
+   "name": "Vinterbading"
+  },
+  "m-168": {
+   "en": "Festive Moments",
+   "source": "translated",
+   "name": "Festlige øyeblikk"
+  },
+  "m-169": {
+   "en": "Loving Care",
+   "source": "official",
+   "name": "Omtanke"
+  },
+  "m-170": {
+   "en": "Sweethearts",
+   "source": "official",
+   "name": "Kjærester"
+  },
+  "m-171": {
+   "en": "Love 30th Anniversary Limited Edition",
+   "source": "official",
+   "name": "Kjærlighet 30 årsjubileum Limited Edition"
+  },
+  "m-x-muumitytto": {
+   "en": "Moomin Girl (Muumityttö)",
+   "source": "translated",
+   "name": "Mummijente (Muumityttö)"
+  },
+  "m-x-muumipoika": {
+   "en": "Moomin Boy (Muumipoika)",
+   "source": "translated",
+   "name": "Mummigutt (Muumipoika)"
+  },
+  "m-x-green-04l": {
+   "en": "Green 0.4 L",
+   "source": "translated",
+   "name": "Grønn 0,4 L"
+  },
+  "m-x-rose-04l": {
+   "en": "Rose 0.4 L",
+   "source": "translated",
+   "name": "Rosa 0,4 L"
+  },
+  "o-primadonna-s-horse-pink": {
+   "en": "Primadonna's Horse Pink (coming 2027)",
+   "source": "official",
+   "name": "Primadonnas hest rosa (kommer 2027)"
+  },
+  "o-snufkin-blue": {
+   "en": "Snufkin Blue (coming 2027)",
+   "source": "official",
+   "name": "Snusmumrikken blå (kommer 2027)"
+  },
+  "o-tea-26-cl-haru-gronn": {
+   "en": "Haru Green tea cup 0.26 L",
+   "source": "translated",
+   "name": "Haru grønn tekopp 0,26 L"
+  },
+  "o-gift-of-love": {
+   "en": "Gift of Love",
+   "source": "official",
+   "name": "Kjærlighetsgave"
+  },
+  "o-winternight-glow": {
+   "en": "Winternight Glow",
+   "source": "official",
+   "name": "Vinternattsglød"
+  },
+  "o-love-beige-0-4-l": {
+   "en": "Love Beige 0.4 L",
+   "source": "translated",
+   "name": "Kjærlighet beige 0,4 L"
+  },
+  "o-rebel-club-talk-it-all-out-0-4-l": {
+   "en": "Rebel Club: Talk it All Out 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club: Talk it All Out 0,4 L"
+  },
+  "o-rebel-club-party-queue-0-4-l": {
+   "en": "Rebel Club: Party Queue 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club: Party Queue 0,4 L"
+  },
+  "o-rebel-club-boss-lady-0-4-l": {
+   "en": "Rebel Club: Boss Lady 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club: Boss Lady 0,4 L"
+  },
+  "o-rebel-club-0-4-l": {
+   "en": "Rebel Club 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club 0,4 L"
+  },
+  "o-summer-dance": {
+   "en": "Summer Dance",
+   "source": "unchanged"
+  },
+  "o-holiday-rush": {
+   "en": "Holiday Rush",
+   "source": "official",
+   "name": "Ferieklar"
+  },
+  "o-haru": {
+   "en": "Haru",
+   "source": "unchanged"
+  },
+  "o-abc-ae": {
+   "en": "ABC Ä 0.4 L",
+   "source": "translated",
+   "name": "ABC Ä 0,4 L"
+  },
+  "o-abc-n": {
+   "en": "ABC N 0.4 L",
+   "source": "translated",
+   "name": "ABC N 0,4 L"
+  },
+  "o-abc-y": {
+   "en": "ABC Y 0.4 L",
+   "source": "translated",
+   "name": "ABC Y 0,4 L"
+  },
+  "o-tea-26cl-haru": {
+   "en": "Haru tea cup 0.26 L",
+   "source": "translated",
+   "name": "Haru tekopp 0,26 L"
+  },
+  "o-abc-s": {
+   "en": "ABC S 0.4 L",
+   "source": "translated",
+   "name": "ABC S 0,4 L"
+  },
+  "o-abc-r": {
+   "en": "ABC R 0.4 L",
+   "source": "translated",
+   "name": "ABC R 0,4 L"
+  },
+  "o-abc-d": {
+   "en": "ABC D 0.4 L",
+   "source": "translated",
+   "name": "ABC D 0,4 L"
+  },
+  "o-abc-i": {
+   "en": "ABC I 0.4 L",
+   "source": "translated",
+   "name": "ABC I 0,4 L"
+  },
+  "o-abc-a": {
+   "en": "ABC A 0.4 L",
+   "source": "translated",
+   "name": "ABC A 0,4 L"
+  },
+  "o-abc-f": {
+   "en": "ABC F 0.4 L",
+   "source": "translated",
+   "name": "ABC F 0,4 L"
+  },
+  "o-mini-primadonnas-hest-rosa": {
+   "en": "Mini: Primadonna's Horse Pink",
+   "source": "official",
+   "name": "Mini: Primadonnas hest rosa"
+  },
+  "o-mini-snusmumrikken-bla": {
+   "en": "Mini: Snufkin Blue",
+   "source": "official",
+   "name": "Mini: Snusmumrikken blå"
+  },
+  "o-mini-kjaerlighetsgave": {
+   "en": "Mini: Gift of Love",
+   "source": "official",
+   "name": "Mini: Kjærlighetsgave"
+  },
+  "o-mini-bisamrotta": {
+   "en": "Mini: Muskrat",
+   "source": "official",
+   "name": "Mini: Bisamrotta"
+  },
+  "o-mini-sniff": {
+   "en": "Mini: Sniff",
+   "source": "unchanged"
+  },
+  "o-mini-haru-snorkfroken": {
+   "en": "Mini: Haru Snorkmaiden",
+   "source": "official",
+   "name": "Mini: Haru Snorkfrøken"
+  },
+  "o-mini-summer-dance": {
+   "en": "Mini: Summer Dance",
+   "source": "unchanged"
+  },
+  "o-mini-ferieklar": {
+   "en": "Mini: Holiday Rush",
+   "source": "official",
+   "name": "Mini: Ferieklar"
+  },
+  "o-mini-haru-mummitrollet": {
+   "en": "Mini: Haru Moomintroll",
+   "source": "official",
+   "name": "Mini: Haru Mummitrollet"
+  },
+  "o-mini-lille-my-i-engen": {
+   "en": "Mini: Little My and Meadow",
+   "source": "official",
+   "name": "Mini: Lille My i engen"
+  },
+  "o-mini-mummitrollet-gronn": {
+   "en": "Mini: Moomintroll Green",
+   "source": "official",
+   "name": "Mini: Mummitrollet grønn"
+  },
+  "o-mini-snorkfroken-lilla": {
+   "en": "Mini: Snorkmaiden Purple",
+   "source": "official",
+   "name": "Mini: Snorkfrøken lilla"
+  },
+  "o-mini-mummipappa-gra": {
+   "en": "Mini: Moominpappa Grey",
+   "source": "official",
+   "name": "Mini: Mummipappa grå"
+  },
+  "o-mini-mummimamma-marmelade": {
+   "en": "Mini: Moominmamma Marmalade",
+   "source": "official",
+   "name": "Mini: Mummimamma marmelade"
+  },
+  "o-mini-familietid": {
+   "en": "Mini: Family Time",
+   "source": "official",
+   "name": "Mini: Familietid"
+  },
+  "o-mini-kjaerester": {
+   "en": "Mini: Sweethearts",
+   "source": "official",
+   "name": "Mini: Kjærester"
+  },
+  "o-mini-omtanke": {
+   "en": "Mini: Loving Care",
+   "source": "official",
+   "name": "Mini: Omtanke"
+  },
+  "o-mini-venner-for-alltid": {
+   "en": "Mini: Friends Forever",
+   "source": "official",
+   "name": "Mini: Venner for alltid"
+  },
+  "o-mini-kjaerlighet": {
+   "en": "Mini: Love",
+   "source": "official",
+   "name": "Mini: Kjærlighet"
+  },
+  "o-beach-day": {
+   "en": "Beach Day",
+   "source": "official",
+   "name": "Stranddag"
+  }
+ }
+}

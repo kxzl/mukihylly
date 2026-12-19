@@ -62,10 +62,11 @@ class MissingFilters {
   }
 }
 
-/// Whether the name of [mug] contains [lowerQuery], ignoring case. The caller
+/// Whether the name of [mug], in any language, contains [lowerQuery],
+/// ignoring case. The caller
 /// lowercases and trims the query once.
 bool matchesQuery(Mug mug, String lowerQuery) =>
-    lowerQuery.isEmpty || mug.name.toLowerCase().contains(lowerQuery);
+    lowerQuery.isEmpty || mug.nameContains(lowerQuery);
 
 /// [mugs] in the order of the sort setting. By name is A to Z, by year is
 /// newest first with undated mugs last, by series is A to Z with mugs that
@@ -73,7 +74,7 @@ bool matchesQuery(Mug mug, String lowerQuery) =>
 // TODO(design): sort by name, year or series (README "Not decided" 2).
 List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
   int byName(Mug a, Mug b) {
-    final c = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    final c = a.localName.toLowerCase().compareTo(b.localName.toLowerCase());
     return c != 0 ? c : a.id.compareTo(b.id);
   }
 
@@ -91,8 +92,8 @@ List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
         }
         return byName(a, b);
       case SortOrder.series:
-        final as = a.series;
-        final bs = b.series;
+        final as = a.localSeries;
+        final bs = b.localSeries;
         if (as == null || bs == null) {
           if (as != bs) return as == null ? 1 : -1;
         } else {

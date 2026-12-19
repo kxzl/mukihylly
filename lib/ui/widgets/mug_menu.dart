@@ -48,7 +48,7 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
     surfaceTintColor: clear,
     shape: const RoundedRectangleBorder(),
     menuPadding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-    semanticLabel: mug.name,
+    semanticLabel: mug.localName,
     popUpAnimationStyle: AnimationStyle(duration: fade, reverseDuration: fade),
     items: [
       if (mark != Mark.owned)

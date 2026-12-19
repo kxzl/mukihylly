@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// The kind of release a mug is.
 enum MugEdition { regular, seasonal, limited }
 
@@ -59,6 +61,10 @@ class Mug {
     this.image,
     this.sourceUrl,
     this.valueHint,
+    this.description,
+    this.names = const {},
+    this.seriesNames = const {},
+    this.descriptions = const {},
   });
 
   /// Throws a [FormatException] if `id` or `name` is missing, or `id` has
@@ -81,7 +87,29 @@ class Mug {
       image: _optional<String>(json, 'image'),
       sourceUrl: _optional<String>(json, 'source_url'),
       valueHint: ValueHint.tryFromJson(json['value_hint']),
+      description: _optional<String>(json, 'description'),
+      names: _translations(json, 'name'),
+      seriesNames: _translations(json, 'series'),
+      descriptions: _translations(json, 'description'),
     );
+  }
+
+  /// The `<field>_<code>` entries of [json] (`name_nb`), by language code.
+  /// Only the languages the app offers are read; an empty or non-text value
+  /// reads as missing.
+  static Map<String, String> _translations(
+    Map<String, dynamic> json,
+    String field,
+  ) {
+    Map<String, String>? found;
+    for (final code in L10n.supported) {
+      if (code == 'en') continue;
+      final value = json['${field}_$code'];
+      if (value is String && value.trim().isNotEmpty) {
+        (found ??= {})[code] = value;
+      }
+    }
+    return found ?? const {};
   }
 
   static final RegExp _idPattern = RegExp(r'^[a-z0-9-]+$');
@@ -102,6 +130,38 @@ class Mug {
   final String? sourceUrl;
   final ValueHint? valueHint;
 
+  /// A short English text about the mug, or null.
+  final String? description;
+
+  /// The name in other languages, by code (`nb`). English is [name].
+  final Map<String, String> names;
+
+  /// The series in other languages, by code. English is [series].
+  final Map<String, String> seriesNames;
+
+  /// The description in other languages, by code. English is [description].
+  final Map<String, String> descriptions;
+
+  /// The name in the language in use, or the English [name].
+  String get localName => names[L10n.language] ?? name;
+
+  /// The series in the language in use, or the English [series]. The English
+  /// [series] stays the key for filters and routes.
+  String? get localSeries => seriesNames[L10n.language] ?? series;
+
+  /// The description in the language in use, or the English one, or null.
+  String? get localDescription => descriptions[L10n.language] ?? description;
+
+  /// Whether [lowerQuery] (lowercased by the caller) is in the name in any
+  /// language.
+  bool nameContains(String lowerQuery) {
+    if (name.toLowerCase().contains(lowerQuery)) return true;
+    for (final other in names.values) {
+      if (other.toLowerCase().contains(lowerQuery)) return true;
+    }
+    return false;
+  }
+
   bool get inShops => retired == null;
 
   bool get isSeasonalOrLimited => edition != MugEdition.regular;
@@ -116,6 +176,12 @@ class Mug {
     'image': ?image,
     'source_url': ?sourceUrl,
     'value_hint': ?valueHint?.toJson(),
+    'description': ?description,
+    for (final MapEntry(:key, :value) in names.entries) 'name_$key': value,
+    for (final MapEntry(:key, :value) in seriesNames.entries)
+      'series_$key': value,
+    for (final MapEntry(:key, :value) in descriptions.entries)
+      'description_$key': value,
   };
 
   @override
@@ -129,7 +195,11 @@ class Mug {
       other.series == series &&
       other.image == image &&
       other.sourceUrl == sourceUrl &&
-      other.valueHint == valueHint;
+      other.valueHint == valueHint &&
+      other.description == description &&
+      _sameMap(other.names, names) &&
+      _sameMap(other.seriesNames, seriesNames) &&
+      _sameMap(other.descriptions, descriptions);
 
   @override
   int get hashCode => Object.hash(
@@ -142,7 +212,25 @@ class Mug {
     image,
     sourceUrl,
     valueHint,
+    description,
+    Object.hashAllUnordered(
+      names.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAllUnordered(
+      seriesNames.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAllUnordered(
+      descriptions.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
   );
+
+  static bool _sameMap(Map<String, String> a, Map<String, String> b) {
+    if (a.length != b.length) return false;
+    for (final MapEntry(:key, :value) in a.entries) {
+      if (b[key] != value) return false;
+    }
+    return true;
+  }
 
   static String _required(Map<String, dynamic> json, String key) {
     final value = json[key];

@@ -53,7 +53,7 @@ class SeriesRow extends StatelessWidget {
     final count = Strings.overviewSeriesCount(progress.owned, progress.total);
     return PencilPressable(
       onTap: onTap,
-      semanticLabel: printedLabel(progress.name, count),
+      semanticLabel: printedLabel(progress.label, count),
       builder: (context, press, lift, focused) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.tap),
         child: Column(
@@ -67,7 +67,7 @@ class SeriesRow extends StatelessWidget {
                 Expanded(
                   child: ExcludeSemantics(
                     child: Text(
-                      progress.name,
+                      progress.label,
                       style: printedTitle(context).copyWith(
                         decoration: focused ? TextDecoration.underline : null,
                       ),

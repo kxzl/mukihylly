@@ -64,8 +64,10 @@ def metrics_of(rgba: np.ndarray) -> dict:
 
 
 def reference() -> dict:
-    # matte_erode_px 0: the Dart bake takes the segmenter's mask as it is (no erosion of a white fringe)
-    st = replace(cutout.STYLE, matte_erode_px=0)
+    # matte_erode_px 0: the Dart bake takes the segmenter's mask as it is (no erosion of a white fringe). Mug-only
+    # isolation and colour normalisation are pack-only steps (shop photos); the Dart bake of the user's own photo
+    # does neither, so the shared look is compared without them.
+    st = replace(cutout.STYLE, matte_erode_px=0, isolate=False, normalise=False)
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "mug.png"
         Image.fromarray(synthetic_mug(), "RGBA").save(src)

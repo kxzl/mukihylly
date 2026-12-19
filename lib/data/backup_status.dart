@@ -48,6 +48,7 @@ class BackupStatus extends ChangeNotifier {
   bool _remindersOff = false;
   bool _loaded = false;
   bool _dirty = false;
+  Future<void> _writing = Future.value();
 
   CollectionStore? _store;
   int _seenRevision = 0;
@@ -229,7 +230,14 @@ class BackupStatus extends ChangeNotifier {
 
   /// Writes the state when something changed. Never throws. The app also calls
   /// it when it goes to the background, so counted changes are kept.
-  Future<void> save() async {
+  Future<void> save() {
+    // One write at a time: two would share the same side file.
+    final done = _writing.then((_) => _write());
+    _writing = done;
+    return done;
+  }
+
+  Future<void> _write() async {
     final file = this.file;
     if (file == null || !_loaded || !_dirty) return;
     _dirty = false;

@@ -34,3 +34,33 @@ documentation: confirm on developer.apple.com before paying.
   screens, strings and the cut-out on a still photo (the simulator has no camera).
 - For anyone else to try it: option B. Nothing needs buying until then.
 - The app still needs an icon image from you (`docs/plans/ios-gaps.md`, App icon row) before B.
+
+## Simulator build 2026-12-19
+
+Built from `origin/main` a5cd428 with Xcode 27.3, iPhone 17 simulator, iOS 27.3. No code changes were needed.
+
+- `flutter build ios --simulator --debug`: OK, 64 s warm (first run also resolves Swift packages for ML Kit and runs
+  `pod install`). `Runner.app` is 213 MB in debug. Installs and launches; no crash, no red screen.
+- `flutter analyze`: no issues. `flutter test`: 2197 passed, 4 skipped.
+- Driven with `xcrun simctl launch <udid> dev.example.mukihylly --route=/missing` (the route name goes straight to
+  `AppRoutes.onGenerateInitialRoutes`). `simctl` has no tap command, so only screens with a route can be shot this way.
+
+Works: Home with the shelf empty state and scene art, Not yet owned list (bundled sample catalog, 12 mugs), Overview,
+Settings, Scenery, About, mug detail with the pop-up card. Fonts, grain, bookmark ribbon and the bottom tab bar draw as on
+Android. The status bar sits over the scene art with no scrim; check it on a phone.
+
+Gaps seen in the simulator, each also in `ios-gaps.md`:
+
+1. Quick scan entry is hidden on iOS. The camera sticker in the home app bar needs `CaptureScope` and
+   `RecognitionScope` (`lib/ui/screens/home_screen.dart:165`), and `RecognitionScope` only exists when `model.tflite`
+   and `catalog.vec` are on the phone. Nothing delivers them on iOS (`lib/data/tflite_mug_matcher.dart:56` reads
+   `<documents>/recognition/`). So the scan screen could not be shot at all.
+2. Cut-out is `NoSegmenter` off Android (`lib/main.dart:204`) and photos stay PNG (`lib/main.dart:164`). Still true.
+3. Nothing sets `NSURLIsExcludedFromBackupKey` (no Swift in `ios/Runner` besides the template), so catalog, image pack
+   and recognition files would go to iCloud backup.
+4. `Library/Caches/google-sdks-events` exists in the app container: the ML Kit packages pull in GoogleDataTransport.
+   Check what it sends before answering "Data not collected" in App Store Connect, and add the privacy manifest answers.
+5. Camera capture (`lib/ui/screens/capture_screen.dart`) was not reached: no camera in the simulator and no route to it.
+6. Xcode writes `ios/Runner.xcworkspace/xcshareddata/swiftpm/` and
+   `ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/` (Package.resolved) on build. Not committed here:
+   decide whether to track them for repeatable builds.

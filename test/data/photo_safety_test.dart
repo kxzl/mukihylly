@@ -59,6 +59,21 @@ class _Flaky {
   bool failing = false;
 }
 
+/// A store that runs [between] just before the second delete of a mug, as an
+/// import that ends at that moment would.
+class _ImportBetween extends PhotoStore {
+  _ImportBetween(super.documents, this.between);
+
+  final void Function() between;
+  int calls = 0;
+
+  @override
+  Future<bool> deleteAtIf(String path, bool Function() safe) {
+    if (++calls == 2) between();
+    return super.deleteAtIf(path, safe);
+  }
+}
+
 CollectionEntry _owned(String photo, {int at = 42}) => CollectionEntry(
   mark: Mark.owned,
   added: DateTime.utc(2026, 1, 1),
@@ -767,6 +782,53 @@ void main() {
             .map((e) => e.uri.pathSegments.where((s) => s.isNotEmpty).last),
         ['alpha.webp'],
       );
+    });
+
+    test(
+      'S8: a mug an import brings back is not deleted by the janitor',
+      () async {
+        put('photos/alpha.png', 1);
+        final c = await storeWith({'alpha': _owned('photos/alpha.png')});
+        final photos = _ImportBetween(docs, () {
+          // The import finishes between the two deletes: alpha is back, with
+          // its photo in the other format.
+          put('photos/alpha.webp', 7, length: 100);
+          c.restore('alpha', _owned('photos/alpha.webp'));
+        });
+        final janitor = PhotoJanitor(
+          collection: c,
+          photos: photos,
+          grace: const Duration(milliseconds: 10),
+        )..start();
+        addTearDown(janitor.dispose);
+        c.unmark('alpha');
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(photoFile('photos/alpha.png').existsSync(), isFalse);
+        expect(
+          photoFile('photos/alpha.webp').existsSync(),
+          isTrue,
+          reason: 'the imported photo stays',
+        );
+      },
+    );
+
+    test('the migrator logs one line per run', () async {
+      put('photos/alpha.png', 1);
+      put('photos/beta.png', 1);
+      final c = await storeWith({
+        'alpha': _owned('photos/alpha.png'),
+        'beta': _owned('photos/beta.png'),
+      });
+      final lines = <String>[];
+      await PhotoMigrator(
+        collection: c,
+        photos: photosOf(_Enc(make: (p) => p.first == 1 ? _tenth(p) : null)),
+        log: lines.add,
+      ).run();
+      expect(lines, hasLength(1));
+      expect(lines.single, contains('converted 2'));
+      expect(lines.single, contains('failed 0'));
+      expect(lines.single, isNot(contains('photos/')));
     });
 
     test('the janitor deletes a leftover of the other format too', () async {

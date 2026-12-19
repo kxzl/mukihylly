@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'collection_store.dart';
 import 'photo_store.dart';
 
@@ -30,7 +32,9 @@ class PhotoMigrator {
     this.retryAfter = const Duration(days: 7),
     DateTime Function()? now,
     ConversionFailures? failures,
-  }) : _now = now ?? DateTime.now,
+    void Function(String line)? log,
+  }) : _log = log ?? _debugLog,
+       _now = now ?? DateTime.now,
        _failures = failures ?? ConversionFailures.none;
 
   /// Changes when the conversion changes in a way that may make a photo pass
@@ -49,6 +53,11 @@ class PhotoMigrator {
 
   final DateTime Function() _now;
   final ConversionFailures _failures;
+  final void Function(String line) _log;
+
+  static void _debugLog(String line) {
+    if (kDebugMode) debugPrint(line);
+  }
 
   Future<int>? _current;
   int _epoch = 0;
@@ -81,13 +90,13 @@ class PhotoMigrator {
   }
 
   Future<int> _run() async {
-    var moved = 0;
+    var moved = 0, skipped = 0, failedNow = 0, healed = 0;
     try {
       await _step(photos.removeLeftovers);
       var epoch = -1;
       while (epoch != _epoch) {
         epoch = _epoch;
-        await heal();
+        healed += await heal();
         if (photos.encoder == null) break;
         final todo = [
           for (final e in collection.value.entries.entries)
@@ -101,6 +110,7 @@ class PhotoMigrator {
           for (final t in todo)
             if (!failed.contains(ConversionFailures.keyOf(t.$2, t.$3))) t,
         ];
+        skipped += todo.length - fresh.length;
         for (var i = 0; i < fresh.length && epoch == _epoch; i += batch) {
           final end = i + batch < fresh.length ? i + batch : fresh.length;
           final converted = <(String, String, String)>[];
@@ -115,6 +125,7 @@ class PhotoMigrator {
                   await photos.file(from).exists()) {
                 // The photo is as it was and still does not convert: leave it
                 // alone for a while.
+                failedNow++;
                 failed.add(ConversionFailures.keyOf(from, at));
                 await _failures.save(failed, _now());
               }
@@ -126,6 +137,7 @@ class PhotoMigrator {
           }
           moved += converted.length;
           if (converted.isNotEmpty && !await _step(() => _save(converted))) {
+            _report(moved, skipped, failedNow, healed, saveFailed: true);
             return moved; // the disk does not take writes: stop, try again next start
           }
         }
@@ -133,7 +145,26 @@ class PhotoMigrator {
     } catch (_) {
       // Never throws.
     }
+    _report(moved, skipped, failedNow, healed);
     return moved;
+  }
+
+  void _report(
+    int moved,
+    int skipped,
+    int failed,
+    int healed, {
+    bool saveFailed = false,
+  }) {
+    try {
+      _log(
+        'photo migrator: converted $moved, skipped $skipped (marked earlier), '
+        'failed $failed, links repaired $healed'
+        '${saveFailed ? ', STOPPED: the collection could not be saved' : ''}',
+      );
+    } catch (_) {
+      // A log line never matters.
+    }
   }
 
   bool _isStill(String mugId, String from, int? at) {

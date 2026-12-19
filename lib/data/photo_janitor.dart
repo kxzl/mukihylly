@@ -103,9 +103,15 @@ class PhotoJanitor {
     if (now.entries.containsKey(mugId)) return;
     if (_paths(now).contains(path.toLowerCase())) return;
     try {
-      // Both formats: a leftover of the other one would stay for ever.
-      await photos.deleteAt(path);
-      await photos.deleteOtherFormat(path);
+      // Both formats: a leftover of the other one would stay for ever. Each
+      // delete asks again, inside the lock of the mug, whether the mug is
+      // still absent: an import may have brought it back with either format.
+      bool absent(String p) =>
+          !collection.value.entries.containsKey(mugId) &&
+          !_paths(collection.value).contains(p.toLowerCase());
+      await photos.deleteAtIf(path, () => absent(path));
+      final other = PhotoStore.otherFormat(path);
+      if (other != null) await photos.deleteAtIf(other, () => absent(other));
     } catch (_) {
       // Best effort: an orphan file costs a little space, nothing else.
     }

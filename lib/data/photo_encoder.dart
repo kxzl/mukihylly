@@ -17,7 +17,10 @@ abstract class PhotoEncoder {
 /// `Bitmap.compress`). Anywhere without that channel (iOS for now, the tests of
 /// a plain Dart run) it answers null.
 class ChannelPhotoEncoder extends PhotoEncoder {
-  const ChannelPhotoEncoder({this.channel = defaultChannel});
+  const ChannelPhotoEncoder({
+    this.channel = defaultChannel,
+    this.timeout = const Duration(seconds: 20),
+  });
 
   static const MethodChannel defaultChannel = MethodChannel(
     'dev.example.mukihylly/photo_encoder',
@@ -29,13 +32,20 @@ class ChannelPhotoEncoder extends PhotoEncoder {
 
   final MethodChannel channel;
 
+  /// How long the phone may take. The encoder runs while a photo is locked and
+  /// a backup waits for it, so an answer that never comes must not hang them:
+  /// after this the answer is null and the PNG stays.
+  final Duration timeout;
+
   @override
   Future<Uint8List?> encodeWebp(Uint8List png) async {
     try {
-      final out = await channel.invokeMethod<Uint8List>('encodeWebp', {
-        'png': png,
-        'quality': quality,
-      });
+      final out = await channel
+          .invokeMethod<Uint8List>('encodeWebp', {
+            'png': png,
+            'quality': quality,
+          })
+          .timeout(timeout, onTimeout: () => null);
       return out == null || out.isEmpty ? null : out;
     } on PlatformException {
       return null;

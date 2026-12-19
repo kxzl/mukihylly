@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -262,6 +263,19 @@ void main() {
       expect(seen!.method, 'encodeWebp');
       expect(seen!.arguments['quality'], 80);
       expect(seen!.arguments['png'], [9]);
+    });
+
+    test('an answer that never comes is null after the timeout', () async {
+      messenger.setMockMethodCallHandler(
+        channel,
+        (_) => Completer<ByteData?>().future,
+      );
+      const enc = ChannelPhotoEncoder(
+        channel: channel,
+        timeout: Duration(milliseconds: 50),
+      );
+      expect(await enc.encodeWebp(Uint8List.fromList([9])), isNull);
+      expect(const ChannelPhotoEncoder().timeout, const Duration(seconds: 20));
     });
 
     test(

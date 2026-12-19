@@ -5,8 +5,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/backup_size.dart';
+import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/image_pack_repository.dart';
 import 'package:mukihylly/data/recognition_repository.dart';
 import 'package:mukihylly/data/purchase_gateway.dart';
@@ -16,6 +20,7 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
+import 'package:mukihylly/ui/backup_scope.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
@@ -86,25 +91,44 @@ Future<CollectionStore> pumpSettingsNarrow(
     collection: store,
   );
   addTearDown(support.dispose);
+  final status = BackupStatus();
+  addTearDown(status.dispose);
+  final backup = BackupService(
+    store: store,
+    documents: () async => Directory.systemTemp,
+    temp: () async => Directory.systemTemp,
+  );
   await tester.pumpWidget(
     CollectionScope(
       store: store,
       child: SupportScope(
         store: support,
-        child: CatalogRefreshScope(
-          refresh: refresh,
-          child: ImagePackScope(
-            pack: pack,
-            child: RecognitionFilesScope(
-              files: recognition,
-              child: MaterialApp(
-                theme: theme ?? AppTheme.light,
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(textScale)),
-                  child: child!,
+        child: BackupScope(
+          service: backup,
+          status: status,
+          autoCopy: AutoCopyService(
+            backup: backup,
+            status: status,
+            platform: const ChannelFolderCopy(),
+          ),
+          // A large size, so the warning line is part of the layout check.
+          measure: () async =>
+              const BackupSize(bytes: 23000000, photos: 120, legacyPhotos: 5),
+          child: CatalogRefreshScope(
+            refresh: refresh,
+            child: ImagePackScope(
+              pack: pack,
+              child: RecognitionFilesScope(
+                files: recognition,
+                child: MaterialApp(
+                  theme: theme ?? AppTheme.light,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.linear(textScale)),
+                    child: child!,
+                  ),
+                  home: const SettingsScreen(),
                 ),
-                home: const SettingsScreen(),
               ),
             ),
           ),

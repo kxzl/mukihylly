@@ -4,13 +4,16 @@ import 'package:file_selector/file_selector.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Opens the system share sheet for [file]. The user picks where it goes
-/// (Drive, mail, another phone); the app uploads nothing itself.
-Future<void> shareBackupFile(File file) async {
-  await SharePlus.instance.share(
+/// (Drive, mail, another phone); the app uploads nothing itself. Returns false
+/// when the user closed the sheet without choosing; where the phone cannot
+/// tell, the answer is true.
+Future<bool> shareBackupFile(File file) async {
+  final result = await SharePlus.instance.share(
     ShareParams(
       files: [XFile(file.path, mimeType: 'application/octet-stream')],
     ),
   );
+  return result.status != ShareResultStatus.dismissed;
 }
 
 /// Opens the system file picker (any file, because the backup has its own

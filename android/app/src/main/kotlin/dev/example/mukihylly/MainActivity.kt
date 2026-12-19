@@ -15,9 +15,14 @@ import java.util.concurrent.RejectedExecutionException
 class MainActivity : FlutterActivity() {
     // One worker: photos are converted one at a time and must not block the UI thread.
     private val worker = Executors.newSingleThreadExecutor()
+    // The backup folder copy has its own worker: a slow cloud folder must not hold up photo conversion.
+    private val folderWorker = Executors.newSingleThreadExecutor()
+    private val folderCopy = FolderCopy(this, folderWorker)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
+            .setMethodCallHandler(folderCopy::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/photo_encoder")
             .setMethodCallHandler { call, result ->
                 if (call.method != "encodeWebp") {
@@ -47,8 +52,17 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (!folderCopy.onActivityResult(requestCode, resultCode, data)) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
     override fun onDestroy() {
         worker.shutdown()
+        folderWorker.shutdown()
         super.onDestroy()
     }
 

@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:path_provider/path_provider.dart';
 
 import 'backup_platform.dart';
+import 'backup_status.dart';
 import 'collection_store.dart';
 import 'pack_file.dart';
 import 'photo_migrator.dart';
@@ -78,6 +79,7 @@ class BackupService {
     this.shareFile = shareBackupFile,
     this.pickFile = pickBackupFile,
     this.migrator,
+    this.status,
   }) : _now = now ?? DateTime.now,
        _run = run ?? _isolateRun;
 
@@ -94,11 +96,13 @@ class BackupService {
   factory BackupService.fromConfig(
     CollectionStore store, {
     PhotoMigrator? migrator,
+    BackupStatus? status,
   }) => BackupService(
     store: store,
     documents: getApplicationDocumentsDirectory,
     temp: getTemporaryDirectory,
     migrator: migrator,
+    status: status,
   );
 
   /// True while an export or import is running, so a second tap on a row does
@@ -113,8 +117,9 @@ class BackupService {
   /// The temp folder the backup file is written to before it is shared.
   final Future<Directory> Function() temp;
 
-  /// Opens the share sheet for a file. Tests pass a fake.
-  final Future<void> Function(File file) shareFile;
+  /// Opens the share sheet for a file and says whether it was sent (false
+  /// when the user closed the sheet without choosing). Tests pass a fake.
+  final Future<bool> Function(File file) shareFile;
 
   /// Lets the user pick a backup file, or returns null if they cancel. Tests
   /// pass a fake.
@@ -125,6 +130,10 @@ class BackupService {
   /// between PNG and WebP, and an import must not meet a conversion that was
   /// planned for the old folder.
   final PhotoMigrator? migrator;
+
+  /// Remembers when a backup file was made, for the reminder and the Settings
+  /// line. Null means nothing is remembered.
+  final BackupStatus? status;
 
   final DateTime Function() _now;
   final OffThread _run;
@@ -181,8 +190,12 @@ class BackupService {
   }
 
   /// Writes a backup with [export] and hands it to the share sheet. Throws a
-  /// [BackupException] if the file cannot be written.
-  Future<void> exportAndShare() async => shareFile(await export());
+  /// [BackupException] if the file cannot be written. The date is kept only
+  /// when the file was sent somewhere.
+  Future<void> exportAndShare() async {
+    final sent = await shareFile(await export());
+    if (sent) status?.noteFileMade();
+  }
 
   // Import.
 

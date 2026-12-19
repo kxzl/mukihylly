@@ -80,9 +80,38 @@ Made by the owner on 2026-12-03 unless noted.
 - **Accounts and sync:** none. No login, no server of our own, no cloud sync.
 - **Storage:** all user data and photos on the device only. The collection is one versioned JSON document and the
   photos are files in the app's documents folder. The user can export a backup file and import it again through the
-  share sheet. The app also relies on Android Auto Backup (iOS device backup later). The catalog cache and the image
+  share sheet. The app also relies on Android Auto Backup (iOS device backup later) and can copy the backup file into a folder the
+  user picks (see Backup below). The catalog cache and the image
   pack are left out of the system backup because they can be downloaded again. So are the image vectors and the
   matching model: the vectors are rebuilt from the photos (section 6).
+- **Backup (owner decision 2026-12-19): three layers, no account, no data collected.** The app never asks for a Google
+  or any other login for backup, and "no data collected" stays true on the Play Data safety form. Evaluation:
+  `docs/research/backup-evaluation.md`.
+  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json` and `photos/`
+     are included (see `backup_rules.xml` and `data_extraction_rules.xml`). Auto Backup silently skips an app whose data
+     is over 25 MB, and the app cannot see whether it worked, so no text says "your data is backed up". Settings shows
+     the size of the collection and photos and warns above 20 MB. Legacy PNG photos are about ten times larger than
+     WebP (about 215 KB against 20 KB), so a phone that still holds many PNGs can pass the limit; the start-up
+     migration converts them, and the warning names them. **The `applicationId` must be final before the first
+     release**: Auto Backup is keyed to the package name, and a changed id orphans every earlier backup.
+  2. **One-tap backup file** (`.mkh`, the share sheet and Import). It holds the collection, every setting and the photos.
+     The app remembers the date of the last file and the changes since in `backup_state.json`, which no backup rule
+     includes, so a restored phone starts at "never" on purpose. A reminder (a sticky note with a Back up now button,
+     never a dialog) comes at 10 or more changes, after 30 days with a change, or when the collection first reaches
+     10 mugs with no backup; then it waits 14 days. It stays quiet when an automatic copy worked in the last 7 days.
+     Reminders can be switched off in Settings.
+  3. **Save a copy automatically (optional, Android).** The user picks a folder in the system picker (Google Drive,
+     Dropbox, Nextcloud or the phone). The app keeps a persisted permission for that one folder and writes a plain
+     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3. It never
+     sees an account or a token: the phone's own Drive or Dropbox app does the upload. No background worker is
+     needed, because data only changes while the app is open. Settings shows the folder and the date of the last
+     copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
+     `FolderCopyPlatform` until the iOS build exists (security-scoped bookmark).
+  Texts (en, nb, fi, sv): "Your data stays on your phone" (Settings and About), the reminder, the checklist
+  "Getting a new phone? Five steps" and the "no guarantees, no promised uptime" note in About, worded "made by a small
+  group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
+  app was rejected: it adds an account and Play Services, does not work on iPhone and would likely break "no data
+  collected".
 - **Camera v1: guided capture only.** The user photographs their own mug. An outline overlay (handle on the right)
   guides the shot. The shutter fires by itself when the mug is centred, the phone is steady and the frame is sharp.
   A manual shutter is always there. The cutout runs on the device (ML Kit Subject Segmentation on Android, iOS later).

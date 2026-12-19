@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
@@ -32,7 +33,10 @@ class Phone {
       documents: () async => documents,
       temp: () async => temp,
       now: () => DateTime(2026, 12, 8, 23, 59),
-      shareFile: (f) async => shared?.add(f.path),
+      shareFile: (f) async {
+        shared?.add(f.path);
+        return true;
+      },
     );
   }
 
@@ -253,6 +257,84 @@ void main() {
         await b.service.apply(await b.service.inspect(first));
         final second = await b.service.export();
         expect(second.readAsBytesSync(), first.readAsBytesSync());
+      },
+    );
+
+    test('every setting and every photo field survives the trip', () async {
+      final a = newPhone();
+      final settings = AppSettings(
+        theme: ThemeSetting.light,
+        motion: MotionSetting.reduced,
+        homeView: HomeView.missing,
+        sort: SortOrder.series,
+        currency: DisplayCurrency.sek,
+        scenery: 'pencil-snowy-pond',
+        sceneStyle: SceneStyleSet.both,
+        language: 'fi',
+        unlockedScenes: const ['porch', 'attic'],
+        ownedTips: const ['tip_small'],
+        firstRun: DateTime(2026, 11, 2),
+        treatUnlocked: true,
+        treatMessageShown: true,
+        reviewAsked: true,
+        longPressHintViews: 3,
+      );
+      a.store.value = CollectionState(
+        entries: {
+          'cup': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 1),
+          ).withPhoto('photos/cup.webp', 1766000000000, cutout: true),
+          'old': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 2),
+          ).withPhoto('photos/old.png', 1760000000000),
+        },
+        settings: settings,
+        loaded: true,
+      );
+      a.addPhoto('cup.webp', [9, 9, 9]);
+      a.addPhoto('old.png', [8, 8]);
+
+      final b = newPhone();
+      await b.service.apply(await b.service.inspect(await a.service.export()));
+
+      expect(b.store.value.settings, settings);
+      for (final id in ['cup', 'old']) {
+        final entry = b.store.value.entries[id]!;
+        expect(entry, a.store.value.entries[id]);
+        // The path in the entry resolves to a file with the same bytes.
+        final file = File('${b.documents.path}/${entry.photo}');
+        expect(file.existsSync(), isTrue, reason: id);
+        expect(
+          file.readAsBytesSync(),
+          a.photoBytes()[file.uri.pathSegments.last],
+        );
+      }
+      expect(b.store.value.entries['cup']!.photoCutout, isTrue);
+      expect(b.store.value.entries['cup']!.photoAt, 1766000000000);
+    });
+
+    test(
+      'sharing the file is what records a backup, closing the sheet is not',
+      () async {
+        final status = BackupStatus(now: () => DateTime(2026, 12, 19));
+        var sent = false;
+        final a = newPhone();
+        final service = BackupService(
+          store: a.store,
+          documents: () async => a.documents,
+          temp: () async => a.temp,
+          status: status,
+          shareFile: (_) async => sent,
+        );
+
+        await service.exportAndShare();
+        expect(status.lastFileAt, isNull);
+
+        sent = true;
+        await service.exportAndShare();
+        expect(status.lastFileAt, DateTime(2026, 12, 19));
       },
     );
 

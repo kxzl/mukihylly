@@ -1,0 +1,508 @@
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/backup_size.dart';
+import 'package:mukihylly/data/backup_status.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/folder_copy.dart';
+import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/backup_rows.dart';
+import 'package:mukihylly/ui/widgets/backup_reminder.dart';
+
+import '../../../helpers/fake_catalog.dart';
+
+/// A backup service that only counts: no disk, no share sheet.
+class CountingBackup extends BackupService {
+  CountingBackup({required super.store, super.status})
+    : super(
+        documents: () async => Directory.systemTemp,
+        temp: () async => Directory.systemTemp,
+      );
+
+  int exports = 0;
+
+  @override
+  Future<void> exportAndShare() async {
+    exports++;
+    status?.noteFileMade();
+  }
+}
+
+class _Picker extends FolderCopyPlatform {
+  const _Picker();
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<PickedFolder?> pickFolder() async => null;
+
+  @override
+  Future<bool> stillAllowed(String uri) async => true;
+
+  @override
+  Future<List<String>> list(String uri) async => const [];
+
+  @override
+  Future<void> write(String uri, String name, String path) async {}
+
+  @override
+  Future<void> delete(String uri, String name) async {}
+
+  @override
+  Future<void> release(String uri) async {}
+}
+
+/// An automatic copy that does not touch a disk: picking a folder sets it and
+/// a copy sets the date, or sets [fail].
+class StubCopy extends AutoCopyService {
+  StubCopy({required super.backup, required super.status})
+    : super(platform: const _Picker());
+
+  int chooses = 0;
+  int copies = 0;
+  int offs = 0;
+  CopyProblem? fail;
+
+  @override
+  Future<bool> choose() async {
+    chooses++;
+    status.setFolder('content://tree/x', 'Mukihylly copies');
+    status.noteCopyTried(problem: fail);
+    return true;
+  }
+
+  @override
+  Future<void> copyNow() async {
+    copies++;
+    status.noteCopyTried(problem: fail);
+  }
+
+  @override
+  Future<void> turnOff() async {
+    offs++;
+    status.clearFolder();
+  }
+}
+
+class Rig {
+  Rig(this.store, this.status, this.backup, this.copy);
+
+  final CollectionStore store;
+  final BackupStatus status;
+  final CountingBackup backup;
+  final StubCopy copy;
+}
+
+Future<Rig> pump(
+  WidgetTester tester, {
+  BackupStatus? status,
+  BackupSize size = BackupSize.empty,
+  bool supported = true,
+  String route = AppRoutes.settings,
+  Map<String, CollectionEntry>? entries,
+}) async {
+  tester.view.physicalSize = const Size(800, 6000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection(
+    entries:
+        entries ??
+        {'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026))},
+  );
+  final st = status ?? BackupStatus();
+  final backup = CountingBackup(store: store, status: st);
+  final copy = StubCopy(backup: backup, status: st);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: sampleCatalog()),
+      collection: store,
+      backup: backup,
+      backupStatus: st,
+      autoCopy: supported ? copy : AutoCopyService(backup: backup, status: st),
+      measureBackupSize: () async => size,
+    ),
+  );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushReplacementNamed(route);
+  await tester.pumpAndSettle();
+  return Rig(store, st, backup, copy);
+}
+
+/// A status with a state file already read.
+Future<BackupStatus> statusWith(WidgetTester tester, String json) async {
+  final dir = Directory.systemTemp.createTempSync('rows');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final file = File('${dir.path}/backup_state.json')..writeAsStringSync(json);
+  final status = BackupStatus(file: file);
+  await tester.runAsync(status.load);
+  return status;
+}
+
+/// A chip of the reminder row (other rows have On and Off chips too).
+Finder inRemindRow(String label) =>
+    find.descendant(of: find.byType(RemindRow), matching: find.text(label));
+
+void main() {
+  tearDown(() => L10n.setLanguage('en'));
+
+  group('Settings, Backup', () {
+    testWidgets('says the data stays on the phone, and who cannot help', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text(Strings.backupStaysTitle), findsOneWidget);
+      expect(find.text(Strings.backupStaysBody), findsOneWidget);
+      expect(find.text(Strings.backupAndroidNote), findsOneWidget);
+      expect(Strings.backupStaysBody, contains('We collect nothing'));
+    });
+
+    testWidgets('the export row says when the last file was made', (
+      tester,
+    ) async {
+      final rig = await pump(tester);
+      expect(find.text(Strings.exportState), findsOneWidget);
+
+      rig.status.noteFileMade();
+      await tester.pump();
+
+      expect(find.text(Strings.exportState), findsNothing);
+      expect(
+        find.text(Strings.exportLast(rig.status.lastFileAt!)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the size row shows the size and no warning when small', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        size: const BackupSize(bytes: 4200000, photos: 200, legacyPhotos: 0),
+      );
+
+      expect(find.text(Strings.sizeTitle), findsOneWidget);
+      expect(find.text(Strings.sizeState('4.2 MB')), findsOneWidget);
+      expect(find.text(Strings.sizeLarge), findsNothing);
+    });
+
+    testWidgets('over 20 MB it warns, and names old-format photos', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        size: const BackupSize(bytes: 23000000, photos: 120, legacyPhotos: 5),
+      );
+
+      expect(find.text(Strings.sizeLarge), findsOneWidget);
+      expect(
+        find.textContaining(Strings.sizeLegacy(5)),
+        findsOneWidget,
+        reason: 'the old PNG photos are named',
+      );
+    });
+
+    testWidgets('the reminder switch turns the reminders off and on', (
+      tester,
+    ) async {
+      final rig = await pump(tester);
+      expect(find.text(Strings.remindOnState), findsOneWidget);
+
+      await tester.tap(inRemindRow(Strings.remindOff));
+      await tester.pump();
+      expect(rig.status.remindersOff, isTrue);
+      expect(find.text(Strings.remindOffState), findsOneWidget);
+
+      await tester.tap(inRemindRow(Strings.remindOn));
+      await tester.pump();
+      expect(rig.status.remindersOff, isFalse);
+    });
+
+    testWidgets('"Getting a new phone?" opens the five steps', (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.text(Strings.newPhoneTitle));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.newPhoneHeading), findsOneWidget);
+      for (final (i, step) in [
+        Strings.newPhoneStep1,
+        Strings.newPhoneStep2,
+        Strings.newPhoneStep3,
+        Strings.newPhoneStep4,
+        Strings.newPhoneStep5,
+      ].indexed) {
+        expect(find.text('${i + 1}. $step'), findsOneWidget);
+      }
+      expect(find.text(Strings.newPhoneSwitch), findsOneWidget);
+      // The steps name the real rows, in the language in use.
+      expect(Strings.newPhoneStep1, contains(Strings.exportTitle));
+      expect(Strings.newPhoneStep4, contains(Strings.importTitle));
+      expect(Strings.newPhoneStep5, contains(Strings.copyTitle));
+    });
+
+    testWidgets('the new phone page reads in every language', (tester) async {
+      for (final code in L10n.supported) {
+        L10n.setLanguage(code);
+        expect(Strings.newPhoneStep1, contains(Strings.groupBackup));
+        expect(Strings.newPhoneStep4, contains(Strings.importReplace));
+        expect(Strings.newPhoneStep1, isNot(contains('{')), reason: code);
+        expect(Strings.newPhoneStep4, isNot(contains('{')), reason: code);
+        expect(Strings.newPhoneStep5, isNot(contains('{')), reason: code);
+      }
+    });
+  });
+
+  group('Save a copy automatically', () {
+    testWidgets('is hidden on a phone that cannot do it', (tester) async {
+      await pump(tester, supported: false);
+
+      expect(find.text(Strings.copyTitle), findsNothing);
+    });
+
+    testWidgets('off: says what it does and offers a folder', (tester) async {
+      final rig = await pump(tester);
+
+      expect(find.text(Strings.copyTitle), findsOneWidget);
+      expect(find.text(Strings.copyBody), findsOneWidget);
+      expect(find.text(Strings.copyNow), findsNothing);
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+
+      expect(rig.copy.chooses, 1);
+      expect(find.text(Strings.copyBody), findsNothing);
+      expect(
+        find.textContaining(Strings.copyFolder('Mukihylly copies')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Last copy:'), findsOneWidget);
+      expect(find.text(Strings.copySaved), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('on: save now, pick another, turn off', (tester) async {
+      final rig = await pump(tester);
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+
+      await tester.tap(find.text(Strings.copyNow));
+      await tester.pump();
+      await tester.pump();
+      expect(rig.copy.copies, 1);
+      await tester.pump(const Duration(seconds: 6));
+
+      await tester.tap(find.text(Strings.copyChange));
+      await tester.pump();
+      await tester.pump();
+      expect(rig.copy.chooses, 2);
+      await tester.pump(const Duration(seconds: 6));
+
+      await tester.tap(find.text(Strings.copyTurnOff));
+      await tester.pump();
+      await tester.pump();
+      expect(rig.copy.offs, 1);
+      expect(find.text(Strings.copyBody), findsOneWidget);
+    });
+
+    testWidgets('a lost folder is said calmly, with a way to pick again', (
+      tester,
+    ) async {
+      final rig = await pump(tester);
+      rig.copy.fail = CopyProblem.lost;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copyProblemLost), findsWidgets);
+      expect(find.text(Strings.copyChange), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+  });
+
+  group('the reminder note', () {
+    const overdue =
+        '{"lastFileAt":"2026-10-01T10:00:00.000","unsaved":14,"remindersOff":false}';
+
+    testWidgets('comes after a pause, once, with a Back up now button', (
+      tester,
+    ) async {
+      final status = await statusWith(tester, overdue);
+      final rig = await pump(tester, status: status, route: AppRoutes.shelf);
+      expect(find.text(Strings.remindChanges(14)), findsNothing);
+
+      await tester.pump(BackupReminderHost.defaultDelay);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(Strings.remindChanges(14)), findsOneWidget);
+      expect(find.text(Strings.remindAction), findsOneWidget);
+      expect(
+        status.remindAfter,
+        isNotNull,
+        reason: 'no second note for a while',
+      );
+
+      await tester.tap(find.text(Strings.remindAction));
+      await tester.pump();
+      expect(rig.backup.exports, 1);
+      expect(status.unsaved, 0, reason: 'a file was made');
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
+    testWidgets('does not come when the user turned reminders off', (
+      tester,
+    ) async {
+      final status = await statusWith(
+        tester,
+        '{"lastFileAt":"2026-10-01T10:00:00.000","unsaved":14,"remindersOff":true}',
+      );
+      await pump(tester, status: status, route: AppRoutes.shelf);
+
+      await tester.pump(BackupReminderHost.defaultDelay);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(Strings.remindChanges(14)), findsNothing);
+      expect(find.text(Strings.remindAction), findsNothing);
+      expect(status.remindAfter, isNull);
+    });
+
+    testWidgets('does not come when nothing is due', (tester) async {
+      final status = await statusWith(tester, '{}');
+      await pump(tester, status: status, route: AppRoutes.shelf);
+
+      await tester.pump(BackupReminderHost.defaultDelay);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(Strings.remindAction), findsNothing);
+    });
+
+    testWidgets('ten mugs and no backup: the first-backup note', (
+      tester,
+    ) async {
+      final status = await statusWith(tester, '{}');
+      final entries = {
+        for (var i = 0; i < 10; i++)
+          'm$i': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+      };
+      await pump(
+        tester,
+        status: status,
+        route: AppRoutes.shelf,
+        entries: entries,
+      );
+
+      await tester.pump(BackupReminderHost.defaultDelay);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(Strings.remindNever(10)), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+  });
+
+  group('the new texts', () {
+    test('are whole, named in every language and free of em-dashes', () {
+      final english = <String>{};
+      for (final code in L10n.supported) {
+        L10n.setLanguage(code);
+        final texts = [
+          Strings.backupStaysTitle,
+          Strings.backupStaysBody,
+          Strings.backupAndroidNote,
+          Strings.exportLast(DateTime(2026, 12, 19)),
+          Strings.copyTitle,
+          Strings.copyBody,
+          Strings.copyLast(DateTime(2026, 12, 19)),
+          Strings.copyFolder('Drive'),
+          Strings.copyNever,
+          Strings.copyProblemLost,
+          Strings.copyProblemFailed,
+          Strings.copyPick,
+          Strings.copyChange,
+          Strings.copyNow,
+          Strings.copyTurnOff,
+          Strings.copySaved,
+          Strings.copyWorking,
+          Strings.sizeTitle,
+          Strings.sizeState('4.2 MB'),
+          Strings.sizeLarge,
+          Strings.sizeLegacy(3),
+          Strings.remindTitle,
+          Strings.remindOnState,
+          Strings.remindOffState,
+          Strings.remindOn,
+          Strings.remindOff,
+          Strings.remindChanges(12),
+          Strings.remindMonth(DateTime(2026, 11, 14)),
+          Strings.remindNever(10),
+          Strings.remindAction,
+          Strings.newPhoneTitle,
+          Strings.newPhoneState,
+          Strings.newPhoneHeading,
+          Strings.newPhoneStep1,
+          Strings.newPhoneStep2,
+          Strings.newPhoneStep3,
+          Strings.newPhoneStep4,
+          Strings.newPhoneStep5,
+          Strings.newPhoneSwitch,
+          Strings.aboutNoData,
+          Strings.aboutNoGuarantee,
+        ];
+        for (final t in texts) {
+          expect(t, isNotEmpty, reason: code);
+          expect(t, isNot(contains('{')), reason: '$code: $t');
+          expect(t, isNot(contains('—')), reason: '$code: $t');
+        }
+        expect(Strings.remindChanges(12), contains('12'), reason: code);
+        expect(Strings.remindNever(10), contains('10'), reason: code);
+        expect(Strings.sizeState('4.2 MB'), contains('4.2 MB'), reason: code);
+        expect(Strings.copyFolder('Drive'), contains('Drive'), reason: code);
+        if (code == 'en') {
+          english.addAll(texts);
+        } else {
+          // Not left in English: a translation exists for every new text.
+          L10n.setLanguage('en');
+          final en = [
+            Strings.backupStaysTitle,
+            Strings.copyBody,
+            Strings.remindAction,
+            Strings.aboutNoGuarantee,
+          ];
+          L10n.setLanguage(code);
+          for (final (i, t) in [
+            Strings.backupStaysTitle,
+            Strings.copyBody,
+            Strings.remindAction,
+            Strings.aboutNoGuarantee,
+          ].indexed) {
+            expect(t, isNot(en[i]), reason: code);
+          }
+        }
+      }
+      expect(english, isNotEmpty);
+    });
+
+    test('the no-guarantee note says a small group of fans', () {
+      expect(Strings.aboutNoGuarantee, contains('small group of fans'));
+      expect(
+        Strings.aboutNoGuarantee.toLowerCase(),
+        isNot(contains('volunteer')),
+      );
+      expect(Strings.aboutNoGuarantee, contains('no guarantees'));
+      expect(Strings.aboutNoGuarantee, contains('no promised uptime'));
+      expect(Strings.aboutNoData, contains('We collect nothing'));
+    });
+  });
+}

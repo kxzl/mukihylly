@@ -459,6 +459,203 @@ abstract final class Strings {
     {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
   );
 
+  // Backup layers.
+
+  /// Settings, Backup: heading of the "your data stays on your phone" note.
+  static String get backupStaysTitle =>
+      _t('backupStaysTitle', 'Your data stays on your phone');
+
+  /// Settings, Backup: what "no account, nothing collected" means for a lost phone.
+  static String get backupStaysBody => _t(
+    'backupStaysBody',
+    'Your collection, your notes and the photos of your mugs live on this phone only. Mukihylly has no account and no server for your data. We collect nothing about you, and we can\'t see what you save.\n\nThat also means we can\'t get it back for you. If your phone is lost or broken, a backup is the only way to keep your collection. Please keep a backup file somewhere safe.',
+  );
+
+  /// Settings, Backup: Android backs up too, but the app cannot see whether it worked.
+  static String get backupAndroidNote => _t(
+    'backupAndroidNote',
+    'Android may also back up in the background, but we can\'t see if it worked. The file is the copy you can check.',
+  );
+
+  /// Export row state once a backup file was made. [date] is a day.
+  static String exportLast(DateTime day) =>
+      _f('exportLast', 'Last backup file: {date}', {'date': date(day)});
+
+  /// Settings row: the automatic copy to a folder the user picks.
+  static String get copyTitle => _t('copyTitle', 'Save a copy automatically');
+
+  /// Settings: what the automatic copy does.
+  static String get copyBody => _t(
+    'copyBody',
+    'Pick a folder, for example one in Google Drive, Dropbox or on your phone. After you\'ve made changes, Mukihylly saves a fresh backup file there, at most once a day. Mukihylly never sees your Google account: your phone does the upload.',
+  );
+
+  /// Automatic copy row: when the last copy worked. [day] is a day.
+  static String copyLast(DateTime day) =>
+      _f('copyLast', 'Last copy: {date}', {'date': date(day)});
+
+  /// Automatic copy row: the folder in use.
+  static String copyFolder(String name) =>
+      _f('copyFolder', 'Folder: {name}', {'name': name});
+
+  /// Automatic copy row: no copy yet.
+  static String get copyNever => _t('copyNever', 'No copy saved yet.');
+
+  /// Automatic copy row: the folder cannot be used any more.
+  static String get copyProblemLost =>
+      _t('copyProblemLost', 'Couldn\'t save to your folder. Pick it again?');
+
+  /// Automatic copy row: one copy did not work.
+  static String get copyProblemFailed => _t(
+    'copyProblemFailed',
+    'Couldn\'t save a copy this time. Mukihylly will try again later.',
+  );
+
+  /// Button: open the folder picker.
+  static String get copyPick => _t('copyPick', 'Pick a folder');
+
+  /// Button: pick another folder.
+  static String get copyChange => _t('copyChange', 'Pick another folder');
+
+  /// Button: save a copy now.
+  static String get copyNow => _t('copyNow', 'Save a copy now');
+
+  /// Button: turn the automatic copy off.
+  static String get copyTurnOff => _t('copyTurnOff', 'Turn off');
+
+  /// Sticky note: a copy was saved.
+  static String get copySaved => _t('copySaved', 'Copy saved.');
+
+  /// Automatic copy row while a copy is written.
+  static String get copyWorking => _t('copyWorking', 'Saving...');
+
+  /// Settings row: how much space the collection and photos use.
+  static String get sizeTitle => _t('sizeTitle', 'Space used');
+
+  /// Size row state. [size] is like "4.2 MB".
+  static String sizeState(String size) =>
+      _f('sizeState', '{size} of collection and photos.', {'size': size});
+
+  /// Size row warning: Android's Auto Backup skips an app over 25 MB.
+  static String get sizeLarge => _t(
+    'sizeLarge',
+    'Android\'s automatic backup may skip this app when it gets this big. Save a backup file.',
+  );
+
+  /// Size row: photos still in the older PNG format. [photos] is a count text.
+  static String sizeLegacy(int photos) => _f(
+    'sizeLegacy',
+    'Older, larger format: {photos}. They shrink by themselves when the app starts.',
+    {'photos': photoCount(photos)},
+  );
+
+  /// Settings row: the backup reminders.
+  static String get remindTitle => _t('remindTitle', 'Backup reminders');
+
+  /// Reminder row state when on.
+  static String get remindOnState =>
+      _t('remindOnState', 'A small note now and then');
+
+  /// Reminder row state when off.
+  static String get remindOffState => _t('remindOffState', 'No reminders');
+
+  /// Chip: reminders on.
+  static String get remindOn => _t('remindOn', 'On');
+
+  /// Chip: reminders off.
+  static String get remindOff => _t('remindOff', 'Off');
+
+  /// Reminder note: many changes since the last backup.
+  static String remindChanges(int n) => _f(
+    'remindChanges',
+    'You\'ve made {n} changes since your last backup file. It takes one tap.',
+    {'n': n},
+  );
+
+  /// Reminder note: a month since the last backup.
+  static String remindMonth(DateTime day) => _f(
+    'remindMonth',
+    'Your last backup file is from {date}. Your mugs deserve a fresh copy.',
+    {'date': date(day)},
+  );
+
+  /// Reminder note: ten mugs and no backup yet.
+  static String remindNever(int mugs) => _f(
+    'remindNever',
+    'Your {mugs} are only on this phone. Save a backup file so they survive a lost phone.',
+    {'mugs': mugCount(mugs)},
+  );
+
+  /// Reminder note button: make a backup file now.
+  static String get remindAction => _t('remindAction', 'Back up now');
+
+  /// Settings row and screen title: moving to a new phone.
+  static String get newPhoneTitle =>
+      _t('newPhoneTitle', 'Getting a new phone?');
+
+  /// Settings row state of the new phone checklist.
+  static String get newPhoneState => _t('newPhoneState', 'Five steps');
+
+  /// Heading of the new phone checklist.
+  static String get newPhoneHeading =>
+      _t('newPhoneHeading', 'Getting a new phone? Five steps.');
+
+  /// New phone checklist, step 1 (old phone).
+  static String get newPhoneStep1 => _f(
+    'newPhoneStep1',
+    'On your old phone: {settings}, {group}, {export}.',
+    {'settings': settingsTitle, 'group': groupBackup, 'export': exportTitle},
+  );
+
+  /// New phone checklist, step 2 (send the file).
+  static String get newPhoneStep2 => _t(
+    'newPhoneStep2',
+    'Send the file somewhere you can reach from the new phone: Google Drive, e-mail to yourself, or your computer.',
+  );
+
+  /// New phone checklist, step 3 (keep the old phone).
+  static String get newPhoneStep3 => _t(
+    'newPhoneStep3',
+    'Keep the old phone as it is until you\'ve seen your collection on the new one.',
+  );
+
+  /// New phone checklist, step 4 (new phone).
+  static String get newPhoneStep4 => _f(
+    'newPhoneStep4',
+    'On the new phone: install Mukihylly. If your collection is already there (Android\'s phone transfer can bring it), you\'re done. If not: {settings}, {group}, {import}, pick the file, check the counts, tap {replace}.',
+    {
+      'settings': settingsTitle,
+      'group': groupBackup,
+      'import': importTitle,
+      'replace': importReplace,
+    },
+  );
+
+  /// New phone checklist, step 5 (optional).
+  static String get newPhoneStep5 => _f(
+    'newPhoneStep5',
+    'Optional: turn on {copy} on the new phone, and keep the file.',
+    {'copy': copyTitle},
+  );
+
+  /// New phone checklist: Android to iPhone.
+  static String get newPhoneSwitch => _t(
+    'newPhoneSwitch',
+    'Switching between Android and iPhone? Steps 1 to 4 work the same; use the file, not the phone transfer.',
+  );
+
+  /// About: nothing is collected, so a backup is the only way back.
+  static String get aboutNoData => _t(
+    'aboutNoData',
+    'We collect nothing about you, and we can\'t see what you save. That also means we can\'t get it back for you: if your phone is lost or broken, a backup is the only way to keep your collection.',
+  );
+
+  /// About: made with love, offered as it is, no guarantees.
+  static String get aboutNoGuarantee => _t(
+    'aboutNoGuarantee',
+    'Mukihylly is made with love by a small group of fans and offered as it is. We do our best, but we can\'t promise that everything always works, that the catalog is always up to date, or that the app will be around forever. There are no guarantees and no promised uptime. Thank you for understanding, and thank you for collecting with us.',
+  );
+
   /// Settings row.
   static String get picturesTitle => _t('picturesTitle', 'Mug pictures');
 
@@ -891,7 +1088,9 @@ abstract final class Strings {
     aboutPictures,
     aboutAi,
     aboutPrivacy,
+    aboutNoData,
     tips ? aboutTips : aboutFree,
+    aboutNoGuarantee,
     aboutFonts,
   ];
 

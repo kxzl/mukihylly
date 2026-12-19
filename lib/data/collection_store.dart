@@ -77,7 +77,13 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   Timer? _timer;
   bool _dirty = false;
   bool _disposed = false;
+  int _dataRevision = 0;
   Future<void> _writing = Future.value();
+
+  /// Counts the changes a person made to the collection (marks, copies,
+  /// values, notes, photos, an import). Settings and the quiet PNG to WebP
+  /// move of a photo do not count. The backup reminder reads it.
+  int get dataRevision => _dataRevision;
 
   @override
   void dispose() {
@@ -262,7 +268,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     if (old == null || old.photo != from) return false;
     if (checkAt && old.photoAt != at) return false;
     if (!CollectionEntry.isPhotoPath(to)) return false;
-    _setEntry(mugId, old.withPhotoPath(to));
+    _setEntry(mugId, old.withPhotoPath(to), counts: false);
     return true;
   }
 
@@ -284,13 +290,14 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     );
   }
 
-  void _setEntry(String mugId, CollectionEntry? entry) {
+  void _setEntry(String mugId, CollectionEntry? entry, {bool counts = true}) {
     final entries = Map<String, CollectionEntry>.of(value.entries);
     if (entry == null) {
       if (entries.remove(mugId) == null) return;
     } else {
       entries[mugId] = entry;
     }
+    if (counts) _dataRevision++;
     _publish(
       CollectionState(
         entries: Map.unmodifiable(entries),
@@ -346,6 +353,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     _timer?.cancel();
     _timer = null;
     _dirty = false;
+    _dataRevision++;
     if (!_disposed) value = next;
   }
 

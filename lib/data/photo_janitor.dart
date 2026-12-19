@@ -12,7 +12,7 @@ import 'photo_store.dart';
 /// the entry back with its photo. When the grace ends, the file is deleted only
 /// if its mug has not come back and no entry points to it. A mug is scheduled
 /// once. The wait is keyed by mug id, because a photo path is always
-/// `photos/<mug id>.png`: a mug that is marked again (undo, import, or a new
+/// `photos/<mug id>.png` or `.webp`: a mug that is marked again (undo, import, or a new
 /// mark with a retake) owns that path again, so its wait is cancelled even
 /// before an entry holds the path. Removing only the photo of a mug that keeps
 /// its mark is not handled here: that action deletes its own file.

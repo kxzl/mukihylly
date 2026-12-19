@@ -11,6 +11,13 @@ import 'package:mukihylly/logic/mug_matcher.dart';
 const _golden =
     '4d4b56430200010074d2040000010203040506070802000004000000030000000000003f0000803e01006101006201006300000100020002000100000000000100000000000000000000803f00000000000000000000803f000080bf0000000000000000000000bf';
 
+/// The same file with dtype 1 (float16) and dtype 2 (int8, one scale per
+/// row), also written by the Python tool and checked in `test_vectors.py`.
+const _goldenF16 =
+    '4d4b56430200010074d2040000010203040506070802000104000000030000000000003f0000803e0100610100620100630000010002000200010000000000010000000000000000003c00000000003c00bc0000000000b8';
+const _goldenInt8 =
+    '4d4b56430200010074d2040000010203040506070802000204000000030000000000003f0000803e01006101006201006300000100020002000100000000000100000000000000000402013c0402013c0402013c0402813b7f00007f81000081';
+
 Uint8List _bytes(String hex) => Uint8List.fromList([
   for (var i = 0; i < hex.length; i += 2)
     int.parse(hex.substring(i, i + 2), radix: 16),
@@ -20,6 +27,7 @@ Uint8List _bytes(String hex) => Uint8List.fromList([
 // model bytes 4, sha 8, then dims 2, dtype 1, count 4, id count 4, T 4, M 4.
 const _countAt = 24;
 const _idCountAt = 28;
+const _dtypeAt = 23;
 const _tAt = 32;
 const _mAt = 36;
 const _idsAt = 40;
@@ -44,6 +52,66 @@ void main() {
     expect(f.count, 4);
     expect(f.modelBytes, 1234);
     expect(f.modelSha8, [1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  test('reads float16 and int8 files written by the Python tool', () {
+    for (final golden in [_goldenF16, _goldenInt8]) {
+      final f = VectorFile.parse(_bytes(golden));
+      expect(f.ids, ['a', 'b', 'c']);
+      expect(f.owner, [0, 1, 2, 2]);
+      expect(f.twins, [('a', 'b')]);
+      expect(f.threshold, 0.5);
+      const want = [1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, -0.5];
+      for (var i = 0; i < want.length; i++) {
+        expect(f.vectors[i], closeTo(want[i], 1e-6));
+      }
+    }
+  });
+
+  test('the header says the dtype and the size it needs', () {
+    final h16 = VectorFile.parseHeader(_bytes(_goldenF16).sublist(0, 40));
+    expect(h16.dtype, VectorFile.dtypeFloat16);
+    expect(h16.minFileBytes, 4 * (2 + 2 * 2) + 3 * 2 + 4);
+    final h8 = VectorFile.parseHeader(_bytes(_goldenInt8).sublist(0, 40));
+    expect(h8.dtype, VectorFile.dtypeInt8);
+    // each row: u16 owner, 2 int8 values, a float32 scale
+    expect(h8.minFileBytes, 4 * (2 + 2 * 1 + 4) + 3 * 2 + 4);
+  });
+
+  test('an int8 or float16 file cut anywhere is refused', () {
+    for (final golden in [_goldenF16, _goldenInt8]) {
+      final all = _bytes(golden);
+      for (var n = 0; n < all.length; n++) {
+        expect(
+          () => VectorFile.parse(all.sublist(0, n)),
+          throwsA(isA<MatcherException>()),
+          reason: 'cut at $n of ${all.length}',
+        );
+      }
+    }
+  });
+
+  test('a dtype the app does not know is refused', () {
+    for (final t in [3, 255]) {
+      final f = _patched((_, b) => b[_dtypeAt] = t);
+      expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
+      expect(() => VectorFile.parseHeader(f), throwsA(isA<MatcherException>()));
+    }
+  });
+
+  test('a huge count in an int8 file is refused before allocating', () {
+    final f = _bytes(_goldenInt8);
+    ByteData.sublistView(f).setUint32(_countAt, 0xFFFFFFFF, Endian.little);
+    expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
+  });
+
+  test('an int8 scale that is not a number is refused', () {
+    // The scales start after the padding: the float32 file has its vectors at
+    // the same offset (the golden's rows start at 8 * k).
+    final f = _bytes(_goldenInt8);
+    final at = f.length - 4 * 4 - 8; // 8 int8 values, 4 scales before them
+    ByteData.sublistView(f).setFloat32(at, double.nan, Endian.little);
+    expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
   });
 
   test('the header alone gives the model id and the numbers', () {

@@ -473,7 +473,33 @@ void main() {
       });
     });
 
+    test('photos in both formats are backed up and restored', () async {
+      final a = newPhone()
+        ..addPhoto('old-mug.png', [1, 1, 1])
+        ..addPhoto('new-mug.webp', [2, 2])
+        ..addPhoto('half.webp.part', [9])
+        ..addPhoto('notes.txt', [8]);
+      final file = await a.service.export();
+      final reader = await PackReader.open(file);
+      expect(
+        reader.names.where((n) => n.startsWith('photos/')),
+        unorderedEquals(['photos/old-mug.png', 'photos/new-mug.webp']),
+      );
+      final b = newPhone();
+      final preview = await b.service.inspect(file);
+      expect(preview.photos, 2);
+      await b.service.apply(preview);
+      expect(b.photoBytes(), {
+        'old-mug.png': [1, 1, 1],
+        'new-mug.webp': [2, 2],
+      });
+    });
+
     test('isPhotoEntry', () {
+      expect(BackupService.isPhotoEntry('photos/a.webp'), isTrue);
+      expect(BackupService.isPhotoEntry('photos/.webp'), isFalse);
+      expect(BackupService.isPhotoEntry('photos/a/b.webp'), isFalse);
+      expect(BackupService.isPhotoEntry('photos/a.webp.part'), isFalse);
       expect(BackupService.isPhotoEntry('photos/a.png'), isTrue);
       expect(BackupService.isPhotoEntry('photos/a.b.png'), isTrue);
       expect(BackupService.isPhotoEntry('photos/.png'), isFalse);

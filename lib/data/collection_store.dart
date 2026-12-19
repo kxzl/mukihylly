@@ -232,6 +232,18 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     _setEntry(mugId, old.withPhoto(path, at, cutout: cutout));
   }
 
+  /// Points the photo of [mugId] at [to] when it still points at [from] (the
+  /// file was converted to another format). The save time and the cut-out flag
+  /// stay. Returns false, changing nothing, when the photo is not at [from]
+  /// any more (the user took a new one meanwhile) or [to] is not a photo path.
+  bool movePhoto(String mugId, String from, String to) {
+    final old = value.entries[mugId];
+    if (old == null || old.photo != from) return false;
+    if (!CollectionEntry.isPhotoPath(to)) return false;
+    _setEntry(mugId, old.withPhotoPath(to));
+    return true;
+  }
+
   /// Forgets the photo of [mugId]. The file is the caller's to delete.
   void clearPhoto(String mugId) {
     final old = value.entries[mugId];

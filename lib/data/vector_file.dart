@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../logic/mug_matcher.dart';
@@ -22,6 +23,12 @@ class VectorFile {
 
   static const List<int> _magic = [0x4D, 0x4B, 0x56, 0x43]; // MKVC
   static const int version = 2;
+
+  /// The vector storage types (`docs/SPEC.md` section 6): float32, float16,
+  /// and int8 with one float32 scale per row. All are read into floats.
+  static const int dtypeFloat32 = 0;
+  static const int dtypeFloat16 = 1;
+  static const int dtypeInt8 = 2;
 
   /// Names the model and the preprocessing the vectors came from. The app's
   /// model file must carry the same one.
@@ -55,7 +62,7 @@ class VectorFile {
   int get count => owner.length;
 
   /// Reads a whole file. Throws [MatcherException] when it is not a vector
-  /// file of version 2 with float32 vectors, is cut short, or carries numbers
+  /// file of version 2 with a known vector type (float32, float16, int8), is cut short, or carries numbers
   /// that would let every scan through (T or M not finite or out of range).
   static VectorFile parse(Uint8List bytes) {
     try {
@@ -104,7 +111,9 @@ class VectorFile {
     p += 2;
     final dtype = d.getUint8(p);
     p += 1;
-    if (dtype != 0) throw MatcherException('Vector dtype $dtype.');
+    if (dtype < dtypeFloat32 || dtype > dtypeInt8) {
+      throw MatcherException('Vector dtype $dtype.');
+    }
     final count = d.getUint32(p, Endian.little);
     p += 4;
     final idCount = d.getUint32(p, Endian.little);
@@ -124,6 +133,7 @@ class VectorFile {
         modelBytes: modelBytes,
         modelSha8: modelSha8,
         dims: dims,
+        dtype: dtype,
         count: count,
         idCount: idCount,
         threshold: t,
@@ -178,12 +188,31 @@ class VectorFile {
     }
     p += (8 - p % 8) % 8;
     final n = h.count * h.dims;
-    if (bytes.length < p + n * 4) {
+    final scalesBytes = h.dtype == dtypeInt8 ? h.count * 4 : 0;
+    if (bytes.length < p + scalesBytes + n * h.bytesPerValue) {
       throw const MatcherException('The vector file is cut short.');
     }
     final vectors = Float32List(n);
-    for (var i = 0; i < n; i++) {
-      vectors[i] = d.getFloat32(p + i * 4, Endian.little);
+    switch (h.dtype) {
+      case dtypeFloat32:
+        for (var i = 0; i < n; i++) {
+          vectors[i] = d.getFloat32(p + i * 4, Endian.little);
+        }
+      case dtypeFloat16:
+        for (var i = 0; i < n; i++) {
+          vectors[i] = _half(d.getUint16(p + i * 2, Endian.little));
+        }
+      default: // int8: count scales, then count x dims signed bytes
+        final q = p + scalesBytes;
+        for (var r = 0; r < h.count; r++) {
+          final scale = d.getFloat32(p + r * 4, Endian.little);
+          if (!scale.isFinite) {
+            throw const MatcherException('The vector file has a bad scale.');
+          }
+          for (var k = 0; k < h.dims; k++) {
+            vectors[r * h.dims + k] = d.getInt8(q + r * h.dims + k) * scale;
+          }
+        }
     }
     return VectorFile(
       modelId: h.modelId,
@@ -200,6 +229,16 @@ class VectorFile {
   }
 }
 
+/// IEEE half precision to double.
+double _half(int h) {
+  final sign = (h & 0x8000) != 0 ? -1.0 : 1.0;
+  final e = (h >> 10) & 0x1F;
+  final m = h & 0x3FF;
+  if (e == 0) return sign * m * 5.960464477539063e-8; // 2^-24
+  if (e == 31) return m == 0 ? sign * double.infinity : double.nan;
+  return sign * (1 + m / 1024) * math.pow(2, e - 15);
+}
+
 /// The fixed fields at the start of a [VectorFile].
 class VectorHeader {
   const VectorHeader({
@@ -207,6 +246,7 @@ class VectorHeader {
     required this.modelBytes,
     required this.modelSha8,
     required this.dims,
+    this.dtype = VectorFile.dtypeFloat32,
     required this.count,
     required this.idCount,
     required this.threshold,
@@ -217,6 +257,7 @@ class VectorHeader {
   final int modelBytes;
   final Uint8List modelSha8;
   final int dims;
+  final int dtype;
   final int count;
   final int idCount;
   final double threshold;
@@ -224,5 +265,16 @@ class VectorHeader {
 
   /// The fewest bytes a whole file with this header can have (ids count at
   /// least their length field). A shorter file is cut off.
-  int get minFileBytes => count * (2 + dims * 4) + idCount * 2 + 4;
+  int get minFileBytes =>
+      count *
+          (2 + dims * bytesPerValue + (dtype == VectorFile.dtypeInt8 ? 4 : 0)) +
+      idCount * 2 +
+      4;
+
+  /// Bytes of one stored value: 4, 2 or 1 by [dtype].
+  int get bytesPerValue => switch (dtype) {
+    VectorFile.dtypeFloat16 => 2,
+    VectorFile.dtypeInt8 => 1,
+    _ => 4,
+  };
 }

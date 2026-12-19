@@ -65,7 +65,7 @@ typedef OffThread = Future<T> Function<T>(FutureOr<T> Function() job);
 Future<T> _isolateRun<T>(FutureOr<T> Function() job) => Isolate.run(job);
 
 /// Writes and reads the backup file: one pack with `collection.json` (the
-/// stored collection document, unchanged) and `photos/<mug id>.png`.
+/// stored collection document, unchanged) and `photos/<mug id>.webp` or `.png`.
 /// Nothing leaves the phone: the user moves the file.
 class BackupService {
   BackupService({
@@ -124,10 +124,18 @@ class BackupService {
       '${day.month.toString().padLeft(2, '0')}-'
       '${day.day.toString().padLeft(2, '0')}.mkh';
 
-  /// True for `photos/<id>.png`: one plain name, no folder, ends in `.png`.
+  /// True for `photos/<id>.webp` or `photos/<id>.png`: one plain name, no
+  /// folder. Both formats are read, so an old backup restores and a new one
+  /// does too.
   static bool isPhotoEntry(String name) {
-    if (!name.startsWith(photoPrefix) || !name.endsWith('.png')) return false;
-    final id = name.substring(photoPrefix.length, name.length - 4);
+    if (!name.startsWith(photoPrefix)) return false;
+    final ext = name.endsWith('.webp')
+        ? 5
+        : name.endsWith('.png')
+        ? 4
+        : 0;
+    if (ext == 0) return false;
+    final id = name.substring(photoPrefix.length, name.length - ext);
     return id.isNotEmpty && !id.contains('/');
   }
 
@@ -254,7 +262,11 @@ Future<void> _buildPack(
   if (await photos.exists()) {
     final files = [
       await for (final f in photos.list())
-        if (f is File) f,
+        if (f is File &&
+            BackupService.isPhotoEntry(
+              '${BackupService.photoPrefix}${f.uri.pathSegments.last}',
+            ))
+          f,
     ]..sort((a, b) => a.path.compareTo(b.path));
     for (final f in files) {
       writer.addFile(
@@ -327,7 +339,7 @@ Future<_CollectionRead> _readCollection(String path) async {
 
 /// Runs in an isolate: checks the pack at [path] again, copies its photos to
 /// the empty folder [stagePath] and returns the text of `collection.json`.
-/// Entries that are not `photos/<id>.png` are skipped.
+/// Entries that are not `photos/<id>.png` or `.webp` are skipped.
 Future<String> _stagePhotos(String path, String stagePath) async {
   final read = await _readCollection(path);
   final reader = await PackReader.open(File(path));

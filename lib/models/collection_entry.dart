@@ -77,10 +77,10 @@ class CollectionEntry {
   };
 
   /// True for the relative path of a photo file inside the documents folder:
-  /// `photos/<name>.png`, with no `..`, no backslash and no leading slash. The
-  /// backup reads the same folder.
+  /// `photos/<name>.png` or `.webp`, with no `..`, no backslash and no leading
+  /// slash. The backup reads the same folder.
   static bool isPhotoPath(String path) =>
-      RegExp(r'^photos/[A-Za-z0-9._-]+\.png$').hasMatch(path) &&
+      RegExp(r'^photos/[A-Za-z0-9._-]+\.(png|webp)$').hasMatch(path) &&
       !path.contains('..');
 
   /// [text] cut to [maxNoteLength], or null if it is empty or only spaces.
@@ -118,7 +118,8 @@ class CollectionEntry {
   final String? note;
 
   /// Where the user's own photo of the mug is, relative to the app documents
-  /// folder (`photos/<mug id>.png`), or null for none. The picture is a file,
+  /// folder (`photos/<mug id>.webp`, or `.png` for a photo saved before 2026-12 or
+  /// where the phone cannot encode WebP), or null for none. The picture is a file,
   /// not part of this document; the backup copies the `photos/` folder.
   final String? photo;
 
@@ -188,6 +189,22 @@ class CollectionEntry {
         photoAt: at,
         extra: _extraForPhoto(cutout: cutout),
       );
+
+  /// Same entry with its photo file at [path], everything else (the save time,
+  /// the cut-out flag) unchanged. Used when the file is converted to another
+  /// format.
+  CollectionEntry withPhotoPath(String path) => CollectionEntry(
+    mark: mark,
+    added: added,
+    value: value,
+    currency: currency,
+    duplicates: duplicates,
+    everOwned: everOwned,
+    note: note,
+    photo: path,
+    photoAt: photoAt,
+    extra: extra,
+  );
 
   /// Same entry with no photo.
   CollectionEntry withoutPhoto() => CollectionEntry(

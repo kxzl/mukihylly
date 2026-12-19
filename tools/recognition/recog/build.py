@@ -1,7 +1,7 @@
 """One command: model + catalog vectors (+ the fitted auto-add rule) for the app.
 
     uv run python -m recog.build --pack images.pack --catalog catalog.json --out OUT \
-        [--queries cross=DIR,JSON --queries synth=DIR,JSON] [--precision int8w]
+        [--queries cross=DIR,JSON --queries synth=DIR,JSON] [--precision int8w] [--dtype int8]
 
 Writes OUT/model.tflite and OUT/catalog.vec (never committed; push both with tools/recognition/push.sh).
 """
@@ -48,6 +48,8 @@ def main(argv=None):
     ap.add_argument("--hf", default=export_model.HF_ID, help="Hugging Face id or folder of dinov2-small")
     ap.add_argument("--queries", action="append", default=[], help="NAME=DIR,JSON, see recog/fit.py; fits T and M")
     ap.add_argument("--twin-cutoff", type=float, default=TWIN_CUTOFF)
+    ap.add_argument("--dtype", default="float32", choices=sorted(vectors.DTYPES),
+                    help="how catalog.vec stores the vectors (the app reads all three; int8 is 4x smaller, same matches)")
     ap.add_argument("--T", type=float); ap.add_argument("--M", type=float)
     a = ap.parse_args(argv)
 
@@ -66,6 +68,9 @@ def main(argv=None):
     print(f"embedding {len(pack)} references x 4 ...", flush=True)
     ids, vecs, owner = reference_vectors(emb, pack)
     pairs = R.find_twins(vecs, owner, ids, a.twin_cutoff)
+    dtype = vectors.DTYPES[a.dtype]
+    # T and M are fitted on the rows as the app reads them back, not on the exact floats.
+    vecs = vectors.quantize(vecs, dtype)[1]
     for x, c, y in pairs:
         print(f"twin {c:.3f} {x} {y}")
     size, sha8 = vectors.model_fingerprint(model)
@@ -89,10 +94,10 @@ def main(argv=None):
                 vf.M = res["M"]
             fitted_on = ", ".join(sorted({s for s, *_ in qs}))
         print(json.dumps(res, indent=1))
-    report.update(T=vf.T, M=vf.M, fitted_on=fitted_on, fitted_on_real_photos="real" in fitted_on.split(", "))
+    report.update(dtype=a.dtype, T=vf.T, M=vf.M, fitted_on=fitted_on, fitted_on_real_photos="real" in fitted_on.split(", "))
     if not report["fitted_on_real_photos"]:
         print("WARNING: T and M are not fitted on real photos (name a query set 'real'); do not ship them.")
-    vectors.write(out / "catalog.vec", vf)
+    vectors.write(out / "catalog.vec", vf, dtype)
     (out / "build-report.json").write_text(json.dumps(report, indent=1))
     print(f"wrote {out / 'catalog.vec'} ({(out / 'catalog.vec').stat().st_size} bytes), T={vf.T:.4f} M={vf.M:.4f}")
 

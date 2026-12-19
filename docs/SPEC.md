@@ -248,9 +248,9 @@ image pack holds one WebP per mug, named by the catalog `image` field, all on th
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
 in the footprint of a pencil mug. A photo of the user's own carries the same flag as `photoCutout` in its collection
 entry. The camera flow bakes it on the phone (`lib/logic/cutout_bake.dart`, same look as the Python tool, numbers in
-`lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG, in its own isolate,
+`lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG (stored as WebP, see the storage rule in section 6), in its own isolate,
 one bake at a time. When the segmenter fails, times out or its mask is refused, the picture is the print-card photo
-and the flag is not set. The backup holds `collection.json` and `photos/<mug id>.png`. See issue 17.
+and the flag is not set. The backup holds `collection.json` and `photos/<mug id>.webp` (or `.png`). See issue 17.
 
 Catalog vectors (quick scan, `catalog.vec`; written by `tools/recognition`, read by `lib/data/vector_file.dart`). The
 catalog photos are turned into vectors once, on a computer, so the phone only embeds the scan. One file next to the
@@ -265,7 +265,7 @@ and out of the APK. Little endian:
 | model bytes | u32 | the exact size of the model file that made the vectors |
 | model sha256 | 8 bytes | the first 8 bytes of that file's SHA-256 |
 | dims | u16 | 576 |
-| dtype | u8 | 0 = float32 (the only one the app reads), 1 = float16 (reserved) |
+| dtype | u8 | 0 = float32, 1 = float16, 2 = int8 with one float32 scale per row (the app reads all three; the shipped file is 2) |
 | count | u32 | number of vectors |
 | id count | u32 | number of mugs |
 | T | f32 | auto-add score threshold, finite, above 0 and at most 1 |
@@ -275,9 +275,10 @@ and out of the APK. Little endian:
 | twin count | u32 | |
 | twins | twin count x (u16, u16) | id indexes of two mugs that must never be auto-added |
 | padding | zeros | up to the next multiple of 8 from the file start |
-| vectors | count x dims x dtype | each row has length 1 |
+| scales | count x f32 | dtype 2 only: scale of each row, `max abs / 127` (a zero row has scale 0) |
+| vectors | count x dims x dtype | each row has length 1. dtype 2: signed bytes, value = byte x scale of its row; the app reads them back into floats, so the matcher is the same for all three |
 
-The app checks the file before it trusts it: the model has the size named in the header (at start-up) and the SHA-256
+The app checks the file before it trusts it: the dtype is 0, 1 or 2, a scale is finite, the model has the size named in the header (at start-up) and the SHA-256
 start (when the model loads), the file is as long as its header says (checked before anything is allocated), T and
 M are in range (a NaN or negative T would auto-add every scan), and `dims` is 576. A file that fails is treated as
 not installed. The model loads at the first match and is unloaded after 60 seconds with no match.
@@ -311,7 +312,7 @@ Collection (local, one JSON document, `collection.json` in a backup):
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.
-- User photos are files, not fields: `<documents>/photos/<mug id>.png`. Image pack: `<documents>/image_pack/`.
+- User photos are files, not fields: `<documents>/photos/<mug id>.webp` (lossy WebP with alpha, quality 80, about 20 KB; on Android, `Bitmap.compress` through `MainActivity`) or `<mug id>.png` (about 215 KB: photos saved before 2026-12-19 until the start-up migration converts them one by one, and phones that cannot encode WebP; iOS for now). The entry's `photo` holds the path of whichever exists. Image pack: `<documents>/image_pack/`.
   Catalog cache: `<documents>/catalog/`.
 
 ## 7. Work items

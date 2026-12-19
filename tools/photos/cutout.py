@@ -17,8 +17,11 @@ import argparse
 import hashlib
 import json
 import math
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -123,8 +126,13 @@ class StyleC:
     """One fixed ink alpha (owner decision D4)."""
 
     # --- file
-    webp_quality: int = 88
-    """Lossy WebP quality; the alpha channel is always stored at 100."""
+    webp_quality: int = 80
+    """Lossy WebP quality of the pack pictures (owner decision 2026-12-19, "Balanced": 80, was 88)."""
+    webp_alpha_quality: int = 60
+    """Lossy alpha quality; 60 looks the same as 100 and saves 1.5 to 2 KB per picture."""
+    webp_sharp_yuv: bool = True
+    """Sharper colour conversion (cwebp `-sharp_yuv`). Pillow cannot set it, so the pack is encoded with `cwebp`
+    (`brew install webp`); without cwebp Pillow encodes the same settings without it (about 0.8 ssimulacra2 worse)."""
 
 
 STYLE = StyleC()
@@ -362,10 +370,32 @@ def bake(src: Path | str, name: str, st: StyleC = STYLE, thresh: int | None = No
 
 
 def save_webp(rgba: np.ndarray, out: Path | str, st: StyleC = STYLE) -> int:
-    """Writes the WebP (lossy colour, lossless alpha) and returns its size in bytes."""
+    """Writes the lossy WebP of the pack (colour `webp_quality`, alpha `webp_alpha_quality`, `-sharp_yuv` when
+    cwebp is installed) and returns its size in bytes."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(rgba, "RGBA").save(out, "WEBP", quality=st.webp_quality, alpha_quality=100, method=6)
+    cwebp = shutil.which("cwebp") if st.webp_sharp_yuv else None
+    if cwebp:
+        with tempfile.TemporaryDirectory() as t:
+            png = Path(t) / "in.png"
+            Image.fromarray(rgba, "RGBA").save(png)
+            cmd = [cwebp, "-quiet", "-q", str(st.webp_quality), "-alpha_q", str(st.webp_alpha_quality), "-m", "6",
+                   "-sharp_yuv", str(png), "-o", str(out)]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            if r.returncode:
+                raise RuntimeError(f"cwebp failed: {r.stderr.strip()}")
+    else:
+        Image.fromarray(rgba, "RGBA").save(
+            out, "WEBP", quality=st.webp_quality, alpha_quality=st.webp_alpha_quality, method=6
+        )
+    return out.stat().st_size
+
+
+def save_master(rgba: np.ndarray, out: Path | str) -> int:
+    """Writes the lossless 512 px WebP master (what `tools/recognition` builds vectors from; no generation loss)."""
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(rgba, "RGBA").save(out, "WEBP", lossless=True, quality=100, method=6)
     return out.stat().st_size
 
 
@@ -393,22 +423,34 @@ def write_pack(out: Path | str, entries: list[tuple[str, bytes, bool]]) -> None:
 SOURCE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def _bake_one(job: tuple[Path, Path, int | None]) -> tuple[str, int | str]:
-    """One photo for a worker process: (file name, size in bytes or the reason it was refused)."""
-    src, out, thresh = job
+def _bake_one(job: tuple[Path, Path, int | None, Path | None]) -> tuple[str, int | str]:
+    """One photo for a worker process: (file name, size in bytes or the reason it was refused). With a master
+    path the lossless master is written too."""
+    src, out, thresh, master = job
     try:
-        return src.name, save_webp(bake(src, src.stem, STYLE, thresh), out)
+        rgba = bake(src, src.stem, STYLE, thresh)
+        if master is not None:
+            save_master(rgba, master)
+        return src.name, save_webp(rgba, out)
     except Exception as e:  # any one bad photo must not lose the batch
         return src.name, f"{type(e).__name__}: {e}" if not isinstance(e, CutoutError) else str(e)
 
 
 def bake_folder(
-    src_dir: Path, out_dir: Path, pack: Path | None, thresh: int | None, jobs: int = 1, st: StyleC = STYLE
+    src_dir: Path,
+    out_dir: Path,
+    pack: Path | None,
+    thresh: int | None,
+    jobs: int = 1,
+    st: StyleC = STYLE,
+    master_pack: Path | None = None,
 ) -> int:
     """Bakes every photo of `src_dir` to `out_dir/<stem>.webp`, `jobs` at a time. Writes `out_dir/index.json` (the
     pack entries) and, with `pack`, the pack file, whatever went wrong with single photos. A photo that cannot be
     cut out, or has the same stem as an earlier one (the pack names must be unique), is reported and left out. A file
-    with an unknown suffix is named and ignored. Returns how many were left out."""
+    with an unknown suffix is named and ignored. With `master_pack` the lossless masters go to
+    `out_dir/master/<stem>.webp` and into a second pack file (same names and order, for `tools/recognition`).
+    Returns how many were left out."""
     failed, work, stems = 0, [], {}
     for f in sorted(src_dir.iterdir()):
         if f.is_dir() or f.name.startswith("."):
@@ -422,7 +464,8 @@ def bake_folder(
             failed += 1
             continue
         stems[key] = f.name
-        work.append((f, out_dir / f"{f.stem}.webp", thresh))
+        master = out_dir / "master" / f"{f.stem}.webp" if master_pack else None
+        work.append((f, out_dir / f"{f.stem}.webp", thresh, master))
     results = []
     if jobs > 1 and len(work) > 1:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
@@ -435,17 +478,22 @@ def bake_folder(
     else:
         results = [_bake_one(w) for w in work]
     entries = []
-    for (_, out, _), (name, outcome) in zip(work, results):
+    masters = []
+    for (_, out, _, master), (name, outcome) in zip(work, results):
         if isinstance(outcome, str):
             print(f"skip {name}: {outcome}", file=sys.stderr)
             failed += 1
             continue
         print(f"{out.name} {outcome // 1024} KiB", flush=True)
         entries.append((out.name, out.read_bytes(), True))
+        if master is not None:
+            masters.append((out.name, master.read_bytes(), True))
     index = [{"name": n, "length": len(b), "cutout": c} for n, b, c in entries]
     (out_dir / "index.json").write_text(json.dumps({"entries": index}, indent=1) + "\n")
     if pack is not None:
         write_pack(pack, entries)
+    if master_pack is not None:
+        write_pack(master_pack, masters)
     print(f"{len(entries)} baked, {failed} left out", file=sys.stderr)
     return failed
 
@@ -457,6 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("src_dir", type=Path)
     b.add_argument("out_dir", type=Path)
     b.add_argument("--pack", type=Path, help="also write a pack file with every entry flagged cutout")
+    b.add_argument("--master-pack", type=Path, help="also write a pack of lossless 512 px masters (for tools/recognition)")
     b.add_argument("--thresh", type=int, help=f"background brightness threshold (default {STYLE.white_thresh})")
     b.add_argument("--jobs", type=int, default=1, help="photos baked at a time (one process each)")
     o = sub.add_parser("one", help="bake one photo")
@@ -466,7 +515,8 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--thresh", type=int)
     args = ap.parse_args(argv)
     if args.cmd == "bake":
-        return 1 if bake_folder(args.src_dir, args.out_dir, args.pack, args.thresh, args.jobs) else 0
+        failed = bake_folder(args.src_dir, args.out_dir, args.pack, args.thresh, args.jobs, master_pack=args.master_pack)
+        return 1 if failed else 0
     try:
         save_webp(bake(args.src, args.name or args.src.stem, STYLE, args.thresh), args.out)
     except Exception as e:

@@ -25,7 +25,7 @@ import 'capture_screen.dart';
 /// Retake or "Use the photo as it is" (a centre-cropped square, no cutout, no
 /// shadow). A good cutout is baked into the style C paper cut-out (margin,
 /// pencil edge, flat shadow), or, when that cannot be done, the print-card
-/// picture. Keep saves `photos/<mug id>.png` and its cut-out flag; the camera file is deleted
+/// picture. Keep saves `photos/<mug id>.webp` (`.png` where WebP cannot be made) and its cut-out flag; the camera file is deleted
 /// whatever happens. Needs [CaptureScope] services.
 class MyPhotoScreen extends StatefulWidget {
   const MyPhotoScreen({super.key, required this.mugId});
@@ -213,6 +213,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         at: DateTime.now().millisecondsSinceEpoch,
         cutout: _cutout,
       );
+      // The old photo of the other format (a PNG before this one was WebP).
+      unawaited(services.photos.deleteOtherFormat(path).catchError((_) {}));
     } catch (e) {
       services.diagnostics?.event('save failed: $e');
       if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);

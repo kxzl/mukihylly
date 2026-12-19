@@ -6,7 +6,9 @@ and a flat hard-edged shadow. One 512 px WebP with alpha per photo. The app draw
 footprint of a pencil mug.
 
 Python 3.12+, [uv](https://docs.astral.sh/uv/). Dependencies: numpy, scipy, Pillow, opencv-python-headless (offline
-tool, never part of the app). No images live in git: official photos are third-party copyright and stay on the machine.
+tool, never part of the app). Also the `cwebp` command (libwebp, `brew install webp`): the pack pictures are encoded
+with its `-sharp_yuv`, which Pillow cannot set. Without `cwebp` the tool still runs, with Pillow and the same quality
+numbers, and the pictures come out about 0.8 ssimulacra2 points worse. No images live in git: official photos are third-party copyright and stay on the machine.
 
 ## Run it
 
@@ -15,6 +17,7 @@ From `tools/photos`:
     uv sync                                              # once
     uv run python -I cutout.py bake SRC_DIR OUT_DIR      # every photo of SRC_DIR -> OUT_DIR/<name>.webp
     uv run python -I cutout.py bake SRC_DIR OUT_DIR --pack OUT.pack --jobs 6   # 6 photos at a time
+    uv run python -I cutout.py bake SRC_DIR OUT_DIR --pack OUT.pack --master-pack MASTER.pack   # plus lossless masters
     uv run python -I cutout.py one SRC OUT.webp --name vd-1998-lantern
     uv run pytest
 
@@ -32,7 +35,10 @@ From `tools/photos`:
   that are not `.jpg`, `.png` or `.webp` are named and ignored.
 - The seed of the cut is the file name (for `one`, `--name`), so the same photo always gives the same paper. Name the
   files after the pack entry (`<mug id>.webp` in a real pack).
-- About 8 s per photo; 25 to 40 KiB per WebP.
+- `--master-pack MASTER.pack` also writes the lossless 512 px masters (`OUT_DIR/master/<name>.webp`, about 140 KiB each)
+  and a second pack with the same names and order. Build `tools/recognition` vectors from the master pack: the lossy
+  pack the app shows is not the right input (no second generation of loss in the reference vectors).
+- About 8 s per photo; 15 to 35 KiB per WebP (4.8 MB for 212 mugs; q88 with lossless alpha was 6.4 MB).
 
 ## The style: one table
 
@@ -57,7 +63,7 @@ change a number there and in the Dart constants together (`test/logic/cutout_sty
 | `rim_px`, `rim_colour`, `rim_gap` | 3.2, (248, 244, 233), 0.55 | lighter torn-fibre rim at the cut edge, patchy |
 | `line_px`, `line_colour`, `line_alpha` | 1.3, (92, 90, 98), 0.6 | pencil edge line inside the cut |
 | `shadow_dx`, `shadow_dy`, `shadow_colour`, `shadow_alpha` | 5, 7, (46, 40, 56), 0.38 | flat shadow, never blurred |
-| `webp_quality` | 88 | lossy colour; alpha is always lossless |
+| `webp_quality`, `webp_alpha_quality`, `webp_sharp_yuv` | 80, 60, on | lossy colour, lossy alpha, sharper colour conversion (owner decision 2026-12-19, "Balanced"; was 88 and lossless alpha) |
 
 The random parts (cut wobble, grain, rim patches) come from numpy's generator seeded by the name. They are not
 portable to Dart: the Dart port matches the look and the geometry, not the pixels, and has its own seeded noise (same

@@ -7,6 +7,14 @@ GOLDEN = (
     "4d4b56430200010074d2040000010203040506070802000004000000030000000000003f0000803e0100610100620100630000"
     "0100020002000100000000000100000000000000000000803f00000000000000000000803f000080bf0000000000000000000000bf"
 )
+GOLDEN_F16 = (
+    "4d4b56430200010074d2040000010203040506070802000104000000030000000000003f0000803e0100610100620100630000"
+    "010002000200010000000000010000000000000000003c00000000003c00bc0000000000b8"
+)
+GOLDEN_INT8 = (
+    "4d4b56430200010074d2040000010203040506070802000204000000030000000000003f0000803e0100610100620100630000"
+    "0100020002000100000000000100000000000000000402013c0402013c0402013c0402813b7f00007f81000081"
+)
 
 
 def sample() -> vectors.VectorFile:
@@ -67,3 +75,47 @@ def test_model_fingerprint(tmp_path):
     p.write_bytes(b"abc")
     size, sha8 = vectors.model_fingerprint(p)
     assert size == 3 and sha8.hex() == "ba7816bf8f01cfea"
+
+
+def test_golden_bytes_other_dtypes(tmp_path):
+    p = tmp_path / "x.vec"
+    for dtype, golden in ((vectors.FLOAT16, GOLDEN_F16), (vectors.INT8, GOLDEN_INT8)):
+        vectors.write(p, sample(), dtype)
+        assert p.read_bytes().hex() == golden
+        back = vectors.read(p)
+        assert np.allclose(back.vectors, sample().vectors, atol=1e-6)
+
+
+def test_int8_error_is_small_and_matches_what_quantize_promises(tmp_path):
+    rng = np.random.default_rng(1)
+    v = rng.normal(size=(40, 576)).astype(np.float32)
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+    vf = vectors.VectorFile("t", ["a"], np.zeros(40, int), v, 0.5, 0.1)
+    p = tmp_path / "x.vec"
+    vectors.write(p, vf, vectors.INT8)
+    back = vectors.read(p).vectors
+    assert np.array_equal(back, vectors.quantize(v, vectors.INT8)[1])
+    assert (np.abs(back - v).max(axis=1) <= 0.5 * np.abs(v).max(axis=1) / 127 + 1e-6).all()
+    # a quarter of the size of float32 (plus 4 bytes of scale per row)
+    assert p.stat().st_size < 40 * 576 * 4 // 3
+
+
+def test_int8_zero_row_stays_zero(tmp_path):
+    vf = sample()
+    vf.vectors = np.zeros((4, 2), np.float32)
+    p = tmp_path / "x.vec"
+    vectors.write(p, vf, vectors.INT8)
+    assert not vectors.read(p).vectors.any()
+
+
+def test_unknown_dtype_is_refused(tmp_path):
+    p = tmp_path / "x.vec"
+    vectors.write(p, sample())
+    b = bytearray(p.read_bytes())
+    b[23] = 3  # dtype byte (4 magic + 2 version + 2 id length + 1 id + 4 + 8 + 2 dims)
+    p.write_bytes(bytes(b))
+    try:
+        vectors.read(p)
+    except ValueError:
+        return
+    raise AssertionError("dtype 3 not refused")

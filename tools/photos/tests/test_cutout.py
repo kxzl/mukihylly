@@ -119,6 +119,49 @@ def test_save_webp_keeps_alpha(baked, tmp_path):
     assert np.array(back)[0, 0, 3] == 0
 
 
+def test_save_webp_without_cwebp_still_writes_the_same_settings(baked, tmp_path, monkeypatch):
+    _, out = baked
+    monkeypatch.setattr(cutout.shutil, "which", lambda _: None)
+    f = tmp_path / "x.webp"
+    size = cutout.save_webp(out, f)
+    assert 0 < size < 120_000 and Image.open(f).size == (512, 512)
+
+
+def test_balanced_settings_are_smaller_than_the_old_q88_alpha100(baked, tmp_path):
+    _, out = baked
+    f = tmp_path / "x.webp"
+    new = cutout.save_webp(out, f)
+    old = tmp_path / "old.webp"
+    Image.fromarray(out, "RGBA").save(old, "WEBP", quality=88, alpha_quality=100, method=6)
+    assert new < old.stat().st_size
+
+
+def test_master_is_lossless_and_alpha_exact(baked, tmp_path):
+    _, out = baked
+    f = tmp_path / "m.webp"
+    cutout.save_master(out, f)
+    back = np.array(Image.open(f).convert("RGBA"))
+    assert np.array_equal(back[..., 3], out[..., 3])
+    solid = out[..., 3] > 0
+    assert np.array_equal(back[solid], out[solid])
+
+
+def test_bake_folder_writes_a_master_pack_with_the_same_entries(tmp_path):
+    src, out = tmp_path / "src", tmp_path / "out"
+    src.mkdir()
+    synthetic().convert("RGB").save(src / "good-mug.jpg")
+    cutout.bake_folder(src, out, tmp_path / "p.pack", None, master_pack=tmp_path / "m.pack")
+    assert (out / "master" / "good-mug.webp").exists()
+
+    def names(path):
+        raw = path.read_bytes()
+        n = struct.unpack(">I", raw[4:8])[0]
+        return [e["name"] for e in json.loads(raw[8:8 + n])["entries"]]
+
+    assert names(tmp_path / "m.pack") == names(tmp_path / "p.pack") == ["good-mug.webp"]
+    assert (tmp_path / "m.pack").stat().st_size > (tmp_path / "p.pack").stat().st_size
+
+
 def test_pack_header_marks_cutouts(tmp_path):
     f = tmp_path / "t.pack"
     cutout.write_pack(f, [("a.webp", b"AAAA", True), ("b.webp", b"BB", False)])

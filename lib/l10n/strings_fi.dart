@@ -161,7 +161,8 @@ const Map<String, String> stringsFi = {
   'aboutRights': 'Mukihylly on epävirallinen fanisovellus keräilijöille. Se ei ole sidoksissa Moomin Characters Oy:hyn tai Arabia/Fiskarsiin, eivätkä ne ole hyväksyneet sitä. Moomin on Moomin Characters Oy:n tavaramerkki.',
   'aboutPictures': 'Mukikuvat kuuluvat omistajilleen. Jos omistat kuvan ja haluat sen poistettavaksi, ota meihin yhteyttä.',
   'aboutAi': 'Sovellus on tehty ja sitä ylläpidetään tekoälyn koodaustyökalujen avulla. Ihminen tarkistaa työn ja tekee päätökset.',
-  'aboutPrivacy': 'Kokoelmasi pysyy puhelimessasi. Tiliä ei ole, eikä seurantaa.',
+  'aboutPrivacy':
+      'Kokoelmasi pysyy puhelimessasi. Tiliä ei ole, eikä seurantaa.',
   'aboutFree': 'Mukihylly on ilmainen. Siinä ei ole mainoksia, ostoksia eikä maksullisia ominaisuuksia.',
   'aboutTips': 'Tipit ovat vapaaehtoisia. Kaikki ominaisuudet ovat ilmaisia; tippi avaa vain pienen lisämaiseman kiitokseksi.',
   'aboutFonts': 'Kirjasimet ovat Patrick Hand ja Nunito, käytössä SIL Open Font License 1.1 -lisenssillä. Koko teksti on kohdassa Lisenssit.',

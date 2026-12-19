@@ -61,6 +61,22 @@ class RecordingMatcher implements MugMatcher {
   Future<void> dispose() async {}
 }
 
+/// A matcher that takes pixels: the live scan sends no PNG to it.
+class PixelRecordingMatcher extends RecordingMatcher
+    implements PixelMugMatcher {
+  RgbaImage? lastPixels;
+
+  @override
+  Future<MatchResult> matchPixels(RgbaImage image) async {
+    calls++;
+    lastPixels = image;
+    return const MatchResult(
+      top: [MatchCandidate('alpha', 0.97)],
+      autoAdd: true,
+    );
+  }
+}
+
 /// The cut-out of the drawn mug as the real segmenter would give it.
 RgbaImage drawnCutout() => GeneratedMug(
   canvasWidth: 400,
@@ -106,6 +122,20 @@ void main() {
       expect(outcome.timings.totalMs, greaterThanOrEqualTo(0));
     },
   );
+
+  test('a matcher that takes pixels gets the 512 picture, no PNG', () async {
+    final pixels = PixelRecordingMatcher();
+    analyzer = LiveFrameAnalyzer(
+      segmenter: FakeSegmenter(cutout: drawnCutout()),
+      matcher: pixels,
+    );
+    final out = await analyzer.analyze(mugFrame(), all);
+    expect(out, isA<FrameMatched>());
+    expect(pixels.calls, 1);
+    expect(pixels.last, isNull);
+    expect(pixels.lastPixels!.width, 512);
+    expect(pixels.lastPixels!.height, 512);
+  });
 
   test('a plain frame is empty and nothing heavy runs', () async {
     make(FakeSegmenter(cutout: drawnCutout()));

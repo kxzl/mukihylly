@@ -160,10 +160,13 @@ Uint8List _photoCropJob(_CropJob job) =>
 /// What the render job gets: the cut-out, and whether to make the fast match
 /// picture ([renderMatchInput]) instead of the style C bake.
 class _RenderJob {
-  const _RenderJob(this.cutout, this.fast);
+  const _RenderJob(this.cutout, this.fast, this.pixels);
 
   final RgbaImage cutout;
   final bool fast;
+
+  /// True to hand back the fast picture as pixels, not PNG.
+  final bool pixels;
 }
 
 /// The mask check, the match picture and its PNG, run in the worker: a
@@ -173,7 +176,10 @@ class _RenderJob {
 Object _renderJob(_RenderJob job) {
   final verdict = checkMask(job.cutout);
   if (verdict != MaskVerdict.ok) return verdict;
-  if (job.fast) return encodePng(renderMatchInput(job.cutout));
+  if (job.fast) {
+    final picture = renderMatchInput(job.cutout);
+    return job.pixels ? picture : encodePng(picture);
+  }
   final picture = bakeOrNormalize(job.cutout, 'scan-live');
   return picture.cutout ? picture.png : 'print card: ${picture.why}';
 }
@@ -273,7 +279,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
       final cutImage = cutout.image;
       final rendered = await worker.run(
         _renderJob,
-        _RenderJob(cutImage, fastRender),
+        _RenderJob(cutImage, fastRender, matcher is PixelMugMatcher),
       );
       render = watch.elapsedMilliseconds;
       if (rendered is MaskVerdict) {
@@ -282,7 +288,10 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
       if (rendered is String) return FrameEmpty(timings(), rendered);
 
       watch.reset();
-      final result = await matcher.match(rendered as Uint8List);
+      final m = matcher;
+      final result = rendered is RgbaImage && m is PixelMugMatcher
+          ? await m.matchPixels(rendered)
+          : await matcher.match(rendered as Uint8List);
       return FrameMatched(
         FrameTimings(
           cropMs: crop,

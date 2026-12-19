@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'rgba_image.dart';
+
 /// One catalog mug that looks like the scanned one, and how much (cosine of
 /// the match vectors, 1.0 is identical).
 class MatchCandidate {
@@ -26,6 +28,13 @@ class MatchResult {
 }
 
 /// Recognises a catalog mug from a picture of it, on the phone.
+/// A [MugMatcher] that also takes the 512x512 picture as pixels, so the live
+/// scan skips a PNG encode and decode per look.
+abstract class PixelMugMatcher implements MugMatcher {
+  /// Like [MugMatcher.match], for a picture already in pixels.
+  Future<MatchResult> matchPixels(RgbaImage image);
+}
+
 abstract class MugMatcher {
   /// [cutout]: the 512x512 RGBA style C cut-out (PNG or WebP bytes) the capture
   /// pipeline already makes. Matches one picture at a time: a second call waits

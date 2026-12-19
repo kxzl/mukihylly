@@ -137,6 +137,19 @@ void main() {
     expect(pixels.lastPixels!.height, 512);
   });
 
+  test('a segmenter that takes pixels gets the crop, no file', () async {
+    final pixels = _PixelSegmenter(drawnCutout());
+    analyzer = LiveFrameAnalyzer(
+      segmenter: pixels,
+      matcher: RecordingMatcher(),
+    );
+    final out = await analyzer.analyze(mugFrame(), all);
+    expect(out, isA<FrameMatched>());
+    expect(pixels.pixelCuts, 1);
+    expect(pixels.fileCuts, 0);
+    expect(pixels.lastSize, isNotNull);
+  });
+
   test('a plain frame is empty and nothing heavy runs', () async {
     make(FakeSegmenter(cutout: drawnCutout()));
     final outcome = await analyzer.analyze(plainFrame(), all);
@@ -413,5 +426,33 @@ class _Probe implements SubjectSegmenter {
     path = photo.path;
     seen.add(String.fromCharCodes(photo.readAsBytesSync().sublist(0, 2)));
     return Cutout(image);
+  }
+}
+
+class _PixelSegmenter implements PixelSegmenter {
+  _PixelSegmenter(this.cutout);
+
+  final RgbaImage cutout;
+  int pixelCuts = 0;
+  int fileCuts = 0;
+  (int, int)? lastSize;
+
+  @override
+  Future<void> warmUp() async {}
+
+  @override
+  Future<void> release() async {}
+
+  @override
+  Future<Cutout> cut(File photo) async {
+    fileCuts++;
+    return Cutout(cutout);
+  }
+
+  @override
+  Future<Cutout> cutPixels(RgbaImage image) async {
+    pixelCuts++;
+    lastSize = (image.width, image.height);
+    return Cutout(cutout);
   }
 }

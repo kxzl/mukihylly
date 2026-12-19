@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'rgba_image.dart';
 
@@ -41,6 +42,33 @@ class CutoutFailed implements Exception {
 /// interface, never a plugin type, so another implementation (Apple Vision, a
 /// small model) can plug in later without changing a caller. Nothing here runs
 /// before the capture screen is opened.
+/// A [SubjectSegmenter] that also cuts a picture already in memory, so the
+/// live scan writes no file and decodes no PNG per look.
+abstract interface class PixelSegmenter implements SubjectSegmenter {
+  /// Cuts the subject out of [image] (straight RGBA, at most a few hundred
+  /// pixels a side). The cut-out has the size of [image]. Throws like [cut].
+  Future<Cutout> cutPixels(RgbaImage image);
+}
+
+/// Puts [mask] (one byte a pixel, 0 to 255, the size of [image]) into a copy of
+/// [image] as its alpha. Fully transparent pixels become transparent black.
+Cutout applyMask(RgbaImage image, Uint8List mask) {
+  if (mask.length != image.width * image.height) {
+    throw const CutoutFailed('The mask does not fit the picture.');
+  }
+  final src = image.pixels;
+  final out = Uint8List(src.length);
+  for (var i = 0, p = 0; i < mask.length; i++, p += 4) {
+    final a = mask[i];
+    if (a == 0) continue;
+    out[p] = src[p];
+    out[p + 1] = src[p + 1];
+    out[p + 2] = src[p + 2];
+    out[p + 3] = a;
+  }
+  return Cutout(RgbaImage(image.width, image.height, out));
+}
+
 abstract interface class SubjectSegmenter {
   /// Gets the model ready with a dummy run, so the first real cutout is not
   /// slow. Never throws: if the segmenter is unavailable, [cut] says so.

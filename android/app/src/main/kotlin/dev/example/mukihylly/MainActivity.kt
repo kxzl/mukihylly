@@ -5,10 +5,19 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
@@ -19,10 +28,16 @@ class MainActivity : FlutterActivity() {
     private val folderWorker = Executors.newSingleThreadExecutor()
     private val folderCopy = FolderCopy(this, folderWorker)
 
+    // The live scan's cutouts, one at a time, off the UI thread, apart from the photo encoder.
+    private val segWorker = Executors.newSingleThreadExecutor()
+    private var segmenter: SubjectSegmenter? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
             .setMethodCallHandler(folderCopy::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/segmenter")
+            .setMethodCallHandler { call, result -> segment(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/photo_encoder")
             .setMethodCallHandler { call, result ->
                 if (call.method != "encodeWebp") {
@@ -52,6 +67,79 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    /**
+     * The live scan's cutout: RGBA pixels in, ML Kit's foreground confidence mask out as one byte a
+     * pixel (0 to 255), the size of the input. No file and no PNG either way (the plugin writes a PNG
+     * at quality 100 of the foreground bitmap). "release" frees the segmenter.
+     */
+    private fun segment(call: MethodCall, result: MethodChannel.Result) {
+        val main = Handler(Looper.getMainLooper())
+        if (call.method == "release") {
+            try {
+                segWorker.execute {
+                    segmenter?.close()
+                    segmenter = null
+                    main.post { result.success(null) }
+                }
+            } catch (e: RejectedExecutionException) {
+                result.success(null)
+            }
+            return
+        }
+        if (call.method != "mask") {
+            result.notImplemented()
+            return
+        }
+        val rgba = call.argument<ByteArray>("rgba")
+        val w = call.argument<Int>("width") ?: 0
+        val h = call.argument<Int>("height") ?: 0
+        if (rgba == null || w <= 0 || h <= 0 || w > MAX_SIDE || h > MAX_SIDE || rgba.size != w * h * 4) {
+            result.error("bad_args", "rgba, width and height do not match", null)
+            return
+        }
+        try {
+            segWorker.execute {
+                val t0 = SystemClock.elapsedRealtimeNanos()
+                try {
+                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    // ARGB_8888 is stored as R, G, B, A bytes: the same order as the input.
+                    bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+                    val client = segmenter ?: SubjectSegmentation.getClient(
+                        SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build()
+                    ).also { segmenter = it }
+                    val t1 = SystemClock.elapsedRealtimeNanos()
+                    val found = Tasks.await(client.process(InputImage.fromBitmap(bitmap, 0)))
+                    val t2 = SystemClock.elapsedRealtimeNanos()
+                    bitmap.recycle()
+                    val conf = found.foregroundConfidenceMask
+                    if (conf == null) {
+                        main.post { result.success(null) }
+                        return@execute
+                    }
+                    conf.rewind()
+                    val n = minOf(w * h, conf.remaining())
+                    val mask = ByteArray(w * h)
+                    for (i in 0 until n) {
+                        mask[i] = (conf.get().coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
+                    }
+                    val t3 = SystemClock.elapsedRealtimeNanos()
+                    val reply = mapOf(
+                        "mask" to mask,
+                        "modelMs" to ((t2 - t1) / 1_000_000).toInt(),
+                        "totalMs" to ((t3 - t0) / 1_000_000).toInt(),
+                    )
+                    main.post { result.success(reply) }
+                } catch (e: Throwable) {
+                    val cause = if (e is ExecutionException) e.cause ?: e else e
+                    val text = "${cause.javaClass.simpleName}: ${cause.message}"
+                    main.post { result.error("segmenter", text, null) }
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            result.error("segmenter", "The activity is closing.", null)
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         if (!folderCopy.onActivityResult(requestCode, resultCode, data)) {
@@ -61,6 +149,11 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        segWorker.execute {
+            segmenter?.close()
+            segmenter = null
+        }
+        segWorker.shutdown()
         worker.shutdown()
         folderWorker.shutdown()
         super.onDestroy()

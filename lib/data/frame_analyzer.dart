@@ -135,11 +135,14 @@ class _CropResult {
 }
 
 class _CropJob {
-  const _CropJob(this.frame, this.region, this.side);
+  const _CropJob(this.frame, this.region, this.side, {this.bmp = true});
 
   final CameraFrame frame;
   final FrameRegion region;
   final int side;
+
+  /// False when the segmenter takes pixels: no BMP is made.
+  final bool bmp;
 }
 
 /// The pixel loops of the crop step, run in the worker.
@@ -149,7 +152,7 @@ _CropResult _cropJob(_CropJob job) {
   return _CropResult(
     image,
     stats,
-    stats.empty || stats.blurry ? null : encodeBmp(image),
+    stats.empty || stats.blurry || !job.bmp ? null : encodeBmp(image),
   );
 }
 
@@ -242,7 +245,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
     try {
       final cropped = await worker.run(
         _cropJob,
-        _CropJob(frame, region, cropSide),
+        _CropJob(frame, region, cropSide, bmp: segmenter is! PixelSegmenter),
       );
       crop = watch.elapsedMilliseconds;
       if (cropped.stats.empty) return FrameEmpty(timings(), 'flat');
@@ -252,13 +255,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
 
       watch.reset();
       final Cutout cutout;
-      final dir = await _temp.createTemp('scan-frame');
-      try {
-        final file = File('${dir.path}/frame.bmp');
-        // Not flushed to flash: a closed file is readable, and it is deleted
-        // a moment later.
-        await file.writeAsBytes(cropped.bmp!);
-        final job = segmenter.cut(file);
+      Future<Cutout> track(Future<Cutout> job) {
         final ended = job.then<void>((_) {}, onError: (Object _) {});
         _cutRunning = ended;
         unawaited(
@@ -266,11 +263,25 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
             if (identical(_cutRunning, ended)) _cutRunning = null;
           }),
         );
-        cutout = await job.timeout(cutTimeout);
-      } finally {
-        unawaited(
-          dir.delete(recursive: true).then<void>((_) {}, onError: (_) {}),
-        );
+        return job.timeout(cutTimeout);
+      }
+
+      final s = segmenter;
+      if (s is PixelSegmenter) {
+        cutout = await track(s.cutPixels(cropped.image));
+      } else {
+        final dir = await _temp.createTemp('scan-frame');
+        try {
+          final file = File('${dir.path}/frame.bmp');
+          // Not flushed to flash: a closed file is readable, and it is
+          // deleted a moment later.
+          await file.writeAsBytes(cropped.bmp!);
+          cutout = await track(segmenter.cut(file));
+        } finally {
+          unawaited(
+            dir.delete(recursive: true).then<void>((_) {}, onError: (_) {}),
+          );
+        }
       }
       cut = watch.elapsedMilliseconds;
       _cropping = false;

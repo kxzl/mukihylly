@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/mlkit_subject_segmenter.dart';
+import 'package:mukihylly/logic/rgba_image.dart';
 import 'package:mukihylly/logic/subject_segmenter.dart';
 
 void main() {
@@ -74,6 +75,88 @@ void main() {
 
       expect(mapSegmenterError(error), isA<CutoutFailed>());
       expect(mapSegmenterError(StateError('x')), isA<CutoutFailed>());
+    });
+  });
+
+  group('the live channel (RGBA in, mask out)', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    tearDown(
+      () => messenger.setMockMethodCallHandler(
+        MlKitSubjectSegmenter.channel,
+        null,
+      ),
+    );
+
+    RgbaImage picture() {
+      final img = RgbaImage.blank(2, 2);
+      for (var i = 0; i < img.pixels.length; i++) {
+        img.pixels[i] = i % 4 == 3 ? 255 : 100 + i;
+      }
+      return img;
+    }
+
+    test('the mask becomes the alpha; no file, no PNG', () async {
+      MethodCall? seen;
+      messenger.setMockMethodCallHandler(MlKitSubjectSegmenter.channel, (
+        call,
+      ) async {
+        seen = call;
+        return {
+          'mask': Uint8List.fromList([0, 128, 255, 10]),
+          'modelMs': 5,
+          'totalMs': 7,
+        };
+      });
+      final cut = await MlKitSubjectSegmenter(isAndroid: true)
+          .cutPixels(picture());
+      expect(seen!.method, 'mask');
+      expect((seen!.arguments as Map)['width'], 2);
+      final px = cut.image.pixels;
+      expect(px.sublist(0, 4), [0, 0, 0, 0], reason: 'transparent black');
+      expect(px.sublist(4, 8), [104, 105, 106, 128]);
+      expect(px[11], 255);
+      expect(px[15], 10);
+    });
+
+    test('no mask is "no subject"', () async {
+      messenger.setMockMethodCallHandler(
+        MlKitSubjectSegmenter.channel,
+        (call) async => null,
+      );
+      await expectLater(
+        MlKitSubjectSegmenter(isAndroid: true).cutPixels(picture()),
+        throwsA(isA<CutoutFailed>()),
+      );
+    });
+
+    test('a model still downloading is unavailable', () async {
+      messenger.setMockMethodCallHandler(
+        MlKitSubjectSegmenter.channel,
+        (call) async => throw PlatformException(
+          code: 'segmenter',
+          message: 'MlKitException: Waiting for the module to be downloaded',
+        ),
+      );
+      await expectLater(
+        MlKitSubjectSegmenter(isAndroid: true).cutPixels(picture()),
+        throwsA(isA<SegmenterUnavailable>()),
+      );
+    });
+
+    test('a mask of the wrong size is a failed cutout', () {
+      expect(
+        () => applyMask(picture(), Uint8List(3)),
+        throwsA(isA<CutoutFailed>()),
+      );
+    });
+
+    test('not Android: unavailable', () async {
+      await expectLater(
+        MlKitSubjectSegmenter(isAndroid: false).cutPixels(picture()),
+        throwsA(isA<SegmenterUnavailable>()),
+      );
     });
   });
 }

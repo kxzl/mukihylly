@@ -1,5 +1,7 @@
 # Text recognition interface: Dart API, Android ML Kit and iPhone Vision channels
 
+Status: dropped (owner, 2026-12-18): base scanning is out; side scan only.
+
 Labels: (none)
 Add `ready` when: issues #1, #11 are merged (the spike in issue #30 is done and said go)
 

@@ -1,5 +1,7 @@
 # Spike: Android ML Kit text recognition on a real phone
 
+Status: dropped (owner, 2026-12-18): base scanning is out; side scan only.
+
 Labels: needs-owner
 Add `ready` when: the owner has a real Android phone and 15 to 20 mug bases ready. It needs no other issue.
 

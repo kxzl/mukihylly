@@ -41,9 +41,8 @@ Suggested waves, each after the previous one is merged:
 8. Issues 23, 24 (my photo, image pack download), then 25 (catalog images and kill switch).
 9. Issues 12, 10, 27 (scenery themes, tips, everyone's treat) as the maintainer adds the scene images. They start as `blocked`.
 10. Issue 28 (About screen) any time after 26. Do it before the first store release.
-11. Issue 30 (Android OCR spike) is done: go, 2026-12-07 (`docs/research/android-ocr-spike.md`). Issues 31, 32, 33 follow in that order (31 needs 1 and 11; 32 needs 3, 4, 5, 7, 8, 11, 15, 19 and 31). Issue 36 (Google Lens handoff, SHOULD) follows 32. They are in v1, so finish them before the first store release.
-12. Issue 29 (own-collection photo-match spike, `needs-owner`) after 23 is merged, when the owner has about 50 mugs and a phone. It is in v1. If it says go, issue 37 ("Is this mine?", needs 11, 15, 19 to 23, 36) follows: finish it before the first store release. If it says stop, ask the owner what to cut. Matching the whole catalog by photo is v2 (licensed images) and has no issue.
-13. Issues 34 and 35 (bulk scan, flip-card capture) stay `blocked` and `later` until the owner asks.
+11. Issues 30 to 36 (base scanning, its OCR spike, bulk scan, flip-card capture, Google Lens handoff) are dropped (owner, 2026-12-18): base scanning is out; side scan only (quick scan, `docs/SPEC.md` section 4). Do not start them.
+12. Issue 29 (own-collection photo-match spike, `needs-owner`) after 23 is merged, when the owner has about 50 mugs and a phone. Issue 37 ("Is this mine?") is dropped (owner, 2026-12-18): quick scan already says owned and copies.
 
 Each file's `Add ready when:` line is the hard dependency. The waves also keep parallel pull requests from touching
 the same files.
@@ -81,14 +80,14 @@ the same files.
 | 27 | Everyone's treat and rating prompt | 7, 12, 26, and a scene with `"unlock": "treat"` |
 | 28 | About screen | 8, 11, 26 |
 | 29 | Spike: match a new side photo against the owner's own side photos | 19 to 23 merged (needs the owner's mugs and phone) |
-| 30 | Spike: Android ML Kit text recognition on a real phone | none (needs a phone and bases) |
-| 31 | Text recognition interface (Dart, Android ML Kit unbundled, iPhone Vision) | 1, 11, 30 says go |
-| 32 | Single-base scan flow (with the owned check) | 3, 4, 5, 7, 8, 11, 15, 19, 31 |
-| 33 | ABC Collection letter picker | 32 |
-| 34 | Bulk scan with a review grid | blocked, later (needs 32) |
-| 35 | Flip-card side-photo capture | blocked, later (needs 19 to 23 and 32) |
-| 36 | Identify with Google Lens (photo handoff when no name is read) | 32 |
-| 37 | "Is this mine?": match a camera photo against my own side photos | 11, 15, 19 to 23, 36, and 29 says go |
+| 30 | Spike: Android ML Kit text recognition on a real phone (dropped 2026-12-18) | none (needs a phone and bases) |
+| 31 | Text recognition interface (Dart, Android ML Kit unbundled, iPhone Vision) (dropped 2026-12-18) | 1, 11, 30 says go |
+| 32 | Single-base scan flow (with the owned check) (dropped 2026-12-18) | 3, 4, 5, 7, 8, 11, 15, 19, 31 |
+| 33 | ABC Collection letter picker (dropped 2026-12-18) | 32 |
+| 34 | Bulk scan with a review grid (dropped 2026-12-18) | blocked, later (needs 32) |
+| 35 | Flip-card side-photo capture (dropped 2026-12-18) | blocked, later (needs 19 to 23 and 32) |
+| 36 | Identify with Google Lens (photo handoff when no name is read) (dropped 2026-12-18) | 32 |
+| 37 | "Is this mine?": match a camera photo against my own side photos (dropped 2026-12-18) | 11, 15, 19 to 23, 36, and 29 says go |
 | 38 | Keep the scene still when the Home tab switches | the scene diorama (PR #89) merged; `later` |
 
 Settings rows are added by the feature issues: 12 (Scenery), 13 (Refresh), 18 (Backup), 24 (Pictures), 10 (Thanks),

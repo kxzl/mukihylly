@@ -1,5 +1,7 @@
 # Single-base scan: photograph a base, read the name, confirm
 
+Status: dropped (owner, 2026-12-18): base scanning is out; side scan only.
+
 Labels: (none)
 Add `ready` when: issues #3, #4, #5, #7, #8, #11, #15, #19, #31 are merged
 

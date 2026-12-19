@@ -1,5 +1,7 @@
 # Android OCR spike: ML Kit unbundled on a real phone
 
+> Note 2026-12-18: base scanning was dropped by the owner (side scan only). This document is history; see `docs/SPEC.md` section 4.
+
 Date: 2026-12-07. Issue 30. Spike app: `prototype/spike-mlkit/` on branch `chore/spike-mlkit-ocr` (never merged).
 
 ## Verdict

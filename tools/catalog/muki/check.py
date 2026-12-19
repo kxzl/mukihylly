@@ -134,9 +134,9 @@ def run(root: Path, *, today: dt.date | None = None, mugs_dir: str = model.MUGS_
                     e(f"photo side {side!r} listed but {img.relative_to(root)} does not exist")
         if mug.draft_fields:
             e(f"draft_fields not empty ({', '.join(mug.draft_fields)}): confirm each field, then clear the list")
-        shipped = [mug.name, *mug.aliases, mug.designer or ""]
+        shipped = [mug.name, *mug.names.values(), *mug.aliases, mug.designer or ""]
         if any(URL_ANY.search(t) for t in shipped):
-            e("a URL in name, aliases or designer: catalog text has no URLs")
+            e("a URL in a name, aliases or designer: catalog text has no URLs")
         if mug.source_note and URL_HTTP.search(mug.source_note):
             e("source_note has an http:// URL (use https)")
 

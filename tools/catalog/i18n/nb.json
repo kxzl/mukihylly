@@ -78,13 +78,19 @@
   },
   "m-14": {
    "en": "Moominpappa Thinking",
-   "source": "translated",
-   "name": "Mummipappa tenker"
+   "source": "verified-medium",
+   "name": "Mummipappa i dype tanker",
+   "draft_name": "Mummipappa tenker",
+   "source_url": "https://no.wikipedia.org/wiki/Mummikopp",
+   "note": "Wikipedia and kjokkenutstyr: \"Mummipappa i Dype Tanker\". Nordic Mugs: \"Mummipappa funderer\". moomin.no uses \"tenke dype tanker\" in text. Draft \"tenker\" is not a listed name."
   },
   "m-15": {
    "en": "Moominmamma and Berries",
-   "source": "translated",
-   "name": "Mummimamma og bærene"
+   "source": "verified-medium",
+   "name": "Mummimamma og bær",
+   "draft_name": "Mummimamma og bærene",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Mummimamma og bær\" (draft \"og bærene\")."
   },
   "m-16": {
    "en": "Moomintroll on Ice",
@@ -93,13 +99,18 @@
   },
   "m-17": {
    "en": "Little My Sliding",
-   "source": "translated",
-   "name": "Lille My på sklie"
+   "source": "verified-medium",
+   "name": "Lille My aker",
+   "draft_name": "Lille My på sklie",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Lille My aker\" (draft \"på sklie\"). Same for m-143 (0.4 L)."
   },
   "m-18": {
    "en": "Millennium",
-   "source": "translated",
-   "name": "Tusenårsskiftet"
+   "source": "unchanged",
+   "draft_name": "Tusenårsskiftet",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "All lists use \"Millennium\"; \"Tusenårsskiftet\" not found."
   },
   "m-19": {
    "en": "Stinky",
@@ -145,8 +156,11 @@
   },
   "m-28": {
    "en": "Moomintroll Daydreaming",
-   "source": "translated",
-   "name": "Mummitrollet drømmer seg bort"
+   "source": "verified-medium",
+   "name": "Mummitrollet dagdrømmer",
+   "draft_name": "Mummitrollet drømmer seg bort",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Mummitrollet dagdrømmer\" (draft \"drømmer seg bort\")."
   },
   "m-29": {
    "en": "Groke",
@@ -155,8 +169,11 @@
   },
   "m-30": {
    "en": "Thingumy and Bob",
-   "source": "official",
-   "name": "Tufsla & Vifsla"
+   "source": "verified-medium",
+   "name": "Tufsla og Vifsla",
+   "draft_name": "Tufsla & Vifsla",
+   "source_url": "https://tilbords.no/inspirasjon/merkevarer/hvem-er-du-i-mummidalen",
+   "note": "Tilbords, Kitchn, Wikipedia, NRK: \"Tufsla og Vifsla\". Only cg.no writes \"Tufsla & Vifsla\". Draft uses \"&\" (same for m-85 and \"Tufsla & Vifsla grønn\"). Characters right, just \"og\" is more natural."
   },
   "m-31": {
    "en": "Too-Ticky",
@@ -165,13 +182,19 @@
   },
   "m-32": {
    "en": "Dive",
-   "source": "translated",
-   "name": "Stupehopp"
+   "source": "verified-medium",
+   "name": "Dykking",
+   "draft_name": "Stupehopp",
+   "source_url": "https://finn.no/recommerce/forsale/item/265266496",
+   "note": "Mug 2006. Finn listing \"Arabia Mummikopp Dykking (2006)\", Wikipedia and kjokkenutstyr \"Dykking\", E24/NRK. Nordic Mugs uses \"Stupe\". Draft \"Stupehopp\" not found anywhere."
   },
   "m-33": {
    "en": "Dive with Seashells",
-   "source": "translated",
-   "name": "Stupehopp med skjell"
+   "source": "verified",
+   "name": "Dykking med skjell",
+   "draft_name": "Stupehopp med skjell",
+   "source_url": "https://e24.no/naeringsliv/i/j05gPb/prisrekord-for-mummi-kopp",
+   "note": "E24/NRK 2026 news on the record sale: the mug is called \"Dykking med skjell\" (2006). Draft \"Stupehopp med skjell\" not found anywhere."
   },
   "m-34": {
    "en": "Winternight",
@@ -215,8 +238,11 @@
   },
   "m-42": {
    "en": "Winter Bonfire",
-   "source": "translated",
-   "name": "Vinterbål"
+   "source": "verified-medium",
+   "name": "Vinter leirbål",
+   "draft_name": "Vinterbål",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Vinter leirbål\" (draft \"Vinterbål\")."
   },
   "m-43": {
    "en": "Siesta",
@@ -244,22 +270,34 @@
   },
   "m-48": {
    "en": "Muddler",
-   "source": "translated",
-   "name": "Råddyret"
+   "source": "verified",
+   "name": "Fjomsedyret",
+   "draft_name": "Råddyret",
+   "source_url": "https://kitchn.no/borddekking/kopper-og-krus/mummikopper/moominarabia-mummikopp-samleobjekt-30-cl-sausedyret",
+   "note": "DRAFT WRONG. Norwegian name of the Muddler is Fjomsedyret (Kitchn mug text, moomin.no Sniff article \"Muldvarpen og Fjomsedyret\", Nordic Mugs #47, Finmug, kjokkenutstyr.net, Wikipedia mug list, Finn listings). Råddyret is the Swedish name (Rådd-djuret)."
   },
   "m-49": {
    "en": "Rose Garden",
-   "source": "translated",
-   "name": "Rosehagen"
+   "source": "verified-medium",
+   "name": "Rosehage",
+   "draft_name": "Rosehagen",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Rosehage\" (draft \"Rosehagen\")."
   },
   "m-50": {
    "en": "Skiing Competition",
-   "source": "translated",
-   "name": "Skirenn"
+   "source": "verified-medium",
+   "name": "Skikonkurranse",
+   "draft_name": "Skirenn",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Skikonkurranse\" (draft \"Skirenn\")."
   },
   "m-51": {
    "en": "Fuzzy",
-   "source": "unchanged"
+   "source": "verified",
+   "name": "Sausedyret",
+   "source_url": "https://finmug.fi/no/products/mummikrus-sausedyret",
+   "note": "DRAFT LEFT ENGLISH. Fuzzy = Sausedyret (Kitchn product \"Mummikopp samleobjekt 30 cl Sausedyret\", Finmug, Nordic Mugs #50, Finn listings, mukify). Sniff's mother and Fjomsedyret's wife. Swedish is Sås-djuret."
   },
   "m-52": {
    "en": "Soap Bubbles",
@@ -273,8 +311,11 @@
   },
   "m-54": {
    "en": "Mymble's Mother",
-   "source": "translated",
-   "name": "Mymlens mor"
+   "source": "verified",
+   "name": "Mymlens mamma",
+   "draft_name": "Mymlens mor",
+   "source_url": "https://www.tilbords.no/merkevarer/moominarabia/moomin/",
+   "note": "DRAFT WRONG. Tilbords sells \"Mummikopp 30 cl Mymlens Mamma\"; Wikipedia, Nordic Mugs and kjokkenutstyr same. Not \"mor\"."
   },
   "m-55": {
    "en": "Primadonna's Horse",
@@ -298,8 +339,11 @@
   },
   "m-59": {
    "en": "Snorkmaiden and Poet",
-   "source": "translated",
-   "name": "Snorkfrøken og dikteren"
+   "source": "verified-medium",
+   "name": "Snorkfrøken og Poeten",
+   "draft_name": "Snorkfrøken og dikteren",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Snorkfrøken og Poeten\" (draft \"dikteren\")."
   },
   "m-60": {
    "en": "Snorkmaiden Pink",
@@ -318,8 +362,11 @@
   },
   "m-63": {
    "en": "Under the Tree",
-   "source": "translated",
-   "name": "Under grana"
+   "source": "verified-medium",
+   "name": "Under juletreet",
+   "draft_name": "Under grana",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Under juletreet\" (draft \"Under grana\")."
   },
   "m-64": {
    "en": "Moominpappa Dark Blue",
@@ -328,8 +375,11 @@
   },
   "m-65": {
    "en": "Sailing with Nibling and Too-Ticky",
-   "source": "translated",
-   "name": "Seiling med Nibling og Tootikki"
+   "source": "verified-medium",
+   "name": "Seiltur med Nibling og Tootikki",
+   "draft_name": "Seiling med Nibling og Tootikki",
+   "source_url": "https://finn.no/recommerce/forsale/item/466520190",
+   "note": "DRAFT PARTLY WRONG. \"Seiling\" is not used anywhere; the Norwegian name is \"Seiltur\" (Nordic Mugs #66, Wikipedia, kjokkenutstyr, Finn). Long form on Finn: \"Seiltur med Nibling og Tootikki\"; Arabia NO community page: \"Seiltur med Niblings og TooTikki\"; Finmug: \"Seiltur med Klippdassene og Too-tikki\". "
   },
   "m-66": {
    "en": "Tove's Jubilee",
@@ -348,8 +398,11 @@
   },
   "m-69": {
    "en": "Skiing with Mr. Brisk",
-   "source": "translated",
-   "name": "På ski med herr Brisk"
+   "source": "verified-medium",
+   "name": "Skitur med Herr Brisk",
+   "draft_name": "På ski med herr Brisk",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Skitur med Herr Brisk\" (draft \"På ski med herr Brisk\"). \"Herr Brisk\" is the established form."
   },
   "m-70": {
    "en": "Snufkin Green",
@@ -363,8 +416,11 @@
   },
   "m-72": {
    "en": "Moment on the Shore",
-   "source": "translated",
-   "name": "Øyeblikk ved stranden"
+   "source": "verified-medium",
+   "name": "Øyeblikk på stranden",
+   "draft_name": "Øyeblikk ved stranden",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"på stranden\" (draft \"ved\")."
   },
   "m-73": {
    "en": "Little My Red",
@@ -428,8 +484,11 @@
   },
   "m-85": {
    "en": "Thingumy and Bob Green",
-   "source": "official",
-   "name": "Tufsla & Vifsla grønn"
+   "source": "verified-medium",
+   "name": "Tufsla og Vifsla grønn",
+   "draft_name": "Tufsla & Vifsla grønn",
+   "source_url": "https://tilbords.no/inspirasjon/merkevarer/hvem-er-du-i-mummidalen",
+   "note": "See m-30."
   },
   "m-86": {
    "en": "Hobgoblin Purple",
@@ -463,8 +522,11 @@
   },
   "m-92": {
    "en": "Ninny Powder",
-   "source": "translated",
-   "name": "Ninni pudder"
+   "source": "verified-medium",
+   "name": "Ninni, det usynlige barnet",
+   "draft_name": "Ninni pudder",
+   "source_url": "https://moomin.no/blogs/mummiblogg/ninni-det-usynlige-barnet",
+   "note": "Character Ninny = Ninni (Norwegian book \"Det usynlige barnet\", moomin.no, Wikipedia). Mug name: Wikipedia and kjokkenutstyr \"Ninni, det usynlige barnet\", Nordic Mugs \"Ninni\". Draft \"Ninni pudder\" has the right character but \"pudder\" is only the colour."
   },
   "m-93": {
    "en": "Moominvalley Park Japan 2019",
@@ -492,8 +554,11 @@
   },
   "m-98": {
    "en": "Midwinter",
-   "source": "translated",
-   "name": "Midtvinter"
+   "source": "verified",
+   "name": "Trollvinter",
+   "draft_name": "Midtvinter",
+   "source_url": "https://nordicmugs.com/no/mummikopper/96-trollvinter/",
+   "note": "DRAFT WRONG. Midwinter (2019) = Trollvinter, the Norwegian title of Moominland Midwinter (Nordic Mugs, kjokkenutstyr, Finn). \"Midtvinter\" is not used."
   },
   "m-99": {
    "en": "Sleep Well",
@@ -502,8 +567,11 @@
   },
   "m-100": {
    "en": "Crown Snow-Load",
-   "source": "translated",
-   "name": "Snølast i trekronene"
+   "source": "verified",
+   "name": "Tung snø",
+   "draft_name": "Snølast i trekronene",
+   "source_url": "https://tilbords.no/inspirasjon/nyheter/tung-sno",
+   "note": "DRAFT WRONG. Tilbords news \"Tung Snø fra Moomin Arabia\" (winter 2019, fir tree bowed by heavy snow with Moomintroll beside it) is this mug. Finn and Tise listings: \"Tung snø / Crown Snow-load (vinter 2019)\"; kjokkenutstyr.net same. Nordic Mugs calls it \"Djupsnø\", the less common name."
   },
   "m-101": {
    "en": "Snorkmaiden (lilac)",
@@ -512,7 +580,10 @@
   },
   "m-102": {
    "en": "Misabel",
-   "source": "unchanged"
+   "source": "verified",
+   "name": "Misa",
+   "source_url": "https://tilbords.no/inspirasjon/nyheter/misa-og-snorkfroken",
+   "note": "DRAFT LEFT ENGLISH. Norwegian: Misa (Tilbords, Designforevig \"Mummikopp 0,3l Misa gul\", Arabia NO plate \"Misa gul\", Nordic Mugs #100, fandom). Prisradar and kjokkenutstyr also write \"Misan\" (Swedish form); Nordic Nest NO writes \"Misabel\"."
   },
   "m-103": {
    "en": "Relaxing",
@@ -522,13 +593,19 @@
   },
   "m-104": {
    "en": "The Fire Spirit",
-   "source": "translated",
-   "name": "Ildånden"
+   "source": "verified-medium",
+   "name": "Snusmumrikken og ildånden",
+   "draft_name": "Ildånden",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "kjokkenutstyr and Nordic Mugs: \"Snusmumrikken og ildånden\" (draft \"Ildånden\")."
   },
   "m-105": {
    "en": "Moominmamma's Mural",
-   "source": "translated",
-   "name": "Mummimammas veggmaleri"
+   "source": "verified-medium",
+   "name": "Mummimamma lengter hjem",
+   "draft_name": "Mummimammas veggmaleri",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "kjokkenutstyr and Nordic Mugs: \"Mummimamma lengter hjem\" (draft \"veggmaleri\")."
   },
   "m-106": {
    "en": "Snow Blizzard",
@@ -547,8 +624,11 @@
   },
   "m-109": {
    "en": "Summer Together",
-   "source": "translated",
-   "name": "Sammen om sommeren"
+   "source": "verified-medium",
+   "name": "Sammen",
+   "draft_name": "Sammen om sommeren",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "kjokkenutstyr and Nordic Mugs: \"Sammen\" (draft \"Sammen om sommeren\")."
   },
   "m-110": {
    "en": "Moomin's Day 2021",
@@ -557,8 +637,11 @@
   },
   "m-111": {
    "en": "In the Mountains",
-   "source": "translated",
-   "name": "I fjellet"
+   "source": "verified-medium",
+   "name": "På fjellet",
+   "draft_name": "I fjellet",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "kjokkenutstyr and Nordic Mugs: \"På fjellet\" (draft \"I fjellet\")."
   },
   "m-112": {
    "en": "Snow Moonlight",
@@ -587,8 +670,11 @@
   },
   "m-117": {
    "en": "Fishing",
-   "source": "translated",
-   "name": "Fisketur"
+   "source": "verified-medium",
+   "name": "Fiske",
+   "draft_name": "Fisketur",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Nordic Mugs \"Fiske\"; kjokkenutstyr \"Fisking\". Draft \"Fisketur\"."
   },
   "m-118": {
    "en": "ABC Snufkin",
@@ -602,8 +688,11 @@
   },
   "m-120": {
    "en": "Winter Wonders",
-   "source": "translated",
-   "name": "Vinterunder"
+   "source": "verified-medium",
+   "name": "Vinterens under",
+   "draft_name": "Vinterunder",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Nordic Mugs \"Vinterens under\" (draft \"Vinterunder\")."
   },
   "m-121": {
    "en": "ABC L",
@@ -670,8 +759,11 @@
   },
   "m-135": {
    "en": "Journey",
-   "source": "translated",
-   "name": "Reisen"
+   "source": "verified",
+   "name": "På reise",
+   "draft_name": "Reisen",
+   "source_url": "https://www.kitchn.no/inspirasjon/nyheter/moomin-arabia-mummikopp-pa-reise/",
+   "note": "Kitchn news \"Mummikopp På Reise\" and Nordic Mugs #134 \"På reise\" (draft \"Reisen\")."
   },
   "m-136": {
    "en": "Sliding",
@@ -710,8 +802,11 @@
   },
   "m-143": {
    "en": "Little My Sliding 0.4 L",
-   "source": "translated",
-   "name": "Lille My på sklie 0,4 L"
+   "source": "verified-medium",
+   "name": "Lille My aker 0,4 L",
+   "draft_name": "Lille My på sklie 0,4 L",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "follows m-17 (research note: same for m-143, 0.4 L)"
   },
   "m-144": {
    "en": "Snorkmaiden 0.4 L",
@@ -817,13 +912,19 @@
   },
   "m-167": {
    "en": "Ice Swimming",
-   "source": "translated",
-   "name": "Vinterbading"
+   "source": "verified",
+   "name": "Isbading",
+   "draft_name": "Vinterbading",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Nordic Mugs and Norwegian retailer listing \"Mummikopp 30 cl Isbading\" (onsk.no wishlist). Draft \"Vinterbading\"."
   },
   "m-168": {
    "en": "Festive Moments",
-   "source": "translated",
-   "name": "Festlige øyeblikk"
+   "source": "verified-medium",
+   "name": "Festlige stunder",
+   "draft_name": "Festlige øyeblikk",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "Nordic Mugs \"Festlige stunder\" (draft \"Festlige øyeblikk\")."
   },
   "m-169": {
    "en": "Loving Care",

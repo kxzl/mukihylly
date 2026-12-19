@@ -64,6 +64,7 @@ def make_catalog(ds: check.Dataset, version: int) -> dict:
     if not ds.mugs:
         raise BuildError(["no mugs: add at least one mugs/<id>.yaml"])
     names = {s.key: s.name for s in ds.series}
+    by_key = {s.key: s for s in ds.series}
     order = {s.key: i for i, s in enumerate(ds.series)}
     live = [m for m in ds.mugs if m.replaced_by is None]
     live.sort(key=lambda m: (order[m.series], m.introduced, m.id))
@@ -71,8 +72,8 @@ def make_catalog(ds: check.Dataset, version: int) -> dict:
         "schema": SCHEMA,
         "version": version,
         "updated": max(m.edited for m in ds.mugs),
-        "series": [{"id": s.key, "name": s.name} for s in ds.series],
-        "mugs": [m.to_catalog(names[m.series]) for m in live],
+        "series": [{"id": s.key, "name": s.name, **{f"name_{c}": n for c, n in s.names.items()}} for s in ds.series],
+        "mugs": [m.to_catalog(names[m.series], by_key[m.series].names) for m in live],
         "replaced": {m.id: m.replaced_by for m in ds.mugs if m.replaced_by is not None},
     }
     problems = list(Draft202012Validator(model.load_schema("catalog.schema.json")).iter_errors(catalog))

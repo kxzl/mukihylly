@@ -19,7 +19,10 @@
         "required": ["id", "name"],
         "properties": {
           "id": { "type": "string" },
-          "name": { "type": "string", "minLength": 1 }
+          "name": { "type": "string", "minLength": 1 },
+          "name_nb": { "type": "string", "minLength": 1 },
+          "name_fi": { "type": "string", "minLength": 1 },
+          "name_sv": { "type": "string", "minLength": 1 }
         }
       }
     },
@@ -49,6 +52,12 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
         "name": { "type": "string", "minLength": 1 },
+        "name_nb": { "type": "string", "minLength": 1, "description": "Name for app language nb; the app falls back to `name`." },
+        "series_nb": { "type": "string", "minLength": 1, "description": "Series display name for app language nb." },
+        "name_fi": { "type": "string", "minLength": 1, "description": "Name for app language fi; the app falls back to `name`." },
+        "series_fi": { "type": "string", "minLength": 1, "description": "Series display name for app language fi." },
+        "name_sv": { "type": "string", "minLength": 1, "description": "Name for app language sv; the app falls back to `name`." },
+        "series_sv": { "type": "string", "minLength": 1, "description": "Series display name for app language sv." },
         "aliases": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
         "introduced": { "type": "integer" },
         "year": { "type": "integer", "description": "Schema 1 mirror of introduced." },

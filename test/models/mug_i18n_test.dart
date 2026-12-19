@@ -105,27 +105,30 @@ void main() {
     expect(_mug({}).toJson().keys, ['id', 'name', 'edition']);
   });
 
-  test('the Norwegian side file covers the catalog format', () {
-    final nb = jsonDecode(
-      File('tools/catalog/i18n/nb.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
-    final mugs = (nb['mugs'] as Map).cast<String, Map<String, dynamic>>();
+  for (final code in L10n.supported.where((c) => c != 'en')) {
+    test('the $code side file covers the catalog format', () {
+      final data = jsonDecode(
+        File('tools/catalog/i18n/$code.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final mugs = (data['mugs'] as Map).cast<String, Map<String, dynamic>>();
 
-    expect(mugs, isNotEmpty);
-    for (final MapEntry(:key, :value) in mugs.entries) {
-      expect(
-        {'official', 'translated', 'unchanged'},
-        contains(value['source']),
-        reason: key,
-      );
-      expect(value['en'], isA<String>(), reason: key);
-      if (value['source'] == 'unchanged') {
-        expect(value['name'], isNull, reason: key);
-      } else {
-        expect(value['name'], isNot(value['en']), reason: key);
-        expect((value['name'] as String).trim(), isNotEmpty, reason: key);
+      expect(data['language'], code);
+      expect(mugs, isNotEmpty);
+      for (final MapEntry(:key, :value) in mugs.entries) {
+        expect(
+          {'official', 'translated', 'unchanged', 'verified', 'verified-medium'},
+          contains(value['source']),
+          reason: key,
+        );
+        expect(value['en'], isA<String>(), reason: key);
+        if (value['source'] == 'unchanged') {
+          expect(value['name'], isNull, reason: key);
+        } else {
+          expect(value['name'], isNot(value['en']), reason: key);
+          expect((value['name'] as String).trim(), isNotEmpty, reason: key);
+        }
       }
-    }
-    expect(nb['series'], isNotEmpty);
-  });
+      expect(data['series'], isNotEmpty);
+    });
+  }
 }

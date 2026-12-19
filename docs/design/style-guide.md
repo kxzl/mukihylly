@@ -19,9 +19,11 @@ What A means in practice:
 - **Button.** Button 1: one pill, a soft cottage wash over cut-out paper, light hatching only in a band at the edge,
   the label straight on the wash. Not the underline button, not the stamp.
 - **Card edge.** Card 1: scissor cut, a gentle wobble on a rounded rectangle, a pencil outline and a solid paper-edge
-  sliver. Not torn paper, not photo corners.
+  sliver. Not torn paper, not photo corners. (One exception, owner 2026-12-19: the bottom bar strip has a torn top
+  edge; see Bottom bar. Cards keep this rule.)
 - **Navigation.** Nav 1: a short paper strip (about 290 dp) floating just above the bottom edge with a torn top edge, over the front layer, three pencil icons
-  with labels. Not index tabs on the side, not floating medallions.
+  with labels. Not index tabs on the side, not floating medallions. Back in force since 2026-12-19 as the bottom bar
+  (option B, torn strip with sticker discs), replacing the index tabs of D2.
 - **Page title.** Title 1: a paper tag hanging from two strings at the top of the page. Not bare cut-out lettering,
   not a ribbon.
 - **Line weight.** Line 2: pencil, 1.4 dp, two passes. Not marker (2.2 dp), not fine pen (1.0 dp).
@@ -143,7 +145,7 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 **Do not:**
 
 - Full-strength speckle, white specks on colour plates, or a mottled page.
-- Wavy or torn card edges.
+- Wavy or torn card edges. (The bottom bar's torn top edge is the only torn edge; it is not a card.)
 - A cross-hatch mesh over a whole fill, or dense scribble.
 - Hatching or specks behind a label; red titles or red decoration (red is for tapping).
 - A button made of two shapes, gloss ellipses or highlight bars.
@@ -208,7 +210,7 @@ Book map:
 
 The phone shows the right-hand page of the open book (D1). The spine is the left edge: a gutter of three flat ink bands
 (4, 4 and 6 dp at 16, 9 and 4 %, no gradient; `BookGutter`). The page stack shows as three pencil lines at the right
-edge and, under the tabs on Home, the bottom edge (`PageStackEdge`). Back to front (`BookPage`):
+edge and, under the bottom bar on Home, the bottom edge (`PageStackEdge`). Back to front (`BookPage`):
 
 | Part | What | Code |
 |---|---|---|
@@ -218,7 +220,7 @@ edge and, under the tabs on Home, the bottom edge (`PageStackEdge`). Back to fro
 | 4 Floor sheet | The scrolling page area from the crease down: calm paper plus the print. All text lives here, printed | `BookPage.slivers` |
 | 5 Floor pieces | Steps, die-cut mugs in a slot line, heart discs, chosen chips, doodles, critters, each on its base hinge with a flat floor shadow | `StandUp(depth: floor)` |
 | 6 Front strip | The scene's front layer: fixed, never takes taps | `SceneFront` |
-| 7 Book chrome | Index tabs (Home), ribbon bookmark (Settings), dog-ear (Back on pushed pages) | `BookTabs`, `RibbonBookmark`, `DogEarBack` |
+| 7 Book chrome | Bottom bar, a torn strip (Home), ribbon bookmark (Settings), dog-ear (Back on pushed pages) | `BookTabs`, `RibbonBookmark`, `DogEarBack` |
 | 8 Overlays | Dialog flap, toast slip | |
 
 Rules:
@@ -347,18 +349,24 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
   page top. A name tag has one hole at the top centre. Tags, icon buttons and all small pieces of the night set have
   no paper-edge sliver (only cards and notes do).
 - **Text field.** A paper strip with a pencil underline (not a box), the search icon at the start.
-- **Index tabs** (D2). Tabs stick out of the page stack at the bottom edge, one per Home page (Shelf in lamp, Not yet
-  owned in heart, Overview in spruce). The selected tab stands 8 dp higher on its tint and springs up when tapped,
-  with one overshoot; the others sit lower on cut paper. Each is at least 48 dp tall; its label wraps to two lines
-  and the tab grows (`BookTabs`).
+- **Bottom bar** (owner pick B, 2026-12-19; it supersedes the index tabs of D2, which are dropped). A short torn paper
+  strip, at most 300 dp wide, floating 10 dp above the bottom edge over the page stack. The top edge is torn (a rough
+  lighter fibre layer under it, no pencil line there); the sides and the bottom are scissor cut with a two-pass
+  pencil line; flat paper-edge sliver, faint grain. Three slots: Shelf (lamp), Not yet owned (heart), Overview
+  (spruce), each a pencil icon over its label. The chosen item is a die-cut sticker disc in its tint, hatched in a
+  ring at the edge, with a 3 dp paper margin, a pencil line and a flat shadow (3, 4), popping 18 dp above the strip;
+  its icon rises into it with one overshoot when tapped (a transform only; reduced motion: it jumps). The others are
+  bare icons with `inkSoft` labels. Each slot is at least 48 dp; a label wraps to two lines and the strip grows. Day
+  and evening have their own set of colours. The strip is the only torn edge in the app; cards keep their scissor
+  cut (`BookTabs`, `TornStripPainter`, `StickerDiscPainter`).
 - **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp
   hit area (`RibbonBookmark`).
 - **Dog-ear.** Back on every pushed page: the top-left corner folded over, 48 dp, with the back glyph (`DogEarBack`).
 - **Sticky note.** Near-square note in a tint, radius 2 dp, a strip of drawn tape or a pin on top, fixed tilt between
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
-- **Navigation.** The index tabs, the ribbon and the dog-ear are the only navigation (D2). They replaced the old nav
-  strip and the sticker back and settings buttons: no side tabs, no floating medallions.
+- **Navigation.** The bottom bar, the ribbon and the dog-ear are the only navigation. They replaced the sticker back
+  and settings buttons: no side tabs, no floating medallions.
 - **Divider.** A single wobbly pencil line, short of the edges.
 - No gradients and no blur anywhere. Shadows only as flat, hard-edged shapes (painted paths or baked masks, one
   fixed ink alpha; D4), never blurred and never a `BoxShadow`. Depth comes from standing pieces, their flat shadows,

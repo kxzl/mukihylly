@@ -127,10 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The room each page keeps for the tabs: their laid-out height, or before
   /// that the height of a tab with a one-line label.
   double _roomHeight(BuildContext context) =>
-      _tabsHeight ??
-      BookTokens.tabSpring +
-          BookTokens.tabMinHeight +
-          MediaQuery.paddingOf(context).bottom;
+      _tabsHeight ?? BookTabs.restHeight + MediaQuery.paddingOf(context).bottom;
 
   BookTabs _tabs() => BookTabs(
     selected: _tab.index,

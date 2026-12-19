@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import 'tab_strip_painters.dart';
 
 /// One index tab: its glyph, its label and the note tint of its paper.
 @immutable
@@ -14,14 +17,19 @@ class BookTabItem {
   final PencilTint tint;
 }
 
-/// The index tabs that stick out of the page stack at the bottom edge (owner
-/// decision D2): one per item, side by side. The selected tab stands
-/// `BookTokens.tabSpring` higher, on its tint; the others sit lower on cut
-/// paper. Each is at least `BookTokens.tabMinHeight` tall, its label wraps to
-/// two lines and the tab grows for it, so nothing clips at text scale 2.0.
+/// The bottom bar (owner pick B, 2026-12-19; it replaced the D2 index tabs):
+/// a short torn paper strip floating above the bottom edge, three pencil
+/// icons with labels. The top edge is torn, the sides and bottom are scissor
+/// cut. The chosen item is a die-cut sticker disc, in its tint, that pops
+/// out of the strip with a flat shadow (`TornStripPainter`,
+/// `StickerDiscPainter`: cached pictures, no blur, no layer).
 ///
-/// A newly selected tab springs up with one overshoot
-/// (`BookMotion.tabSpringCurve`, `tabSpringEnd`); the one it replaces drops
+/// Every slot is at least `BookTokens.tabMinHeight` tall and the strip's
+/// full width share; a label wraps to two lines and the strip grows for it,
+/// so nothing clips at text scale 2.0.
+///
+/// A newly chosen item rises into its disc with one overshoot
+/// (`BookMotion.tabSpringCurve`, `tabSpringEnd`); the one it replaces sinks
 /// back. A transform only: no layout moves. Reduced motion: it jumps.
 class BookTabs extends StatelessWidget {
   const BookTabs({
@@ -46,83 +54,41 @@ class BookTabs extends StatelessWidget {
           ?.value ??
       0;
 
+  /// The height of the bar at rest with one-line labels, safe area
+  /// excluded: the disc's pop, the strip and its float.
+  static const double restHeight =
+      BookTokens.stripPop + BookTokens.stripBody + BookTokens.stripFloat;
+
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
-    final c = style.colors;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    top: BookTokens.tabSpring,
-                    left: AppSpacing.xs / 2,
-                    right: AppSpacing.xs / 2,
-                  ),
-                  child: _TabRise(
-                    up: i == selected,
-                    child: PencilPressable(
-                      onTap: () => onSelected(i),
-                      selected: i == selected,
-                      semanticLabel: items[i].label,
-                      builder: (context, press, lift, focused) => CustomPaint(
-                        painter: IndexTabPainter(
-                          fill: i == selected
-                              ? c.noteFill(items[i].tint)
-                              : c.card,
-                          line: c.pencil,
-                        ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minHeight: BookTokens.tabMinHeight,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.xs,
-                              AppSpacing.xs,
-                              AppSpacing.xs,
-                              AppSpacing.xs,
-                            ),
-                            child: ExcludeSemantics(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  PencilIcon(
-                                    items[i].glyph,
-                                    size: 20,
-                                    ink: i == selected ? c.noteInk : c.ink,
-                                  ),
-                                  Text(
-                                    items[i].label,
-                                    maxLines: 2,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: pencilLabelStyle(
-                                      context,
-                                      AppTextSizes.caption,
-                                      i == selected ? c.noteInk : c.ink,
-                                      weight: i == selected
-                                          ? AppFontWeights.title
-                                          : AppFontWeights.label,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+      padding: EdgeInsets.only(
+        left: AppSpacing.s,
+        right: AppSpacing.s,
+        bottom: MediaQuery.paddingOf(context).bottom + BookTokens.stripFloat,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: BookTokens.stripWidth),
+          child: CustomPaint(
+            painter: TornStripPainter(style, topInset: BookTokens.stripPop),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _TabSlot(
+                        item: items[i],
+                        selected: i == selected,
+                        onTap: () => onSelected(i),
                       ),
                     ),
-                  ),
-                ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
@@ -140,48 +106,116 @@ class BookTabsInset extends InheritedNotifier<ValueNotifier<double>> {
   }) : super(notifier: inset);
 }
 
-/// An index tab: a band with its top corners cut at a slant, open at the
-/// bottom where it goes into the page stack.
-class IndexTabPainter extends CustomPainter {
-  IndexTabPainter({required this.fill, required this.line});
+/// One slot of the strip: the disc room above, the icon, the label.
+class _TabSlot extends StatelessWidget {
+  const _TabSlot({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final Color fill;
-  final Color line;
+  final BookTabItem item;
+  final bool selected;
+  final VoidCallback onTap;
 
-  /// How far in the slanted top corners go.
-  static const double slant = 6;
-
-  /// The tab's outline in a box of [size].
-  static Path shape(Size size) => Path()
-    ..moveTo(0, size.height)
-    ..lineTo(slant, 0)
-    ..lineTo(size.width - slant, 0)
-    ..lineTo(size.width, size.height);
+  /// Height of the icon zone, and the icon's size at rest.
+  static const double zone = 26, icon = 24, inDisc = 22;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final path = shape(size);
-    canvas.drawPath(Path.from(path)..close(), Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = PencilTokens.lineWidth
-        ..color = line,
+  Widget build(BuildContext context) {
+    final style = context.pencil;
+    final c = style.colors;
+    return PencilPressable(
+      onTap: onTap,
+      selected: selected,
+      semanticLabel: item.label,
+      builder: (context, press, lift, focused) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: BookTokens.tabMinHeight),
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xs,
+              BookTokens.stripPop + 10,
+              AppSpacing.xs,
+              AppSpacing.s - 3,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: zone,
+                  child: _TabRise(
+                    up: selected,
+                    builder: (context, rise) => Transform.translate(
+                      offset: Offset(0, -BookTokens.tabRise * rise),
+                      child: Center(
+                        key: ValueKey('tab-icon-${item.label}'),
+                        child: OverflowBox(
+                          maxWidth: _disc,
+                          maxHeight: _disc,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              if (rise > 0.02)
+                                Transform.scale(
+                                  scale: math.min(rise, 1.1),
+                                  child: SizedBox.square(
+                                    dimension: _disc,
+                                    child: CustomPaint(
+                                      painter: StickerDiscPainter(
+                                        style,
+                                        tint: item.tint,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              PencilIcon(
+                                item.glyph,
+                                size: rise > 0.5 ? inDisc : icon,
+                                ink: rise > 0.5 ? c.noteInk : c.ink,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: pencilLabelStyle(
+                    context,
+                    AppTextSizes.caption,
+                    selected ? c.ink : c.inkSoft,
+                    weight: selected
+                        ? AppFontWeights.title
+                        : AppFontWeights.label,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  @override
-  bool shouldRepaint(IndexTabPainter old) =>
-      old.fill != fill || old.line != line;
+  /// The disc's box: its 21 dp tint, the paper margin and 2 dp to spare.
+  static const double _disc = 52;
 }
 
-/// Raises its tab by `BookTokens.tabSpring` when [up], with the spring.
+/// Drives the rise of a chosen item: 0 at rest, 1 in its disc, with the
+/// spring (one overshoot). It keeps running across a change, so the item
+/// that is no longer chosen sinks back.
 class _TabRise extends StatefulWidget {
-  const _TabRise({required this.up, required this.child});
+  const _TabRise({required this.up, required this.builder});
 
   final bool up;
-  final Widget child;
+  final Widget Function(BuildContext context, double rise) builder;
 
   @override
   State<_TabRise> createState() => _TabRiseState();
@@ -225,10 +259,6 @@ class _TabRiseState extends State<_TabRise>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _curve,
-    child: widget.child,
-    builder: (context, child) => Transform.translate(
-      offset: Offset(0, -BookTokens.tabSpring * _curve.value),
-      child: child,
-    ),
+    builder: (context, _) => widget.builder(context, _curve.value),
   );
 }

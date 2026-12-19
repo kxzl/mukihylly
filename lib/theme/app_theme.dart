@@ -1537,10 +1537,20 @@ abstract final class BookTokens {
   static const double liftFlingVelocity = 3000;
   static const double liftFlingMax = 0.6;
 
-  /// A tapped index tab rises this far, with one overshoot.
-  static const double tabSpring = 8;
+  /// The bottom bar, a torn paper strip (owner pick B, 2026-12-19). It is at
+  /// most [stripWidth] wide and floats [stripFloat] above the bottom edge.
+  /// Its body is at least [stripBody] tall (one-line labels; it grows for
+  /// two). The chosen item is a sticker disc that pops [stripPop] above the
+  /// strip.
+  static const double stripWidth = 300;
+  static const double stripFloat = 10;
+  static const double stripBody = 60;
+  static const double stripPop = 18;
 
-  /// Smallest hit height of an index tab; the tab grows for its label.
+  /// A newly chosen item rises this far into its disc, with one overshoot.
+  static const double tabRise = 17;
+
+  /// Smallest hit height of a tab (the slot is the strip's full height).
   static const double tabMinHeight = 48;
 
   /// Hit box of the ribbon bookmark and the dog-ear corner.
@@ -1644,6 +1654,10 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
 
   /// The flat paper-edge colour (style guide: `#E2D8C3`, `#1B1F2B` at night).
   Color get edge => colors.paperEdge;
+
+  /// The rough paper fibre under a torn edge (the bottom bar): white by day,
+  /// the paper-edge colour at night.
+  Color get tearFibre => isDark ? edge : const Color(0xFFFFFFFF);
 
   /// The hatch alpha [a] for this theme.
   double hatch(double a) => (a + hatchBoost).clamp(0.0, 1.0);

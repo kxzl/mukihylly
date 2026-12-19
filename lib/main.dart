@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'data/backup_service.dart';
+import 'data/backup_status.dart';
+import 'data/folder_copy.dart';
 import 'data/camera_gateway.dart';
 import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
@@ -112,10 +114,29 @@ Future<void> main() async {
       File('${documents.path}/photo_convert_failed.json'),
     ),
   );
+  // What the app remembers about backups: a small file next to user_data.json
+  // that no backup rule includes. Never throws.
+  final backupStatus = BackupStatus(
+    file: File('${documents.path}/${BackupStatus.fileName}'),
+  );
+  await backupStatus.load();
+  final backup = BackupService.fromConfig(
+    collection,
+    migrator: migrator,
+    status: backupStatus,
+  );
   runApp(
     MukihyllyApp(
       repository: repository,
-      backup: BackupService.fromConfig(collection, migrator: migrator),
+      backup: backup,
+      backupStatus: backupStatus,
+      autoCopy: AutoCopyService(
+        backup: backup,
+        status: backupStatus,
+        platform: Platform.isAndroid
+            ? const ChannelFolderCopy()
+            : const NoFolderCopy(),
+      ),
       collection: collection,
       refresh: refresh,
       support: support,

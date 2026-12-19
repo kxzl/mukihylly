@@ -39,7 +39,7 @@ void main() {
       documents: () async => documents,
       temp: () async => temp,
       now: () => DateTime(2026, 12, 8),
-      shareFile: (_) async {},
+      shareFile: (_) async => true,
     );
     return (documents, store, service);
   }

@@ -6,6 +6,7 @@ import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../book/book.dart';
+import '../backup_scope.dart';
 import '../collection_scope.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
@@ -13,6 +14,7 @@ import '../support_scope.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
+import 'settings/backup_rows.dart';
 import 'settings/catalog_row.dart';
 import 'settings/note_row.dart';
 import 'settings/pictures_row.dart';
@@ -67,7 +69,12 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
-    final notes = _notes(settings, store, tips: SupportScope.tipsOn(context));
+    final notes = _notes(
+      settings,
+      store,
+      tips: SupportScope.tipsOn(context),
+      autoCopy: BackupScope.autoCopyOf(context).supported,
+    );
     return SubPage.slivers(
       title: Strings.settingsTitle,
       slivers: [
@@ -99,6 +106,7 @@ List<_NoteData> _notes(
   AppSettings settings,
   CollectionStore store, {
   required bool tips,
+  required bool autoCopy,
 }) {
   void change(AppSettings Function(AppSettings) edit) =>
       store.updateSettings(edit);
@@ -218,8 +226,17 @@ List<_NoteData> _notes(
     ]),
     _NoteData(Strings.groupCatalog, PencilDoodleKind.book, [CatalogRow()]),
     _NoteData(Strings.groupBackup, PencilDoodleKind.box, [
-      _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
+      const DataStaysRow(),
+      const BackupFileRow(),
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
+      if (autoCopy) const AutoCopyRow(),
+      const BackupSizeRow(),
+      const RemindRow(),
+      _LinkRow(
+        Strings.newPhoneTitle,
+        Strings.newPhoneState,
+        route: AppRoutes.newPhone,
+      ),
     ]),
     _NoteData(Strings.groupPictures, PencilDoodleKind.frame, [
       PicturesRow(),

@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/backup_service.dart';
+import 'data/backup_size.dart';
+import 'data/backup_status.dart';
+import 'data/folder_copy.dart';
 import 'data/catalog_images.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
@@ -24,6 +27,7 @@ import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
+import 'ui/backup_lifecycle.dart';
 import 'ui/backup_scope.dart';
 import 'ui/catalog_images_scope.dart';
 import 'ui/catalog_refresh_scope.dart';
@@ -55,6 +59,9 @@ class MukihyllyApp extends StatefulWidget {
     this.images,
     this.random,
     this.backup,
+    this.backupStatus,
+    this.autoCopy,
+    this.measureBackupSize,
     this.support,
     this.tipsEnabled = true,
     this.treat,
@@ -92,6 +99,18 @@ class MukihyllyApp extends StatefulWidget {
   /// functions; the app builds the real one for [collection].
   final BackupService? backup;
 
+  /// What the app remembers about backups (the last file, the last copy, the
+  /// changes since). Null means one that is not saved (tests).
+  final BackupStatus? backupStatus;
+
+  /// The automatic copy to a folder the user picked. Null means one with no
+  /// folder picker (tests, iPhone for now): the Settings row is hidden.
+  final AutoCopyService? autoCopy;
+
+  /// Measures the size of the collection and photos for Settings. Null means
+  /// the real measure of the documents folder.
+  final Future<BackupSize> Function()? measureBackupSize;
+
   /// The tips. The app passes one with the real store; without it the app has
   /// no store (tests, desktop) and the Thanks screen says tips are off.
   final SupportStore? support;
@@ -122,6 +141,10 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   late final SceneSession _scenes = SceneSession(random: widget.random);
   late final BackupService _backup =
       widget.backup ?? BackupService.fromConfig(widget.collection);
+  late final BackupStatus _backupStatus = widget.backupStatus ?? BackupStatus();
+  late final AutoCopyService _autoCopy =
+      widget.autoCopy ??
+      AutoCopyService(backup: _backup, status: _backupStatus);
   late final SupportStore _support =
       widget.support ??
       SupportStore(
@@ -155,6 +178,8 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   @override
   void initState() {
     super.initState();
+    // Counts the changes for the backup reminder.
+    _backupStatus.watch(widget.collection);
     // The store may hold a purchase from an earlier run. Listen to it only
     // after the first frame, so tips never delay the start.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -166,6 +191,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
 
   @override
   void dispose() {
+    if (widget.backupStatus == null) _backupStatus.dispose();
     if (widget.support == null) _support.dispose();
     _treat.dispose();
     if (widget.images == null) _images.dispose();
@@ -179,32 +205,41 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   Widget build(BuildContext context) {
     return FlushOnPause(
       store: widget.collection,
-      child: CollectionScope(
+      child: BackupLifecycle(
         store: widget.collection,
-        child: CaptureScope(
-          services: widget.capture,
-          child: RecognitionScope(
-            matcher: widget.matcher,
-            child: SceneScope(
-              session: _scenes,
-              child: SupportScope(
-                store: _support,
-                tipsEnabled: widget.tipsEnabled,
-                child: TreatScope(
-                  store: _treat,
-                  child: CatalogScope(
-                    repository: widget.repository,
-                    child: BackupScope(
-                      service: _backup,
-                      child: CatalogRefreshScope(
-                        refresh: _refresh,
-                        child: ImagePackScope(
-                          pack: _pack,
-                          child: RecognitionFilesScope(
-                            files: _recognition,
-                            child: CatalogImagesScope(
-                              images: _images,
-                              child: const _AppShell(),
+        status: _backupStatus,
+        autoCopy: _autoCopy,
+        child: CollectionScope(
+          store: widget.collection,
+          child: CaptureScope(
+            services: widget.capture,
+            child: RecognitionScope(
+              matcher: widget.matcher,
+              child: SceneScope(
+                session: _scenes,
+                child: SupportScope(
+                  store: _support,
+                  tipsEnabled: widget.tipsEnabled,
+                  child: TreatScope(
+                    store: _treat,
+                    child: CatalogScope(
+                      repository: widget.repository,
+                      child: BackupScope(
+                        service: _backup,
+                        status: _backupStatus,
+                        autoCopy: _autoCopy,
+                        measure:
+                            widget.measureBackupSize ?? BackupSize.measureApp,
+                        child: CatalogRefreshScope(
+                          refresh: _refresh,
+                          child: ImagePackScope(
+                            pack: _pack,
+                            child: RecognitionFilesScope(
+                              files: _recognition,
+                              child: CatalogImagesScope(
+                                images: _images,
+                                child: const _AppShell(),
+                              ),
                             ),
                           ),
                         ),

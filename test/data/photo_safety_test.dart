@@ -473,7 +473,7 @@ void main() {
           store: store,
           documents: () async => docs,
           temp: () async => temp,
-          shareFile: (_) async {},
+          shareFile: (_) async => true,
           migrator: migrator,
         );
 
@@ -578,7 +578,7 @@ void main() {
           store: otherStore,
           documents: () async => other,
           temp: () async => otherTemp,
-          shareFile: (_) async {},
+          shareFile: (_) async => true,
         ).export();
         // This phone: alpha with the old photo (bytes 1, time 42), converting.
         put('photos/alpha.png', 1);
@@ -633,7 +633,7 @@ void main() {
           store: otherStore,
           documents: () async => other,
           temp: () async => otherTemp,
-          shareFile: (_) async {},
+          shareFile: (_) async => true,
         ).export();
         final collection = await storeWith({});
         final migrator = PhotoMigrator(

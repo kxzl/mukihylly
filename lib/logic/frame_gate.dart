@@ -9,12 +9,14 @@ import 'rgba_image.dart';
 /// can pin each limit.
 abstract final class ScanGates {
   /// Mean luma change (0 to 255) between two small pictures of the outline
-  /// area, [steadySpacingMs] apart, at or above which the picture is moving.
-  /// The change of the mean brightness (the camera adjusting its exposure) is
-  /// taken out first. 4.0 held a phone in the hand at "Hold still" too often:
-  /// a mug that fills the outline moves its edges across many cells with the
-  /// smallest hand tremor.
-  static const double maxMotion = 6.0;
+  /// area, [steadySpacingMs] apart, at or above which the picture is moving:
+  /// no look starts, the run of matches breaks and a look under way is about
+  /// the past. The change of the mean brightness (the camera adjusting its
+  /// exposure) is taken out first. The scan does not wait for the user to
+  /// hold still (owner, 2026-12-19): this only skips frames of a mug being
+  /// moved. On the owner's phone (2x zoom) a hand-held mug measured 3 to 7, a
+  /// mug being moved 10 to 70. The old limit of 4 dropped most looks.
+  static const double maxMotion = 12.0;
 
   /// The gap between the two pictures the steadiness check compares.
   static const int steadySpacingMs = 120;

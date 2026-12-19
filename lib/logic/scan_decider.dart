@@ -34,11 +34,12 @@ class ScanDecision {
 /// look at a frame is fed in with the time it was taken, and the answer says
 /// what to show and whether a mug is sure.
 ///
-/// - A mug is sure when it is the top mug on [needed] analysed frames in a
-///   row, each time either passing the matcher's auto-add rule or scoring at
-///   least [askScore]. A moving or blurry frame breaks the run. Sure only
-///   opens the question "Is this the right mug?"; an automatic add checks the
-///   strict rule again on the bake (the scan screen does it).
+/// - A mug is sure at once when one analysed frame passes the matcher's
+///   auto-add rule, or when it is the top mug on [needed] analysed frames in a
+///   row, each scoring at least [askScore]. A moving or blurry frame breaks
+///   the run. Sure opens the question "Is this the right mug?"; an automatic
+///   add (setting) happens only for a frame that passed the strict rule (the
+///   scan screen checks it).
 /// - After a mug was dealt with it is blocked until the outline has been empty,
 ///   or has shown another mug, for [awayMs] without the mug between.
 /// - Steady frames for [unsureMs] with no sure mug put the top 3 in the strip,
@@ -153,7 +154,10 @@ class ScanDecider {
     if (result.autoAdd || result.top.first.score >= askScore) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
-      if (_streak >= needed) sure = id;
+      // A frame that passes the strict auto-add rule is enough by itself:
+      // the question comes on the first look (owner, 2026-12-19: recognise
+      // the mug as soon as it is visible).
+      if (_streak >= needed || result.autoAdd) sure = id;
     } else {
       _streakId = null;
       _streak = 0;

@@ -197,7 +197,7 @@ void main() {
   });
 
   group('a sure match', () {
-    testWidgets('adds the mug with its photo, shows Undo and the count', (
+    testWidgets('adds the mug with the catalog picture, Undo and the count', (
       tester,
     ) async {
       final matcher = ScriptedMatcher([sure('alpha')]);
@@ -208,9 +208,10 @@ void main() {
 
       final entry = w.store.value.entryOf('alpha')!;
       expect(entry.mark, Mark.owned);
-      expect(entry.photo, 'photos/alpha.png');
-      expect(entry.photoCutout, isTrue);
-      expect(w.photoFile('alpha'), isTrue);
+      // The catalog picture by default: no own photo is kept (owner,
+      // 2026-12-19).
+      expect(entry.photo, isNull);
+      expect(w.photoFile('alpha'), isFalse);
       expect(matcher.calls, 1);
       expect(matcher.lastBytes, isNotNull);
       expect(chip, findsOneWidget);
@@ -485,11 +486,6 @@ void main() {
       );
       await shoot(tester);
       await waitCount(tester, 1);
-      await pumpUntil(
-        tester,
-        () => w.store.value.entryOf('beta')?.photo != null,
-        reason: 'the photo',
-      );
       await tester.pump();
 
       // No question: it was not owned.

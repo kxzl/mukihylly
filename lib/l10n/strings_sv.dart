@@ -206,6 +206,7 @@ const Map<String, String> stringsSv = {
   'scanConfirmTitle': 'Är det här rätt mugg?',
   'scanConfirmYes': 'Ja, lägg till',
   'scanConfirmNo': 'Nej',
+  'scanConfirmOwn': 'Lägg till med eget foto',
   'scanConfirmYours': 'Din mugg',
   'scanConfirmCatalog': 'I katalogen',
   'scanMaybe': 'Kanske någon av dessa?',

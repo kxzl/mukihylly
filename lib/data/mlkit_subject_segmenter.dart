@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentation.dart'
@@ -59,6 +60,25 @@ class MlKitSubjectSegmenter implements SubjectSegmenter {
     if (!_isAndroid) {
       throw const SegmenterUnavailable('ML Kit cutout is Android only');
     }
+    // The live scan's frames come as small BMP files: ML Kit reads them as
+    // they are, which saves a decode and a PNG encode per look. If this phone
+    // cannot, the PNG path below is used from then on.
+    if (_bmpDirect && await _smallBmp(photo)) {
+      try {
+        final result = await _segmenter.processImage(
+          ml.InputImage.fromFilePath(photo.path),
+        );
+        final bytes = result.foregroundBitmap;
+        if (bytes == null) throw const CutoutFailed('No subject found.');
+        return Cutout(await decodeToRgba(bytes));
+      } on CutoutFailed {
+        rethrow;
+      } catch (e) {
+        final mapped = mapSegmenterError(e);
+        if (mapped is SegmenterUnavailable) throw mapped;
+        _bmpDirect = false;
+      }
+    }
     final File small;
     try {
       final image = await decodeScaled(photo, maxSide: maxSide);
@@ -85,6 +105,31 @@ class MlKitSubjectSegmenter implements SubjectSegmenter {
       throw mapSegmenterError(e);
     } finally {
       await _delete(small);
+    }
+  }
+
+  bool _bmpDirect = true;
+
+  /// True when [file] is a BMP no larger than [maxSide] (read from its
+  /// header).
+  Future<bool> _smallBmp(File file) async {
+    if (!file.path.toLowerCase().endsWith('.bmp')) return false;
+    try {
+      final raf = await file.open();
+      try {
+        final head = await raf.read(26);
+        if (head.length < 26 || head[0] != 0x42 || head[1] != 0x4D) {
+          return false;
+        }
+        final d = ByteData.sublistView(head);
+        final w = d.getInt32(18, Endian.little).abs();
+        final h = d.getInt32(22, Endian.little).abs();
+        return w > 0 && h > 0 && w <= maxSide && h <= maxSide;
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return false;
     }
   }
 

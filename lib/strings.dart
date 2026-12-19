@@ -1178,6 +1178,11 @@ abstract final class Strings {
   /// Button on that card: it is not this mug; shows the other likely mugs.
   static String get scanConfirmNo => _t('scanConfirmNo', 'No');
 
+  /// The optional extra on the "Is this the right mug?" card: add the mug
+  /// with the user's own picture instead of the catalog one.
+  static String get scanConfirmOwn =>
+      _t('scanConfirmOwn', 'Add with my own photo');
+
   /// Label under the user's own cut-out on the confirm card.
   static String get scanConfirmYours => _t('scanConfirmYours', 'Your mug');
 

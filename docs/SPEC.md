@@ -193,23 +193,26 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
-- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; the user's cut-out is kept as their photo; a wishlist mug moves to owned; the scan button shows only when a matcher is installed. The scan screen
-  shows the camera with the mug outline and keeps looking: about 2 to 3 analysed frames a second, one at a time, only
-  when the picture is steady and sharp and the outline is not empty. The outline takes 90% of the screen width and the
-  camera zooms to 2x (1080p stream), so the mug fills most of the frame at a distance the camera can focus (owner,
-  2026-12-19). When the same mug is the top match on two analysed frames in a row, each time passing the auto-add rule
-  or scoring at least 0.72, the app **asks "Is this the right mug?"** with the user's cut-out next to the
-  catalog picture, the name, year and series; "Yes, add" adds it (Undo chip, count, haptic tick), "No" lists the top 5
-  with "None of these". It does not add by itself unless the setting "Add sure matches automatically" is on (off by
-  default). After a mug was dealt with, the same mug is not offered again until the outline has been empty or has
-  shown another mug for 1.5 s; then an owned mug asks "add another copy?". If the app stays unsure for 2.5 s of steady
-  frames, a strip of the three likeliest catalog mugs shows above the controls (tap to add, "More" for the top 5); it
-  goes when the outline has been empty for 1 s. The loop stops while a card, sheet or question is open and while the
-  app is in the background. The user's photo is the style C bake of the matching frame's cut-out (cut again from the whole frame at full resolution while the question is open; the live cut-out if that fails), baked in the
-  background. The gallery button and a small shutter stay as a second way in, with the same question for a sure match. With the
-  automatic setting on, the loop matches the fast picture first and re-matches on the style C bake before it adds; if
-  the bake disagrees, the card asks. Debug builds can feed the loop from
-  picture files (`--dart-define=FRAMES=fake`, `tools/push_frames.sh`).
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the scan button shows only when a matcher is installed. **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
+  shows the camera with the mug outline and keeps looking, one analysed frame at a time, back to back (about 0.7 s
+  each on a Galaxy S26 Ultra). There is no hold-still wait: only a frame of a mug being moved (mean change of 12 or
+  more between two small pictures 120 ms apart), a flat outline or a badly smeared frame is skipped. The outline takes
+  90% of the screen width and the camera zooms to 2x (1080p stream), so the mug fills most of the frame at a distance
+  the camera can focus. One frame that passes the strict auto-add rule, or the same top mug on two frames in a row
+  each scoring at least 0.72, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
+  catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
+  tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
+  again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
+  background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
+  automatically" is on (off by default); then a frame that passed the strict rule is added at once with the catalog
+  picture, and a mug that is sure only by its score still asks. After a mug was dealt with, the same mug is not
+  offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
+  another copy?". If the app stays unsure for 2.5 s, a strip of the three likeliest catalog mugs shows above the
+  controls (tap to add with the catalog picture, "More" for the top 5); it goes when the outline has been empty for
+  1 s. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
+  button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
+  photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
+  `tools/push_frames.sh`).
   Every scan photo is written and deleted through `PhotoStore` (WebP on Android, under the lock of the mug): the file
   is written before the entry, the collection is saved (checked) before any other file goes, and Undo deletes the photo
   only after the collection without it is saved. A bake that ends after Undo writes nothing. Undo takes back only what the add did, on the entry as it is now (mark, copies, date): it removes a photo only when the entry still has the exact path and save time this add wrote, and never a photo the mug had before or got from another add; the collection change happens at once, and only the checked save and the deletes run inside the photo migrator's exclusive turn.

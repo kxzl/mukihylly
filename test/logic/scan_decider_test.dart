@@ -2,14 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/logic/scan_decider.dart';
 
+/// A frame that counts toward a run (top score over the ask score) but does
+/// not pass the strict auto-add rule by itself.
 MatchResult sure(String id, [List<String> more = const ['x', 'y']]) =>
     MatchResult(
       top: [
         MatchCandidate(id, 0.97),
         for (final m in more) MatchCandidate(m, 0.5),
       ],
-      autoAdd: true,
+      autoAdd: false,
     );
+
+/// A frame that passes the strict auto-add rule.
+MatchResult strict(String id) => MatchResult(
+  top: [MatchCandidate(id, 0.97), const MatchCandidate('x', 0.5)],
+  autoAdd: true,
+);
 
 MatchResult unsure(String id, [List<String> more = const ['b', 'c']]) =>
     MatchResult(
@@ -50,6 +58,12 @@ void main() {
         autoAdd: false,
       );
       expect(d.matched(400, close).sureId, 'a');
+    });
+
+    test('one frame that passes the strict rule asks at once', () {
+      final d = ScanDecider();
+      expect(d.matched(0, strict('a')).sureId, 'a');
+      expect(d.blocked, 'a');
     });
 
     test('is not there after one hit', () {

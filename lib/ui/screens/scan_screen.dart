@@ -100,16 +100,21 @@ class ScanScreen extends StatefulWidget {
 
 /// The card that asks "Is this the right mug?".
 class _Confirm {
-  const _Confirm(this.mug, this.result, {this.cutout, this.png})
+  const _Confirm(this.mug, this.result, {this.cutout, this.png, this.live})
     : assert(cutout != null || png != null);
 
   final Mug mug;
   final MatchResult result;
 
-  /// The user's cut-out (the live loop; its photo is baked after the add) or
-  /// the finished picture (a shutter or gallery photo, or a verified bake).
+  /// The user's cut-out (the live loop) or the finished picture (a shutter
+  /// or gallery photo). Shown on the card; kept as the mug's photo only with
+  /// "Add with my photo".
   final RgbaImage? cutout;
   final Uint8List? png;
+
+  /// The live look the card came from: "Add with my photo" cuts the photo
+  /// again from its whole frame.
+  final FrameMatched? live;
 }
 
 class _ScanScreenState extends State<ScanScreen>
@@ -469,13 +474,6 @@ class _ScanScreenState extends State<ScanScreen>
     }
     final sure = decision.sureId;
     if (sure == null || matched == null) return;
-    // The photo that is kept is cut again from the whole frame, while the
-    // question is on screen.
-    final frame = matched.frame;
-    final region = matched.region;
-    if (frame != null && region != null) {
-      _sharper[matched.cutout] = _analyzer.cutPhoto(frame, region);
-    }
     final mug = _mug(sure);
     if (mug == null) {
       // The matcher knows a mug the loaded catalog does not: skip it (it is
@@ -485,56 +483,33 @@ class _ScanScreenState extends State<ScanScreen>
       setState(() => _pill = ScanPill.fit);
       return;
     }
-    if (CollectionScope.of(context).settings.autoAddScans) {
-      unawaited(_autoAdd(mug, matched));
+    // The setting "Add sure matches automatically" adds at once, with the
+    // catalog picture, only a frame that passed the strict auto-add rule; a
+    // mug that is sure only by score (two frames over the ask score) asks.
+    if (CollectionScope.of(context).settings.autoAddScans &&
+        matched.result.autoAdd) {
+      unawaited(_addLive(mug));
     } else {
       _holdUndo(true);
       _update(
-        () => _confirm = _Confirm(mug, matched.result, cutout: matched.cutout),
+        () => _confirm = _Confirm(
+          mug,
+          matched.result,
+          cutout: matched.cutout,
+          live: matched,
+        ),
       );
     }
   }
 
-  /// The setting "Add sure matches automatically": the loop matched the fast
-  /// picture, so the mug is matched again on the style C bake, the picture the
-  /// catalog was tuned for. Only when the bake agrees (same mug, still sure)
-  /// is it added, with that bake as its photo; if not, the card asks.
-  Future<void> _autoAdd(Mug mug, FrameMatched matched) async {
+  /// Adds [mug] from the live loop with the catalog picture, the screen busy
+  /// meanwhile.
+  Future<void> _addLive(Mug mug) async {
     _update(() => _working = true);
-    _holdUndo(true);
-    Uint8List? png;
-    var agrees = false;
     try {
-      final r = await widget.services.pipeline.bakeCutout(
-        await _best(matched.cutout),
-        seedName: 'scan-${_seq++}',
-      );
-      if (r is PhotoReady && r.cutout) {
-        final again = await widget.matcher.match(r.png);
-        agrees =
-            again.autoAdd &&
-            again.top.isNotEmpty &&
-            again.top.first.mugId == mug.id;
-        png = r.png;
-      }
-    } catch (e) {
-      diagnostics?.event('auto add check failed: $e');
-    }
-    if (!mounted) return;
-    diagnostics?.event('auto add: bake ${agrees ? 'agrees' : 'differs'}');
-    try {
-      if (agrees) {
-        _update(() => _working = false);
-        _holdUndo(false);
-        await _addMug(mug, png: png);
-      } else {
-        _update(() {
-          _working = false;
-          _confirm = _Confirm(mug, matched.result, cutout: matched.cutout);
-        });
-      }
+      await _addMug(mug);
     } finally {
-      if (mounted && _working) _update(() => _working = false);
+      if (mounted) _update(() => _working = false);
     }
   }
 
@@ -647,7 +622,7 @@ class _ScanScreenState extends State<ScanScreen>
       _say(Strings.scanNoMatch);
     } else if (result.autoAdd && result.top.first.mugId == mugs.first.id) {
       if (CollectionScope.of(context).settings.autoAddScans) {
-        await _addMug(mugs.first, png: png);
+        await _addMug(mugs.first);
       } else {
         _holdUndo(true);
         _update(() => _confirm = _Confirm(mugs.first, result, png: png));
@@ -794,7 +769,33 @@ class _ScanScreenState extends State<ScanScreen>
     });
     _holdUndo(false);
     try {
-      await _addMug(c.mug, png: c.png, cutout: c.cutout);
+      await _addMug(c.mug);
+    } finally {
+      if (mounted) _update(() => _working = false);
+    }
+  }
+
+  /// "Add with my photo" on the card: adds the mug with the user's own
+  /// picture. From the live loop the mug is cut again from the whole frame,
+  /// at full resolution, and baked in the background; a shutter or gallery
+  /// photo is kept as it is.
+  Future<void> _confirmOwn() async {
+    final c = _confirm;
+    if (c == null) return;
+    _update(() {
+      _confirm = null;
+      _working = true;
+    });
+    _holdUndo(false);
+    final live = c.live;
+    final frame = live?.frame;
+    final region = live?.region;
+    final cutout = c.cutout;
+    if (cutout != null && frame != null && region != null) {
+      _sharper[cutout] = _analyzer.cutPhoto(frame, region);
+    }
+    try {
+      await _addMug(c.mug, png: c.png, cutout: cutout);
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -843,7 +844,7 @@ class _ScanScreenState extends State<ScanScreen>
       _working = true;
     });
     try {
-      await _addMug(mug, cutout: m.cutout);
+      await _addMug(mug);
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -861,7 +862,7 @@ class _ScanScreenState extends State<ScanScreen>
     });
     _holdUndo(false);
     try {
-      await _addMug(mug, png: png, cutout: cutout);
+      await _addMug(mug);
     } finally {
       _update(() => _working = false);
     }
@@ -1015,6 +1016,7 @@ class _ScanScreenState extends State<ScanScreen>
                   data: confirm,
                   onYes: _confirmYes,
                   onNo: _confirmNo,
+                  onOwn: _confirmOwn,
                 ),
               _TopBar(
                 count: _added.length,
@@ -1348,11 +1350,16 @@ class _ConfirmCard extends StatelessWidget {
     required this.data,
     required this.onYes,
     required this.onNo,
+    required this.onOwn,
   });
 
   final _Confirm data;
   final VoidCallback onYes;
   final VoidCallback onNo;
+
+  /// "Add with my photo": the optional extra; "Yes, add" uses the catalog
+  /// picture.
+  final VoidCallback onOwn;
 
   static const double _picture = 132;
 
@@ -1453,6 +1460,13 @@ class _ConfirmCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  PencilButton(
+                    key: const ValueKey('scan-confirm-own'),
+                    index: 2,
+                    primary: false,
+                    onPressed: onOwn,
+                    label: Strings.scanConfirmOwn,
                   ),
                 ],
               ),

@@ -204,6 +204,7 @@ const Map<String, String> stringsFi = {
   'scanConfirmTitle': 'Onko tämä oikea muki?',
   'scanConfirmYes': 'Kyllä, lisää',
   'scanConfirmNo': 'Ei',
+  'scanConfirmOwn': 'Lisää omalla kuvalla',
   'scanConfirmYours': 'Sinun mukisi',
   'scanConfirmCatalog': 'Luettelossa',
   'scanMaybe': 'Ehkä jokin näistä?',

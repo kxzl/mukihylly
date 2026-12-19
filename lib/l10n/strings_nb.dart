@@ -206,6 +206,7 @@ const Map<String, String> stringsNb = {
   'scanConfirmTitle': 'Er dette riktig krus?',
   'scanConfirmYes': 'Ja, legg til',
   'scanConfirmNo': 'Nei',
+  'scanConfirmOwn': 'Legg til med eget bilde',
   'scanConfirmYours': 'Kruset ditt',
   'scanConfirmCatalog': 'I katalogen',
   'scanMaybe': 'Kanskje ett av disse?',

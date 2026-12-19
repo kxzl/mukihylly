@@ -751,14 +751,20 @@ abstract final class Strings {
         'Arabia character mugs. It is made with love, not for profit.',
   );
 
-  /// About: not affiliated, and who owns the names and characters. The only
-  /// UI text allowed to name the character rights holder (AGENTS.md).
+  /// About: unofficial fan app, not affiliated, and who owns the name. The
+  /// only UI text allowed to name the character rights holder (AGENTS.md).
   static String get aboutRights => _t(
     'aboutRights',
-    'Mukihylly is not affiliated with, endorsed by or sponsored by Arabia, '
-        'Fiskars, Moomin Characters or any other rights holder. All product '
-        'names, characters and trademarks belong to their owners. They appear '
-        'here only to describe the mugs that collectors own.',
+    'Mukihylly is an unofficial fan app for collectors. It is not affiliated '
+        'with or endorsed by Moomin Characters Oy or Arabia/Fiskars. Moomin is '
+        'a trademark of Moomin Characters Oy.',
+  );
+
+  /// About: who owns the mug pictures, and how to ask for one to go.
+  static String get aboutPictures => _t(
+    'aboutPictures',
+    'Mug pictures belong to their owners. If you own a picture and want it '
+        'removed, contact us.',
   );
 
   /// About: the AI note.
@@ -773,6 +779,12 @@ abstract final class Strings {
     'aboutPrivacy',
     'Your collection stays on your phone. There is no account and no '
         'tracking.',
+  );
+
+  /// About: no money in the app.
+  static String get aboutFree => _t(
+    'aboutFree',
+    'Mukihylly is free. It has no ads, no purchases and no paid features.',
   );
 
   /// About: tips.
@@ -792,13 +804,26 @@ abstract final class Strings {
   /// About: the button that opens the licence page.
   static String get aboutLicenses => _t('aboutLicenses', 'Licenses');
 
-  /// The About paragraphs, in reading order.
-  static List<String> get aboutParagraphs => [
+  /// About: heading line of the source code link.
+  static String get aboutSource =>
+      _t('aboutSource', 'Source code and contributions');
+
+  /// About: heading line of the contact link.
+  static String get aboutReport =>
+      _t('aboutReport', 'Contact / report a picture');
+
+  /// The About paragraphs, in reading order. The v1 app has no tips, so the
+  /// "no money" line stands where the tips line would be.
+  static List<String> get aboutParagraphs => aboutParagraphsFor(tips: false);
+
+  /// The About paragraphs; [tips] swaps the "no money" line for the tips line.
+  static List<String> aboutParagraphsFor({required bool tips}) => [
     aboutWhat,
     aboutRights,
+    aboutPictures,
     aboutAi,
     aboutPrivacy,
-    aboutTips,
+    tips ? aboutTips : aboutFree,
     aboutFonts,
   ];
 

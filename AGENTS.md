@@ -26,8 +26,11 @@ text, and do not hand-edit `pubspec.lock`.
   catalog and image pack, and the display of those names in the app). The app name, icon, store title, UI chrome
   (strings, labels, screens), theme and scene names, class names and test fixtures stay free of Moomin names. Tests use
   the invented names in `assets/catalog/sample.json`. **Second carve-out, decided by the owner on 2026-12-08:** the
-  rights disclaimer on the About screen (`Strings.aboutRights`) may name the rights holder "Moomin Characters". No
-  other UI text may.
+  rights disclaimer on the About screen (`Strings.aboutRights`) may name the rights holder "Moomin Characters Oy",
+  say that Moomin is its trademark, and name Arabia/Fiskars as not affiliated. No other UI text may. **Third
+  carve-out, decided by the owner on 2026-12-19:** the downloaded catalog image pack may contain real mug pictures
+  (which show Moomin art); the owner accepts the takedown risk. Pictures are removed at once on request (SPEC,
+  "Removing a picture"). Bundled assets and UI chrome stay free of Moomin art.
 - **No network in tests.** Inject a fake `http.Client` (`MockClient`) or a fake data source. Tests read the bundled
   `assets/catalog/sample.json` or inline JSON. A test that opens a socket is a bug.
 - **No secrets, keys, tokens or personal data** in the repo. The catalog URL is a config value.

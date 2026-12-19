@@ -3,10 +3,10 @@
 A free app for collectors of Arabia character mugs. Browse a catalog, mark each mug as owned or on the wishlist. No
 mug limit, no account, everything stored on your phone. For Android and iPhone, built with Flutter. Fast, light and flat.
 
-This is an unofficial fan app. It is not affiliated with, authorised by or endorsed by Moomin Characters, Arabia or
-Fiskars. Moomin, Arabia and related names, characters and artwork belong to their owners. The app is free, has no ads and
-makes no money. Mug pictures belong to their rights holders and are shown only to help collectors identify mugs. If you
-hold rights to a picture and want it removed, open an issue and it goes.
+This is an unofficial fan app. It is not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars. Moomin
+is a trademark of Moomin Characters Oy. The app uses no Moomin logo and no Moomin name in its own name, icon or
+interface. Mug pictures belong to their owners; if you own a picture and want it removed, open an issue at
+https://github.com/kxzl/mukihylly/issues. The app has no ads, no purchases and no paid features.
 
 ## Status
 
@@ -42,6 +42,13 @@ Config at build time:
     flutter run --dart-define=CATALOG_URL=https://example.org/catalog.json
 
 Every pull request must pass `flutter analyze`, `flutter test` and `flutter build apk --debug`.
+
+## Removing a picture
+
+On a complaint, the maintainer drops the mug's `image` entry from the catalog and publishes a new catalog (new
+`version`, new SHA-256 in `manifest.json`). Phones fetch it on their daily check or from Settings, and the mug then
+shows its no-picture state. Then the pack is rebuilt without the file. For a quick stop of all pictures, set
+`images_enabled: false` in `manifest.json`. The steps are in `docs/SPEC.md`, section 4, "Removing a picture".
 
 ## Contributing
 

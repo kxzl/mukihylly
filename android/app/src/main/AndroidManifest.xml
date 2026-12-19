@@ -13,6 +13,9 @@
          which would keep phones without a camera from installing the app. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:node="replace"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <!-- No money in the app (owner, 2026-12-19): drop the Play Billing permission the in_app_purchase plugin adds.
+         Remove this line if tips come back (TIPS=true). -->
+    <uses-permission android:name="com.android.vending.BILLING" tools:node="remove"/>
     <application
         android:label="Mukihylly"
         android:name="${applicationName}"

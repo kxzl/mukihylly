@@ -12,7 +12,8 @@ The app ships a snapshot of it and refreshes it in the background. Catalog pictu
 downloads, not part of the APK. There is no tip or donation in v1 (section 4, Support).
 
 The app is fan-made and unofficial. It uses no licensed Moomin art and no Moomin names in its own name, icon, store
-title, interface or theme names. The one exception is the catalog, which uses the real mug names.
+title, interface or theme names. The exceptions are the catalog, which uses the real mug names and the mug pictures,
+and the About notice, which names the rights holders (section 4, Fan app safeguards).
 
 ## 2. Requirements
 
@@ -30,13 +31,13 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
 | MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
 | MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device, asks "Is this the right mug?" with the catalog picture, shows the suggested price when the catalog has one, and says whether the mug is already owned and how many copies. Auto-add is an opt-in setting, off by default (section 4). Base scanning is dropped (owner, 2026-12-18) |
-| MUST | Catalog images as a separate, optional image pack (maintainer's own photos), with a remote kill switch |
+| MUST | Catalog images as a separate, optional image pack, with a remote kill switch and a fast way to remove one picture (section 4, Fan app safeguards) |
 | MUST | Simple, flat, playful design in the app's own style |
 | MUST | **Fast, responsive, lightweight** (section 3) |
 | MUST | Faster, simpler UX than the existing apps: few taps, no clutter |
 | MUST | All catalog images look the same: same frame, same size, same background |
 | LATER | Support: 2 or 3 one-time tip products that unlock one small cosmetic. Not in v1 (owner, 2026-12-18, section 4) |
-| MUST | Settings screen and About screen (unofficial fan project, non-profit, built with AI coding agents) |
+| MUST | Settings screen and About screen (unofficial fan app notice, picture notice, contact link, source link, built with AI coding agents) |
 | MUST | English UI, all text in one place so more languages can be added |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
 | NICE | Norwegian, Finnish and Swedish UI |
@@ -129,10 +130,47 @@ Made by the owner on 2026-12-03 unless noted.
   file names in the pack, and their display). The app name, icon, store title, interface text and theme names stay
   free of Moomin names. One more place names the rights holders: the About disclaimer (see below).
 - **Catalog images:** a full picture catalog as a separate image pack the user can download and remove. It is not in
-  the APK. It uses only the maintainer's own photos of real mugs, never pictures copied from shops or collector sites.
-  The manifest has a remote kill switch flag that hides all catalog images. Risk: the mug prints are third-party art,
-  so a rights holder can still demand a takedown, and the kill switch lets the maintainer hide every image at once
-  without an app update.
+  the APK. Decision of the owner, 2026-12-19: the published app uses the catalog mug pictures the maintainer has
+  gathered (all pictures on disk, including ones taken from shops and collector sites), and accepts the small risk of a
+  takedown request. The mug prints are third-party art and the pictures are not licensed, so the safeguards below
+  apply. Pictures are processed to one look (cut-out, same canvas, no ribbons or props, issue 22). The app ships no
+  picture of its own in the APK, and it never loads a picture from a URL: pictures reach the phone only inside the
+  pack, which the user downloads from the maintainer's host (no hotlinking of shop or fan sites). The manifest has a
+  remote kill switch flag that hides all catalog images, and one picture can be dropped from the catalog on a complaint.
+- **Fan app safeguards** (owner, 2026-12-19). The app is published with catalog pictures, so these five rules hold for
+  every release:
+  1. **No logos, no Moomin in the identity.** No Moomin logo anywhere. No "Moomin", "Mummi" or similar word in the app
+     name, launcher icon, store title, package name or developer name. Character names appear only as plain mug names
+     in the catalog. `applicationId` `dev.example.mukihylly` is a placeholder and needs a real id before the first
+     release (README, Build and test).
+  2. **Unofficial fan app notice** on the About screen, in all four app languages (en, nb, fi, sv): "Mukihylly is an
+     unofficial fan app for collectors. It is not affiliated with or endorsed by Moomin Characters Oy or
+     Arabia/Fiskars. Moomin is a trademark of Moomin Characters Oy. Mug pictures belong to their owners; if you own a
+     picture and want it removed, contact us." It is the one interface text that names the rights holders.
+  3. **No money.** The app has no tips, no purchases, no ads and no paid features. The Say thanks screen and the Play
+     Billing code (section 4, Support) stay in the code base for later, but are switched off at build time
+     (`AppConfig.tipsEnabled`, `--dart-define=TIPS=true` turns them on, default off): Settings has no Say thanks row,
+     the billing client is never started, and About says there are no ads, purchases or paid features.
+  4. **Fast removal** of a picture on a complaint, and a "Contact / report a picture" link on About that opens GitHub
+     issues (`https://github.com/kxzl/mukihylly/issues`). The steps are in "Removing a picture" below.
+  5. **Open source, with a contribution link.** About shows "Source code and contributions" with the address
+     `https://github.com/kxzl/mukihylly` (public GitHub mirror). Both links open in the browser and the address is also
+     shown as selectable text.
+- **Removing a picture** (on a complaint, by the maintainer). A mug shows its no-picture state when its `image` field is
+  missing, so removal is a catalog update, with no app update. Steps:
+  1. In the catalog source, delete the `image` entry of the mug (or of every mug of the complainant).
+  2. Publish a new catalog: raise `version`, set `updated`, write `catalog.vN.json`, put its new SHA-256 in
+     `manifest.json`. A phone fetches the new manifest on its daily check after the first frame (at most once per 24 h)
+     or at once when the user taps the catalog refresh in Settings. From then on the mug shows the placeholder, even if
+     the old pack is still on the phone, because the app looks a picture up by the mug's `image` name.
+  3. Rebuild the pack without the file and publish it as `images.vN.pack`: new `images` entry in `manifest.json` (url,
+     SHA-256, bytes, a higher `version`). Phones then offer "update available" and the user downloads it (a large
+     download needs the user's go-ahead). Until then the old bytes stay unused on the phone. The user can also remove
+     the pack in Settings.
+  4. In a hurry, set `images_enabled: false` in `manifest.json` first. The next manifest check hides every catalog
+     image (the user's own photos stay), and the phone keeps the flag offline. Set it back to `true` after steps 1 to 3.
+  5. Delete the old pack and picture from the host (Cloudflare Pages deploy or R2 object), keep pictures out of the
+     public repository (no binaries, `AGENTS.md`), and answer the issue.
 - **Not yet owned:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
   seasonal or limited).
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
@@ -145,10 +183,12 @@ Made by the owner on 2026-12-03 unless noted.
   it. There is no external donation link in v1.
 - **Settings:** one small, cute screen: scenery, catalog refresh, backup export and import, image pack download and
   remove, about.
-- **About:** an unofficial fan and passion project, not affiliated with Arabia, Fiskars or Moomin Characters,
-  non-profit, built and maintained with AI coding agents, with links to the source repository and the licence. The text
-  follows the draft in `docs/research/support-reviews-disclosure.md`. This disclaimer names the rights holders because
-  that is its purpose. It is the one text outside the catalog that may do so.
+- **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
+  trademark line, the mug picture line and the contact / report link (see Fan app safeguards), non-profit, free of ads,
+  purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the
+  licence page. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
+  This notice names the rights holders because that is its purpose. It is the one interface text outside the catalog
+  that may do so.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
@@ -208,7 +248,7 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `value_hint`: the maintainer's rough range per mug, rounded, from public asking prices a few times a year. `low` and
   `high` are numbers, `currency` is an ISO code. It is a rough guide, not a valuation. The app never fetches prices
   from a marketplace.
-- `image`: a file name inside the image pack. The app never loads an image from a URL. A mug with no `image`, a
+- `image`: a file name inside the image pack. The app never loads an image from a URL: pictures come only inside the downloaded pack. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
 - `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by

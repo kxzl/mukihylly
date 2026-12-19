@@ -53,6 +53,7 @@ class MukihyllyApp extends StatefulWidget {
     this.random,
     this.backup,
     this.support,
+    this.tipsEnabled = true,
     this.treat,
     this.capture,
     this.matcher,
@@ -87,6 +88,10 @@ class MukihyllyApp extends StatefulWidget {
   /// The tips. The app passes one with the real store; without it the app has
   /// no store (tests, desktop) and the Thanks screen says tips are off.
   final SupportStore? support;
+
+  /// False in the first release: no Say thanks row, no tips line in About.
+  /// The default is true so tests and the preview keep the tip screens.
+  final bool tipsEnabled;
 
   /// The everyone's treat and the rating request. The app passes one; without
   /// it (tests) nothing is unlocked or asked for by itself, and the Scenery
@@ -169,6 +174,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
               session: _scenes,
               child: SupportScope(
                 store: _support,
+                tipsEnabled: widget.tipsEnabled,
                 child: TreatScope(
                   store: _treat,
                   child: CatalogScope(

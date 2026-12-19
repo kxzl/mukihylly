@@ -9,6 +9,7 @@ import '../book/book.dart';
 import '../collection_scope.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../support_scope.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
@@ -65,7 +66,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
-    final notes = _notes(settings, store);
+    final notes = _notes(settings, store, tips: SupportScope.tipsOn(context));
     return SubPage.slivers(
       title: Strings.settingsTitle,
       slivers: [
@@ -93,7 +94,11 @@ class _NoteData {
   final List<Widget> rows;
 }
 
-List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
+List<_NoteData> _notes(
+  AppSettings settings,
+  CollectionStore store, {
+  required bool tips,
+}) {
   void change(AppSettings Function(AppSettings) edit) =>
       store.updateSettings(edit);
   final scene = sceneById(settings.scenery, unlocked: settings.unlockedScenes);
@@ -204,13 +209,14 @@ List<_NoteData> _notes(AppSettings settings, CollectionStore store) {
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
     ]),
     _NoteData(Strings.groupPictures, PencilDoodleKind.frame, [PicturesRow()]),
-    _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [
-      _LinkRow(
-        Strings.thanksTitle,
-        Strings.thanksState,
-        route: AppRoutes.thanks,
-      ),
-    ]),
+    if (tips)
+      _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [
+        _LinkRow(
+          Strings.thanksTitle,
+          Strings.thanksState,
+          route: AppRoutes.thanks,
+        ),
+      ]),
     _NoteData(Strings.groupAbout, PencilDoodleKind.letter, [
       _LinkRow(Strings.aboutTitle, Strings.aboutState, route: AppRoutes.about),
     ]),

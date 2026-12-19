@@ -196,17 +196,21 @@ class VectorFile {
     switch (h.dtype) {
       case dtypeFloat32:
         for (var i = 0; i < n; i++) {
-          vectors[i] = d.getFloat32(p + i * 4, Endian.little);
+          final x = d.getFloat32(p + i * 4, Endian.little);
+          if (!x.isFinite) throw const MatcherException(_badValue);
+          vectors[i] = x;
         }
       case dtypeFloat16:
         for (var i = 0; i < n; i++) {
-          vectors[i] = _half(d.getUint16(p + i * 2, Endian.little));
+          final x = _half(d.getUint16(p + i * 2, Endian.little));
+          if (!x.isFinite) throw const MatcherException(_badValue);
+          vectors[i] = x;
         }
       default: // int8: count scales, then count x dims signed bytes
         final q = p + scalesBytes;
         for (var r = 0; r < h.count; r++) {
           final scale = d.getFloat32(p + r * 4, Endian.little);
-          if (!scale.isFinite) {
+          if (!scale.isFinite || scale < 0) {
             throw const MatcherException('The vector file has a bad scale.');
           }
           for (var k = 0; k < h.dims; k++) {
@@ -228,6 +232,8 @@ class VectorFile {
     );
   }
 }
+
+const String _badValue = 'The vector file has a value that is not a number.';
 
 /// IEEE half precision to double.
 double _half(int h) {

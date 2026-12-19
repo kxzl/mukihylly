@@ -67,6 +67,7 @@ def main(argv=None):
     pack = packfile.ids_of_pack(packfile.read_pack(a.pack), a.catalog)
     print(f"embedding {len(pack)} references x 4 ...", flush=True)
     ids, vecs, owner = reference_vectors(emb, pack)
+    # Twins are found on the exact (unquantised) vectors; T and M below on the quantised ones.
     pairs = R.find_twins(vecs, owner, ids, a.twin_cutoff)
     dtype = vectors.DTYPES[a.dtype]
     # T and M are fitted on the rows as the app reads them back, not on the exact floats.

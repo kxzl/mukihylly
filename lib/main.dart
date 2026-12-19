@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'data/backup_service.dart';
 import 'data/camera_gateway.dart';
 import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
@@ -91,9 +92,17 @@ Future<void> main() async {
   PhotoJanitor(collection: collection, photos: PhotoStore(documents)).start();
   // Own photos are WebP where the phone can make it (Android).
   final photoStore = PhotoStore(documents, encoder: _photoEncoder());
+  final migrator = PhotoMigrator(
+    collection: collection,
+    photos: photoStore,
+    failures: ConversionFailures(
+      File('${documents.path}/photo_convert_failed.json'),
+    ),
+  );
   runApp(
     MukihyllyApp(
       repository: repository,
+      backup: BackupService.fromConfig(collection, migrator: migrator),
       collection: collection,
       refresh: refresh,
       support: support,
@@ -109,11 +118,7 @@ Future<void> main() async {
   );
   // Moves the PNG photos of earlier versions to WebP, one at a time, once the
   // first frame is out. Never throws.
-  unawaited(
-    WidgetsBinding.instance.endOfFrame.then(
-      (_) => PhotoMigrator(collection: collection, photos: photoStore).run(),
-    ),
-  );
+  unawaited(WidgetsBinding.instance.endOfFrame.then((_) => migrator.run()));
   // Waits for the first frame, never throws, and runs at most once a day.
   refresh.checkAfterFirstFrame();
 }

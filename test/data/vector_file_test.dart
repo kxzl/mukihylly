@@ -114,6 +114,59 @@ void main() {
     expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
   });
 
+  test('an int8 scale below zero is refused', () {
+    final f = _bytes(_goldenInt8);
+    final at = f.length - 4 * 4 - 8;
+    ByteData.sublistView(f).setFloat32(at, -0.5, Endian.little);
+    expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
+    // Zero is what the writer gives an all-zero row: it stays valid.
+    ByteData.sublistView(f).setFloat32(at, 0, Endian.little);
+    expect(VectorFile.parse(f).vectors.take(2), [0, 0]);
+  });
+
+  group('float16 values', () {
+    // The first of the 8 values (2 bytes each) at the end of the file.
+    Uint8List withFirst(int half) {
+      final f = _bytes(_goldenF16);
+      ByteData.sublistView(f).setUint16(f.length - 16, half, Endian.little);
+      return f;
+    }
+
+    test('subnormal, smallest and largest finite numbers are read exactly', () {
+      for (final (half, want) in [
+        (0x0001, 5.960464477539063e-8), // 2^-24, the smallest subnormal
+        (0x03FF, 1023 * 5.960464477539063e-8), // the largest subnormal
+        (0x0400, 6.103515625e-5), // 2^-14, the smallest normal
+        (0x7BFF, 65504.0), // the largest finite
+        (0x8001, -5.960464477539063e-8),
+        (0x8000, 0.0), // negative zero
+      ]) {
+        final f = VectorFile.parse(withFirst(half));
+        expect(f.vectors[0], want, reason: 'half 0x${half.toRadixString(16)}');
+      }
+    });
+
+    test('infinity and not-a-number are refused', () {
+      for (final half in [0x7C00, 0xFC00, 0x7C01, 0x7E00, 0xFFFF]) {
+        expect(
+          () => VectorFile.parse(withFirst(half)),
+          throwsA(isA<MatcherException>()),
+          reason: 'half 0x${half.toRadixString(16)}',
+        );
+      }
+    });
+  });
+
+  test('a float32 value that is not a number is refused', () {
+    final f = _bytes(_golden);
+    ByteData.sublistView(f)
+        .setFloat32(f.length - 32, double.nan, Endian.little);
+    expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
+    ByteData.sublistView(f)
+        .setFloat32(f.length - 32, double.infinity, Endian.little);
+    expect(() => VectorFile.parse(f), throwsA(isA<MatcherException>()));
+  });
+
   test('the header alone gives the model id and the numbers', () {
     final h = VectorFile.parseHeader(_bytes(_golden).sublist(0, 40));
     expect(h.modelId, 't');

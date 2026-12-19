@@ -60,6 +60,13 @@ class CollectionEntry {
         for (final e in json.entries)
           if (e.key is String && !_known.contains(e.key))
             e.key as String: e.value,
+        // A photo path this app does not know (a newer file format) is not
+        // used as a file, but it is kept and written back, so a later version
+        // finds the photo link again.
+        if (photo is String && !isPhotoPath(photo)) ...{
+          'photo': photo,
+          'photoAt': ?(photoAt is int ? photoAt : null),
+        },
       },
     );
   }
@@ -169,7 +176,8 @@ class CollectionEntry {
   /// it never carries over to the next. [cutout] sets it for the new one.
   Map<String, Object?> _extraForPhoto({bool cutout = false}) => {
     for (final e in extra.entries)
-      if (e.key != photoCutoutKey) e.key: e.value,
+      if (e.key != photoCutoutKey && e.key != 'photo' && e.key != 'photoAt')
+        e.key: e.value,
     if (cutout) photoCutoutKey: true,
   };
 

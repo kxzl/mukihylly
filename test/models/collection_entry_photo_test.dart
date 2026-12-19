@@ -33,6 +33,32 @@ void main() {
     expect(back, e);
   });
 
+  test('a photo path this version does not know is kept, not used', () {
+    // A later version may store photos in another format (photos/a.avif). An
+    // older build must not drop the link when it saves the file again.
+    final e = _read({
+      'mark': 'owned',
+      'photo': 'photos/alpha.avif',
+      'photoAt': 5,
+    })!;
+    expect(e.photo, isNull);
+    expect(e.photoAt, isNull);
+    expect(e.toJson()['photo'], 'photos/alpha.avif');
+    expect(e.toJson()['photoAt'], 5);
+    expect(_read(e.toJson())!.toJson(), e.toJson());
+    // A photo taken now replaces it; removing the photo removes it.
+    final taken = e.withPhoto('photos/alpha.webp', 9);
+    expect(taken.toJson()['photo'], 'photos/alpha.webp');
+    expect(taken.toJson()['photoAt'], 9);
+    expect(e.withoutPhoto().toJson().containsKey('photo'), isFalse);
+    expect(e.withoutPhoto().toJson().containsKey('photoAt'), isFalse);
+    // Not a string: nothing to keep.
+    expect(
+      _read({'mark': 'owned', 'photo': 42})!.toJson(),
+      isNot(contains('photo')),
+    );
+  });
+
   test('a bad photo path reads as no photo', () {
     for (final bad in [
       '../secret.png',

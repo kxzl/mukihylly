@@ -45,20 +45,53 @@ class ChannelPhotoEncoder extends PhotoEncoder {
   }
 }
 
-/// Whether the Flutter engine can decode [bytes] as an image (the check made
-/// before a converted photo replaces its PNG).
-Future<bool> decodesAsImage(Uint8List bytes) async {
+/// The check a converted photo passes before it may replace its source: is
+/// [webp] a picture that matches [source] (see [decodesAsImage])?
+typedef WebpCheck = Future<bool> Function(Uint8List webp, Uint8List source);
+
+/// Whether the Flutter engine can decode [webp], and the picture is the one
+/// [source] (the PNG it was made from) shows: the same width and height, and,
+/// when the source has transparent pixels (a cut-out), transparent pixels in
+/// the result too. This is the check made before a converted photo replaces
+/// its PNG, which is the only copy the user has of it.
+Future<bool> decodesAsImage(Uint8List webp, Uint8List source) async {
+  ui.Image? out;
+  ui.Image? src;
   try {
-    final codec = await ui.instantiateImageCodec(bytes);
-    try {
-      final frame = await codec.getNextFrame();
-      final ok = frame.image.width > 0 && frame.image.height > 0;
-      frame.image.dispose();
-      return ok;
-    } finally {
-      codec.dispose();
-    }
+    src = await _decode(source);
+    out = await _decode(webp);
+    if (src == null || out == null) return false;
+    if (out.width != src.width || out.height != src.height) return false;
+    if (await _hasTransparency(src)) return await _hasTransparency(out);
+    return true;
   } catch (_) {
     return false;
+  } finally {
+    out?.dispose();
+    src?.dispose();
   }
+}
+
+Future<ui.Image?> _decode(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  try {
+    final image = (await codec.getNextFrame()).image;
+    if (image.width <= 0 || image.height <= 0) {
+      image.dispose();
+      return null;
+    }
+    return image;
+  } finally {
+    codec.dispose();
+  }
+}
+
+/// Whether any pixel of [image] is not fully opaque.
+Future<bool> _hasTransparency(ui.Image image) async {
+  final data = await image.toByteData();
+  if (data == null) return false;
+  for (var i = 3; i < data.lengthInBytes; i += 4) {
+    if (data.getUint8(i) != 255) return true;
+  }
+  return false;
 }

@@ -12,8 +12,8 @@ import 'photo_store.dart';
 /// the entry back with its photo. When the grace ends, the file is deleted only
 /// if its mug has not come back and no entry points to it. A mug is scheduled
 /// once. The wait is keyed by mug id, because a photo path is always
-/// `photos/<mug id>.png` or `.webp`: a mug that is marked again (undo, import, or a new
-/// mark with a retake) owns that path again, so its wait is cancelled even
+/// `photos/<mug id>.png` or `.webp`: a mug that is marked again (undo, import,
+/// or a new mark with a retake) owns that path again, so its wait is cancelled even
 /// before an entry holds the path. Removing only the photo of a mug that keeps
 /// its mark is not handled here: that action deletes its own file.
 class PhotoJanitor {
@@ -103,7 +103,9 @@ class PhotoJanitor {
     if (now.entries.containsKey(mugId)) return;
     if (_paths(now).contains(path.toLowerCase())) return;
     try {
+      // Both formats: a leftover of the other one would stay for ever.
       await photos.deleteAt(path);
+      await photos.deleteOtherFormat(path);
     } catch (_) {
       // Best effort: an orphan file costs a little space, nothing else.
     }

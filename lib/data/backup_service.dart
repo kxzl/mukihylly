@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'backup_platform.dart';
 import 'collection_store.dart';
 import 'pack_file.dart';
+import 'photo_migrator.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
 enum BackupProblem {
@@ -76,6 +77,7 @@ class BackupService {
     OffThread? run,
     this.shareFile = shareBackupFile,
     this.pickFile = pickBackupFile,
+    this.migrator,
   }) : _now = now ?? DateTime.now,
        _run = run ?? _isolateRun;
 
@@ -89,10 +91,14 @@ class BackupService {
 
   /// The service the app uses: the real documents and temp folders, the system
   /// share sheet and the system file picker.
-  factory BackupService.fromConfig(CollectionStore store) => BackupService(
+  factory BackupService.fromConfig(
+    CollectionStore store, {
+    PhotoMigrator? migrator,
+  }) => BackupService(
     store: store,
     documents: getApplicationDocumentsDirectory,
     temp: getTemporaryDirectory,
+    migrator: migrator,
   );
 
   /// True while an export or import is running, so a second tap on a row does
@@ -114,8 +120,19 @@ class BackupService {
   /// pass a fake.
   final Future<File?> Function() pickFile;
 
+  /// The photo migrator, if one runs. An export and an import happen while it
+  /// waits ([PhotoMigrator.exclusive]): a pack must not see a photo half way
+  /// between PNG and WebP, and an import must not meet a conversion that was
+  /// planned for the old folder.
+  final PhotoMigrator? migrator;
+
   final DateTime Function() _now;
   final OffThread _run;
+
+  Future<T> _exclusive<T>(Future<T> Function() job) {
+    final m = migrator;
+    return m == null ? job() : m.exclusive(job);
+  }
 
   /// The file name of a backup made on [day]: `mukihylly-backup-2026-12-08.mkh`.
   static String fileName(DateTime day) =>
@@ -145,7 +162,9 @@ class BackupService {
   /// returns the file. Older backup files there are removed first. The pack is
   /// built off the UI thread. Throws a [BackupException] if it cannot be
   /// written.
-  Future<File> export() async {
+  Future<File> export() => _exclusive(_export);
+
+  Future<File> _export() async {
     try {
       final document = await store.document();
       final tempDir = await temp();
@@ -188,6 +207,18 @@ class BackupService {
   /// written, and the old photos are put back if anything fails, so an error
   /// changes nothing. Throws a [BackupException].
   Future<void> apply(BackupPreview preview) async {
+    await _exclusive(() => _apply(preview));
+    // The imported collection may point at a file of the other format (a pack
+    // made while a photo was being converted): repair that, then convert what
+    // is left. Neither throws.
+    final m = migrator;
+    if (m != null) {
+      await m.heal();
+      unawaited(m.run());
+    }
+  }
+
+  Future<void> _apply(BackupPreview preview) async {
     final root = (await documents()).path;
     final photosPath = '$root/$_photosFolder';
     final stagePath = '$root/$_photosFolder.import';

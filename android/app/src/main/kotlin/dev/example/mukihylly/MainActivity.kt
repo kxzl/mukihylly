@@ -10,6 +10,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 class MainActivity : FlutterActivity() {
     // One worker: photos are converted one at a time and must not block the UI thread.
@@ -30,13 +31,18 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 val main = Handler(Looper.getMainLooper())
-                worker.execute {
-                    val out = try {
-                        encodeWebp(png, quality)
-                    } catch (e: Throwable) { // OutOfMemoryError included: the caller keeps the PNG
-                        null
+                try {
+                    worker.execute {
+                        val out = try {
+                            encodeWebp(png, quality)
+                        } catch (e: Throwable) { // OutOfMemoryError included: the caller keeps the PNG
+                            null
+                        }
+                        main.post { result.success(out) }
                     }
-                    main.post { result.success(out) }
+                } catch (e: RejectedExecutionException) {
+                    // The activity is being destroyed: the caller keeps the PNG.
+                    result.success(null)
                 }
             }
     }
@@ -47,8 +53,21 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
-        /** Lossy WebP with alpha of a PNG, or null when it cannot be decoded or encoded. */
+        /** The most input bytes and the most pixels on a side that are decoded. App photos are 512 px; a
+         * photo from an imported backup can be any size, and a huge one must not exhaust the heap. */
+        const val MAX_INPUT_BYTES = 20 * 1024 * 1024
+        const val MAX_SIDE = 4096
+
+        /**
+         * Lossy WebP with alpha of a PNG, or null when it cannot be decoded or encoded, or is above the
+         * limits (the caller keeps the PNG).
+         */
         fun encodeWebp(png: ByteArray, quality: Int): ByteArray? {
+            if (png.size > MAX_INPUT_BYTES) return null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(png, 0, png.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            if (bounds.outWidth > MAX_SIDE || bounds.outHeight > MAX_SIDE) return null
             val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
             try {
                 val out = ByteArrayOutputStream()

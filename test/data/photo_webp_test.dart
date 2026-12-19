@@ -27,7 +27,12 @@ class _FakeEncoder extends PhotoEncoder {
 Uint8List? _tenth(Uint8List png) =>
     Uint8List.fromList(List.filled(png.length ~/ 10, 7));
 
-Future<bool> _alwaysDecodes(Uint8List _) async => true;
+Future<bool> _alwaysDecodes(Uint8List webp, Uint8List source) async => true;
+Future<bool> _neverDecodes(Uint8List webp, Uint8List source) async => false;
+
+/// A store whose "WebP" check passes for the fake bytes the encoders make.
+PhotoStore _store(Directory docs, PhotoEncoder? enc) =>
+    PhotoStore(docs, encoder: enc, verify: _alwaysDecodes);
 
 CollectionEntry _owned(String photo, {bool cutout = false}) => CollectionEntry(
   mark: Mark.owned,
@@ -46,7 +51,7 @@ void main() {
 
   group('PhotoStore.save', () {
     test('writes photos/<id>.webp when the encoder makes one', () async {
-      final store = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
+      final store = _store(docs, _FakeEncoder(_tenth));
       final path = await store.save('alpha', png());
       expect(path, 'photos/alpha.webp');
       expect(store.file(path).readAsBytesSync(), hasLength(100));
@@ -63,7 +68,7 @@ void main() {
     });
 
     test('deleteOtherFormat removes the old PNG after a WebP retake', () async {
-      final store = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
+      final store = _store(docs, _FakeEncoder(_tenth));
       await PhotoStore(docs).save('alpha', png());
       final path = await store.save('alpha', png());
       expect(store.file('photos/alpha.png').existsSync(), isTrue);
@@ -75,7 +80,7 @@ void main() {
     });
 
     test('delete removes the photo of either format', () async {
-      final store = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
+      final store = _store(docs, _FakeEncoder(_tenth));
       await PhotoStore(docs).save('alpha', png());
       await store.save('alpha', png());
       await store.delete('alpha');
@@ -94,12 +99,9 @@ void main() {
 
   group('PhotoStore.convertToWebp', () {
     test('returns the new path and leaves the PNG', () async {
-      final store = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
+      final store = _store(docs, _FakeEncoder(_tenth));
       await PhotoStore(docs).save('alpha', png());
-      final path = await store.convertToWebp(
-        'photos/alpha.png',
-        _alwaysDecodes,
-      );
+      final path = await store.convertToWebp('photos/alpha.png');
       expect(path, 'photos/alpha.webp');
       expect(store.file('photos/alpha.png').existsSync(), isTrue);
       expect(store.file(path!).readAsBytesSync(), hasLength(100));
@@ -107,19 +109,14 @@ void main() {
 
     test('refuses a result that does not decode, or is not smaller', () async {
       await PhotoStore(docs).save('alpha', png());
-      final bad = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
-      expect(
-        await bad.convertToWebp('photos/alpha.png', (_) async => false),
-        isNull,
-      );
-      final big = PhotoStore(
+      final bad = PhotoStore(
         docs,
-        encoder: _FakeEncoder((p) => Uint8List(p.length)),
+        encoder: _FakeEncoder(_tenth),
+        verify: _neverDecodes,
       );
-      expect(
-        await big.convertToWebp('photos/alpha.png', _alwaysDecodes),
-        isNull,
-      );
+      expect(await bad.convertToWebp('photos/alpha.png'), isNull);
+      final big = _store(docs, _FakeEncoder((p) => Uint8List(p.length)));
+      expect(await big.convertToWebp('photos/alpha.png'), isNull);
       expect(File('${docs.path}/photos/alpha.webp').existsSync(), isFalse);
     });
 
@@ -128,19 +125,12 @@ void main() {
       () async {
         await PhotoStore(docs).save('alpha', png());
         expect(
-          await PhotoStore(docs)
-              .convertToWebp('photos/alpha.png', _alwaysDecodes),
+          await PhotoStore(docs).convertToWebp('photos/alpha.png'),
           isNull,
         );
-        final store = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
-        expect(
-          await store.convertToWebp('photos/gone.png', _alwaysDecodes),
-          isNull,
-        );
-        expect(
-          await store.convertToWebp('photos/alpha.webp', _alwaysDecodes),
-          isNull,
-        );
+        final store = _store(docs, _FakeEncoder(_tenth));
+        expect(await store.convertToWebp('photos/gone.png'), isNull);
+        expect(await store.convertToWebp('photos/alpha.webp'), isNull);
       },
     );
   });
@@ -163,11 +153,10 @@ void main() {
             ),
           },
         );
-        final photos = PhotoStore(docs, encoder: _FakeEncoder(_tenth));
+        final photos = _store(docs, _FakeEncoder(_tenth));
         final moved = await PhotoMigrator(
           collection: store,
           photos: photos,
-          decodes: _alwaysDecodes,
         ).run();
         expect(moved, 2);
         final alpha = store.value.entries['alpha']!;
@@ -193,8 +182,11 @@ void main() {
       );
       final moved = await PhotoMigrator(
         collection: store,
-        photos: PhotoStore(docs, encoder: _FakeEncoder(_tenth)),
-        decodes: (_) async => false,
+        photos: PhotoStore(
+          docs,
+          encoder: _FakeEncoder(_tenth),
+          verify: _neverDecodes,
+        ),
       ).run();
       expect(moved, 0);
       expect(store.value.entries['alpha']!.photo, 'photos/alpha.png');
@@ -226,8 +218,7 @@ void main() {
       });
       final moved = await PhotoMigrator(
         collection: store,
-        photos: PhotoStore(docs, encoder: enc),
-        decodes: _alwaysDecodes,
+        photos: _store(docs, enc),
       ).run();
       expect(moved, 0);
       expect(store.value.entries['alpha']!.photo, 'photos/alpha-new.png');
@@ -243,11 +234,7 @@ void main() {
           entries: {'alpha': _owned('photos/alpha.png')},
         );
         final enc = _FakeEncoder(_tenth);
-        final m = PhotoMigrator(
-          collection: store,
-          photos: PhotoStore(docs, encoder: enc),
-          decodes: _alwaysDecodes,
-        );
+        final m = PhotoMigrator(collection: store, photos: _store(docs, enc));
         expect(await m.run(), 1);
         expect(await m.run(), 0);
         expect(enc.calls, 1);
@@ -300,7 +287,10 @@ void main() {
     tester,
   ) async {
     final ok = await tester.runAsync(
-      () => decodesAsImage(Uint8List.fromList([1, 2, 3])),
+      () => decodesAsImage(
+        Uint8List.fromList([1, 2, 3]),
+        Uint8List.fromList([4]),
+      ),
     );
     expect(ok, isFalse);
   });

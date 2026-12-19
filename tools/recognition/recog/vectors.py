@@ -57,6 +57,9 @@ def model_fingerprint(path: str | Path) -> tuple[int, bytes]:
 def quantize(v: np.ndarray, dtype: int) -> tuple[bytes, np.ndarray]:
     """(the stored bytes, the float32 rows the app will read back) for a (count, dims) array."""
     v = np.asarray(v, np.float32)
+    if not np.isfinite(v).all():
+        # A NaN or inf would give a NaN scale, and the app then refuses the whole file.
+        raise ValueError("vectors contain NaN or inf")
     if dtype == FLOAT32:
         return v.astype("<f4").tobytes(), v
     if dtype == FLOAT16:

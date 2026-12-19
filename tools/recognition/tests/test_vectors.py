@@ -119,3 +119,14 @@ def test_unknown_dtype_is_refused(tmp_path):
     except ValueError:
         return
     raise AssertionError("dtype 3 not refused")
+
+
+def test_quantize_refuses_nan_and_inf():
+    for bad in (np.nan, np.inf, -np.inf):
+        v = np.array([[1, 0], [0, bad]], np.float32)
+        for dtype in (vectors.FLOAT32, vectors.FLOAT16, vectors.INT8):
+            try:
+                vectors.quantize(v, dtype)
+            except ValueError:
+                continue
+            raise AssertionError(f"{bad} not refused for dtype {dtype}")

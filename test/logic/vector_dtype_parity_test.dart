@@ -176,6 +176,7 @@ void main() {
       var right1 = 0, right5 = 0;
       for (var i = 0; i < queries.length; i++) {
         final a = f32.search(queries[i]);
+        if (a.autoAdd) autos++;
         if (truth[i] == null) continue;
         if (a.top.first.mugId == truth[i]) right1++;
         if (a.top.any((c) => c.mugId == truth[i])) right5++;
@@ -202,7 +203,6 @@ void main() {
           );
           expect(b.top.first.score, closeTo(a.top.first.score, 0.01));
           if (a.autoAdd != b.autoAdd) autoDiff++;
-          if (a.autoAdd) autos++;
           if (truth[i] != null) {
             if (b.top.first.mugId == truth[i]) r1++;
             if (b.top.any((c) => c.mugId == truth[i])) r5++;

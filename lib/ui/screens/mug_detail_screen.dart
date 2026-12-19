@@ -612,7 +612,11 @@ class _PhotoButtons extends StatelessWidget {
     );
     if (!confirmed) return;
     store.clearPhoto(mugId);
-    await photos?.delete(mugId);
+    // The file goes only once the saved collection no longer points at it: a
+    // kill in between must not leave a link to a deleted file. If the save
+    // fails the file stays (it is removed with the mark, or by a later
+    // removal).
+    if (await store.flushChecked()) await photos?.delete(mugId);
   }
 
   @override

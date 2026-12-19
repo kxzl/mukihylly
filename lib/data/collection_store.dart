@@ -220,16 +220,50 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// nothing for a mug that is not owned, or for a path that is not a photo
   /// path. A second photo replaces the first. [cutout] says the file is a
   /// baked paper cut-out (see [CollectionEntry.photoCutout]).
-  void setPhoto(
+  ///
+  /// Returns whether the entry now points at [path]. A caller that deletes a
+  /// file because of this change must delete only after a true answer and a
+  /// [flushChecked] that said true.
+  bool setPhoto(
     String mugId,
     String path, {
     required int at,
     bool cutout = false,
   }) {
+    if (!canSetPhoto(mugId, path)) return false;
+    _setEntry(mugId, value.entries[mugId]!.withPhoto(path, at, cutout: cutout));
+    return true;
+  }
+
+  /// Whether [setPhoto] would accept [path] for [mugId] (an owned mug and a
+  /// photo path).
+  bool canSetPhoto(String mugId, String path) {
     final old = value.entries[mugId];
-    if (old == null || old.mark != Mark.owned) return;
-    if (!CollectionEntry.isPhotoPath(path)) return;
-    _setEntry(mugId, old.withPhoto(path, at, cutout: cutout));
+    return old != null &&
+        old.mark == Mark.owned &&
+        CollectionEntry.isPhotoPath(path);
+  }
+
+  /// Points the photo of [mugId] at [to] when it still points at [from] (the
+  /// file was converted to another format). The save time and the cut-out flag
+  /// stay. Returns false, changing nothing, when the photo is not at [from]
+  /// any more (the user took a new one meanwhile) or [to] is not a photo path.
+  /// With [checkAt], the photo must also still have the save time [at]: a new
+  /// photo of the same mug (or an imported one) has the same path but another
+  /// time, and is not the file the caller looked at.
+  bool movePhoto(
+    String mugId,
+    String from,
+    String to, {
+    bool checkAt = false,
+    int? at,
+  }) {
+    final old = value.entries[mugId];
+    if (old == null || old.photo != from) return false;
+    if (checkAt && old.photoAt != at) return false;
+    if (!CollectionEntry.isPhotoPath(to)) return false;
+    _setEntry(mugId, old.withPhotoPath(to));
+    return true;
   }
 
   /// Forgets the photo of [mugId]. The file is the caller's to delete.
@@ -327,21 +361,35 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   /// Writes any unsaved change now and completes when the file is written.
   /// Never throws. The app calls it when it goes to the background.
-  Future<void> flush() {
+  Future<void> flush() => _flush();
+
+  /// Like [flush], but says whether everything is on disk: true when the file
+  /// holds the collection as it was when this was called, false when a write
+  /// failed (disk full or similar; the change stays and is tried again at the
+  /// next one). Code that deletes a file because of a change in the collection
+  /// (the old format of a photo) deletes only after a true answer.
+  Future<bool> flushChecked() => _flush();
+
+  Future<bool> _flush() {
     _timer?.cancel();
     _timer = null;
     if (_dirty) {
       _dirty = false;
       final text = encode(value);
-      _writing = _writing.then((_) async {
+      final done = _writing.then((_) async {
         try {
           await file.write(text);
+          return true;
         } catch (_) {
           // Disk full or similar: keep the change and try again at the next one.
           _dirty = true;
+          return false;
         }
       });
+      _writing = done;
+      return done;
     }
-    return _writing;
+    // Nothing new to write: the answer is whether the writes in flight worked.
+    return _writing.then((_) => !_dirty);
   }
 }

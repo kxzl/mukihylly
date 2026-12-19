@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'data/backup_service.dart';
 import 'data/camera_gateway.dart';
 import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
@@ -13,7 +14,9 @@ import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
 import 'data/collection_store.dart';
 import 'data/mlkit_subject_segmenter.dart';
+import 'data/photo_encoder.dart';
 import 'data/photo_janitor.dart';
+import 'data/photo_migrator.dart';
 import 'data/photo_pipeline.dart';
 import 'data/photo_store.dart';
 import 'data/tflite_mug_matcher.dart';
@@ -87,9 +90,19 @@ Future<void> main() async {
   );
   // Deletes the photo file of a mug whose mark is removed (after the Undo time).
   PhotoJanitor(collection: collection, photos: PhotoStore(documents)).start();
+  // Own photos are WebP where the phone can make it (Android).
+  final photoStore = PhotoStore(documents, encoder: _photoEncoder());
+  final migrator = PhotoMigrator(
+    collection: collection,
+    photos: photoStore,
+    failures: ConversionFailures(
+      File('${documents.path}/photo_convert_failed.json'),
+    ),
+  );
   runApp(
     MukihyllyApp(
       repository: repository,
+      backup: BackupService.fromConfig(collection, migrator: migrator),
       collection: collection,
       refresh: refresh,
       support: support,
@@ -99,22 +112,29 @@ Future<void> main() async {
       ),
       imagePack: imagePack,
       random: Random(sceneSeed),
-      capture: _captureServices(documents),
+      capture: _captureServices(documents, photoStore),
       matcher: await _matcher(documents),
     ),
   );
+  // Moves the PNG photos of earlier versions to WebP, one at a time, once the
+  // first frame is out. Never throws.
+  unawaited(WidgetsBinding.instance.endOfFrame.then((_) => migrator.run()));
   // Waits for the first frame, never throws, and runs at most once a day.
   refresh.checkAfterFirstFrame();
 }
 
+/// The WebP encoder of this phone, or null where there is none.
+PhotoEncoder? _photoEncoder() =>
+    Platform.isAndroid ? const ChannelPhotoEncoder() : null;
+
 /// The camera, cutout and photo storage. Creating them touches nothing: the
 /// camera opens and the segmenter loads only on the "my photo" screen.
-CaptureServices _captureServices(Directory documents) {
+CaptureServices _captureServices(Directory documents, PhotoStore photos) {
   // The readout of a debug build or a phone test build (see
   // kCaptureDiagnostics); a normal release build has none.
   final diagnostics = kCaptureDiagnostics ? CaptureDiagnostics() : null;
   return CaptureServices(
-    photos: PhotoStore(documents),
+    photos: photos,
     pipeline: PhotoPipeline(
       Platform.isAndroid ? MlKitSubjectSegmenter() : const NoSegmenter(),
       diagnostics: diagnostics,

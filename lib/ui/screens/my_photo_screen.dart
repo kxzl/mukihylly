@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../data/photo_pipeline.dart';
+import '../../data/photo_store.dart';
 import '../../logic/subject_segmenter.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
@@ -25,7 +26,8 @@ import 'capture_screen.dart';
 /// Retake or "Use the photo as it is" (a centre-cropped square, no cutout, no
 /// shadow). A good cutout is baked into the style C paper cut-out (margin,
 /// pencil edge, flat shadow), or, when that cannot be done, the print-card
-/// picture. Keep saves `photos/<mug id>.png` and its cut-out flag; the camera file is deleted
+/// picture. Keep saves `photos/<mug id>.webp` (`.png` where WebP cannot be made) and
+/// its cut-out flag; the camera file is deleted
 /// whatever happens. Needs [CaptureScope] services.
 class MyPhotoScreen extends StatefulWidget {
   const MyPhotoScreen({super.key, required this.mugId});
@@ -206,13 +208,29 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final store = CollectionScope.storeOf(context);
     setState(() => _step = _Step.saving);
     try {
-      final path = await services.photos.save(widget.mugId, png);
-      store.setPhoto(
+      // The file, the entry and the removal of the old format (a PNG before
+      // this one was WebP) happen under the lock of the mug, in this order:
+      // the old file goes only after the collection is saved with the new path.
+      // Not owned any more: nothing is written, so no file is overwritten for
+      // an entry that will not point at it.
+      if (!store.canSetPhoto(
         widget.mugId,
-        path,
-        at: DateTime.now().millisecondsSinceEpoch,
-        cutout: _cutout,
+        PhotoStore.relativePath(widget.mugId),
+      )) {
+        throw StateError('the mug is not owned');
+      }
+      final path = await services.photos.keep(
+        widget.mugId,
+        png,
+        record: (path) => store.setPhoto(
+          widget.mugId,
+          path,
+          at: DateTime.now().millisecondsSinceEpoch,
+          cutout: _cutout,
+        ),
+        flush: store.flushChecked,
       );
+      if (path == null) throw StateError('the mug is no longer owned');
     } catch (e) {
       services.diagnostics?.event('save failed: $e');
       if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);

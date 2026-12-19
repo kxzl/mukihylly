@@ -19,7 +19,13 @@ class _RecordingPhotos extends PhotoStore {
   final List<String> deleted = [];
 
   @override
-  Future<void> deleteAt(String path) async => deleted.add(path);
+  Future<bool> deleteAtIf(String path, bool Function() safe) async {
+    // The PNG path stands for the photo; the janitor also asks for the other
+    // format (checked with real files in photo_safety_test.dart).
+    if (!path.endsWith('.png') || !safe()) return false;
+    deleted.add(path);
+    return true;
+  }
 }
 
 CollectionEntry _owned({String? photo}) => CollectionEntry(

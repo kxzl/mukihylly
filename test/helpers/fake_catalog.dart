@@ -39,11 +39,16 @@ CollectionStore fakeCollection({
   Map<String, CollectionEntry> entries = const {},
   AppSettings settings = const AppSettings(),
 }) {
+  // Its own folder: a checked save (`flushChecked`) really writes the file.
+  final dir = Directory.systemTemp.createTempSync('fake-collection');
   final store = CollectionStore(
-    file: CollectionFile(() async => Directory.systemTemp),
+    file: CollectionFile(() async => dir),
     saveDelay: const Duration(days: 1),
   );
-  addTearDown(store.dispose);
+  addTearDown(() {
+    store.dispose();
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
   store.value = CollectionState(
     entries: entries,
     settings: settings,

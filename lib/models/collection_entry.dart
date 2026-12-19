@@ -60,6 +60,13 @@ class CollectionEntry {
         for (final e in json.entries)
           if (e.key is String && !_known.contains(e.key))
             e.key as String: e.value,
+        // A photo path this app does not know (a newer file format) is not
+        // used as a file, but it is kept and written back, so a later version
+        // finds the photo link again.
+        if (photo is String && !isPhotoPath(photo)) ...{
+          'photo': photo,
+          'photoAt': ?(photoAt is int ? photoAt : null),
+        },
       },
     );
   }
@@ -77,10 +84,10 @@ class CollectionEntry {
   };
 
   /// True for the relative path of a photo file inside the documents folder:
-  /// `photos/<name>.png`, with no `..`, no backslash and no leading slash. The
-  /// backup reads the same folder.
+  /// `photos/<name>.png` or `.webp`, with no `..`, no backslash and no leading
+  /// slash. The backup reads the same folder.
   static bool isPhotoPath(String path) =>
-      RegExp(r'^photos/[A-Za-z0-9._-]+\.png$').hasMatch(path) &&
+      RegExp(r'^photos/[A-Za-z0-9._-]+\.(png|webp)$').hasMatch(path) &&
       !path.contains('..');
 
   /// [text] cut to [maxNoteLength], or null if it is empty or only spaces.
@@ -118,7 +125,8 @@ class CollectionEntry {
   final String? note;
 
   /// Where the user's own photo of the mug is, relative to the app documents
-  /// folder (`photos/<mug id>.png`), or null for none. The picture is a file,
+  /// folder (`photos/<mug id>.webp`, or `.png` for a photo saved before 2026-12 or
+  /// where the phone cannot encode WebP), or null for none. The picture is a file,
   /// not part of this document; the backup copies the `photos/` folder.
   final String? photo;
 
@@ -168,7 +176,8 @@ class CollectionEntry {
   /// it never carries over to the next. [cutout] sets it for the new one.
   Map<String, Object?> _extraForPhoto({bool cutout = false}) => {
     for (final e in extra.entries)
-      if (e.key != photoCutoutKey) e.key: e.value,
+      if (e.key != photoCutoutKey && e.key != 'photo' && e.key != 'photoAt')
+        e.key: e.value,
     if (cutout) photoCutoutKey: true,
   };
 
@@ -188,6 +197,22 @@ class CollectionEntry {
         photoAt: at,
         extra: _extraForPhoto(cutout: cutout),
       );
+
+  /// Same entry with its photo file at [path], everything else (the save time,
+  /// the cut-out flag) unchanged. Used when the file is converted to another
+  /// format.
+  CollectionEntry withPhotoPath(String path) => CollectionEntry(
+    mark: mark,
+    added: added,
+    value: value,
+    currency: currency,
+    duplicates: duplicates,
+    everOwned: everOwned,
+    note: note,
+    photo: path,
+    photoAt: photoAt,
+    extra: extra,
+  );
 
   /// Same entry with no photo.
   CollectionEntry withoutPhoto() => CollectionEntry(

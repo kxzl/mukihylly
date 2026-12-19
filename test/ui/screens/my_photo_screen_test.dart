@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
@@ -30,7 +31,6 @@ import '../../helpers/fake_pipeline.dart';
 import '../../helpers/fake_segmenter.dart';
 import '../../helpers/fixture_catalog.dart';
 import '../../helpers/generated_mug.dart';
-import '../../helpers/wait_for.dart';
 
 final Finder add = find.byKey(const ValueKey('photo-add'));
 final Finder remove = find.byKey(const ValueKey('photo-remove'));
@@ -80,14 +80,37 @@ class _ShotCamera extends FakeCameraGateway {
 
 /// One test's world: a temp documents folder, a folder for camera files, and
 /// fakes for the camera, the segmenter and the pipeline.
+/// A collection file that notes whether the photo file still existed at each
+/// write, and can be made to fail.
+class _SpyFile extends CollectionFile {
+  _SpyFile(super.documents);
+
+  Directory? photosRoot;
+  bool failing = false;
+
+  /// For each write: the text, and whether `photos/alpha.png` was there.
+  final List<(String, bool)> writes = [];
+
+  @override
+  Future<void> write(String text) async {
+    if (failing) throw const FileSystemException('disk full');
+    writes.add((
+      text,
+      File('${photosRoot!.path}/photos/alpha.png').existsSync(),
+    ));
+    await super.write(text);
+  }
+}
+
 class World {
   World({
     PhotoPipeline? pipeline,
     Map<String, CollectionEntry>? entries,
     this.diagnostics,
+    CollectionStore? store,
   }) : docs = Directory.systemTemp.createTempSync('docs'),
        cameraDir = Directory.systemTemp.createTempSync('camera'),
-       store = fakeCollection(entries: entries ?? {'alpha': owned()}) {
+       store = store ?? fakeCollection(entries: entries ?? {'alpha': owned()}) {
     photos = PhotoStore(docs);
     this.pipeline = pipeline ?? FakePipeline();
     services = CaptureServices(
@@ -180,7 +203,18 @@ Future<void> realUntil(
   bool Function() done,
   String reason,
 ) async {
-  await tester.runAsync(() => waitFor(done, reason: reason));
+  // A chain of awaits (a save, then a delete) continues in the fake zone, so
+  // the test pumps between short real waits.
+  final clock = Stopwatch()..start();
+  while (!done()) {
+    if (clock.elapsed > const Duration(seconds: 20)) {
+      throw TestFailure('Timed out after 20 s waiting for $reason.');
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 2)),
+    );
+    await tester.pump();
+  }
   await tester.pump();
 }
 
@@ -901,6 +935,71 @@ void main() {
 
       expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
       expect(world.savedFiles(), ['photos/alpha.png']);
+    });
+
+    Future<(World, _SpyFile)> spyWorld(WidgetTester tester) async {
+      final dir = Directory.systemTemp.createTempSync('spy-collection');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final spy = _SpyFile(() async => dir);
+      final world = World(
+        store: CollectionStore(file: spy, saveDelay: const Duration(days: 1))
+          ..value = CollectionState(entries: {'alpha': owned()}, loaded: true),
+      );
+      addTearDown(world.store.dispose);
+      spy.photosRoot = world.docs;
+      await pumpDetail(tester, 'alpha', world: world);
+      await takePhoto(tester);
+      await keepIt(tester, world);
+      return (world, spy);
+    }
+
+    Future<void> confirmRemove(WidgetTester tester) async {
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(PencilButton, Strings.photoRemoveConfirm),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Remove saves the collection before the file is deleted', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      await confirmRemove(tester);
+      await realUntil(
+        tester,
+        () =>
+            world.savedFiles().every((f) => f == 'user_data.json') ||
+            world.savedFiles().isEmpty,
+        'the photo file to be deleted',
+      );
+      final last = spy.writes.last;
+      expect(
+        last.$1,
+        isNot(contains('photos/alpha')),
+        reason: 'entry saved without the photo',
+      );
+      expect(last.$2, isTrue, reason: 'the file was still there at that save');
+      expect(world.savedFiles(), isEmpty);
+    });
+
+    testWidgets('Remove keeps the file when the collection cannot be saved', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      expect(world.store.value.entryOf('alpha')!.photo, isNull);
+      expect(world.savedFiles(), [
+        'photos/alpha.png',
+      ], reason: 'the saved collection still points at it');
     });
 
     testWidgets('Remove deletes the file and brings the placeholder back', (

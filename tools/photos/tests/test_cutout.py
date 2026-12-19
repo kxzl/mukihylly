@@ -306,3 +306,67 @@ def test_dart_reference_metrics_are_current():
         assert abs(stored[key] - fresh[key]) <= 0.002, f"{key}: {stale}"
     for key in ("pieceBox", "seenBox", "mugBox"):
         assert all(abs(a - b) <= 1 for a, b in zip(stored[key], fresh[key])), f"{key}: {stale}"
+
+
+# ---------------------------------------------------------------- mug only
+def _with_ribbon(path):
+    """The synthetic mug with a ribbon: a thin strip through the handle opening, out to the right and down past the
+    foot, and a second strip hanging off the left of the body."""
+    im = synthetic()
+    d = ImageDraw.Draw(im)
+    d.polygon([(420, 330), (600, 560), (585, 575), (405, 345)], fill=(205, 205, 210, 255))
+    d.polygon([(125, 420), (30, 600), (45, 610), (140, 430)], fill=(205, 205, 210, 255))
+    im.save(path, "PNG")
+
+
+def test_ribbon_is_cut_off_and_body_and_handle_stay(tmp_path):
+    src = tmp_path / "ribbon.png"
+    _with_ribbon(src)
+    _, mask, _ = cutout.load_rgb_mask(src)
+    assert not mask[560:600, 560:600].any(), "ribbon end right of the handle"
+    assert not mask[560:610, 30:60].any(), "ribbon end left of the body"
+    assert mask[260:300, 380:530].mean() > 0.5, "top of the handle"
+    assert mask[400:440, 380:530].mean() > 0.3, "bottom of the handle"
+    assert mask[220:480, 140:380].all(), "body"
+
+
+def test_isolation_leaves_a_clean_mug_alone(tmp_path):
+    from dataclasses import replace
+
+    src = tmp_path / "clean.png"
+    synthetic().save(src, "PNG")
+    _, on, _ = cutout.load_rgb_mask(src)
+    _, off, _ = cutout.load_rgb_mask(src, replace(cutout.STYLE, isolate=False))
+    assert (on ^ off).mean() < 0.002
+
+
+def test_hand_edits_erase_and_refuse_another_photo(tmp_path):
+    src = tmp_path / "mug.png"
+    synthetic().save(src, "PNG")
+    edits = {"size": [640, 640], "erase": [[[120, 200], [200, 200], [200, 260], [120, 260]]]}
+    _, mask, _ = cutout.load_rgb_mask(src, edits=edits)
+    assert not mask[205:255, 125:195].any()
+    with pytest.raises(cutout.CutoutError, match="redraw"):
+        cutout.load_rgb_mask(src, edits={"size": [641, 640]})
+
+
+def test_edits_are_found_by_pack_name(tmp_path):
+    (tmp_path / "m-1.json").write_text(json.dumps({"erase": []}))
+    assert cutout.load_edits("m-1", tmp_path) == {"erase": []}
+    assert cutout.load_edits("m-2", tmp_path) is None
+
+
+def test_mirror_rebuilds_a_hidden_lower_handle(tmp_path):
+    im = np.array(synthetic())
+    rng = np.random.default_rng(1)
+    band = (slice(395, 470), slice(400, 600))  # a textured grey ribbon over the lower arm and out to the right
+    im[band][..., :3] = (rng.integers(150, 230, im[band].shape[:2]))[..., None]
+    im[band][..., 3] = 255
+    src = tmp_path / "ribbon.png"
+    Image.fromarray(im, "RGBA").save(src)
+    rgb, mask, _ = cutout.load_rgb_mask(src, edits={"handle": "mirror"})
+    arm = mask[410:440, 420:520]
+    assert arm.mean() > 0.3, "lower arm comes back"
+    red = rgb[410:440, 420:520][arm]
+    assert (red[:, 0] > red[:, 2] + 80).mean() > 0.9, "in the handle's colour, not the ribbon's"
+    assert not mask[440:470, 560:600].any(), "the ribbon end is gone"

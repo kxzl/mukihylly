@@ -40,6 +40,29 @@ From `tools/photos`:
   pack the app shows is not the right input (no second generation of loss in the reference vectors).
 - About 8 s per photo; 15 to 35 KiB per WebP (4.8 MB for 212 mugs; q88 with lossless alpha was 6.4 MB).
 
+## Mug only
+
+A pack picture shows the mug and nothing else, with the same framing for every source. After the background is
+removed:
+
+- `isolate_mug` keeps the body and the handle. The body is the convex hull of the silhouette opened with a disk
+  (`core_open_frac` of the inscribed radius; thin parts such as the handle or a hanging ribbon vanish in it), the handle
+  is the silhouette within one handle thickness of the handle opening on the handle side. Anything else joined to the
+  silhouette (a ribbon end, a stand, a spoon) is dropped. Runs on the mask scaled to at most 1200 px.
+- `normalise_colour` moves the white glaze (bright, nearly grey mug pixels) towards `glaze_target` with clipped gains
+  (`gain_limits` for brightness, `wb_limit` per channel), so shop photos sit together; the print keeps its colours.
+- Photos larger than 2400 px are scaled down when read (`MAX_SOURCE`).
+- Hand edits: `masks/<pack name>.json`, applied by `apply_edits` when the file exists. Keys: `handle: "mirror"`
+  (rebuild the handle from its upper half, `mirror_handle`; for the mini mugs, whose ribbon is threaded through the
+  handle), `side: "left"`, `ring` (numbers the mirror cannot measure, or `rel`: shares of the body height of the mini
+  mould), `paint` / `erase` / `keep` / `hole` polygons in photo px, and `size` ([w, h] of the photo they were drawn on;
+  another photo under that name is refused, so stale edits never land on a new picture). The edits are text, the
+  photos stay off git. In mirror mode the body sides are straight lines and the body is mirror symmetric, and wide
+  textured patches on the handle (satin) are painted over from the glaze round them.
+
+Isolation and normalisation are pack-only: the Dart bake of the user's own photo does neither, and `ref_metrics.py`
+leaves them off so the shared look is compared like for like.
+
 ## The style: one table
 
 All numbers of the look are the fields of `StyleC` in `cutout.py` (`STYLE`). The Dart port that bakes the user's own

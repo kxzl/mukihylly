@@ -66,6 +66,24 @@ class StyleC:
     crop_pad_px: int = 6
     """Source px kept round the mug bounding box before scaling."""
 
+    # --- mug only (ribbons, props and other things that are not the mug are dropped)
+    isolate: bool = True
+    """Keep only the mug body and its handle (see `isolate_mug`)."""
+    core_open_frac: float = 0.35
+    """Radius of the opening that finds the mug body, as a share of the body's inscribed radius. Thin parts (the
+    handle, a hanging ribbon) vanish in it; the convex hull of what is left is the body."""
+    handle_reach: float = 1.0
+    """The handle is the mask within this many handle thicknesses (plus 2 px) round the handle opening."""
+
+    # --- gentle colour normalisation (white glaze as the reference)
+    normalise: bool = True
+    glaze_target: float = 238.0
+    """The white glaze of the mug (bright, low-chroma pixels) is moved towards this brightness."""
+    gain_limits: tuple[float, float] = (0.9, 1.15)
+    """Brightness gain is clipped to this range."""
+    wb_limit: float = 0.06
+    """Per-channel white-balance correction is clipped to +-this share."""
+
     # --- placement
     mug_size: int = 436
     """The longest side of the mug (handle included) on the 512 canvas, before margin and shadow. The 38 px left
@@ -147,15 +165,184 @@ def seed_of(name: str) -> int:
 
 
 # ---------------------------------------------------------------- segmentation
-def load_rgb_mask(path: Path | str, st: StyleC = STYLE, thresh: int | None = None):
+MAX_SOURCE = 2400
+"""Photos larger than this (longest side) are scaled down when read. Hand edits are drawn in these px."""
+
+EDITS_DIR = Path(__file__).resolve().parent / "masks"
+"""Hand edits per pack entry: `masks/<name>.json`, applied after the automatic cut (see `apply_edits`)."""
+
+
+def load_edits(name: str | None, edits_dir: Path | None = None) -> dict | None:
+    if not name:
+        return None
+    f = (edits_dir or EDITS_DIR) / f"{name}.json"
+    return json.loads(f.read_text()) if f.is_file() else None
+
+
+def _poly_mask(shape, polys) -> np.ndarray:
+    out = np.zeros(shape[:2], np.uint8)
+    for poly in polys:
+        cv2.fillPoly(out, [np.round(np.array(poly, np.float32)).astype(np.int32)], 1)
+    return out > 0
+
+
+MEASURED: dict = {}
+"""The last `mirror_handle` numbers (for drawing hand edits)."""
+
+
+def mirror_handle(rgb: np.ndarray, raw: np.ndarray, st: StyleC = STYLE, thresh: int | None = None, ring: dict | None = None):
+    """Rebuilds a handle whose lower half is hidden (a ribbon threaded through it) as the mirror image of its upper
+    half, about the row where the opening is widest. Returns (rgb, mask, hole) or None when it finds no opening.
+
+    For a mug with a round or D-shaped handle seen straight from the side (the mini mugs' shop photos). `ring`
+    overrides any of the measured numbers (y_top_in, x_in, y_eq, xb, t_top, t_side; photo px) when the ribbon
+    hides too much of the opening to measure it."""
+    ring = ring or {}
+    thresh = st.white_thresh if thresh is None else thresh
+    bright = (rgb.min(2) >= thresh) & raw
+    bz = _body_zone(raw, bright, st, straight=True)
+    if bz is None:
+        return None
+    body_zone, r_in = bz
+    h, w = raw.shape
+    ys, xs = np.where(body_zone)
+    top, foot, cx = ys.min(), ys.max(), xs.mean()
+    enclosed = ((ndi.binary_fill_holes(raw) & ~raw) | bright) & ~(cv2.dilate(body_zone.astype(np.uint8), _disk(3)) > 0)
+    enclosed[:, : int(cx)] = False
+    lab, n = ndi.label(enclosed)
+    areas = np.bincount(lab.ravel(), minlength=n + 1)
+    best = None
+    for i, sl in enumerate(ndi.find_objects(lab), 1):
+        if sl is None or areas[i] < max(20, 0.0005 * raw.size) or not (top <= sl[0].start <= foot):
+            continue
+        if best is None or sl[0].start < best[1][0].start:
+            best = (i, sl)
+    if best is None:
+        return None
+    piece = lab == best[0]
+    py, px = np.where(piece)
+    y_top_in, x_in = int(py.min()), int(px.max())
+    rows = np.unique(py[px >= x_in - 1])
+    y_eq = int(np.median(rows))
+    # the body's right edge at the widest row of the opening
+    xb = int(np.where(body_zone[y_eq])[0].max()) if body_zone[y_eq].any() else int(xs.max())
+    # thickness of the top arm (runs up from the opening's top) and of the side arm (runs right from its edge)
+    top_cols = [(int(py[px == x].min()), int(x)) for x in range(int(px.min()), x_in + 1, max(1, (x_in - int(px.min())) // 30))
+                if (px == x).any()]
+    mid = [y for y in range(y_top_in + (y_eq - y_top_in) // 3, y_eq + 1, max(1, (y_eq - y_top_in) // 20))]
+    side_rows = [(y, int(px[py == y].max())) for y in mid if (py == y).any()]
+    t_top = _run_median(raw, top_cols, -1, 0, int(r_in)) or 0.1 * r_in
+    t_side = _run_median(raw, side_rows, 0, 1, int(r_in)) or t_top
+    t_side = min(t_side, 1.1 * t_top)
+    y_top_in, x_in, y_eq = ring.get("y_top_in", y_top_in), ring.get("x_in", x_in), ring.get("y_eq", y_eq)
+    xb, t_top, t_side = ring.get("xb", xb), ring.get("t_top", t_top), ring.get("t_side", t_side)
+    if "rel" in ring:  # the ring as shares of the body height, from a mini whose opening could be measured
+        hgt = foot - top
+        r = ring["rel"]
+        y_top_in, y_eq = int(top + r["y_top_in"] * hgt), int(top + r["y_eq"] * hgt)
+        x_in, t_top, t_side = int(xb + r["a_in"] * hgt), r["t_top"] * hgt, r["t_side"] * hgt
+    MEASURED.update(top=int(top), foot=int(foot), xb=xb, y_top_in=y_top_in, x_in=x_in, y_eq=y_eq, t_top=t_top, t_side=t_side)
+    a_in, b_in = max(1, x_in - xb), max(1, y_eq - y_top_in)
+    a_out, b_out = a_in + t_side, b_in + t_top
+    yy, xx = np.mgrid[0:h, 0:w]
+    inner = ((xx - xb) / a_in) ** 2 + ((yy - y_eq) / b_in) ** 2 <= 1
+    outer = ((xx - xb) / (a_out + 1.5)) ** 2 + ((yy - y_eq) / (b_out + 1.5)) ** 2 <= 1
+    big = np.isin(lab, [i for i in range(1, n + 1) if areas[i] >= max(20, 0.0005 * raw.size)])
+    upper = raw & outer & ~inner & ~body_zone & ~big & (xx > xb - 2) & (yy <= y_eq)
+    lab, n = ndi.label(upper)
+    if n > 1:
+        upper = lab == 1 + int(np.argmax(ndi.sum(upper, lab, range(1, n + 1))))
+    # a satin ribbon is textured, the glaze is smooth: wide textured patches on the handle are ribbon
+    lum = rgb.astype(np.float32).mean(2)
+    tex = cv2.GaussianBlur(np.abs(lum - cv2.GaussianBlur(lum, (0, 0), 1.5)), (0, 0), 4)
+    rib = cv2.morphologyEx((tex > 3.5).astype(np.uint8), cv2.MORPH_OPEN, _disk(0.015 * (foot - top))) > 0
+    rib = cv2.dilate(rib.astype(np.uint8), _disk(0.01 * (foot - top))) > 0  # and its soft edge
+    if "rel" in ring:
+        # the photo's own outline is not to be trusted here: the ring is drawn, and where the photo has no handle
+        # (or a ribbon edge) under it, the colour is painted in from the handle round it
+        drawn = ((xx - xb) / a_out) ** 2 + ((yy - y_eq) / b_out) ** 2 <= 1
+        drawn &= ~inner & ~body_zone & (xx > xb - 2) & (yy <= y_eq)
+        gap = drawn & (~upper | rib)
+        upper = drawn
+    else:
+        gap = upper & rib
+    if gap.any():
+        rgb = cv2.inpaint(rgb, gap.astype(np.uint8), 5, cv2.INPAINT_TELEA)
+    # the lower half: the upper half mirrored about y_eq
+    span = min(y_eq, h - 1 - y_eq)
+    lower = np.zeros_like(raw)
+    src_rows = 2 * y_eq - np.arange(y_eq + 1, y_eq + 1 + span)
+    lower[y_eq + 1 : y_eq + 1 + span] = upper[src_rows]
+    out = rgb.copy()
+    seg = out[y_eq + 1 : y_eq + 1 + span]
+    flip = rgb[src_rows]
+    sel = lower[y_eq + 1 : y_eq + 1 + span]
+    seg[sel] = flip[sel]
+    lower &= ~body_zone
+    mask = (raw & body_zone) | upper | lower
+    return out, mask, np.zeros_like(raw)
+
+
+def apply_edits(rgb, mask, hole, raw, edits: dict):
+    """Hand edits in source photo px (after the EXIF turn), for what the automatic cut gets wrong:
+
+    - `erase`: polygons taken out of the mug (a ribbon beside or under the handle). Inside the cut they show paper.
+    - `paint`: polygons repainted from their surroundings (cv2 inpaint), for a ribbon lying across the handle.
+    - `keep`: polygons where the photo's own silhouette (`raw`, before isolation) is kept (a handle edge cut off).
+    - `hole`: polygons of the handle opening; they replace the automatic opening and show paper.
+    - `side: "left"`: the handle is on the left (default right).
+    - `handle: "mirror"`: the handle is rebuilt from its upper half (`mirror_handle`); `paint` then repaints the
+      upper half before it is mirrored.
+    - `size`: [w, h] of the photo the polygons were drawn on; another photo under the same name is refused, so stale
+      edits never land on a new picture."""
+    h, w = mask.shape
+    if "size" in edits and list(edits["size"]) != [w, h]:
+        raise CutoutError(f"hand edits were drawn on a {edits['size']} photo, this one is {[w, h]}: redraw them")
+    if edits.get("handle") == "mirror":
+        if edits.get("paint"):  # a ribbon across the upper half goes before that half is mirrored
+            rgb = cv2.inpaint(rgb, _poly_mask(mask.shape, edits["paint"]).astype(np.uint8), 7, cv2.INPAINT_TELEA)
+        if edits.get("side", "right") == "left":  # the code reads a handle on the right: turn the photo over
+            done = mirror_handle(np.ascontiguousarray(rgb[:, ::-1]), np.ascontiguousarray(raw[:, ::-1]), ring=edits.get("ring"))
+            done = done and tuple(np.ascontiguousarray(a[:, ::-1]) for a in done)
+        else:
+            done = mirror_handle(rgb, raw, ring=edits.get("ring"))
+        if done is None:
+            raise CutoutError("handle mirror: no handle opening found")
+        rgb, mask, hole = done
+        edits = {k: v for k, v in edits.items() if k not in ("paint", "hole")}
+    if edits.get("keep"):
+        mask = mask | (raw & _poly_mask(mask.shape, edits["keep"]))
+    if "hole" in edits:
+        # the drawn handle opening replaces the automatic one: the photo's silhouette comes back where the automatic
+        # opening was, then the drawn opening is cut out (it shows paper)
+        mask = (mask & ~hole) | (raw & hole & mask & (rgb.min(2) < STYLE.white_thresh))
+        mask = mask & ~_poly_mask(mask.shape, edits["hole"])
+        hole = np.zeros_like(hole)
+    if edits.get("paint"):
+        paint = _poly_mask(mask.shape, edits["paint"])
+        mask = mask | (raw & paint)
+        hole = hole & ~paint
+        rgb = cv2.inpaint(rgb, paint.astype(np.uint8), 7, cv2.INPAINT_TELEA)
+    if edits.get("erase"):
+        erase = _poly_mask(mask.shape, edits["erase"])
+        mask = mask & ~erase
+        hole = hole & ~erase
+    return rgb, mask, hole
+
+
+def load_rgb_mask(path: Path | str, st: StyleC = STYLE, thresh: int | None = None, edits: dict | None = None):
     """Read a photo (by content, not by extension) and return (rgb uint8 h*w*3, mug mask bool, hole mask bool).
 
-    Uses the photo's own alpha when it has some, else floods the near-white background in from the border.
+    Uses the photo's own alpha when it has some, else floods the near-white background in from the border. Then keeps
+    only the mug (`isolate_mug`) and applies the hand edits, if any (`apply_edits`).
     """
     thresh = st.white_thresh if thresh is None else thresh
     with Image.open(path) as im:
         # phone and shop photos carry an orientation tag: stand the mug upright first
-        a = np.array(ImageOps.exif_transpose(im).convert("RGBA"))
+        im = ImageOps.exif_transpose(im).convert("RGBA")
+        if max(im.size) > MAX_SOURCE:  # the pack picture is 512 px: more only costs time
+            im.thumbnail((MAX_SOURCE, MAX_SOURCE), Image.LANCZOS)
+        a = np.array(im)
     rgb = a[..., :3].copy()
     alpha = a[..., 3].astype(np.float32) / 255.0
     hole = np.zeros(alpha.shape, bool)
@@ -187,7 +374,248 @@ def load_rgb_mask(path: Path | str, st: StyleC = STYLE, thresh: int | None = Non
     if not mask.any():
         raise CutoutError("nothing left after cleanup")
     check_mask(mask, st)
+    raw = mask
+    if st.isolate:
+        bright = (rgb.min(2) >= thresh) & mask
+        mask, hole = isolate_mug(mask, hole, bright, st)
+    if edits:
+        rgb, mask, hole = apply_edits(rgb, mask, hole, raw, edits)
+    if st.isolate or edits:
+        lab, n = ndi.label(mask)
+        if n > 1:  # an erase can leave a crumb behind
+            mask = lab == 1 + int(np.argmax(ndi.sum(mask, lab, range(1, n + 1))))
+        check_mask(mask, st)
     return rgb, mask, hole & mask
+
+
+def _disk(r: float) -> np.ndarray:
+    r = max(1, int(round(r)))
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+
+
+def _hull(mask: np.ndarray) -> np.ndarray:
+    pts = cv2.findNonZero(mask.astype(np.uint8))
+    out = np.zeros(mask.shape, np.uint8)
+    if pts is not None:
+        cv2.fillConvexPoly(out, cv2.convexHull(pts), 1)
+    return out > 0
+
+
+def _run_median(mask: np.ndarray, starts: list[tuple[int, int]], dy: int, dx: int, cap: int) -> float | None:
+    """Median length of the mask runs that start next to the given points and go in direction (dy, dx)."""
+    h, w = mask.shape
+    runs = []
+    for y, x in starts:
+        n = 0
+        y, x = y + dy, x + dx
+        while 0 <= y < h and 0 <= x < w and mask[y, x] and n < cap:
+            n += 1
+            y, x = y + dy, x + dx
+        if n:
+            runs.append(n)
+    return float(np.median(runs)) if len(runs) >= 3 else None
+
+
+ISOLATE_MAX = 1200
+"""Isolation works on the mask scaled down to this longest side (big disks on a 4000 px photo take minutes)."""
+
+
+def isolate_mug(mask: np.ndarray, hole: np.ndarray, bright: np.ndarray, st: StyleC = STYLE):
+    """`_isolate` on a mask no longer than ISOLATE_MAX px, the answer scaled back and laid on the full mask."""
+    h, w = mask.shape
+    f = ISOLATE_MAX / max(h, w)
+    if f >= 1:
+        return _isolate(mask, hole, bright, st)
+    size = (max(1, round(w * f)), max(1, round(h * f)))
+
+    def down(m):
+        return cv2.resize(m.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST) > 0
+
+    def up(m):
+        return cv2.resize(m.astype(np.uint8), (w, h), interpolation=cv2.INTER_LINEAR) > 0
+
+    keep, hole_s = _isolate(down(mask), down(hole), down(bright), st)
+    # where the full-size mask has the mug, it decides the edge; the opening comes from the small answer
+    keep_full = up(keep) & (mask | up(hole_s))
+    hole_full = (up(hole_s) | hole) & keep_full
+    return keep_full, hole_full
+
+
+def _body_zone(mask: np.ndarray, bright: np.ndarray, st: StyleC = STYLE, straight: bool = False):
+    """(body zone, inscribed radius) of the mug body, or None. Step 1 of `_isolate`.
+
+    With `straight` the sides are taken as straight lines, fitted on the upper half of the body and drawn down to the
+    foot, so a ribbon hanging beside both sides of the lower body is cut off too (the mini mugs)."""
+    # the handle opening is part of a flood-filled mask (enclosed white): take it out, or handle and opening
+    # make one solid blob that survives the opening. White glaze lost with it comes back with the convex hull.
+    # Only white that is enclosed, away from the silhouette's outer edge, is taken out: white on the body's edge (a
+    # white print field, a photo with its own alpha) is body.
+    solid = ndi.binary_fill_holes(mask)
+    edge = solid & ~ndi.binary_erosion(solid, iterations=2)
+    lab, n = ndi.label(bright)
+    if n and not straight:  # (the mini mugs' mirror mode takes all white out, as it was tuned)
+        # and only pieces big enough to be a handle opening: white specks of a print would riddle the core with holes
+        sizes = np.bincount(lab.ravel(), minlength=n + 1)
+        small = np.where(sizes < max(20, st.hole_min_frac * mask.size))[0]
+        bright = bright & ~np.isin(lab, np.concatenate([np.unique(lab[edge & bright]), small]))
+    m8 = (mask & ~bright).astype(np.uint8)
+    r_in = float(cv2.distanceTransform(m8, cv2.DIST_L2, 5).max())
+    core = cv2.morphologyEx(m8, cv2.MORPH_OPEN, _disk(st.core_open_frac * r_in)) > 0
+    lab, n = ndi.label(core)
+    if n == 0:
+        return None
+    if n > 1:
+        core = lab == 1 + int(np.argmax(ndi.sum(core, lab, range(1, n + 1))))
+    r_open = st.core_open_frac * r_in
+    hull = _hull(core)
+    if straight:
+        hull = _symmetric(hull, mask)
+        hull = _straight_sides(hull, mask, bright)
+    # the opening rounds the body's corners by up to 0.41 r: give them back inside the body's bounding box
+    cy, cxs = np.where(core)
+    box = np.zeros_like(mask)
+    band = int(0.45 * r_open) + 1  # only the rim and foot rows have rounded corners to give back
+    box[cy.min() : cy.min() + band, cxs.min() : cxs.max() + 1] = True
+    box[max(cy.min(), cy.max() - band) : cy.max() + 1, cxs.min() : cxs.max() + 1] = True
+    fine = cv2.morphologyEx(m8, cv2.MORPH_OPEN, _disk(0.1 * r_in)) > 0  # keeps corners, drops a ribbon's end
+    corners = fine & box & (cv2.dilate(hull.astype(np.uint8), _disk(0.45 * r_open)) > 0)
+    body_zone = cv2.dilate((hull | corners).astype(np.uint8), _disk(2)) > 0
+    return body_zone, r_in
+
+
+def _symmetric(hull: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """A body seen straight from the side is mirror symmetric: what sticks out on one side only (where the handle or
+    a ribbon joins the body) is not body. The axis is the median middle of the hull's rows."""
+    rows = np.where(hull.any(1))[0]
+    mids = [(np.argmax(hull[y]) + hull.shape[1] - 1 - np.argmax(hull[y][::-1])) / 2 for y in rows]
+    axis = float(np.median(mids))
+    mirror = cv2.warpAffine(hull.astype(np.uint8), np.float32([[-1, 0, 2 * axis], [0, 1, 0]]), (mask.shape[1], mask.shape[0]),
+                            flags=cv2.INTER_NEAREST) > 0
+    return hull & mirror
+
+
+def _straight_sides(hull: np.ndarray, mask: np.ndarray, bright: np.ndarray) -> np.ndarray:
+    """The body's sides as straight lines (see `_body_zone`, `straight`)."""
+    # the side with the handle and the lower body (where a ribbon hangs) are not to be trusted: the axis comes
+    # from the rim's top rows, the side from the left edge of the upper body, the right side is its mirror
+    rows = np.where(hull.any(1))[0]
+    y0, y1 = int(rows.min()), int(rows.max())
+    span = y1 - y0
+    m = mask & ~bright
+    def edges(y):
+        xs_ = np.where(m[y])[0]
+        return (xs_.min(), xs_.max()) if len(xs_) else None
+    rim = [e for e in (edges(y) for y in range(y0, y0 + max(2, int(0.04 * span)))) if e]
+    axis2 = float(np.median([l + r for l, r in rim]))
+    fit = [y for y in range(y0 + int(0.12 * span), y0 + int(0.5 * span)) if edges(y)]
+    bl = np.polyfit(fit, [edges(y)[0] for y in fit], 1)
+    yy, xx = np.mgrid[0 : hull.shape[0], 0 : hull.shape[1]]
+    left = np.polyval(bl, yy)
+    band = (xx >= left - 2) & (xx <= axis2 - left + 2)
+    hull &= band
+    # the rim: from the photo's first row inside the band down to a fifth of the body, all of it is mug (its
+    # white glaze may be joined to the background and left out of the silhouette)
+    inband = np.where((band & mask).any(1))[0]
+    rim_top = int(inband.min()) if len(inband) else y0
+    hull |= band & (yy >= rim_top) & (yy < y0 + 0.2 * span)
+    return hull
+
+
+def _isolate(mask: np.ndarray, hole: np.ndarray, bright: np.ndarray, st: StyleC = STYLE):
+    """Only the mug: its body plus the handle round the handle opening. Drops a ribbon threaded through the handle,
+    a stand, a spoon or anything else joined to the silhouette that is not body or handle.
+
+    1. The body: open the silhouette with a disk (thin parts vanish), keep the biggest piece, take its convex hull
+       (a mug body seen from the side is convex).
+    2. The handle opening: background pieces enclosed by the silhouette next to the body, all on one side. Their
+       convex hull is the opening (a ribbon through the handle splits it into pieces; the hull joins them again).
+    3. The handle: the silhouette within a handle thickness of the opening, on that side, no lower than the foot,
+       joined to the body. The thickness is the median run of the silhouette above and beside the opening.
+    Without an opening (cup without a handle, handle seen edge on) the body and the pieces beside it that stay
+    within its height are kept. Returns (mask, hole)."""
+    bz = _body_zone(mask, bright, st)
+    if bz is None:
+        return mask, hole
+    body_zone, r_in = bz
+    body = mask & body_zone
+    ys, xs = np.where(body)
+    top, foot, cx = ys.min(), ys.max(), xs.mean()
+
+    # handle opening candidates: enclosed background, outside the body, touching or near it
+    enclosed = (ndi.binary_fill_holes(mask) & ~mask) | bright
+    enclosed &= ~(cv2.dilate(body_zone.astype(np.uint8), _disk(3)) > 0)
+    near = cv2.dilate(body_zone.astype(np.uint8), _disk(0.3 * r_in)) > 0
+    lab, n = ndi.label(enclosed)
+    pieces = []
+    least = max(20, 0.0002 * mask.size)
+    areas = np.bincount(lab.ravel(), minlength=n + 1)
+    for i, sl in enumerate(ndi.find_objects(lab), 1):
+        if sl is None or areas[i] < least:
+            continue
+        p = lab[sl] == i
+        if (p & near[sl]).any():
+            py, px = np.where(p)
+            if top - 2 <= py.mean() + sl[0].start <= foot:
+                full = np.zeros_like(mask)
+                full[sl] = p
+                pieces.append((int(areas[i]), px.mean() + sl[1].start > cx, full))
+    rest = mask & ~body_zone
+    if pieces:
+        right = sum(a for a, r, _ in pieces if r) >= sum(a for a, r, _ in pieces if not r)
+        opening = np.zeros_like(mask)
+        for _, r, p in pieces:
+            if r == right:
+                opening |= p
+        opening = _hull(opening) & ~body_zone
+        oy, ox = np.where(opening)
+        cap = int(r_in)
+        col_tops = [(int(oy[ox == x].min()), int(x)) for x in np.unique(ox)[:: max(1, len(np.unique(ox)) // 40)]]
+        step = 1 if right else -1
+        row_edge = []
+        for y in np.unique(oy)[:: max(1, len(np.unique(oy)) // 40)]:
+            xr = ox[oy == y]
+            row_edge.append((int(y), int(xr.max() if right else xr.min())))
+        runs = [t for t in (_run_median(mask, col_tops, -1, 0, cap), _run_median(mask, row_edge, 0, step, cap)) if t]
+        thick = min(runs) if runs else 0.12 * r_in * 2
+        zone = cv2.dilate(opening.astype(np.uint8), _disk(st.handle_reach * thick + 2)) > 0
+        handle = rest & zone & ~opening
+        side = np.zeros_like(mask)
+        if right:
+            side[:, int(cx):] = True
+        else:
+            side[:, : int(cx) + 1] = True
+        handle &= side
+        handle[foot + 1 :] = False
+        hole = hole | opening
+    else:
+        handle = rest.copy()
+        handle[foot + 1 :] = False
+    # keep the handle pieces joined to the body
+    lab, n = ndi.label(handle)
+    touch = cv2.dilate(body.astype(np.uint8), _disk(2)) > 0
+    joined = np.unique(lab[touch & handle])
+    keep = body | np.isin(lab, joined[joined > 0])
+    if pieces:
+        keep |= opening  # inside the cut; shown as paper through `hole` (a ribbon through the handle goes too)
+    return keep, hole & keep
+
+
+def normalise_colour(rgb: np.ndarray, mask: np.ndarray, st: StyleC = STYLE) -> np.ndarray:
+    """Gentle exposure and white balance: the mug's white glaze (bright, nearly grey pixels) is moved towards a
+    neutral `glaze_target`. Gains are clipped (`gain_limits`, `wb_limit`), so the print keeps its own colours."""
+    px = rgb[mask].astype(np.float32)
+    if len(px) < 100:
+        return rgb
+    lum = px.mean(1)
+    chroma = px.max(1) - px.min(1)
+    glaze = px[(chroma < 22) & (lum >= np.percentile(lum, 70))]
+    if len(glaze) < 50:
+        return rgb
+    med = np.median(glaze, 0)
+    gain = float(np.clip(st.glaze_target / max(med.mean(), 1.0), *st.gain_limits))
+    wb = np.clip(med.mean() / np.maximum(med, 1.0), 1 - st.wb_limit, 1 + st.wb_limit)
+    out = rgb.astype(np.float32) * (gain * wb)[None, None, :]
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 def check_mask(mask: np.ndarray, st: StyleC = STYLE) -> None:
@@ -340,7 +768,9 @@ def bake(src: Path | str, name: str, st: StyleC = STYLE, thresh: int | None = No
 
     `name` (the pack entry or mug id) seeds the cut, so the same photo always gives the same paper.
     """
-    rgb, hard, hole = load_rgb_mask(src, st, thresh)
+    rgb, hard, hole = load_rgb_mask(src, st, thresh, load_edits(name))
+    if st.normalise:
+        rgb = normalise_colour(rgb, hard & ~hole, st)
     rng = np.random.default_rng(seed_of(name + "C"))
     cr, ca, ch = place(rgb, hard, hole, st)
 

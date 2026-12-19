@@ -54,4 +54,5 @@ Contributions are welcome: bug reports, catalog corrections, translations and co
 
 ## Licence
 
-Not chosen yet. See `LICENSE`.
+The code is licensed under the GNU General Public License v3.0 (`LICENSE`). The licence covers the code only; mug
+pictures, Moomin names and artwork belong to their owners and are not covered.

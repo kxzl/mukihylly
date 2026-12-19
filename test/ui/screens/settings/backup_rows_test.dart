@@ -13,6 +13,7 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/backup_rows.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -146,6 +147,10 @@ Future<BackupStatus> statusWith(WidgetTester tester, String json) async {
   return status;
 }
 
+/// A chip of the reminder row (other rows have On and Off chips too).
+Finder inRemindRow(String label) =>
+    find.descendant(of: find.byType(RemindRow), matching: find.text(label));
+
 void main() {
   tearDown(() => L10n.setLanguage('en'));
 
@@ -212,12 +217,12 @@ void main() {
       final rig = await pump(tester);
       expect(find.text(Strings.remindOnState), findsOneWidget);
 
-      await tester.tap(find.text(Strings.remindOff));
+      await tester.tap(inRemindRow(Strings.remindOff));
       await tester.pump();
       expect(rig.status.remindersOff, isTrue);
       expect(find.text(Strings.remindOffState), findsOneWidget);
 
-      await tester.tap(find.text(Strings.remindOn));
+      await tester.tap(inRemindRow(Strings.remindOn));
       await tester.pump();
       expect(rig.status.remindersOff, isFalse);
     });

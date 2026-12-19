@@ -72,8 +72,9 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 Made by the owner on 2026-12-03 unless noted.
 
 - **Platforms:** Android and iPhone from one Flutter code base (owner, 2026-12-07). Android is built first and iPhone follows from the same code. Every choice below must work on both. Android-only code (the cutout
-  plugin, text recognition, Play Billing details) sits behind a small interface so an iOS version can plug in. The repository has no
-  `ios/` folder yet.
+  plugin, text recognition, Play Billing details) sits behind a small interface so an iOS version can plug in. The `ios/` folder
+  exists (iPhone only, iOS 15 and later, placeholder bundle id `dev.example.mukihylly`); what is still missing for a real
+  iPhone build is in `docs/plans/ios-gaps.md`.
 - **Stack:** Flutter (Dart). Plain Flutter widgets and the SDK where possible.
 - **Name:** "Mukihylly" (Finnish for "mug shelf"). Final. No trademarked word in the name.
 - **Accounts and sync:** none. No login, no server of our own, no cloud sync.

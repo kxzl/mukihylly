@@ -73,16 +73,22 @@ class ScanAdder {
 
   /// Keeps [png] as the photo of the mug [added] (an [add] that had none),
   /// when the mug is still owned and has no photo. Returns [added] with the
-  /// photo noted, or [added] itself when nothing was saved.
-  Future<ScanAdded> attachPhoto(ScanAdded added, Uint8List png) async {
-    final entry = store.value.entryOf(added.mugId);
-    if (added.photoSaved ||
-        entry == null ||
-        entry.mark != Mark.owned ||
-        entry.photo != null) {
+  /// photo noted, or [added] itself when nothing was saved. [cancelled] is
+  /// asked inside the lock of the mug, just before the file is written: true
+  /// (the add was undone meanwhile) writes nothing.
+  Future<ScanAdded> attachPhoto(
+    ScanAdded added,
+    Uint8List png, {
+    bool Function()? cancelled,
+  }) async {
+    if (added.photoSaved || !_canAttach(added.mugId)) return added;
+    if (!await _save(
+      added.mugId,
+      png,
+      allowed: () => !(cancelled?.call() ?? false) && _canAttach(added.mugId),
+    )) {
       return added;
     }
-    if (!await _save(added.mugId, png)) return added;
     return ScanAdded(
       mugId: added.mugId,
       before: added.before,
@@ -91,34 +97,60 @@ class ScanAdder {
     );
   }
 
-  Future<bool> _save(String mugId, Uint8List png) async {
+  bool _canAttach(String mugId) {
+    final entry = store.value.entryOf(mugId);
+    return entry != null && entry.mark == Mark.owned && entry.photo == null;
+  }
+
+  /// The file, the entry and the collection on disk, in that order, under the
+  /// lock of the mug ([PhotoStore.keep]). A photo that cannot be saved does
+  /// not stop the add.
+  Future<bool> _save(
+    String mugId,
+    Uint8List png, {
+    bool Function()? allowed,
+  }) async {
     try {
-      final path = await photos.save(mugId, png);
-      store.setPhoto(
+      final path = await photos.keep(
         mugId,
-        path,
-        at: DateTime.now().millisecondsSinceEpoch,
-        cutout: true,
+        png,
+        current: allowed ?? () => _canAttach(mugId),
+        record: (path) => store.setPhoto(
+          mugId,
+          path,
+          at: DateTime.now().millisecondsSinceEpoch,
+          cutout: true,
+        ),
+        flush: store.flushChecked,
       );
-      return true;
+      return path != null;
     } catch (_) {
       // The mug is added; only its own picture is missing.
       return false;
     }
   }
 
-  /// Puts the collection back as it was before [added], and deletes the photo
-  /// the add saved.
+  /// Puts the collection back as it was before [added], saves it, and only
+  /// then deletes the photo file the add made (and a file a bake that was still
+  /// running may have left): never before the saved collection stops pointing
+  /// at it, and never when an entry points at it again. A failed save leaves
+  /// the file to the photo janitor.
   Future<void> undo(ScanAdded added) async {
-    store.unmark(added.mugId);
+    final id = added.mugId;
+    store.unmark(id);
     final before = added.before;
-    if (before != null) store.restore(added.mugId, before);
-    if (added.photoSaved) {
-      try {
-        await photos.delete(added.mugId);
-      } catch (_) {
-        // An orphan file costs a little space, nothing else.
+    if (before != null) store.restore(id, before);
+    try {
+      if (!await store.flushChecked()) return;
+      for (final webp in [false, true]) {
+        final path = PhotoStore.relativePath(id, webp: webp);
+        await photos.deleteAtIf(
+          path,
+          () => store.value.entryOf(id)?.photo?.toLowerCase() != path,
+        );
       }
+    } catch (_) {
+      // An orphan file costs a little space, nothing else.
     }
   }
 }

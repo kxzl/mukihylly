@@ -668,13 +668,16 @@ class _ScanScreenState extends State<ScanScreen>
           seedName: 'scan-${_seq++}',
         );
         if (r is! PhotoReady || !r.cutout || _undone.contains(added)) return;
-        final updated = await adder.attachPhoto(added, r.png);
+        final updated = await adder.attachPhoto(
+          added,
+          r.png,
+          cancelled: () => _undone.contains(added),
+        );
         if (identical(updated, added)) return;
-        if (_undone.contains(added)) {
-          // Undone while the photo was being saved.
-          await adder.undo(updated);
-          return;
-        }
+        // Undone while the photo was being saved: the Undo itself removes the
+        // file once the saved collection no longer points at it (it waits for
+        // this save in the lock of the mug), so nothing is undone twice.
+        if (_undone.contains(added)) return;
         if (!mounted) return;
         setState(() {
           final i = _added.indexOf(added);

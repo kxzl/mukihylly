@@ -108,13 +108,18 @@ class PhotoStore {
   /// and the entry. [record] points the entry at the new path and says whether
   /// it did; [flush] writes the collection and says whether that worked. The
   /// file of the other format (the old photo) is deleted only when both said
-  /// yes. Returns the new path, or null when [record] refused.
+  /// yes. Returns the new path, or null when [record] refused. [current] is
+  /// asked inside the lock before anything is written: false (the add was
+  /// undone, the mug was taken away) means nothing is written and the answer
+  /// is null.
   Future<String?> keep(
     String mugId,
     Uint8List png, {
     required bool Function(String path) record,
     required Future<bool> Function() flush,
+    bool Function()? current,
   }) => locked(mugId, () async {
+    if (current != null && !current()) return null;
     final path = await _save(mugId, png);
     if (!record(path)) return null;
     if (await flush()) await _deleteOtherFormat(path);

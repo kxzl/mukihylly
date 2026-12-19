@@ -245,8 +245,12 @@ void main() {
       expect(w.store.value.entryOf('alpha'), isNull);
       expect(chip, findsNothing);
       expect(count, findsNothing);
-      await tester.runAsync(
-        () => waitFor(() => !w.photoFile('alpha'), reason: 'the photo deleted'),
+      // The Undo saves the collection (real file I/O, several steps) and only
+      // then deletes the photo, so the test pumps while it waits.
+      await pumpUntil(
+        tester,
+        () => !w.photoFile('alpha'),
+        reason: 'the photo deleted',
       );
     });
 
@@ -504,8 +508,12 @@ void main() {
       expect(back.mark, Mark.wishlist);
       expect(back.photo, isNull);
       expect(back.added, DateTime(2026, 12, 1));
-      await tester.runAsync(
-        () => waitFor(() => !w.photoFile('beta'), reason: 'the photo deleted'),
+      // The Undo saves the collection (real file I/O, several steps) and only
+      // then deletes the photo, so the test pumps while it waits.
+      await pumpUntil(
+        tester,
+        () => !w.photoFile('beta'),
+        reason: 'the photo deleted',
       );
     });
   });

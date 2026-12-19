@@ -208,6 +208,9 @@ Made by the owner on 2026-12-03 unless noted.
   automatic setting on, the loop matches the fast picture first and re-matches on the style C bake before it adds; if
   the bake disagrees, the card asks. Debug builds can feed the loop from
   picture files (`--dart-define=FRAMES=fake`, `tools/push_frames.sh`).
+  Every scan photo is written and deleted through `PhotoStore` (WebP on Android, under the lock of the mug): the file
+  is written before the entry, the collection is saved (checked) before any other file goes, and Undo deletes the photo
+  only after the collection without it is saved. A bake that ends after Undo writes nothing.
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.
 

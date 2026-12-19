@@ -205,6 +205,7 @@ const Map<String, String> stringsFi = {
   'scanConfirmCatalog': 'Luettelossa',
   'scanMaybe': 'Ehkä jokin näistä?',
   'scanMore': 'Lisää',
+  'scanAgain': 'Skannaa uudelleen',
   'scanAutoTitle': 'Lisää varmat osumat automaattisesti',
   'scanAutoOnState': 'Muki, josta skannaus on varma, lisätään heti. Kumoa näkyy muutaman sekunnin.',
   'scanAutoOffState':

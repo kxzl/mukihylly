@@ -206,6 +206,7 @@ const Map<String, String> stringsSv = {
   'scanConfirmCatalog': 'I katalogen',
   'scanMaybe': 'Kanske någon av dessa?',
   'scanMore': 'Fler',
+  'scanAgain': 'Skanna igen',
   'scanAutoTitle': 'Lägg till säkra träffar automatiskt',
   'scanAutoOnState': 'En mugg som skannern är säker på läggs till direkt. Ångra syns några sekunder.',
   'scanAutoOffState':

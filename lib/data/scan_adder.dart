@@ -7,6 +7,9 @@ import 'photo_store.dart';
 
 /// What [ScanAdder.add] changed, so [ScanAdder.undo] can put it back.
 class ScanAdded {
+  /// Set by [ScanAdder.undo]: a photo still being saved is not attached.
+  bool _undone = false;
+
   ScanAdded({required this.mugId, required this.before, required this.copy});
 
   final String mugId;
@@ -116,9 +119,14 @@ class ScanAdder {
       await photos.keep(
         mugId,
         png,
-        current: () => (allowed?.call() ?? true) && _canAttach(mugId),
+        current: () =>
+            !added._undone && (allowed?.call() ?? true) && _canAttach(mugId),
         record: (path) {
-          if (!_canAttach(mugId) ||
+          // Undone while the file was written: nothing is attached, and the
+          // store removes the file no entry points at.
+          if (added._undone ||
+              !(allowed?.call() ?? true) ||
+              !_canAttach(mugId) ||
               !store.setPhoto(mugId, path, at: at, cutout: true)) {
             return false;
           }
@@ -158,6 +166,7 @@ class ScanAdder {
   /// go only when that save worked, and only those no entry points at. A
   /// failed save leaves the files to the photo janitor.
   Future<void> undo(ScanAdded added) {
+    added._undone = true;
     if (!_revert(added)) return Future.value();
     final m = migrator;
     final id = added.mugId;

@@ -1200,6 +1200,7 @@ abstract final class Strings {
 
   /// Button on that strip that opens the list of the five likeliest mugs.
   static String get scanMore => _t('scanMore', 'More');
+  static String get scanAgain => _t('scanAgain', 'Scan again');
 
   /// Settings row title.
   static String get scanAutoTitle =>

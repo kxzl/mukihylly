@@ -602,9 +602,47 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('ON adds a strict match with the catalog picture, no bake', (
+    testWidgets(
+      'ON adds a strict match with the catalog picture once the bake agrees',
+      (tester) async {
+        final rig = await openLive(tester, [
+          always(matched(strict('alpha'))),
+        ], autoAdd: true);
+        await rig.feed(tester, 1600);
+        await pumpUntil(
+          tester,
+          () => rig.store.value.isOwned('alpha'),
+          reason: 'the add',
+        );
+        expect(rig.store.value.entryOf('alpha')!.photo, isNull);
+        expect(rig.matcher.calls, 1, reason: 'the re-match on the bake');
+        expect(rig.pipeline.baked, 1);
+        expect(confirm, findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets('ON asks with the card when the bake says another mug', (
       tester,
     ) async {
+      final rig = await openLive(
+        tester,
+        [always(matched(strict('alpha')))],
+        autoAdd: true,
+        matcher: base.ScriptedMatcher([base.sure('beta')]),
+      );
+      await rig.feed(tester, 1600);
+      await pumpUntil(
+        tester,
+        () => confirm.evaluate().isNotEmpty,
+        reason: 'the card',
+      );
+      expect(rig.store.value.entryOf('alpha'), isNull);
+      expect(rig.matcher.calls, 1);
+    });
+
+    testWidgets('Undo of a live add opens the likely mugs, not a dead end '
+        '(review of 0b4eb38)', (tester) async {
       final rig = await openLive(tester, [
         always(matched(strict('alpha'))),
       ], autoAdd: true);
@@ -614,11 +652,20 @@ void main() {
         () => rig.store.value.isOwned('alpha'),
         reason: 'the add',
       );
-      expect(rig.store.value.entryOf('alpha')!.photo, isNull);
-      expect(rig.matcher.calls, 0);
-      expect(rig.pipeline.baked, 0);
-      expect(confirm, findsNothing);
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+      await tester.tap(base.undo);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha') == null,
+        reason: 'the undo',
+      );
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
+      expect(rig.camera.streaming, isFalse);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      expect(rig.camera.streaming, isTrue);
     });
 
     testWidgets('ON asks with the card for a mug sure only by its score', (
@@ -726,13 +773,13 @@ void main() {
   group('the unsure strip', () {
     final unsure = base.unsure(['alpha', 'beta', 'gamma']);
 
-    testWidgets('shows the top 3 after 2.5 s, and a tap adds that mug', (
+    testWidgets('shows the top 3 after 2 looks 1 s apart, and a tap adds', (
       tester,
     ) async {
       final rig = await openLive(tester, [always(matched(unsure))]);
-      await rig.feed(tester, 1600);
+      await rig.feed(tester, 500);
       expect(strip, findsNothing);
-      await rig.feed(tester, 2400);
+      await rig.feed(tester, 1500);
       expect(strip, findsOneWidget);
       expect(find.text(Strings.scanMaybe), findsOneWidget);
       for (final id in ['alpha', 'beta', 'gamma']) {
@@ -771,15 +818,57 @@ void main() {
       expect(rig.camera.streaming, isTrue);
     });
 
-    testWidgets('goes when the outline has been empty for a second', (
+    testWidgets(
+      'is frozen: changing and empty frames neither change nor hide it, '
+      'and nothing is looked at until Scan again',
+      (tester) async {
+        final other = base.unsure(['gamma', 'beta', 'alpha']);
+        final rig = await openLive(tester, [
+          for (var i = 0; i < 60; i++)
+            always(matched(i < 8 || i.isOdd ? unsure : other)),
+        ]);
+        await rig.feed(tester, 2000);
+        expect(strip, findsOneWidget);
+        List<String> shown() => [
+          for (final e in tester.widgetList<Widget>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w.key != null &&
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith('scan-strip-'),
+            ),
+          ))
+            (e.key! as ValueKey<String>).value,
+        ];
+        final before = shown();
+        expect(before, [
+          'scan-strip-alpha',
+          'scan-strip-beta',
+          'scan-strip-gamma',
+        ]);
+        final calls = rig.analyzer.calls;
+        await rig.feed(tester, 3000);
+        await rig.feedEmpty(tester, 2000);
+        expect(strip, findsOneWidget);
+        expect(shown(), before);
+        expect(rig.analyzer.calls, calls, reason: 'no look while frozen');
+        await tester.tap(find.byKey(const ValueKey('scan-again')));
+        await tester.pump();
+        expect(strip, findsNothing);
+        await rig.feed(tester, 600);
+        expect(rig.analyzer.calls, greaterThan(calls));
+      },
+    );
+
+    testWidgets('More shows the top 5 of the look the strip came from', (
       tester,
     ) async {
       final rig = await openLive(tester, [always(matched(unsure))]);
-      await rig.feed(tester, 4000);
+      await rig.feed(tester, 2000);
       expect(strip, findsOneWidget);
-      await rig.feedEmpty(tester, 600);
-      expect(strip, findsOneWidget);
-      await rig.feedEmpty(tester, 1200);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
       expect(strip, findsNothing);
     });
   });
@@ -1044,8 +1133,16 @@ void main() {
     testWidgets('a mug that is looked at is looked at at full speed', (
       tester,
     ) async {
+      // Under the strip score: no strip freezes the loop.
       final rig = await openLive(tester, [
-        always(matched(base.unsure(['alpha', 'beta']))),
+        always(
+          matched(
+            const MatchResult(
+              top: [MatchCandidate('alpha', 0.45), MatchCandidate('beta', 0.4)],
+              autoAdd: false,
+            ),
+          ),
+        ),
       ]);
       await rig.feed(tester, 6000);
       expect(rig.analyzer.calls, greaterThanOrEqualTo(12));
@@ -1072,6 +1169,23 @@ void main() {
       expect(find.byType(ScanScreen), findsNothing);
       // Home is still there: only one route went.
       expect(base.open, findsOneWidget);
+    });
+
+    testWidgets('Done waits for a slow own-photo bake (up to 20 s)', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline.bakeDelay = const Duration(seconds: 8);
+      await rig.feed(tester, 1600);
+      await tester.tap(own);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(base.done);
+      await tester.pump(const Duration(seconds: 5));
+      // Past the old 4 s cap: still waiting, the photo not lost.
+      expect(find.byType(ScanScreen), findsOneWidget);
+      await untilGone(tester);
+      expect(rig.store.value.entryOf('alpha')!.photo, isNotNull);
     });
 
     testWidgets('the back gesture waits for the bake of the last add', (

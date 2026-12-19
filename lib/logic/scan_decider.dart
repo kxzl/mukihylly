@@ -42,17 +42,31 @@ class ScanDecision {
 ///   scan screen checks it).
 /// - After a mug was dealt with it is blocked until the outline has been empty,
 ///   or has shown another mug, for [awayMs] without the mug between.
-/// - Steady frames for [unsureMs] with no sure mug put the top 3 in the strip,
-///   which then follows every frame until the outline has been empty for
-///   [stripGoneMs]; then it and its candidates go.
+/// - With no sure mug, the same top mug at [stripScore] or more on [needed]
+///   looks in a row, at least [unsureMs] after the first, puts that look's
+///   top 3 in the strip. Until then nothing is shown: no changing guesses.
+///   The strip is then frozen (owner, 2026-12-19: a finger over the mug made
+///   it change many times a second); the scan screen stops looking until the
+///   user picks, asks for more, or scans again ([pause]). Only an empty
+///   outline for [stripGoneMs] clears it here.
 class ScanDecider {
   ScanDecider({
     this.needed = 2,
     this.awayMs = 1500,
-    this.unsureMs = 2500,
+    this.unsureMs = 1000,
     this.stripGoneMs = 1000,
     this.askScore = defaultAskScore,
+    this.stripScore = defaultStripScore,
   });
+
+  /// The lowest top score a look may have to count toward the strip. Lower
+  /// (a hand, a finger, an unknown thing) shows nothing.
+  static const double defaultStripScore = 0.5;
+
+  /// See [defaultStripScore].
+  final double stripScore;
+  String? _unsureId;
+  int _unsureRun = 0;
 
   /// The score from which the top mug counts toward a question even when the
   /// auto-add rule says no (too close to the second mug, a twin, or under its
@@ -115,6 +129,8 @@ class ScanDecider {
     _streakId = null;
     _streak = 0;
     _steadySince = null;
+    _unsureId = null;
+    _unsureRun = 0;
     final since = _emptySince ??= at;
     if (at - since >= stripGoneMs) _strip = const [];
     _noteAway(at);
@@ -176,7 +192,16 @@ class ScanDecider {
       return _decision(sureId: sure);
     }
     _pill = ScanPill.looking;
-    if (_strip.isNotEmpty || at - _steadySince! >= unsureMs) {
+    if (result.top.first.score >= stripScore) {
+      _unsureRun = _unsureId == id ? _unsureRun + 1 : 1;
+      _unsureId = id;
+    } else {
+      _unsureId = null;
+      _unsureRun = 0;
+    }
+    if (_strip.isEmpty &&
+        _unsureRun >= needed &&
+        at - _steadySince! >= unsureMs) {
       _strip = [for (final c in result.top.take(3)) c.mugId];
     }
     return _decision();
@@ -192,6 +217,8 @@ class ScanDecider {
   /// A pause (a card or sheet was open, the app went away): the run and the
   /// steady clock start over; the cool-down stays.
   void pause() {
+    _unsureId = null;
+    _unsureRun = 0;
     _emptySince = null;
     _streakId = null;
     _streak = 0;

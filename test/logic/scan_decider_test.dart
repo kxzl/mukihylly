@@ -163,57 +163,62 @@ void main() {
   });
 
   group('the unsure strip', () {
-    test('shows the top 3 after 2.5 s of steady frames with no sure mug', () {
+    test('shows the top 3 once the same mug led 2 looks, 1 s apart', () {
       final d = ScanDecider();
-      ScanDecision last = d.matched(0, unsure('a'));
-      expect(last.strip, isEmpty);
-      for (var t = 400; t < 2500; t += 400) {
-        last = d.matched(t, unsure('a'));
-        expect(last.strip, isEmpty, reason: 'at $t');
-      }
-      last = d.matched(2800, unsure('a', ['b', 'c', 'd']));
+      expect(d.matched(0, unsure('a')).strip, isEmpty);
+      expect(d.matched(400, unsure('a')).strip, isEmpty, reason: '< 1 s');
+      final last = d.matched(1100, unsure('a', ['b', 'c', 'd']));
       expect(last.strip, ['a', 'b', 'c']);
     });
 
-    test('follows every frame once it shows', () {
+    test('changing guesses show nothing', () {
       final d = ScanDecider();
-      d.matched(0, unsure('a'));
-      d.matched(2600, unsure('a'));
-      final r = d.matched(3000, unsure('q', ['r', 's', 't']));
-      expect(r.strip, ['q', 'r', 's']);
+      for (var t = 0; t < 6000; t += 300) {
+        final id = t ~/ 300 % 2 == 0 ? 'a' : 'b';
+        expect(d.matched(t, unsure(id)).strip, isEmpty, reason: 'at $t');
+      }
     });
 
-    test('stays through a short empty moment, goes after 1 s of empty', () {
+    test('a low score (a finger, an unknown thing) shows nothing', () {
+      final d = ScanDecider();
+      final low = MatchResult(
+        top: const [MatchCandidate('a', 0.4), MatchCandidate('b', 0.3)],
+        autoAdd: false,
+      );
+      for (var t = 0; t < 6000; t += 300) {
+        expect(d.matched(t, low).strip, isEmpty);
+      }
+    });
+
+    test('is frozen once it shows: other frames do not change it', () {
       final d = ScanDecider();
       d.matched(0, unsure('a'));
-      d.matched(2600, unsure('a'));
-      expect(d.empty(3000).strip, isNotEmpty);
-      expect(d.empty(3600).strip, isNotEmpty);
-      expect(d.empty(4000).strip, isEmpty);
+      d.matched(1100, unsure('a'));
+      for (var t = 1400; t < 4000; t += 300) {
+        final r = d.matched(t, unsure(t ~/ 300 % 2 == 0 ? 'q' : 'z', ['r']));
+        expect(r.strip, ['a', 'b', 'c'], reason: 'at $t');
+      }
+    });
+
+    test('goes after 1 s of empty, and on pause', () {
+      final d = ScanDecider();
+      d.matched(0, unsure('a'));
+      d.matched(1100, unsure('a'));
+      expect(d.empty(1500).strip, isNotEmpty);
+      expect(d.empty(2600).strip, isEmpty);
+      d.matched(3000, unsure('a'));
+      d.matched(4100, unsure('a'));
+      expect(d.strip, isNotEmpty);
+      d.pause();
       expect(d.strip, isEmpty);
-      // A new mug starts the 2.5 s clock again, with no old candidates.
-      expect(d.matched(4400, unsure('z')).strip, isEmpty);
+      expect(d.matched(4400, unsure('a')).strip, isEmpty, reason: 'new run');
     });
-
-    test(
-      'a mug back before 1 s keeps the strip and the empty clock restarts',
-      () {
-        final d = ScanDecider();
-        d.matched(0, unsure('a'));
-        d.matched(2600, unsure('a'));
-        d.empty(3000);
-        expect(d.matched(3500, unsure('a')).strip, isNotEmpty);
-        // The empty time counts from here, not from 3000.
-        expect(d.empty(4200).strip, isNotEmpty);
-        expect(d.empty(5300).strip, isEmpty);
-      },
-    );
 
     test('a moving frame does not restart the clock', () {
       final d = ScanDecider();
       d.matched(0, unsure('a'));
       d.unsteady();
-      expect(d.matched(2600, unsure('a')).strip, isNotEmpty);
+      expect(d.matched(1100, unsure('a')).strip, isNotEmpty);
     });
 
     test('a mug that is not sure but repeats never becomes sure', () {

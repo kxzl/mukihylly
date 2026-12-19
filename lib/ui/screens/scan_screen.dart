@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/camera_gateway.dart';
@@ -222,6 +223,12 @@ class _ScanScreenState extends State<ScanScreen>
   int _epoch = 0;
   ScanPill _pill = ScanPill.fit;
   List<Mug> _strip = const [];
+
+  /// The live look each add from the loop came from, for the list after Undo.
+  final Expando<FrameMatched> _addedFrom = Expando('live add');
+
+  /// The match the frozen strip shows.
+  MatchResult? _stripResult;
   FrameMatched? _lastMatched;
 
   /// The full-resolution cut of a sure mug, keyed by the live cut-out it
@@ -395,6 +402,9 @@ class _ScanScreenState extends State<ScanScreen>
             'looks $_inFlight, quiet $_quiet',
       );
     }
+    // A strip on screen is frozen: nothing is looked at until the user picks,
+    // asks for more or scans again.
+    if (_strip.isNotEmpty) return;
     // A flat outline (nothing in it) needs no look: it only counts as empty.
     if (_gate.flat) {
       _apply(_decider.empty(frame.atMs));
@@ -487,6 +497,11 @@ class _ScanScreenState extends State<ScanScreen>
         [for (var i = 0; i < strip.length; i++) strip[i].id == _strip[i].id]
             .every((same) => same);
     if (decision.pill != _pill || !sameStrip) {
+      // A strip that comes freezes: looks still under way are dropped.
+      if (_strip.isEmpty && strip.isNotEmpty) {
+        _epoch++;
+        _stripResult = matched?.result;
+      }
       setState(() {
         _pill = decision.pill;
         _strip = strip;
@@ -509,26 +524,55 @@ class _ScanScreenState extends State<ScanScreen>
     // mug that is sure only by score (two frames over the ask score) asks.
     if (CollectionScope.of(context).settings.autoAddScans &&
         matched.result.autoAdd) {
-      unawaited(_addLive(mug));
+      unawaited(_addLive(mug, matched));
     } else {
-      _holdUndo(true);
-      _update(
-        () => _confirm = _Confirm(
-          mug,
-          matched.result,
-          cutout: matched.cutout,
-          live: matched,
-        ),
-      );
+      _ask(mug, matched);
     }
   }
 
+  void _ask(Mug mug, FrameMatched matched) {
+    _holdUndo(true);
+    _update(
+      () => _confirm = _Confirm(
+        mug,
+        matched.result,
+        cutout: matched.cutout,
+        live: matched,
+      ),
+    );
+  }
+
   /// Adds [mug] from the live loop with the catalog picture, the screen busy
-  /// meanwhile.
-  Future<void> _addLive(Mug mug) async {
+  /// meanwhile, once the style C bake of the cut-out says the same: the
+  /// auto-add rule was fitted on bakes, the loop matches a faster picture.
+  /// If the bake disagrees (another mug, or not sure), the card asks.
+  Future<void> _addLive(Mug mug, FrameMatched matched) async {
     _update(() => _working = true);
+    var sure = false;
     try {
-      await _addMug(mug);
+      final r = await widget.services.pipeline.bakeCutout(
+        matched.cutout,
+        seedName: 'scan-check-${_seq++}',
+      );
+      if (r is PhotoReady && r.cutout) {
+        final again = await widget.matcher.match(r.png);
+        diagnostics?.event(
+          'auto check on the bake: ${again.top.firstOrNull?.mugId} '
+          'auto ${again.autoAdd}',
+        );
+        sure = again.autoAdd && again.top.firstOrNull?.mugId == mug.id;
+      }
+    } catch (e) {
+      diagnostics?.event('auto check failed: $e');
+    }
+    if (!mounted) return;
+    if (!sure) {
+      _update(() => _working = false);
+      _ask(mug, matched);
+      return;
+    }
+    try {
+      await _addMug(mug, live: matched);
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -663,7 +707,12 @@ class _ScanScreenState extends State<ScanScreen>
   /// Adds [mug] with [png] as its photo; or, from the live loop, with [cutout]
   /// whose style C photo is baked in the background. For an owned mug asks
   /// first whether it is another copy.
-  Future<void> _addMug(Mug mug, {Uint8List? png, RgbaImage? cutout}) async {
+  Future<void> _addMug(
+    Mug mug, {
+    Uint8List? png,
+    RgbaImage? cutout,
+    FrameMatched? live,
+  }) async {
     final adder = _adder!;
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
@@ -693,6 +742,7 @@ class _ScanScreenState extends State<ScanScreen>
     if (!mounted) return;
     unawaited(HapticFeedback.selectionClick());
     _armUndo();
+    if (live != null) _addedFrom[added] = live;
     _update(() {
       _added.add(added);
       _undoable = added;
@@ -773,6 +823,13 @@ class _ScanScreenState extends State<ScanScreen>
       _undoable = null;
       _added.remove(added);
     });
+    // A wrong live add: the mug is likely still in the outline and blocked,
+    // so the user gets the list of likely mugs at once, not a dead end.
+    final live = _addedFrom[added];
+    if (live != null && !_busy) {
+      _decider.dismiss();
+      _openChoices(live.result, cutout: live.cutout);
+    }
     await _adder!.undo(added);
   }
 
@@ -790,7 +847,7 @@ class _ScanScreenState extends State<ScanScreen>
     });
     _holdUndo(false);
     try {
-      await _addMug(c.mug);
+      await _addMug(c.mug, live: c.live);
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -816,7 +873,7 @@ class _ScanScreenState extends State<ScanScreen>
       _sharper[cutout] = _analyzer.cutPhoto(frame, region);
     }
     try {
-      await _addMug(c.mug, png: c.png, cutout: cutout);
+      await _addMug(c.mug, png: c.png, cutout: cutout, live: live);
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -830,11 +887,22 @@ class _ScanScreenState extends State<ScanScreen>
     _openChoices(c.result, cutout: c.cutout, png: c.png);
   }
 
-  /// The strip's "More".
+  /// The strip's "More": the top 5 of the look the strip came from.
   void _more() {
     final m = _lastMatched;
     if (m == null) return;
-    _openChoices(m.result, cutout: m.cutout);
+    _openChoices(_stripResult ?? m.result, cutout: m.cutout);
+  }
+
+  /// The strip's "Scan again": the strip goes and the loop looks again.
+  void _scanAgain() {
+    _decider.pause();
+    _gate.reset();
+    _epoch++;
+    _update(() {
+      _strip = const [];
+      _stripResult = null;
+    });
   }
 
   void _openChoices(MatchResult result, {RgbaImage? cutout, Uint8List? png}) {
@@ -899,8 +967,13 @@ class _ScanScreenState extends State<ScanScreen>
     _holdUndo(false);
   }
 
-  /// Waits (a few seconds at most) for the photos still being baked, so a
-  /// mug added just now keeps its own picture, then runs [then].
+  /// How long leaving waits for the user's own photos: a full-resolution cut
+  /// may take up to its 8 s timeout, and bakes run one after another.
+  static const Duration bakeWait = Duration(seconds: 20);
+
+  /// Waits for the photos still being baked (up to [bakeWait]), with
+  /// "finishing" shown, so a mug added with "my own photo" keeps it, then
+  /// runs [then].
   Future<void> _afterBakes(VoidCallback then) async {
     // One way out only: a second tap on X (or Done) while the first waits for
     // the bakes must not pop a second route.
@@ -910,7 +983,7 @@ class _ScanScreenState extends State<ScanScreen>
       _update(() => _finishing = true);
       try {
         await Future.wait(_bakes.toList())
-            .timeout(const Duration(seconds: 4), onTimeout: () => const []);
+            .timeout(bakeWait, onTimeout: () => const []);
       } catch (_) {
         // A failed bake is noted by the bake itself.
       }
@@ -986,6 +1059,7 @@ class _ScanScreenState extends State<ScanScreen>
         onShoot: _shoot,
         onGallery: busy ? null : _pickFromGallery,
         onStrip: _pickFromStrip,
+        onScanAgain: _scanAgain,
         onMore: _more,
       ),
     };
@@ -1131,6 +1205,7 @@ class _Viewfinder extends StatelessWidget {
     required this.onShoot,
     required this.onGallery,
     required this.onStrip,
+    required this.onScanAgain,
     required this.onMore,
   });
 
@@ -1155,6 +1230,7 @@ class _Viewfinder extends StatelessWidget {
   final VoidCallback onShoot;
   final VoidCallback? onGallery;
   final ValueChanged<Mug> onStrip;
+  final VoidCallback onScanAgain;
   final VoidCallback onMore;
 
   /// The small shutter: a fallback, not the main way in.
@@ -1198,7 +1274,12 @@ class _Viewfinder extends StatelessWidget {
                 if (status case (final String text, final bool working))
                   _Pill(text: text, working: working),
                 if (strip.isNotEmpty)
-                  _Strip(mugs: strip, onPick: onStrip, onMore: onMore),
+                  _Strip(
+                    mugs: strip,
+                    onPick: onStrip,
+                    onMore: onMore,
+                    onAgain: onScanAgain,
+                  ),
                 SizedBox(
                   height: _shutter,
                   child: Row(
@@ -1288,17 +1369,20 @@ class _Pill extends StatelessWidget {
 }
 
 /// The live strip: the three likeliest mugs as catalog pictures with their
-/// names, to tap, and "More". It follows every frame the loop analyses.
+/// names, to tap, "More" and "Scan again". Frozen: the loop does not look
+/// while it shows.
 class _Strip extends StatelessWidget {
   const _Strip({
     required this.mugs,
     required this.onPick,
     required this.onMore,
+    required this.onAgain,
   });
 
   final List<Mug> mugs;
   final ValueChanged<Mug> onPick;
   final VoidCallback onMore;
+  final VoidCallback onAgain;
 
   static const double _picture = 56;
 
@@ -1348,11 +1432,24 @@ class _Strip extends StatelessWidget {
                       ),
                     ),
                   ),
+              ],
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.s,
+              runSpacing: AppSpacing.xs,
+              children: [
                 PencilButton(
                   key: const ValueKey('scan-more'),
                   primary: false,
                   onPressed: onMore,
                   label: Strings.scanMore,
+                ),
+                PencilButton(
+                  key: const ValueKey('scan-again'),
+                  primary: false,
+                  onPressed: onAgain,
+                  label: Strings.scanAgain,
                 ),
               ],
             ),
@@ -1522,15 +1619,28 @@ class _CutoutViewState extends State<_CutoutView> {
     super.initState();
     final src = widget.image;
     if (src == null) return;
-    // The engine reads the pixels premultiplied.
+    unawaited(_load(src));
+  }
+
+  /// The engine reads the pixels premultiplied. Up to 640x640 pixels: done
+  /// in slices between frames, not in one block in initState.
+  Future<void> _load(RgbaImage src) async {
     final px = Uint8List.fromList(src.pixels);
-    for (var i = 0; i < px.length; i += 4) {
-      final a = px[i + 3];
-      if (a == 255) continue;
-      px[i] = px[i] * a ~/ 255;
-      px[i + 1] = px[i + 1] * a ~/ 255;
-      px[i + 2] = px[i + 2] * a ~/ 255;
+    // About 1 ms of work per frame; 640x640 takes 4 frames.
+    const slice = 4 * 131072;
+    for (var start = 0; start < px.length; start += slice) {
+      if (_gone) return;
+      final end = start + slice < px.length ? start + slice : px.length;
+      for (var i = start; i < end; i += 4) {
+        final a = px[i + 3];
+        if (a == 255) continue;
+        px[i] = px[i] * a ~/ 255;
+        px[i + 1] = px[i + 1] * a ~/ 255;
+        px[i + 2] = px[i + 2] * a ~/ 255;
+      }
+      if (end < px.length) await SchedulerBinding.instance.endOfFrame;
     }
+    if (_gone) return;
     ui.decodeImageFromPixels(
       px,
       src.width,

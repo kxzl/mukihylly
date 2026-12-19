@@ -323,7 +323,12 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
 
   @override
   Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region) async {
-    if (_disposed || _cutRunning != null) return null;
+    // A live look's cut still running is waited for, not a reason to give
+    // up: the user asked for their own photo.
+    while (_cutRunning != null && !_disposed) {
+      await _cutRunning;
+    }
+    if (_disposed) return null;
     final worker = _worker ??= PixelWorker();
     try {
       final bmp = await worker.run(

@@ -206,12 +206,16 @@ Made by the owner on 2026-12-03 unless noted.
   tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
   again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
   background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
-  automatically" is on (off by default); then a frame that passed the strict rule is added at once with the catalog
-  picture, and a mug that is sure only by its score still asks. After a mug was dealt with, the same mug is not
+  automatically" is on (off by default); then a frame that passed the strict rule is baked (style C) and matched
+  again, and added with the catalog picture only when that match also passes the strict rule for the same mug;
+  otherwise, and for a mug that is sure only by its score, it asks. Undo of an add from the live loop opens the top 5
+  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
-  another copy?". If the app stays unsure for 2.5 s, a strip of the three likeliest catalog mugs shows above the
-  controls (tap to add with the catalog picture, "More" for the top 5); it goes when the outline has been empty for
-  1 s. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
+  another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
+  at least 0.5, led two looks at least 1 s apart; then a strip of that look's three likeliest catalog mugs shows above
+  the controls and is **frozen**: no look runs and nothing in it changes until the user taps a mug (adds it with the
+  catalog picture), "More" (the top 5 of the same look) or "Scan again" (owner, 2026-12-19: a finger over the mug made
+  the suggestions change many times a second). Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
   photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
   `tools/push_frames.sh`).

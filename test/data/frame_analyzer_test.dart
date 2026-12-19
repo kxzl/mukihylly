@@ -258,6 +258,22 @@ void main() {
     );
   });
 
+  test('own photo during a live cut waits for it instead of giving up '
+      '(review of 0b4eb38)', () async {
+    final gate = Completer<Cutout>();
+    final slow = _Gated(gate);
+    analyzer = LiveFrameAnalyzer(segmenter: slow, matcher: RecordingMatcher());
+    final look = analyzer.analyze(mugFrame(), all);
+    await slow.reached.future.timeout(const Duration(seconds: 10));
+    final photo = analyzer.cutPhoto(mugFrame(), all);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(slow.cuts, 1, reason: 'waits for the live cut');
+    gate.complete(Cutout(drawnCutout()));
+    await look.timeout(const Duration(seconds: 10));
+    expect(await photo.timeout(const Duration(seconds: 10)), isNotNull);
+    expect(slow.cuts, 2);
+  });
+
   test('dispose during a look ends the look as a failed frame', () async {
     final gate = Completer<Cutout>();
     final slow = _Gated(gate);

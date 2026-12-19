@@ -238,6 +238,42 @@ void main() {
       expect(photo('alpha.png').existsSync(), isFalse);
     });
 
+    test('Undo of a copy add while its bake is written attaches nothing '
+        '(review of 0b4eb38)', () async {
+      // Owned, no photo: the copy add's bake could attach.
+      final store = storeOf({
+        'alpha': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026, 12, 1),
+        ),
+      });
+      final inEncoder = Completer<void>();
+      final release = Completer<void>();
+      final enc = _Enc(
+        webpBytes,
+        gate: () async {
+          inEncoder.complete();
+          await release.future;
+        },
+      );
+      final adder = ScanAdder(
+        store: store,
+        photos: webpStore(enc: enc),
+      );
+      final added = await adder.add('alpha', null);
+      expect(added.copy, isTrue);
+      final attach = adder.attachPhoto(added, tinyPng());
+      await inEncoder.future;
+      final undo = adder.undo(added);
+      release.complete();
+      await Future.wait([attach, undo]);
+      final entry = store.value.entryOf('alpha')!;
+      expect(entry.photo, isNull);
+      expect(entry.duplicates, 0);
+      await pumpEventQueue();
+      expect(photo('alpha.webp').existsSync(), isFalse);
+    });
+
     test('a copy add keeps the photo the mug already has', () async {
       final store = storeOf({
         'alpha': CollectionEntry(

@@ -346,16 +346,18 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the tapped tab springs up, the others drop back', (
+  testWidgets('the tapped tab rises into its disc, the others sink back', (
     tester,
   ) async {
     await _pumpHome(tester);
     double lift(String label) =>
-        tester.getTopLeft(find.text(label).hitTestable()).dy;
+        tester.getTopLeft(find.byKey(ValueKey('tab-icon-$label'))).dy;
     final before = lift('Not yet owned');
+    final shelf = lift('Shelf');
     await tester.tap(find.text('Not yet owned'));
     await tester.pumpAndSettle();
-    expect(lift('Not yet owned'), closeTo(before - BookTokens.tabSpring, 0.5));
+    expect(lift('Not yet owned'), closeTo(before - BookTokens.tabRise, 0.5));
+    expect(lift('Shelf'), closeTo(shelf + BookTokens.tabRise, 0.5));
   });
 
   testWidgets('reading order: title, ribbon, content, tabs', (tester) async {

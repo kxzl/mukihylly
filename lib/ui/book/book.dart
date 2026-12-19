@@ -20,3 +20,4 @@ export 'die_cut.dart';
 export 'paper_lift.dart';
 export 'paper_shadow.dart';
 export 'stand_up.dart';
+export 'tab_strip_painters.dart';

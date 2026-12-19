@@ -10,10 +10,10 @@ void main() {
     expect(OutlineGeometry.aspect, MugOutline.aspect);
   });
 
-  test('the outline sits at 55 % of the width, above the middle', () {
+  test('the outline sits at 90 % of the width, above the middle', () {
     final r = OutlineGeometry.outlineRect(const Size(400, 800));
-    expect(r.width, closeTo(220, 1e-9));
-    expect(r.height, closeTo(220 * 0.92, 1e-9));
+    expect(r.width, closeTo(360, 1e-9));
+    expect(r.height, closeTo(360 * 0.92, 1e-9));
     expect(r.center.dx, closeTo(200, 1e-9));
     // Alignment y -0.2: 40 % of the free height above it.
     expect(r.top, closeTo((800 - r.height) * 0.4, 1e-9));
@@ -32,13 +32,19 @@ void main() {
     expect(region.top, closeTo((r.top - grownY) / 800, 1e-9));
   });
 
-  test('a mug 25 to 40 cm away fits the outline at 1x', () {
-    // A 19.5:9 phone and a 16:9 stream of a main camera about 57 degrees
-    // across the short side: the view shows about 82 % of the frame's width,
-    // so at 30 cm about 27 cm. A 12 cm mug with its handle is 45 % of that;
-    // at 25 cm 54 %. The outline (55 %) takes it at a normal distance.
-    expect(OutlineGeometry.widthShare, inInclusiveRange(0.45, 0.6));
+  test('a big outline at 1x, and the crop follows it', () {
+    expect(OutlineGeometry.widthShare, 0.9);
     expect(ScanCamera.zoom, 1.0);
+    // A 19.5:9 phone, 16:9 stream: the crop covers the outline's area.
+    const view = Size(384, 777);
+    final r = OutlineGeometry.outlineRect(view);
+    final region = OutlineGeometry.outlineRegion(view, 9 / 16);
+    final frameW = 9 / 16 * view.height;
+    final ox = (view.width - frameW) / 2;
+    expect(region.left, lessThanOrEqualTo((r.left - ox) / frameW));
+    expect(region.right, greaterThanOrEqualTo((r.right - ox) / frameW));
+    expect(region.top, lessThanOrEqualTo(r.top / view.height));
+    expect(region.bottom, greaterThanOrEqualTo(r.bottom / view.height));
   });
 
   test('a wider frame is cropped at the sides, as the preview is', () {

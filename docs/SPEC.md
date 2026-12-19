@@ -199,7 +199,7 @@ Made by the owner on 2026-12-03 unless noted.
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
-  photo camera, and the outline takes 55% of the screen width, so a mug 25 to 40 cm away fits (owner, 2026-12-19). One
+  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. One
   frame that passes the strict auto-add rule, or the same top mug on two frames in a row
   each scoring at least 0.72, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
   catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic

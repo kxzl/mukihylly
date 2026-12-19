@@ -7,11 +7,11 @@ import 'camera_frame.dart';
 /// frame lies under it. The screen draws the outline at [outlineRect] and the
 /// live scan crops the frame to [outlineRegion], so the two always agree.
 abstract final class OutlineGeometry {
-  /// Share of the view's width the outline takes (handle included). Sized so
-  /// a mug held 25 to 40 cm away fits at 1x (owner, 2026-12-19: no zoom, no
-  /// long arm). Recognition matches against the catalog picture, so it needs
-  /// no more pixels than this gives (a 640 px crop).
-  static const double widthShare = 0.55;
+  /// Share of the view's width the outline takes (handle included). The
+  /// owner asked for a big outline at 1x (2026-12-19: no zoom; then "twice as
+  /// big" than 0.55): the mug fills it at about 15 to 20 cm. The live crop
+  /// follows it ([outlineRegion]) and is scaled to 640 px for the cut.
+  static const double widthShare = 0.9;
 
   /// Height divided by width of the outline (`MugOutline.aspect`).
   static const double aspect = 0.92;

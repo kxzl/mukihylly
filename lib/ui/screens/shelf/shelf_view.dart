@@ -102,7 +102,12 @@ class _ShelfViewState extends State<ShelfView> {
         if (series != null)
           SliverToBoxAdapter(
             child: _SeriesFilterBar(
-              series: series,
+              series:
+                  [
+                    for (final mug in catalog.mugs)
+                      if (mug.series == series) mug.localSeries ?? series,
+                  ].firstOrNull ??
+                  series,
               onClear: () => setState(() => _series = null),
             ),
           ),

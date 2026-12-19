@@ -10,7 +10,7 @@ import datetime as dt
 import json
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,7 @@ ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 EDITIONS = ("regular", "seasonal", "limited", "special", "exclusive")
 SEASONS = ("spring", "summer", "autumn", "winter")
 SIDES = ("a", "b")
+LANGS = ("nb", "fi", "sv")  # shown-name languages besides English; the app falls back to English
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = HERE.parent
@@ -86,6 +87,7 @@ class Series:
     key: str
     name: str
     prefix: str
+    names: dict[str, str] = field(default_factory=dict)  # language code -> display name
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,7 @@ class Mug:
     source_note: str | None = None
     draft_fields: tuple[str, ...] = ()
     replaced_by: str | None = None
+    names: dict[str, str] = field(default_factory=dict)  # language code -> name (name_nb, name_fi, name_sv)
 
     @classmethod
     def from_dict(cls, d: dict) -> Mug:
@@ -130,9 +133,10 @@ class Mug:
             source_note=d.get("source_note"),
             draft_fields=tuple(d.get("draft_fields") or ()),
             replaced_by=d.get("replaced_by"),
+            names={c: d[f"name_{c}"] for c in LANGS if d.get(f"name_{c}")},
         )
 
-    def to_catalog(self, series_name: str) -> dict:
+    def to_catalog(self, series_name: str, series_names: dict[str, str] | None = None) -> dict:
         """The shipped form. Left out: source_note, photo, draft_fields, edited, replaced_by."""
         out: dict[str, Any] = {
             "id": self.id,
@@ -143,6 +147,11 @@ class Mug:
             "series_id": self.series,
             "edition": self.edition,
         }
+        for c in LANGS:
+            if c in self.names:
+                out[f"name_{c}"] = self.names[c]
+            if series_names and c in series_names:
+                out[f"series_{c}"] = series_names[c]
         if self.aliases:
             out["aliases"] = list(self.aliases)
         if self.retired is not None:
@@ -168,9 +177,13 @@ def parse_series(data: Any) -> list[Series]:
     prefixes: set[str] = set()
     for i, item in enumerate(data["series"]):
         where = f"series[{i}]"
-        if not isinstance(item, dict) or set(item) != {"key", "name", "prefix"}:
-            raise ModelError(f"{where}: needs exactly key, name, prefix")
+        allowed = {"key", "name", "prefix", *(f"name_{c}" for c in LANGS)}
+        if not isinstance(item, dict) or not {"key", "name", "prefix"} <= set(item) <= allowed:
+            raise ModelError(f"{where}: needs key, name, prefix, and may have {', '.join(sorted(allowed - {'key', 'name', 'prefix'}))}")
         key, name, prefix = item["key"], item["name"], item["prefix"]
+        names = {c: item[f"name_{c}"].strip() for c in LANGS if isinstance(item.get(f"name_{c}"), str) and item[f"name_{c}"].strip()}
+        if any(f"name_{c}" in item and c not in names for c in LANGS):
+            raise ModelError(f"{where}: a translated name must be a non-empty string")
         if not (isinstance(key, str) and ID_RE.match(key)):
             raise ModelError(f"{where}: bad key {key!r}")
         if not (isinstance(name, str) and name.strip()):
@@ -183,7 +196,7 @@ def parse_series(data: Any) -> list[Series]:
             raise ModelError(f"{where}: duplicate prefix {prefix!r}")
         keys.add(key)
         prefixes.add(prefix)
-        out.append(Series(key, name.strip(), prefix))
+        out.append(Series(key, name.strip(), prefix, names))
     return out
 
 

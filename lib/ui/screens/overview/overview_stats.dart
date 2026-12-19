@@ -55,13 +55,18 @@ class SeriesMug {
 class SeriesProgress {
   const SeriesProgress({
     required this.name,
+    String? label,
     required this.owned,
     required this.total,
     this.mugs = const [],
     this.slot = 0,
-  });
+  }) : label = label ?? name;
 
+  /// The English series name: the key for filters and routes.
   final String name;
+
+  /// The name in the language in use, for display.
+  final String label;
   final int owned;
   final int total;
 
@@ -193,8 +198,11 @@ OverviewStats computeOverviewStats({
     }
   }
 
+  String labelOf(String name) => seriesMugs[name]!.first.localSeries ?? name;
   final names = seriesTotal.keys.toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    ..sort(
+      (a, b) => labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase()),
+    );
   SeriesProgress progress(String name) {
     // Oldest first, then by name, so the plank reads like the catalog.
     final list = [...seriesMugs[name]!]
@@ -204,6 +212,7 @@ OverviewStats computeOverviewStats({
       });
     return SeriesProgress(
       name: name,
+      label: labelOf(name),
       owned: seriesOwned[name] ?? 0,
       total: seriesTotal[name]!,
       slot: MugPicture.seriesSlot(list.first),

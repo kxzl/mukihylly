@@ -14,6 +14,9 @@
       "maxLength": 80
     },
     "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "name_nb": { "description": "Norwegian name shown when the app is in that language. Missing = the app shows `name`.", "type": "string", "minLength": 1, "maxLength": 120 },
+    "name_fi": { "description": "Finnish name shown when the app is in that language. Missing = the app shows `name`.", "type": "string", "minLength": 1, "maxLength": 120 },
+    "name_sv": { "description": "Swedish name shown when the app is in that language. Missing = the app shows `name`.", "type": "string", "minLength": 1, "maxLength": 120 },
     "aliases": {
       "description": "Other-language names, for search.",
       "type": "array",

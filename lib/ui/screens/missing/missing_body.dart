@@ -214,7 +214,7 @@ class _MugRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final meta = Strings.mugMeta(mug.year, mug.series);
+    final meta = Strings.mugMeta(mug.year, mug.localSeries);
     final retired = mug.retired;
     final status = retired == null
         ? Strings.inShops
@@ -226,7 +226,7 @@ class _MugRow extends StatelessWidget {
     // row reads as a button.
     final metaLine = [
       if (mug.year != null) '${mug.year}',
-      ?mug.series,
+      ?mug.localSeries,
       status,
       ?edition,
     ].join(_statusJoin);
@@ -248,7 +248,7 @@ class _MugRow extends StatelessWidget {
                     onTap: () => AppRoutes.openMug(context, mug.id),
                     // One button: the name, then what the row shows below it.
                     semanticLabel: [
-                      mug.name,
+                      mug.localName,
                       ?meta,
                       status,
                       ?edition,
@@ -274,7 +274,7 @@ class _MugRow extends StatelessWidget {
                                 spacing: AppSpacing.xs,
                                 children: [
                                   Text(
-                                    mug.name,
+                                    mug.localName,
                                     style: pencilLabelStyle(
                                       context,
                                       AppTextSizes.button,

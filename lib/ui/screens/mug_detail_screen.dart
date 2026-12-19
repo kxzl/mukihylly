@@ -62,7 +62,7 @@ class MugDetailScreen extends StatelessWidget {
       if (mug == null) {
         message = Center(child: Text(Strings.mugNotFound));
       } else {
-        title = mug.name;
+        title = mug.localName;
       }
     }
     final header = BookHeader(title: title, back: true);
@@ -249,7 +249,7 @@ class _MugFloor extends StatelessWidget {
     final currency = collection.settings.currency;
     final rate = eurRates[currency] ?? 1;
     final year = mug.year;
-    final series = mug.series;
+    final series = mug.localSeries;
     final hint = mug.valueHint;
     final guideShown = hint != null && hint.currency == catalogCurrency;
     String money(num eur) => Strings.money(eur * rate, currency);
@@ -298,6 +298,10 @@ class _MugFloor extends StatelessWidget {
             ),
           ),
         _KindLine(mug: mug),
+        if (mug.localDescription case final description?) ...[
+          const SizedBox(height: AppSpacing.s),
+          Text(description, style: text.bodyMedium),
+        ],
         const SizedBox(height: AppSpacing.m),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

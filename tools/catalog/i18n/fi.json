@@ -1,0 +1,1113 @@
+{
+ "language": "fi",
+ "series": {
+  "First colours": "Ensimmäiset värit",
+  "Character mugs": "Hahmomukit",
+  "Summer mugs": "Kesämukit",
+  "Winter mugs": "Talvimukit",
+  "Moomin Day": "Muumin päivä",
+  "Special editions": "Erikoisjulkaisut",
+  "ABC letter mugs": "ABC-kirjainmukit",
+  "Other cups": "Muut kupit"
+ },
+ "mugs": {
+  "m-1": {
+   "en": "Green",
+   "source": "official",
+   "name": "Vihreä",
+   "note": "wiki name is 'Muki vihreä', the word muki (mug) dropped"
+  },
+  "m-2": {
+   "en": "Rose",
+   "source": "official",
+   "name": "Roosa"
+  },
+  "m-3": {
+   "en": "Blue",
+   "source": "official",
+   "name": "Sininen"
+  },
+  "m-4": {
+   "en": "Yellow",
+   "source": "official",
+   "name": "Keltainen"
+  },
+  "m-5": {
+   "en": "Dark Green",
+   "source": "official",
+   "name": "Tummanvihreä"
+  },
+  "m-6": {
+   "en": "Dark Rose",
+   "source": "official",
+   "name": "Tumma roosa"
+  },
+  "m-7": {
+   "en": "Dark Blue",
+   "source": "official",
+   "name": "Tummansininen"
+  },
+  "m-8": {
+   "en": "Dark Yellow",
+   "source": "official",
+   "name": "Tumma keltainen"
+  },
+  "m-9": {
+   "en": "Drawing",
+   "source": "official",
+   "name": "Piirustus",
+   "note": "it may mean Painter, check"
+  },
+  "m-10": {
+   "en": "Peace",
+   "source": "official",
+   "name": "Rauha"
+  },
+  "m-11": {
+   "en": "Office",
+   "source": "official",
+   "name": "Toimisto"
+  },
+  "m-12": {
+   "en": "Love",
+   "source": "official",
+   "name": "Rakkaus"
+  },
+  "m-13": {
+   "en": "Christmas Greeting",
+   "source": "official",
+   "name": "Joulutervehdys"
+  },
+  "m-14": {
+   "en": "Moominpappa Thinking",
+   "source": "official",
+   "name": "Muumipappa tuumiskelee",
+   "note": "sv shop name was 'Svart Muminpappa' (Black Moominpappa), name translated from the English title"
+  },
+  "m-15": {
+   "en": "Moominmamma and Berries",
+   "source": "official",
+   "name": "Muumimamma ja marjat",
+   "note": "sv shop name was 'Muminmamma Röd'"
+  },
+  "m-16": {
+   "en": "Moomintroll on Ice",
+   "source": "official",
+   "name": "Muumipeikko jäällä"
+  },
+  "m-17": {
+   "en": "Little My Sliding",
+   "source": "official",
+   "name": "Pikku Myy liukumäessä"
+  },
+  "m-18": {
+   "en": "Millennium",
+   "source": "unchanged"
+  },
+  "m-19": {
+   "en": "Stinky",
+   "source": "official",
+   "name": "Haisuli",
+   "note": "Stinky is the Swedish name too"
+  },
+  "m-20": {
+   "en": "Snorkmaiden (yellow)",
+   "source": "translated",
+   "name": "Niiskuneiti (keltainen)",
+   "note": "colour added to the official character name"
+  },
+  "m-21": {
+   "en": "Snufkin",
+   "source": "official",
+   "name": "Nuuskamuikkunen"
+  },
+  "m-22": {
+   "en": "Family",
+   "source": "official",
+   "name": "Perhe"
+  },
+  "m-23": {
+   "en": "Sniff",
+   "source": "official",
+   "name": "Nipsu",
+   "note": "Sniff is the Swedish name too"
+  },
+  "m-24": {
+   "en": "Fazer Special Mug",
+   "source": "translated",
+   "name": "Fazer-erikoismuki",
+   "note": "alias was 'Fazer (400 kpl)'"
+  },
+  "m-25": {
+   "en": "Christmas Mug",
+   "source": "official",
+   "name": "Joulumuki"
+  },
+  "m-26": {
+   "en": "Fillyjonk",
+   "source": "official",
+   "name": "Vilijonkka"
+  },
+  "m-27": {
+   "en": "Hemulen",
+   "source": "official",
+   "name": "Hemuli",
+   "note": "Hemulen is the Swedish name too"
+  },
+  "m-28": {
+   "en": "Moomintroll Daydreaming",
+   "source": "official",
+   "name": "Muumipeikko unelmoi",
+   "note": "edition count '(2005 kpl)' dropped"
+  },
+  "m-29": {
+   "en": "Groke",
+   "source": "official",
+   "name": "Mörkö"
+  },
+  "m-30": {
+   "en": "Thingumy and Bob",
+   "source": "official",
+   "name": "Tiuhti ja Viuhti"
+  },
+  "m-31": {
+   "en": "Too-Ticky",
+   "source": "official",
+   "name": "Tuutikki"
+  },
+  "m-32": {
+   "en": "Dive",
+   "source": "official",
+   "name": "Uimahyppy"
+  },
+  "m-33": {
+   "en": "Dive with Seashells",
+   "source": "official",
+   "name": "Uimahyppy simpukoilla"
+  },
+  "m-34": {
+   "en": "Winternight",
+   "source": "official",
+   "name": "Talviyö"
+  },
+  "m-35": {
+   "en": "Hattifatteners",
+   "source": "official",
+   "name": "Hattivatit"
+  },
+  "m-36": {
+   "en": "Dolphin Dive",
+   "source": "official",
+   "name": "Delfiinisukellus"
+  },
+  "m-37": {
+   "en": "Snow Lantern",
+   "source": "official",
+   "name": "Lumilyhty"
+  },
+  "m-38": {
+   "en": "Sniff Turquoise",
+   "source": "official",
+   "name": "Nipsu turkoosi"
+  },
+  "m-39": {
+   "en": "On the Beach",
+   "source": "official",
+   "name": "Rantaelämää"
+  },
+  "m-40": {
+   "en": "Little My",
+   "source": "official",
+   "name": "Pikku Myy"
+  },
+  "m-41": {
+   "en": "Mymble",
+   "source": "official",
+   "name": "Mymmeli"
+  },
+  "m-42": {
+   "en": "Winter Bonfire",
+   "source": "official",
+   "name": "Talvinuotio"
+  },
+  "m-43": {
+   "en": "Siesta",
+   "source": "unchanged"
+  },
+  "m-44": {
+   "en": "Inspector",
+   "source": "official",
+   "name": "Poliisimestari"
+  },
+  "m-45": {
+   "en": "Adventure",
+   "source": "official",
+   "name": "Seikkailu"
+  },
+  "m-46": {
+   "en": "Christmas Surprise",
+   "source": "official",
+   "name": "Jouluyllätys"
+  },
+  "m-47": {
+   "en": "Night Sailing",
+   "source": "official",
+   "name": "Iltapurjehdus"
+  },
+  "m-48": {
+   "en": "Muddler",
+   "source": "official",
+   "name": "Hosuli"
+  },
+  "m-49": {
+   "en": "Rose Garden",
+   "source": "official",
+   "name": "Ruusutarha"
+  },
+  "m-50": {
+   "en": "Skiing Competition",
+   "source": "official",
+   "name": "Hiihtokilpailu"
+  },
+  "m-51": {
+   "en": "Fuzzy",
+   "source": "official",
+   "name": "Sosuli"
+  },
+  "m-52": {
+   "en": "Soap Bubbles",
+   "source": "official",
+   "name": "Saippuakuplia"
+  },
+  "m-53": {
+   "en": "Winter Games",
+   "source": "official",
+   "name": "Lumileikkejä"
+  },
+  "m-54": {
+   "en": "Mymble's Mother",
+   "source": "official",
+   "name": "Mymmelin äiti"
+  },
+  "m-55": {
+   "en": "Primadonna's Horse",
+   "source": "official",
+   "name": "Primadonnan hevonen"
+  },
+  "m-56": {
+   "en": "Hurray!",
+   "source": "official",
+   "name": "Hurraa!"
+  },
+  "m-57": {
+   "en": "Stockmann 150th Anniversary",
+   "source": "official",
+   "name": "Stockmann 150 erikoismuki"
+  },
+  "m-58": {
+   "en": "Winter Forest",
+   "source": "official",
+   "name": "Talvimetsä"
+  },
+  "m-59": {
+   "en": "Snorkmaiden and Poet",
+   "source": "official",
+   "name": "Niiskuneiti ja runoilija"
+  },
+  "m-60": {
+   "en": "Snorkmaiden Pink",
+   "source": "official",
+   "name": "Niiskuneiti pinkki"
+  },
+  "m-61": {
+   "en": "Moomintroll Turquoise",
+   "source": "official",
+   "name": "Muumipeikko turkoosi"
+  },
+  "m-62": {
+   "en": "Adventure Move",
+   "source": "official",
+   "name": "Seikkailu muutto"
+  },
+  "m-63": {
+   "en": "Under the Tree",
+   "source": "official",
+   "name": "Kuusen alla"
+  },
+  "m-64": {
+   "en": "Moominpappa Dark Blue",
+   "source": "official",
+   "name": "Muumipappa tummansininen"
+  },
+  "m-65": {
+   "en": "Sailing with Nibling and Too-Ticky",
+   "source": "official",
+   "name": "Purjehtien Tahmatassu ja Tuutikki"
+  },
+  "m-66": {
+   "en": "Tove's Jubilee",
+   "source": "official",
+   "name": "Toven juhla"
+  },
+  "m-67": {
+   "en": "Tove's Jubilee (with Glasses)",
+   "source": "official",
+   "name": "Toven juhla (laseilla)"
+  },
+  "m-68": {
+   "en": "Moominmamma Apricot",
+   "source": "official",
+   "name": "Muumimamma aprikoosi"
+  },
+  "m-69": {
+   "en": "Skiing with Mr. Brisk",
+   "source": "official",
+   "name": "Hiihtäen kera herra Virkkunen"
+  },
+  "m-70": {
+   "en": "Snufkin Green",
+   "source": "official",
+   "name": "Nuuskamuikkunen vihreä"
+  },
+  "m-71": {
+   "en": "Moominhouse",
+   "source": "official",
+   "name": "Muumitalo"
+  },
+  "m-72": {
+   "en": "Moment on the Shore",
+   "source": "official",
+   "name": "Hetki rannalla"
+  },
+  "m-73": {
+   "en": "Little My Red",
+   "source": "official",
+   "name": "Pikku Myy punainen"
+  },
+  "m-74": {
+   "en": "Keep Waters Clean",
+   "source": "official",
+   "name": "Pidä vedet puhtaina"
+  },
+  "m-75": {
+   "en": "Hibernation",
+   "source": "official",
+   "name": "Talviuni"
+  },
+  "m-76": {
+   "en": "Our Coast",
+   "source": "official",
+   "name": "Rannikkomme"
+  },
+  "m-77": {
+   "en": "Too-Ticky Violet",
+   "source": "official",
+   "name": "Tuutikki violetti"
+  },
+  "m-78": {
+   "en": "Ancestor Black",
+   "source": "official",
+   "name": "Esi-isä musta"
+  },
+  "m-79": {
+   "en": "Midsummer",
+   "source": "official",
+   "name": "Juhannus"
+  },
+  "m-80": {
+   "en": "Snow Horse",
+   "source": "official",
+   "name": "Lumihevonen"
+  },
+  "m-81": {
+   "en": "Moominvalley",
+   "source": "official",
+   "name": "Muumilaakso"
+  },
+  "m-82": {
+   "en": "Summer Theatre",
+   "source": "official",
+   "name": "Kesäteatteri"
+  },
+  "m-83": {
+   "en": "True to Its Origins",
+   "source": "official",
+   "name": "Alkuperää kunnioittaen"
+  },
+  "m-84": {
+   "en": "Spring Winter",
+   "source": "official",
+   "name": "Kevättalvi"
+  },
+  "m-85": {
+   "en": "Thingumy and Bob Green",
+   "source": "official",
+   "name": "Tiuhti ja Viuhti vihreä"
+  },
+  "m-86": {
+   "en": "Hobgoblin Purple",
+   "source": "official",
+   "name": "Taikuri liila"
+  },
+  "m-87": {
+   "en": "Going on vacation",
+   "source": "official",
+   "name": "Lähdetään lomalle"
+  },
+  "m-88": {
+   "en": "Friendship",
+   "source": "official",
+   "name": "Ystävyys"
+  },
+  "m-89": {
+   "en": "Moomin's Day 2018",
+   "source": "translated",
+   "name": "Muumin päivä 2018",
+   "note": "year added to the official day name"
+  },
+  "m-90": {
+   "en": "Light Snowfall",
+   "source": "official",
+   "name": "Hento lumisade"
+  },
+  "m-91": {
+   "en": "Moomintroll Grass Green",
+   "source": "official",
+   "name": "Muumipeikko nurmenvihreä"
+  },
+  "m-92": {
+   "en": "Ninny Powder",
+   "source": "official",
+   "name": "Ninni puuteri"
+  },
+  "m-93": {
+   "en": "Moominvalley Park Japan 2019",
+   "source": "unchanged"
+  },
+  "m-94": {
+   "en": "Evening Swim",
+   "source": "official",
+   "name": "Iltauinti"
+  },
+  "m-95": {
+   "en": "The Last Dragon",
+   "source": "official",
+   "name": "Viimeinen lohikäärme"
+  },
+  "m-96": {
+   "en": "Night of the Groke",
+   "source": "official",
+   "name": "Yksin kotona",
+   "note": "Yksin kotona; the shop name means Home Alone"
+  },
+  "m-97": {
+   "en": "Golden Tale",
+   "source": "official",
+   "name": "Kultainen häntä"
+  },
+  "m-98": {
+   "en": "Midwinter",
+   "source": "official",
+   "name": "Taikatalvi"
+  },
+  "m-99": {
+   "en": "Sleep Well",
+   "source": "official",
+   "name": "Nuku hyvin"
+  },
+  "m-100": {
+   "en": "Crown Snow-Load",
+   "source": "official",
+   "name": "Tykkylumi"
+  },
+  "m-101": {
+   "en": "Snorkmaiden (lilac)",
+   "source": "official",
+   "name": "Niiskuneiti liila"
+  },
+  "m-102": {
+   "en": "Misabel",
+   "source": "official",
+   "name": "Miisa keltainen"
+  },
+  "m-103": {
+   "en": "Relaxing",
+   "source": "official",
+   "name": "Loikoilua",
+   "note": "matched by theme, check"
+  },
+  "m-104": {
+   "en": "The Fire Spirit",
+   "source": "official",
+   "name": "Nuuskamuikkunen ja tulenhenki"
+  },
+  "m-105": {
+   "en": "Moominmamma's Mural",
+   "source": "official",
+   "name": "Muumimamman muraali"
+  },
+  "m-106": {
+   "en": "Snow Blizzard",
+   "source": "official",
+   "name": "Lumituisku"
+  },
+  "m-107": {
+   "en": "Moominmamma Marmalade",
+   "source": "official",
+   "name": "Muumimamma marmeladi"
+  },
+  "m-108": {
+   "en": "Fillyjonk Grey",
+   "source": "official",
+   "name": "Vilijonkka harmaa"
+  },
+  "m-109": {
+   "en": "Summer Together",
+   "source": "official",
+   "name": "Yhdessä"
+  },
+  "m-110": {
+   "en": "Moomin's Day 2021",
+   "source": "translated",
+   "name": "Muumin päivä 2021"
+  },
+  "m-111": {
+   "en": "In the Mountains",
+   "source": "official",
+   "name": "Vuorilla"
+  },
+  "m-112": {
+   "en": "Snow Moonlight",
+   "source": "official",
+   "name": "Lumikuutamo"
+  },
+  "m-113": {
+   "en": "Yellow 0.4 L",
+   "source": "official",
+   "name": "Keltainen 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-114": {
+   "en": "Blue 0.4 L",
+   "source": "official",
+   "name": "Sininen 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-115": {
+   "en": "Little My and Meadow",
+   "source": "official",
+   "name": "Pikku Myy niityllä"
+  },
+  "m-116": {
+   "en": "Stinky in Action",
+   "source": "official",
+   "name": "Haisuli vauhdissa"
+  },
+  "m-117": {
+   "en": "Fishing",
+   "source": "official",
+   "name": "Kalassa"
+  },
+  "m-118": {
+   "en": "ABC Snufkin",
+   "source": "translated",
+   "name": "ABC Nuuskamuikkunen",
+   "note": "official long name is 'Muumit x Punainen Risti Nuuskamuikkunen'"
+  },
+  "m-119": {
+   "en": "ABC Moomintroll",
+   "source": "translated",
+   "name": "ABC Muumipeikko",
+   "note": "official long name is 'Muumit x Punainen Risti Muumipeikko'"
+  },
+  "m-120": {
+   "en": "Winter Wonders",
+   "source": "official",
+   "name": "Talven ihmeet"
+  },
+  "m-121": {
+   "en": "ABC L",
+   "source": "unchanged"
+  },
+  "m-122": {
+   "en": "ABC O",
+   "source": "unchanged"
+  },
+  "m-123": {
+   "en": "ABC V",
+   "source": "unchanged"
+  },
+  "m-124": {
+   "en": "ABC E",
+   "source": "unchanged"
+  },
+  "m-125": {
+   "en": "ABC H",
+   "source": "unchanged"
+  },
+  "m-126": {
+   "en": "ABC M",
+   "source": "unchanged"
+  },
+  "m-127": {
+   "en": "Moominpappa Grey",
+   "source": "official",
+   "name": "Muumipappa harmaa"
+  },
+  "m-128": {
+   "en": "Hemulen Yellow",
+   "source": "official",
+   "name": "Hemuli keltainen"
+  },
+  "m-129": {
+   "en": "Moominvalley Park Japan 2023",
+   "source": "unchanged"
+  },
+  "m-130": {
+   "en": "Garden Party",
+   "source": "official",
+   "name": "Puutarhajuhlat"
+  },
+  "m-131": {
+   "en": "Sea Breeze",
+   "source": "official",
+   "name": "Merituuli"
+  },
+  "m-132": {
+   "en": "Sea Breeze Platinum",
+   "source": "official",
+   "name": "Merituuli Platina",
+   "note": "edition count dropped"
+  },
+  "m-133": {
+   "en": "Love 0.4 L",
+   "source": "official",
+   "name": "Rakkaus 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-134": {
+   "en": "Peace 0.4 L",
+   "source": "official",
+   "name": "Rauha 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-135": {
+   "en": "Journey",
+   "source": "official",
+   "name": "Matkalla",
+   "note": "'(Finnair 100 vuotta)' dropped"
+  },
+  "m-136": {
+   "en": "Sliding",
+   "source": "official",
+   "name": "Mäenlasku"
+  },
+  "m-137": {
+   "en": "Muskrat",
+   "source": "official",
+   "name": "Piisamirotta"
+  },
+  "m-138": {
+   "en": "Sniff Blue",
+   "source": "official",
+   "name": "Nipsu sininen"
+  },
+  "m-139": {
+   "en": "Love Blue 0.4 L",
+   "source": "official",
+   "name": "Rakkaus sininen 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-140": {
+   "en": "Berry Season",
+   "source": "official",
+   "name": "Marjassa"
+  },
+  "m-141": {
+   "en": "Moomin's Day 2024 (Spring)",
+   "source": "translated",
+   "name": "Muumin päivä 2024 (kevät)",
+   "note": "shop name 'Kevät (Muumin päivä 2024)' reordered"
+  },
+  "m-142": {
+   "en": "Moomintroll on Ice 0.4 L",
+   "source": "official",
+   "name": "Muumipeikko jäällä 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-143": {
+   "en": "Little My Sliding 0.4 L",
+   "source": "official",
+   "name": "Pikku Myy liukumäessä 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-144": {
+   "en": "Snorkmaiden 0.4 L",
+   "source": "official",
+   "name": "Niiskuneiti 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-145": {
+   "en": "Family 0.4 L",
+   "source": "official",
+   "name": "Perhe 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-146": {
+   "en": "Ski Jumping",
+   "source": "official",
+   "name": "Mäkihyppy"
+  },
+  "m-147": {
+   "en": "ABC C",
+   "source": "unchanged"
+  },
+  "m-148": {
+   "en": "ABC J",
+   "source": "unchanged"
+  },
+  "m-149": {
+   "en": "ABC K",
+   "source": "unchanged"
+  },
+  "m-150": {
+   "en": "ABC P",
+   "source": "unchanged"
+  },
+  "m-151": {
+   "en": "ABC T",
+   "source": "unchanged"
+  },
+  "m-152": {
+   "en": "ABC W",
+   "source": "unchanged"
+  },
+  "m-153": {
+   "en": "Home, Hand-painted",
+   "source": "official",
+   "name": "Koti, käsinmaalattu",
+   "note": "edition count dropped"
+  },
+  "m-154": {
+   "en": "Home at Last",
+   "source": "official",
+   "name": "Viimein kotona"
+  },
+  "m-155": {
+   "en": "Family Time",
+   "source": "official",
+   "name": "Perheen parissa"
+  },
+  "m-156": {
+   "en": "Friends Forever",
+   "source": "official",
+   "name": "Sydänystävät"
+  },
+  "m-157": {
+   "en": "ABC B",
+   "source": "unchanged"
+  },
+  "m-158": {
+   "en": "ABC G",
+   "source": "unchanged"
+  },
+  "m-159": {
+   "en": "ABC Q",
+   "source": "unchanged"
+  },
+  "m-160": {
+   "en": "ABC U",
+   "source": "unchanged"
+  },
+  "m-161": {
+   "en": "ABC X",
+   "source": "unchanged"
+  },
+  "m-162": {
+   "en": "ABC Z",
+   "source": "unchanged"
+  },
+  "m-163": {
+   "en": "Opera",
+   "source": "unchanged"
+  },
+  "m-164": {
+   "en": "Home at Last 0.4 L",
+   "source": "official",
+   "name": "Kotona viimein 0,4 L",
+   "note": "size suffix added"
+  },
+  "m-165": {
+   "en": "Moomin's Day 2025",
+   "source": "official",
+   "name": "Muumin päivä 2025"
+  },
+  "m-166": {
+   "en": "Daydreams",
+   "source": "official",
+   "name": "Unelmia",
+   "note": "shop name had '(BEAMS Japan, 80th anniversary)' dropped"
+  },
+  "m-167": {
+   "en": "Ice Swimming",
+   "source": "official",
+   "name": "Avantouinti"
+  },
+  "m-168": {
+   "en": "Festive Moments",
+   "source": "official",
+   "name": "Juhlan aika"
+  },
+  "m-169": {
+   "en": "Loving Care",
+   "source": "official",
+   "name": "Hellyys"
+  },
+  "m-170": {
+   "en": "Sweethearts",
+   "source": "official",
+   "name": "Sydänkäpyset"
+  },
+  "m-171": {
+   "en": "Love 30th Anniversary Limited Edition",
+   "source": "official",
+   "name": "Rakkaus 30-vuotisjuhla Limited Edition"
+  },
+  "m-x-muumitytto": {
+   "en": "Moomin Girl (Muumityttö)",
+   "source": "official",
+   "name": "Muumityttö"
+  },
+  "m-x-muumipoika": {
+   "en": "Moomin Boy (Muumipoika)",
+   "source": "official",
+   "name": "Muumipoika"
+  },
+  "m-x-green-04l": {
+   "en": "Green 0.4 L",
+   "source": "translated",
+   "name": "Vihreä 0,4 L"
+  },
+  "m-x-rose-04l": {
+   "en": "Rose 0.4 L",
+   "source": "translated",
+   "name": "Roosa 0,4 L"
+  },
+  "o-primadonna-s-horse-pink": {
+   "en": "Primadonna's Horse Pink (coming 2027)",
+   "source": "translated",
+   "name": "Primadonnan hevonen vaaleanpunainen (tulossa 2027)"
+  },
+  "o-snufkin-blue": {
+   "en": "Snufkin Blue (coming 2027)",
+   "source": "translated",
+   "name": "Nuuskamuikkunen sininen (tulossa 2027)"
+  },
+  "o-tea-26-cl-haru-gronn": {
+   "en": "Haru Green tea cup 0.26 L",
+   "source": "translated",
+   "name": "Haru vihreä teekuppi 0,26 L"
+  },
+  "o-gift-of-love": {
+   "en": "Gift of Love",
+   "source": "translated",
+   "name": "Rakkauden lahja"
+  },
+  "o-winternight-glow": {
+   "en": "Winternight Glow",
+   "source": "translated",
+   "name": "Talviyön hehku"
+  },
+  "o-love-beige-0-4-l": {
+   "en": "Love Beige 0.4 L",
+   "source": "translated",
+   "name": "Rakkaus beige 0,4 L"
+  },
+  "o-rebel-club-talk-it-all-out-0-4-l": {
+   "en": "Rebel Club: Talk it All Out 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club: Talk it All Out 0,4 L",
+   "note": "English product name kept, size comma"
+  },
+  "o-rebel-club-party-queue-0-4-l": {
+   "en": "Rebel Club: Party Queue 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club: Party Queue 0,4 L",
+   "note": "English product name kept, size comma"
+  },
+  "o-rebel-club-boss-lady-0-4-l": {
+   "en": "Rebel Club: Boss Lady 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club: Boss Lady 0,4 L",
+   "note": "English product name kept, size comma"
+  },
+  "o-rebel-club-0-4-l": {
+   "en": "Rebel Club 0.4 L",
+   "source": "translated",
+   "name": "Rebel Club 0,4 L",
+   "note": "English product name kept, size comma"
+  },
+  "o-summer-dance": {
+   "en": "Summer Dance",
+   "source": "unchanged"
+  },
+  "o-holiday-rush": {
+   "en": "Holiday Rush",
+   "source": "translated",
+   "name": "Lomakiire"
+  },
+  "o-haru": {
+   "en": "Haru",
+   "source": "unchanged"
+  },
+  "o-abc-ae": {
+   "en": "ABC Ä 0.4 L",
+   "source": "translated",
+   "name": "ABC Ä 0,4 L"
+  },
+  "o-abc-n": {
+   "en": "ABC N 0.4 L",
+   "source": "translated",
+   "name": "ABC N 0,4 L"
+  },
+  "o-abc-y": {
+   "en": "ABC Y 0.4 L",
+   "source": "translated",
+   "name": "ABC Y 0,4 L"
+  },
+  "o-tea-26cl-haru": {
+   "en": "Haru tea cup 0.26 L",
+   "source": "translated",
+   "name": "Haru-teekuppi 0,26 L"
+  },
+  "o-abc-s": {
+   "en": "ABC S 0.4 L",
+   "source": "translated",
+   "name": "ABC S 0,4 L"
+  },
+  "o-abc-r": {
+   "en": "ABC R 0.4 L",
+   "source": "translated",
+   "name": "ABC R 0,4 L"
+  },
+  "o-abc-d": {
+   "en": "ABC D 0.4 L",
+   "source": "translated",
+   "name": "ABC D 0,4 L"
+  },
+  "o-abc-i": {
+   "en": "ABC I 0.4 L",
+   "source": "translated",
+   "name": "ABC I 0,4 L"
+  },
+  "o-abc-a": {
+   "en": "ABC A 0.4 L",
+   "source": "translated",
+   "name": "ABC A 0,4 L"
+  },
+  "o-abc-f": {
+   "en": "ABC F 0.4 L",
+   "source": "translated",
+   "name": "ABC F 0,4 L"
+  },
+  "o-mini-primadonnas-hest-rosa": {
+   "en": "Mini: Primadonna's Horse Pink",
+   "source": "translated",
+   "name": "Mini: Primadonnan hevonen vaaleanpunainen"
+  },
+  "o-mini-snusmumrikken-bla": {
+   "en": "Mini: Snufkin Blue",
+   "source": "translated",
+   "name": "Mini: Nuuskamuikkunen sininen"
+  },
+  "o-mini-kjaerlighetsgave": {
+   "en": "Mini: Gift of Love",
+   "source": "translated",
+   "name": "Mini: Rakkauden lahja"
+  },
+  "o-mini-bisamrotta": {
+   "en": "Mini: Muskrat",
+   "source": "translated",
+   "name": "Mini: Piisamirotta"
+  },
+  "o-mini-sniff": {
+   "en": "Mini: Sniff",
+   "source": "translated",
+   "name": "Mini: Nipsu"
+  },
+  "o-mini-haru-snorkfroken": {
+   "en": "Mini: Haru Snorkmaiden",
+   "source": "translated",
+   "name": "Mini: Haru Niiskuneiti"
+  },
+  "o-mini-summer-dance": {
+   "en": "Mini: Summer Dance",
+   "source": "unchanged"
+  },
+  "o-mini-ferieklar": {
+   "en": "Mini: Holiday Rush",
+   "source": "translated",
+   "name": "Mini: Lomakiire"
+  },
+  "o-mini-haru-mummitrollet": {
+   "en": "Mini: Haru Moomintroll",
+   "source": "translated",
+   "name": "Mini: Haru Muumipeikko"
+  },
+  "o-mini-lille-my-i-engen": {
+   "en": "Mini: Little My and Meadow",
+   "source": "translated",
+   "name": "Mini: Pikku Myy niityllä"
+  },
+  "o-mini-mummitrollet-gronn": {
+   "en": "Mini: Moomintroll Green",
+   "source": "translated",
+   "name": "Mini: Muumipeikko vihreä"
+  },
+  "o-mini-snorkfroken-lilla": {
+   "en": "Mini: Snorkmaiden Purple",
+   "source": "translated",
+   "name": "Mini: Niiskuneiti liila"
+  },
+  "o-mini-mummipappa-gra": {
+   "en": "Mini: Moominpappa Grey",
+   "source": "translated",
+   "name": "Mini: Muumipappa harmaa"
+  },
+  "o-mini-mummimamma-marmelade": {
+   "en": "Mini: Moominmamma Marmalade",
+   "source": "translated",
+   "name": "Mini: Muumimamma marmeladi"
+  },
+  "o-mini-familietid": {
+   "en": "Mini: Family Time",
+   "source": "translated",
+   "name": "Mini: Perheen parissa"
+  },
+  "o-mini-kjaerester": {
+   "en": "Mini: Sweethearts",
+   "source": "translated",
+   "name": "Mini: Sydänkäpyset"
+  },
+  "o-mini-omtanke": {
+   "en": "Mini: Loving Care",
+   "source": "translated",
+   "name": "Mini: Hellyys"
+  },
+  "o-mini-venner-for-alltid": {
+   "en": "Mini: Friends Forever",
+   "source": "translated",
+   "name": "Mini: Sydänystävät"
+  },
+  "o-mini-kjaerlighet": {
+   "en": "Mini: Love",
+   "source": "translated",
+   "name": "Mini: Rakkaus"
+  },
+  "o-beach-day": {
+   "en": "Beach Day",
+   "source": "translated",
+   "name": "Rantapäivä"
+  }
+ }
+}

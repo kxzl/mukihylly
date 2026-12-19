@@ -27,7 +27,7 @@ List<Mug> sortedOwnedMugs(
 }
 
 int _byName(Mug a, Mug b) {
-  final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  final byName = a.localName.toLowerCase().compareTo(b.localName.toLowerCase());
   return byName != 0 ? byName : a.id.compareTo(b.id);
 }
 
@@ -43,8 +43,8 @@ int _byYear(Mug a, Mug b) {
 }
 
 int _bySeries(Mug a, Mug b) {
-  final as = a.series?.toLowerCase();
-  final bs = b.series?.toLowerCase();
+  final as = a.localSeries?.toLowerCase();
+  final bs = b.localSeries?.toLowerCase();
   if (as != bs) {
     if (as == null) return 1;
     if (bs == null) return -1;

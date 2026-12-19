@@ -48,7 +48,7 @@ class ShelfMug extends StatelessWidget {
           showMugMenu(context, mug, at: press.globalPosition),
       child: PencilPressable(
         onTap: () => AppRoutes.openMug(context, mug.id),
-        semanticLabel: mug.name,
+        semanticLabel: mug.localName,
         builder: (context, press, lift, focused) => Semantics(
           customSemanticsActions: {
             CustomSemanticsAction(label: Strings.menuAction): () =>
@@ -115,7 +115,7 @@ class ShelfName extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(top: AppSpacing.xs),
           child: Text(
-            mug.name,
+            mug.localName,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,

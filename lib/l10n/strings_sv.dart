@@ -215,4 +215,20 @@ const Map<String, String> stringsSv = {
   'settingOff': 'Av',
   'scanPrice': 'Riktpris: {price}',
   'scanSummaryCopy': 'Extra exemplar',
+  'quickScanTitle': 'Data för snabbskanning',
+  'quickScanUnavailable': 'Inte tillgänglig än',
+  'quickScanNotDownloaded': 'Inte nedladdad ({size})',
+  'quickScanDownloading': 'Laddar ner {percent}%',
+  'quickScanDownloadingNoSize': 'Laddar ner',
+  'quickScanDownloaded': 'Nedladdad',
+  'quickScanUpdateAvailable': 'Uppdatering finns ({size})',
+  'quickScanDownloadFailed':
+      'Kunde inte ladda ner data för snabbskanning. Inget ändrades.',
+  'quickScanRemoveFailed': 'Kunde inte ta bort data för snabbskanning.',
+  'quickScanDownloadAskTitle': 'Ladda ner data för snabbskanning?',
+  'quickScanUpdateAskTitle': 'Uppdatera data för snabbskanning?',
+  'quickScanDownloadAsk': 'Det är {size}. Använd Wi-Fi om du kan. Stäng och öppna appen när det är klart.',
+  'quickScanRemoveAskTitle': 'Ta bort data för snabbskanning?',
+  'quickScanRemoveAsk':
+      'De raderas från den här telefonen. Du kan ladda ner dem igen senare.',
 };

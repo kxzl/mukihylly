@@ -9,7 +9,8 @@ class UnsupportedManifestSchema implements Exception {
   String toString() => 'UnsupportedManifestSchema: $schema';
 }
 
-/// One file the manifest points at: the catalog or the image pack.
+/// One file the manifest points at: the catalog, the image pack, or the quick
+/// scan vectors or model.
 class ManifestFile {
   const ManifestFile({
     required this.url,
@@ -70,6 +71,8 @@ class Manifest {
     this.imagesEnabled = true,
     required this.catalog,
     this.images,
+    this.vectors,
+    this.model,
   });
 
   /// Throws [UnsupportedManifestSchema] for an unknown `schema` and a
@@ -96,6 +99,8 @@ class Manifest {
       imagesEnabled: enabled is bool ? enabled : true,
       catalog: ManifestFile.fromJson(catalog),
       images: _images(files['images']),
+      vectors: _optional(files['vectors']),
+      model: _optional(files['model']),
     );
   }
 
@@ -106,6 +111,17 @@ class Manifest {
     try {
       final file = ManifestFile.fromJson(json);
       return file.version == null ? null : file;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// A file that is not needed to read the catalog (quick scan vectors and
+  /// model). A bad entry reads as absent, so it never blocks a catalog update.
+  static ManifestFile? _optional(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    try {
+      return ManifestFile.fromJson(json);
     } on FormatException {
       return null;
     }
@@ -126,11 +142,23 @@ class Manifest {
   /// The image pack, or null if the manifest names none.
   final ManifestFile? images;
 
+  /// The quick scan vectors (`catalog.vec`) of this catalog, or null. Old
+  /// manifests have none. The vectors go with [model]: both or neither.
+  final ManifestFile? vectors;
+
+  /// The quick scan model (`model.tflite`), or null.
+  final ManifestFile? model;
+
   Map<String, dynamic> toJson() => {
     'schema': schema,
     'version': version,
     'updated': ?updated,
     'images_enabled': imagesEnabled,
-    'files': {'catalog': catalog.toJson(), 'images': ?images?.toJson()},
+    'files': {
+      'catalog': catalog.toJson(),
+      'images': ?images?.toJson(),
+      'vectors': ?vectors?.toJson(),
+      'model': ?model?.toJson(),
+    },
   };
 }

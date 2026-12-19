@@ -17,6 +17,7 @@ import 'settings/catalog_row.dart';
 import 'settings/note_row.dart';
 import 'settings/pictures_row.dart';
 import 'settings/printed_panel.dart';
+import 'settings/quick_scan_row.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_row.dart';
 import 'settings/setting_segments.dart';
@@ -220,7 +221,10 @@ List<_NoteData> _notes(
       _LinkRow(Strings.exportTitle, Strings.exportState, onTap: exportBackup),
       _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
     ]),
-    _NoteData(Strings.groupPictures, PencilDoodleKind.frame, [PicturesRow()]),
+    _NoteData(Strings.groupPictures, PencilDoodleKind.frame, [
+      PicturesRow(),
+      QuickScanRow(),
+    ]),
     if (tips)
       _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [
         _LinkRow(

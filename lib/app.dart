@@ -13,6 +13,7 @@ import 'data/catalog_images.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
+import 'data/recognition_repository.dart';
 import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
 import 'data/purchase_gateway.dart';
@@ -30,6 +31,7 @@ import 'ui/capture_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
 import 'ui/image_pack_scope.dart';
+import 'ui/recognition_files_scope.dart';
 import 'ui/recognition_scope.dart';
 import 'ui/flush_on_pause.dart';
 import 'ui/glyph_warm_up.dart';
@@ -49,6 +51,7 @@ class MukihyllyApp extends StatefulWidget {
     required this.collection,
     this.refresh,
     this.imagePack,
+    this.recognitionFiles,
     this.images,
     this.random,
     this.backup,
@@ -72,6 +75,10 @@ class MukihyllyApp extends StatefulWidget {
   /// The image pack the Settings row and the pictures read. Null means one
   /// that downloads nothing.
   final ImagePackRepository? imagePack;
+
+  /// The quick scan model and vectors the Settings row reads. Null means one
+  /// that downloads nothing.
+  final RecognitionRepository? recognitionFiles;
 
   /// Where mug pictures come from. Null means the one built from the pack and
   /// the refresh.
@@ -135,6 +142,13 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
         refresh: _refresh,
       );
 
+  late final RecognitionRepository _recognition =
+      widget.recognitionFiles ??
+      RecognitionRepository(
+        documents: () async => throw const FileSystemException('no folder'),
+        refresh: _refresh,
+      );
+
   late final CatalogImages _images =
       widget.images ?? CatalogImages(pack: _pack, refresh: _refresh);
 
@@ -157,6 +171,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
     if (widget.images == null) _images.dispose();
     if (widget.refresh == null) _refresh.dispose();
     if (widget.imagePack == null) _pack.dispose();
+    if (widget.recognitionFiles == null) _recognition.dispose();
     super.dispose();
   }
 
@@ -185,9 +200,12 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
                         refresh: _refresh,
                         child: ImagePackScope(
                           pack: _pack,
-                          child: CatalogImagesScope(
-                            images: _images,
-                            child: const _AppShell(),
+                          child: RecognitionFilesScope(
+                            files: _recognition,
+                            child: CatalogImagesScope(
+                              images: _images,
+                              child: const _AppShell(),
+                            ),
                           ),
                         ),
                       ),

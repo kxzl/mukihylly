@@ -123,8 +123,9 @@ Made by the owner on 2026-12-03 unless noted.
 - **Catalog data:** JSON, not Parquet. The maintainer writes it by hand from facts, in own words, and publishes it as
   CC0. Corrections come in through a Forgejo issue template in the catalog repository. The catalog is built by the `muki` tool in
   `tools/catalog/` (plan in `docs/design/photo-to-catalog.md`).
-- **Catalog hosting and refresh:** static files on Cloudflare Pages (Cloudflare R2 is the fallback), under a URL the
-  maintainer controls. A small `manifest.json` carries the version, a SHA-256 per file and the image switch. The app
+- **Catalog hosting and refresh:** static files in a public, read-only Cloudflare R2 bucket (`mukihylly-catalog-public`;
+  Cloudflare Pages is the alternative), under a URL the maintainer controls. `tools/publish/publish.py` uploads, rolls
+  back and takes pictures down (`tools/publish/README.md`). A small `manifest.json` carries the version, a SHA-256 per file and the image switch. The app
   ships a bundled snapshot of the catalog, shows the newest valid copy at once and refreshes in the background after
   the first frame. The catalog URL stays configurable.
 - **Mug names in the catalog:** the catalog uses the real mug names. This is data that identifies products. The
@@ -301,10 +302,22 @@ Manifest (`manifest.json`, next to the catalog on the host):
   "images_enabled": true,
   "files": {
     "catalog": { "url": "catalog.v42.json", "sha256": "..." },
-    "images": { "url": "images.v7.pack", "sha256": "...", "bytes": 6300000, "version": 7 }
+    "images": { "url": "images.v7.pack", "sha256": "...", "bytes": 6300000, "version": 7 },
+    "vectors": { "url": "catalog.3f2a9c1b7d40.vec", "sha256": "...", "bytes": 507248 },
+    "model": { "url": "model.cebb3690cddc.tflite", "sha256": "...", "bytes": 24839720 }
   }
 }
 ```
+
+- `vectors` and `model` are the quick scan files (`<documents>/recognition/catalog.vec` and `model.tflite`). Both or
+  neither. An app without them, or an old app, ignores the entries. The app downloads a file only when its SHA-256
+  differs from the one it installed (or, for a file put there by hand, its size differs), checks size and SHA-256 and
+  that the vectors were made with the model (size and the first 8 bytes of its SHA-256, from the vector header), and
+  only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
+  for the user (Settings, Quick scan data); a new vector file (about 0.5 MB) is fetched by itself after a catalog
+  refresh when both files are already there. Running scans use the new files from the next first match or start.
+- The publisher names objects by content (`images.<12 hex>.pack`), so a rollback reuses the old objects. The pack
+  `version` only goes up; a catalog `version` inside the file always equals the manifest `version`.
 
 - Only `manifest.json` has a short cache time. The other files have versioned names and a long one.
 - The app checks `manifest.json` with `If-None-Match`. On a new `catalog` it downloads the file, checks the SHA-256,

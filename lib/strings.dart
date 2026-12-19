@@ -549,6 +549,74 @@ abstract final class Strings {
     'They are deleted from this phone. You can download them again later.',
   );
 
+  /// Quick scan row.
+  static String get quickScanTitle => _t('quickScanTitle', 'Quick scan data');
+
+  /// Quick scan row state when the host offers nothing yet.
+  static String get quickScanUnavailable =>
+      _t('quickScanUnavailable', 'Not available yet');
+
+  /// Quick scan row state when it can be downloaded. [size] is like "25.3 MB".
+  static String quickScanNotDownloaded(String size) =>
+      _f('quickScanNotDownloaded', 'Not downloaded ({size})', {'size': size});
+
+  /// Quick scan row state while the files come in.
+  static String quickScanDownloading(int percent) => _f(
+    'quickScanDownloading',
+    'Downloading {percent}%',
+    {'percent': percent},
+  );
+
+  /// Quick scan row state while the files come in and the size is not known.
+  static String get quickScanDownloadingNoSize =>
+      _t('quickScanDownloadingNoSize', 'Downloading');
+
+  /// Quick scan row state when the files are on the phone.
+  static String get quickScanDownloaded =>
+      _t('quickScanDownloaded', 'Downloaded');
+
+  /// Quick scan row state when newer files can be downloaded.
+  static String quickScanUpdateAvailable(String size) => _f(
+    'quickScanUpdateAvailable',
+    'Update available ({size})',
+    {'size': size},
+  );
+
+  /// Quick scan row error line after a failed download.
+  static String get quickScanDownloadFailed => _t(
+    'quickScanDownloadFailed',
+    'Could not download the quick scan data. Nothing was changed.',
+  );
+
+  /// Quick scan row error line after a failed removal.
+  static String get quickScanRemoveFailed =>
+      _t('quickScanRemoveFailed', 'Could not remove the quick scan data.');
+
+  /// Title of the dialog that asks before a download.
+  static String get quickScanDownloadAskTitle =>
+      _t('quickScanDownloadAskTitle', 'Download quick scan data?');
+
+  /// Title of the dialog that asks before an update.
+  static String get quickScanUpdateAskTitle =>
+      _t('quickScanUpdateAskTitle', 'Update quick scan data?');
+
+  /// Body of the dialog that asks before a download. [size] is like "25.3 MB".
+  static String quickScanDownloadAsk(String size) => _f(
+    'quickScanDownloadAsk',
+    'This is {size}. Use Wi-Fi if you can. Close and open the app when it is done.',
+    {'size': size},
+  );
+
+  /// Title of the dialog that asks before the files are removed.
+  static String get quickScanRemoveAskTitle =>
+      _t('quickScanRemoveAskTitle', 'Remove quick scan data?');
+
+  /// Body of the dialog that asks before the files are removed.
+  static String get quickScanRemoveAsk => _t(
+    'quickScanRemoveAsk',
+    'They are deleted from this phone. You can download them again later.',
+  );
+
   /// Button that closes a dialog without doing anything.
   static String get dialogCancel => _t('dialogCancel', 'Cancel');
 

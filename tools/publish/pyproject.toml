@@ -1,0 +1,17 @@
+[project]
+name = "muki-publish"
+version = "0.1.0"
+description = "Publishes the built local catalog (catalog, image pack, vectors, model) to the public host, with rollback and takedown."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+r2 = ["boto3"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

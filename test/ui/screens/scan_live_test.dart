@@ -380,8 +380,8 @@ void main() {
         // product photos), so the question never came.
         final close = MatchResult(
           top: const [
-            MatchCandidate('alpha', 0.78),
-            MatchCandidate('beta', 0.77),
+            MatchCandidate('alpha', 0.9),
+            MatchCandidate('beta', 0.89),
           ],
           autoAdd: false,
           why: 'margin 0.010 < 0.040',

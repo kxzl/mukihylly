@@ -103,7 +103,11 @@ void main() {
   LiveFrameAnalyzer make(FakeSegmenter s) {
     segmenter = s;
     matcher = RecordingMatcher();
-    return analyzer = LiveFrameAnalyzer(segmenter: s, matcher: matcher);
+    return analyzer = LiveFrameAnalyzer(
+      segmentLive: true,
+      segmenter: s,
+      matcher: matcher,
+    );
   }
 
   test(
@@ -126,6 +130,7 @@ void main() {
   test('a matcher that takes pixels gets the 512 picture, no PNG', () async {
     final pixels = PixelRecordingMatcher();
     analyzer = LiveFrameAnalyzer(
+      segmentLive: true,
       segmenter: FakeSegmenter(cutout: drawnCutout()),
       matcher: pixels,
     );
@@ -140,6 +145,7 @@ void main() {
   test('a segmenter that takes pixels gets the crop, no file', () async {
     final pixels = _PixelSegmenter(drawnCutout());
     analyzer = LiveFrameAnalyzer(
+      segmentLive: true,
       segmenter: pixels,
       matcher: RecordingMatcher(),
     );
@@ -148,6 +154,54 @@ void main() {
     expect(pixels.pixelCuts, 1);
     expect(pixels.fileCuts, 0);
     expect(pixels.lastSize, isNotNull);
+  });
+
+  group('box crop (no segmenter, the default)', () {
+    test('matches a 512 square box crop, the segmenter never runs', () async {
+      final pixels = PixelRecordingMatcher();
+      final seg = FakeSegmenter(cutout: drawnCutout());
+      analyzer = LiveFrameAnalyzer(segmenter: seg, matcher: pixels);
+      expect(analyzer.segmentLive, isFalse);
+      final out = await analyzer.analyze(mugFrame(), all);
+      expect(out, isA<FrameMatched>());
+      expect(seg.cuts, 0);
+      final img = pixels.lastPixels!;
+      expect((img.width, img.height), (512, 512));
+      expect(img.pixels[3], 255, reason: 'opaque: a box, not a cut-out');
+      expect((out as FrameMatched).timings.cutMs, 0);
+    });
+
+    test('a plain frame is still empty', () async {
+      analyzer = LiveFrameAnalyzer(
+        segmenter: FakeSegmenter(cutout: drawnCutout()),
+        matcher: RecordingMatcher(),
+      );
+      expect(await analyzer.analyze(plainFrame(), all), isA<FrameEmpty>());
+    });
+
+    test('squareAround keeps a square inside the frame', () {
+      final r = squareAround(
+        const FrameRegion(0.05, 0.2, 0.95, 0.6),
+        1080,
+        1920,
+      );
+      final w = (r.right - r.left) * 1080, h = (r.bottom - r.top) * 1920;
+      expect(w, closeTo(h, 1e-6));
+      expect(w, closeTo(0.9 * 1080, 1e-6));
+      final edge = squareAround(
+        const FrameRegion(0.0, 0.0, 1.0, 0.9),
+        1080,
+        1920,
+      );
+      expect(edge.left, greaterThanOrEqualTo(0));
+      expect(edge.right, lessThanOrEqualTo(1.0 + 1e-9));
+      expect((edge.right - edge.left) * 1080, closeTo(1080, 1e-6));
+    });
+
+    test('scaleSquare makes exactly side x side', () {
+      final img = scaleSquare(RgbaImage.blank(300, 280), 512);
+      expect((img.width, img.height), (512, 512));
+    });
   });
 
   test('a plain frame is empty and nothing heavy runs', () async {
@@ -194,7 +248,11 @@ void main() {
 
   test('a matcher that throws is a failed frame, not a crash', () async {
     segmenter = FakeSegmenter(cutout: drawnCutout());
-    analyzer = LiveFrameAnalyzer(segmenter: segmenter, matcher: _Throwing());
+    analyzer = LiveFrameAnalyzer(
+      segmentLive: true,
+      segmenter: segmenter,
+      matcher: _Throwing(),
+    );
     expect(await analyzer.analyze(mugFrame(), all), isA<FrameFailed>());
   });
 
@@ -204,6 +262,7 @@ void main() {
       final seen = <String>[];
       final probe = _Probe(drawnCutout(), seen);
       analyzer = LiveFrameAnalyzer(
+        segmentLive: true,
         segmenter: probe,
         matcher: RecordingMatcher(),
       );
@@ -275,7 +334,11 @@ void main() {
       '(review of 0b4eb38)', () async {
     final gate = Completer<Cutout>();
     final slow = _Gated(gate);
-    analyzer = LiveFrameAnalyzer(segmenter: slow, matcher: RecordingMatcher());
+    analyzer = LiveFrameAnalyzer(
+      segmentLive: true,
+      segmenter: slow,
+      matcher: RecordingMatcher(),
+    );
     final look = analyzer.analyze(mugFrame(), all);
     await slow.reached.future.timeout(const Duration(seconds: 10));
     final photo = analyzer.cutPhoto(mugFrame(), all);
@@ -290,7 +353,11 @@ void main() {
   test('dispose during a look ends the look as a failed frame', () async {
     final gate = Completer<Cutout>();
     final slow = _Gated(gate);
-    analyzer = LiveFrameAnalyzer(segmenter: slow, matcher: RecordingMatcher());
+    analyzer = LiveFrameAnalyzer(
+      segmentLive: true,
+      segmenter: slow,
+      matcher: RecordingMatcher(),
+    );
     final look = analyzer.analyze(mugFrame(), all);
     await slow.reached.future.timeout(const Duration(seconds: 10));
     await analyzer.dispose();
@@ -304,6 +371,7 @@ void main() {
       final gate = Completer<Cutout>();
       final slow = _Gated(gate);
       analyzer = LiveFrameAnalyzer(
+        segmentLive: true,
         segmenter: slow,
         matcher: RecordingMatcher(),
         cutTimeout: const Duration(milliseconds: 100),

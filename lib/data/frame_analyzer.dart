@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../logic/camera_frame.dart';
 import '../logic/frame_gate.dart';
 import '../logic/mask_check.dart';
 import '../logic/match_render.dart';
+import '../logic/mug_features.dart';
 import '../logic/mug_matcher.dart';
 import '../logic/png_encoder.dart';
 import '../logic/rgba_image.dart';
@@ -134,6 +136,63 @@ class _CropResult {
   final Uint8List? bmp;
 }
 
+/// Whether the live look cuts the mug out with the segmenter (ML Kit) before
+/// matching. Off by default (`--dart-define=MUKI_LIVE_SEG=true` turns it on):
+/// the look matches a square box crop inside the outline, about 300 ms
+/// faster for a few points of top-1 on real photos (benchmark 2026-12-19:
+/// 59/49 clean/degraded against 67/46). The user's own photo is always cut
+/// out with the segmenter.
+const bool kLiveSegmentation = bool.fromEnvironment('MUKI_LIVE_SEG');
+
+/// The square around the middle of [region] with the side of its longer
+/// side (in pixels of a [width] x [height] frame), moved inside the frame.
+FrameRegion squareAround(FrameRegion region, int width, int height) {
+  final w = (region.right - region.left) * width;
+  final h = (region.bottom - region.top) * height;
+  final side = math.min(math.max(w, h), math.min(width, height).toDouble());
+  final cx = (region.left + region.right) / 2 * width;
+  final cy = (region.top + region.bottom) / 2 * height;
+  final x0 = (cx - side / 2).clamp(0.0, width - side);
+  final y0 = (cy - side / 2).clamp(0.0, height - side);
+  return FrameRegion(
+    x0 / width,
+    y0 / height,
+    (x0 + side) / width,
+    (y0 + side) / height,
+  );
+}
+
+/// [image] scaled (nearest) to exactly [side] x [side].
+RgbaImage scaleSquare(RgbaImage image, int side) {
+  if (image.width == side && image.height == side) return image;
+  final out = Uint8List(side * side * 4);
+  final src = image.pixels;
+  for (var y = 0; y < side; y++) {
+    final sy = (y + 0.5) * image.height ~/ side;
+    for (var x = 0; x < side; x++) {
+      final sx = (x + 0.5) * image.width ~/ side;
+      final i = (sy * image.width + sx) * 4;
+      final o = (y * side + x) * 4;
+      out[o] = src[i];
+      out[o + 1] = src[i + 1];
+      out[o + 2] = src[i + 2];
+      out[o + 3] = 255;
+    }
+  }
+  return RgbaImage(side, side, out);
+}
+
+/// The box crop of a live look, run in the worker: the square around the
+/// outline at the match size, and its gate values.
+_CropResult _boxJob(_CropJob job) {
+  final square = squareAround(job.region, job.frame.width, job.frame.height);
+  final image = scaleSquare(
+    job.frame.crop(square, maxSide: MugFeatures.size),
+    MugFeatures.size,
+  );
+  return _CropResult(image, cropStats(image), null);
+}
+
 class _CropJob {
   const _CropJob(this.frame, this.region, this.side, {this.bmp = true});
 
@@ -198,6 +257,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
     this.cropSide = 640,
     this.fastRender = true,
     this.cutTimeout = const Duration(seconds: 8),
+    this.segmentLive = kLiveSegmentation,
     Directory? temp,
   }) : _temp = temp ?? Directory.systemTemp;
 
@@ -216,6 +276,9 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
   final bool fastRender;
 
   final Duration cutTimeout;
+
+  /// See [kLiveSegmentation]. False: the look matches a box crop.
+  final bool segmentLive;
   final Directory _temp;
   PixelWorker? _worker;
   bool _disposed = false;
@@ -242,6 +305,36 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
     FrameTimings timings() =>
         FrameTimings(cropMs: crop, cutMs: cut, renderMs: render);
     _cropping = true;
+    if (!segmentLive) {
+      try {
+        final box = await worker.run(
+          _boxJob,
+          _CropJob(frame, region, MugFeatures.size),
+        );
+        crop = watch.elapsedMilliseconds;
+        _cropping = false;
+        if (box.stats.empty) return FrameEmpty(timings(), 'flat');
+        if (box.stats.blurry) {
+          return FrameBlurry(timings(), box.stats.sharpness);
+        }
+        watch.reset();
+        final m = matcher;
+        final result = m is PixelMugMatcher
+            ? await m.matchPixels(box.image)
+            : await matcher.match(encodePng(box.image));
+        return FrameMatched(
+          FrameTimings(cropMs: crop, matchMs: watch.elapsedMilliseconds),
+          result,
+          box.image,
+          frame: frame,
+          region: region,
+        );
+      } catch (e) {
+        return FrameFailed(timings(), '$e');
+      } finally {
+        _cropping = false;
+      }
+    }
     try {
       final cropped = await worker.run(
         _cropJob,

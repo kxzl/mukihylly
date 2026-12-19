@@ -75,7 +75,17 @@ class ScanDecider {
   /// The question is cheap to answer ("No" opens the list), and the same mug
   /// on two frames in a row is evidence of its own. Not tuned on phone frames
   /// yet: the diagnostics build logs every frame's top score.
-  static const double defaultAskScore = 0.72;
+  static const double defaultAskScore = askScoreCutout;
+
+  /// The ask score for looks that match a segmented cut-out. Fitted on the
+  /// benchmark of real photos (2026-12-19, DINOv2-224, 276 positive and 39
+  /// negative looks): at 0.72, 38% of the mugs shown were wrong; at 0.88
+  /// none were (22 shown). Target: at most 2% wrong suggestions.
+  static const double askScoreCutout = 0.88;
+
+  /// The ask score for looks that match a box crop (no segmenter): the same
+  /// fit on box crops gives 0.83 (22 shown, none wrong; 0.82: 1 of 29).
+  static const double askScoreBox = 0.83;
 
   final int needed;
 
@@ -169,12 +179,13 @@ class ScanDecider {
     }
     _steadySince ??= at;
     String? sure;
-    if (result.autoAdd || result.top.first.score >= askScore) {
+    if (result.top.first.score >= askScore) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
-      // A frame that passes the strict auto-add rule is enough by itself:
-      // the question comes on the first look (owner, 2026-12-19: recognise
-      // the mug as soon as it is visible).
+      // A frame that also passes the strict auto-add rule is enough by
+      // itself: the question comes on the first look (owner, 2026-12-19:
+      // recognise the mug as soon as it is visible). Under the ask score
+      // even a strict pass shows nothing: too many of those were wrong.
       if (_streak >= needed || result.autoAdd) sure = id;
     } else {
       _streakId = null;

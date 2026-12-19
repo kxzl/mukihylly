@@ -246,7 +246,8 @@ const Map<String, String> stringsFi = {
   'copyLast': 'Viimeisin kopio: {date}',
   'copyFolder': 'Kansio: {name}',
   'copyNever': 'Kopiota ei ole vielä tallennettu.',
-  'copyProblemLost': 'Kopiota ei voitu tallentaa kansioosi. Valitaanko kansio uudelleen?',
+  'copyProblemLost':
+      'Kopiota ei voitu tallentaa kansioosi. Valitaanko kansio uudelleen?',
   'copyProblemFailed': 'Kopiota ei voitu tallentaa tällä kertaa. Mukihylly yrittää myöhemmin uudelleen.',
   'copyPick': 'Valitse kansio',
   'copyChange': 'Valitse toinen kansio',
@@ -272,7 +273,8 @@ const Map<String, String> stringsFi = {
   'newPhoneHeading': 'Uusi puhelin? Viisi vaihetta.',
   'newPhoneStep1': 'Vanhassa puhelimessa: {settings}, {group}, {export}.',
   'newPhoneStep2': 'Lähetä tiedosto paikkaan, johon pääset uudesta puhelimesta: Google Drive, sähköposti itsellesi tai tietokone.',
-  'newPhoneStep3': 'Pidä vanha puhelin ennallaan, kunnes olet nähnyt kokoelmasi uudessa.',
+  'newPhoneStep3':
+      'Pidä vanha puhelin ennallaan, kunnes olet nähnyt kokoelmasi uudessa.',
   'newPhoneStep4': 'Uudessa puhelimessa: asenna Mukihylly. Jos kokoelmasi on jo siellä (Androidin puhelinsiirto voi tuoda sen), olet valmis. Jos ei: {settings}, {group}, {import}, valitse tiedosto, tarkista luvut ja napauta {replace}.',
   'newPhoneStep5': 'Valinnaista: ota uudessa puhelimessa käyttöön {copy} ja säilytä tiedosto.',
   'newPhoneSwitch': 'Vaihdatko Androidin ja iPhonen välillä? Vaiheet 1-4 ovat samat; käytä tiedostoa, älä puhelinsiirtoa.',

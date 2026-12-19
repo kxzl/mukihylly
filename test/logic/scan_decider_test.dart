@@ -54,11 +54,37 @@ void main() {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       final close = MatchResult(
-        top: const [MatchCandidate('a', 0.8), MatchCandidate('b', 0.79)],
+        top: const [MatchCandidate('a', 0.9), MatchCandidate('b', 0.89)],
         autoAdd: false,
       );
       expect(d.matched(400, close).sureId, 'a');
     });
+
+    test('the ask scores (benchmark fit): 0.88 for cut-outs, 0.83 for box '
+        'crops, the cut-out one the default', () {
+      expect(ScanDecider.askScoreCutout, 0.88);
+      expect(ScanDecider.askScoreBox, 0.83);
+      expect(ScanDecider.defaultAskScore, ScanDecider.askScoreCutout);
+    });
+
+    test(
+      'under the ask score nothing is asked, two looks or a strict pass',
+      () {
+        final d = ScanDecider(askScore: ScanDecider.askScoreBox);
+        final under = MatchResult(
+          top: const [MatchCandidate('a', 0.82), MatchCandidate('b', 0.5)],
+          autoAdd: true,
+        );
+        for (var t = 0; t < 3000; t += 300) {
+          expect(d.matched(t, under).sureId, isNull, reason: 'at $t');
+        }
+        final over = MatchResult(
+          top: const [MatchCandidate('a', 0.84), MatchCandidate('b', 0.5)],
+          autoAdd: true,
+        );
+        expect(ScanDecider(askScore: 0.83).matched(0, over).sureId, 'a');
+      },
+    );
 
     test('one frame that passes the strict rule asks at once', () {
       final d = ScanDecider();

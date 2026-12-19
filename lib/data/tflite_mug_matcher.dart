@@ -340,6 +340,15 @@ _Runner? _gpuIfSame(Uint8List bytes, _Runner cpu) {
   }
 }
 
+/// True when every pixel is opaque: a box crop, not a cut-out. Its colour
+/// histogram covers the whole picture, as in the benchmark (no mask).
+bool _opaque(Uint8List rgba) {
+  for (var i = 3; i < rgba.length; i += 4) {
+    if (rgba[i] != 255) return false;
+  }
+  return true;
+}
+
 /// How close the GPU's answer must be to the CPU's.
 const double gpuParity = 0.999;
 
@@ -520,7 +529,10 @@ void _main(_Init init) {
       final pixels = message.pixels.materialize().asUint8List();
       final image = RgbaImage(MugFeatures.size, MugFeatures.size, pixels);
       final rgb = MugFeatures.compositeWhite(image);
-      final mask = MugFeatures.mugMask(image);
+      final mask = _opaque(pixels)
+          ? (Uint8List(MugFeatures.size * MugFeatures.size)
+              ..fillRange(0, MugFeatures.size * MugFeatures.size, 1))
+          : MugFeatures.mugMask(image);
       final watch = Stopwatch()..start();
       final output = runner.run(MugFeatures.tensor(rgb));
       if (_logRuns-- > 0) {

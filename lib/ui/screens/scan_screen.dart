@@ -203,7 +203,11 @@ class _ScanScreenState extends State<ScanScreen>
   // ---- the live loop
 
   final FrameGate _gate = FrameGate();
-  final ScanDecider _decider = ScanDecider();
+  final ScanDecider _decider = ScanDecider(
+    askScore: kLiveSegmentation
+        ? ScanDecider.askScoreCutout
+        : ScanDecider.askScoreBox,
+  );
 
   /// The size of the view the outline is drawn in, from the last layout.
   Size? _view;
@@ -530,6 +534,14 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
+  static bool _hasAlpha(RgbaImage image) {
+    final px = image.pixels;
+    for (var i = 3; i < px.length; i += 4) {
+      if (px[i] != 255) return true;
+    }
+    return false;
+  }
+
   void _ask(Mug mug, FrameMatched matched) {
     _holdUndo(true);
     _update(
@@ -550,8 +562,16 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() => _working = true);
     var sure = false;
     try {
+      // A box-crop look has no cut-out to bake: cut the mug out of the
+      // frame first, as for the user's own photo.
+      var cut = matched.cutout;
+      final frame = matched.frame;
+      final region = matched.region;
+      if (!_hasAlpha(cut) && frame != null && region != null) {
+        cut = await _analyzer.cutPhoto(frame, region) ?? cut;
+      }
       final r = await widget.services.pipeline.bakeCutout(
-        matched.cutout,
+        cut,
         seedName: 'scan-check-${_seq++}',
       );
       if (r is PhotoReady && r.cutout) {

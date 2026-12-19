@@ -58,7 +58,7 @@ class ScanSummaryScreen extends StatelessWidget {
           itemCount: mugs.length,
           itemBuilder: (context, i) {
             final (mug, copies) = mugs[i];
-            final meta = Strings.mugMeta(mug.year, mug.series);
+            final meta = Strings.mugMeta(mug.year, mug.localSeries);
             return Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.s),
               child: PencilCard(
@@ -74,7 +74,7 @@ class ScanSummaryScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            mug.name,
+                            mug.localName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: text.bodyLarge,

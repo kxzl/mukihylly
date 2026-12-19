@@ -116,7 +116,13 @@ void main() {
       expect(mugs, isNotEmpty);
       for (final MapEntry(:key, :value) in mugs.entries) {
         expect(
-          {'official', 'translated', 'unchanged', 'verified', 'verified-medium'},
+          {
+            'official',
+            'translated',
+            'unchanged',
+            'verified',
+            'verified-medium',
+          },
           contains(value['source']),
           reason: key,
         );

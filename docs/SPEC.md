@@ -194,11 +194,13 @@ Made by the owner on 2026-12-03 unless noted.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
 - **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the scan button shows only when a matcher is installed. **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
-  shows the camera with the mug outline and keeps looking, one analysed frame at a time, back to back (about 0.7 s
-  each on a Galaxy S26 Ultra). There is no hold-still wait: only a frame of a mug being moved (mean change of 12 or
-  more between two small pictures 120 ms apart), a flat outline or a badly smeared frame is skipped. The outline takes
-  90% of the screen width and the camera zooms to 2x (1080p stream), so the mug fills most of the frame at a distance
-  the camera can focus. One frame that passes the strict auto-add rule, or the same top mug on two frames in a row
+  shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
+  is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
+  model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
+  or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
+  a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
+  photo camera, and the outline takes 55% of the screen width, so a mug 25 to 40 cm away fits (owner, 2026-12-19). One
+  frame that passes the strict auto-add rule, or the same top mug on two frames in a row
   each scoring at least 0.72, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
   catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
   tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug

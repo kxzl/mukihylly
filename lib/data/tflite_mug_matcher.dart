@@ -9,6 +9,7 @@ import 'package:flutter_litert/flutter_litert.dart';
 import '../logic/mug_features.dart';
 import '../logic/mug_index.dart';
 import '../logic/mug_matcher.dart';
+import '../logic/png_encoder.dart';
 import '../logic/rgba_image.dart';
 import 'photo_decode.dart';
 import 'vector_file.dart';
@@ -131,6 +132,16 @@ class TfliteMugMatcher implements MugMatcher {
 
   /// True while the model is loaded or loading.
   bool get loaded => _worker != null;
+
+  /// Loads the model and runs it once on a small blank picture, its answer
+  /// ignored, so the first real look is not the slow one. Never throws.
+  Future<void> warmUp() async {
+    try {
+      await match(encodePng(RgbaImage.blank(64, 64)));
+    } catch (_) {
+      // The first real match reports any problem.
+    }
+  }
 
   @override
   Future<MatchResult> match(Uint8List cutout) {

@@ -5,7 +5,14 @@ import 'package:mukihylly/models/catalog.dart';
 Catalog fixtureCatalog({int extra = 0}) => Catalog.fromJson({
   'version': 1,
   'mugs': [
-    {'id': 'alpha', 'name': 'Alpha Mug', 'year': 2001, 'series': 'Brook'},
+    {
+      'id': 'alpha',
+      'name': 'Alpha Mug',
+      'name_nb': 'Alfakopp',
+      'year': 2001,
+      'series': 'Brook',
+      'series_nb': 'Bekk',
+    },
     {
       'id': 'beta',
       'name': 'Beta Mug',

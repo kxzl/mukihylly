@@ -12,6 +12,7 @@ import '../../data/fake_mug_matcher.dart';
 import '../../data/frame_analyzer.dart';
 import '../../data/photo_pipeline.dart';
 import '../../data/scan_adder.dart';
+import '../../data/tflite_mug_matcher.dart';
 import '../../logic/camera_frame.dart';
 import '../../logic/frame_gate.dart';
 import '../../logic/mug_matcher.dart';
@@ -77,8 +78,12 @@ class ScanScreen extends StatefulWidget {
   final FrameAnalyzer? analyzer;
 
   /// The least time between the starts of two analyses, on the frames' own
-  /// clock: about three a second at most.
-  static const int minGapMs = 350;
+  /// clock.
+  static const int minGapMs = 200;
+
+  /// How many looks may be under way at once: the next frame's crop and cut
+  /// run while the last one is matched ([FrameAnalyzer.readyForNext]).
+  static const int maxLooks = 2;
 
   /// Opens the scan screen, if the phone has the photo services and a matcher
   /// ([RecognitionScope]); else nothing happens.
@@ -203,7 +208,7 @@ class _ScanScreenState extends State<ScanScreen>
   Size? _view;
   bool _streamOn = false;
   bool _syncing = false;
-  bool _inFlight = false;
+  int _inFlight = 0;
   bool _unavailable = false;
   int _startFailures = 0;
   bool _loggedView = false;
@@ -236,10 +241,19 @@ class _ScanScreenState extends State<ScanScreen>
   void initState() {
     super.initState();
     initCamera();
-    // The segmenter warms up while the user frames the first mug.
+    // The segmenter and the matcher warm up while the user frames the first
+    // mug (the first match on the phone took 600 ms, later ones 270).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(widget.services.pipeline.segmenter.warmUp());
+      if (!mounted) return;
+      unawaited(widget.services.pipeline.segmenter.warmUp());
+      unawaited(_warmMatcher());
     });
+  }
+
+  /// Loads the on-device model before the first real look.
+  Future<void> _warmMatcher() async {
+    final m = widget.matcher;
+    if (m is TfliteMugMatcher) await m.warmUp();
   }
 
   @override
@@ -378,7 +392,7 @@ class _ScanScreenState extends State<ScanScreen>
             '(< ${ScanGates.maxMotion}), spread '
             '${_gate.lastSpread.toStringAsFixed(1)} '
             '(>= ${ScanGates.minContrast}), steady $steady, '
-            'busy ${_inFlight ? 'yes' : 'no'}, quiet $_quiet',
+            'looks $_inFlight, quiet $_quiet',
       );
     }
     // A flat outline (nothing in it) needs no look: it only counts as empty.
@@ -390,7 +404,11 @@ class _ScanScreenState extends State<ScanScreen>
       _apply(_decider.unsteady(frame.atMs));
       return;
     }
-    if (_inFlight || frame.atMs - _lastStart < ScanScreen.minGapMs) return;
+    if (_inFlight >= ScanScreen.maxLooks ||
+        !_analyzer.readyForNext ||
+        frame.atMs - _lastStart < ScanScreen.minGapMs) {
+      return;
+    }
     // After a look that found nothing new, only a changed outline, or the slow
     // recheck, starts the next one: a still desk or a mug left standing in the
     // outline does not keep the segmenter and the matcher busy.
@@ -404,13 +422,13 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _analyze(CameraFrame frame, FrameRegion region) async {
-    _inFlight = true;
+    _inFlight++;
     final epoch = _epoch;
     final FrameOutcome outcome;
     try {
       outcome = await _analyzer.analyze(frame, region);
     } finally {
-      _inFlight = false;
+      _inFlight--;
     }
     // A pause, a card or a close came meanwhile: this look is stale.
     if (!mounted || epoch != _epoch || !_wantStream) return;
@@ -646,7 +664,7 @@ class _ScanScreenState extends State<ScanScreen>
     final adder = _adder!;
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
-        _say(Strings.scanCopyLimit(mug.name));
+        _say(Strings.scanCopyLimit(mug.localName));
         return;
       }
       _update(() => _asking = true);
@@ -655,7 +673,7 @@ class _ScanScreenState extends State<ScanScreen>
       try {
         more = await showPencilConfirm(
           context,
-          title: Strings.scanHaveTitle(mug.name),
+          title: Strings.scanHaveTitle(mug.localName),
           message: Strings.scanHaveBody,
           confirmLabel: Strings.scanHaveYes,
           cancelLabel: Strings.scanHaveNo,
@@ -1307,7 +1325,7 @@ class _Strip extends StatelessWidget {
                     child: PencilCard(
                       key: ValueKey('scan-strip-${mug.id}'),
                       onTap: () => onPick(mug),
-                      semanticLabel: mug.name,
+                      semanticLabel: mug.localName,
                       padding: const EdgeInsets.all(AppSpacing.xs),
                       child: SizedBox(
                         width: _picture + AppSpacing.m,
@@ -1316,7 +1334,7 @@ class _Strip extends StatelessWidget {
                           children: [
                             CatalogMugImage(mug: mug, size: _picture),
                             Text(
-                              mug.name,
+                              mug.localName,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
@@ -1368,7 +1386,7 @@ class _ConfirmCard extends StatelessWidget {
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
     final mug = data.mug;
-    final meta = Strings.mugMeta(mug.year, mug.series);
+    final meta = Strings.mugMeta(mug.year, mug.localSeries);
     Widget side(String label, Widget picture) => Column(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xs,
@@ -1424,7 +1442,7 @@ class _ConfirmCard extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    mug.name,
+                    mug.localName,
                     textAlign: TextAlign.center,
                     style: text.titleSmall,
                   ),
@@ -1602,8 +1620,8 @@ class _UndoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = copy
-        ? Strings.scanCopyAdded(mug.name)
-        : Strings.scanAdded(mug.name);
+        ? Strings.scanCopyAdded(mug.localName)
+        : Strings.scanAdded(mug.localName);
     return Semantics(
       liveRegion: true,
       container: true,
@@ -1698,7 +1716,7 @@ class _ChoiceSheet extends StatelessWidget {
                           key: ValueKey('scan-choice-${mugs[i].id}'),
                           index: i,
                           onTap: () => onPick(mugs[i]),
-                          semanticLabel: mugs[i].name,
+                          semanticLabel: mugs[i].localName,
                           padding: const EdgeInsets.all(AppSpacing.s),
                           child: Row(
                             spacing: AppSpacing.m,
@@ -1709,14 +1727,14 @@ class _ChoiceSheet extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      mugs[i].name,
+                                      mugs[i].localName,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: text.bodyLarge,
                                     ),
                                     if (Strings.mugMeta(
                                           mugs[i].year,
-                                          mugs[i].series,
+                                          mugs[i].localSeries,
                                         )
                                         case final String meta)
                                       Text(meta, style: text.bodySmall),

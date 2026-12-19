@@ -189,7 +189,9 @@ void main() {
       expect(find.text(Strings.scanNoMatch), findsOneWidget);
     });
 
-    testWidgets('a good photo is added with its picture saved', (tester) async {
+    testWidgets('a good photo is added, with the catalog picture', (
+      tester,
+    ) async {
       final matcher = base.ScriptedMatcher([base.sure('alpha')]);
       final rig = await openRig(
         tester,
@@ -205,9 +207,9 @@ void main() {
 
       final entry = rig.world.store.value.entryOf('alpha')!;
       expect(entry.mark, Mark.owned);
-      expect(entry.photo, 'photos/alpha.png');
-      expect(entry.photoCutout, isTrue);
-      expect(rig.world.photoFile('alpha'), isTrue);
+      // The own photo is kept only with "Add with my own photo".
+      expect(entry.photo, isNull);
+      expect(rig.world.photoFile('alpha'), isFalse);
       await tester.pump(const Duration(seconds: 5));
     });
   });

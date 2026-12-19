@@ -105,7 +105,13 @@ class FrameFailed extends FrameOutcome {
 /// meanwhile; tests give a fake.
 abstract interface class FrameAnalyzer {
   /// Analyses [frame] inside [region] (the outline, padded). Never throws.
+  /// May be called again while a look is still being matched, once
+  /// [readyForNext] says so.
   Future<FrameOutcome> analyze(CameraFrame frame, FrameRegion region);
+
+  /// True when a new look may start: the crop and the cut of the last one
+  /// are done (its match may still run).
+  bool get readyForNext;
 
   /// The mug in [region] of [frame], cut out at the frame's full resolution
   /// (up to the segmenter's own limit), for the photo that is kept. The live
@@ -209,10 +215,16 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
   /// the segmenter, so no new look starts until it has really ended.
   Future<void>? _cutRunning;
 
+  /// True from the start of a look until its cut is done.
+  bool _cropping = false;
+
+  @override
+  bool get readyForNext => !_cropping && _cutRunning == null;
+
   @override
   Future<FrameOutcome> analyze(CameraFrame frame, FrameRegion region) async {
     if (_disposed) return const FrameFailed(FrameTimings(), 'disposed');
-    if (_cutRunning != null) {
+    if (_cutRunning != null || _cropping) {
       return const FrameFailed(FrameTimings(), 'the last cut is still running');
     }
     final worker = _worker ??= PixelWorker();
@@ -220,6 +232,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
     var crop = 0, cut = 0, render = 0;
     FrameTimings timings() =>
         FrameTimings(cropMs: crop, cutMs: cut, renderMs: render);
+    _cropping = true;
     try {
       final cropped = await worker.run(
         _cropJob,
@@ -254,6 +267,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
         );
       }
       cut = watch.elapsedMilliseconds;
+      _cropping = false;
 
       watch.reset();
       final cutImage = cutout.image;
@@ -289,6 +303,8 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
       return FrameFailed(timings(), 'cut timed out');
     } catch (e) {
       return FrameFailed(timings(), '$e');
+    } finally {
+      _cropping = false;
     }
   }
 

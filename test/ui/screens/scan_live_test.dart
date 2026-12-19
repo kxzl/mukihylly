@@ -8,6 +8,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/frame_analyzer.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/frame_gate.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
@@ -110,6 +111,11 @@ class ScriptedAnalyzer implements FrameAnalyzer {
     }
   }
 
+  /// One look at a time, as before the pipelining: the screen's rules are
+  /// tested on their own.
+  @override
+  bool get readyForNext => running == 0;
+
   /// What [cutPhoto] gives, and how often it was asked.
   RgbaImage? photo;
   int photoCuts = 0;
@@ -174,6 +180,7 @@ Future<Rig> openLive(
   WidgetTester tester,
   List<FutureOr<FrameOutcome> Function()> script, {
   bool autoAdd = false,
+  String language = 'en',
   Map<String, CollectionEntry>? entries,
   base.ScriptedMatcher? matcher,
   FakeCameraGateway? camera,
@@ -183,7 +190,7 @@ Future<Rig> openLive(
   addTearDown(() => docs.deleteSync(recursive: true));
   final store = fakeCollection(
     entries: entries ?? {},
-    settings: AppSettings(autoAddScans: autoAdd),
+    settings: AppSettings(autoAddScans: autoAdd, language: language),
   );
   camera ??= FakeCameraGateway();
   final analyzer = ScriptedAnalyzer(script);
@@ -295,6 +302,35 @@ void main() {
       expect(base.chip, findsOneWidget);
       expect(rig.camera.streaming, isTrue);
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the card, the top 5 and the summary use the local name', (
+      tester,
+    ) async {
+      addTearDown(() => L10n.setLanguage('en'));
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+      ], language: 'nb');
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(find.text('Alfakopp'), findsWidgets);
+      expect(find.textContaining('Bekk'), findsWidgets);
+      expect(find.text('Alpha Mug'), findsNothing);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(find.text('Alfakopp'), findsWidgets);
+      await tester.tap(base.choice('alpha'));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(base.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Alfakopp'), findsWidgets);
+      expect(find.text('Alpha Mug'), findsNothing);
     });
 
     testWidgets('a strict match asks on the first look', (tester) async {
@@ -803,13 +839,16 @@ void main() {
       expect(rig.analyzer.peak, 1);
     });
 
-    testWidgets('looks start at least 350 ms apart', (tester) async {
+    testWidgets('looks start at least 200 ms apart', (tester) async {
       final rig = await openLive(tester, [
         always(matched(base.unsure(['alpha', 'beta']))),
       ]);
-      // Frames every 130 ms for 2.6 s: at most one look per 350 ms.
+      // Frames every 130 ms for 2.6 s: at most one look per 200 ms.
       await rig.feed(tester, 2600, step: 130);
-      expect(rig.analyzer.calls, lessThanOrEqualTo(2600 ~/ 350 + 1));
+      expect(
+        rig.analyzer.calls,
+        lessThanOrEqualTo(2600 ~/ ScanScreen.minGapMs + 1),
+      );
       expect(rig.analyzer.calls, greaterThan(2));
     });
 

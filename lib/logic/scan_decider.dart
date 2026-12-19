@@ -36,8 +36,8 @@ class ScanDecision {
 ///
 /// - A mug is sure at once when one analysed frame passes the matcher's
 ///   auto-add rule, or when it is the top mug on [needed] analysed frames in a
-///   row, each scoring at least [askScore]. A moving or blurry frame breaks
-///   the run. Sure opens the question "Is this the right mug?"; an automatic
+///   row, each scoring at least [askScore]. A moving or blurry frame starts
+///   no look but does not break the run; an empty outline does. Sure opens the question "Is this the right mug?"; an automatic
 ///   add (setting) happens only for a frame that passed the strict rule (the
 ///   scan screen checks it).
 /// - After a mug was dealt with it is blocked until the outline has been empty,
@@ -98,12 +98,14 @@ class ScanDecider {
   List<String> get strip => _strip;
 
   /// The picture moves or is too blurry to look at, at [at] (when known).
+  /// No look starts on such a frame, but the run of matches and a look under
+  /// way stand: a hand-held phone moves all the time, and a mug that was
+  /// swapped shows up as another top mug anyway (on the owner's phone,
+  /// 2026-12-19, breaking the run here dropped most looks). [at] is kept for
+  /// callers; only an empty outline makes older looks stale. Says "Hold still"
+  /// only when nothing else is being said.
   ScanDecision unsteady([int? at]) {
-    if (at != null && at > _lastBadAt) _lastBadAt = at;
-    _streakId = null;
-    _streak = 0;
-    _steadySince = null;
-    _pill = ScanPill.hold;
+    if (_pill == ScanPill.fit) _pill = ScanPill.hold;
     return _decision();
   }
 

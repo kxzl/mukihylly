@@ -81,12 +81,11 @@ void main() {
       expect(d.matched(1200, sure('a')).sureId, 'a');
     });
 
-    test('a moving or empty frame breaks the run', () {
+    test('an empty frame breaks the run, a moving one does not', () {
       final d = ScanDecider();
       d.matched(0, sure('a'));
-      d.unsteady();
-      expect(d.matched(400, sure('a')).sureId, isNull);
-      d.matched(800, sure('a')); // this one made it: ids are 'a' twice
+      d.unsteady(200);
+      expect(d.matched(100, sure('a')).sureId, 'a', reason: 'not stale');
       final e = ScanDecider();
       e.matched(0, sure('a'));
       e.empty(400);
@@ -210,12 +209,11 @@ void main() {
       },
     );
 
-    test('a moving frame restarts the clock', () {
+    test('a moving frame does not restart the clock', () {
       final d = ScanDecider();
       d.matched(0, unsure('a'));
       d.unsteady();
-      expect(d.matched(2600, unsure('a')).strip, isEmpty);
-      expect(d.matched(5200, unsure('a')).strip, isNotEmpty);
+      expect(d.matched(2600, unsure('a')).strip, isNotEmpty);
     });
 
     test('a mug that is not sure but repeats never becomes sure', () {
@@ -269,13 +267,18 @@ void main() {
       expect(d.blocked, isNull);
     });
 
-    test('an unsteady frame also makes older results stale', () {
+    test('an unsteady frame does not make older results stale', () {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       d.unsteady(600);
-      expect(d.matched(400, sure('a')).sureId, isNull);
-      expect(d.matched(1000, sure('a')).sureId, isNull);
-      expect(d.matched(1400, sure('a')).sureId, 'a');
+      expect(d.matched(400, sure('a')).sureId, 'a');
+    });
+
+    test('a moving frame says "Hold still" only instead of "Fit a mug"', () {
+      final d = ScanDecider();
+      expect(d.unsteady().pill, ScanPill.hold);
+      d.matched(0, unsure('a'));
+      expect(d.unsteady().pill, ScanPill.looking);
     });
 
     test('a result for a newer frame still counts', () {

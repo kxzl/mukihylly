@@ -104,3 +104,28 @@ or `-`.
 - The boot log is `~/.cache/muki-emu/emu.log` (`MUKI_STATE` moves the lock, log and screenshots together). If `start` fails, read it first.
 - Installing over a newer version uses `adb install -r -d`, so an older APK can replace a newer one. App data is kept.
 - The screen stays on and the screen timeout is off while the emulator runs. Animations stay on.
+
+## Auto Backup test with bmgr (emulator only)
+
+Proves that `backup_rules.xml` and `data_extraction_rules.xml` carry `user_data.json` and `photos/` and nothing else.
+Checked on 2026-12-19 (Android 16 emulator, local transport): the collection, the photo files (same sha256) and the
+start of the app after the restore all passed, and the backup held only `app_flutter/user_data.json` and
+`app_flutter/photos/`. Never run this on a real phone.
+
+    A='adb -s emulator-5554'
+    tools/emu.sh start && tools/emu.sh install
+    tools/emu.sh seed <seed.json with "photo":"photos/<id>.webp" on some entries>
+    # push photo files into app_flutter/photos with run-as, plus decoy files in catalog/, image_pack/, models/, vectors/
+    tools/emu.sh launch; sleep 20; $A shell input keyevent KEYCODE_HOME   # the app must be started, not force-stopped
+    $A shell "run-as dev.example.mukihylly sh -c 'cd app_flutter && find . -type f | sort | xargs sha256sum'" > before.sha256
+    $A shell settings put secure backup_enabled 1; $A shell bmgr enable true
+    $A shell bmgr transport com.android.localtransport/.LocalTransport
+    $A shell bmgr backupnow dev.example.mukihylly         # retry once on "Agent error"
+    $A shell "su 0 cat /data/data/com.android.localtransport/files/1/_full/dev.example.mukihylly" > full.tar; tar tvf full.tar
+    $A uninstall dev.example.mukihylly; $A install -d build/app/outputs/flutter-apk/app-debug.apk   # restores by itself
+    $A shell bmgr restore 1 dev.example.mukihylly         # optional explicit restore
+    # compare the sha256 list again BEFORE launching: the photo migrator converts a PNG on the next start
+    $A shell bmgr transport com.google.android.gms/.backup.BackupTransportService; $A shell bmgr enable false
+
+Not testable here: the real device-transfer between two phones, the Google cloud transport and its 25 MB limit, and
+the 24 hour schedule.

@@ -149,7 +149,7 @@ Made by the owner on 2026-12-03 unless noted.
   non-profit, built and maintained with AI coding agents, with links to the source repository and the licence. The text
   follows the draft in `docs/research/support-reviews-disclosure.md`. This disclaimer names the rights holders because
   that is its purpose. It is the one text outside the catalog that may do so.
-- **Source code:** the app is open source. The licence is not chosen yet.
+- **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
@@ -170,7 +170,7 @@ Made by the owner on 2026-12-03 unless noted.
 5. **Play Console and tax setup:** only needed when the tip comes back after v1: the tip products, the payments
    profile, tax details and the EU trader status. Not needed for v1 (no tip, non-trader).
 6. **Release target and timeline:** not decided.
-7. **Licence of the code:** not chosen.
+7. **Licence of the code:** GPL-3.0 (decided 2026-12-19).
 8. **Image pack size and host:** one file about 6 MB for 200 mugs is expected. Cloudflare Pages allows files up to
    25 MiB. Past that, the pack moves to R2. Measure after the first pack is built.
 

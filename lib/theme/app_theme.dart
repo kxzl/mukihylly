@@ -603,31 +603,46 @@ abstract final class ScenePalettes {
 }
 
 /// Text sizes in logical pixels (style guide section 5, prototype `--font-*`).
+///
+/// Large by default, for older eyes (owner request 2026-12-19): body text 17
+/// to 18 sp, nothing under 14 sp. That is above Material's 14 to 16 sp body
+/// and Apple's 17 pt body. The "Text and button size" setting multiplies all
+/// of this (`UiScale`).
 abstract final class AppTextSizes {
-  static const double caption = 12;
-  static const double bodySmall = 14;
-  static const double body = 15;
+  /// The smallest text there is: captions, tab labels, name tags.
+  static const double caption = 14;
+  static const double bodySmall = 16;
+  static const double body = 17;
+  static const double bodyLarge = 18;
 
   /// Pencil kit labels: field text, button labels, name tags.
-  static const double field = 16;
-  static const double button = 18;
-  static const double tag = 13;
+  static const double field = 17;
+  static const double button = 19;
+  static const double tag = 14;
 
-  /// Hand-lettered text starts at 20 (style guide section 6).
-  static const double title = 20;
+  /// Hand-lettered text starts at 20 (style guide section 6). A sign title
+  /// never shrinks below [handMin].
+  static const double handMin = 20;
+  static const double title = 22;
 
   /// A section title on a page or a card (`PencilStyle.sectionTitle`).
-  static const double section = 22;
-  static const double headline = 24;
+  static const double section = 24;
+  static const double headline = 26;
 
   /// The hand-lettered page title on the sign board (jittered from 28).
-  static const double sign = 30;
+  static const double sign = 32;
 
   /// Big numbers on the overview (the guide says 40 and up).
   static const double display = 44;
 
   /// The one wide overview number.
   static const double displayLarge = 52;
+}
+
+/// Icon sizes in logical pixels. Material and Apple ask for 24 dp or more with
+/// a 44 to 48 dp target; the default here is 28 dp for older eyes.
+abstract final class AppIconSizes {
+  static const double icon = 28;
 }
 
 /// The bundled font families (`assets/fonts`, `pubspec.yaml`), by owner
@@ -670,7 +685,7 @@ abstract final class AppSpacing {
 /// Sizes of things that must be big enough to tap.
 abstract final class AppSizes {
   /// Minimum tap target (buttons, round icon stickers).
-  static const double tap = 44;
+  static const double tap = 48;
 
   /// Width of the thin line on the free edge of a turning page. A solid line,
   /// no shadow.
@@ -680,7 +695,7 @@ abstract final class AppSizes {
   static const double outlineStroke = 4;
 
   /// Diameter of the round shutter button.
-  static const double shutter = 72;
+  static const double shutter = 80;
 }
 
 /// Corner radii (style guide section 4, prototype `--radius-*`).
@@ -916,11 +931,11 @@ abstract final class AppTheme {
       ),
       headlineSmall: hand(AppTextSizes.headline, c.ink),
       titleLarge: hand(AppTextSizes.title, c.ink),
-      titleMedium: nunito(AppTextSizes.body, AppFontWeights.title, c.ink),
-      bodyLarge: nunito(AppTextSizes.body, AppFontWeights.body, c.ink),
-      bodyMedium: nunito(AppTextSizes.bodySmall, AppFontWeights.body, c.ink),
-      bodySmall: nunito(AppTextSizes.caption, AppFontWeights.body, c.inkSoft),
-      labelLarge: nunito(AppTextSizes.bodySmall, AppFontWeights.label, c.ink),
+      titleMedium: nunito(AppTextSizes.bodyLarge, AppFontWeights.title, c.ink),
+      bodyLarge: nunito(AppTextSizes.bodyLarge, AppFontWeights.body, c.ink),
+      bodyMedium: nunito(AppTextSizes.body, AppFontWeights.body, c.ink),
+      bodySmall: nunito(AppTextSizes.bodySmall, AppFontWeights.body, c.inkSoft),
+      labelLarge: nunito(AppTextSizes.body, AppFontWeights.label, c.ink),
       labelSmall: nunito(AppTextSizes.caption, AppFontWeights.label, c.ink),
     );
   }
@@ -978,6 +993,9 @@ abstract final class AppTheme {
       // Slots the text theme leaves out (titleSmall, labelMedium) get Nunito.
       fontFamily: AppFonts.body,
       textTheme: text,
+      // Icons are large by default (28 dp); `UiScale` grows them with the size
+      // setting.
+      iconTheme: IconThemeData(color: c.ink, size: AppIconSizes.icon),
       scaffoldBackgroundColor: c.paper,
       canvasColor: c.paper,
       shadowColor: AppColors.transparent,
@@ -1266,26 +1284,26 @@ abstract final class PencilTokens {
   static const int cacheSize = 192;
 
   // Sizes of the kit pieces.
-  static const double buttonHeight = 52;
-  static const double chipHeight = 44;
-  static const double fieldHeight = 50;
-  static const double switchWidth = 60;
-  static const double switchHeight = 36;
-  static const double switchThumb = 28;
-  static const double stickerSize = 56;
-  static const double badgeSize = 40;
+  static const double buttonHeight = 56;
+  static const double chipHeight = 48;
+  static const double fieldHeight = 56;
+  static const double switchWidth = 64;
+  static const double switchHeight = 40;
+  static const double switchThumb = 32;
+  static const double stickerSize = 60;
+  static const double badgeSize = 44;
   static const double tagString = 5;
   static const double signString = 30;
-  static const double plankHeight = 50;
+  static const double plankHeight = 54;
 
   /// Pencil icons in the field and the nav strip; the tick on a chip.
-  static const double iconSize = 22;
-  static const double tickSize = 14;
+  static const double iconSize = 28;
+  static const double tickSize = 18;
 
   /// A leading glyph on a button, and on a chip (where it takes the tick's
   /// place).
-  static const double buttonGlyph = 22;
-  static const double chipGlyph = 18;
+  static const double buttonGlyph = 26;
+  static const double chipGlyph = 22;
 
   /// A tag that hangs from nothing (`PencilTag(hanging: false)`): padding
   /// above and below its text, and its tilt, degrees.
@@ -1418,6 +1436,10 @@ abstract final class BookTokens {
   /// wall gives its room to the text.
   static const double largeTextScale = 1.6;
 
+  /// Above this text growth (the size step times the phone's font size) a row
+  /// of two buttons, or a label beside a field, stacks.
+  static const double stackTextScale = 1.25;
+
   /// The header band is the header's height plus this much air; the floor
   /// sheet stops at the band when it scrolls up.
   static const double headerBandGap = 8;
@@ -1542,16 +1564,16 @@ abstract final class BookTokens {
   /// Its body is at least [stripBody] tall (one-line labels; it grows for
   /// two). The chosen item is a sticker disc that pops [stripPop] above the
   /// strip.
-  static const double stripWidth = 300;
+  static const double stripWidth = 340;
   static const double stripFloat = 10;
-  static const double stripBody = 60;
+  static const double stripBody = 68;
   static const double stripPop = 18;
 
   /// A newly chosen item rises this far into its disc, with one overshoot.
   static const double tabRise = 17;
 
   /// Smallest hit height of a tab (the slot is the strip's full height).
-  static const double tabMinHeight = 48;
+  static const double tabMinHeight = 56;
 
   /// Hit box of the ribbon bookmark and the dog-ear corner.
   static const double ribbonWidth = 48;

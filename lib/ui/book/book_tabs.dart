@@ -119,7 +119,7 @@ class _TabSlot extends StatelessWidget {
   final VoidCallback onTap;
 
   /// Height of the icon zone, and the icon's size at rest.
-  static const double zone = 26, icon = 24, inDisc = 22;
+  static const double zone = 32, icon = 30, inDisc = 26;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +205,7 @@ class _TabSlot extends StatelessWidget {
   }
 
   /// The disc's box: its 21 dp tint, the paper margin and 2 dp to spare.
-  static const double _disc = 52;
+  static const double _disc = 60;
 }
 
 /// Drives the rise of a chosen item: 0 at rest, 1 in its disc, with the

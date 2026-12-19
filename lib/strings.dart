@@ -295,6 +295,23 @@ abstract final class Strings {
   static String get motionReducedState =>
       _t('motionReducedState', 'Calm, no movement');
 
+  /// Settings row: how big text, icons and buttons are.
+  static String get uiSizeTitle => _t('uiSizeTitle', 'Text and button size');
+
+  /// Size pill and state: the default.
+  static String get uiSizeNormal => _t('uiSizeNormal', 'Normal');
+  static String get uiSizeNormalState => _t('uiSizeNormalState', 'Big and clear');
+
+  /// Size pill and state: a step bigger.
+  static String get uiSizeLarge => _t('uiSizeLarge', 'Large');
+  static String get uiSizeLargeState =>
+      _t('uiSizeLargeState', 'Bigger text and buttons');
+
+  /// Size pill and state: the biggest step.
+  static String get uiSizeExtraLarge => _t('uiSizeExtraLarge', 'Extra large');
+  static String get uiSizeExtraLargeState =>
+      _t('uiSizeExtraLargeState', 'The biggest text and buttons');
+
   /// Settings row.
   static String get defaultViewTitle => _t('defaultViewTitle', 'Opens with');
 

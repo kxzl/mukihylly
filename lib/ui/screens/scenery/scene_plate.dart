@@ -166,7 +166,12 @@ class _LockBadge extends StatelessWidget {
 /// tap action, so the lock and the shuffle arrows stay ink. Only the theme's
 /// `cottage` is swapped, for this icon.
 class InkIcon extends StatelessWidget {
-  const InkIcon(this.glyph, {super.key, required this.ink, this.size = 24});
+  const InkIcon(
+    this.glyph, {
+    super.key,
+    required this.ink,
+    this.size = AppIconSizes.icon,
+  });
 
   final PencilGlyph glyph;
   final Color ink;

@@ -91,7 +91,7 @@ void main() {
   );
 
   Future<void> pumpHome(WidgetTester tester, CollectionStore store) async {
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     addTearDown(store.dispose);

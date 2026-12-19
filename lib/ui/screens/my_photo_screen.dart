@@ -15,6 +15,7 @@ import '../collection_scope.dart';
 import '../motion/page_turn.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../ui_scale.dart';
 import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sub_page.dart';
@@ -371,9 +372,7 @@ class _Preview extends StatelessWidget {
       160.0,
       340.0,
     );
-    final stack =
-        MediaQuery.textScalerOf(context).scale(AppTextSizes.button) >
-        AppTextSizes.button * 1.3;
+    final stack = UiScale.textFactorOf(context) > BookTokens.stackTextScale;
     final retake = PencilButton(
       key: const ValueKey('photo-retake'),
       primary: false,

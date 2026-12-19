@@ -9,6 +9,7 @@ import '../scene/scene_backdrop.dart';
 import '../scene/scene_diorama.dart';
 import '../scene/scene_front.dart';
 import '../scene_scope.dart';
+import '../ui_scale.dart';
 import 'book_chrome.dart';
 import 'book_gag.dart';
 import 'book_preview.dart';
@@ -407,8 +408,7 @@ class _BookPageState extends State<BookPage>
     final colors = context.appColors;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final padding = MediaQuery.paddingOf(context);
-    final large =
-        MediaQuery.textScalerOf(context).scale(1) >= BookTokens.largeTextScale;
+    final large = UiScale.textFactorOf(context) >= BookTokens.largeTextScale;
     final reduced = AppMotion.of(context).reduced;
     final scene = SceneBackdrop.canShow(context);
     final front = widget.front && scene;

@@ -413,7 +413,7 @@ void main() {
       final name = tester.widget<Text>(
         find.descendant(of: row, matching: find.text('Alpha Mug')),
       );
-      expect(name.style?.fontSize, 18);
+      expect(name.style?.fontSize, AppTextSizes.button);
       expect(name.style?.fontWeight, FontWeight.w700);
 
       // The status is quiet text in the meta line (decision L): no tag, no

@@ -105,9 +105,10 @@ Made by the owner on 2026-12-03 unless noted.
     local builds until licensed reference images exist. The code takes its references from a vector file, so
     licensed images later mean new vectors, not new code (section 6, Catalog vectors).
   - **One mug at a time** first. A shelf photo with many mugs is a later, separate project.
-  - **Auto-add with undo, else the top 5.** When the match is very sure (best score at or above T, a clear lead of at
-    least M over the second, and the mug has no twin) the mug is added at once with an Undo chip. Otherwise the app
-    shows the 5 closest catalog mugs to pick from. Twins are mugs that look too alike to tell apart by picture (the
+  - **Ask when sure, else the top 5.** When the match is very sure (best score at or above T, a clear lead of at
+    least M over the second, and the mug has no twin) the app asks "Is this the right mug?" (the setting "Add sure
+    matches automatically" adds at once instead, with an Undo chip). Otherwise the app shows the 5 closest catalog
+    mugs to pick from. Twins are mugs that look too alike to tell apart by picture (the
     same print in 0.3 L and 0.4 L, or two colours of one print, or the very same photo): they are never auto-added.
   - **On the phone.** DINOv2-small as a TFLite model (flutter_litert, GPU accelerator off), downloaded or pushed
     after install, never in the APK; the vector file lives next to it. No MobileCLIP (research-only licence).
@@ -193,6 +194,35 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the scan button shows only when a matcher is installed. **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
+  shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
+  is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
+  model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
+  or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
+  a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
+  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. One
+  frame that passes the strict auto-add rule, or the same top mug on two frames in a row
+  each scoring at least 0.72, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
+  catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
+  tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
+  again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
+  background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
+  automatically" is on (off by default); then a frame that passed the strict rule is baked (style C) and matched
+  again, and added with the catalog picture only when that match also passes the strict rule for the same mug;
+  otherwise, and for a mug that is sure only by its score, it asks. Undo of an add from the live loop opens the top 5
+  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
+  offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
+  another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
+  at least 0.5, led two looks at least 1 s apart; then a strip of that look's three likeliest catalog mugs shows above
+  the controls and is **frozen**: no look runs and nothing in it changes until the user taps a mug (adds it with the
+  catalog picture), "More" (the top 5 of the same look) or "Scan again" (owner, 2026-12-19: a finger over the mug made
+  the suggestions change many times a second). Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
+  button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
+  photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
+  `tools/push_frames.sh`).
+  Every scan photo is written and deleted through `PhotoStore` (WebP on Android, under the lock of the mug): the file
+  is written before the entry, the collection is saved (checked) before any other file goes, and Undo deletes the photo
+  only after the collection without it is saved. A bake that ends after Undo writes nothing. Undo takes back only what the add did, on the entry as it is now (mark, copies, date): it removes a photo only when the entry still has the exact path and save time this add wrote, and never a photo the mug had before or got from another add; the collection change happens at once, and only the checked save and the deletes run inside the photo migrator's exclusive turn.
 - **Data model:** see section 6. Collection data (marks, value, duplicates, date added) is stored separately from the
   catalog, keyed by mug id.
 
@@ -203,8 +233,9 @@ Made by the owner on 2026-12-03 unless noted.
    pack exists, the app frames whatever image it gets (issue 9).
 2. **Mug data fields:** beyond the fields in section 6: volume, EAN, designer, market (country-only releases),
    Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
-3. **Currency:** v1 shows values in the currency of the catalog's `value_hint` (EUR). A user-chosen currency is not
-   decided.
+3. **Currency:** a `value_hint` in any currency the app has a fixed rate for (EUR, NOK, SEK) is converted through EUR
+   and shown in the display currency chosen in Settings (the detail page, the scan and the Overview total agree).
+   A hint in another currency is ignored.
 4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
    keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
    call.

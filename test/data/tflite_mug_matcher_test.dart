@@ -274,6 +274,50 @@ void main() {
       },
     );
 
+    test(
+      'warm-up loads the model, so the first look does not start it',
+      () async {
+        final (m, log, _) = await make(idle: const Duration(minutes: 1));
+        await m.warmUp();
+        expect(m.loaded, isTrue);
+        expect(log, ['start 1']);
+        await m.match(Uint8List.fromList([0]));
+        expect(log, ['start 1', 'match 1']);
+        await m.dispose();
+      },
+    );
+
+    test('warm-up never throws when the model cannot start', () async {
+      final (m, log, _) = await make(failStarts: 1);
+      await m.warmUp();
+      expect(m.loaded, isFalse);
+      expect((await m.match(Uint8List.fromList([0]))).top, isNotEmpty);
+      expect(log, ['start 1', 'start 2', 'match 2']);
+      await m.dispose();
+    });
+
+    test('pixels go to the worker without a decode', () async {
+      _install(docs);
+      var decodes = 0;
+      final log = <String>[];
+      final m = (await TfliteMugMatcher.ifInstalled(
+        docs,
+        decode: (_) async {
+          decodes++;
+          return RgbaImage.blank(512, 512);
+        },
+        startWorker: (a, b, c) async => _FakeWorker(log, 1),
+      ))!;
+      final r = await m.matchPixels(RgbaImage.blank(512, 512));
+      expect(r.top.first.mugId, 'fx0');
+      expect(decodes, 0);
+      await expectLater(
+        m.matchPixels(RgbaImage.blank(8, 8)),
+        throwsA(isA<MatcherException>()),
+      );
+      await m.dispose();
+    });
+
     test('a cut-out that is not 512x512 is refused', () async {
       _install(docs);
       final m = (await TfliteMugMatcher.ifInstalled(

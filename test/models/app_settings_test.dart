@@ -66,4 +66,29 @@ void main() {
       expect(one.hashCode, const AppSettings(longPressHintViews: 1).hashCode);
     });
   });
+
+  group('autoAddScans', () {
+    test('is off by default and survives a round trip', () {
+      expect(const AppSettings().autoAddScans, isFalse);
+      const on = AppSettings(autoAddScans: true);
+      expect(on.toJson()['autoAddScans'], isTrue);
+      expect(AppSettings.fromJson(on.toJson()), on);
+    });
+
+    test('a missing or odd value reads as off and keeps the other fields', () {
+      expect(AppSettings.fromJson({'sort': 'year'}).autoAddScans, isFalse);
+      for (final bad in ['true', 1, null]) {
+        final s = AppSettings.fromJson({'autoAddScans': bad, 'sort': 'year'});
+        expect(s.autoAddScans, isFalse, reason: '$bad');
+        expect(s.sort, SortOrder.year);
+      }
+    });
+
+    test('copyWith and equality see it', () {
+      final on = const AppSettings().copyWith(autoAddScans: true);
+      expect(on.autoAddScans, isTrue);
+      expect(on, isNot(const AppSettings()));
+      expect(on.hashCode, const AppSettings(autoAddScans: true).hashCode);
+    });
+  });
 }

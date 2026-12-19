@@ -1037,6 +1037,12 @@ abstract final class Strings {
     'The cutout is taking too long. Check your connection (Wi-Fi works best), then retake the photo, or use it as it is.',
   );
 
+  /// The camera would not start the live view; the shutter and Gallery stay.
+  static String get scanLiveFailed => _t(
+    'scanLiveFailed',
+    'The live view could not start. Use the shutter or Gallery.',
+  );
+
   /// The cutout failed on this photo.
   static String get photoCutoutFailed => _t(
     'photoCutoutFailed',
@@ -1056,6 +1062,167 @@ abstract final class Strings {
   /// Label of the picture preview, for a screen reader.
   static String get photoPreviewLabel =>
       _t('photoPreviewLabel', 'Preview of your photo');
+
+  // Quick scan.
+
+  /// Label of the button on Home that opens the scan screen.
+  static String get scanOpen => _t('scanOpen', 'Scan mugs');
+
+  /// Pill on the scan screen while the outline is empty.
+  static String get scanHint => _t('scanHint', 'Fit a mug in the outline');
+
+  /// Button on the scan screen that scans a photo from the gallery.
+  static String get scanGallery => _t('scanGallery', 'Gallery');
+
+  /// Button that ends the scan session and shows what was added.
+  static String get scanDone => _t('scanDone', 'Done');
+
+  /// Shown while a scan is cut out and looked up.
+  static String get scanLooking =>
+      _t('scanLooking', 'Looking for your mug. One moment.');
+
+  /// The running count on the scan screen: how many mugs this session added.
+  static String scanCount(int n) => _f('scanCount', '{n} added', {'n': n});
+
+  /// The chip after a mug was added by a scan; the button next to it is Undo.
+  static String scanAdded(String name) =>
+      _f('scanAdded', 'Added {name}', {'name': name});
+
+  /// The chip after one more copy of an owned mug was added.
+  static String scanCopyAdded(String name) =>
+      _f('scanCopyAdded', 'Added another {name}', {'name': name});
+
+  /// Title of the list of likely mugs, when the scan is not sure.
+  static String get scanWhich => _t('scanWhich', 'Which mug is this?');
+
+  /// Closes the list of likely mugs without adding any.
+  static String get scanNone => _t('scanNone', 'None of these');
+
+  /// The scan found no mug in the catalog that looks like the photo.
+  static String get scanNoMatch => _t(
+    'scanNoMatch',
+    'We could not tell which mug this is. Try again, or use a photo.',
+  );
+
+  /// The cutout found no single clear mug.
+  static String get scanRefused => _t(
+    'scanRefused',
+    'We could not see one clear mug. Try a plain, darker background away from windows.',
+  );
+
+  /// The cutout took too long.
+  static String get scanSlow => _t(
+    'scanSlow',
+    'The cutout is taking too long. Check your connection (Wi-Fi works best), then try again.',
+  );
+
+  /// This phone cannot cut a mug out of a picture, so it cannot scan.
+  static String get scanNoCutout => _t(
+    'scanNoCutout',
+    'This phone cannot cut the mug out of the picture, so it cannot scan.',
+  );
+
+  /// The cutout failed on this photo.
+  static String get scanCutoutFailed => _t(
+    'scanCutoutFailed',
+    'The mug could not be cut out of this photo. Try again.',
+  );
+
+  /// Title of the question when a scanned mug is already owned.
+  static String scanHaveTitle(String name) =>
+      _f('scanHaveTitle', 'You already have {name}', {'name': name});
+
+  /// The question when a scanned mug is already owned.
+  static String get scanHaveBody => _t('scanHaveBody', 'Add another copy?');
+
+  /// Confirm button of that question.
+  static String get scanHaveYes => _t('scanHaveYes', 'Add a copy');
+
+  /// Cancel button of that question.
+  static String get scanHaveNo => _t('scanHaveNo', 'No');
+
+  /// A scanned mug is owned and already has the most copies the app counts.
+  static String scanCopyLimit(String name) => _f(
+    'scanCopyLimit',
+    'You already have the most copies of {name} the app can count.',
+    {'name': name},
+  );
+
+  /// Under a mug on the summary page: this add was one more of a mug the user
+  /// already owned.
+  static String get scanSummaryCopy => _t('scanSummaryCopy', 'Extra copy');
+
+  /// Title of the page that lists what a scan session added.
+  static String get scanSummaryTitle => _t('scanSummaryTitle', 'Added mugs');
+
+  /// Button on that page that goes back to the shelf.
+  static String get scanSummaryClose =>
+      _t('scanSummaryClose', 'Back to the shelf');
+
+  /// Pill on the scan screen when the picture moves or is blurry.
+  static String get scanHold => _t('scanHold', 'Hold still');
+
+  /// Pill on the scan screen while a mug in the outline is looked up.
+  static String get scanSearching => _t('scanSearching', 'Looking...');
+
+  /// Pill on the scan screen after a mug was dealt with, while it is still in the outline.
+  static String get scanNext => _t('scanNext', 'Show the next mug');
+
+  /// Title of the card that asks the user to confirm the mug the scan found.
+  static String get scanConfirmTitle =>
+      _t('scanConfirmTitle', 'Is this the right mug?');
+
+  /// Button on that card: add the mug.
+  static String get scanConfirmYes => _t('scanConfirmYes', 'Yes, add');
+
+  /// Button on that card: it is not this mug; shows the other likely mugs.
+  static String get scanConfirmNo => _t('scanConfirmNo', 'No');
+
+  /// The optional extra on the "Is this the right mug?" card: add the mug
+  /// with the user's own picture instead of the catalog one.
+  static String get scanConfirmOwn =>
+      _t('scanConfirmOwn', 'Add with my own photo');
+
+  /// Label under the user's own cut-out on the confirm card.
+  static String get scanConfirmYours => _t('scanConfirmYours', 'Your mug');
+
+  /// Label under the catalog picture on the confirm card.
+  static String get scanConfirmCatalog =>
+      _t('scanConfirmCatalog', 'In the catalog');
+
+  /// The catalog's rough price of a scanned mug, under its name. [price] is
+  /// text such as "€30 to €40".
+  static String scanPrice(String price) =>
+      _f('scanPrice', 'Suggested price: {price}', {'price': price});
+
+  /// Heading of the live strip of likely mugs on the scan screen.
+  static String get scanMaybe => _t('scanMaybe', 'Maybe one of these?');
+
+  /// Button on that strip that opens the list of the five likeliest mugs.
+  static String get scanMore => _t('scanMore', 'More');
+  static String get scanAgain => _t('scanAgain', 'Scan again');
+
+  /// Settings row title.
+  static String get scanAutoTitle =>
+      _t('scanAutoTitle', 'Add sure matches automatically');
+
+  /// Settings row state when automatic add is on.
+  static String get scanAutoOnState => _t(
+    'scanAutoOnState',
+    'A mug the scan is sure of is added at once. Undo stays on screen for a few seconds.',
+  );
+
+  /// Settings row state when automatic add is off.
+  static String get scanAutoOffState => _t(
+    'scanAutoOffState',
+    'The scan asks "Is this the right mug?" before it adds.',
+  );
+
+  /// Chip: a setting is on.
+  static String get settingOn => _t('settingOn', 'On');
+
+  /// Chip: a setting is off.
+  static String get settingOff => _t('settingOff', 'Off');
 
   /// A day, as in "8 Dec 2026". The order and the month names are the
   /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),

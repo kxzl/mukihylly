@@ -40,13 +40,14 @@ Future<CollectionStore> pumpDetail(
   CollectionStore? store,
   bool withCatalog = true,
   String? error,
+  Catalog? catalog,
 }) async {
   store ??= fakeCollection();
   addTearDown(store.dispose);
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(
-        catalog: withCatalog ? fixtureCatalog() : null,
+        catalog: withCatalog ? (catalog ?? fixtureCatalog()) : null,
         error: error,
       ),
       collection: store,
@@ -133,6 +134,29 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a hint in NOK shows in the display currency, and fills the '
+        'empty value field', (tester) async {
+      final nok = Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          {
+            'id': 'n1',
+            'name': 'Nok Mug',
+            'value_hint': {'low': 580, 'high': 580, 'currency': 'NOK'},
+          },
+        ],
+      });
+      await pumpDetail(
+        tester,
+        'n1',
+        catalog: nok,
+        store: fakeCollection(entries: {'n1': entry(Mark.owned)}),
+      );
+      expect(find.text(Strings.detailGuide), findsOneWidget);
+      expect(find.text(Strings.money(50, DisplayCurrency.eur)), findsOneWidget);
+      expect(find.text('50'), findsOneWidget);
     });
 
     testWidgets('a mug with no value hint shows no guide', (tester) async {

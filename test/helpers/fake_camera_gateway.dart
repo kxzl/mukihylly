@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/logic/camera_frame.dart';
 
 /// A camera that never touches a plugin. It counts opens and disposes, and can
 /// fail on open or on the shot.
@@ -20,6 +21,18 @@ class FakeCameraGateway implements CameraGateway {
   final String photoPath;
 
   int opens = 0;
+  int frameStarts = 0;
+  int frameStops = 0;
+
+  /// How many of the next [startFrames] calls throw.
+  int failStarts = 0;
+
+  /// True while the live stream runs.
+  bool get streaming => _onFrame != null;
+  void Function(CameraFrame)? _onFrame;
+
+  /// Sends [frame] to the screen as the camera would, if the stream runs.
+  void emit(CameraFrame frame) => _onFrame?.call(frame);
   int disposes = 0;
   int shots = 0;
   bool isOpen = false;
@@ -48,8 +61,34 @@ class FakeCameraGateway implements CameraGateway {
   }
 
   @override
+  Future<void> startFrames(void Function(CameraFrame frame) onFrame) async {
+    frameStarts++;
+    if (failStarts > 0) {
+      failStarts--;
+      throw StateError('the stream would not start');
+    }
+    _onFrame = onFrame;
+  }
+
+  @override
+  Future<void> stopFrames() async {
+    frameStops++;
+    _onFrame = null;
+  }
+
+  /// The last zoom asked for ([setZoom]), or null.
+  double? zoom;
+
+  @override
+  Future<double> setZoom(double level) async {
+    zoom = level;
+    return level;
+  }
+
+  @override
   Future<void> dispose() async {
     disposes++;
+    _onFrame = null;
     isOpen = false;
   }
 }

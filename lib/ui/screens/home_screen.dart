@@ -7,8 +7,12 @@ import '../../models/app_settings.dart';
 import '../book/book.dart';
 import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
+import '../pencil/pencil.dart';
+import '../capture_scope.dart';
+import '../recognition_scope.dart';
 import '../routes.dart';
 import '../widgets/treat_message.dart';
+import 'scan_screen.dart';
 import 'missing/missing_body.dart';
 import 'overview_screen.dart';
 import 'shelf/home_gags.dart';
@@ -155,6 +159,25 @@ class _HomeScreenState extends State<HomeScreen> {
         signSize: AppTextSizes.headline,
         // The strings of the sign stay short: they only need to reach the top.
         stringLength: 6,
+        // The scan button needs the camera services and a matcher: without
+        // either (no recognition model on the phone) it is not there.
+        leading:
+            CaptureScope.of(context) != null &&
+                RecognitionScope.maybeOf(context) != null
+            ? Padding(
+                padding: const EdgeInsets.only(left: AppSpacing.s),
+                child: Tooltip(
+                  message: Strings.scanOpen,
+                  excludeFromSemantics: true,
+                  child: PencilStickerButton(
+                    key: const ValueKey('scan-open'),
+                    glyph: PencilGlyph.camera,
+                    label: Strings.scanOpen,
+                    onPressed: () => ScanScreen.open(context),
+                  ),
+                ),
+              )
+            : null,
         ribbon: RibbonBookmark(
           label: Strings.navSettings,
           onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),

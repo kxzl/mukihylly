@@ -253,7 +253,8 @@ class PhotoPipeline {
   /// Cuts the mug out of [photo], checks the mask and bakes the paper cut-out
   /// (style C). [seedName] (the mug id) seeds its random parts: the same id
   /// gives the same paper with one Dart SDK (Dart does not promise its
-  /// generator stays the same across versions). When the mask is not fit for
+  /// generator stays the same across versions). The quick scan does not know
+  /// the mug yet and passes a scan counter instead. When the mask is not fit for
   /// the cut-out (it touches the frame, is too thin) or the bake fails, the
   /// result is the normalized print-card picture with `cutout` false, and the
   /// readout says why. The bake runs in its own isolate, one at a time;
@@ -289,8 +290,26 @@ class PhotoPipeline {
       return const PhotoFailed();
     }
     d?.set('cutout time', '${watch.elapsedMilliseconds} ms');
+    return _bakeCut(cutout.image, seedName, epoch, watch);
+  }
+
+  /// The mask check and the style C bake of a cut-out that is already made (the
+  /// live scan keeps the cut-out of the frame that matched), as
+  /// [makeStandard] does after its own cut. Same results, same one-at-a-time
+  /// bake and the same [cancelBake].
+  Future<PhotoResult> bakeCutout(
+    RgbaImage cutout, {
+    required String seedName,
+  }) => _bakeCut(cutout, seedName, _Bakes.epoch, Stopwatch()..start());
+
+  Future<PhotoResult> _bakeCut(
+    RgbaImage image,
+    String seedName,
+    int epoch,
+    Stopwatch watch,
+  ) async {
+    final d = diagnostics;
     try {
-      final image = cutout.image;
       final outcome = await _Bakes.run(image, seedName, epoch);
       if (outcome is _BakeError) {
         d?.set(

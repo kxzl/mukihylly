@@ -1,0 +1,1423 @@
+import 'dart:async';
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/frame_analyzer.dart';
+import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/logic/camera_frame.dart';
+import 'package:mukihylly/logic/frame_gate.dart';
+import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/outline_region.dart';
+import 'package:mukihylly/logic/rgba_image.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/screens/scan_screen.dart';
+
+import '../../helpers/fake_camera_gateway.dart';
+import '../../helpers/fake_catalog.dart';
+import '../../helpers/fake_pipeline.dart';
+import '../../helpers/fake_segmenter.dart';
+import '../../helpers/generated_mug.dart';
+import '../../helpers/fixture_catalog.dart';
+import '../../helpers/wait_for.dart';
+import 'scan_screen_test.dart' as base;
+
+/// A frame with detail in it (not flat): a tile pattern. [shift] moves the
+/// pattern, which the steadiness check reads as motion.
+CameraFrame frame(int atMs, {int shift = 0}) {
+  final image = RgbaImage.blank(64, 64);
+  for (var y = 0; y < 64; y++) {
+    for (var x = 0; x < 64; x++) {
+      final i = (y * 64 + x) * 4;
+      final v = ((x + shift) ~/ 8 + y ~/ 8).isEven ? 40 : 220;
+      image.pixels[i] = image.pixels[i + 1] = image.pixels[i + 2] = v;
+      image.pixels[i + 3] = 255;
+    }
+  }
+  return CameraFrame.rgba(image, atMs: atMs);
+}
+
+/// A plain frame: nothing in the outline.
+CameraFrame flatFrame(int atMs) {
+  final image = RgbaImage.blank(64, 64);
+  for (var i = 0; i < image.pixels.length; i += 4) {
+    image.pixels[i] = image.pixels[i + 1] = image.pixels[i + 2] = 240;
+    image.pixels[i + 3] = 255;
+  }
+  return CameraFrame.rgba(image, atMs: atMs);
+}
+
+final RgbaImage cutout = (() {
+  final image = RgbaImage.blank(8, 8);
+  for (var i = 0; i < image.pixels.length; i += 4) {
+    image.pixels.setRange(i, i + 4, const [200, 80, 60, 255]);
+  }
+  return image;
+})();
+
+/// [frame] with its top three rows inverted: a small change, like a hand
+/// tremor (6 or more, as measured on the phone, but under
+/// [ScanGates.maxMotion]).
+CameraFrame trembled(int atMs) {
+  final f = frame(atMs);
+  final px = f.rgba!.pixels;
+  for (var i = 0; i < 64 * 3 * 4; i += 4) {
+    px[i] = px[i + 1] = px[i + 2] = 255 - px[i];
+  }
+  return f;
+}
+
+/// A live result over the ask score that does not pass the strict auto-add
+/// rule: it takes two looks in a row to ask (most live tests are about the
+/// run). [strict] is one that asks on the first look.
+MatchResult run(String id) => MatchResult(
+  top: [MatchCandidate(id, 0.97), const MatchCandidate('beta', 0.5)],
+  autoAdd: false,
+);
+
+MatchResult strict(String id) => base.sure(id);
+
+FrameOutcome matched(MatchResult r) =>
+    FrameMatched(const FrameTimings(), r, cutout);
+
+/// An analyzer that answers from a script: each call takes the next entry (the
+/// last one repeats). It counts calls and how many ran at once.
+class ScriptedAnalyzer implements FrameAnalyzer {
+  ScriptedAnalyzer(this.script);
+
+  final List<FutureOr<FrameOutcome> Function()> script;
+  int calls = 0;
+  int running = 0;
+  int peak = 0;
+  bool disposed = false;
+
+  @override
+  Future<FrameOutcome> analyze(CameraFrame frame, FrameRegion region) async {
+    final step = script[calls < script.length ? calls : script.length - 1];
+    calls++;
+    running++;
+    peak = running > peak ? running : peak;
+    try {
+      return await step();
+    } finally {
+      running--;
+    }
+  }
+
+  /// One look at a time, as before the pipelining: the screen's rules are
+  /// tested on their own.
+  @override
+  bool get readyForNext => running == 0;
+
+  /// What [cutPhoto] gives, and how often it was asked.
+  RgbaImage? photo;
+  int photoCuts = 0;
+
+  @override
+  Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region) async {
+    photoCuts++;
+    return photo;
+  }
+
+  @override
+  Future<void> dispose() async => disposed = true;
+}
+
+FutureOr<FrameOutcome> Function() always(FrameOutcome o) =>
+    () => o;
+
+class Rig {
+  Rig(
+    this.camera,
+    this.analyzer,
+    this.pipeline,
+    this.store,
+    this.docs,
+    this.matcher,
+  );
+
+  final FakeCameraGateway camera;
+  final ScriptedAnalyzer analyzer;
+  final FakePipeline pipeline;
+  final dynamic store;
+  final Directory docs;
+  final base.ScriptedMatcher matcher;
+
+  int _at = 0;
+
+  /// Sends steady frames [step] ms apart until [ms] have passed, one pump
+  /// after each so the screen's async work (analysis, setState) runs.
+  Future<void> feed(WidgetTester tester, int ms, {int step = 400}) async {
+    final end = _at + ms;
+    while (_at < end) {
+      _at += step;
+      camera.emit(frame(_at));
+      await tester.pump();
+      await tester.pump();
+    }
+  }
+
+  /// Like [feed] with frames of a plain, empty outline.
+  Future<void> feedEmpty(WidgetTester tester, int ms, {int step = 400}) async {
+    final end = _at + ms;
+    while (_at < end) {
+      _at += step;
+      camera.emit(flatFrame(_at));
+      await tester.pump();
+      await tester.pump();
+    }
+  }
+}
+
+Future<Rig> openLive(
+  WidgetTester tester,
+  List<FutureOr<FrameOutcome> Function()> script, {
+  bool autoAdd = false,
+  String language = 'en',
+  Map<String, CollectionEntry>? entries,
+  base.ScriptedMatcher? matcher,
+  FakeCameraGateway? camera,
+  FakeSegmenter? segmenter,
+}) async {
+  final docs = Directory.systemTemp.createTempSync('scan-live');
+  addTearDown(() => docs.deleteSync(recursive: true));
+  final store = fakeCollection(
+    entries: entries ?? {},
+    settings: AppSettings(autoAddScans: autoAdd, language: language),
+  );
+  camera ??= FakeCameraGateway();
+  final analyzer = ScriptedAnalyzer(script);
+  final pipeline = FakePipeline(
+    result: PhotoReady(tinyPng(), cutout: true),
+    segmenter: segmenter,
+  );
+  tester.view
+    ..physicalSize = const Size(822, 1782)
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  matcher ??= base.ScriptedMatcher([base.sure('alpha')]);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: fixtureCatalog()),
+      collection: store,
+      capture: CaptureServices(
+        photos: PhotoStore(docs),
+        pipeline: pipeline,
+        camera: () => camera!,
+        // With a segmenter given, the screen builds the real analyzer.
+        frameAnalyzer: segmenter == null ? (_) => analyzer : null,
+      ),
+      matcher: matcher,
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(base.open);
+  await tester.pumpAndSettle();
+  return Rig(camera, analyzer, pipeline, store, docs, matcher);
+}
+
+/// Runs the fake clock and real time (the photo is saved to a file) until the
+/// scan screen has closed.
+Future<void> untilGone(WidgetTester tester) async {
+  final clock = Stopwatch()..start();
+  while (find.byType(ScanScreen).evaluate().isNotEmpty) {
+    if (clock.elapsed > const Duration(seconds: 15)) {
+      throw TestFailure('The scan screen did not close.');
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+  }
+  await tester.pumpAndSettle();
+}
+
+final Finder confirm = find.byKey(const ValueKey('scan-confirm'));
+final Finder yes = find.byKey(const ValueKey('scan-confirm-yes'));
+final Finder no = find.byKey(const ValueKey('scan-confirm-no'));
+final Finder own = find.byKey(const ValueKey('scan-confirm-own'));
+final Finder strip = find.byKey(const ValueKey('scan-strip'));
+final Finder more = find.byKey(const ValueKey('scan-more'));
+
+void main() {
+  group('the live loop', () {
+    testWidgets('starts the stream when the camera is ready, with the hint', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      expect(rig.camera.streaming, isTrue);
+      expect(rig.camera.frameStarts, 1);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+    });
+
+    testWidgets('two sure frames in a row ask "Is this the right mug?"', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      // The first frame only starts the steadiness look.
+      await rig.feed(tester, 800);
+      expect(rig.analyzer.calls, greaterThanOrEqualTo(1));
+      expect(confirm, findsNothing);
+      await rig.feed(tester, 800);
+      expect(confirm, findsOneWidget);
+      expect(find.text(Strings.scanConfirmTitle), findsOneWidget);
+      expect(find.text('Alpha Mug'), findsWidgets);
+      // The stream stops while the card is open.
+      expect(rig.camera.streaming, isFalse);
+    });
+
+    testWidgets('one sure frame does not ask or add', (tester) async {
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+        always(matched(base.unsure(['alpha', 'beta']))),
+      ]);
+      await rig.feed(tester, 2400);
+      expect(confirm, findsNothing);
+      expect(rig.store.value.entryOf('alpha'), isNull);
+    });
+
+    testWidgets('Yes adds the mug with the catalog picture, no bake', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      expect(rig.store.value.entryOf('alpha')!.photo, isNull);
+      expect(rig.pipeline.baked, 0);
+      expect(rig.analyzer.photoCuts, 0);
+      expect(base.chip, findsOneWidget);
+      expect(rig.camera.streaming, isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the card, the top 5 and the summary use the local name', (
+      tester,
+    ) async {
+      addTearDown(() => L10n.setLanguage('en'));
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+      ], language: 'nb');
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(find.text('Alfakopp'), findsWidgets);
+      expect(find.textContaining('Bekk'), findsWidgets);
+      expect(find.text('Alpha Mug'), findsNothing);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(find.text('Alfakopp'), findsWidgets);
+      await tester.tap(base.choice('alpha'));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(base.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Alfakopp'), findsWidgets);
+      expect(find.text('Alpha Mug'), findsNothing);
+    });
+
+    testWidgets('a strict match asks on the first look', (tester) async {
+      final rig = await openLive(tester, [always(matched(strict('alpha')))]);
+      // The first frame only starts the steadiness look; the next is looked
+      // at, and that one look is enough.
+      await rig.feed(tester, 800);
+      expect(rig.analyzer.calls, 1);
+      expect(confirm, findsOneWidget);
+    });
+
+    testWidgets('Add with my own photo keeps the cut-out as a baked photo', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(own, findsOneWidget);
+      await tester.tap(own);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha')?.photo != null,
+        reason: 'the baked photo',
+      );
+      final entry = rig.store.value.entryOf('alpha')!;
+      expect(entry.mark, Mark.owned);
+      expect(entry.photoCutout, isTrue);
+      expect(rig.pipeline.baked, 1);
+      expect(confirm, findsNothing);
+      expect(base.chip, findsOneWidget);
+      expect(find.text(Strings.scanCount(1)), findsOneWidget);
+      // The loop runs again.
+      expect(rig.camera.streaming, isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the camera is zoomed in for the scan', (tester) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      expect(rig.camera.zoom, ScanCamera.zoom);
+    });
+
+    testWidgets(
+      'the same top mug on two frames asks, even when the auto-add rule says no',
+      (tester) async {
+        // Live phone frames scored under the auto-add rule's limits (fitted on
+        // product photos), so the question never came.
+        final close = MatchResult(
+          top: const [
+            MatchCandidate('alpha', 0.78),
+            MatchCandidate('beta', 0.77),
+          ],
+          autoAdd: false,
+          why: 'margin 0.010 < 0.040',
+        );
+        final rig = await openLive(tester, [always(matched(close))]);
+        await rig.feed(tester, 1600);
+        expect(confirm, findsOneWidget);
+        expect(rig.store.value.entryOf('alpha'), isNull);
+      },
+    );
+
+    testWidgets('Add with my own photo cuts the whole frame, not the live '
+        'cut-out', (tester) async {
+      final sharp = RgbaImage.blank(32, 32);
+      final rig = await openLive(tester, [
+        always(
+          FrameMatched(
+            const FrameTimings(),
+            run('alpha'),
+            cutout,
+            frame: frame(0),
+            region: const FrameRegion(0, 0, 1, 1),
+          ),
+        ),
+      ]);
+      rig.analyzer.photo = sharp;
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(rig.analyzer.photoCuts, 0, reason: 'only when asked for');
+      await tester.tap(own);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha')?.photo != null,
+        reason: 'the baked photo',
+      );
+      expect(identical(rig.pipeline.lastBakeInput, sharp), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a full-frame cut that fails keeps the live cut-out', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(
+          FrameMatched(
+            const FrameTimings(),
+            run('alpha'),
+            cutout,
+            frame: frame(0),
+            region: const FrameRegion(0, 0, 1, 1),
+          ),
+        ),
+      ]);
+      await rig.feed(tester, 1600);
+      await tester.tap(own);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha')?.photo != null,
+        reason: 'the baked photo',
+      );
+      expect(rig.analyzer.photoCuts, 1);
+      expect(identical(rig.pipeline.lastBakeInput, cutout), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('No opens the top 5 with "None of these", then it goes on', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(confirm, findsNothing);
+      expect(base.sheet, findsOneWidget);
+      expect(base.choice('alpha'), findsOneWidget);
+      expect(rig.camera.streaming, isFalse);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsNothing);
+      expect(rig.store.value.entryOf('alpha'), isNull);
+      expect(rig.camera.streaming, isTrue);
+      expect(rig.camera.frameStarts, 2);
+    });
+
+    testWidgets('a mug picked in the sheet after No is added', (tester) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      await tester.tap(base.choice('alpha'));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      expect(rig.store.value.entryOf('alpha')!.photo, isNull);
+      expect(rig.store.value.isOwned('alpha'), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  group('the shutter and the gallery confirm too', () {
+    Future<void> letPhotoRun(WidgetTester tester) async {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a sure shot asks first; my own photo keeps the shot', (
+      tester,
+    ) async {
+      final w = await base.pumpScan(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+        autoAdd: false,
+      );
+      await base.shoot(tester);
+      expect(confirm, findsOneWidget);
+      expect(find.text(Strings.scanConfirmTitle), findsOneWidget);
+      expect(w.store.value.entryOf('alpha'), isNull);
+      await tester.tap(own);
+      await tester.pumpAndSettle();
+      await base.waitCount(tester, 1);
+      expect(w.store.value.isOwned('alpha'), isTrue);
+      expect(w.photoFile('alpha'), isTrue);
+      expect(confirm, findsNothing);
+      expect(base.chip, findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('No on a shot opens the top 5, and a pick adds it', (
+      tester,
+    ) async {
+      final w = await base.pumpScan(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+        autoAdd: false,
+      );
+      await base.shoot(tester);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(confirm, findsNothing);
+      expect(base.sheet, findsOneWidget);
+      await tester.tap(base.choice('beta'));
+      await tester.pumpAndSettle();
+      await base.waitCount(tester, 1);
+      expect(w.store.value.isOwned('beta'), isTrue);
+      expect(w.store.value.entryOf('alpha'), isNull);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a sure gallery photo asks first too', (tester) async {
+      final w = await base.pumpScan(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+        autoAdd: false,
+      );
+      w.picked = File('${w.docs.path}/g.jpg')..writeAsBytesSync(tinyPng());
+      await tester.tap(base.gallery);
+      await letPhotoRun(tester);
+      expect(confirm, findsOneWidget);
+      expect(w.store.value.entryOf('alpha'), isNull);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      expect(w.store.value.entryOf('alpha'), isNull);
+    });
+
+    testWidgets('with the setting on, a sure shot is added at once', (
+      tester,
+    ) async {
+      final w = await base.pumpScan(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+      );
+      await base.shoot(tester);
+      await base.waitCount(tester, 1);
+      expect(confirm, findsNothing);
+      expect(w.store.value.isOwned('alpha'), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('an unsure shot still goes straight to the list', (
+      tester,
+    ) async {
+      await base.pumpScan(
+        tester,
+        matcher: base.ScriptedMatcher([
+          base.unsure(['beta', 'alpha']),
+        ]),
+        autoAdd: false,
+      );
+      await base.shoot(tester);
+      expect(confirm, findsNothing);
+      expect(base.sheet, findsOneWidget);
+    });
+  });
+
+  group('the setting "Add sure matches automatically"', () {
+    testWidgets('ON adds without the card, with Undo and the count', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(matched(strict('alpha'))),
+      ], autoAdd: true);
+      await rig.feed(tester, 1600);
+      await base.waitCount(tester, 1);
+      expect(confirm, findsNothing);
+      expect(base.chip, findsOneWidget);
+      expect(find.text(Strings.scanCount(1)), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets(
+      'ON adds a strict match with the catalog picture once the bake agrees',
+      (tester) async {
+        final rig = await openLive(tester, [
+          always(matched(strict('alpha'))),
+        ], autoAdd: true);
+        await rig.feed(tester, 1600);
+        await pumpUntil(
+          tester,
+          () => rig.store.value.isOwned('alpha'),
+          reason: 'the add',
+        );
+        expect(rig.store.value.entryOf('alpha')!.photo, isNull);
+        expect(rig.matcher.calls, 1, reason: 'the re-match on the bake');
+        expect(rig.pipeline.baked, 1);
+        expect(confirm, findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets('ON asks with the card when the bake says another mug', (
+      tester,
+    ) async {
+      final rig = await openLive(
+        tester,
+        [always(matched(strict('alpha')))],
+        autoAdd: true,
+        matcher: base.ScriptedMatcher([base.sure('beta')]),
+      );
+      await rig.feed(tester, 1600);
+      await pumpUntil(
+        tester,
+        () => confirm.evaluate().isNotEmpty,
+        reason: 'the card',
+      );
+      expect(rig.store.value.entryOf('alpha'), isNull);
+      expect(rig.matcher.calls, 1);
+    });
+
+    testWidgets('Undo of a live add opens the likely mugs, not a dead end '
+        '(review of 0b4eb38)', (tester) async {
+      final rig = await openLive(tester, [
+        always(matched(strict('alpha'))),
+      ], autoAdd: true);
+      await rig.feed(tester, 1600);
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await tester.pump();
+      await tester.tap(base.undo);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha') == null,
+        reason: 'the undo',
+      );
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
+      expect(rig.camera.streaming, isFalse);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      expect(rig.camera.streaming, isTrue);
+    });
+
+    testWidgets('ON asks with the card for a mug sure only by its score', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+      ], autoAdd: true);
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(rig.store.value.entryOf('alpha'), isNull);
+    });
+
+    testWidgets('OFF does no bake and no second match before Yes', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(rig.matcher.calls, 0);
+      expect(rig.pipeline.baked, 0);
+    });
+
+    testWidgets('OFF never adds by itself, however long the mug stays', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(rig.store.value.entryOf('alpha'), isNull);
+    });
+  });
+
+  group('after an add', () {
+    testWidgets('the same mug is not offered again while it stays', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await rig.feed(tester, 6000);
+      expect(confirm, findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('after 1.5 s of empty outline it comes back as a copy', (
+      tester,
+    ) async {
+      // Auto add on, so the owned mug goes straight to the question.
+      final alpha = matched(strict('alpha'));
+      final rig = await openLive(tester, [always(alpha)], autoAdd: true);
+      await rig.feed(tester, 1600);
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the first add',
+      );
+      await tester.pump();
+      expect(rig.store.value.entryOf('alpha')!.duplicates, 0);
+      // The mug leaves: empty frames for 2 s, then it comes back.
+      await rig.feedEmpty(tester, 2000);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+      await rig.feed(tester, 1600);
+      expect(find.text(Strings.scanHaveBody), findsOneWidget);
+      expect(find.text(Strings.scanHaveTitle('Alpha Mug')), findsOneWidget);
+      // The stream is stopped behind the question.
+      expect(rig.camera.streaming, isFalse);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.scanHaveYes));
+      await tester.pumpAndSettle();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha')!.duplicates == 1,
+        reason: 'the copy',
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a short empty moment does not free the mug', (tester) async {
+      final rig = await openLive(tester, [
+        always(matched(strict('alpha'))),
+      ], autoAdd: true);
+      await rig.feed(tester, 1600);
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await rig.feedEmpty(tester, 800);
+      await rig.feed(tester, 4000);
+      expect(find.text(Strings.scanHaveBody), findsNothing);
+      expect(rig.store.value.entryOf('alpha')!.duplicates, 0);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  group('the unsure strip', () {
+    final unsure = base.unsure(['alpha', 'beta', 'gamma']);
+
+    testWidgets('shows the top 3 after 2 looks 1 s apart, and a tap adds', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(unsure))]);
+      await rig.feed(tester, 500);
+      expect(strip, findsNothing);
+      await rig.feed(tester, 1500);
+      expect(strip, findsOneWidget);
+      expect(find.text(Strings.scanMaybe), findsOneWidget);
+      for (final id in ['alpha', 'beta', 'gamma']) {
+        expect(find.byKey(ValueKey('scan-strip-$id')), findsOneWidget);
+      }
+      expect(more, findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('scan-strip-beta')));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('beta'),
+        reason: 'the add of beta',
+      );
+      expect(rig.store.value.isOwned('beta'), isTrue);
+      expect(strip, findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('More opens the top 5 sheet and the analysis pauses', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(unsure))]);
+      await rig.feed(tester, 4000);
+      expect(strip, findsOneWidget);
+      final callsBefore = rig.analyzer.calls;
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
+      expect(rig.camera.streaming, isFalse);
+      // Frames that still arrive are not looked at.
+      rig.camera.emit(frame(99000));
+      await tester.pump();
+      expect(rig.analyzer.calls, callsBefore);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      expect(rig.camera.streaming, isTrue);
+    });
+
+    testWidgets(
+      'is frozen: changing and empty frames neither change nor hide it, '
+      'and nothing is looked at until Scan again',
+      (tester) async {
+        final other = base.unsure(['gamma', 'beta', 'alpha']);
+        final rig = await openLive(tester, [
+          for (var i = 0; i < 60; i++)
+            always(matched(i < 8 || i.isOdd ? unsure : other)),
+        ]);
+        await rig.feed(tester, 2000);
+        expect(strip, findsOneWidget);
+        List<String> shown() => [
+          for (final e in tester.widgetList<Widget>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w.key != null &&
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith('scan-strip-'),
+            ),
+          ))
+            (e.key! as ValueKey<String>).value,
+        ];
+        final before = shown();
+        expect(before, [
+          'scan-strip-alpha',
+          'scan-strip-beta',
+          'scan-strip-gamma',
+        ]);
+        final calls = rig.analyzer.calls;
+        await rig.feed(tester, 3000);
+        await rig.feedEmpty(tester, 2000);
+        expect(strip, findsOneWidget);
+        expect(shown(), before);
+        expect(rig.analyzer.calls, calls, reason: 'no look while frozen');
+        await tester.tap(find.byKey(const ValueKey('scan-again')));
+        await tester.pump();
+        expect(strip, findsNothing);
+        await rig.feed(tester, 600);
+        expect(rig.analyzer.calls, greaterThan(calls));
+      },
+    );
+
+    testWidgets('More shows the top 5 of the look the strip came from', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(unsure))]);
+      await rig.feed(tester, 2000);
+      expect(strip, findsOneWidget);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
+      expect(strip, findsNothing);
+    });
+  });
+
+  group('the camera and the app', () {
+    testWidgets('pause stops the stream, resume starts it again', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      expect(rig.camera.streaming, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      expect(rig.camera.streaming, isFalse);
+      expect(rig.camera.isOpen, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(rig.camera.isOpen, isTrue);
+      expect(rig.camera.streaming, isTrue);
+      expect(rig.camera.frameStarts, 2);
+    });
+
+    testWidgets('the manual shutter stops the stream during the shot', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await tester.tap(base.shutter);
+      await tester.pump();
+      expect(rig.camera.streaming, isFalse);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('leaving the screen stops the stream and frees the analyzer', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+      expect(rig.camera.streaming, isFalse);
+      expect(rig.camera.disposes, greaterThan(0));
+      expect(rig.analyzer.disposed, isTrue);
+    });
+  });
+
+  group('one look at a time', () {
+    testWidgets('a fast stream starts no second look while one runs', (
+      tester,
+    ) async {
+      final gate = Completer<FrameOutcome>();
+      final rig = await openLive(tester, [() => gate.future]);
+      await rig.feed(tester, 6000, step: 130);
+      expect(rig.analyzer.calls, 1);
+      expect(rig.analyzer.peak, 1);
+      gate.complete(const FrameEmpty(FrameTimings(), 'x'));
+      await tester.pump();
+      await rig.feed(tester, 1000, step: 130);
+      expect(rig.analyzer.calls, greaterThan(1));
+      expect(rig.analyzer.peak, 1);
+    });
+
+    testWidgets('looks start at least 200 ms apart', (tester) async {
+      final rig = await openLive(tester, [
+        always(matched(base.unsure(['alpha', 'beta']))),
+      ]);
+      // Frames every 130 ms for 2.6 s: at most one look per 200 ms.
+      await rig.feed(tester, 2600, step: 130);
+      expect(
+        rig.analyzer.calls,
+        lessThanOrEqualTo(2600 ~/ ScanScreen.minGapMs + 1),
+      );
+      expect(rig.analyzer.calls, greaterThan(2));
+    });
+
+    testWidgets('closing during a look is clean and adds nothing', (
+      tester,
+    ) async {
+      final gate = Completer<FrameOutcome>();
+      final rig = await openLive(tester, [() => gate.future]);
+      await rig.feed(tester, 800);
+      expect(rig.analyzer.running, 1);
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+      gate.complete(matched(run('alpha')));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(rig.store.value.entries, isEmpty);
+    });
+
+    testWidgets('a look that ends after a card opened is dropped', (
+      tester,
+    ) async {
+      // Look 1 and 2 are quick and sure; look 3 is slow and would be sure too.
+      final late = Completer<FrameOutcome>();
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+        always(matched(run('alpha'))),
+        () => late.future,
+      ]);
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      late.complete(matched(run('beta')));
+      await tester.pump();
+      // Still the first card, for alpha.
+      expect(find.text('Alpha Mug'), findsWidgets);
+    });
+  });
+
+  group('the cheap gates', () {
+    testWidgets('a moving picture is not looked at and says "Hold still"', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      for (var i = 1; i <= 12; i++) {
+        rig.camera.emit(frame(i * 150, shift: i * 8));
+        await tester.pump();
+      }
+      expect(rig.analyzer.calls, 0);
+      expect(find.text(Strings.scanHold), findsOneWidget);
+    });
+
+    testWidgets('a hand tremor during a look does not drop it or the run', (
+      tester,
+    ) async {
+      // On the phone a look takes about 700 ms and the steadiness check runs
+      // every 120 ms; one shaky check used to drop the look and the run.
+      final done = <Completer<FrameOutcome>>[];
+      final rig = await openLive(tester, [
+        () {
+          final c = Completer<FrameOutcome>();
+          done.add(c);
+          return c.future;
+        },
+      ]);
+      final still = frame(0);
+      final shaky = trembled(0);
+      expect(
+        FrameGate.motionBetween(
+          still.signature(const FrameRegion(0, 0, 1, 1)),
+          shaky.signature(const FrameRegion(0, 0, 1, 1)),
+        ),
+        allOf(greaterThanOrEqualTo(6), lessThan(ScanGates.maxMotion)),
+      );
+      var at = 0;
+      Future<void> send(CameraFrame Function(int) make) async {
+        at += 150;
+        rig.camera.emit(make(at));
+        await tester.pump();
+      }
+
+      await send(frame);
+      await send(frame); // steady: the first look starts
+      expect(done, hasLength(1));
+      await send(trembled);
+      await send(frame);
+      done[0].complete(matched(run('alpha')));
+      await tester.pump();
+      await send(frame);
+      await send(frame);
+      expect(done, hasLength(2));
+      await send(trembled);
+      done[1].complete(matched(run('alpha')));
+      await tester.pump();
+      await tester.pump();
+      expect(confirm, findsOneWidget);
+    });
+
+    testWidgets('an empty outline is not looked at and says "Fit a mug"', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feedEmpty(tester, 3000);
+      expect(rig.analyzer.calls, 0);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+    });
+
+    testWidgets('a blurry result says "Hold still" and adds nothing', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(const FrameBlurry(FrameTimings())),
+      ]);
+      await rig.feed(tester, 3000);
+      expect(rig.analyzer.calls, greaterThan(0));
+      expect(find.text(Strings.scanHold), findsOneWidget);
+      expect(confirm, findsNothing);
+    });
+
+    testWidgets('a result with no mug in it says "Fit a mug"', (tester) async {
+      final rig = await openLive(tester, [
+        always(const FrameEmpty(FrameTimings(), 'mask tooSmall')),
+      ]);
+      await rig.feed(tester, 3000);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+    });
+
+    testWidgets('a phone that cannot cut out stops the loop and says so', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(const FrameUnavailable(FrameTimings())),
+      ]);
+      await rig.feed(tester, 1000);
+      expect(find.text(Strings.scanNoCutout), findsOneWidget);
+      expect(rig.camera.streaming, isFalse);
+    });
+  });
+
+  group('less work on a quiet scene', () {
+    final empty = FrameEmpty(const FrameTimings(), 'mask tooSmall');
+
+    testWidgets('an unchanged textured scene with no mug is looked at rarely', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(empty)]);
+      await rig.feed(tester, 30000);
+      // Without the back-off this is about 30000 / 400 = 75 looks.
+      expect(rig.analyzer.calls, lessThanOrEqualTo(14));
+      expect(rig.analyzer.calls, greaterThanOrEqualTo(5));
+    });
+
+    testWidgets('a change in the outline starts looking at once again', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(empty)]);
+      await rig.feed(tester, 6000);
+      final before = rig.analyzer.calls;
+      // A different, steady picture in the outline.
+      var at = 6000 + 400;
+      for (var i = 0; i < 3; i++) {
+        rig.camera.emit(frame(at, shift: 24));
+        at += 150;
+        await tester.pump();
+        await tester.pump();
+      }
+      expect(rig.analyzer.calls, greaterThan(before));
+    });
+
+    testWidgets(
+      'the mug that was just dealt with is not looked at over and over',
+      (tester) async {
+        final rig = await openLive(tester, [always(matched(run('alpha')))]);
+        await rig.feed(tester, 1600);
+        await tester.tap(yes);
+        await tester.pump();
+        await pumpUntil(
+          tester,
+          () => rig.store.value.isOwned('alpha'),
+          reason: 'the add',
+        );
+        await tester.pump(const Duration(seconds: 5));
+        await rig.feed(tester, 1000);
+        final before = rig.analyzer.calls;
+        // 30 s of the same mug in the outline.
+        await rig.feed(tester, 30000);
+        expect(rig.analyzer.calls - before, lessThanOrEqualTo(12));
+      },
+    );
+
+    testWidgets('a mug that is looked at is looked at at full speed', (
+      tester,
+    ) async {
+      // Under the strip score: no strip freezes the loop.
+      final rig = await openLive(tester, [
+        always(
+          matched(
+            const MatchResult(
+              top: [MatchCandidate('alpha', 0.45), MatchCandidate('beta', 0.4)],
+              autoAdd: false,
+            ),
+          ),
+        ),
+      ]);
+      await rig.feed(tester, 6000);
+      expect(rig.analyzer.calls, greaterThanOrEqualTo(12));
+    });
+  });
+
+  group('closing', () {
+    testWidgets('two taps on close while a bake runs pop only once', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline.bakeDelay = const Duration(milliseconds: 300);
+      await rig.feed(tester, 1600);
+      await tester.tap(own);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final close = find.byTooltip(Strings.captureClose);
+      await tester.tap(close);
+      await tester.pump();
+      await tester.tap(close, warnIfMissed: false);
+      await tester.pump();
+      await untilGone(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ScanScreen), findsNothing);
+      // Home is still there: only one route went.
+      expect(base.open, findsOneWidget);
+    });
+
+    testWidgets('Done waits for a slow own-photo bake (up to 20 s)', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline.bakeDelay = const Duration(seconds: 8);
+      await rig.feed(tester, 1600);
+      await tester.tap(own);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(base.done);
+      await tester.pump(const Duration(seconds: 5));
+      // Past the old 4 s cap: still waiting, the photo not lost.
+      expect(find.byType(ScanScreen), findsOneWidget);
+      await untilGone(tester);
+      expect(rig.store.value.entryOf('alpha')!.photo, isNotNull);
+    });
+
+    testWidgets('the back gesture waits for the bake of the last add', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline.bakeDelay = const Duration(milliseconds: 300);
+      await rig.feed(tester, 1600);
+      await tester.tap(own);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      // Still here while the bake runs.
+      expect(find.byType(ScanScreen), findsOneWidget);
+      await untilGone(tester);
+      expect(find.byType(ScanScreen), findsNothing);
+      expect(rig.store.value.entryOf('alpha')!.photo, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the stream and the busy screen', () {
+    testWidgets(
+      'Yes on an owned mug does not restart the stream behind the question',
+      (tester) async {
+        final rig = await openLive(
+          tester,
+          [always(matched(run('alpha')))],
+          entries: {'alpha': base.owned()},
+        );
+        await rig.feed(tester, 1600);
+        expect(confirm, findsOneWidget);
+        expect(rig.camera.frameStarts, 1);
+        await tester.tap(yes);
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.scanHaveBody), findsOneWidget);
+        expect(rig.camera.frameStarts, 1);
+        expect(rig.camera.streaming, isFalse);
+        await tester.tap(find.text(Strings.scanHaveNo));
+        await tester.pumpAndSettle();
+        expect(rig.camera.streaming, isTrue);
+      },
+    );
+
+    testWidgets(
+      'a tap in the strip holds the screen busy until the add is done',
+      (tester) async {
+        final rig = await openLive(
+          tester,
+          [
+            always(matched(base.unsure(['alpha', 'beta', 'gamma']))),
+          ],
+          entries: {'beta': base.owned()},
+        );
+        await rig.feed(tester, 4000);
+        await tester.tap(find.byKey(const ValueKey('scan-strip-beta')));
+        await tester.pumpAndSettle();
+        // The mug is owned: the question is up and the stream stays off.
+        expect(find.text(Strings.scanHaveBody), findsOneWidget);
+        expect(rig.camera.streaming, isFalse);
+        final starts = rig.camera.frameStarts;
+        await tester.tap(find.text(Strings.scanHaveNo));
+        await tester.pumpAndSettle();
+        expect(rig.camera.frameStarts, starts + 1);
+      },
+    );
+
+    testWidgets('one failed stream start is tried again', (tester) async {
+      final cam = FakeCameraGateway()..failStarts = 1;
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+      ], camera: cam);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(rig.camera.frameStarts, 2);
+      expect(rig.camera.streaming, isTrue);
+      expect(find.text(Strings.scanLiveFailed), findsNothing);
+    });
+
+    testWidgets(
+      'three failed starts in a row end the live view, with a message',
+      (tester) async {
+        final cam = FakeCameraGateway()..failStarts = 5;
+        final rig = await openLive(tester, [
+          always(matched(run('alpha'))),
+        ], camera: cam);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+        expect(rig.camera.frameStarts, 3);
+        expect(rig.camera.streaming, isFalse);
+        expect(find.text(Strings.scanLiveFailed), findsOneWidget);
+        // The shutter still works.
+        expect(base.shutter, findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a start that fails because the app went away is not a failure',
+      (tester) async {
+        final cam = FakeCameraGateway();
+        final rig = await openLive(tester, [
+          always(matched(run('alpha'))),
+        ], camera: cam);
+        cam.failStarts = 1;
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pumpAndSettle();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text(Strings.scanLiveFailed), findsNothing);
+        expect(rig.camera.streaming, isTrue);
+      },
+    );
+  });
+
+  group('odd answers', () {
+    testWidgets('a mug that is not in the catalog is skipped with no card', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(matched(run('not-in-the-catalog'))),
+      ]);
+      await rig.feed(tester, 2400);
+      expect(confirm, findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(find.text(Strings.scanNext), findsNothing);
+    });
+
+    testWidgets(
+      'a failed look between two sure ones neither counts nor breaks the run',
+      (tester) async {
+        final rig = await openLive(tester, [
+          always(matched(run('alpha'))),
+          always(const FrameFailed(FrameTimings(), 'x')),
+          always(matched(run('alpha'))),
+        ]);
+        await rig.feed(tester, 2000);
+        expect(confirm, findsOneWidget);
+      },
+    );
+
+    testWidgets('after No the pill does not say a mug was added', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 1600);
+      expect(find.text(Strings.scanNext), findsNothing);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+    });
+  });
+
+  group('with the real analyzer', () {
+    /// A 480 x 640 camera frame, white, with a drawn mug under the outline.
+    CameraFrame mugOnWhite(int atMs) {
+      final mug = GeneratedMug(
+        canvasWidth: 480,
+        canvasHeight: 640,
+        left: 150,
+        top: 200,
+        bodyWidth: 170,
+        bodyHeight: 150,
+        color: const [0.8, 0.3, 0.2],
+      ).build();
+      final out = RgbaImage.blank(480, 640);
+      for (var i = 0; i < 480 * 640; i++) {
+        final a = mug.pixels[i * 4 + 3];
+        for (var c = 0; c < 3; c++) {
+          out.pixels[i * 4 + c] =
+              (mug.pixels[i * 4 + c] * a + 255 * (255 - a)) ~/ 255;
+        }
+        out.pixels[i * 4 + 3] = 255;
+      }
+      return CameraFrame.rgba(out, atMs: atMs);
+    }
+
+    testWidgets(
+      'frames go through the worker, the cut and the match to the card',
+      (tester) async {
+        final rig = await openLive(
+          tester,
+          const [],
+          segmenter: FakeSegmenter(
+            cutout: GeneratedMug(
+              canvasWidth: 400,
+              canvasHeight: 400,
+              left: 60,
+              top: 50,
+              bodyWidth: 200,
+              bodyHeight: 260,
+            ).build(),
+          ),
+        );
+        final clock = Stopwatch()..start();
+        var at = 0;
+        while (confirm.evaluate().isEmpty) {
+          if (clock.elapsed > const Duration(seconds: 40)) {
+            throw TestFailure('No card after the real analysis.');
+          }
+          at += 400;
+          rig.camera.emit(mugOnWhite(at));
+          await tester.pump();
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)),
+          );
+          await tester.pump();
+        }
+        // The scripted matcher passes the strict rule: one look asks.
+        expect(rig.matcher.calls, greaterThanOrEqualTo(1));
+        expect(find.text('Alpha Mug'), findsWidgets);
+        // Leaving while a look may be running ends cleanly.
+        await tester.tap(no);
+        await tester.pumpAndSettle();
+        await tester.tap(base.none);
+        await tester.pumpAndSettle();
+        rig.camera.emit(mugOnWhite(at + 400));
+        await tester.pump();
+        await tester.tap(find.byTooltip(Strings.captureClose));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+}

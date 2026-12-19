@@ -1,9 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/camera_gateway.dart';
 import '../data/capture_diagnostics.dart';
+import '../data/frame_analyzer.dart';
+import '../data/photo_migrator.dart';
 import '../data/photo_pipeline.dart';
+import '../data/photo_picker.dart';
 import '../data/photo_store.dart';
+import '../logic/mug_matcher.dart';
 
 /// What the "my photo" feature needs: where photos are kept, the cutout and
 /// normalize pipeline, and a way to get a fresh camera. Tests give fakes.
@@ -13,6 +19,9 @@ class CaptureServices {
     required this.pipeline,
     required this.camera,
     this.diagnostics,
+    this.pickPhoto = pickGalleryPhoto,
+    this.frameAnalyzer,
+    this.migrator,
   });
 
   final PhotoStore photos;
@@ -23,6 +32,17 @@ class CaptureServices {
 
   /// The diagnostics readout of a phone test build, or null.
   final CaptureDiagnostics? diagnostics;
+
+  /// Lets the user pick one photo from the gallery (the scan screen's second
+  /// input), or null when they cancel. Tests give a fake.
+  final Future<File?> Function() pickPhoto;
+
+  /// Makes the analyzer of the scan screen's live loop for a matcher, or null
+  /// for the real one ([LiveFrameAnalyzer]). Tests give a fake.
+  final FrameAnalyzer Function(MugMatcher matcher)? frameAnalyzer;
+
+  /// The photo migrator, so the scan's Undo runs in its exclusive turn.
+  final PhotoMigrator? migrator;
 }
 
 /// Gives the screens the [CaptureServices], or nothing: without services the

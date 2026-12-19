@@ -23,6 +23,9 @@ enum PencilGlyph {
 
   /// A fingertip pressing down, with two ripple arcs under it: press and hold.
   touch,
+
+  /// A camera: a body with a viewfinder bump and a round lens.
+  camera,
 }
 
 /// A colour slot of a pencil icon. The painter maps each slot to a theme colour.

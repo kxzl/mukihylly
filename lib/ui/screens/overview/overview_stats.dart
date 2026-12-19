@@ -1,6 +1,7 @@
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/mug.dart';
+import '../../../strings.dart';
 import '../../widgets/mug_picture.dart';
 
 /// Rough rates from EUR, the catalog currency. They are fixed on purpose. A
@@ -29,9 +30,24 @@ num? toEur(num amount, String from) {
   return rate == null ? null : amount / rate;
 }
 
-/// The currency of the catalog's `value_hint`. Hints in another currency are
-/// ignored.
-const String catalogCurrency = 'EUR';
+/// The catalog's rough value of [mug] as text in the display [currency], for
+/// example "€30 to €40", or null when the mug has no `value_hint` or one in a
+/// currency the app has no rate for. A hint in any known currency (the built
+/// catalog uses NOK) is converted through EUR at the fixed [eurRates], so it
+/// comes back unchanged when shown in its own currency. The detail page, the
+/// scan screens and the Overview total all read hints this way.
+String? mugGuideText(Mug mug, DisplayCurrency currency) {
+  final hint = mug.valueHint;
+  if (hint == null) return null;
+  final low = toEur(hint.low, hint.currency);
+  final high = toEur(hint.high, hint.currency);
+  if (low == null || high == null) return null;
+  final rate = eurRates[currency] ?? 1;
+  String money(num eur) => Strings.money(eur * rate, currency);
+  return hint.low == hint.high
+      ? money(low)
+      : Strings.guideRange(money(low), money(high));
+}
 
 /// One mug of a series, as the Overview's mini plank draws it.
 class SeriesMug {
@@ -188,7 +204,7 @@ OverviewStats computeOverviewStats({
     if (ownEur != null) {
       perCopy = ownEur;
     } else {
-      perCopy = mug == null ? null : _guideMiddle(mug.valueHint);
+      perCopy = mug == null ? null : guideMiddleEur(mug.valueHint);
       if (perCopy != null) fromGuide += 1;
     }
     if (perCopy == null) {
@@ -236,8 +252,11 @@ OverviewStats computeOverviewStats({
   );
 }
 
-/// The middle of the range, or null for no hint or one in another currency.
-num? _guideMiddle(ValueHint? hint) {
-  if (hint == null || hint.currency != catalogCurrency) return null;
-  return (hint.low + hint.high) / 2;
+/// The middle of the hint's range in EUR, or null for no hint or one in a
+/// currency the app has no rate for.
+num? guideMiddleEur(ValueHint? hint) {
+  if (hint == null) return null;
+  final low = toEur(hint.low, hint.currency);
+  final high = toEur(hint.high, hint.currency);
+  return low == null || high == null ? null : (low + high) / 2;
 }

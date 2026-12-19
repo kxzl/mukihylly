@@ -42,7 +42,7 @@ typedef WorkerStarter = Future<MatcherWorker> Function(
 /// loaded by the first [match] (and checked against the SHA-256 the vector
 /// file names), and unloaded again after [idleTimeout] with no match, so a phone
 /// that scans once pays nothing afterwards. One match at a time: calls queue.
-class TfliteMugMatcher implements MugMatcher {
+class TfliteMugMatcher implements PixelMugMatcher {
   TfliteMugMatcher._(
     this._model,
     this._vectors,
@@ -132,14 +132,42 @@ class TfliteMugMatcher implements MugMatcher {
   /// True while the model is loaded or loading.
   bool get loaded => _worker != null;
 
+  /// Loads the model (the isolate runs it once on a blank input, so XNNPACK
+  /// sets itself up too), so the first real look is not the slow one. The
+  /// idle time counts from here. Never throws.
+  Future<void> warmUp() async {
+    try {
+      await _enqueue(() async {
+        await _load();
+        return const MatchResult(top: [], autoAdd: false);
+      });
+    } catch (_) {
+      // The first real match reports any problem.
+    }
+  }
+
   @override
-  Future<MatchResult> match(Uint8List cutout) {
+  Future<MatchResult> match(Uint8List cutout) => _enqueue(() async {
+    final RgbaImage image;
+    try {
+      image = await _decode(cutout);
+    } catch (e) {
+      throw MatcherException('The cut-out cannot be read ($e).');
+    }
+    return _matchNow(image);
+  });
+
+  @override
+  Future<MatchResult> matchPixels(RgbaImage image) =>
+      _enqueue(() => _matchNow(image));
+
+  Future<MatchResult> _enqueue(Future<MatchResult> Function() job) {
     if (_disposed) {
       return Future.error(const MatcherException('The matcher is disposed.'));
     }
     _idle?.cancel();
     _waiting++;
-    final done = _queue.then((_) => _matchNow(cutout));
+    final done = _queue.then((_) => job());
     // The next call waits for this one, whatever its outcome.
     _queue = done.then((_) {}, onError: (_) {});
     _queue.whenComplete(() {
@@ -149,28 +177,25 @@ class TfliteMugMatcher implements MugMatcher {
     return done;
   }
 
-  Future<MatchResult> _matchNow(Uint8List cutout) async {
-    final RgbaImage image;
+  /// The loaded worker, started if need be. A failed start is not kept: the
+  /// next call tries again (the files may have been put right meanwhile).
+  Future<(MatcherWorker, Future<MatcherWorker>)> _load() async {
+    final starting = _worker ??= _start(_model, _vectors, header);
     try {
-      image = await _decode(cutout);
-    } catch (e) {
-      throw MatcherException('The cut-out cannot be read ($e).');
+      return (await starting, starting);
+    } catch (_) {
+      if (identical(_worker, starting)) _worker = null;
+      rethrow;
     }
+  }
+
+  Future<MatchResult> _matchNow(RgbaImage image) async {
     if (image.width != MugFeatures.size || image.height != MugFeatures.size) {
       throw MatcherException(
         'The cut-out is ${image.width}x${image.height}, not 512x512.',
       );
     }
-    final starting = _worker ??= _start(_model, _vectors, header);
-    final MatcherWorker worker;
-    try {
-      worker = await starting;
-    } catch (_) {
-      // A failed start is not kept: the next call tries again (the files may
-      // have been put right in the meantime).
-      if (identical(_worker, starting)) _worker = null;
-      rethrow;
-    }
+    final (worker, starting) = await _load();
     try {
       return await worker.match(image.pixels);
     } on MatcherException {
@@ -361,9 +386,16 @@ void _main(_Init init) {
     init.reply.send('The model or the vectors cannot be loaded ($e).');
     return;
   }
-  init.reply.send(inbox.sendPort);
   final input = Uint8List(3 * MugFeatures.net * MugFeatures.net * 4);
   final output = Float32List(MugFeatures.clsDims);
+  // One run on a blank input before saying "ready": XNNPACK packs its weights
+  // on the first invoke (about 300 ms on the phone), so no look pays it.
+  try {
+    interpreter.run(input, output);
+  } catch (_) {
+    // A real request reports the problem.
+  }
+  init.reply.send(inbox.sendPort);
   inbox.listen((message) {
     if (message is! _Request) {
       interpreter.close();

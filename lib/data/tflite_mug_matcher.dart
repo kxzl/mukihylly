@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -233,6 +234,118 @@ class TfliteMugMatcher implements PixelMugMatcher {
   }
 }
 
+/// Whether the matcher tries the GPU (LiteRT CompiledModel) before the CPU.
+/// `--dart-define=MUKI_GPU=false` keeps it on the CPU.
+const bool _tryGpu = bool.fromEnvironment('MUKI_GPU', defaultValue: true);
+
+/// Runs the model on one input tensor.
+abstract class _Runner {
+  Float32List run(Float32List input);
+  void close();
+}
+
+class _CpuRunner implements _Runner {
+  _CpuRunner(this._interpreter);
+
+  final Interpreter _interpreter;
+  final Uint8List _in = Uint8List(3 * MugFeatures.net * MugFeatures.net * 4);
+  final Float32List _out = Float32List(MugFeatures.clsDims);
+
+  @override
+  Float32List run(Float32List input) {
+    _in.buffer.asFloat32List().setAll(0, input);
+    _interpreter.run(_in, _out);
+    return _out;
+  }
+
+  @override
+  void close() => _interpreter.close();
+}
+
+class _GpuRunner implements _Runner {
+  _GpuRunner(this._model);
+
+  final CompiledModel _model;
+
+  @override
+  Float32List run(Float32List input) => _model.run([input]).first;
+
+  @override
+  void close() => _model.close();
+}
+
+/// A fixed input that looks like a normalised picture, for the GPU check.
+Float32List _probeInput() {
+  final out = Float32List(3 * MugFeatures.net * MugFeatures.net);
+  var x = 12345;
+  for (var i = 0; i < out.length; i++) {
+    x = (x * 1103515245 + 12345) & 0x7fffffff;
+    out[i] = (x / 0x7fffffff) * 4 - 2;
+  }
+  return out;
+}
+
+double _cosine(Float32List a, Float32List b) {
+  var ab = 0.0, aa = 0.0, bb = 0.0;
+  for (var i = 0; i < a.length; i++) {
+    ab += a[i] * b[i];
+    aa += a[i] * a[i];
+    bb += b[i] * b[i];
+  }
+  return aa == 0 || bb == 0 ? 0 : ab / (math.sqrt(aa) * math.sqrt(bb));
+}
+
+/// The GPU runner when the GPU takes the model and gives the CPU's answer
+/// (cosine >= [gpuParity] on a fixed input): the catalog vectors and T/M
+/// were made on the CPU. Else null, and the CPU runs.
+_Runner? _gpuIfSame(Uint8List bytes, _Runner cpu) {
+  CompiledModel? gpu;
+  try {
+    gpu = CompiledModel.fromBufferWithGpuFallback(
+      bytes,
+      onFallback: (e) => debugPrint('recognition: GPU unavailable ($e)'),
+    );
+    if (gpu.didFallback || !gpu.accelerators.contains(Accelerator.gpu)) {
+      debugPrint('recognition: GPU not used (${gpu.accelerators})');
+      gpu.close();
+      return null;
+    }
+    final probe = _probeInput();
+    final want = Float32List.fromList(cpu.run(probe));
+    final watch = Stopwatch()..start();
+    cpu.run(probe);
+    final cpuMs = watch.elapsedMilliseconds;
+    gpu.run([probe]);
+    watch.reset();
+    final got = gpu.run([probe]).first;
+    final gpuMs = watch.elapsedMilliseconds;
+    final cos = _cosine(want, got);
+    final ok = cos >= gpuParity;
+    debugPrint(
+      'recognition: GPU ${ok ? 'on' : 'off'}: cosine to CPU '
+      '${cos.toStringAsFixed(5)}, full ${gpu.isFullyAccelerated}, '
+      'cpu $cpuMs ms, gpu $gpuMs ms',
+    );
+    if (!ok) {
+      gpu.close();
+      return null;
+    }
+    return _GpuRunner(gpu);
+  } catch (e) {
+    debugPrint('recognition: GPU failed ($e)');
+    try {
+      gpu?.close();
+    } catch (_) {}
+    return null;
+  }
+}
+
+/// How close the GPU's answer must be to the CPU's.
+const double gpuParity = 0.999;
+
+/// How many runs log the model's own time (diagnostics, first looks only).
+int _logRuns = 20;
+
 class _Init {
   const _Init(this.reply, this.model, this.vectors, this.bytes, this.sha8);
   final SendPort reply;
@@ -352,7 +465,7 @@ class _IsolateWorker implements MatcherWorker {
 void _main(_Init init) {
   final ReceivePort inbox = ReceivePort();
   final MugIndex index;
-  final Interpreter interpreter;
+  final _Runner runner;
   try {
     final file = VectorFile.parse(File(init.vectors).readAsBytesSync());
     if (file.dims != MugFeatures.dims) {
@@ -374,10 +487,12 @@ void _main(_Init init) {
         'The model is not the file the vectors were made with.',
       );
     }
-    interpreter = Interpreter.fromBuffer(
-      bytes,
-      options: InterpreterOptions()..threads = 4,
+    final cpu = _CpuRunner(
+      Interpreter.fromBuffer(bytes, options: InterpreterOptions()..threads = 4),
     );
+    final gpu = _tryGpu ? _gpuIfSame(bytes, cpu) : null;
+    if (gpu != null) cpu.close();
+    runner = gpu ?? cpu;
     debugPrint(
       'recognition: loaded ${file.modelId}, ${file.count} vectors '
       '(${file.ids.length} mugs)',
@@ -386,19 +501,17 @@ void _main(_Init init) {
     init.reply.send('The model or the vectors cannot be loaded ($e).');
     return;
   }
-  final input = Uint8List(3 * MugFeatures.net * MugFeatures.net * 4);
-  final output = Float32List(MugFeatures.clsDims);
   // One run on a blank input before saying "ready": XNNPACK packs its weights
   // on the first invoke (about 300 ms on the phone), so no look pays it.
   try {
-    interpreter.run(input, output);
+    runner.run(Float32List(3 * MugFeatures.net * MugFeatures.net));
   } catch (_) {
     // A real request reports the problem.
   }
   init.reply.send(inbox.sendPort);
   inbox.listen((message) {
     if (message is! _Request) {
-      interpreter.close();
+      runner.close();
       inbox.close();
       if (message is SendPort) message.send(true);
       return;
@@ -408,9 +521,11 @@ void _main(_Init init) {
       final image = RgbaImage(MugFeatures.size, MugFeatures.size, pixels);
       final rgb = MugFeatures.compositeWhite(image);
       final mask = MugFeatures.mugMask(image);
-      final tensor = MugFeatures.tensor(rgb);
-      input.buffer.asFloat32List().setAll(0, tensor);
-      interpreter.run(input, output);
+      final watch = Stopwatch()..start();
+      final output = runner.run(MugFeatures.tensor(rgb));
+      if (_logRuns-- > 0) {
+        debugPrint('recognition: model ${watch.elapsedMilliseconds} ms');
+      }
       final vector = MugFeatures.combine(
         output,
         MugFeatures.hsvHistogram(rgb, mask),

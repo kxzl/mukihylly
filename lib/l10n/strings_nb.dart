@@ -215,4 +215,20 @@ const Map<String, String> stringsNb = {
   'settingOff': 'Av',
   'scanPrice': 'Veiledende pris: {price}',
   'scanSummaryCopy': 'Ekstra eksemplar',
+  'quickScanTitle': 'Data for hurtigskanning',
+  'quickScanUnavailable': 'Ikke tilgjengelig ennå',
+  'quickScanNotDownloaded': 'Ikke lastet ned ({size})',
+  'quickScanDownloading': 'Laster ned {percent}%',
+  'quickScanDownloadingNoSize': 'Laster ned',
+  'quickScanDownloaded': 'Lastet ned',
+  'quickScanUpdateAvailable': 'Oppdatering finnes ({size})',
+  'quickScanDownloadFailed':
+      'Kunne ikke laste ned data for hurtigskanning. Ingenting ble endret.',
+  'quickScanRemoveFailed': 'Kunne ikke fjerne data for hurtigskanning.',
+  'quickScanDownloadAskTitle': 'Laste ned data for hurtigskanning?',
+  'quickScanUpdateAskTitle': 'Oppdatere data for hurtigskanning?',
+  'quickScanDownloadAsk': 'Det er {size}. Bruk Wi-Fi hvis du kan. Lukk og åpne appen når det er ferdig.',
+  'quickScanRemoveAskTitle': 'Fjerne data for hurtigskanning?',
+  'quickScanRemoveAsk':
+      'De slettes fra denne telefonen. Du kan laste dem ned igjen senere.',
 };

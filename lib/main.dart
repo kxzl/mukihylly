@@ -13,6 +13,7 @@ import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
+import 'data/recognition_repository.dart';
 import 'data/collection_store.dart';
 import 'data/fake_frames_gateway.dart';
 import 'data/fake_mug_matcher.dart';
@@ -53,6 +54,9 @@ Future<void> main() async {
   // Reads the version of the pack on the phone. Never throws.
   final imagePack = ImagePackRepository.fromConfig(refresh);
   unawaited(imagePack.restore());
+  // Reads which quick scan files are on the phone. Never throws.
+  final recognitionFiles = RecognitionRepository.fromConfig(refresh);
+  unawaited(recognitionFiles.restore());
   // A small file read that never throws: a missing or bad file gives defaults.
   // It is awaited so the first frame already has the theme and the marks. The
   // documents folder is asked at the same time: the shelf needs it to find
@@ -121,6 +125,7 @@ Future<void> main() async {
         reviews: StoreReviewGateway.forThisPhone(),
       ),
       imagePack: imagePack,
+      recognitionFiles: recognitionFiles,
       random: Random(sceneSeed),
       capture: _captureServices(documents, photoStore, migrator),
       matcher: await _matcher(documents, repository),

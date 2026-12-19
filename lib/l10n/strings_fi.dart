@@ -214,4 +214,20 @@ const Map<String, String> stringsFi = {
   'settingOff': 'Pois',
   'scanPrice': 'Ohjehinta: {price}',
   'scanSummaryCopy': 'Lisäkappale',
+  'quickScanTitle': 'Pikaskannauksen tiedot',
+  'quickScanUnavailable': 'Ei vielä saatavilla',
+  'quickScanNotDownloaded': 'Ei ladattu ({size})',
+  'quickScanDownloading': 'Ladataan {percent} %',
+  'quickScanDownloadingNoSize': 'Ladataan',
+  'quickScanDownloaded': 'Ladattu',
+  'quickScanUpdateAvailable': 'Päivitys saatavilla ({size})',
+  'quickScanDownloadFailed':
+      'Pikaskannauksen tietoja ei voitu ladata. Mitään ei muutettu.',
+  'quickScanRemoveFailed': 'Pikaskannauksen tietoja ei voitu poistaa.',
+  'quickScanDownloadAskTitle': 'Ladataanko pikaskannauksen tiedot?',
+  'quickScanUpdateAskTitle': 'Päivitetäänkö pikaskannauksen tiedot?',
+  'quickScanDownloadAsk': 'Koko on {size}. Käytä Wi-Fiä, jos voit. Sulje ja avaa sovellus, kun lataus on valmis.',
+  'quickScanRemoveAskTitle': 'Poistetaanko pikaskannauksen tiedot?',
+  'quickScanRemoveAsk':
+      'Ne poistetaan tästä puhelimesta. Voit ladata ne myöhemmin uudelleen.',
 };

@@ -34,8 +34,11 @@ class ScanDecision {
 /// look at a frame is fed in with the time it was taken, and the answer says
 /// what to show and whether a mug is sure.
 ///
-/// - A mug is sure when it passes the matcher's auto-add rule on [needed]
-///   analysed frames in a row. A moving or blurry frame breaks the run.
+/// - A mug is sure when it is the top mug on [needed] analysed frames in a
+///   row, each time either passing the matcher's auto-add rule or scoring at
+///   least [askScore]. A moving or blurry frame breaks the run. Sure only
+///   opens the question "Is this the right mug?"; an automatic add checks the
+///   strict rule again on the bake (the scan screen does it).
 /// - After a mug was dealt with it is blocked until the outline has been empty,
 ///   or has shown another mug, for [awayMs] without the mug between.
 /// - Steady frames for [unsureMs] with no sure mug put the top 3 in the strip,
@@ -47,9 +50,22 @@ class ScanDecider {
     this.awayMs = 1500,
     this.unsureMs = 2500,
     this.stripGoneMs = 1000,
+    this.askScore = defaultAskScore,
   });
 
+  /// The score from which the top mug counts toward a question even when the
+  /// auto-add rule says no (too close to the second mug, a twin, or under its
+  /// stricter limit T). The auto-add rule was fitted on product photos and
+  /// almost never passed on live phone frames, so the question never came.
+  /// The question is cheap to answer ("No" opens the list), and the same mug
+  /// on two frames in a row is evidence of its own. Not tuned on phone frames
+  /// yet: the diagnostics build logs every frame's top score.
+  static const double defaultAskScore = 0.72;
+
   final int needed;
+
+  /// See [defaultAskScore].
+  final double askScore;
   final int awayMs;
   final int unsureMs;
 
@@ -134,7 +150,7 @@ class ScanDecider {
     }
     _steadySince ??= at;
     String? sure;
-    if (result.autoAdd) {
+    if (result.autoAdd || result.top.first.score >= askScore) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       if (_streak >= needed) sure = id;

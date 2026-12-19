@@ -214,6 +214,15 @@ class _ScanScreenState extends State<ScanScreen>
   List<Mug> _strip = const [];
   FrameMatched? _lastMatched;
 
+  /// The full-resolution cut of a sure mug, keyed by the live cut-out it
+  /// stands in for: the photo that is kept is baked from it when it is ready
+  /// and usable ([FrameAnalyzer.cutPhoto]), else from the live cut-out.
+  final Expando<Future<RgbaImage?>> _sharper = Expando('sharper cut');
+
+  /// When the gate values were last written to the readout: at most twice a
+  /// second, so the log stays readable.
+  int _gateLoggedAt = -1000000;
+
   /// True when the loop should be reading frames now.
   bool get _wantStream =>
       mounted && phase == CameraPhase.ready && !_busy && !_unavailable;
@@ -250,8 +259,19 @@ class _ScanScreenState extends State<ScanScreen>
     super.dispose();
   }
 
+  /// True from the camera's opening until it was zoomed for the scan: a
+  /// camera opened again (after the app was away) starts unzoomed.
+  bool _zoomDue = true;
+
   @override
-  void cameraPhaseChanged() => _syncStream();
+  void cameraPhaseChanged() {
+    if (phase == CameraPhase.opening) _zoomDue = true;
+    if (phase == CameraPhase.ready && _zoomDue) {
+      _zoomDue = false;
+      unawaited(_camera.setZoom(ScanCamera.zoom));
+    }
+    _syncStream();
+  }
 
   /// `setState`, then start or stop the live stream if what the screen holds
   /// changed.
@@ -344,6 +364,18 @@ class _ScanScreenState extends State<ScanScreen>
       );
     }
     final steady = _gate.isSteady(frame, region);
+    final d = diagnostics;
+    if (d != null && frame.atMs - _gateLoggedAt >= 500) {
+      _gateLoggedAt = frame.atMs;
+      d.set(
+        'scan gate',
+        'motion ${_gate.lastMotion.toStringAsFixed(1)} '
+            '(< ${ScanGates.maxMotion}), spread '
+            '${_gate.lastSpread.toStringAsFixed(1)} '
+            '(>= ${ScanGates.minContrast}), steady $steady, '
+            'busy ${_inFlight ? 'yes' : 'no'}, quiet $_quiet',
+      );
+    }
     // A flat outline (nothing in it) needs no look: it only counts as empty.
     if (_gate.flat) {
       _apply(_decider.empty(frame.atMs));
@@ -382,14 +414,22 @@ class _ScanScreenState extends State<ScanScreen>
       '${outcome.runtimeType}: ${outcome.timings}',
     );
     switch (outcome) {
-      case FrameBlurry():
+      case FrameBlurry(:final sharpness):
+        diagnostics?.event(
+          'live: blurry ${sharpness?.toStringAsFixed(3)} '
+          '(< ${ScanGates.minSharpness})',
+        );
         _apply(_decider.unsteady(frame.atMs));
-      case FrameEmpty():
+      case FrameEmpty(:final why):
+        diagnostics?.event('live: empty, $why');
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
         _lastMatched = outcome;
+        final top = outcome.result.top;
         diagnostics?.event(
-          'live: ${outcome.result.top.isEmpty ? 'none' : outcome.result.top.first.mugId} '
+          'live: ${top.isEmpty ? 'none' : '${top.first.mugId} '
+                    '${top.first.score.toStringAsFixed(3)}'}'
+          '${top.length > 1 ? ' / ${top[1].score.toStringAsFixed(3)}' : ''} '
           'auto ${outcome.result.autoAdd} ${outcome.result.why ?? ''}',
         );
         _apply(_decider.matched(frame.atMs, outcome.result), outcome);
@@ -429,6 +469,13 @@ class _ScanScreenState extends State<ScanScreen>
     }
     final sure = decision.sureId;
     if (sure == null || matched == null) return;
+    // The photo that is kept is cut again from the whole frame, while the
+    // question is on screen.
+    final frame = matched.frame;
+    final region = matched.region;
+    if (frame != null && region != null) {
+      _sharper[matched.cutout] = _analyzer.cutPhoto(frame, region);
+    }
     final mug = _mug(sure);
     if (mug == null) {
       // The matcher knows a mug the loaded catalog does not: skip it (it is
@@ -459,7 +506,7 @@ class _ScanScreenState extends State<ScanScreen>
     var agrees = false;
     try {
       final r = await widget.services.pipeline.bakeCutout(
-        matched.cutout,
+        await _best(matched.cutout),
         seedName: 'scan-${_seq++}',
       );
       if (r is PhotoReady && r.cutout) {
@@ -665,7 +712,7 @@ class _ScanScreenState extends State<ScanScreen>
     job = () async {
       try {
         final r = await widget.services.pipeline.bakeCutout(
-          cutout,
+          await _best(cutout),
           seedName: 'scan-${_seq++}',
         );
         if (r is! PhotoReady || !r.cutout || _undone.contains(added)) return;
@@ -683,6 +730,20 @@ class _ScanScreenState extends State<ScanScreen>
     }();
     _bakes.add(job);
     unawaited(job.whenComplete(() => _bakes.remove(job)));
+  }
+
+  /// The full-resolution cut made for [cutout] ([_sharper]) when there is a
+  /// usable one, else [cutout] itself.
+  Future<RgbaImage> _best(RgbaImage cutout) async {
+    final sharper = await (_sharper[cutout] ?? Future<RgbaImage?>.value());
+    diagnostics?.set(
+      'photo cut',
+      sharper == null
+          ? 'live ${cutout.width}x${cutout.height}'
+          : 'full ${sharper.width}x${sharper.height} '
+                '(live ${cutout.width}x${cutout.height})',
+    );
+    return sharper ?? cutout;
   }
 
   /// Starts the Undo chip's whole countdown over.

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/frame_gate.dart';
@@ -51,6 +53,27 @@ RgbaImage mugPicture({int blur = 0}) {
   return out;
 }
 
+/// The drawn mug as a frame, every channel raised by [lift], moved [shift]
+/// pixels to the right.
+CameraFrame mugFrame(int atMs, int lift, {int shift = 0}) {
+  final src = _mug;
+  final out = RgbaImage.blank(src.width, src.height);
+  for (var y = 0; y < src.height; y++) {
+    for (var x = 0; x < src.width; x++) {
+      final sx = (x - shift).clamp(0, src.width - 1);
+      final i = (y * src.width + sx) * 4;
+      final o = (y * src.width + x) * 4;
+      for (var c = 0; c < 3; c++) {
+        out.pixels[o + c] = (src.pixels[i + c] + lift).clamp(0, 255);
+      }
+      out.pixels[o + 3] = 255;
+    }
+  }
+  return CameraFrame.rgba(out, atMs: atMs);
+}
+
+final RgbaImage _mug = mugPicture();
+
 void main() {
   group('steadiness', () {
     test('the first frame is not steady yet', () {
@@ -63,18 +86,38 @@ void main() {
     });
 
     test('a change of the picture is moving', () {
-      final gate = FrameGate()..isSteady(grey(100, 0), all);
-      expect(gate.isSteady(grey(140, 130), all), isFalse);
+      final gate = FrameGate()..isSteady(mugFrame(0, 0), all);
+      expect(gate.isSteady(mugFrame(130, 0, shift: 40), all), isFalse);
+    });
+
+    test('an exposure step alone is not motion', () {
+      // The camera darkens the whole picture by 20: no part moved.
+      final gate = FrameGate()..isSteady(mugFrame(0, 0), all);
+      expect(gate.isSteady(mugFrame(130, -20), all), isTrue);
+      expect(gate.lastMotion, lessThan(1));
+    });
+
+    test('a hand-held tremor of a pixel is still steady', () {
+      final gate = FrameGate()..isSteady(mugFrame(0, 0), all);
+      expect(gate.isSteady(mugFrame(130, 0, shift: 1), all), isTrue);
+    });
+
+    test('motionBetween takes the mean shift out', () {
+      final a = Uint8List.fromList([10, 20, 30, 40]);
+      final b = Uint8List.fromList([20, 30, 40, 50]);
+      expect(FrameGate.motionBetween(a, b), 0);
+      final c = Uint8List.fromList([10, 20, 30, 60]);
+      expect(FrameGate.motionBetween(a, c), closeTo(7.5, 1e-9));
     });
 
     test('between two looks the last answer holds', () {
-      final gate = FrameGate()..isSteady(grey(100, 0), all);
-      expect(gate.isSteady(grey(100, 130), all), isTrue);
+      final gate = FrameGate()..isSteady(mugFrame(0, 0), all);
+      expect(gate.isSteady(mugFrame(130, 0), all), isTrue);
       // 20 ms later: no new look, even for a different picture.
-      expect(gate.isSteady(grey(200, 150), all), isTrue);
+      expect(gate.isSteady(mugFrame(150, 0, shift: 40), all), isTrue);
       // The look after 120 ms sees the change.
-      expect(gate.isSteady(grey(200, 260), all), isFalse);
-      expect(gate.isSteady(grey(200, 400), all), isTrue);
+      expect(gate.isSteady(mugFrame(260, 0, shift: 40), all), isFalse);
+      expect(gate.isSteady(mugFrame(400, 0, shift: 40), all), isTrue);
     });
 
     test('a flat outline is told apart from one with a mug in it', () {

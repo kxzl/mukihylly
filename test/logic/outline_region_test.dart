@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,10 +10,10 @@ void main() {
     expect(OutlineGeometry.aspect, MugOutline.aspect);
   });
 
-  test('the outline sits at 72 % of the width, above the middle', () {
+  test('the outline sits at 90 % of the width, above the middle', () {
     final r = OutlineGeometry.outlineRect(const Size(400, 800));
-    expect(r.width, closeTo(288, 1e-9));
-    expect(r.height, closeTo(288 * 0.92, 1e-9));
+    expect(r.width, closeTo(360, 1e-9));
+    expect(r.height, closeTo(360 * 0.92, 1e-9));
     expect(r.center.dx, closeTo(200, 1e-9));
     // Alignment y -0.2: 40 % of the free height above it.
     expect(r.top, closeTo((800 - r.height) * 0.4, 1e-9));
@@ -23,8 +24,22 @@ void main() {
     final region = OutlineGeometry.outlineRegion(view, 0.5);
     final r = OutlineGeometry.outlineRect(view);
     final grown = r.width * OutlineGeometry.pad;
-    expect(region.left, closeTo((r.left - grown) / 400, 1e-9));
-    expect(region.right, closeTo((r.right + grown) / 400, 1e-9));
+    // The outline is nearly as wide as the view: the padding is cut at the
+    // frame's edge.
+    expect(region.left, closeTo(max(0.0, (r.left - grown) / 400), 1e-9));
+    expect(region.right, closeTo(min(1.0, (r.right + grown) / 400), 1e-9));
+    final grownY = r.height * OutlineGeometry.pad;
+    expect(region.top, closeTo((r.top - grownY) / 800, 1e-9));
+  });
+
+  test('the mug fills most of the frame\'s width under the outline', () {
+    // A 19.5:9 phone and a 16:9 stream: the outline covers at least 70 % of
+    // the frame's width, before the padding.
+    const view = Size(412, 893);
+    final r = OutlineGeometry.outlineRect(view);
+    final s = view.height;
+    final frameW = 9 / 16 * s;
+    expect(r.width / frameW, greaterThan(0.7));
   });
 
   test('a wider frame is cropped at the sides, as the preview is', () {

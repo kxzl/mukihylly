@@ -28,6 +28,30 @@ void main() {
       expect(d.matched(400, sure('a')).sureId, 'a');
     });
 
+    test('the same top mug at or above the ask score counts, rule or not', () {
+      MatchResult close(double score) => MatchResult(
+        top: [MatchCandidate('a', score), MatchCandidate('b', score - 0.01)],
+        autoAdd: false,
+      );
+      final d = ScanDecider();
+      const at = ScanDecider.defaultAskScore;
+      expect(d.matched(0, close(at)).sureId, isNull);
+      expect(d.matched(400, close(at + 0.05)).sureId, 'a');
+      final e = ScanDecider();
+      e.matched(0, close(at - 0.01));
+      expect(e.matched(400, close(at - 0.01)).sureId, isNull);
+    });
+
+    test('mixed frames of the same mug, one by the rule, one by score', () {
+      final d = ScanDecider();
+      d.matched(0, sure('a'));
+      final close = MatchResult(
+        top: const [MatchCandidate('a', 0.8), MatchCandidate('b', 0.79)],
+        autoAdd: false,
+      );
+      expect(d.matched(400, close).sureId, 'a');
+    });
+
     test('is not there after one hit', () {
       final d = ScanDecider();
       expect(d.matched(0, sure('a')).sureId, isNull);

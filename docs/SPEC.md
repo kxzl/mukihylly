@@ -195,15 +195,17 @@ Made by the owner on 2026-12-03 unless noted.
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). No licensed Moomin art, no Moomin names.
 - **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; the user's cut-out is kept as their photo; a wishlist mug moves to owned; the scan button shows only when a matcher is installed. The scan screen
   shows the camera with the mug outline and keeps looking: about 2 to 3 analysed frames a second, one at a time, only
-  when the picture is steady and sharp and the outline is not empty. When the same mug passes the matcher's auto-add
-  rule on two analysed frames in a row, the app **asks "Is this the right mug?"** with the user's cut-out next to the
+  when the picture is steady and sharp and the outline is not empty. The outline takes 90% of the screen width and the
+  camera zooms to 2x (1080p stream), so the mug fills most of the frame at a distance the camera can focus (owner,
+  2026-12-19). When the same mug is the top match on two analysed frames in a row, each time passing the auto-add rule
+  or scoring at least 0.72, the app **asks "Is this the right mug?"** with the user's cut-out next to the
   catalog picture, the name, year and series; "Yes, add" adds it (Undo chip, count, haptic tick), "No" lists the top 5
   with "None of these". It does not add by itself unless the setting "Add sure matches automatically" is on (off by
   default). After a mug was dealt with, the same mug is not offered again until the outline has been empty or has
   shown another mug for 1.5 s; then an owned mug asks "add another copy?". If the app stays unsure for 2.5 s of steady
   frames, a strip of the three likeliest catalog mugs shows above the controls (tap to add, "More" for the top 5); it
   goes when the outline has been empty for 1 s. The loop stops while a card, sheet or question is open and while the
-  app is in the background. The user's photo is the style C bake of the matching frame's cut-out, baked in the
+  app is in the background. The user's photo is the style C bake of the matching frame's cut-out (cut again from the whole frame at full resolution while the question is open; the live cut-out if that fails), baked in the
   background. The gallery button and a small shutter stay as a second way in, with the same question for a sure match. With the
   automatic setting on, the loop matches the fast picture first and re-matches on the style C bake before it adds; if
   the bake disagrees, the card asks. Debug builds can feed the loop from

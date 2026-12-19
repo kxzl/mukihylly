@@ -51,7 +51,10 @@ sealed class FrameOutcome {
 
 /// Too blurry to look at (a cheap gate; no ML ran).
 class FrameBlurry extends FrameOutcome {
-  const FrameBlurry(super.timings);
+  const FrameBlurry(super.timings, [this.sharpness]);
+
+  /// The score that was too low ([ScanGates.minSharpness]), for the readout.
+  final double? sharpness;
 }
 
 /// No mug in the outline: flat picture, no subject, or a mask that is not one
@@ -66,10 +69,22 @@ class FrameEmpty extends FrameOutcome {
 /// user's own picture, to be baked after an add); [result] is the matcher's
 /// answer.
 class FrameMatched extends FrameOutcome {
-  const FrameMatched(super.timings, this.result, this.cutout);
+  const FrameMatched(
+    super.timings,
+    this.result,
+    this.cutout, {
+    this.frame,
+    this.region,
+  });
 
   final MatchResult result;
   final RgbaImage cutout;
+
+  /// The frame and the region it was cut from, so the photo can be cut again
+  /// at the frame's full resolution ([FrameAnalyzer.cutPhoto]). Null from a
+  /// test.
+  final CameraFrame? frame;
+  final FrameRegion? region;
 }
 
 /// This phone cannot cut a subject out: the live scan cannot work.
@@ -91,6 +106,12 @@ class FrameFailed extends FrameOutcome {
 abstract interface class FrameAnalyzer {
   /// Analyses [frame] inside [region] (the outline, padded). Never throws.
   Future<FrameOutcome> analyze(CameraFrame frame, FrameRegion region);
+
+  /// The mug in [region] of [frame], cut out at the frame's full resolution
+  /// (up to the segmenter's own limit), for the photo that is kept. The live
+  /// look cuts a smaller crop to be quick. Null when it cannot (the caller
+  /// then keeps the live cut-out). Never throws.
+  Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region);
 
   /// Frees what the analyzer holds (its background isolate). Safe twice.
   Future<void> dispose();
@@ -125,6 +146,10 @@ _CropResult _cropJob(_CropJob job) {
     stats.empty || stats.blurry ? null : encodeBmp(image),
   );
 }
+
+/// The crop for [LiveFrameAnalyzer.cutPhoto], as a BMP, run in the worker.
+Uint8List _photoCropJob(_CropJob job) =>
+    encodeBmp(job.frame.crop(job.region, maxSide: job.side));
 
 /// What the render job gets: the cut-out, and whether to make the fast match
 /// picture ([renderMatchInput]) instead of the style C bake.
@@ -202,7 +227,9 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
       );
       crop = watch.elapsedMilliseconds;
       if (cropped.stats.empty) return FrameEmpty(timings(), 'flat');
-      if (cropped.stats.blurry) return FrameBlurry(timings());
+      if (cropped.stats.blurry) {
+        return FrameBlurry(timings(), cropped.stats.sharpness);
+      }
 
       watch.reset();
       final Cutout cutout;
@@ -251,6 +278,8 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
         ),
         result,
         cutImage,
+        frame: frame,
+        region: region,
       );
     } on SegmenterUnavailable {
       return FrameUnavailable(timings());
@@ -260,6 +289,44 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
       return FrameFailed(timings(), 'cut timed out');
     } catch (e) {
       return FrameFailed(timings(), '$e');
+    }
+  }
+
+  /// The longest side of the crop [cutPhoto] makes. The segmenter scales its
+  /// input to at most 1024 anyway; a 1080p frame's outline area is smaller.
+  static const int photoSide = 1024;
+
+  @override
+  Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region) async {
+    if (_disposed || _cutRunning != null) return null;
+    final worker = _worker ??= PixelWorker();
+    try {
+      final bmp = await worker.run(
+        _photoCropJob,
+        _CropJob(frame, region, photoSide),
+      );
+      final dir = await _temp.createTemp('scan-photo');
+      try {
+        final file = File('${dir.path}/frame.bmp');
+        await file.writeAsBytes(bmp);
+        final job = segmenter.cut(file);
+        final ended = job.then<void>((_) {}, onError: (Object _) {});
+        _cutRunning = ended;
+        unawaited(
+          ended.whenComplete(() {
+            if (identical(_cutRunning, ended)) _cutRunning = null;
+          }),
+        );
+        final cut = await job.timeout(cutTimeout);
+        final verdict = await worker.run(checkMask, cut.image);
+        return verdict == MaskVerdict.ok ? cut.image : null;
+      } finally {
+        unawaited(
+          dir.delete(recursive: true).then<void>((_) {}, onError: (_) {}),
+        );
+      }
+    } catch (_) {
+      return null;
     }
   }
 

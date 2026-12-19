@@ -10,7 +10,11 @@ import 'rgba_image.dart';
 abstract final class ScanGates {
   /// Mean luma change (0 to 255) between two small pictures of the outline
   /// area, [steadySpacingMs] apart, at or above which the picture is moving.
-  static const double maxMotion = 4.0;
+  /// The change of the mean brightness (the camera adjusting its exposure) is
+  /// taken out first. 4.0 held a phone in the hand at "Hold still" too often:
+  /// a mug that fills the outline moves its edges across many cells with the
+  /// smallest hand tremor.
+  static const double maxMotion = 6.0;
 
   /// The gap between the two pictures the steadiness check compares.
   static const int steadySpacingMs = 120;
@@ -21,9 +25,12 @@ abstract final class ScanGates {
 
   /// Sharpness ([cropStats]) below which the picture is too blurry to match.
   /// Measured on product photos: sharp ones score 0.22 to 0.34, the same
-  /// photos blurred with a 17 px box 0.12 to 0.16. Not tuned on a phone camera
-  /// yet.
-  static const double minSharpness = 0.10;
+  /// photos blurred with a 17 px box 0.12 to 0.16, so this only stops frames
+  /// that are badly smeared. Lowered from 0.10: a camera frame of a mug on a
+  /// plain table has fewer edges per unit of contrast than a product photo, so
+  /// a sharp frame can score near 0.10. Not tuned on a phone camera yet; the
+  /// diagnostics build logs each frame's score ("scan gate").
+  static const double minSharpness = 0.07;
 
   /// Mean luma change (0 to 255) between the small picture of the outline area
   /// now and the one when the last look found nothing new (no mug, or the mug
@@ -53,6 +60,14 @@ class FrameGate {
   bool _steady = false;
   bool _flat = false;
   Uint8List? _ref;
+  double _motion = 0;
+  double _spread = 0;
+
+  /// The motion ([ScanGates.maxMotion]) and the luma spread
+  /// ([ScanGates.minContrast]) the last look measured. For the diagnostics
+  /// readout only.
+  double get lastMotion => _motion;
+  double get lastSpread => _spread;
 
   /// True when [frame] (arriving at its own `atMs`) is steady. Looks at the
   /// area at most every [ScanGates.steadySpacingMs]; between looks the last
@@ -63,17 +78,16 @@ class FrameGate {
       return _steady;
     }
     final now = frame.signature(region, cols: cols, rows: rows);
-    _flat = _spread(now) < ScanGates.minContrast;
+    _spread = _spreadOf(now);
+    _flat = _spread < ScanGates.minContrast;
     // An empty outline forgets what was marked: whatever comes next is new.
     if (_flat) _ref = null;
     if (prev == null) {
       _steady = false;
+      _motion = 0;
     } else {
-      var sum = 0;
-      for (var i = 0; i < now.length; i++) {
-        sum += (now[i] - prev[i]).abs();
-      }
-      _steady = sum / now.length < ScanGates.maxMotion;
+      _motion = motionBetween(prev, now);
+      _steady = _motion < ScanGates.maxMotion;
     }
     _prev = now;
     _prevAt = frame.atMs;
@@ -101,7 +115,23 @@ class FrameGate {
   /// the same cheap test as [CropStats.empty], on the small picture.
   bool get flat => _flat;
 
-  static double _spread(Uint8List v) {
+  /// The mean luma change between two small pictures of the same size, with
+  /// the change of their mean brightness taken out: an exposure step alone is
+  /// not motion.
+  static double motionBetween(Uint8List a, Uint8List b) {
+    var shift = 0;
+    for (var i = 0; i < a.length; i++) {
+      shift += b[i] - a[i];
+    }
+    final mean = shift / a.length;
+    var sum = 0.0;
+    for (var i = 0; i < a.length; i++) {
+      sum += (b[i] - a[i] - mean).abs();
+    }
+    return sum / a.length;
+  }
+
+  static double _spreadOf(Uint8List v) {
     var mean = 0.0;
     for (final x in v) {
       mean += x;
@@ -120,6 +150,8 @@ class FrameGate {
     _steady = false;
     _flat = false;
     _ref = null;
+    _motion = 0;
+    _spread = 0;
   }
 }
 

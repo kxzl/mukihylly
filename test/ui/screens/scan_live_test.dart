@@ -10,6 +10,7 @@ import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/outline_region.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -84,6 +85,16 @@ class ScriptedAnalyzer implements FrameAnalyzer {
     } finally {
       running--;
     }
+  }
+
+  /// What [cutPhoto] gives, and how often it was asked.
+  RgbaImage? photo;
+  int photoCuts = 0;
+
+  @override
+  Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region) async {
+    photoCuts++;
+    return photo;
   }
 
   @override
@@ -263,6 +274,87 @@ void main() {
       expect(find.text(Strings.scanCount(1)), findsOneWidget);
       // The loop runs again.
       expect(rig.camera.streaming, isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the camera is zoomed in for the scan', (tester) async {
+      final rig = await openLive(tester, [always(matched(base.sure('alpha')))]);
+      expect(rig.camera.zoom, ScanCamera.zoom);
+    });
+
+    testWidgets(
+      'the same top mug on two frames asks, even when the auto-add rule says no',
+      (tester) async {
+        // Live phone frames scored under the auto-add rule's limits (fitted on
+        // product photos), so the question never came.
+        final close = MatchResult(
+          top: const [
+            MatchCandidate('alpha', 0.78),
+            MatchCandidate('beta', 0.77),
+          ],
+          autoAdd: false,
+          why: 'margin 0.010 < 0.040',
+        );
+        final rig = await openLive(tester, [always(matched(close))]);
+        await rig.feed(tester, 1600);
+        expect(confirm, findsOneWidget);
+        expect(rig.store.value.entryOf('alpha'), isNull);
+      },
+    );
+
+    testWidgets('Yes keeps the photo cut from the whole frame, not the live '
+        'cut-out', (tester) async {
+      final sharp = RgbaImage.blank(32, 32);
+      final rig = await openLive(tester, [
+        always(
+          FrameMatched(
+            const FrameTimings(),
+            base.sure('alpha'),
+            cutout,
+            frame: frame(0),
+            region: const FrameRegion(0, 0, 1, 1),
+          ),
+        ),
+      ]);
+      rig.analyzer.photo = sharp;
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
+      expect(rig.analyzer.photoCuts, 1, reason: 'cut while the card is open');
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha')?.photo != null,
+        reason: 'the baked photo',
+      );
+      expect(identical(rig.pipeline.lastBakeInput, sharp), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a full-frame cut that fails keeps the live cut-out', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(
+          FrameMatched(
+            const FrameTimings(),
+            base.sure('alpha'),
+            cutout,
+            frame: frame(0),
+            region: const FrameRegion(0, 0, 1, 1),
+          ),
+        ),
+      ]);
+      await rig.feed(tester, 1600);
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('alpha')?.photo != null,
+        reason: 'the baked photo',
+      );
+      expect(rig.analyzer.photoCuts, 1);
+      expect(identical(rig.pipeline.lastBakeInput, cutout), isTrue);
       await tester.pump(const Duration(seconds: 5));
     });
 

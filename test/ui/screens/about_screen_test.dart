@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
@@ -8,6 +10,20 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 import 'package:mukihylly/ui/screens/thanks/text_card.dart';
 import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
+
+String _text(String key) => switch (key) {
+  'aboutTitle' => Strings.aboutTitle,
+  'aboutWhat' => Strings.aboutWhat,
+  'aboutRights' => Strings.aboutRights,
+  'aboutPictures' => Strings.aboutPictures,
+  'aboutAi' => Strings.aboutAi,
+  'aboutPrivacy' => Strings.aboutPrivacy,
+  'aboutFree' => Strings.aboutFree,
+  'aboutFonts' => Strings.aboutFonts,
+  'aboutSource' => Strings.aboutSource,
+  'aboutReport' => Strings.aboutReport,
+  _ => throw ArgumentError(key),
+};
 
 void main() {
   testWidgets('About shows every paragraph and the disclosure', (tester) async {
@@ -27,10 +43,15 @@ void main() {
     for (final paragraph in Strings.aboutParagraphs) {
       expect(find.text(paragraph), findsOneWidget);
     }
-    expect(Strings.aboutRights, contains('not affiliated with'));
-    expect(Strings.aboutRights, contains('Arabia'));
-    expect(Strings.aboutRights, contains('Fiskars'));
-    expect(Strings.aboutRights, contains('Moomin Characters'));
+    expect(Strings.aboutRights, contains('unofficial fan app'));
+    expect(Strings.aboutRights, contains('not affiliated with or endorsed by'));
+    expect(Strings.aboutRights, contains('Arabia/Fiskars'));
+    expect(
+      Strings.aboutRights,
+      contains('Moomin is a trademark of Moomin Characters Oy'),
+    );
+    expect(Strings.aboutPictures, contains('Mug pictures belong'));
+    expect(Strings.aboutPictures, contains('want it removed, contact us'));
     expect(Strings.aboutAi, contains('AI coding tools'));
   });
 
@@ -133,8 +154,104 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(Strings.aboutLicenses), findsOneWidget);
-    expect(find.byType(WrapButton), findsOneWidget);
+    expect(find.byType(WrapButton), findsNWidgets(3));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('About has the two links, with the address as selectable text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AboutScreen(openUrl: (url) async => opened.add(url)),
+      ),
+    );
+
+    expect(AppConfig.sourceUrl, 'https://github.com/kxzl/mukihylly');
+    expect(AppConfig.reportUrl, 'https://github.com/kxzl/mukihylly/issues');
+    expect(find.widgetWithText(SelectableText, AppConfig.sourceUrl), findsOne);
+    expect(find.widgetWithText(SelectableText, AppConfig.reportUrl), findsOne);
+
+    await tester.tap(find.text(Strings.aboutSource));
+    await tester.tap(find.text(Strings.aboutReport));
+    expect(opened, [
+      Uri.parse(AppConfig.sourceUrl),
+      Uri.parse(AppConfig.reportUrl),
+    ]);
+  });
+
+  testWidgets('About says there is no money, and no tips line in v1', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const AboutScreen()),
+    );
+
+    expect(find.text(Strings.aboutFree), findsOneWidget);
+    expect(find.text(Strings.aboutTips), findsNothing);
+    expect(Strings.aboutFree, contains('no ads'));
+    expect(Strings.aboutFree, contains('no purchases'));
+    expect(AppConfig.tipsEnabled, isFalse);
+  });
+
+  group('in every app language', () {
+    tearDown(() => L10n.setLanguage('en'));
+
+    test('the fan notice, picture line and links are translated', () {
+      const keys = [
+        'aboutTitle',
+        'aboutWhat',
+        'aboutRights',
+        'aboutPictures',
+        'aboutAi',
+        'aboutPrivacy',
+        'aboutFree',
+        'aboutFonts',
+        'aboutSource',
+        'aboutReport',
+      ];
+      final english = {for (final key in keys) key: _text(key)};
+      for (final code in L10n.supported.where((c) => c != 'en')) {
+        L10n.setLanguage(code);
+        for (final key in keys) {
+          final text = _text(key);
+          expect(text, isNot(english[key]), reason: '$code $key');
+          expect(text, isNotEmpty, reason: '$code $key');
+        }
+        // The rights line keeps the names and the trademark line.
+        expect(Strings.aboutRights, contains('Moomin Characters Oy'));
+        expect(Strings.aboutRights, contains('Arabia/Fiskars'));
+        expect(Strings.aboutParagraphs.join(' '), isNot(contains('—')));
+      }
+    });
+
+    testWidgets('the About page shows the translated notice', (tester) async {
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final code in ['nb', 'fi', 'sv']) {
+        L10n.setLanguage(code);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(code),
+            theme: AppTheme.light,
+            home: const AboutScreen(),
+          ),
+        );
+        expect(find.text(Strings.aboutRights), findsOneWidget, reason: code);
+        expect(find.text(Strings.aboutPictures), findsOneWidget, reason: code);
+        expect(find.text(Strings.aboutSource), findsOneWidget, reason: code);
+        expect(find.text(Strings.aboutReport), findsOneWidget, reason: code);
+      }
+    });
   });
 
   test('Only the rights line names Moomin; no em-dash', () {

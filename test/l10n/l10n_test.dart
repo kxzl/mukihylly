@@ -77,8 +77,7 @@ void main() {
       L10n.setLanguage('nb');
 
       expect(L10n.text('notInAnyTable', 'English text'), 'English text');
-      // The easter-egg quotes and the About paragraphs have no draft yet.
-      expect(Strings.aboutAi, startsWith('The app is built'));
+      // The easter-egg quotes have no draft yet.
       expect(Strings.allOwnedQuotes, isNotEmpty);
     });
 

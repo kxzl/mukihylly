@@ -8,6 +8,8 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/image_pack_repository.dart';
+import 'package:mukihylly/data/purchase_gateway.dart';
+import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
@@ -18,6 +20,7 @@ import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/support_scope.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
@@ -71,21 +74,29 @@ Future<CollectionStore> pumpSettingsNarrow(
     refresh: refresh,
   );
   addTearDown(pack.dispose);
+  final support = SupportStore(
+    gateway: const UnavailablePurchaseGateway(),
+    collection: store,
+  );
+  addTearDown(support.dispose);
   await tester.pumpWidget(
     CollectionScope(
       store: store,
-      child: CatalogRefreshScope(
-        refresh: refresh,
-        child: ImagePackScope(
-          pack: pack,
-          child: MaterialApp(
-            theme: theme ?? AppTheme.light,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(textScale)),
-              child: child!,
+      child: SupportScope(
+        store: support,
+        child: CatalogRefreshScope(
+          refresh: refresh,
+          child: ImagePackScope(
+            pack: pack,
+            child: MaterialApp(
+              theme: theme ?? AppTheme.light,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child!,
+              ),
+              home: const SettingsScreen(),
             ),
-            home: const SettingsScreen(),
           ),
         ),
       ),
@@ -109,6 +120,31 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
+  testWidgets('with tips off (the first release) Settings has no Say thanks', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = fakeCollection();
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store,
+        tipsEnabled: false,
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.settings);
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.groupAbout, skipOffstage: false), findsOneWidget);
+    expect(find.text(Strings.groupThanks, skipOffstage: false), findsNothing);
+    expect(find.text(Strings.thanksTitle, skipOffstage: false), findsNothing);
+  });
+
   group('on a 360 dp phone', () {
     testWidgets('no row overflows and every chip is a full tap target', (
       tester,

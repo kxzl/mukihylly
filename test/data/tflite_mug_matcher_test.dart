@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:flutter_litert/flutter_litert.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/personal_refs.dart';
 import 'package:mukihylly/data/photo_decode.dart';
 import 'package:mukihylly/data/tflite_mug_matcher.dart';
 import 'package:mukihylly/logic/mug_features.dart';
@@ -223,6 +224,71 @@ void main() {
       });
       expect(() => r.run(Float32List(1)), throwsStateError);
       expect(log, ['cpu run']);
+    });
+  });
+
+  group('the user\'s own references', () {
+    Float32List look(double x) =>
+        Float32List(MugFeatures.dims)..fillRange(0, MugFeatures.dims, x);
+
+    Future<(TfliteMugMatcher, Uint8List)> make() async {
+      _install(docs);
+      final m = (await TfliteMugMatcher.ifInstalled(docs))!;
+      return (m, m.header.modelSha8);
+    }
+
+    PersonalRefs? read(Uint8List sha) {
+      final f = PersonalRefs.fileIn(docs.path);
+      if (!f.existsSync()) return null;
+      return PersonalRefs.parse(
+        f.readAsBytesSync(),
+        sha8: sha,
+        dims: MugFeatures.dims,
+      );
+    }
+
+    test(
+      'learn keeps the look in the documents folder, unlearn drops it',
+      () async {
+        final (m, sha) = await make();
+        await m.learn('m-19', look(0.1));
+        await m.learn('m-17', look(0.2));
+        expect(read(sha)!.entries.map((e) => e.$1), ['m-19', 'm-17']);
+        await m.unlearn('m-19', look(0.1));
+        expect(read(sha)!.entries.map((e) => e.$1), ['m-17']);
+        expect(
+          File('${docs.path}/recognition/${PersonalRefs.fileName}')
+              .existsSync(),
+          isFalse,
+          reason: 'not where "Remove quick scan data" deletes',
+        );
+        await m.dispose();
+      },
+    );
+
+    test(
+      'references of an older model are dropped at the next learn',
+      () async {
+        final (m, sha) = await make();
+        final old = Uint8List.fromList([9, 9, 9, 9, 9, 9, 9, 9]);
+        PersonalRefs.fileIn(docs.path).writeAsBytesSync(
+          PersonalRefs.empty(
+            old,
+            MugFeatures.dims,
+          ).add('m-1', look(1)).encode(),
+        );
+        await m.learn('m-19', look(0.1));
+        expect(read(sha)!.entries.map((e) => e.$1), ['m-19']);
+        await m.dispose();
+      },
+    );
+
+    test('learning never throws, even when the folder is gone', () async {
+      final (m, _) = await make();
+      docs.deleteSync(recursive: true);
+      await m.learn('m-19', look(0.1));
+      docs.createSync();
+      await m.dispose();
     });
   });
 
@@ -527,6 +593,39 @@ void main() {
       },
       skip: model == null ? _noModel : false,
     );
+
+    test('a learnt look lifts its mug from the next match on, and Undo takes '
+        'it back', () async {
+      install(docs);
+      final m = (await TfliteMugMatcher.ifInstalled(
+        docs,
+        decode: (b) async {
+          final img = recognitionFixture(b[0]);
+          final rnd = Random(3);
+          final px = Uint8List.fromList(img.pixels);
+          for (var i = 0; i < px.length; i++) {
+            if (i % 4 == 3) continue;
+            px[i] = (px[i] + rnd.nextInt(25) - 12).clamp(0, 255);
+          }
+          return RgbaImage(512, 512, px);
+        },
+      ))!;
+      final first = await m.match(Uint8List.fromList([0]));
+      expect(first.top.first.mugId, 'fx0');
+      expect(first.vector, hasLength(MugFeatures.dims));
+      // The user says this look is fx2.
+      await m.learn('fx2', first.vector!);
+      final again = await m.match(Uint8List.fromList([0]));
+      expect(again.top.first.mugId, 'fx2');
+      expect(again.top.first.personal, isTrue);
+      expect(again.top.first.score, closeTo(1, 1e-4));
+      expect(again.autoAdd, isFalse);
+      await m.unlearn('fx2', first.vector!);
+      final undone = await m.match(Uint8List.fromList([0]));
+      expect(undone.top.first.mugId, 'fx0');
+      expect(undone.top.first.personal, isFalse);
+      await m.dispose();
+    }, skip: model == null ? _noModel : false);
 
     test('a model that is not the one the vectors were made with is refused when it loads', () async {
       install(docs, shaOverride: List.filled(8, 7));

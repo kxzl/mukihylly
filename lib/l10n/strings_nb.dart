@@ -253,7 +253,7 @@ const Map<String, String> stringsNb = {
   'quickScanRemoveAsk':
       'De slettes fra denne telefonen. Du kan laste dem ned igjen senere.',
   'backupStaysTitle': 'Dataene dine blir på telefonen',
-  'backupStaysBody': 'Samlingen din, notatene dine og bildene av koppene dine ligger bare på denne telefonen. Mukihylly har ingen konto og ingen server for dataene dine. Vi samler ikke inn noe om deg, og vi kan ikke se hva du lagrer.\n\nDet betyr også at vi ikke kan hente det tilbake for deg. Hvis telefonen blir borte eller går i stykker, er en sikkerhetskopi eneste måten å berge samlingen på. Ta vare på en sikkerhetskopi et trygt sted.',
+  'backupStaysBody': 'Samlingen din, notatene dine, bildene av koppene dine og det skanningen har lært om dem ligger bare på denne telefonen. Mukihylly har ingen konto og ingen server for dataene dine. Vi samler ikke inn noe om deg, og vi kan ikke se hva du lagrer.\n\nDet betyr også at vi ikke kan hente det tilbake for deg. Hvis telefonen blir borte eller går i stykker, er en sikkerhetskopi eneste måten å berge samlingen på. Ta vare på en sikkerhetskopi et trygt sted.',
   'backupAndroidNote': 'Android kan også ta kopi i bakgrunnen, men vi ser ikke om det virket. Filen er kopien du kan sjekke selv.',
   'exportLast': 'Siste sikkerhetskopifil: {date}',
   'copyTitle': 'Lagre kopi automatisk',

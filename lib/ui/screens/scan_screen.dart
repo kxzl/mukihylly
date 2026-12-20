@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
@@ -241,6 +242,14 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The live look each add from the loop came from, for the list after Undo.
   final Expando<FrameMatched> _addedFrom = Expando('live add');
+
+  /// The own reference kept for an add ([LearningMatcher.learn]), so an Undo
+  /// drops it again.
+  final Expando<(String, Float32List)> _learned = Expando('learned');
+
+  /// The match vector of the live look the top 5 list came from, when it
+  /// came from one: a pick there teaches the phone that mug.
+  Float32List? _choiceVector;
 
   /// The match the frozen strip shows.
   MatchResult? _stripResult;
@@ -758,6 +767,7 @@ class _ScanScreenState extends State<ScanScreen>
         _choices = mugs;
         _choicePng = png;
         _choiceCutout = null;
+        _choiceVector = null;
       });
       _holdUndo(true);
     }
@@ -773,6 +783,7 @@ class _ScanScreenState extends State<ScanScreen>
     Uint8List? png,
     RgbaImage? cutout,
     FrameMatched? live,
+    Float32List? learn,
   }) async {
     final adder = _adder!;
     if (adder.owns(mug.id)) {
@@ -804,6 +815,14 @@ class _ScanScreenState extends State<ScanScreen>
     unawaited(HapticFeedback.selectionClick());
     _armUndo();
     if (live != null) _addedFrom[added] = live;
+    // The user said which mug this live look shows: the phone keeps the look
+    // as that mug's own reference, so its next scan can reach the card.
+    final m = widget.matcher;
+    if (learn != null && m is LearningMatcher) {
+      _learned[added] = (mug.id, learn);
+      unawaited((m as LearningMatcher).learn(mug.id, learn));
+      diagnostics?.event('own reference kept: ${mug.id}');
+    }
     _update(() {
       _added.add(added);
       _undoable = added;
@@ -902,10 +921,20 @@ class _ScanScreenState extends State<ScanScreen>
       _decider.dismiss();
       _openChoices(live.result, cutout: live.cutout);
     }
+    final learned = _learned[added];
+    final m = widget.matcher;
+    if (learned != null && m is LearningMatcher) {
+      unawaited((m as LearningMatcher).unlearn(learned.$1, learned.$2));
+    }
     await _adder!.undo(added);
   }
 
   // --------------------------------------------------------- card and sheets
+
+  /// The vector of the live look card [c] came from, else null (a shutter or
+  /// gallery picture is not what the live scan sees).
+  static Float32List? _lookVector(_Confirm c) =>
+      c.live != null ? c.result.vector : null;
 
   /// "Yes, add" on the card.
   Future<void> _confirmYes() async {
@@ -919,7 +948,7 @@ class _ScanScreenState extends State<ScanScreen>
     });
     _holdUndo(false);
     try {
-      await _addMug(c.mug, live: c.live);
+      await _addMug(c.mug, live: c.live, learn: _lookVector(c));
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -945,7 +974,13 @@ class _ScanScreenState extends State<ScanScreen>
       _sharper[cutout] = _analyzer.cutPhoto(frame, region);
     }
     try {
-      await _addMug(c.mug, png: c.png, cutout: cutout, live: live);
+      await _addMug(
+        c.mug,
+        png: c.png,
+        cutout: cutout,
+        live: live,
+        learn: _lookVector(c),
+      );
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -989,6 +1024,9 @@ class _ScanScreenState extends State<ScanScreen>
       _choices = mugs;
       _choicePng = png;
       _choiceCutout = cutout;
+      // Only a live look (it has a cut-out): a shutter or gallery picture is
+      // not what the live scan sees.
+      _choiceVector = cutout != null ? result.vector : null;
     });
     _holdUndo(true);
   }
@@ -1001,12 +1039,13 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _addFromStrip(Mug mug, FrameMatched m) async {
+    final vector = (_stripResult ?? m.result).vector;
     _update(() {
       _strip = const [];
       _working = true;
     });
     try {
-      await _addMug(mug);
+      await _addMug(mug, learn: vector);
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -1015,16 +1054,18 @@ class _ScanScreenState extends State<ScanScreen>
   Future<void> _choose(Mug mug) async {
     final png = _choicePng;
     final cutout = _choiceCutout;
+    final vector = _choiceVector;
     if (png == null && cutout == null) return;
     _update(() {
       _choices = null;
       _choicePng = null;
       _choiceCutout = null;
+      _choiceVector = null;
       _working = true;
     });
     _holdUndo(false);
     try {
-      await _addMug(mug);
+      await _addMug(mug, learn: vector);
     } finally {
       _update(() => _working = false);
     }
@@ -1036,6 +1077,7 @@ class _ScanScreenState extends State<ScanScreen>
       _choices = null;
       _choicePng = null;
       _choiceCutout = null;
+      _choiceVector = null;
     });
     _holdUndo(false);
   }

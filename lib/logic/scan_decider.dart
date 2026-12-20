@@ -53,6 +53,7 @@ class ScanDecider {
   ScanDecider({
     this.needed = 2,
     this.askMargin = 0,
+    this.personalAskScore = defaultPersonalAskScore,
     this.stripLooks = 2,
     this.awayMs = 1500,
     this.unsureMs = 1000,
@@ -108,6 +109,15 @@ class ScanDecider {
   /// be to count toward the question. A tie (two near twins) never asks; the
   /// strip shows them instead.
   final double askMargin;
+
+  /// The ask score for a look whose top mug was lifted by the user's own
+  /// reference ([MatchCandidate.personal]). Higher than [askScore]: on the
+  /// real-photo benchmark, a photo used as a reference for another photo of
+  /// the same mug passed 0.92 in 17% (cut-out) to 36% (box) of pairs, twin
+  /// pairs never (6 of 66 passed 0.88) and other mugs never (0 of 86,960).
+  final double personalAskScore;
+
+  static const double defaultPersonalAskScore = 0.92;
 
   /// How many looks in a row the strip needs (same top mug, or the same two
   /// mugs swapping places).
@@ -216,7 +226,8 @@ class ScanDecider {
     String? sure;
     final second = result.top.length > 1 ? result.top[1].score : 0.0;
     final margin = result.top.first.score - second;
-    if (result.top.first.score >= askScore && margin >= askMargin) {
+    final bar = result.top.first.personal ? personalAskScore : askScore;
+    if (result.top.first.score >= bar && margin >= askMargin) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       // A frame that also passes the strict auto-add rule is enough by

@@ -159,4 +159,80 @@ void main() {
       expect(i.search(half).autoAdd, isFalse);
     });
   });
+
+  group('the user\'s own references', () {
+    // m-19 and m-116 are twins in the catalog; x is "looks like m-19".
+    VectorFile twins() => _file(
+      [('m-19', 1.0, 0.0), ('m-116', 0.96, 0.28), ('other', 0.0, 1.0)],
+      t: 0.85,
+      m: 0.05,
+      twins: [('m-19', 'm-116')],
+    );
+    Float32List v(double x, double y) => Float32List.fromList([x, y]);
+
+    test('a reference lifts only its own mug, and says so', () {
+      final index = MugIndex(twins());
+      final query = v(0.6, 0.8);
+      final plain = index.search(query);
+      final lifted = index.search(
+        query,
+        personal: index.personalSet([('other', v(0.6, 0.8))]),
+      );
+      expect(lifted.top.first.mugId, 'other');
+      expect(lifted.top.first.score, closeTo(1.0, 1e-6));
+      expect(lifted.top.first.personal, isTrue);
+      for (final c in lifted.top.skip(1)) {
+        final before = plain.top.firstWhere((p) => p.mugId == c.mugId);
+        expect(c.score, before.score, reason: c.mugId);
+        expect(c.personal, isFalse);
+      }
+    });
+
+    test('a look lifted by a reference never adds by itself', () {
+      final index = MugIndex(twins());
+      final r = index.search(
+        v(0.28, 0.96),
+        personal: index.personalSet([('other', v(0.28, 0.96))]),
+      );
+      expect(r.top.first.personal, isTrue);
+      expect(r.autoAdd, isFalse);
+      expect(r.why, 'own reference');
+    });
+
+    test('a reference that scores under the catalog changes nothing', () {
+      final index = MugIndex(twins());
+      final r = index.search(
+        v(1.0, 0.0),
+        personal: index.personalSet([('m-19', v(0.0, 1.0))]),
+      );
+      expect(r.top.first.mugId, 'm-19');
+      expect(r.top.first.personal, isFalse);
+    });
+
+    test('a twin look with a reference of the other twin: the right twin '
+        'stays on top', () {
+      // The user taught m-19; the camera sees m-116. The m-19 reference
+      // scores high, but not over m-116's own catalog score.
+      final index = MugIndex(twins());
+      final query = v(0.96, 0.28);
+      final r = index.search(
+        query,
+        personal: index.personalSet([('m-19', v(0.98, 0.2))]),
+      );
+      expect(r.top.first.mugId, 'm-116');
+      expect(r.top.first.personal, isFalse);
+      expect(r.top[1].mugId, 'm-19');
+      expect(r.top[1].personal, isTrue);
+      expect(r.autoAdd, isFalse, reason: 'twin');
+    });
+
+    test('references of mugs no longer in the catalog are left out', () {
+      final index = MugIndex(twins());
+      final set = index.personalSet([
+        ('gone', v(1.0, 0.0)),
+        ('m-19', v(1.0, 0.0)),
+      ]);
+      expect(set.owner, [0]);
+    });
+  });
 }

@@ -16,7 +16,7 @@ almost never shows. Instead:
   mug, whether by a strip tap, the card's Yes, or a pick from the top 5. Not saved on an automatic add, and not on Undo
   (Undo removes it).
 - **At most 3 per mug.** A new one replaces the oldest.
-- **One file**, `<documents>/recognition/personal_refs.bin`. A small header holds the model hash, so a new model drops
+- **One file**, `<documents>/personal_refs.bin`. Not in `recognition/`, which "Remove quick scan data" deletes. A small header holds the model hash, so a new model drops
   the old references, which no longer fit it. The body holds a mug id and a vector per reference, about 2.3 KB each.
   500 mugs × 3 is about 3.5 MB.
 - **Backup:** the `.mkh` pack gets an entry `refs.bin`. Older app versions skip entries they don't know, so old apps can

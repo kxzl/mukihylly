@@ -164,6 +164,40 @@ void main() {
         expect(r.strip, isNotEmpty);
       });
 
+      MatchResult mine(String a, double s1, String b, double s2) => MatchResult(
+        top: [MatchCandidate(a, s1, personal: true), MatchCandidate(b, s2)],
+        autoAdd: false,
+      );
+
+      test('a look lifted by an own reference needs 0.92, not 0.88', () {
+        final d = live();
+        for (var t = 0; t <= 1000; t += 200) {
+          expect(d.matched(t, mine('a', 0.91, 'b', 0.7)).sureId, isNull);
+        }
+        final e = live();
+        e.matched(0, mine('a', 0.93, 'b', 0.7));
+        e.matched(200, mine('a', 0.93, 'b', 0.7));
+        expect(e.matched(400, mine('a', 0.93, 'b', 0.7)).sureId, 'a');
+      });
+
+      test('an m-19 reference on an m-116 look at 0.91 asks nothing', () {
+        final d = live();
+        for (var t = 0; t <= 3000; t += 200) {
+          expect(d.matched(t, mine('m-19', 0.91, 'm-116', 0.8)).sureId, isNull);
+        }
+      });
+
+      test('an m-19 reference at 0.93 with m-116 at 0.91 shows both in the '
+          'strip, no card', () {
+        final d = live();
+        ScanDecision last = d.matched(0, mine('m-19', 0.93, 'm-116', 0.91));
+        for (var t = 300; t <= 3000; t += 300) {
+          last = d.matched(t, mine('m-19', 0.93, 'm-116', 0.91));
+          expect(last.sureId, isNull, reason: 'at $t');
+        }
+        expect(last.strip.take(2), ['m-19', 'm-116']);
+      });
+
       test('under the score floor nothing is asked', () {
         final d = live();
         for (var t = 0; t < 3000; t += 200) {

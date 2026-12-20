@@ -84,7 +84,7 @@ the backup files you made, and the Android backup in your Google account.
 
 If the app changes how it handles data, this page changes first and the date above changes with it. Every version of
 this page is in the public repository's history. Questions, picture removal requests and bug reports: open an issue at
-https://github.com/kxzl/mukihylly/issues , or write to `<CONTACT-EMAIL: the owner fills this in>`.
+https://github.com/kxzl/mukihylly/issues , or write to roman@slob.no.
 
 ## How to check this (for people who want to)
 

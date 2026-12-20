@@ -17,7 +17,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
 | App or game | App |
 | Category | Lifestyle (alternative: Tools; not Shopping, the app sells nothing). Tags: pick "Lifestyle" related, e.g. "Collecting" if offered. |
 | Free or paid | Free. Never switchable to paid later. |
-| Contact email | `<CONTACT-EMAIL: owner fills in; use a project address, not a personal one>` |
+| Contact email | roman@slob.no |
 | Contact website | https://github.com/kxzl/mukihylly |
 | Contact phone | Leave empty (optional for non-traders). |
 | Privacy policy URL | https://github.com/kxzl/mukihylly/blob/main/docs/privacy.md |

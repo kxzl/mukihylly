@@ -86,7 +86,7 @@ All "No" / "Not applicable".
 ## Store settings > App category and contact details
 
 - Category: Lifestyle (tag "Collecting" if offered).
-- Email: `<CONTACT-EMAIL: owner fills in>`; website https://github.com/kxzl/mukihylly ; no phone number.
+- Email: roman@slob.no; website https://github.com/kxzl/mukihylly ; no phone number.
 
 ## Pricing and distribution
 

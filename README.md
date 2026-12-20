@@ -37,6 +37,14 @@ release build on a phone before you trust it: R8 can break ML Kit.
 The Android application id `dev.example.mukihylly` is a placeholder. Change `applicationId` and `namespace` in
 `android/app/build.gradle.kts` before a release; if `namespace` changes, move `MainActivity.kt` to the matching package.
 
+### Release build for Google Play
+
+`tools/release/make_upload_key.sh` creates the upload key outside the repository and writes `android/key.properties`
+(gitignored). `tools/release/build_aab.sh [versionName versionCode]` builds the signed bundle with the release
+defines. Without `android/key.properties` the release build is signed with the debug key, so contributors can still
+build; Google Play rejects such a bundle. The steps for the closed test are in `docs/play/closed-testing.md`; the store
+texts and form answers are in `docs/play/`.
+
 Config at build time:
 
     flutter run --dart-define=CATALOG_URL=https://example.org/catalog.json
@@ -58,6 +66,11 @@ Contributions are welcome: bug reports, catalog corrections, translations and co
 - The maintainer keeps the source of truth on a private Forgejo server and syncs it to GitHub. Accepted pull requests are
   merged there and appear on GitHub with the next sync.
 - Read `AGENTS.md` (rules for automated workers, and good rules for people too) and `docs/SPEC.md` first.
+
+## Privacy
+
+No account, no ads, no analytics. The app sends nothing about you or your collection. Read the full policy (including
+what Google's ML Kit component does) in [`docs/privacy.md`](docs/privacy.md).
 
 ## Support
 

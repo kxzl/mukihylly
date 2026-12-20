@@ -53,9 +53,6 @@ Future<CollectionStore> pumpScenery(
 Finder pencil(PencilGlyph glyph) =>
     find.byWidgetPredicate((w) => w is PencilIcon && w.glyph == glyph);
 
-Iterable<SettingSegment> styleSegments(WidgetTester tester) =>
-    tester.widgetList<SettingSegment>(find.byType(SettingSegment)).toList();
-
 void main() {
   group('plates', () {
     testWidgets('every listed scene has one, and the random choice a mark', (

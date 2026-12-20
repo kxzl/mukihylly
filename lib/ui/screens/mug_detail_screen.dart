@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
+import '../../models/eur_rates.dart';
 import '../../models/mug.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
@@ -243,8 +244,9 @@ class _MugFloor extends StatelessWidget {
     final currency = collection.settings.currency;
     final year = mug.year;
     final series = mug.localSeries;
-    final guide = mugGuideText(mug, currency);
-    final mid = guideMiddleEur(mug.valueHint);
+    final rates = CatalogScope.ratesOf(context);
+    final guide = mugGuideText(mug, currency, rates);
+    final mid = guideMiddleEur(mug.valueHint, rates);
     final rows = <Widget>[
       if (year != null) _Fact(Strings.detailYear, '$year'),
       if (series != null) _Fact(Strings.detailSeries, series),
@@ -255,8 +257,9 @@ class _MugFloor extends StatelessWidget {
           mugId: mug.id,
           stored: entry.value,
           storedCurrency: entry.currency,
-          displayCurrency: currency.code,
+          displayCurrency: currency,
           guideEur: mid,
+          rates: rates,
         ),
         _CopiesStepper(
           key: ValueKey('copies-${mug.id}'),
@@ -392,21 +395,36 @@ bool _stack(BuildContext context) =>
 /// two, so nothing is squeezed. Every row of the card is built from this, so
 /// the labels and values line up the same way.
 class _FactRow extends StatelessWidget {
-  const _FactRow({required this.label, this.hint, required this.trailing});
+  const _FactRow({
+    required this.label,
+    this.hint,
+    this.extra,
+    required this.trailing,
+  });
 
   final String label;
   final String? hint;
+
+  /// A line under the hint, such as a value's conversion.
+  final String? extra;
   final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final hint = this.hint;
+    final extra = this.extra;
     final labels = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: text.labelLarge),
         if (hint != null) Text(hint, style: text.bodySmall),
+        if (extra != null)
+          Text(
+            extra,
+            key: const ValueKey('value-converted'),
+            style: text.bodyMedium,
+          ),
       ],
     );
     if (_stack(context)) {
@@ -832,6 +850,7 @@ class _ValueField extends StatefulWidget {
     required this.storedCurrency,
     required this.displayCurrency,
     required this.guideEur,
+    required this.rates,
   });
 
   final String mugId;
@@ -842,11 +861,15 @@ class _ValueField extends StatefulWidget {
   /// The currency code of [stored].
   final String storedCurrency;
 
-  /// The currency code chosen in Settings, used when nothing is stored.
-  final String displayCurrency;
+  /// The currency chosen in Settings, used when nothing is stored. A value in
+  /// another currency shows its conversion into it.
+  final DisplayCurrency displayCurrency;
 
   /// The middle of the catalog range in EUR, or null.
   final num? guideEur;
+
+  /// The rates to convert with: the catalog's, else the built-in ones.
+  final EurRates rates;
 
   @override
   State<_ValueField> createState() => _ValueFieldState();
@@ -856,8 +879,11 @@ class _ValueFieldState extends State<_ValueField> {
   /// The currency of this field, fixed while it is on screen, so clearing the
   /// text and typing again does not change the currency under the user.
   late final String _currency = widget.stored == null
-      ? widget.displayCurrency
+      ? widget.displayCurrency.code
       : widget.storedCurrency;
+
+  /// The number now in the field, for the conversion line.
+  late num? _amount = widget.stored;
 
   late final TextEditingController _controller = TextEditingController(
     text: widget.stored == null ? '' : _plain(widget.stored!),
@@ -880,18 +906,21 @@ class _ValueFieldState extends State<_ValueField> {
     final store = CollectionScope.storeOf(context);
     final text = raw.trim().replaceAll(',', '.');
     if (text.isEmpty) {
+      setState(() => _amount = null);
       store.setValue(widget.mugId, null);
       return;
     }
     final typed = double.tryParse(text);
     if (typed == null || !typed.isFinite) return;
+    setState(() => _amount = typed);
     store.setValue(widget.mugId, typed, currency: _currency);
   }
 
   @override
   Widget build(BuildContext context) {
     final guide = widget.guideEur;
-    final rate = eurRateOf(_currency);
+    final amount = _amount;
+    final rate = eurRateOf(_currency, widget.rates);
     final placeholder = guide == null || rate == null
         ? null
         : (guide * rate).round();
@@ -909,6 +938,14 @@ class _ValueFieldState extends State<_ValueField> {
     return _FactRow(
       label: Strings.detailValue,
       hint: Strings.valueHint(_currency),
+      extra: amount == null
+          ? null
+          : valueWithConversion(
+              amount,
+              _currency,
+              widget.displayCurrency,
+              widget.rates,
+            ),
       trailing: _stack(context) ? field : SizedBox(width: 136, child: field),
     );
   }

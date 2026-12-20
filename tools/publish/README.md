@@ -48,6 +48,23 @@ records that point at them (so they cannot be rolled back to). Left for the main
 deleted URLs (custom domain), delete the source photo and master (the command warns about other `*.pack` files in `SRC`
 that still hold the name), answer the notice. The vector file is kept (embeddings, not the picture).
 
+## Exchange rates (before a publish)
+
+`rates.py` writes the ECB euro reference rates into `catalog.json` as an optional `eur_rates` object, so phones convert
+NOK and SEK at a current rate. No new file, no manifest change, no new network path for the app: the rates travel inside
+the catalog. The app uses them when present and sane (positive, within 50 percent of its built-in NOK 11.6 and SEK 11.2),
+otherwise the built-in fixed rates. Standard library only; it never publishes.
+
+    python3 -I rates.py $SRC/catalog.json --dry-run    # fetch, check, print; writes nothing
+    python3 -I rates.py $SRC/catalog.json              # writes eur_rates, fixes the catalog sha256 in $SRC/manifest.json
+    uv run --extra r2 python -I publish.py publish --src $SRC --min-age 0   # the file just changed, so skip the 60 s guard
+
+Result in the catalog: `"eur_rates": {"NOK": 11.4837, "SEK": 11.0512, "updated": "2026-12-19"}`. It fetches
+`https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml` (public, free; the ECB updates it on working days around
+16:00 CET). It stops and writes nothing if a rate is missing or outside the sane band. `--xml FILE` reads a saved copy.
+Rates are part of the catalog content, so a new rate makes the next publish a real change. The step is optional: without it the
+app uses its built-in rates. A rebuild of `catalog.json` may drop `eur_rates`, so run the step after the last rebuild.
+
 ## Objects on the host
 
     sponsors.<sha12>.json      the "Thank you, sponsors" list, optional (see below)

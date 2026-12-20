@@ -26,13 +26,18 @@ import 'package:mukihylly/ui/widgets/mug_picture.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fixture_catalog.dart';
 
-CollectionEntry entry(Mark mark, {num? value, int duplicates = 0}) =>
-    CollectionEntry(
-      mark: mark,
-      added: DateTime(2026, 12, 1),
-      value: value,
-      duplicates: duplicates,
-    );
+CollectionEntry entry(
+  Mark mark, {
+  num? value,
+  String currency = 'EUR',
+  int duplicates = 0,
+}) => CollectionEntry(
+  mark: mark,
+  added: DateTime(2026, 12, 1),
+  value: value,
+  currency: currency,
+  duplicates: duplicates,
+);
 
 Future<CollectionStore> pumpDetail(
   WidgetTester tester,
@@ -162,6 +167,94 @@ void main() {
       expect(find.text(Strings.detailGuide), findsOneWidget);
       expect(find.text(Strings.money(50, DisplayCurrency.eur)), findsOneWidget);
       expect(find.text('50'), findsOneWidget);
+    });
+
+    group('converted value', () {
+      Catalog withRates(Object? rates) => Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          {'id': 'v1', 'name': 'Value Mug'},
+        ],
+        'eur_rates': ?rates,
+      });
+      final converted = find.byKey(const ValueKey('value-converted'));
+
+      testWidgets('a EUR value shows its NOK amount, stored value untouched', (
+        tester,
+      ) async {
+        final store = fakeCollection(
+          settings: const AppSettings(currency: DisplayCurrency.nok),
+          entries: {'v1': entry(Mark.owned, value: 20, currency: 'EUR')},
+        );
+        await pumpDetail(tester, 'v1', catalog: withRates(null), store: store);
+
+        expect(
+          tester.widget<Text>(converted).data,
+          Strings.valueConverted('€20', 'NOK 232'),
+        );
+        expect(store.value.entryOf('v1')!.value, 20);
+        expect(store.value.entryOf('v1')!.currency, 'EUR');
+      });
+
+      testWidgets('uses the catalog rates when it has them', (tester) async {
+        final store = fakeCollection(
+          settings: const AppSettings(currency: DisplayCurrency.nok),
+          entries: {'v1': entry(Mark.owned, value: 20, currency: 'EUR')},
+        );
+        await pumpDetail(
+          tester,
+          'v1',
+          catalog: withRates({'NOK': 11.48, 'SEK': 11.05}),
+          store: store,
+        );
+        expect(tester.widget<Text>(converted).data, '€20 (about NOK 230)');
+      });
+
+      testWidgets('a rejected catalog rate falls back to the built-in one', (
+        tester,
+      ) async {
+        final store = fakeCollection(
+          settings: const AppSettings(currency: DisplayCurrency.nok),
+          entries: {'v1': entry(Mark.owned, value: 20, currency: 'EUR')},
+        );
+        await pumpDetail(
+          tester,
+          'v1',
+          catalog: withRates({'NOK': 1000}),
+          store: store,
+        );
+        expect(tester.widget<Text>(converted).data, '€20 (about NOK 232)');
+      });
+
+      testWidgets('no line when the value is in the display currency', (
+        tester,
+      ) async {
+        final store = fakeCollection(
+          settings: const AppSettings(currency: DisplayCurrency.nok),
+          entries: {'v1': entry(Mark.owned, value: 200, currency: 'NOK')},
+        );
+        await pumpDetail(tester, 'v1', catalog: withRates(null), store: store);
+        expect(converted, findsNothing);
+      });
+
+      testWidgets('follows what is typed, and goes when it is cleared', (
+        tester,
+      ) async {
+        final store = fakeCollection(
+          settings: const AppSettings(currency: DisplayCurrency.nok),
+          entries: {'v1': entry(Mark.owned, value: 20, currency: 'EUR')},
+        );
+        await pumpDetail(tester, 'v1', catalog: withRates(null), store: store);
+
+        await tester.enterText(valueField, '30');
+        await tester.pump();
+        expect(tester.widget<Text>(converted).data, '€30 (about NOK 348)');
+        expect(store.value.entryOf('v1')!.value, 30);
+
+        await tester.enterText(valueField, '');
+        await tester.pump();
+        expect(converted, findsNothing);
+      });
     });
 
     testWidgets('a mug with no value hint shows no guide', (tester) async {

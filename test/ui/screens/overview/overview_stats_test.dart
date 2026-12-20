@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/models/eur_rates.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/screens/overview/overview_stats.dart';
@@ -242,6 +244,105 @@ void main() {
     expect(toEur(5, 'XYZ'), isNull);
     expect(eurRateOf('SEK'), 11.2);
     expect(eurRateOf('usd'), isNull);
+  });
+
+  group('catalog rates', () {
+    final catalogRates = EurRates.tryFromJson({'NOK': 10, 'SEK': 12})!;
+
+    test('conversion uses them', () {
+      expect(toEur(100, 'NOK', catalogRates), 10);
+      expect(eurRateOf('SEK', catalogRates), 12);
+      expect(eurRateOf('usd', catalogRates), isNull);
+    });
+
+    test('the Overview total converts at the catalog rates', () {
+      final entries = {
+        'x': _own(value: 100, duplicates: 0),
+        'y': _own(value: 20),
+      };
+      final built = computeOverviewStats(
+        mugs: mugs,
+        entries: entries,
+        currency: DisplayCurrency.nok,
+      );
+      final fresh = computeOverviewStats(
+        mugs: mugs,
+        entries: entries,
+        currency: DisplayCurrency.nok,
+        rates: catalogRates,
+      );
+      // Both values are EUR: 120 EUR shown in NOK.
+      expect(built.total, closeTo(120 * 11.6, 1e-9));
+      expect(fresh.total, closeTo(120 * 10, 1e-9));
+    });
+
+    test('a NOK value and the catalog guide use the catalog rate', () {
+      final s = computeOverviewStats(
+        mugs: [
+          _mug(
+            'g',
+            hint: const ValueHint(low: 100, high: 100, currency: 'NOK'),
+          ),
+        ],
+        entries: {'g': _own(), 'n': _own(value: 500)},
+        currency: DisplayCurrency.eur,
+        rates: catalogRates,
+      );
+      // 500 EUR (typed, EUR) + 100 NOK / 10 = 10 EUR.
+      expect(s.total, closeTo(510, 1e-9));
+    });
+
+    test('the guide text converts at them', () {
+      final mug = _mug('g', hint: _hint);
+      expect(mugGuideText(mug, DisplayCurrency.nok), 'NOK 232 to NOK 464');
+      expect(
+        mugGuideText(mug, DisplayCurrency.nok, catalogRates),
+        'NOK 200 to NOK 400',
+      );
+    });
+  });
+
+  group('value next to a typed amount', () {
+    test('shows the conversion when the currencies differ', () {
+      expect(
+        valueWithConversion(20, 'EUR', DisplayCurrency.nok),
+        '€20 (about NOK 232)',
+      );
+      expect(
+        valueWithConversion(232, 'NOK', DisplayCurrency.eur),
+        'NOK 232 (about €20)',
+      );
+    });
+
+    test('uses the catalog rates when given', () {
+      final rates = EurRates.tryFromJson({'NOK': 11.48})!;
+      expect(
+        valueWithConversion(20, 'EUR', DisplayCurrency.nok, rates),
+        '€20 (about NOK 230)',
+      );
+    });
+
+    test('the wording follows the language', () {
+      addTearDown(() => L10n.setLanguage('en'));
+      final text = {
+        for (final code in L10n.supported)
+          code: (() {
+            L10n.setLanguage(code);
+            return valueWithConversion(20, 'EUR', DisplayCurrency.nok);
+          })(),
+      };
+      expect(text, {
+        'en': '€20 (about NOK 232)',
+        'nb': '€20 (ca. NOK 232)',
+        'fi': '€20 (n. NOK 232)',
+        'sv': '€20 (ca NOK 232)',
+      });
+    });
+
+    test('shows nothing for the display currency or an unknown one', () {
+      expect(valueWithConversion(20, 'EUR', DisplayCurrency.eur), isNull);
+      expect(valueWithConversion(20, 'USD', DisplayCurrency.nok), isNull);
+    });
   });
 
   test('ids that are not in the catalog still count', () {

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/catalog_repository.dart';
+import '../models/eur_rates.dart';
 
 /// Gives every screen the catalog repository. A screen that reads [of]
 /// rebuilds when the catalog state changes.
@@ -17,4 +18,9 @@ class CatalogScope extends InheritedNotifier<CatalogRepository> {
     assert(scope != null, 'No CatalogScope above this context');
     return scope!.notifier!.value;
   }
+
+  /// The rates to convert with: the catalog's when it has some, else the
+  /// built-in ones. Rebuilds when the catalog state changes.
+  static EurRates ratesOf(BuildContext context) =>
+      of(context).catalog?.eurRates ?? EurRates.builtIn;
 }

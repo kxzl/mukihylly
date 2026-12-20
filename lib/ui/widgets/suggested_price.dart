@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/mug.dart';
 import '../../strings.dart';
+import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../screens/overview/overview_stats.dart';
 
@@ -26,6 +27,7 @@ class SuggestedPrice extends StatelessWidget {
     final guide = mugGuideText(
       mug,
       CollectionScope.of(context).settings.currency,
+      CatalogScope.ratesOf(context),
     );
     if (guide == null) return const SizedBox.shrink();
     return Text(Strings.scanPrice(guide), textAlign: textAlign, style: style);

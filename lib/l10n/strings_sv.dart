@@ -84,6 +84,7 @@ const Map<String, String> stringsSv = {
   'currencyState': 'Värden visas i {code}',
   'currencyNote': 'Katalogens värden är i EUR och räknas om ungefärligt.',
   'valueHint': 'I {currency}. Tomt fält använder den grova uppskattningen.',
+  'valueConverted': '{own} (ca {converted})',
   'languageEnglish': 'English',
   'languageNorwegian': 'Norsk',
   'languageFinnish': 'Suomi',

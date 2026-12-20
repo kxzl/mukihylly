@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/catalog_repository.dart';
 import '../../data/collection_store.dart';
+import '../../models/eur_rates.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
@@ -73,6 +74,7 @@ class _OverviewBodyState extends State<OverviewBody> {
       mugs: catalog.catalog?.mugs ?? const <Mug>[],
       entries: collection.entries,
       currency: collection.settings.currency,
+      rates: catalog.catalog?.eurRates ?? EurRates.builtIn,
     );
   }
 

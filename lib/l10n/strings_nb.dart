@@ -84,6 +84,7 @@ const Map<String, String> stringsNb = {
   'currencyState': 'Verdier vises i {code}',
   'currencyNote': 'Katalogverdiene er i EUR og regnes omtrentlig om.',
   'valueHint': 'I {currency}. Tomt felt bruker det grove anslaget.',
+  'valueConverted': '{own} (ca. {converted})',
   'languageEnglish': 'English',
   'languageNorwegian': 'Norsk',
   'languageFinnish': 'Suomi',

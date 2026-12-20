@@ -208,6 +208,50 @@ void main() {
           expect(sure, [null, null, null, null, 'm-19']);
         });
 
+        test('the build 2015 case at 23:19:27: two near looks do not bring '
+            'the strip before the run that asks', () {
+          // Phone log, 23:19:25-29 (ms from the first look). The strip came
+          // after the two near misses and stopped the loop.
+          final d = cut();
+          d.matched(0, look('m-106', 0.222, 'm-133', 0.211));
+          d.matched(221, look('m-133', 0.191, 'm-106', 0.191));
+          final first = d.matched(1485, mine('m-19', 0.821, 'm-116', 0.714));
+          final second = d.matched(1682, mine('m-19', 0.789, 'm-116', 0.562));
+          expect(first.strip, isEmpty);
+          expect(second.strip, isEmpty);
+          expect(
+            d.matched(3308, mine('m-19', 0.847, 'm-116', 0.666)).sureId,
+            isNull,
+          );
+          expect(
+            d.matched(3526, mine('m-19', 0.841, 'm-116', 0.685)).sureId,
+            isNull,
+          );
+          expect(
+            d.matched(3759, mine('m-19', 0.831, 'm-116', 0.655)).sureId,
+            'm-19',
+          );
+        });
+
+        test('near looks that never pass hold the strip back at most 3 '
+            'looks', () {
+          final d = cut();
+          final strips = <bool>[];
+          for (var t = 0; t <= 2000; t += 400) {
+            strips.add(
+              d.matched(t, mine('m-19', 0.8, 'm-116', 0.7)).strip.isNotEmpty,
+            );
+          }
+          // Looks at 0, 400, 800 hold; 1200 is the 4th: the strip comes.
+          expect(strips, [false, false, false, true, true, true]);
+        });
+
+        test('a near look of a catalog match does not hold the strip', () {
+          final d = cut();
+          d.matched(0, look('a', 0.8, 'b', 0.6));
+          expect(d.matched(1100, look('a', 0.8, 'b', 0.6)).strip, isNotEmpty);
+        });
+
         test('a lead of 0.12 over the twin never asks', () {
           final d = cut();
           for (var t = 0; t <= 3000; t += 200) {

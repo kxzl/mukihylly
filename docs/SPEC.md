@@ -251,7 +251,9 @@ Made by the owner on 2026-12-03 unless noted.
   them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
   score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
   question at 0.82 or more and 0.15 ahead of every other mug (fitted on the real-photo benchmark: no twin, other-mug or
-  non-catalog pair passes); box looks need 0.92 and 0.03. The 3-look rule still applies. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
+  non-catalog pair passes); box looks need 0.92 and 0.03. The 3-look rule still applies. A look lifted by one that misses the rule
+  by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
+  run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
   of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
   another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring

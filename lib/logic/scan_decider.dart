@@ -80,6 +80,8 @@ class ScanDecider {
   final double stripScore;
   String? _unsureId;
   Set<String> _unsurePair = const {};
+  int? _nearSince;
+  int _nearRun = 0;
   int _unsureRun = 0;
 
   /// The score from which the top mug counts toward a question even when the
@@ -134,6 +136,16 @@ class ScanDecider {
   /// would have asked on the third look of a run. Box looks keep 0.92 and
   /// 0.03: at 0.82 and 0.15, 6 other-mug pairs passed there.
   static const double personalAskScoreCutout = 0.82;
+
+  /// A look lifted by the user's own reference that misses the rule by a
+  /// little (score within [nearSlack] of [personalAskScore], lead at least
+  /// half of [personalAskMargin]) holds the strip back: the strip stops the
+  /// loop, and the next looks would likely ask (phone, build 2015, 23:19:27).
+  /// The hold ends after [nearLooks] such looks or [nearMs], so the strip
+  /// always comes in the end.
+  static const double nearSlack = 0.06;
+  static const int nearLooks = 3;
+  static const int nearMs = 1500;
   static const double personalAskMarginCutout = 0.15;
 
   /// How many looks in a row the strip needs (same top mug, or the same two
@@ -203,6 +215,8 @@ class ScanDecider {
     _unsureId = null;
     _unsurePair = const {};
     _unsureRun = 0;
+    _nearSince = null;
+    _nearRun = 0;
     final since = _emptySince ??= at;
     if (at - since >= stripGoneMs) _strip = const [];
     _noteAway(at);
@@ -289,12 +303,27 @@ class ScanDecider {
       _unsureId = null;
       _unsurePair = const {};
       _unsureRun = 0;
+      _nearSince = null;
+      _nearRun = 0;
     }
     // A look that counts toward the question never brings the strip: the
     // strip stops the live loop, so the look that would ask never ran
     // (review of #157). A run that is still building waits for its look.
+    final near =
+        mine &&
+        result.top.first.score >= personalAskScore - nearSlack &&
+        margin >= personalAskMargin / 2;
+    if (near) {
+      _nearSince ??= at;
+      _nearRun++;
+    } else {
+      _nearSince = null;
+      _nearRun = 0;
+    }
+    final holding = near && _nearRun <= nearLooks && at - _nearSince! <= nearMs;
     if (_strip.isEmpty &&
         _streak == 0 &&
+        !holding &&
         _unsureRun >= stripLooks &&
         at - _steadySince! >= unsureMs) {
       _strip = [for (final c in result.top.take(3)) c.mugId];
@@ -315,6 +344,8 @@ class ScanDecider {
     _unsureId = null;
     _unsurePair = const {};
     _unsureRun = 0;
+    _nearSince = null;
+    _nearRun = 0;
     _emptySince = null;
     _streakId = null;
     _streak = 0;

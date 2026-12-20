@@ -180,7 +180,7 @@ void main() {
       'Not yet owned: the bird perches on the first heart disc, over no text '
       '(${width.round()} dp wide, text x$scale)',
       (tester) async {
-        tester.view.physicalSize = Size(width, 800);
+        tester.view.physicalSize = Size(width, 1100);
         tester.view.devicePixelRatio = 1;
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.view.reset);

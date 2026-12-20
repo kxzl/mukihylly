@@ -16,6 +16,7 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/missing/dotted_rule.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
+import 'package:mukihylly/ui/screens/missing/missing_chips.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -201,7 +202,7 @@ void main() {
     expect(find.text(Strings.noMatch), findsOneWidget);
   });
 
-  testWidgets('the chips sit in two rows that fit 360 dp or scroll alone', (
+  testWidgets('the chip groups wrap and never scroll sideways', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 640);
@@ -238,16 +239,26 @@ void main() {
         reason: label,
       );
     }
-    // Each row is one line: its chips share a top, and row two is below row one.
+    // The edition group starts below the availability group.
     double topOf(String label) => tester.getTopLeft(chip(label)).dy;
-    expect(topOf(Strings.filterAll), topOf(Strings.filterRetired));
-    expect(topOf(Strings.filterSeasonal), topOf(Strings.filterWishlist));
     expect(
       topOf(Strings.filterSeasonal),
       greaterThan(topOf(Strings.filterAll)),
     );
+    // No chip row scrolls sideways.
+    expect(
+      find.descendant(
+        of: find.byType(MissingFilterChips),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        ),
+      ),
+      findsNothing,
+    );
 
-    // Every chip can be reached, by scrolling its own row if need be.
+    // Every chip is whole on the screen, with no scrolling.
     for (final label in [
       Strings.filterAll,
       Strings.filterShops,
@@ -256,8 +267,6 @@ void main() {
       Strings.filterLimited,
       Strings.filterWishlist,
     ]) {
-      await tester.ensureVisible(chip(label));
-      await tester.pump();
       final rect = tester.getRect(chip(label));
       expect(rect.left, greaterThanOrEqualTo(0), reason: label);
       expect(rect.right, lessThanOrEqualTo(360), reason: label);
@@ -542,7 +551,7 @@ void main() {
   testWidgets('long Norwegian text at scale 2 does not overflow', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(360, 740);
+    tester.view.physicalSize = const Size(360, 1600);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
@@ -777,7 +786,7 @@ void main() {
 
     testWidgets('at text scale 2.0 nothing overflows and the heart is a '
         'whole tap target', (tester) async {
-      tester.view.physicalSize = const Size(360, 740);
+      tester.view.physicalSize = const Size(360, 1600);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.view.reset);

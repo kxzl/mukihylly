@@ -408,6 +408,45 @@ void main() {
     });
   });
 
+  group('the filter chips on Not yet owned', () {
+    for (final size in UiSize.values) {
+      testWidgets('wrap, whole on a 360 dp screen, at ${size.name}', (
+        tester,
+      ) async {
+        await pumpAt(tester, AppRoutes.missing, size: size);
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is SingleChildScrollView &&
+                w.scrollDirection == Axis.horizontal,
+          ),
+          findsNothing,
+        );
+        for (final label in [
+          Strings.filterAll,
+          Strings.filterShops,
+          Strings.filterRetired,
+          Strings.filterSeasonal,
+          Strings.filterLimited,
+          Strings.filterWishlist,
+        ]) {
+          final chip = find.widgetWithText(PencilChip, label);
+          expect(chip, findsOneWidget, reason: label);
+          expect(
+            tester.getTopLeft(chip).dx,
+            greaterThanOrEqualTo(0),
+            reason: label,
+          );
+          expect(
+            tester.getBottomRight(chip).dx,
+            lessThanOrEqualTo(360.01),
+            reason: label,
+          );
+        }
+      });
+    }
+  });
+
   group('the scan card at Extra large', () {
     testWidgets('the list of candidates fits a 360 dp phone', (tester) async {
       final docs = Directory.systemTemp.createTempSync('scale-scan');

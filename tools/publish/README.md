@@ -14,11 +14,19 @@ Public read-only R2 bucket `mukihylly-catalog-public`. The write token lives in 
 address is `--public-url` or `MUKI_PUBLIC_URL`: when set, every read-back goes through it anonymously, the way the app reads.
 `--store dir:PATH` publishes into a folder instead (staging, tests).
 
+## Live host
+
+Bucket `mukihylly-catalog-public` on Cloudflare R2, public at `https://pub-994b1d3903304ab98c3edb280b77effa.r2.dev`
+(r2.dev: rate-limited, fine for the start; move to a custom domain on Cloudflare before many users). First publish:
+version 9004 on 2026-12-20. Release and test builds of the app pass
+
+    --dart-define=CATALOG_URL=https://pub-994b1d3903304ab98c3edb280b77effa.r2.dev/manifest.json
+
 ## Commands
 
 Run from `tools/publish`. `uv run --extra r2` brings boto3; with `--store dir:` plain `python3 -I` is enough.
 
-    export MUKI_PUBLIC_URL=https://<public host>
+    export MUKI_PUBLIC_URL=https://pub-994b1d3903304ab98c3edb280b77effa.r2.dev
     SRC=$HOME/.claude/handovers/mukihylly-7acf8d0d/local-catalog
     uv run --extra r2 python -I publish.py publish --src $SRC --dry-run   # lists what goes up, writes nothing
     uv run --extra r2 python -I publish.py publish --src $SRC

@@ -9,6 +9,7 @@ import 'backup_platform.dart';
 import 'backup_status.dart';
 import 'collection_store.dart';
 import 'pack_file.dart';
+import 'personal_refs.dart';
 import 'photo_migrator.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
@@ -88,6 +89,10 @@ class BackupService {
 
   /// The folder prefix of photos inside a backup.
   static const String photoPrefix = 'photos/';
+
+  /// The user's own scan references ([PersonalRefs]) inside a backup. Older
+  /// app versions skip the entry; a backup without it restores as before.
+  static const String refsEntry = 'refs.bin';
 
   static const String _photosFolder = 'photos';
 
@@ -177,12 +182,14 @@ class BackupService {
     try {
       final document = await store.document();
       final tempDir = await temp();
-      final photos = Directory('${(await documents()).path}/$_photosFolder');
+      final root = (await documents()).path;
+      final photos = Directory('$root/$_photosFolder');
       final out = File('${tempDir.path}/${fileName(_now())}');
       final outPath = out.path;
       final photosPath = photos.path;
+      final refsPath = PersonalRefs.fileIn(root).path;
       await tempDir.create(recursive: true);
-      await _run(() => _buildPack(document, photosPath, outPath));
+      await _run(() => _buildPack(document, photosPath, outPath, refsPath));
       return out;
     } on FileSystemException {
       throw const BackupException(BackupProblem.unreadable);
@@ -253,6 +260,7 @@ class BackupService {
       try {
         await Directory(stagePath).rename(photosPath);
         await store.replaceAll(state);
+        await _restoreRefs(path, PersonalRefs.fileIn(root).path);
       } catch (_) {
         await _delete(photosPath);
         if (hadPhotos) await Directory(oldPath).rename(photosPath);
@@ -265,6 +273,17 @@ class BackupService {
     } catch (_) {
       await _delete(stagePath);
       throw const BackupException(BackupProblem.unreadable);
+    }
+  }
+
+  /// Puts the backup's own scan references in place, when it has them. A
+  /// backup without them leaves the phone's as they are. Best effort: the
+  /// collection is what matters, and a failure here changes nothing.
+  Future<void> _restoreRefs(String packPath, String refsPath) async {
+    try {
+      await _run(() => _copyRefs(packPath, refsPath));
+    } catch (_) {
+      // The references are a help for the scan, not part of the collection.
     }
   }
 
@@ -289,6 +308,7 @@ Future<void> _buildPack(
   String document,
   String photosPath,
   String outPath,
+  String refsPath,
 ) async {
   final out = File(outPath);
   final folder = out.parent;
@@ -319,7 +339,23 @@ Future<void> _buildPack(
       );
     }
   }
+  final refs = File(refsPath);
+  if (await refs.exists()) writer.addFile(BackupService.refsEntry, refs);
   await writer.writeTo(out);
+}
+
+/// Runs in an isolate: copies the pack's own scan references to [refsPath]
+/// (a temp file renamed into place), when the pack has them. The most bytes
+/// read is the size 500 mugs with 3 references each would take, twice over.
+Future<void> _copyRefs(String packPath, String refsPath) async {
+  final reader = await PackReader.open(File(packPath));
+  if (!reader.contains(BackupService.refsEntry)) return;
+  final length = reader.lengthOf(BackupService.refsEntry)!;
+  if (length > 8 * 1024 * 1024) return;
+  final bytes = await reader.readBytes(BackupService.refsEntry);
+  final tmp = File('$refsPath.tmp');
+  await tmp.writeAsBytes(bytes, flush: true);
+  await tmp.rename(refsPath);
 }
 
 /// What [_readCollection] found.

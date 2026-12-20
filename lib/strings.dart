@@ -494,7 +494,7 @@ abstract final class Strings {
   /// Settings, Backup: what "no account, nothing collected" means for a lost phone.
   static String get backupStaysBody => _t(
     'backupStaysBody',
-    'Your collection, your notes and the photos of your mugs live on this phone only. Mukihylly has no account and no server for your data. We collect nothing about you, and we can\'t see what you save.\n\nThat also means we can\'t get it back for you. If your phone is lost or broken, a backup is the only way to keep your collection. Please keep a backup file somewhere safe.',
+    'Your collection, your notes, the photos of your mugs and what the scan has learnt about them live on this phone only. Mukihylly has no account and no server for your data. We collect nothing about you, and we can\'t see what you save.\n\nThat also means we can\'t get it back for you. If your phone is lost or broken, a backup is the only way to keep your collection. Please keep a backup file somewhere safe.',
   );
 
   /// Settings, Backup: Android backs up too, but the app cannot see whether it worked.

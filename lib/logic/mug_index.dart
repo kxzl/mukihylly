@@ -24,7 +24,7 @@ class MugIndex {
 
   /// The best [topCount] mugs for [query] (length `file.dims`, length 1).
   /// Ties keep file order.
-  MatchResult search(Float32List query) {
+  MatchResult search(Float32List query, {PersonalSet? personal}) {
     final dims = file.dims;
     if (query.length != dims) {
       throw MatcherException('Query has ${query.length} values, not $dims.');
@@ -41,6 +41,23 @@ class MugIndex {
       }
       if (dot > best[owner[i]]) best[owner[i]] = dot;
     }
+    // The user's own references: each lifts only its own mug.
+    final mine = List<bool>.filled(file.ids.length, false);
+    if (personal != null && personal.dims == dims) {
+      final pv = personal.vectors;
+      for (var i = 0; i < personal.owner.length; i++) {
+        var dot = 0.0;
+        final o = i * dims;
+        for (var k = 0; k < dims; k++) {
+          dot += pv[o + k] * query[k];
+        }
+        final m = personal.owner[i];
+        if (dot > best[m]) {
+          best[m] = dot;
+          mine[m] = true;
+        }
+      }
+    }
     final order = List<int>.generate(best.length, (i) => i)
       ..sort((a, b) {
         final c = best[b].compareTo(best[a]);
@@ -48,7 +65,7 @@ class MugIndex {
       });
     final top = [
       for (final i in order.take(topCount))
-        MatchCandidate(file.ids[i], best[i]),
+        MatchCandidate(file.ids[i], best[i], personal: mine[i]),
     ];
     return decide(top);
   }
@@ -59,6 +76,11 @@ class MugIndex {
       return const MatchResult(top: [], autoAdd: false, why: 'no candidates');
     }
     final first = top.first;
+    // A look lifted by the user's own reference may ask, never add by itself:
+    // the auto-add rule was fitted on catalog pictures.
+    if (first.personal) {
+      return MatchResult(top: top, autoAdd: false, why: 'own reference');
+    }
     final twin = _twinOf[first.mugId];
     if (twin != null) {
       return MatchResult(top: top, autoAdd: false, why: 'twin of $twin');
@@ -87,6 +109,26 @@ class MugIndex {
     return MatchResult(top: top, autoAdd: true);
   }
 
+  /// The user's references in the index's terms: each vector's mug as an
+  /// index into [VectorFile.ids]. References of mugs no longer in the catalog
+  /// are left out.
+  PersonalSet personalSet(List<(String, Float32List)> refs) {
+    final at = {for (var i = 0; i < file.ids.length; i++) file.ids[i]: i};
+    final owner = <int>[];
+    final vectors = <double>[];
+    for (final (id, v) in refs) {
+      final i = at[id];
+      if (i == null || v.length != file.dims) continue;
+      owner.add(i);
+      vectors.addAll(v);
+    }
+    return PersonalSet(
+      Int32List.fromList(owner),
+      Float32List.fromList(vectors),
+      file.dims,
+    );
+  }
+
   static Map<String, String> _twinMap(List<(String, String)> pairs) {
     final out = <String, String>{};
     for (final (a, b) in pairs) {
@@ -95,4 +137,16 @@ class MugIndex {
     }
     return out;
   }
+}
+
+/// The user's own references, ready for [MugIndex.search].
+class PersonalSet {
+  const PersonalSet(this.owner, this.vectors, this.dims);
+
+  /// The mug (index into the catalog ids) of each vector.
+  final Int32List owner;
+
+  /// The vectors, one after another, [dims] each.
+  final Float32List vectors;
+  final int dims;
 }

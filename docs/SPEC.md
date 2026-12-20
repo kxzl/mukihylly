@@ -94,7 +94,7 @@ Made by the owner on 2026-12-03 unless noted.
      WebP (about 215 KB against 20 KB), so a phone that still holds many PNGs can pass the limit; the start-up
      migration converts them, and the warning names them. **The `applicationId` must be final before the first
      release**: Auto Backup is keyed to the package name, and a changed id orphans every earlier backup.
-  2. **One-tap backup file** (`.mkh`, the share sheet and Import). It holds the collection, every setting and the photos.
+  2. **One-tap backup file** (`.mkh`, the share sheet and Import). It holds the collection, every setting, the photos and the scan's own references (`refs.bin`, when there are any).
      The app remembers the date of the last file and the changes since in `backup_state.json`, which no backup rule
      includes, so a restored phone starts at "never" on purpose. A reminder (a sticky note with a Back up now button,
      never a dialog) comes at 10 or more changes, after 30 days with a change, or when the collection first reaches
@@ -235,15 +235,25 @@ Made by the owner on 2026-12-03 unless noted.
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
   photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. One
-  look whose top mug scores at least the ask score and passes the strict auto-add rule, or the same top mug on two
-  looks in a row each scoring at least the ask score, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
+  look whose top mug scores at least the ask score and passes the strict auto-add rule, or the same top mug on three
+  looks in a row, each scoring at least the ask score and 0.03 ahead of the second mug (twins included; a tie shows
+  the strip), makes the app **ask "Is this the right mug?"** with the live cut-out next to the
   catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
   tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
   again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
   background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
   automatically" is on (off by default); then a frame that passed the strict rule is baked (style C) and matched
   again, and added with the catalog picture only when that match also passes the strict rule for the same mug;
-  otherwise, and for a mug that is sure only by its score, it asks. Undo of an add from the live loop opens the top 5
+  otherwise, and for a mug that is sure only by its score, it asks. **The phone learns the user's mugs (owner,
+  2026-12-20, `docs/plans/scan-strip-learn.md`):** when the user says which mug a live look shows (a strip tap, Yes on
+  the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
+  in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
+  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
+  score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
+  question at 0.82 or more and 0.15 ahead of every other mug (fitted on the real-photo benchmark: no twin, other-mug or
+  non-catalog pair passes); box looks need 0.92 and 0.03. The 3-look rule still applies. A look lifted by one that misses the rule
+  by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
+  run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
   of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
   another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring

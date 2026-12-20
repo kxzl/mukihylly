@@ -7,6 +7,7 @@ import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
+import 'package:mukihylly/data/personal_refs.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/owned_since.dart';
@@ -137,6 +138,41 @@ void main() {
     phone.addPhoto('empty.png', const []);
     return phone;
   }
+
+  group('own scan references', () {
+    File refsOf(Phone p) => PersonalRefs.fileIn(p.documents.path);
+
+    test(
+      'are in the backup as refs.bin and come back on another phone',
+      () async {
+        final a = seeded();
+        refsOf(a).writeAsBytesSync([7, 7, 7]);
+        final file = await a.service.export();
+        final reader = await PackReader.open(file);
+        expect(reader.names, contains(BackupService.refsEntry));
+        final b = newPhone();
+        await b.service.apply(await b.service.inspect(file));
+        expect(refsOf(b).readAsBytesSync(), [7, 7, 7]);
+      },
+    );
+
+    test(
+      'no file, no entry; a backup without them keeps the phone\'s',
+      () async {
+        final a = seeded();
+        final file = await a.service.export();
+        expect(
+          (await PackReader.open(file)).names,
+          isNot(contains(BackupService.refsEntry)),
+        );
+        final b = newPhone();
+        refsOf(b).writeAsBytesSync([1, 2]);
+        await b.service.apply(await b.service.inspect(file));
+        expect(refsOf(b).readAsBytesSync(), [1, 2]);
+        expect(b.store.value.entries.keys, a.store.value.entries.keys);
+      },
+    );
+  });
 
   group('export', () {
     test('writes mukihylly-backup-<date>.mkh and hands it to share', () async {

@@ -5,15 +5,25 @@ import 'rgba_image.dart';
 /// One catalog mug that looks like the scanned one, and how much (cosine of
 /// the match vectors, 1.0 is identical).
 class MatchCandidate {
-  const MatchCandidate(this.mugId, this.score);
+  const MatchCandidate(this.mugId, this.score, {this.personal = false});
 
   final String mugId;
   final double score;
+
+  /// True when [score] comes from one of the user's own references of this
+  /// mug (it beat the catalog pictures). The question then needs a higher
+  /// score ([ScanDecider.personalAskScore]).
+  final bool personal;
 }
 
 /// What a scan found (`docs/SPEC.md`, section 4, Quick scan).
 class MatchResult {
-  const MatchResult({required this.top, required this.autoAdd, this.why});
+  const MatchResult({
+    required this.top,
+    required this.autoAdd,
+    this.why,
+    this.vector,
+  });
 
   /// The closest catalog mugs, best first, up to 5.
   final List<MatchCandidate> top;
@@ -25,6 +35,20 @@ class MatchResult {
   /// Diagnostics: why [autoAdd] is false (for example `margin 0.020 < 0.048` or
   /// `twin of m-93`). Null when the mug is auto-added.
   final String? why;
+
+  /// The look's match vector, when the matcher gives it: what the phone keeps
+  /// as the user's own reference once the user confirms the mug.
+  final Float32List? vector;
+}
+
+/// A matcher that learns the user's own mugs: a confirmed look's vector is
+/// kept as a reference for that mug and lifts only that mug's score.
+abstract class LearningMatcher {
+  /// Keeps [vector] as a reference for [mugId]. Never throws.
+  Future<void> learn(String mugId, Float32List vector);
+
+  /// Drops that reference again (an Undo). Never throws.
+  Future<void> unlearn(String mugId, Float32List vector);
 }
 
 /// Recognises a catalog mug from a picture of it, on the phone.

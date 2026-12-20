@@ -146,6 +146,23 @@ class ScriptedAnalyzer implements FrameAnalyzer {
 FutureOr<FrameOutcome> Function() always(FrameOutcome o) =>
     () => o;
 
+/// A matcher that records what the screen teaches it.
+class Learner extends base.ScriptedMatcher implements LearningMatcher {
+  Learner() : super([base.sure('alpha')]);
+  final log = <String>[];
+  final vectors = <Float32List>[];
+
+  @override
+  Future<void> learn(String mugId, Float32List vector) async {
+    log.add('learn $mugId');
+    vectors.add(vector);
+  }
+
+  @override
+  Future<void> unlearn(String mugId, Float32List vector) async =>
+      log.add('unlearn $mugId');
+}
+
 class Rig {
   Rig(
     this.camera,
@@ -833,6 +850,98 @@ void main() {
       await rig.feed(tester, 4000);
       expect(find.text(Strings.scanHaveBody), findsNothing);
       expect(rig.store.value.entryOf('alpha')!.duplicates, 0);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  group('the phone learns the user\'s mugs', () {
+    final look = Float32List.fromList([0.25, 0.5, 0.75]);
+    MatchResult withLook(MatchResult r) =>
+        MatchResult(top: r.top, autoAdd: r.autoAdd, why: r.why, vector: look);
+
+    testWidgets('a strip tap keeps the look for that mug; Undo drops it', (
+      tester,
+    ) async {
+      final learner = Learner();
+      final rig = await openLive(tester, [
+        always(matched(withLook(base.unsure(['alpha', 'beta', 'gamma'])))),
+      ], matcher: learner);
+      await rig.feed(tester, 2000);
+      await tester.tap(find.byKey(const ValueKey('scan-strip-beta')));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('beta'),
+        reason: 'the add of beta',
+      );
+      expect(learner.log, ['learn beta']);
+      expect(learner.vectors.single, look);
+      await tester.tap(base.undo);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf('beta') == null,
+        reason: 'the undo',
+      );
+      expect(learner.log, ['learn beta', 'unlearn beta']);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('Yes on a live card keeps the look', (tester) async {
+      final learner = Learner();
+      final rig = await openLive(tester, [
+        always(matched(withLook(run('alpha')))),
+      ], matcher: learner);
+      await rig.feed(tester, 1600);
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      expect(learner.log, ['learn alpha']);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a pick in the top 5 after No keeps the look for the pick', (
+      tester,
+    ) async {
+      final learner = Learner();
+      final rig = await openLive(tester, [
+        always(matched(withLook(run('alpha')))),
+      ], matcher: learner);
+      await rig.feed(tester, 1600);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      await tester.tap(base.choice('beta'));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('beta'),
+        reason: 'the add of beta',
+      );
+      expect(learner.log, ['learn beta']);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('an automatic add keeps nothing: the user did not say', (
+      tester,
+    ) async {
+      final learner = Learner();
+      final rig = await openLive(
+        tester,
+        [always(matched(withLook(strict('alpha'))))],
+        autoAdd: true,
+        matcher: learner,
+      );
+      await rig.feed(tester, 1600);
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      expect(learner.log, isEmpty);
       await tester.pump(const Duration(seconds: 5));
     });
   });

@@ -53,6 +53,8 @@ class ScanDecider {
   ScanDecider({
     this.needed = 2,
     this.askMargin = 0,
+    this.personalAskScore = defaultPersonalAskScore,
+    this.personalAskMargin = defaultAskMargin,
     this.stripLooks = 2,
     this.awayMs = 1500,
     this.unsureMs = 1000,
@@ -78,6 +80,8 @@ class ScanDecider {
   final double stripScore;
   String? _unsureId;
   Set<String> _unsurePair = const {};
+  int? _nearSince;
+  int _nearRun = 0;
   int _unsureRun = 0;
 
   /// The score from which the top mug counts toward a question even when the
@@ -108,6 +112,41 @@ class ScanDecider {
   /// be to count toward the question. A tie (two near twins) never asks; the
   /// strip shows them instead.
   final double askMargin;
+
+  /// The ask score for a look whose top mug was lifted by the user's own
+  /// reference ([MatchCandidate.personal]). Higher than [askScore]: on the
+  /// real-photo benchmark, a photo used as a reference for another photo of
+  /// the same mug passed 0.92 in 17% (cut-out) to 36% (box) of pairs, twin
+  /// pairs never (6 of 66 passed 0.88) and other mugs never (0 of 86,960).
+  final double personalAskScore;
+
+  static const double defaultPersonalAskScore = 0.92;
+
+  /// How far a look lifted by the user's own reference must be ahead of the
+  /// second mug (twins included) to count toward the question.
+  final double personalAskMargin;
+
+  /// The own-reference rule for cut-out looks (MUKI_LIVE_SEG): a score of
+  /// 0.82 or more and 0.15 ahead of every other mug. Fitted on the real-photo
+  /// benchmark (one photo as the reference, another as the look; the lead
+  /// over the catalog's best other mug): 0 passes of 66 twin pairs, 76,122
+  /// other-mug pairs and 10,212 non-catalog pairs, 28% of 264 same-mug pairs.
+  /// A lead of 0.12 lets one twin pair pass. On the phone (build 2015) the
+  /// owner's m-19 re-scans scored 0.79 to 0.93 at leads of 0.11 to 0.23 and
+  /// would have asked on the third look of a run. Box looks keep 0.92 and
+  /// 0.03: at 0.82 and 0.15, 6 other-mug pairs passed there.
+  static const double personalAskScoreCutout = 0.82;
+
+  /// A look lifted by the user's own reference that misses the rule by a
+  /// little (score within [nearSlack] of [personalAskScore], lead at least
+  /// half of [personalAskMargin]) holds the strip back: the strip stops the
+  /// loop, and the next looks would likely ask (phone, build 2015, 23:19:27).
+  /// The hold ends after [nearLooks] such looks or [nearMs], so the strip
+  /// always comes in the end.
+  static const double nearSlack = 0.06;
+  static const int nearLooks = 3;
+  static const int nearMs = 1500;
+  static const double personalAskMarginCutout = 0.15;
 
   /// How many looks in a row the strip needs (same top mug, or the same two
   /// mugs swapping places).
@@ -176,6 +215,8 @@ class ScanDecider {
     _unsureId = null;
     _unsurePair = const {};
     _unsureRun = 0;
+    _nearSince = null;
+    _nearRun = 0;
     final since = _emptySince ??= at;
     if (at - since >= stripGoneMs) _strip = const [];
     _noteAway(at);
@@ -216,7 +257,10 @@ class ScanDecider {
     String? sure;
     final second = result.top.length > 1 ? result.top[1].score : 0.0;
     final margin = result.top.first.score - second;
-    if (result.top.first.score >= askScore && margin >= askMargin) {
+    final mine = result.top.first.personal;
+    final bar = mine ? personalAskScore : askScore;
+    final lead = mine ? personalAskMargin : askMargin;
+    if (result.top.first.score >= bar && margin >= lead) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       // A frame that also passes the strict auto-add rule is enough by
@@ -259,12 +303,27 @@ class ScanDecider {
       _unsureId = null;
       _unsurePair = const {};
       _unsureRun = 0;
+      _nearSince = null;
+      _nearRun = 0;
     }
     // A look that counts toward the question never brings the strip: the
     // strip stops the live loop, so the look that would ask never ran
     // (review of #157). A run that is still building waits for its look.
+    final near =
+        mine &&
+        result.top.first.score >= personalAskScore - nearSlack &&
+        margin >= personalAskMargin / 2;
+    if (near) {
+      _nearSince ??= at;
+      _nearRun++;
+    } else {
+      _nearSince = null;
+      _nearRun = 0;
+    }
+    final holding = near && _nearRun <= nearLooks && at - _nearSince! <= nearMs;
     if (_strip.isEmpty &&
         _streak == 0 &&
+        !holding &&
         _unsureRun >= stripLooks &&
         at - _steadySince! >= unsureMs) {
       _strip = [for (final c in result.top.take(3)) c.mugId];
@@ -285,6 +344,8 @@ class ScanDecider {
     _unsureId = null;
     _unsurePair = const {};
     _unsureRun = 0;
+    _nearSince = null;
+    _nearRun = 0;
     _emptySince = null;
     _streakId = null;
     _streak = 0;

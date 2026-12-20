@@ -164,6 +164,130 @@ void main() {
         expect(r.strip, isNotEmpty);
       });
 
+      MatchResult mine(String a, double s1, String b, double s2) => MatchResult(
+        top: [MatchCandidate(a, s1, personal: true), MatchCandidate(b, s2)],
+        autoAdd: false,
+      );
+
+      test('a look lifted by an own reference needs 0.92, not 0.88', () {
+        final d = live();
+        for (var t = 0; t <= 1000; t += 200) {
+          expect(d.matched(t, mine('a', 0.91, 'b', 0.7)).sureId, isNull);
+        }
+        final e = live();
+        e.matched(0, mine('a', 0.93, 'b', 0.7));
+        e.matched(200, mine('a', 0.93, 'b', 0.7));
+        expect(e.matched(400, mine('a', 0.93, 'b', 0.7)).sureId, 'a');
+      });
+
+      group('the cut-out own-reference rule (0.82, 0.15 ahead)', () {
+        ScanDecider cut() => ScanDecider(
+          askScore: ScanDecider.askScoreCutout,
+          askMargin: ScanDecider.defaultAskMargin,
+          personalAskScore: ScanDecider.personalAskScoreCutout,
+          personalAskMargin: ScanDecider.personalAskMarginCutout,
+          needed: ScanDecider.defaultNeeded,
+        );
+
+        test('the build 2015 re-scan of m-19 asks on the third look', () {
+          // Phone log, 23:19:26-30, after "own reference kept: m-19": top
+          // m-19 (own reference) / second.
+          const logged = [
+            (0.821, 0.714),
+            (0.789, 0.562),
+            (0.847, 0.666),
+            (0.841, 0.685),
+            (0.831, 0.655),
+          ];
+          final d = cut();
+          final sure = <String?>[];
+          var t = 0;
+          for (final (s1, s2) in logged) {
+            sure.add(d.matched(t += 220, mine('m-19', s1, 'm-116', s2)).sureId);
+          }
+          expect(sure, [null, null, null, null, 'm-19']);
+        });
+
+        test('the build 2015 case at 23:19:27: two near looks do not bring '
+            'the strip before the run that asks', () {
+          // Phone log, 23:19:25-29 (ms from the first look). The strip came
+          // after the two near misses and stopped the loop.
+          final d = cut();
+          d.matched(0, look('m-106', 0.222, 'm-133', 0.211));
+          d.matched(221, look('m-133', 0.191, 'm-106', 0.191));
+          final first = d.matched(1485, mine('m-19', 0.821, 'm-116', 0.714));
+          final second = d.matched(1682, mine('m-19', 0.789, 'm-116', 0.562));
+          expect(first.strip, isEmpty);
+          expect(second.strip, isEmpty);
+          expect(
+            d.matched(3308, mine('m-19', 0.847, 'm-116', 0.666)).sureId,
+            isNull,
+          );
+          expect(
+            d.matched(3526, mine('m-19', 0.841, 'm-116', 0.685)).sureId,
+            isNull,
+          );
+          expect(
+            d.matched(3759, mine('m-19', 0.831, 'm-116', 0.655)).sureId,
+            'm-19',
+          );
+        });
+
+        test('near looks that never pass hold the strip back at most 3 '
+            'looks', () {
+          final d = cut();
+          final strips = <bool>[];
+          for (var t = 0; t <= 2000; t += 400) {
+            strips.add(
+              d.matched(t, mine('m-19', 0.8, 'm-116', 0.7)).strip.isNotEmpty,
+            );
+          }
+          // Looks at 0, 400, 800 hold; 1200 is the 4th: the strip comes.
+          expect(strips, [false, false, false, true, true, true]);
+        });
+
+        test('a near look of a catalog match does not hold the strip', () {
+          final d = cut();
+          d.matched(0, look('a', 0.8, 'b', 0.6));
+          expect(d.matched(1100, look('a', 0.8, 'b', 0.6)).strip, isNotEmpty);
+        });
+
+        test('a lead of 0.12 over the twin never asks', () {
+          final d = cut();
+          for (var t = 0; t <= 3000; t += 200) {
+            expect(
+              d.matched(t, mine('m-19', 0.9, 'm-116', 0.78)).sureId,
+              isNull,
+            );
+          }
+        });
+
+        test('a catalog look still needs 0.88', () {
+          final d = cut();
+          for (var t = 0; t <= 3000; t += 200) {
+            expect(d.matched(t, look('a', 0.86, 'b', 0.5)).sureId, isNull);
+          }
+        });
+      });
+
+      test('an m-19 reference on an m-116 look at 0.91 asks nothing', () {
+        final d = live();
+        for (var t = 0; t <= 3000; t += 200) {
+          expect(d.matched(t, mine('m-19', 0.91, 'm-116', 0.8)).sureId, isNull);
+        }
+      });
+
+      test('an m-19 reference at 0.93 with m-116 at 0.91 shows both in the '
+          'strip, no card', () {
+        final d = live();
+        ScanDecision last = d.matched(0, mine('m-19', 0.93, 'm-116', 0.91));
+        for (var t = 300; t <= 3000; t += 300) {
+          last = d.matched(t, mine('m-19', 0.93, 'm-116', 0.91));
+          expect(last.sureId, isNull, reason: 'at $t');
+        }
+        expect(last.strip.take(2), ['m-19', 'm-116']);
+      });
+
       test('under the score floor nothing is asked', () {
         final d = live();
         for (var t = 0; t < 3000; t += 200) {

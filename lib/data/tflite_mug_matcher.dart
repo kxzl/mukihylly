@@ -11,6 +11,7 @@ import '../logic/mug_features.dart';
 import '../logic/mug_index.dart';
 import '../logic/mug_matcher.dart';
 import '../logic/rgba_image.dart';
+import 'personal_refs.dart';
 import 'photo_decode.dart';
 import 'vector_file.dart';
 
@@ -48,7 +49,7 @@ typedef WorkerStarter = Future<MatcherWorker> Function(
 /// loaded by the first [match] (and checked against the SHA-256 the vector
 /// file names), and unloaded again after [idleTimeout] with no match, so a phone
 /// that scans once pays nothing afterwards. One match at a time: calls queue.
-class TfliteMugMatcher implements PixelMugMatcher {
+class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
   TfliteMugMatcher._(
     this._model,
     this._vectors,
@@ -228,6 +229,45 @@ class TfliteMugMatcher implements PixelMugMatcher {
     if (w != null) unawaited(w.then((x) => x.stop()).catchError((_) {}));
   }
 
+  /// The user's own references, in the documents folder.
+  File get _refsFile => PersonalRefs.fileIn(_vectors.parent.parent.path);
+
+  Future<void> _refsLock = Future.value();
+
+  /// Changes the references file one change at a time: read, [change], write
+  /// to a temp file and rename it into place. Never throws.
+  Future<void> _changeRefs(PersonalRefs Function(PersonalRefs) change) {
+    final job = _refsLock.then((_) async {
+      try {
+        final file = _refsFile;
+        final dims = MugFeatures.dims;
+        final old = await file.exists()
+            ? PersonalRefs.parse(
+                await file.readAsBytes(),
+                sha8: header.modelSha8,
+                dims: dims,
+              )
+            : null;
+        final next = change(old ?? PersonalRefs.empty(header.modelSha8, dims));
+        final tmp = File('${file.path}.tmp');
+        await tmp.writeAsBytes(next.encode(), flush: true);
+        await tmp.rename(file.path);
+      } catch (e) {
+        debugPrint('recognition: own reference not saved ($e)');
+      }
+    });
+    _refsLock = job;
+    return job;
+  }
+
+  @override
+  Future<void> learn(String mugId, Float32List vector) =>
+      _changeRefs((r) => r.add(mugId, vector));
+
+  @override
+  Future<void> unlearn(String mugId, Float32List vector) =>
+      _changeRefs((r) => r.remove(mugId, vector));
+
   @override
   Future<void> dispose() async {
     if (_disposed) return;
@@ -397,6 +437,43 @@ ModelRunner? _gpuIfSame(
   }
 }
 
+/// The user's references file as the isolate sees it: read again when its
+/// size or time changes (a stat per look), so a reference learnt on the UI
+/// side counts from the next look on.
+class _RefsReader {
+  _RefsReader(String path, this._sha8) : _file = File(path);
+
+  final File _file;
+  final Uint8List _sha8;
+  (int, DateTime)? _seen;
+  PersonalSet? _set;
+
+  PersonalSet? current(MugIndex index) {
+    try {
+      final stat = _file.statSync();
+      if (stat.type == FileSystemEntityType.notFound) {
+        _seen = null;
+        return _set = null;
+      }
+      final key = (stat.size, stat.modified);
+      if (key == _seen) return _set;
+      _seen = key;
+      final refs = PersonalRefs.parse(
+        _file.readAsBytesSync(),
+        sha8: _sha8,
+        dims: index.file.dims,
+      );
+      _set = refs == null || refs.entries.isEmpty
+          ? null
+          : index.personalSet(refs.entries);
+      debugPrint('recognition: ${refs?.entries.length ?? 0} own references');
+      return _set;
+    } catch (_) {
+      return _set = null;
+    }
+  }
+}
+
 /// True when every pixel is opaque: a box crop, not a cut-out. Its colour
 /// histogram covers the whole picture, as in the benchmark (no mask).
 bool _opaque(Uint8List rgba) {
@@ -413,8 +490,18 @@ const double gpuParity = 0.999;
 int _logRuns = 20;
 
 class _Init {
-  const _Init(this.reply, this.model, this.vectors, this.bytes, this.sha8);
+  const _Init(
+    this.reply,
+    this.model,
+    this.vectors,
+    this.bytes,
+    this.sha8,
+    this.refs,
+  );
   final SendPort reply;
+
+  /// The user's own references ([PersonalRefs]), read again when it changes.
+  final String refs;
   final String model;
   final String vectors;
   final int bytes;
@@ -469,6 +556,7 @@ class _IsolateWorker implements MatcherWorker {
         vectors.path,
         header.modelBytes,
         header.modelSha8,
+        PersonalRefs.fileIn(vectors.parent.parent.path).path,
       ),
       debugName: 'mug-matcher',
       onExit: exit.sendPort,
@@ -505,15 +593,24 @@ class _IsolateWorker implements MatcherWorker {
         _gone.then((_) => 'The matcher stopped.'),
       ]).timeout(_matchTimeout, onTimeout: () => 'The match took too long.');
       if (r is String) throw MatcherException(r);
-      final (ids, scores, auto, why) =
-          r as (List<String>, List<double>, bool, String?);
+      final (ids, scores, mine, auto, why, vector) =
+          r
+              as (
+                List<String>,
+                List<double>,
+                List<bool>,
+                bool,
+                String?,
+                Float32List,
+              );
       return MatchResult(
         top: [
           for (var i = 0; i < ids.length; i++)
-            MatchCandidate(ids[i], scores[i]),
+            MatchCandidate(ids[i], scores[i], personal: mine[i]),
         ],
         autoAdd: auto,
         why: why,
+        vector: vector,
       );
     } finally {
       reply.close();
@@ -540,6 +637,7 @@ class _IsolateWorker implements MatcherWorker {
 void _main(_Init init) {
   final ReceivePort inbox = ReceivePort();
   final MugIndex index;
+  final refs = _RefsReader(init.refs, init.sha8);
   final ModelRunner runner;
   final bool onGpu;
   try {
@@ -618,12 +716,14 @@ void _main(_Init init) {
         output,
         MugFeatures.hsvHistogram(rgb, mask),
       );
-      final r = index.search(vector);
+      final r = index.search(vector, personal: refs.current(index));
       message.reply.send((
         [for (final c in r.top) c.mugId],
         [for (final c in r.top) c.score],
+        [for (final c in r.top) c.personal],
         r.autoAdd,
         r.why,
+        vector,
       ));
     } catch (e) {
       message.reply.send('The match failed ($e).');

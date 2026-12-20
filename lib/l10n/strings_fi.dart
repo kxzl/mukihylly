@@ -254,7 +254,7 @@ const Map<String, String> stringsFi = {
   'quickScanRemoveAsk':
       'Ne poistetaan tästä puhelimesta. Voit ladata ne myöhemmin uudelleen.',
   'backupStaysTitle': 'Tietosi pysyvät puhelimessasi',
-  'backupStaysBody': 'Kokoelmasi, muistiinpanosi ja mukiesi kuvat ovat vain tässä puhelimessa. Mukihyllyllä ei ole tiliä eikä palvelinta tiedoillesi. Emme kerää sinusta mitään emmekä näe, mitä tallennat.\n\nSiksi emme myöskään voi hakea niitä takaisin sinulle. Jos puhelin katoaa tai menee rikki, varmuuskopio on ainoa tapa säilyttää kokoelmasi. Säilytä varmuuskopiotiedosto turvallisessa paikassa.',
+  'backupStaysBody': 'Kokoelmasi, muistiinpanosi, mukiesi kuvat ja se, mitä skannaus on oppinut niistä, ovat vain tässä puhelimessa. Mukihyllyllä ei ole tiliä eikä palvelinta tiedoillesi. Emme kerää sinusta mitään emmekä näe, mitä tallennat.\n\nSiksi emme myöskään voi hakea niitä takaisin sinulle. Jos puhelin katoaa tai menee rikki, varmuuskopio on ainoa tapa säilyttää kokoelmasi. Säilytä varmuuskopiotiedosto turvallisessa paikassa.',
   'backupAndroidNote': 'Android voi ottaa kopion myös taustalla, mutta emme näe, onnistuiko se. Tiedosto on kopio, jonka voit tarkistaa itse.',
   'exportLast': 'Viimeisin varmuuskopiotiedosto: {date}',
   'copyTitle': 'Tallenna kopio automaattisesti',

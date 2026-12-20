@@ -86,6 +86,7 @@ const Map<String, String> stringsFi = {
       'Katalogin arvot ovat EUR-määräisiä ja muunnetaan summittaisesti.',
   'valueHint':
       'Valuutassa {currency}. Tyhjä kenttä käyttää suuntaa antavaa arvoa.',
+  'valueConverted': '{own} (≈ {converted})',
   'languageEnglish': 'English',
   'languageNorwegian': 'Norsk',
   'languageFinnish': 'Suomi',

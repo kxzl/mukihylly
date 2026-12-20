@@ -274,7 +274,12 @@ Made by the owner on 2026-12-03 unless noted.
    Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
 3. **Currency:** a `value_hint` in any currency the app has a fixed rate for (EUR, NOK, SEK) is converted through EUR
    and shown in the display currency chosen in Settings (the detail page, the scan and the Overview total agree).
-   A hint in another currency is ignored.
+   A hint in another currency is ignored. The rates are the built-in ones (NOK 11.6, SEK 11.2), or the catalog's optional
+   top-level `eur_rates` object (`{"NOK": 11.48, "SEK": 11.05, "updated": "2026-12-20"}`, written by
+   `tools/publish/rates.py` from the ECB reference rates) when each rate is positive and within 50 percent of the
+   built-in one; a rate that fails that check falls back to the built-in one. A value the user typed keeps its own
+   currency; where it is shown in a different currency from the display one, the detail page adds the conversion:
+   "€20 (≈ NOK 232)". Nothing stored changes.
 4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
    keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
    call.

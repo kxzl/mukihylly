@@ -1,48 +1,69 @@
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
+import '../../../models/eur_rates.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../widgets/mug_picture.dart';
 
-/// Rough rates from EUR, the catalog currency. They are fixed on purpose. A
-/// value typed by the user keeps the currency it was typed in (owner decision,
-/// 2026-12-08, Q11); these rates only convert it for the Overview total and
-/// for the catalog's rough guide.
-const Map<DisplayCurrency, double> eurRates = {
-  DisplayCurrency.eur: 1,
-  DisplayCurrency.nok: 11.6,
-  DisplayCurrency.sek: 11.2,
-};
-
 /// The rate from EUR to the currency with ISO [code], or null if the app has
-/// no rate for it (a code a newer app version wrote).
-double? eurRateOf(String code) {
-  for (final c in DisplayCurrency.values) {
-    if (c.code == code) return eurRates[c];
-  }
-  return null;
+/// no rate for it (a code a newer app version wrote). [rates] are the
+/// catalog's, or the built-in ones.
+double? eurRateOf(String code, [EurRates rates = EurRates.builtIn]) =>
+    rates.of(code);
+
+/// [amount] in the currency [from] converted to EUR, or null if there is no
+/// rate for [from].
+num? toEur(num amount, String from, [EurRates rates = EurRates.builtIn]) {
+  final rate = eurRateOf(from, rates);
+  return rate == null ? null : amount / rate;
 }
 
-/// [amount] in the currency [from] converted to EUR at the fixed rates, or
-/// null if there is no rate for [from].
-num? toEur(num amount, String from) {
-  final rate = eurRateOf(from);
-  return rate == null ? null : amount / rate;
+/// [amount] in the currency with ISO code [from], converted to the display
+/// [to] and formatted ("NOK 232"), or null if there is no rate for [from].
+String? convertedMoney(
+  num amount,
+  String from,
+  DisplayCurrency to, [
+  EurRates rates = EurRates.builtIn,
+]) {
+  final eur = toEur(amount, from, rates);
+  final rate = eurRateOf(to.code, rates);
+  return eur == null || rate == null ? null : Strings.money(eur * rate, to);
+}
+
+/// What to show next to a value the user typed: "€20 (≈ NOK 232)". Null when
+/// the value is already in the display currency, or when the typed currency or
+/// the display currency has no rate. The stored value never changes.
+String? valueWithConversion(
+  num amount,
+  String from,
+  DisplayCurrency display, [
+  EurRates rates = EurRates.builtIn,
+]) {
+  if (from == display.code) return null;
+  final own = DisplayCurrency.values.where((c) => c.code == from).firstOrNull;
+  final converted = convertedMoney(amount, from, display, rates);
+  if (own == null || converted == null) return null;
+  return Strings.valueConverted(Strings.money(amount, own), converted);
 }
 
 /// The catalog's rough value of [mug] as text in the display [currency], for
 /// example "€30 to €40", or null when the mug has no `value_hint` or one in a
 /// currency the app has no rate for. A hint in any known currency (the built
-/// catalog uses NOK) is converted through EUR at the fixed [eurRates], so it
-/// comes back unchanged when shown in its own currency. The detail page, the
-/// scan screens and the Overview total all read hints this way.
-String? mugGuideText(Mug mug, DisplayCurrency currency) {
+/// catalog uses NOK) is converted through EUR at the [rates], so it comes back
+/// unchanged when shown in its own currency. The detail page, the scan screens
+/// and the Overview total all read hints this way.
+String? mugGuideText(
+  Mug mug,
+  DisplayCurrency currency, [
+  EurRates rates = EurRates.builtIn,
+]) {
   final hint = mug.valueHint;
   if (hint == null) return null;
-  final low = toEur(hint.low, hint.currency);
-  final high = toEur(hint.high, hint.currency);
+  final low = toEur(hint.low, hint.currency, rates);
+  final high = toEur(hint.high, hint.currency, rates);
   if (low == null || high == null) return null;
-  final rate = eurRates[currency] ?? 1;
+  final rate = rates.of(currency.code) ?? 1;
   String money(num eur) => Strings.money(eur * rate, currency);
   return hint.low == hint.high
       ? money(low)
@@ -157,7 +178,7 @@ class OverviewStats {
 /// Counts the collection against the catalog (`docs/SPEC.md`, section 6).
 ///
 /// The value of one copy is the user's `value` (in the currency it was typed
-/// in, converted at [eurRates]), else the middle of the catalog `value_hint`
+/// in, converted at [rates]), else the middle of the catalog `value_hint`
 /// (EUR hints only), else nothing. A user value in a currency with no rate
 /// counts as no own value. [total] is shown in [currency]. Wishlist entries
 /// add nothing, whatever value they keep. Entries for ids that are not in
@@ -166,6 +187,7 @@ OverviewStats computeOverviewStats({
   required List<Mug> mugs,
   required Map<String, CollectionEntry> entries,
   DisplayCurrency currency = DisplayCurrency.eur,
+  EurRates rates = EurRates.builtIn,
 }) {
   final byId = {for (final mug in mugs) mug.id: mug};
   var owned = 0;
@@ -199,12 +221,12 @@ OverviewStats computeOverviewStats({
       if (name != null) seriesOwned[name] = (seriesOwned[name] ?? 0) + 1;
     }
     final own = entry.value;
-    final ownEur = own == null ? null : toEur(own, entry.currency);
+    final ownEur = own == null ? null : toEur(own, entry.currency, rates);
     final num? perCopy;
     if (ownEur != null) {
       perCopy = ownEur;
     } else {
-      perCopy = mug == null ? null : guideMiddleEur(mug.valueHint);
+      perCopy = mug == null ? null : guideMiddleEur(mug.valueHint, rates);
       if (perCopy != null) fromGuide += 1;
     }
     if (perCopy == null) {
@@ -243,7 +265,7 @@ OverviewStats computeOverviewStats({
     owned: owned,
     copies: copies,
     wishlist: wishlist,
-    total: totalEur * (eurRates[currency] ?? 1),
+    total: totalEur * (rates.of(currency.code) ?? 1),
     fromGuide: fromGuide,
     noValue: noValue,
     catalog: mugs.length,
@@ -254,9 +276,9 @@ OverviewStats computeOverviewStats({
 
 /// The middle of the hint's range in EUR, or null for no hint or one in a
 /// currency the app has no rate for.
-num? guideMiddleEur(ValueHint? hint) {
+num? guideMiddleEur(ValueHint? hint, [EurRates rates = EurRates.builtIn]) {
   if (hint == null) return null;
-  final low = toEur(hint.low, hint.currency);
-  final high = toEur(hint.high, hint.currency);
+  final low = toEur(hint.low, hint.currency, rates);
+  final high = toEur(hint.high, hint.currency, rates);
   return low == null || high == null ? null : (low + high) / 2;
 }

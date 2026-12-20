@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/catalog.dart';
+import 'package:mukihylly/models/eur_rates.dart';
 import 'package:mukihylly/models/mug.dart';
 
 Catalog _parse(String source) =>
@@ -31,6 +32,46 @@ void main() {
     };
 
     expect(Catalog.fromJson(json).toJson(), json);
+  });
+
+  test('reads eur_rates when the catalog has them', () {
+    final catalog = _parse(
+      '{"version": 1, "mugs": [], "eur_rates": '
+      '{"NOK": 11.48, "SEK": 11.05, "updated": "2026-12-20"}}',
+    );
+
+    expect(catalog.eurRates?.of('NOK'), 11.48);
+    expect(catalog.eurRates?.of('SEK'), 11.05);
+    expect(catalog.eurRates?.updated, '2026-12-20');
+    expect(catalog.toJson()['eur_rates'], {
+      'NOK': 11.48,
+      'SEK': 11.05,
+      'updated': '2026-12-20',
+    });
+  });
+
+  test('a catalog without eur_rates has none, and the sample still parses', () {
+    expect(_parse('{"version": 1, "mugs": []}').eurRates, isNull);
+    expect(
+      _parse(File('assets/catalog/sample.json').readAsStringSync()).eurRates,
+      isNull,
+    );
+    expect(
+      _parse('{"version": 1, "mugs": []}').toJson().containsKey('eur_rates'),
+      isFalse,
+    );
+  });
+
+  test('a bad eur_rates never rejects the catalog', () {
+    expect(
+      _parse('{"version": 1, "mugs": [], "eur_rates": 5}').eurRates,
+      isNull,
+    );
+    final catalog = _parse(
+      '{"version": 1, "mugs": [], "eur_rates": {"NOK": 0, "SEK": 500}}',
+    );
+    expect(catalog.eurRates?.of('NOK'), EurRates.builtIn.of('NOK'));
+    expect(catalog.eurRates?.of('SEK'), EurRates.builtIn.of('SEK'));
   });
 
   test('leaves a missing updated out of toJson', () {

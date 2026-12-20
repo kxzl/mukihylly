@@ -49,3 +49,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // The live scan's own segmenter channel (MainActivity.kt). Same version as the
+    // google_mlkit_subject_segmentation plugin uses, so one copy goes in the APK.
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+}

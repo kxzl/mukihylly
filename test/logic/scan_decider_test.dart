@@ -54,10 +54,122 @@ void main() {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       final close = MatchResult(
-        top: const [MatchCandidate('a', 0.8), MatchCandidate('b', 0.79)],
+        top: const [MatchCandidate('a', 0.9), MatchCandidate('b', 0.89)],
         autoAdd: false,
       );
       expect(d.matched(400, close).sureId, 'a');
+    });
+
+    test('the ask scores (benchmark fit): 0.88 for cut-outs, 0.83 for box '
+        'crops, the cut-out one the default', () {
+      expect(ScanDecider.askScoreCutout, 0.88);
+      expect(ScanDecider.askScoreBox, 0.83);
+      expect(ScanDecider.defaultAskScore, ScanDecider.askScoreCutout);
+    });
+
+    test(
+      'under the ask score nothing is asked, two looks or a strict pass',
+      () {
+        final d = ScanDecider(askScore: ScanDecider.askScoreBox);
+        final under = MatchResult(
+          top: const [MatchCandidate('a', 0.82), MatchCandidate('b', 0.5)],
+          autoAdd: true,
+        );
+        for (var t = 0; t < 3000; t += 300) {
+          expect(d.matched(t, under).sureId, isNull, reason: 'at $t');
+        }
+        final over = MatchResult(
+          top: const [MatchCandidate('a', 0.84), MatchCandidate('b', 0.5)],
+          autoAdd: true,
+        );
+        expect(ScanDecider(askScore: 0.83).matched(0, over).sureId, 'a');
+      },
+    );
+
+    group('the live multi-look rule (3 looks, 0.03 ahead)', () {
+      ScanDecider live() => ScanDecider(
+        askScore: 0.88,
+        askMargin: ScanDecider.defaultAskMargin,
+        needed: ScanDecider.defaultNeeded,
+      );
+      MatchResult look(String a, double s1, String b, double s2) => MatchResult(
+        top: [MatchCandidate(a, s1), MatchCandidate(b, s2)],
+        autoAdd: false,
+      );
+
+      test('the same mug on 3 looks asks on the third', () {
+        final d = live();
+        expect(d.matched(0, look('a', 0.9, 'b', 0.8)).sureId, isNull);
+        expect(d.matched(200, look('a', 0.9, 'b', 0.8)).sureId, isNull);
+        expect(d.matched(400, look('a', 0.9, 'b', 0.8)).sureId, 'a');
+      });
+
+      test('a tie with a twin never asks, the strip shows the pair', () {
+        final d = live();
+        ScanDecision last = d.matched(0, look('a', 0.92, 'b', 0.915));
+        for (var t = 300; t <= 3000; t += 300) {
+          final r = t ~/ 300 % 2 == 0
+              ? look('a', 0.92, 'b', 0.915)
+              : look('b', 0.92, 'a', 0.915);
+          last = d.matched(t, r);
+          expect(last.sureId, isNull, reason: 'at $t');
+        }
+        expect(last.strip.toSet().containsAll({'a', 'b'}), isTrue);
+      });
+
+      test('the 2011 phone looks of m-19 read as m-116 never ask', () {
+        // Build 2011 phone log, 23:13:00-05: the owner's m-19 mug, box looks,
+        // read as m-116 (top / second score; the second id was not logged).
+        final d = live();
+        const logged = [
+          (0.579, 0.567),
+          (0.753, 0.736),
+          (0.763, 0.729),
+          (0.701, 0.669),
+          (0.704, 0.675),
+          (0.694, 0.674),
+          (0.702, 0.684),
+          (0.688, 0.662),
+          (0.682, 0.667),
+          (0.678, 0.656),
+          (0.684, 0.662),
+        ];
+        var t = 0;
+        for (final (s1, s2) in logged) {
+          expect(
+            d.matched(t += 220, look('m-116', s1, 'm-19', s2)).sureId,
+            isNull,
+          );
+        }
+      });
+
+      test('slow looks of a clear match ask; the strip does not cut in', () {
+        // With the live cut a look can take a second: look 2 came after the
+        // strip's wait and showed the strip, which stopped the loop before
+        // look 3.
+        final d = live();
+        expect(d.matched(0, look('a', 0.9, 'b', 0.8)).strip, isEmpty);
+        final second = d.matched(1100, look('a', 0.9, 'b', 0.8));
+        expect(second.strip, isEmpty);
+        expect(second.sureId, isNull);
+        expect(d.matched(2200, look('a', 0.9, 'b', 0.8)).sureId, 'a');
+      });
+
+      test('a run that breaks under the bar still gets the strip', () {
+        final d = live();
+        d.matched(0, look('a', 0.9, 'b', 0.8));
+        d.matched(1100, look('a', 0.9, 'b', 0.8));
+        final r = d.matched(1300, look('a', 0.8, 'b', 0.7));
+        expect(r.sureId, isNull);
+        expect(r.strip, isNotEmpty);
+      });
+
+      test('under the score floor nothing is asked', () {
+        final d = live();
+        for (var t = 0; t < 3000; t += 200) {
+          expect(d.matched(t, look('a', 0.87, 'b', 0.5)).sureId, isNull);
+        }
+      });
     });
 
     test('one frame that passes the strict rule asks at once', () {

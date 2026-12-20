@@ -52,6 +52,8 @@ class ScanDecision {
 class ScanDecider {
   ScanDecider({
     this.needed = 2,
+    this.askMargin = 0,
+    this.stripLooks = 2,
     this.awayMs = 1500,
     this.unsureMs = 1000,
     this.stripGoneMs = 1000,
@@ -63,9 +65,19 @@ class ScanDecider {
   /// (a hand, a finger, an unknown thing) shows nothing.
   static const double defaultStripScore = 0.5;
 
+  /// The strip floor for cut-out looks: from 0.5 to 0.55 hides it for 6 more
+  /// of 39 non-catalog mugs (35 to 29) and keeps 201 of the 205 real photos
+  /// whose mug is in the top 5 (was 203). Benchmark, mug-only catalog.
+  static const double stripScoreCutout = 0.55;
+
+  /// The strip floor for box-crop looks: 0.6 hides it for 7 more of 39
+  /// non-catalog mugs (26 to 19) and keeps 188 of 192 (was 190).
+  static const double stripScoreBox = 0.6;
+
   /// See [defaultStripScore].
   final double stripScore;
   String? _unsureId;
+  Set<String> _unsurePair = const {};
   int _unsureRun = 0;
 
   /// The score from which the top mug counts toward a question even when the
@@ -75,9 +87,41 @@ class ScanDecider {
   /// The question is cheap to answer ("No" opens the list), and the same mug
   /// on two frames in a row is evidence of its own. Not tuned on phone frames
   /// yet: the diagnostics build logs every frame's top score.
-  static const double defaultAskScore = 0.72;
+  static const double defaultAskScore = askScoreCutout;
+
+  /// The ask score for looks that match a segmented cut-out. Fitted on the
+  /// benchmark of real photos (2026-12-19, DINOv2-224, 276 positive and 39
+  /// negative looks): at 0.72, 38% of the mugs shown were wrong; at 0.88
+  /// none were (22 shown). Refit against the mug-only catalog (#153): still
+  /// 0.88 (20 shown, none wrong; 0.72: 40% wrong). Target: at most 2% wrong
+  /// suggestions.
+  static const double askScoreCutout = 0.88;
+
+  /// The ask score for looks that match a box crop (no segmenter): the same
+  /// fit on box crops gives 0.83 (22 shown, none wrong; 0.82: 1 of 29;
+  /// mug-only catalog: 0.83, 18 shown, none wrong).
+  static const double askScoreBox = 0.83;
 
   final int needed;
+
+  /// How far ahead of the second mug (twins included) a look's top mug must
+  /// be to count toward the question. A tie (two near twins) never asks; the
+  /// strip shows them instead.
+  final double askMargin;
+
+  /// How many looks in a row the strip needs (same top mug, or the same two
+  /// mugs swapping places).
+  final int stripLooks;
+
+  /// The multi-look rule of the live scan (2026-12-19): the same top mug on 3
+  /// looks in a row, each at least [askScoreCutout] and [defaultAskMargin]
+  /// ahead of the second. Fitted on the real-photo benchmark and the
+  /// synthetic set against the mug-only catalog: at 0.88 / 0.03, 0 of 17 and
+  /// 0 of 565 looks that pass were wrong; at 0.78, 4 of 77 real photos were
+  /// (5%), over the 2% cap. Repeated looks of one scene are not independent,
+  /// so 3 looks do not lower that rate much; they stop a single odd look.
+  static const int defaultNeeded = 3;
+  static const double defaultAskMargin = 0.03;
 
   /// See [defaultAskScore].
   final double askScore;
@@ -130,6 +174,7 @@ class ScanDecider {
     _streak = 0;
     _steadySince = null;
     _unsureId = null;
+    _unsurePair = const {};
     _unsureRun = 0;
     final since = _emptySince ??= at;
     if (at - since >= stripGoneMs) _strip = const [];
@@ -169,12 +214,15 @@ class ScanDecider {
     }
     _steadySince ??= at;
     String? sure;
-    if (result.autoAdd || result.top.first.score >= askScore) {
+    final second = result.top.length > 1 ? result.top[1].score : 0.0;
+    final margin = result.top.first.score - second;
+    if (result.top.first.score >= askScore && margin >= askMargin) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
-      // A frame that passes the strict auto-add rule is enough by itself:
-      // the question comes on the first look (owner, 2026-12-19: recognise
-      // the mug as soon as it is visible).
+      // A frame that also passes the strict auto-add rule is enough by
+      // itself: the question comes on the first look (owner, 2026-12-19:
+      // recognise the mug as soon as it is visible). Under the ask score
+      // even a strict pass shows nothing: too many of those were wrong.
       if (_streak >= needed || result.autoAdd) sure = id;
     } else {
       _streakId = null;
@@ -193,14 +241,31 @@ class ScanDecider {
     }
     _pill = ScanPill.looking;
     if (result.top.first.score >= stripScore) {
-      _unsureRun = _unsureId == id ? _unsureRun + 1 : 1;
+      // Two near twins may swap places from look to look: the same pair
+      // counts as the same answer.
+      final pair = {
+        id,
+        if (result.top.length > 1 && margin < askMargin) result.top[1].mugId,
+      };
+      final same =
+          _unsureId == id ||
+          (_unsurePair.length == 2 &&
+              pair.length == 2 &&
+              _unsurePair.containsAll(pair));
+      _unsureRun = same ? _unsureRun + 1 : 1;
       _unsureId = id;
+      _unsurePair = pair;
     } else {
       _unsureId = null;
+      _unsurePair = const {};
       _unsureRun = 0;
     }
+    // A look that counts toward the question never brings the strip: the
+    // strip stops the live loop, so the look that would ask never ran
+    // (review of #157). A run that is still building waits for its look.
     if (_strip.isEmpty &&
-        _unsureRun >= needed &&
+        _streak == 0 &&
+        _unsureRun >= stripLooks &&
         at - _steadySince! >= unsureMs) {
       _strip = [for (final c in result.top.take(3)) c.mugId];
     }
@@ -218,6 +283,7 @@ class ScanDecider {
   /// steady clock start over; the cool-down stays.
   void pause() {
     _unsureId = null;
+    _unsurePair = const {};
     _unsureRun = 0;
     _emptySince = null;
     _streakId = null;

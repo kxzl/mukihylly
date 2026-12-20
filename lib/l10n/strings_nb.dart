@@ -214,6 +214,7 @@ const Map<String, String> stringsNb = {
   'scanMaybe': 'Kanskje ett av disse?',
   'scanMore': 'Flere',
   'scanAgain': 'Skann på nytt',
+  'scanOwnPhotoFailed': 'Lagt til med bildet fra katalogen: koppen på bildet ditt kunne ikke klippes ut.',
   'scanAutoTitle': 'Legg til sikre treff automatisk',
   'scanAutoOnState': 'Et krus skanneren er sikker på legges til med en gang. Angre vises noen sekunder.',
   'scanAutoOffState':
@@ -248,7 +249,8 @@ const Map<String, String> stringsNb = {
   'copyFolder': 'Mappe: {name}',
   'copyNever': 'Ingen kopi lagret ennå.',
   'copyProblemLost': 'Fikk ikke lagret i mappen din. Velge den på nytt?',
-  'copyProblemFailed': 'Fikk ikke lagret en kopi denne gangen. Mukihylly prøver igjen senere.',
+  'copyProblemFailed':
+      'Fikk ikke lagret en kopi denne gangen. Mukihylly prøver igjen senere.',
   'copyPick': 'Velg en mappe',
   'copyChange': 'Velg en annen mappe',
   'copyNow': 'Lagre en kopi nå',
@@ -275,7 +277,8 @@ const Map<String, String> stringsNb = {
   'newPhoneStep2': 'Send filen til et sted du kommer til fra den nye telefonen: Google Drive, e-post til deg selv eller PC-en.',
   'newPhoneStep3': 'La den gamle telefonen være urørt til du har sett samlingen din på den nye.',
   'newPhoneStep4': 'På den nye telefonen: installer Mukihylly. Hvis samlingen allerede er der (Androids telefonoverføring kan ta den med), er du ferdig. Hvis ikke: {settings}, {group}, {import}, velg filen, sjekk tallene og trykk {replace}.',
-  'newPhoneStep5': 'Valgfritt: slå på {copy} på den nye telefonen, og behold filen.',
+  'newPhoneStep5':
+      'Valgfritt: slå på {copy} på den nye telefonen, og behold filen.',
   'newPhoneSwitch': 'Bytter du mellom Android og iPhone? Steg 1 til 4 er de samme; bruk filen, ikke telefonoverføringen.',
   'aboutNoData': 'Vi samler ikke inn noe om deg, og vi kan ikke se hva du lagrer. Det betyr også at vi ikke kan hente det tilbake for deg: hvis telefonen blir borte eller går i stykker, er en sikkerhetskopi eneste måten å berge samlingen på.',
   'aboutNoGuarantee': 'Mukihylly er laget med kjærlighet av en liten gruppe fans, og tilbys som den er. Vi gjør så godt vi kan, men vi kan ikke love at alt alltid virker, at katalogen alltid er oppdatert eller at appen finnes for alltid. Det er ingen garantier og ingen løfte om oppetid. Takk for forståelsen, og takk for at du samler sammen med oss.',

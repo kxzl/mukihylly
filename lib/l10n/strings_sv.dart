@@ -214,6 +214,8 @@ const Map<String, String> stringsSv = {
   'scanMaybe': 'Kanske någon av dessa?',
   'scanMore': 'Fler',
   'scanAgain': 'Skanna igen',
+  'scanOwnPhotoFailed':
+      'Tillagd med katalogbilden: muggen i ditt foto kunde inte klippas ut.',
   'scanAutoTitle': 'Lägg till säkra träffar automatiskt',
   'scanAutoOnState': 'En mugg som skannern är säker på läggs till direkt. Ångra syns några sekunder.',
   'scanAutoOffState':
@@ -275,7 +277,8 @@ const Map<String, String> stringsSv = {
   'newPhoneStep2': 'Skicka filen till ett ställe du når från den nya telefonen: Google Drive, e-post till dig själv eller datorn.',
   'newPhoneStep3': 'Låt den gamla telefonen vara som den är tills du har sett din samling på den nya.',
   'newPhoneStep4': 'På den nya telefonen: installera Mukihylly. Om din samling redan finns där (Androids telefonöverföring kan ta med den) är du klar. Annars: {settings}, {group}, {import}, välj filen, kontrollera siffrorna och tryck {replace}.',
-  'newPhoneStep5': 'Valfritt: slå på {copy} på den nya telefonen och behåll filen.',
+  'newPhoneStep5':
+      'Valfritt: slå på {copy} på den nya telefonen och behåll filen.',
   'newPhoneSwitch': 'Byter du mellan Android och iPhone? Steg 1 till 4 är desamma; använd filen, inte telefonöverföringen.',
   'aboutNoData': 'Vi samlar inte in något om dig och vi kan inte se vad du sparar. Det betyder också att vi inte kan få tillbaka det åt dig: om telefonen försvinner eller går sönder är en säkerhetskopia det enda sättet att behålla din samling.',
   'aboutNoGuarantee': 'Mukihylly är gjord med kärlek av en liten grupp fans och erbjuds som den är. Vi gör så gott vi kan, men vi kan inte lova att allt alltid fungerar, att katalogen alltid är aktuell eller att appen finns för alltid. Det finns inga garantier och inget löfte om drifttid. Tack för förståelsen, och tack för att du samlar med oss.',

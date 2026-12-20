@@ -203,7 +203,22 @@ class _ScanScreenState extends State<ScanScreen>
   // ---- the live loop
 
   final FrameGate _gate = FrameGate();
-  final ScanDecider _decider = ScanDecider();
+  final ScanDecider _decider = ScanDecider(
+    askScore:
+        double.tryParse(const String.fromEnvironment('MUKI_ASK_SCORE')) ??
+        (kLiveSegmentation
+            ? ScanDecider.askScoreCutout
+            : ScanDecider.askScoreBox),
+    askMargin: ScanDecider.defaultAskMargin,
+    stripScore: kLiveSegmentation
+        ? ScanDecider.stripScoreCutout
+        : ScanDecider.stripScoreBox,
+    needed: ScanDecider.defaultNeeded,
+  );
+
+  /// When the mug now in the outline was first looked at (wall clock), for
+  /// the "first card at" diagnostic. Cleared by an empty outline.
+  DateTime? _seenAt;
 
   /// The size of the view the outline is drawn in, from the last layout.
   Size? _view;
@@ -407,6 +422,7 @@ class _ScanScreenState extends State<ScanScreen>
     if (_strip.isNotEmpty) return;
     // A flat outline (nothing in it) needs no look: it only counts as empty.
     if (_gate.flat) {
+      _seenAt = null;
       _apply(_decider.empty(frame.atMs));
       return;
     }
@@ -432,6 +448,7 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _analyze(CameraFrame frame, FrameRegion region) async {
+    final started = DateTime.now();
     _inFlight++;
     final epoch = _epoch;
     final FrameOutcome outcome;
@@ -455,8 +472,10 @@ class _ScanScreenState extends State<ScanScreen>
         _apply(_decider.unsteady(frame.atMs));
       case FrameEmpty(:final why):
         diagnostics?.event('live: empty, $why');
+        _seenAt = null;
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
+        _seenAt ??= started;
         _lastMatched = outcome;
         final top = outcome.result.top;
         diagnostics?.event(
@@ -496,6 +515,7 @@ class _ScanScreenState extends State<ScanScreen>
         strip.length == _strip.length &&
         [for (var i = 0; i < strip.length; i++) strip[i].id == _strip[i].id]
             .every((same) => same);
+    final wasEmpty = _strip.isEmpty;
     if (decision.pill != _pill || !sameStrip) {
       // A strip that comes freezes: looks still under way are dropped.
       if (_strip.isEmpty && strip.isNotEmpty) {
@@ -507,6 +527,14 @@ class _ScanScreenState extends State<ScanScreen>
         _strip = strip;
         _notice = null;
       });
+      if (diagnostics != null && !sameStrip) {
+        final ids = [for (final m in strip) m.id].join(', ');
+        diagnostics!.event(
+          strip.isEmpty
+              ? 'strip gone'
+              : (wasEmpty ? 'strip shown: $ids' : 'strip changed: $ids'),
+        );
+      }
     }
     final sure = decision.sureId;
     if (sure == null || matched == null) return;
@@ -530,7 +558,22 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
+  static bool _hasAlpha(RgbaImage image) {
+    final px = image.pixels;
+    for (var i = 3; i < px.length; i += 4) {
+      if (px[i] != 255) return true;
+    }
+    return false;
+  }
+
   void _ask(Mug mug, FrameMatched matched) {
+    final seen = _seenAt;
+    if (seen != null) {
+      diagnostics?.event(
+        'first card at ${DateTime.now().difference(seen).inMilliseconds} ms',
+      );
+      _seenAt = null;
+    }
     _holdUndo(true);
     _update(
       () => _confirm = _Confirm(
@@ -547,11 +590,29 @@ class _ScanScreenState extends State<ScanScreen>
   /// auto-add rule was fitted on bakes, the loop matches a faster picture.
   /// If the bake disagrees (another mug, or not sure), the card asks.
   Future<void> _addLive(Mug mug, FrameMatched matched) async {
+    final seen = _seenAt;
+    if (seen != null) {
+      diagnostics?.event(
+        'first add at ${DateTime.now().difference(seen).inMilliseconds} ms',
+      );
+      _seenAt = null;
+    }
     _update(() => _working = true);
     var sure = false;
     try {
+      // A box-crop look has no cut-out to bake: cut the mug out of the
+      // frame first, as for the user's own photo.
+      var cut = matched.cutout;
+      final frame = matched.frame;
+      final region = matched.region;
+      if (!_hasAlpha(cut) && frame != null && region != null) {
+        cut = await _analyzer.cutPhoto(frame, region) ?? cut;
+        // The cut can take seconds: a screen left meanwhile has cancelled
+        // its bakes, so none may start now (review of #157).
+        if (!mounted) return;
+      }
       final r = await widget.services.pipeline.bakeCutout(
-        matched.cutout,
+        cut,
         seedName: 'scan-check-${_seq++}',
       );
       if (r is PhotoReady && r.cutout) {
@@ -757,8 +818,19 @@ class _ScanScreenState extends State<ScanScreen>
     late final Future<void> job;
     job = () async {
       try {
+        final best = await _best(cutout);
+        // A box-crop look is an opaque square: when the full cut failed too,
+        // there is no cut-out of the user's photo to keep. Say so instead of
+        // dropping it without a word (review of #157).
+        if (!_hasAlpha(best)) {
+          diagnostics?.event('own photo: no cut-out, catalog picture kept');
+          if (mounted && !_undone.contains(added)) {
+            _say(Strings.scanOwnPhotoFailed);
+          }
+          return;
+        }
         final r = await widget.services.pipeline.bakeCutout(
-          await _best(cutout),
+          best,
           seedName: 'scan-${_seq++}',
         );
         if (r is! PhotoReady || !r.cutout || _undone.contains(added)) return;
@@ -897,6 +969,7 @@ class _ScanScreenState extends State<ScanScreen>
   /// The strip's "Scan again": the strip goes and the loop looks again.
   void _scanAgain() {
     _decider.pause();
+    _seenAt = null;
     _gate.reset();
     _epoch++;
     _update(() {

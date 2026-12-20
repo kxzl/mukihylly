@@ -300,7 +300,8 @@ abstract final class Strings {
 
   /// Size pill and state: the default.
   static String get uiSizeNormal => _t('uiSizeNormal', 'Normal');
-  static String get uiSizeNormalState => _t('uiSizeNormalState', 'Big and clear');
+  static String get uiSizeNormalState =>
+      _t('uiSizeNormalState', 'Big and clear');
 
   /// Size pill and state: a step bigger.
   static String get uiSizeLarge => _t('uiSizeLarge', 'Large');
@@ -1485,6 +1486,12 @@ abstract final class Strings {
   /// Button on that strip that opens the list of the five likeliest mugs.
   static String get scanMore => _t('scanMore', 'More');
   static String get scanAgain => _t('scanAgain', 'Scan again');
+
+  /// The mug was added, but the user's own photo could not be cut out.
+  static String get scanOwnPhotoFailed => _t(
+    'scanOwnPhotoFailed',
+    'Added with the catalog picture: your photo could not be cut out.',
+  );
 
   /// Settings row title.
   static String get scanAutoTitle =>

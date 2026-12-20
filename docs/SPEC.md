@@ -231,8 +231,8 @@ Made by the owner on 2026-12-03 unless noted.
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
   photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. One
-  frame that passes the strict auto-add rule, or the same top mug on two frames in a row
-  each scoring at least 0.72, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
+  look whose top mug scores at least the ask score and passes the strict auto-add rule, or the same top mug on two
+  looks in a row each scoring at least the ask score, makes the app **ask "Is this the right mug?"** with the live cut-out next to the
   catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
   tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
   again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
@@ -249,6 +249,11 @@ Made by the owner on 2026-12-03 unless noted.
   the suggestions change many times a second). Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
   photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
+  The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
+  real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
+  cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The ask
+  score is fitted on the same benchmark for at most 2% wrong mugs shown: 0.83 for box crops, 0.88 for cut-outs (at
+  the old 0.72, 38% of the mugs asked about were wrong). The catalog vectors stay segmented cut-outs.
   `tools/push_frames.sh`).
   Every scan photo is written and deleted through `PhotoStore` (WebP on Android, under the lock of the mug): the file
   is written before the entry, the collection is saved (checked) before any other file goes, and Undo deletes the photo

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 import 'dart:io';
 
@@ -54,7 +55,15 @@ CameraFrame flatFrame(int atMs) {
   return CameraFrame.rgba(image, atMs: atMs);
 }
 
+/// A live cut-out: transparent in one corner.
 final RgbaImage cutout = (() {
+  final image = RgbaImage(8, 8, Uint8List.fromList(boxCrop.pixels));
+  image.pixels[3] = 0;
+  return image;
+})();
+
+/// A box-crop look: an opaque square, no cut-out.
+final RgbaImage boxCrop = (() {
   final image = RgbaImage.blank(8, 8);
   for (var i = 0; i < image.pixels.length; i += 4) {
     image.pixels.setRange(i, i + 4, const [200, 80, 60, 255]);
@@ -120,9 +129,13 @@ class ScriptedAnalyzer implements FrameAnalyzer {
   RgbaImage? photo;
   int photoCuts = 0;
 
+  /// When set, [cutPhoto] waits for it (a slow full cut).
+  Completer<void>? photoGate;
+
   @override
   Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region) async {
     photoCuts++;
+    await photoGate?.future;
     return photo;
   }
 
@@ -374,17 +387,18 @@ void main() {
     });
 
     testWidgets(
-      'the same top mug on two frames asks, even when the auto-add rule says no',
+      'the same top mug on three frames asks, even when the auto-add rule '
+      'says no',
       (tester) async {
         // Live phone frames scored under the auto-add rule's limits (fitted on
         // product photos), so the question never came.
         final close = MatchResult(
           top: const [
-            MatchCandidate('alpha', 0.78),
-            MatchCandidate('beta', 0.77),
+            MatchCandidate('alpha', 0.92),
+            MatchCandidate('beta', 0.88),
           ],
           autoAdd: false,
-          why: 'margin 0.010 < 0.040',
+          why: 'margin 0.040 < 0.050',
         );
         final rig = await openLive(tester, [always(matched(close))]);
         await rig.feed(tester, 1600);
@@ -425,12 +439,13 @@ void main() {
     testWidgets('a full-frame cut that fails keeps the live cut-out', (
       tester,
     ) async {
+      final cut = cutout;
       final rig = await openLive(tester, [
         always(
           FrameMatched(
             const FrameTimings(),
             run('alpha'),
-            cutout,
+            cut,
             frame: frame(0),
             region: const FrameRegion(0, 0, 1, 1),
           ),
@@ -445,7 +460,35 @@ void main() {
         reason: 'the baked photo',
       );
       expect(rig.analyzer.photoCuts, 1);
-      expect(identical(rig.pipeline.lastBakeInput, cutout), isTrue);
+      expect(identical(rig.pipeline.lastBakeInput, cut), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a box-crop look whose full cut fails says the own photo '
+        'could not be used', (tester) async {
+      // The box crop is an opaque square: no cut-out to fall back on.
+      final rig = await openLive(tester, [
+        always(
+          FrameMatched(
+            const FrameTimings(),
+            run('alpha'),
+            boxCrop,
+            frame: frame(0),
+            region: const FrameRegion(0, 0, 1, 1),
+          ),
+        ),
+      ]);
+      await rig.feed(tester, 1600);
+      await tester.tap(own);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => find.text(Strings.scanOwnPhotoFailed).evaluate().isNotEmpty,
+        reason: 'the notice',
+      );
+      expect(rig.store.value.entryOf('alpha'), isNotNull);
+      expect(rig.store.value.entryOf('alpha')?.photo, isNull);
+      expect(rig.pipeline.lastBakeInput, isNull);
       await tester.pump(const Duration(seconds: 5));
     });
 
@@ -621,6 +664,30 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
       },
     );
+
+    testWidgets('a screen left during the full cut starts no bake (review '
+        'of #157)', (tester) async {
+      final rig = await openLive(tester, [
+        always(
+          FrameMatched(
+            const FrameTimings(),
+            strict('alpha'),
+            boxCrop,
+            frame: frame(0),
+            region: const FrameRegion(0, 0, 1, 1),
+          ),
+        ),
+      ], autoAdd: true);
+      final gate = rig.analyzer.photoGate = Completer<void>();
+      await rig.feed(tester, 1600);
+      expect(rig.analyzer.photoCuts, 1);
+      await tester.pumpWidget(const SizedBox());
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(rig.pipeline.baked, 0);
+      expect(rig.matcher.calls, 0);
+    });
 
     testWidgets('ON asks with the card when the bake says another mug', (
       tester,
@@ -963,9 +1030,10 @@ void main() {
     testWidgets('a look that ends after a card opened is dropped', (
       tester,
     ) async {
-      // Look 1 and 2 are quick and sure; look 3 is slow and would be sure too.
+      // Looks 1 to 3 are quick and sure; look 4 is slow and would be sure too.
       final late = Completer<FrameOutcome>();
       final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
         always(matched(run('alpha'))),
         always(matched(run('alpha'))),
         () => late.future,
@@ -1033,6 +1101,12 @@ void main() {
       expect(done, hasLength(2));
       await send(trembled);
       done[1].complete(matched(run('alpha')));
+      await tester.pump();
+      await send(frame);
+      await send(frame);
+      expect(done, hasLength(3));
+      await send(trembled);
+      done[2].complete(matched(run('alpha')));
       await tester.pump();
       await tester.pump();
       expect(confirm, findsOneWidget);

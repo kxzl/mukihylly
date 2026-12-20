@@ -103,9 +103,11 @@ void _install(
 
 /// A worker that counts what is asked of it.
 class _FakeWorker implements MatcherWorker {
-  _FakeWorker(this.log, this.n);
+  _FakeWorker(this.log, this.n, {this.keepLoaded = false});
   final List<String> log;
   final int n;
+  @override
+  final bool keepLoaded;
   Completer<void>? hold;
 
   @override
@@ -120,6 +122,26 @@ class _FakeWorker implements MatcherWorker {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     log.add('stop $n');
   }
+}
+
+/// A runner that records its runs; [fail] makes the next run throw.
+class _Runner implements ModelRunner {
+  _Runner(this.name, this.log, {this.isGpu = false, this.fail = false});
+  final String name;
+  final List<String> log;
+  @override
+  final bool isGpu;
+  bool fail;
+
+  @override
+  Float32List run(Float32List input) {
+    log.add('$name run');
+    if (fail) throw StateError('GPU context lost');
+    return Float32List.fromList([isGpu ? 1 : 2]);
+  }
+
+  @override
+  void close() => log.add('$name close');
 }
 
 void main() {
@@ -180,10 +202,35 @@ void main() {
     );
   });
 
+  group('a GPU that fails after its check', () {
+    test('the run goes to a new CPU runner, which stays', () {
+      final log = <String>[];
+      final gpu = _Runner('gpu', log, isGpu: true);
+      final r = FallbackRunner(gpu, () => _Runner('cpu', log));
+      expect(r.run(Float32List(1)).first, 1);
+      gpu.fail = true;
+      expect(r.run(Float32List(1)).first, 2);
+      expect(r.isGpu, isFalse);
+      expect(r.run(Float32List(1)).first, 2);
+      expect(log, ['gpu run', 'gpu run', 'gpu close', 'cpu run', 'cpu run']);
+    });
+
+    test('a CPU failure is reported, not retried', () {
+      final log = <String>[];
+      final r = FallbackRunner(_Runner('cpu', log, fail: true), () {
+        log.add('new cpu');
+        return _Runner('cpu2', log);
+      });
+      expect(() => r.run(Float32List(1)), throwsStateError);
+      expect(log, ['cpu run']);
+    });
+  });
+
   group('the matcher around a worker', () {
     Future<(TfliteMugMatcher, List<String>, List<Object>)> make({
       Duration idle = const Duration(milliseconds: 80),
       int failStarts = 0,
+      bool gpu = false,
     }) async {
       _install(docs);
       final log = <String>[];
@@ -197,7 +244,7 @@ void main() {
           starts++;
           log.add('start $starts');
           if (starts <= failStarts) throw const MatcherException('no start');
-          final w = _FakeWorker(log, starts);
+          final w = _FakeWorker(log, starts, keepLoaded: gpu);
           workers.add(w);
           return w;
         },
@@ -215,6 +262,17 @@ void main() {
       expect(r.top.first.mugId, 'fx0');
       expect(log, ['start 1', 'start 2', 'match 2']);
       await m.dispose();
+    });
+
+    test('a worker on the GPU stays loaded when idle: one GPU environment '
+        'per app run', () async {
+      final (m, log, _) = await make(gpu: true);
+      await m.match(Uint8List.fromList([0]));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(m.loaded, isTrue);
+      expect(log, ['start 1', 'match 1']);
+      await m.dispose();
+      expect(log.last, 'stop 1');
     });
 
     test(

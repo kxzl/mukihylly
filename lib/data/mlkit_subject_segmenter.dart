@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentation.dart'
     as ml;
@@ -8,17 +8,26 @@ import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentat
 import '../logic/png_encoder.dart';
 import '../logic/rgba_image.dart';
 import '../logic/subject_segmenter.dart';
+import 'capture_diagnostics.dart';
 import 'photo_decode.dart';
 
 /// The Android cutout, on ML Kit Subject Segmentation (the community package
 /// `google_mlkit_subject_segmentation`: beta, no SLA, Android only). The model
 /// comes through Google Play services, not the APK. This is the only file that
 /// may import the plugin; callers use [SubjectSegmenter] only.
-class MlKitSubjectSegmenter implements SubjectSegmenter {
+class MlKitSubjectSegmenter implements PixelSegmenter {
   /// [maxSide] is the longest side a photo is scaled to before the cutout.
   /// [isAndroid] is a seam for tests.
-  MlKitSubjectSegmenter({this.maxSide = 1024, bool? isAndroid})
-    : _isAndroid = isAndroid ?? Platform.isAndroid;
+  MlKitSubjectSegmenter({
+    this.maxSide = 1024,
+    bool? isAndroid,
+    this.liveChannel = const bool.fromEnvironment('MUKI_LIVE_SEG'),
+  }) : _isAndroid = isAndroid ?? Platform.isAndroid;
+
+  /// Whether the live scan cuts through [channel] (MUKI_LIVE_SEG). Only
+  /// then does [warmUp] load the channel's segmenter: it is a second ML Kit
+  /// model in memory, and the box-crop scan never uses it.
+  final bool liveChannel;
 
   final int maxSide;
   final bool _isAndroid;
@@ -35,9 +44,42 @@ class MlKitSubjectSegmenter implements SubjectSegmenter {
     ),
   );
 
+  /// The app's own channel to ML Kit (`MainActivity.kt`): RGBA in, the
+  /// confidence mask out as one byte a pixel. No file, no PNG.
+  static const MethodChannel channel = MethodChannel(
+    'dev.example.mukihylly/segmenter',
+  );
+
+  @override
+  Future<Cutout> cutPixels(RgbaImage image) async {
+    if (!_isAndroid) {
+      throw const SegmenterUnavailable('ML Kit cutout is Android only');
+    }
+    final Map<Object?, Object?>? reply;
+    try {
+      reply = await channel.invokeMapMethod<Object?, Object?>('mask', {
+        'rgba': image.pixels,
+        'width': image.width,
+        'height': image.height,
+      });
+    } catch (e) {
+      throw mapSegmenterError(e);
+    }
+    final mask = reply?['mask'];
+    if (mask is! Uint8List) throw const CutoutFailed('No subject found.');
+    if (kCaptureDiagnostics) {
+      debugPrint(
+        '[muki-diag] segmenter: model ${reply?['modelMs']} ms, '
+        'native ${reply?['totalMs']} ms',
+      );
+    }
+    return applyMask(image, mask);
+  }
+
   @override
   Future<void> warmUp() async {
     if (!_isAndroid) return;
+    if (liveChannel) await _warmChannel();
     try {
       // A small grey square: enough to load the model.
       final dummy = RgbaImage.blank(64, 64);
@@ -52,6 +94,21 @@ class MlKitSubjectSegmenter implements SubjectSegmenter {
       }
     } catch (_) {
       // A failed warm-up changes nothing: the first real cut reports it.
+    }
+  }
+
+  /// Loads the live scan's segmenter (a separate client) on a grey square.
+  Future<void> _warmChannel() async {
+    try {
+      final grey = RgbaImage.blank(64, 64);
+      grey.pixels.fillRange(0, grey.pixels.length, 128);
+      await channel.invokeMethod<Object?>('mask', {
+        'rgba': grey.pixels,
+        'width': 64,
+        'height': 64,
+      });
+    } catch (_) {
+      // The first real cut reports it.
     }
   }
 
@@ -137,6 +194,13 @@ class MlKitSubjectSegmenter implements SubjectSegmenter {
   Future<void> release() async {
     final client = _client;
     _client = null;
+    if (_isAndroid) {
+      try {
+        await channel.invokeMethod<void>('release');
+      } catch (_) {
+        // Nothing left to free.
+      }
+    }
     try {
       await client?.close();
     } catch (_) {

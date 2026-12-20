@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing: android/key.properties (gitignored; storeFile, storePassword, keyAlias, keyPassword).
+// tools/release/make_upload_key.sh writes it. Without the file the release build is signed with the
+// debug key, so contributors can still build; Google Play rejects such a bundle.
+val keyProps = Properties()
+val keyPropsFile = rootProject.file("key.properties")
+val hasReleaseKey = keyPropsFile.exists()
+if (hasReleaseKey) keyPropsFile.inputStream().use { keyProps.load(it) }
 
 android {
     namespace = "dev.example.mukihylly"
@@ -29,11 +39,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
             // Keep rules for ML Kit (the cutout). Flutter's own rules stay.
             proguardFiles("proguard-rules.pro")
         }

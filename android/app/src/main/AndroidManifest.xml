@@ -51,6 +51,17 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="subject_segment" />
+        <!-- ML Kit pulls in Google's data transport library, which uploads ML Kit usage events (device info,
+             performance metrics) to Google. These three entries are its upload services: removing them stops the
+             app process from scheduling any upload. ML Kit itself keeps working (events are dropped). Subject
+             segmentation runs through Google Play services, whose own diagnostics the app cannot switch off
+             (docs/privacy.md, "Google ML Kit"). -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove"/>
+        <service android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove"/>
+        <receiver android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

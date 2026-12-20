@@ -1,0 +1,126 @@
+# Closed testing on Google Play: owner checklist
+
+Goal: put the app in a Closed testing track so friends can install it from Play and give feedback, and meet Google's
+rule for new personal accounts before production. Apple is out of scope. Everything below is done by the owner in the
+browser or the terminal. Each step is one action.
+
+**The rule.** A personal developer account created after 13 November 2023 cannot publish to production until a closed
+test has run with at least **12 testers** who stayed **opted in continuously for 14 days**. Then you apply for
+production access in the Play Console (Dashboard), and Google usually answers in 7 days or less. Invited is not enough:
+each tester must open the opt-in link, sign in with the Google account on the list, and accept. A tester who opts out
+and in again restarts their 14 days. At least 12 must still be opted in on the day you apply. Plan for about 3 weeks
+from the first tester to a production decision. (Google's page:
+https://support.google.com/googleplay/android-developer/answer/14151465)
+
+## Before you start (once)
+
+1. Make sure the application ID PR (`no.slob.mukihylly`) is merged into `main`. The ID cannot change after the first
+   upload. Do not upload an AAB built from the old `dev.example.mukihylly`.
+2. Finish the developer account: open https://play.google.com/console and complete the identity and phone checks
+   Google asks for. A personal account needs ID verification before it can publish.
+3. Make the upload key (password through a hidden macOS dialog, the key goes outside the repo):
+
+       ~/git/mukihylly/tools/release/make_upload_key.sh
+
+4. Back up `~/.config/mukihylly-release/upload-keystore.jks` and its password in your password manager. With Play
+   App Signing a lost upload key can be reset through Play support, but it takes days.
+
+## Create the app
+
+5. Open https://play.google.com/console/ , choose your developer account, and press **Create app**.
+6. Fill in: App name `Mukihylly: Mug Collector` (see `docs/play/listing.md`), Default language English (United
+   States), **App**, **Free**, tick the two declarations (Developer Program Policies, US export laws), press
+   **Create app**.
+7. On the Dashboard, open **Set up your app** and complete every task. The answers are in `docs/play/console-forms.md`:
+   privacy policy URL, app access, ads, content rating, target audience, data safety, government apps, financial
+   features, health, app category and contact details. (Paths: Policy and programs > App content; Grow users > Store
+   presence > Main store listing.)
+8. Main store listing: paste the English texts from `docs/play/listing.md`, upload the icon, the feature graphic and
+   2 to 8 phone screenshots (see the screenshot list there). Open **Translations** and add Norwegian Bokmål (no-NO).
+9. Put your own contact email in the Contact details field (not in the repository).
+
+## Build and upload
+
+10. Raise the version if this is not the first upload (the number after `+` in `pubspec.yaml`, or pass it below), then
+    build the signed bundle:
+
+        ~/git/mukihylly/tools/release/build_aab.sh
+
+    Output: `~/git/mukihylly/build/app/outputs/bundle/release/app-release.aab`. The script stops if `android/key.properties`
+    is missing, so you cannot upload a debug-signed bundle by mistake.
+11. In the Play Console left menu open **Test and release > Testing > Closed testing** (direct from the app page:
+    https://play.google.com/console/ then your app, Testing, Closed testing). Press **Create track** if none exists,
+    name it `Friends`, and open it.
+12. Press **Create new release**. Accept **Play App Signing** if asked (recommended: Google keeps the app signing key,
+    you keep the upload key). Upload `app-release.aab` in "App bundles".
+13. Release name: leave the version. Release notes, English and Norwegian:
+
+        <en-US>
+        First test version. Browse the catalog, mark mugs as owned or wished, try the scan. Please report bugs and ideas.
+        </en-US>
+        <no-NO>
+        Første testversjon. Bla i katalogen, merk kruser som eid eller ønsket, og prøv skanningen. Meld gjerne fra om feil og ønsker.
+        </no-NO>
+
+14. Press **Next**, check the warnings page (a warning about no deobfuscation file or native symbols is fine for now),
+    then **Save**.
+
+## Add the testers
+
+15. In the same track open the **Testers** tab. Under **Email lists** press **Create email list**, name it
+    `Friends`, and add the Gmail or Google-account addresses of your testers, one per line, or upload a CSV. Use the
+    address of the Google account each person uses on their phone's Play Store. Aim for **15 to 20 people**, not 12,
+    because some will not opt in or will drop out. (A Google Group address also works as one entry.)
+16. Tick the list, then set **Feedback channel** to your contact email or a URL (for example
+    https://github.com/kxzl/mukihylly/issues ), and **Save**.
+17. Choose the **Countries / regions** tab and add the countries your testers live in (Norway first). Save.
+18. Go back to the release and press **Send changes for review** (the wording varies: "Send for review" or "Publish
+    to Closed testing"). The first review of a new app can take from a few hours to a few days. Fix and resubmit if
+    Google rejects it; the risks are listed in `docs/play/listing.md`.
+
+## Invite the friends
+
+19. When the release shows **Available to testers**, open the **Testers** tab and copy the **opt-in URL** ("Copy link").
+    It looks like `https://play.google.com/apps/testing/no.slob.mukihylly`.
+20. Send each friend this message with the link:
+
+        Hei! Jeg tester en liten gratis app for krussamlere. Gjør dette på Android-telefonen:
+        1. Åpne denne lenken mens du er logget inn med Google-kontoen din: <opt-in link>
+        2. Trykk "Become a tester" / "Bli testbruker".
+        3. Trykk på "Download it on Google Play", og installer appen derfra.
+        4. Ikke avinstaller og ikke meld deg ut de neste 14 dagene. Det er derfor jeg trenger deg.
+        Meld fra hvis noe er rart. Takk!
+
+21. Check the **Testers** tab each day for the first week: it shows how many have opted in. Ask the ones who have not.
+
+## How a tester joins (what they see)
+
+- They open the opt-in link on a device where they are signed in to the Google account on your list, press "Become a
+  tester" and then "Download it on Google Play" (or search for the app in Play after a few minutes; it shows "Early
+  access" or "Closed test"). The app installs and updates through Play like any other.
+- Their phone must run a Play Store-capable Android version that the app supports.
+- They can leave on the same opt-in page ("Leave the program"). Ask them not to, until you have applied for production.
+- Their feedback goes to the channel you set in step 16; there is also a star rating prompt inside Play for testers
+  (private to you in closed testing).
+
+## The 14 days and production
+
+22. Keep **12 or more testers opted in without a break for 14 days**. Releasing new versions to the same track during
+    the time is fine and shows activity; testers update through Play. Use Play's pre-launch report (Testing > Pre-launch
+    report) to find crashes.
+23. After day 14 and with at least 12 opted in, open the **Dashboard**, find **Apply for production** (under "Release
+    your app" or "Apply for access to production"), and answer the questions about the test: how you found testers,
+    what feedback you got and what you changed. Keep notes during the 14 days (a short list of bugs found and fixed).
+24. Wait for Google's answer (usually up to 7 days). When approved, the **Production** page opens: create a production
+    release with the same bundle or a newer one, review, and roll out. A production release is reviewed again.
+
+## Notes and traps
+
+- The first upload fixes the application ID. A wrong ID means a new app and a new 14-day test.
+- Every upload needs a higher versionCode than the last (the number after `+` in `pubspec.yaml`).
+- The app is free. Do not add Play Billing or tips: that makes you a "trader" and shows your address and phone number
+  publicly (SPEC, Support). The manifest removes the Billing permission on purpose.
+- Testers on the internal testing track do not count for the 14-day rule; use Closed testing.
+- If the account is an organization account (D-U-N-S), the 12-tester rule does not apply. A personal account is
+  assumed here.
+- Apple and iPhone are not part of this list.

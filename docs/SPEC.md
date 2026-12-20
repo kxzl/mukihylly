@@ -249,8 +249,9 @@ Made by the owner on 2026-12-03 unless noted.
   the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
   them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
-  score; a look lifted by one needs 0.92 instead of the ask score, never adds by itself, and the 3-look and 0.03 rules
-  still apply. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
+  score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
+  question at 0.82 or more and 0.15 ahead of every other mug (fitted on the real-photo benchmark: no twin, other-mug or
+  non-catalog pair passes); box looks need 0.92 and 0.03. The 3-look rule still applies. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
   of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
   another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring

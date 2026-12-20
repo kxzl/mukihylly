@@ -54,6 +54,7 @@ class ScanDecider {
     this.needed = 2,
     this.askMargin = 0,
     this.personalAskScore = defaultPersonalAskScore,
+    this.personalAskMargin = defaultAskMargin,
     this.stripLooks = 2,
     this.awayMs = 1500,
     this.unsureMs = 1000,
@@ -118,6 +119,22 @@ class ScanDecider {
   final double personalAskScore;
 
   static const double defaultPersonalAskScore = 0.92;
+
+  /// How far a look lifted by the user's own reference must be ahead of the
+  /// second mug (twins included) to count toward the question.
+  final double personalAskMargin;
+
+  /// The own-reference rule for cut-out looks (MUKI_LIVE_SEG): a score of
+  /// 0.82 or more and 0.15 ahead of every other mug. Fitted on the real-photo
+  /// benchmark (one photo as the reference, another as the look; the lead
+  /// over the catalog's best other mug): 0 passes of 66 twin pairs, 76,122
+  /// other-mug pairs and 10,212 non-catalog pairs, 28% of 264 same-mug pairs.
+  /// A lead of 0.12 lets one twin pair pass. On the phone (build 2015) the
+  /// owner's m-19 re-scans scored 0.79 to 0.93 at leads of 0.11 to 0.23 and
+  /// would have asked on the third look of a run. Box looks keep 0.92 and
+  /// 0.03: at 0.82 and 0.15, 6 other-mug pairs passed there.
+  static const double personalAskScoreCutout = 0.82;
+  static const double personalAskMarginCutout = 0.15;
 
   /// How many looks in a row the strip needs (same top mug, or the same two
   /// mugs swapping places).
@@ -226,8 +243,10 @@ class ScanDecider {
     String? sure;
     final second = result.top.length > 1 ? result.top[1].score : 0.0;
     final margin = result.top.first.score - second;
-    final bar = result.top.first.personal ? personalAskScore : askScore;
-    if (result.top.first.score >= bar && margin >= askMargin) {
+    final mine = result.top.first.personal;
+    final bar = mine ? personalAskScore : askScore;
+    final lead = mine ? personalAskMargin : askMargin;
+    if (result.top.first.score >= bar && margin >= lead) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       // A frame that also passes the strict auto-add rule is enough by

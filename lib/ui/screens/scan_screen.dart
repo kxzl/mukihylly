@@ -211,6 +211,12 @@ class _ScanScreenState extends State<ScanScreen>
             ? ScanDecider.askScoreCutout
             : ScanDecider.askScoreBox),
     askMargin: ScanDecider.defaultAskMargin,
+    personalAskScore: kLiveSegmentation
+        ? ScanDecider.personalAskScoreCutout
+        : ScanDecider.defaultPersonalAskScore,
+    personalAskMargin: kLiveSegmentation
+        ? ScanDecider.personalAskMarginCutout
+        : ScanDecider.defaultAskMargin,
     stripScore: kLiveSegmentation
         ? ScanDecider.stripScoreCutout
         : ScanDecider.stripScoreBox,

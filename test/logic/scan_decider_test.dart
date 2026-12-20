@@ -180,6 +180,52 @@ void main() {
         expect(e.matched(400, mine('a', 0.93, 'b', 0.7)).sureId, 'a');
       });
 
+      group('the cut-out own-reference rule (0.82, 0.15 ahead)', () {
+        ScanDecider cut() => ScanDecider(
+          askScore: ScanDecider.askScoreCutout,
+          askMargin: ScanDecider.defaultAskMargin,
+          personalAskScore: ScanDecider.personalAskScoreCutout,
+          personalAskMargin: ScanDecider.personalAskMarginCutout,
+          needed: ScanDecider.defaultNeeded,
+        );
+
+        test('the build 2015 re-scan of m-19 asks on the third look', () {
+          // Phone log, 23:19:26-30, after "own reference kept: m-19": top
+          // m-19 (own reference) / second.
+          const logged = [
+            (0.821, 0.714),
+            (0.789, 0.562),
+            (0.847, 0.666),
+            (0.841, 0.685),
+            (0.831, 0.655),
+          ];
+          final d = cut();
+          final sure = <String?>[];
+          var t = 0;
+          for (final (s1, s2) in logged) {
+            sure.add(d.matched(t += 220, mine('m-19', s1, 'm-116', s2)).sureId);
+          }
+          expect(sure, [null, null, null, null, 'm-19']);
+        });
+
+        test('a lead of 0.12 over the twin never asks', () {
+          final d = cut();
+          for (var t = 0; t <= 3000; t += 200) {
+            expect(
+              d.matched(t, mine('m-19', 0.9, 'm-116', 0.78)).sureId,
+              isNull,
+            );
+          }
+        });
+
+        test('a catalog look still needs 0.88', () {
+          final d = cut();
+          for (var t = 0; t <= 3000; t += 200) {
+            expect(d.matched(t, look('a', 0.86, 'b', 0.5)).sureId, isNull);
+          }
+        });
+      });
+
       test('an m-19 reference on an m-116 look at 0.91 asks nothing', () {
         final d = live();
         for (var t = 0; t <= 3000; t += 200) {

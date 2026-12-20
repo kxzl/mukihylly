@@ -24,7 +24,10 @@ enum HomeView { shelf, missing }
 
 /// How mug lists are ordered. Year is newest first with undated mugs last, and
 /// series puts mugs with no series last (prototype README "Not decided" 2).
-enum SortOrder { name, year, series }
+/// Owned is the date the user got the mug, longest owned first, unknown last;
+/// it only orders the shelf (a mug that is not owned has no such date, so the
+/// other lists order those by name).
+enum SortOrder { name, year, series, owned }
 
 /// The currency values are shown in. Catalog values are in EUR and converted.
 enum DisplayCurrency {

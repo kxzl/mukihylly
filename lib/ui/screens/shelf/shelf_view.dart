@@ -85,6 +85,7 @@ class _ShelfViewState extends State<ShelfView> {
       catalog.mugs,
       collection.isOwned,
       collection.settings.sort,
+      entryOf: collection.entryOf,
     );
     final series = _series;
     if (owned.isEmpty && series == null) {

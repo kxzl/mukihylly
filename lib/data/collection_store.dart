@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/app_settings.dart';
 import '../models/collection_entry.dart';
+import '../models/owned_since.dart';
 import 'collection_file.dart';
 
 /// What the user owns and has chosen, right now.
@@ -65,8 +66,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   );
 
   /// The number written in the file. A file with a higher number is from a
-  /// newer app: it is kept aside and not read.
-  static const int schema = 1;
+  /// newer app: it is kept aside and not read. 1 is read too: it has no
+  /// `ownedSince` on its entries, which then read as "the day added in the
+  /// app". 2 (2026-12) adds `ownedSince`.
+  static const int schema = 2;
 
   final CollectionFile file;
 
@@ -116,7 +119,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   CollectionState? decode(String text) {
     try {
       final json = jsonDecode(text);
-      if (json is! Map || json['schema'] != schema) return null;
+      if (json is! Map) return null;
+      final version = json['schema'];
+      if (version is! int || version < 1 || version > schema) return null;
       final today = _today();
       final entries = <String, CollectionEntry>{};
       final raw = json['entries'];
@@ -204,6 +209,25 @@ class CollectionStore extends ValueNotifier<CollectionState> {
           ? old.withoutValue()
           : old.copyWith(value: amount, currency: currency),
     );
+  }
+
+  /// Sets when the user got [mugId] (see [OwnedSince]). Does nothing for a
+  /// mug that is not owned, or when it is the same. A future day is cut to
+  /// today, and a year outside [OwnedSince.firstYear] to this year is ignored.
+  /// [CollectionEntry.added] never changes.
+  void setOwnedSince(String mugId, OwnedSince since) {
+    final old = value.entries[mugId];
+    if (old == null || old.mark != Mark.owned) return;
+    final today = _today();
+    var next = since;
+    if (since.kind == OwnedSinceKind.exact && since.date!.isAfter(today)) {
+      next = OwnedSince.exact(today);
+    } else if (since.kind == OwnedSinceKind.year &&
+        (since.year! < OwnedSince.firstYear || since.year! > today.year)) {
+      return;
+    }
+    if (next == old.since) return;
+    _setEntry(mugId, old.copyWith(since: next));
   }
 
   /// Sets the note on [mugId], or clears it with null, an empty text or only

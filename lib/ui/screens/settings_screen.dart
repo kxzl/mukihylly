@@ -197,11 +197,13 @@ List<_NoteData> _notes(
           SortOrder.name => Strings.sortNameState,
           SortOrder.year => Strings.sortYearState,
           SortOrder.series => Strings.sortSeriesState,
+          SortOrder.owned => Strings.sortOwnedState,
         },
         options: [
           SegmentOption(SortOrder.name, Strings.sortName),
           SegmentOption(SortOrder.year, Strings.sortYear),
           SegmentOption(SortOrder.series, Strings.sortSeries),
+          SegmentOption(SortOrder.owned, Strings.sortOwned),
         ],
         value: settings.sort,
         onChanged: (v) => change((s) => s.copyWith(sort: v)),

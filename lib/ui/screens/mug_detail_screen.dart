@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/mug.dart';
+import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
@@ -24,6 +25,7 @@ import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
 import 'my_photo_screen.dart';
+import 'owned_since_sheet.dart';
 import 'overview/overview_stats.dart';
 import 'overview/printed.dart';
 
@@ -268,7 +270,14 @@ class _MugFloor extends StatelessWidget {
           mugId: mug.id,
           stored: entry.note,
         ),
-        _Fact(Strings.detailAdded, Strings.date(entry.added)),
+        if (entry.mark == Mark.owned)
+          _OwnedSinceRow(
+            key: ValueKey('owned-since-${mug.id}'),
+            mugId: mug.id,
+            entry: entry,
+          )
+        else
+          _Fact(Strings.detailAdded, Strings.date(entry.added)),
       ],
     ];
     return Column(
@@ -441,6 +450,60 @@ class _Fact extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// When the user got an owned mug: the label "Owned" and the date, the year
+/// ("Since 2015") or "Date not known", and a Change button under it. A tap on
+/// the row opens the sheet too. The day added in the app is never touched.
+class _OwnedSinceRow extends StatelessWidget {
+  const _OwnedSinceRow({super.key, required this.mugId, required this.entry});
+
+  final String mugId;
+  final CollectionEntry entry;
+
+  /// The text of [since]: an app date and an exact date print as a day.
+  static String text(OwnedSince since, DateTime added) => switch (since.kind) {
+    OwnedSinceKind.app => Strings.date(added),
+    OwnedSinceKind.exact => Strings.date(since.date!),
+    OwnedSinceKind.year => Strings.ownedSinceYear(since.year!),
+    OwnedSinceKind.unknown => Strings.ownedDateUnknown,
+  };
+
+  Future<void> _edit(BuildContext context) async {
+    final store = CollectionScope.storeOf(context);
+    final now = DateTime.now();
+    final chosen = await showOwnedSinceSheet(
+      context,
+      current: entry.since,
+      added: entry.added,
+      today: DateTime(now.year, now.month, now.day),
+    );
+    if (chosen != null) store.setOwnedSince(mugId, chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = text(entry.since, entry.added);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s,
+      children: [
+        GestureDetector(
+          key: const ValueKey('owned-since-row'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _edit(context),
+          child: _Fact(Strings.ownedLabel, value),
+        ),
+        PencilButton(
+          key: const ValueKey('owned-since-edit'),
+          index: 4,
+          primary: false,
+          onPressed: () => _edit(context),
+          label: Strings.ownedChange,
+        ),
+      ],
     );
   }
 }

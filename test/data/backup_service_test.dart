@@ -9,6 +9,7 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/models/owned_since.dart';
 
 /// A [CollectionFile] that cannot be written, for the rollback test.
 class _BrokenFile extends CollectionFile {
@@ -503,6 +504,69 @@ void main() {
         ),
         BackupProblem.newerVersion,
       );
+    });
+  });
+
+  group('owned since in a backup', () {
+    test('every kind survives export and import, added stays', () async {
+      final a = newPhone();
+      a.store.value = CollectionState(
+        entries: {
+          'exact': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 3),
+            since: OwnedSince.exact(DateTime(2011, 4, 5)),
+          ),
+          'year': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 3),
+            since: const OwnedSince.inYear(1998),
+          ),
+          'unknown': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 3),
+            since: const OwnedSince.unknown(),
+          ),
+          'app': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 3),
+          ),
+        },
+        loaded: true,
+      );
+      final file = await a.service.export();
+      final reader = await PackReader.open(file);
+      final doc = jsonDecode(
+        utf8.decode(await reader.readBytes('collection.json')),
+      ) as Map<String, dynamic>;
+      expect(doc['schema'], 2);
+      expect(doc['entries']['exact']['ownedSince'], '2011-04-05');
+      expect(doc['entries']['year']['ownedSince'], '1998');
+      expect(doc['entries']['unknown']['ownedSince'], 'unknown');
+      expect(doc['entries']['app'].containsKey('ownedSince'), isFalse);
+
+      final b = newPhone();
+      await b.service.apply(await b.service.inspect(file));
+      expect(b.store.value.entries, a.store.value.entries);
+      expect(b.store.value.entryOf('exact')!.added, DateTime(2026, 12, 3));
+    });
+
+    test('a backup made before the field imports, dates kept', () async {
+      final doc = jsonEncode({
+        'schema': 1,
+        'entries': {
+          'old': {'mark': 'owned', 'added': '2026-12-01', 'duplicates': 0},
+        },
+      });
+      final out = File('${root.path}/schema1.mkh');
+      await (PackWriter()..addBytes('collection.json', utf8.encode(doc)))
+          .writeTo(out);
+      final phone = newPhone();
+      await phone.service.apply(await phone.service.inspect(out));
+      final e = phone.store.value.entryOf('old')!;
+      expect(e.added, DateTime(2026, 12, 1));
+      expect(e.since, const OwnedSince.app());
+      expect(e.since.sortDate(e.added), DateTime(2026, 12, 1));
     });
   });
 

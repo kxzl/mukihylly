@@ -6,6 +6,7 @@ import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/models/owned_since.dart';
 
 final DateTime today = DateTime(2026, 12, 8);
 
@@ -397,7 +398,7 @@ void main() {
 
       // A newer app wrote a field this one does not know.
       final json = jsonDecode(saved.readAsStringSync()) as Map<String, dynamic>;
-      expect(json['schema'], 1);
+      expect(json['schema'], 2);
       json['entries']['a']['sticker'] = 'keep me';
       saved.writeAsStringSync(jsonEncode(json));
 
@@ -541,6 +542,115 @@ void main() {
         expect(file.writes, hasLength(1));
       },
     );
+  });
+
+  group('owned since', () {
+    test('a new owned mug shows the day added until it is edited', () {
+      final store = newStore()..mark('a', Mark.owned);
+      expect(store.value.entryOf('a')!.since, const OwnedSince.app());
+    });
+
+    test('setOwnedSince changes only the owned date, never added', () {
+      final store = newStore()..mark('a', Mark.owned);
+      store.setOwnedSince('a', OwnedSince.exact(DateTime(2012, 5, 6)));
+      var e = store.value.entryOf('a')!;
+      expect(e.since, OwnedSince.exact(DateTime(2012, 5, 6)));
+      expect(e.added, today);
+      store.setOwnedSince('a', const OwnedSince.inYear(2000));
+      expect(store.value.entryOf('a')!.since, const OwnedSince.inYear(2000));
+      store.setOwnedSince('a', const OwnedSince.unknown());
+      e = store.value.entryOf('a')!;
+      expect(e.since, const OwnedSince.unknown());
+      expect(e.added, today);
+    });
+
+    test('a mug that is not owned or not marked is left alone', () {
+      final store = newStore()..mark('w', Mark.wishlist);
+      store.setOwnedSince('w', const OwnedSince.inYear(2000));
+      store.setOwnedSince('none', const OwnedSince.inYear(2000));
+      expect(store.value.entryOf('w')!.since, const OwnedSince.app());
+      expect(store.value.entryOf('none'), isNull);
+    });
+
+    test('a future day is cut to today, a year out of range is refused', () {
+      final store = newStore()..mark('a', Mark.owned);
+      store.setOwnedSince('a', OwnedSince.exact(DateTime(2030)));
+      expect(store.value.entryOf('a')!.since, OwnedSince.exact(today));
+      store.setOwnedSince('a', const OwnedSince.inYear(1980));
+      store.setOwnedSince('a', const OwnedSince.inYear(2027));
+      expect(store.value.entryOf('a')!.since, OwnedSince.exact(today));
+    });
+
+    test('the same value is not a change', () {
+      final store = newStore()..mark('a', Mark.owned);
+      store.setOwnedSince('a', const OwnedSince.unknown());
+      final revision = store.dataRevision;
+      store.setOwnedSince('a', const OwnedSince.unknown());
+      expect(store.dataRevision, revision);
+    });
+
+    test('it moves with the mug between owned and wishlist', () {
+      final store = newStore()..mark('a', Mark.owned);
+      store.setOwnedSince('a', const OwnedSince.inYear(2005));
+      store.mark('a', Mark.wishlist);
+      store.mark('a', Mark.owned);
+      expect(store.value.entryOf('a')!.since, const OwnedSince.inYear(2005));
+    });
+
+    test(
+      'the file is schema 2 and the owned date is saved and loaded',
+      () async {
+        final store = newStore()
+          ..mark('a', Mark.owned)
+          ..mark('b', Mark.owned);
+        store.setOwnedSince('a', OwnedSince.exact(DateTime(2012, 5, 6)));
+        await store.flush();
+        final json =
+            jsonDecode(saved.readAsStringSync()) as Map<String, dynamic>;
+        expect(json['schema'], 2);
+        expect(json['entries']['a']['ownedSince'], '2012-05-06');
+        expect(json['entries']['b'].containsKey('ownedSince'), isFalse);
+
+        final again = newStore();
+        await again.load();
+        expect(
+          again.value.entryOf('a')!.since,
+          OwnedSince.exact(DateTime(2012, 5, 6)),
+        );
+        expect(again.value.entryOf('b')!.since, const OwnedSince.app());
+      },
+    );
+
+    test('a schema 1 file loads: every date stays, as an app date', () async {
+      saved.writeAsStringSync(
+        jsonEncode({
+          'schema': 1,
+          'entries': {
+            'a': {'mark': 'owned', 'added': '2026-03-04', 'duplicates': 1},
+          },
+        }),
+      );
+      final store = newStore();
+      await store.load();
+      expect(File('${saved.path}.bad').existsSync(), isFalse);
+      final e = store.value.entryOf('a')!;
+      expect(e.added, DateTime(2026, 3, 4));
+      expect(e.since, const OwnedSince.app());
+      expect(e.duplicates, 1);
+      // The next save writes schema 2 and keeps the date.
+      store.setDuplicates('a', 2);
+      await store.flush();
+      final json = jsonDecode(saved.readAsStringSync()) as Map<String, dynamic>;
+      expect(json['schema'], 2);
+      expect(json['entries']['a']['added'], '2026-03-04');
+    });
+
+    test('schema 0 and schema 3 are not read', () {
+      final store = newStore();
+      expect(store.decode('{"schema":0,"entries":{}}'), isNull);
+      expect(store.decode('{"schema":3,"entries":{}}'), isNull);
+      expect(store.decode('{"schema":2,"entries":{}}'), isNotNull);
+    });
   });
 }
 

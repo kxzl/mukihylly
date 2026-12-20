@@ -81,6 +81,7 @@ List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
   int compare(Mug a, Mug b) {
     switch (order) {
       case SortOrder.name:
+      case SortOrder.owned:
         return byName(a, b);
       case SortOrder.year:
         final ay = a.year;

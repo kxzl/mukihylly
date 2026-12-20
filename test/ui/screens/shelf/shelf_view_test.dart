@@ -6,6 +6,7 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/models/owned_since.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
@@ -131,6 +132,63 @@ void main() {
         const Mug(id: 'd', name: 'W', series: 'alpha'),
       ];
       expect(order(SortOrder.series, list), ['W', 'X', 'Y', 'Plain']);
+    });
+
+    test('owned is longest owned first, unknown last, ties by name', () {
+      final list = [
+        const Mug(id: 'unk', name: 'Unknown'),
+        const Mug(id: 'new', name: 'Recent'),
+        const Mug(id: 'yr', name: 'Year only'),
+        const Mug(id: 'ex', name: 'Exact'),
+        const Mug(id: 'yr2', name: 'A year too'),
+        const Mug(id: 'unk2', name: 'Also unknown'),
+      ];
+      final entries = {
+        'unk': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2020),
+          since: const OwnedSince.unknown(),
+        ),
+        'unk2': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2019),
+          since: const OwnedSince.unknown(),
+        ),
+        // Shown as the day added in the app.
+        'new': CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1)),
+        'yr': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026, 12, 1),
+          since: const OwnedSince.inYear(2005),
+        ),
+        'yr2': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026, 12, 1),
+          since: const OwnedSince.inYear(2005),
+        ),
+        'ex': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026, 12, 1),
+          since: OwnedSince.exact(DateTime(1999, 7, 1)),
+        ),
+      };
+      final names = [
+        for (final m in sortedOwnedMugs(
+          list,
+          (_) => true,
+          SortOrder.owned,
+          entryOf: (id) => entries[id],
+        ))
+          m.name,
+      ];
+      expect(names, [
+        'Exact',
+        'A year too',
+        'Year only',
+        'Recent',
+        'Also unknown',
+        'Unknown',
+      ]);
     });
 
     test('keeps owned mugs only', () {

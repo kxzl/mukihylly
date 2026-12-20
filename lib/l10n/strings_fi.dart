@@ -213,6 +213,8 @@ const Map<String, String> stringsFi = {
   'scanMaybe': 'Ehkä jokin näistä?',
   'scanMore': 'Lisää',
   'scanAgain': 'Skannaa uudelleen',
+  'scanOwnPhotoFailed':
+      'Lisätty luettelon kuvalla: muki ei irronnut omasta kuvastasi.',
   'scanAutoTitle': 'Lisää varmat osumat automaattisesti',
   'scanAutoOnState': 'Muki, josta skannaus on varma, lisätään heti. Kumoa näkyy muutaman sekunnin.',
   'scanAutoOffState':

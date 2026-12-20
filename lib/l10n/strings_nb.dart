@@ -214,6 +214,7 @@ const Map<String, String> stringsNb = {
   'scanMaybe': 'Kanskje ett av disse?',
   'scanMore': 'Flere',
   'scanAgain': 'Skann på nytt',
+  'scanOwnPhotoFailed': 'Lagt til med bildet fra katalogen: koppen på bildet ditt kunne ikke klippes ut.',
   'scanAutoTitle': 'Legg til sikre treff automatisk',
   'scanAutoOnState': 'Et krus skanneren er sikker på legges til med en gang. Angre vises noen sekunder.',
   'scanAutoOffState':

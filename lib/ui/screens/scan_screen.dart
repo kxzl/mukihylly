@@ -590,6 +590,13 @@ class _ScanScreenState extends State<ScanScreen>
   /// auto-add rule was fitted on bakes, the loop matches a faster picture.
   /// If the bake disagrees (another mug, or not sure), the card asks.
   Future<void> _addLive(Mug mug, FrameMatched matched) async {
+    final seen = _seenAt;
+    if (seen != null) {
+      diagnostics?.event(
+        'first add at ${DateTime.now().difference(seen).inMilliseconds} ms',
+      );
+      _seenAt = null;
+    }
     _update(() => _working = true);
     var sure = false;
     try {
@@ -600,6 +607,9 @@ class _ScanScreenState extends State<ScanScreen>
       final region = matched.region;
       if (!_hasAlpha(cut) && frame != null && region != null) {
         cut = await _analyzer.cutPhoto(frame, region) ?? cut;
+        // The cut can take seconds: a screen left meanwhile has cancelled
+        // its bakes, so none may start now (review of #157).
+        if (!mounted) return;
       }
       final r = await widget.services.pipeline.bakeCutout(
         cut,
@@ -808,8 +818,19 @@ class _ScanScreenState extends State<ScanScreen>
     late final Future<void> job;
     job = () async {
       try {
+        final best = await _best(cutout);
+        // A box-crop look is an opaque square: when the full cut failed too,
+        // there is no cut-out of the user's photo to keep. Say so instead of
+        // dropping it without a word (review of #157).
+        if (!_hasAlpha(best)) {
+          diagnostics?.event('own photo: no cut-out, catalog picture kept');
+          if (mounted && !_undone.contains(added)) {
+            _say(Strings.scanOwnPhotoFailed);
+          }
+          return;
+        }
         final r = await widget.services.pipeline.bakeCutout(
-          await _best(cutout),
+          best,
           seedName: 'scan-${_seq++}',
         );
         if (r is! PhotoReady || !r.cutout || _undone.contains(added)) return;
@@ -948,6 +969,7 @@ class _ScanScreenState extends State<ScanScreen>
   /// The strip's "Scan again": the strip goes and the loop looks again.
   void _scanAgain() {
     _decider.pause();
+    _seenAt = null;
     _gate.reset();
     _epoch++;
     _update(() {

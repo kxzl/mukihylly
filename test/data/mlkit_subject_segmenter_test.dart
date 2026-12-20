@@ -34,6 +34,33 @@ void main() {
     await MlKitSubjectSegmenter(isAndroid: true).warmUp();
   });
 
+  group('the live channel warm-up', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final calls = <String>[];
+    setUp(() {
+      calls.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MlKitSubjectSegmenter.channel, (c) async {
+            calls.add(c.method);
+            return null;
+          });
+    });
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MlKitSubjectSegmenter.channel, null),
+    );
+
+    test('box-crop scan: the channel segmenter is not loaded', () async {
+      await MlKitSubjectSegmenter(isAndroid: true, liveChannel: false).warmUp();
+      expect(calls, isEmpty);
+    });
+
+    test('live cut-out scan: the channel segmenter is loaded', () async {
+      await MlKitSubjectSegmenter(isAndroid: true, liveChannel: true).warmUp();
+      expect(calls, ['mask']);
+    });
+  });
+
   test('releasing is safe before any use and twice', () async {
     final segmenter = MlKitSubjectSegmenter(isAndroid: true);
 
@@ -53,6 +80,20 @@ void main() {
   });
 
   group('plugin errors', () {
+    test('a native cut that timed out is a failed cut, so the loop goes '
+        'on', () {
+      // MainActivity.kt replies this after CUT_TIMEOUT_S.
+      expect(
+        mapSegmenterError(
+          PlatformException(
+            code: 'segmenter',
+            message: 'TimeoutException: no cut in 3 s',
+          ),
+        ),
+        isA<CutoutFailed>(),
+      );
+    });
+
     test('a missing plugin means unavailable', () {
       expect(
         mapSegmenterError(MissingPluginException()),

@@ -18,8 +18,16 @@ import 'photo_decode.dart';
 class MlKitSubjectSegmenter implements PixelSegmenter {
   /// [maxSide] is the longest side a photo is scaled to before the cutout.
   /// [isAndroid] is a seam for tests.
-  MlKitSubjectSegmenter({this.maxSide = 1024, bool? isAndroid})
-    : _isAndroid = isAndroid ?? Platform.isAndroid;
+  MlKitSubjectSegmenter({
+    this.maxSide = 1024,
+    bool? isAndroid,
+    this.liveChannel = const bool.fromEnvironment('MUKI_LIVE_SEG'),
+  }) : _isAndroid = isAndroid ?? Platform.isAndroid;
+
+  /// Whether the live scan cuts through [channel] (MUKI_LIVE_SEG). Only
+  /// then does [warmUp] load the channel's segmenter: it is a second ML Kit
+  /// model in memory, and the box-crop scan never uses it.
+  final bool liveChannel;
 
   final int maxSide;
   final bool _isAndroid;
@@ -71,18 +79,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
   @override
   Future<void> warmUp() async {
     if (!_isAndroid) return;
-    try {
-      // The live scan's channel first: its segmenter is a separate client.
-      final grey = RgbaImage.blank(64, 64);
-      grey.pixels.fillRange(0, grey.pixels.length, 128);
-      await channel.invokeMethod<Object?>('mask', {
-        'rgba': grey.pixels,
-        'width': 64,
-        'height': 64,
-      });
-    } catch (_) {
-      // The first real cut reports it.
-    }
+    if (liveChannel) await _warmChannel();
     try {
       // A small grey square: enough to load the model.
       final dummy = RgbaImage.blank(64, 64);
@@ -97,6 +94,21 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
       }
     } catch (_) {
       // A failed warm-up changes nothing: the first real cut reports it.
+    }
+  }
+
+  /// Loads the live scan's segmenter (a separate client) on a grey square.
+  Future<void> _warmChannel() async {
+    try {
+      final grey = RgbaImage.blank(64, 64);
+      grey.pixels.fillRange(0, grey.pixels.length, 128);
+      await channel.invokeMethod<Object?>('mask', {
+        'rgba': grey.pixels,
+        'width': 64,
+        'height': 64,
+      });
+    } catch (_) {
+      // The first real cut reports it.
     }
   }
 

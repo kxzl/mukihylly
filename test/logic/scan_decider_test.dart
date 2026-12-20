@@ -143,6 +143,27 @@ void main() {
         }
       });
 
+      test('slow looks of a clear match ask; the strip does not cut in', () {
+        // With the live cut a look can take a second: look 2 came after the
+        // strip's wait and showed the strip, which stopped the loop before
+        // look 3.
+        final d = live();
+        expect(d.matched(0, look('a', 0.9, 'b', 0.8)).strip, isEmpty);
+        final second = d.matched(1100, look('a', 0.9, 'b', 0.8));
+        expect(second.strip, isEmpty);
+        expect(second.sureId, isNull);
+        expect(d.matched(2200, look('a', 0.9, 'b', 0.8)).sureId, 'a');
+      });
+
+      test('a run that breaks under the bar still gets the strip', () {
+        final d = live();
+        d.matched(0, look('a', 0.9, 'b', 0.8));
+        d.matched(1100, look('a', 0.9, 'b', 0.8));
+        final r = d.matched(1300, look('a', 0.8, 'b', 0.7));
+        expect(r.sureId, isNull);
+        expect(r.strip, isNotEmpty);
+      });
+
       test('under the score floor nothing is asked', () {
         final d = live();
         for (var t = 0; t < 3000; t += 200) {

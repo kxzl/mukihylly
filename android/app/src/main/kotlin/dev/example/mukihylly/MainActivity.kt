@@ -20,6 +20,8 @@ import java.nio.ByteBuffer
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class MainActivity : FlutterActivity() {
     // One worker: photos are converted one at a time and must not block the UI thread.
@@ -100,17 +102,25 @@ class MainActivity : FlutterActivity() {
         try {
             segWorker.execute {
                 val t0 = SystemClock.elapsedRealtimeNanos()
+                var bitmap: Bitmap? = null
                 try {
-                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    bitmap = bmp
                     // ARGB_8888 is stored as R, G, B, A bytes: the same order as the input.
-                    bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+                    bmp.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
                     val client = segmenter ?: SubjectSegmentation.getClient(
                         SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build()
                     ).also { segmenter = it }
                     val t1 = SystemClock.elapsedRealtimeNanos()
-                    val found = Tasks.await(client.process(InputImage.fromBitmap(bitmap, 0)))
+                    // A cut that never ends (a Play services module install that hangs)
+                    // must not hold the live loop and the queue behind it for good: after
+                    // CUT_TIMEOUT_S it is a failed cut, and Dart goes on without it.
+                    val found = Tasks.await(
+                        client.process(InputImage.fromBitmap(bmp, 0)),
+                        CUT_TIMEOUT_S,
+                        TimeUnit.SECONDS,
+                    )
                     val t2 = SystemClock.elapsedRealtimeNanos()
-                    bitmap.recycle()
                     val conf = found.foregroundConfidenceMask
                     if (conf == null) {
                         main.post { result.success(null) }
@@ -129,10 +139,14 @@ class MainActivity : FlutterActivity() {
                         "totalMs" to ((t3 - t0) / 1_000_000).toInt(),
                     )
                     main.post { result.success(reply) }
+                } catch (e: TimeoutException) {
+                    main.post { result.error("segmenter", "TimeoutException: no cut in $CUT_TIMEOUT_S s", null) }
                 } catch (e: Throwable) {
                     val cause = if (e is ExecutionException) e.cause ?: e else e
                     val text = "${cause.javaClass.simpleName}: ${cause.message}"
                     main.post { result.error("segmenter", text, null) }
+                } finally {
+                    bitmap?.recycle()
                 }
             }
         } catch (e: RejectedExecutionException) {
@@ -160,6 +174,9 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        /** How long one live cut may take before it counts as failed. */
+        const val CUT_TIMEOUT_S = 3L
+
         /** The most input bytes and the most pixels on a side that are decoded. App photos are 512 px; a
          * photo from an imported backup can be any size, and a huge one must not exhaust the heap. */
         const val MAX_INPUT_BYTES = 20 * 1024 * 1024

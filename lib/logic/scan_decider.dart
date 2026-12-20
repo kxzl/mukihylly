@@ -174,6 +174,7 @@ class ScanDecider {
     _streak = 0;
     _steadySince = null;
     _unsureId = null;
+    _unsurePair = const {};
     _unsureRun = 0;
     final since = _emptySince ??= at;
     if (at - since >= stripGoneMs) _strip = const [];
@@ -259,7 +260,11 @@ class ScanDecider {
       _unsurePair = const {};
       _unsureRun = 0;
     }
+    // A look that counts toward the question never brings the strip: the
+    // strip stops the live loop, so the look that would ask never ran
+    // (review of #157). A run that is still building waits for its look.
     if (_strip.isEmpty &&
+        _streak == 0 &&
         _unsureRun >= stripLooks &&
         at - _steadySince! >= unsureMs) {
       _strip = [for (final c in result.top.take(3)) c.mugId];
@@ -278,6 +283,7 @@ class ScanDecider {
   /// steady clock start over; the cool-down stays.
   void pause() {
     _unsureId = null;
+    _unsurePair = const {};
     _unsureRun = 0;
     _emptySince = null;
     _streakId = null;

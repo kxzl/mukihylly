@@ -214,6 +214,8 @@ const Map<String, String> stringsSv = {
   'scanMaybe': 'Kanske någon av dessa?',
   'scanMore': 'Fler',
   'scanAgain': 'Skanna igen',
+  'scanOwnPhotoFailed':
+      'Tillagd med katalogbilden: muggen i ditt foto kunde inte klippas ut.',
   'scanAutoTitle': 'Lägg till säkra träffar automatiskt',
   'scanAutoOnState': 'En mugg som skannern är säker på läggs till direkt. Ångra syns några sekunder.',
   'scanAutoOffState':

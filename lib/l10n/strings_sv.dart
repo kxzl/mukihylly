@@ -147,6 +147,8 @@ const Map<String, String> stringsSv = {
   'copiesHint': 'Förutom den första',
   'detailAdded': 'Tillagd',
   'ownedLabel': 'Ägd',
+  'shelfMugOwned': '{name}, ägd',
+  'shelfMugOwnedCopies': '{name}, ägd, {copies} exemplar',
   'ownedSinceYear': 'Sedan {year}',
   'ownedDateUnknown': 'Datum okänt',
   'ownedChange': 'Ändra datum',

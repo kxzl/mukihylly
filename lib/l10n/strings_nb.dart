@@ -146,6 +146,8 @@ const Map<String, String> stringsNb = {
   'copiesHint': 'I tillegg til det første',
   'detailAdded': 'Lagt til',
   'ownedLabel': 'Eid',
+  'shelfMugOwned': '{name}, eid',
+  'shelfMugOwnedCopies': '{name}, eid, {copies} eksemplarer',
   'ownedSinceYear': 'Siden {year}',
   'ownedDateUnknown': 'Datoen er ukjent',
   'ownedChange': 'Endre dato',

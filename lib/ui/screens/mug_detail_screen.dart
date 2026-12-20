@@ -400,6 +400,7 @@ class _FactRow extends StatelessWidget {
     this.hint,
     this.extra,
     required this.trailing,
+    this.spoken = true,
   });
 
   final String label;
@@ -409,16 +410,26 @@ class _FactRow extends StatelessWidget {
   final String? extra;
   final Widget trailing;
 
+  /// False when [trailing] says the label itself (a text field), so a screen
+  /// reader does not read it twice.
+  final bool spoken;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final hint = this.hint;
     final extra = this.extra;
-    final labels = Column(
+    final names = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: text.labelLarge),
         if (hint != null) Text(hint, style: text.bodySmall),
+      ],
+    );
+    final labels = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        spoken ? names : ExcludeSemantics(child: names),
         if (extra != null)
           Text(
             extra,
@@ -511,6 +522,8 @@ class _OwnedSinceRow extends StatelessWidget {
         GestureDetector(
           key: const ValueKey('owned-since-row'),
           behavior: HitTestBehavior.opaque,
+          // The Change button below is the way for a screen reader.
+          excludeFromSemantics: true,
           onTap: () => _edit(context),
           child: _Fact(Strings.ownedLabel, value),
         ),
@@ -724,6 +737,8 @@ class _SlipField extends StatefulWidget {
     required this.fieldKey,
     required this.controller,
     required this.onChanged,
+    required this.label,
+    this.help,
     this.hint,
     this.suffix,
     this.keyboardType,
@@ -738,6 +753,13 @@ class _SlipField extends StatefulWidget {
   final Key fieldKey;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+
+  /// What a screen reader says for the field (the row label printed beside
+  /// it is a separate text, so the field cannot borrow it).
+  final String label;
+
+  /// A second sentence for a screen reader, after [label].
+  final String? help;
   final String? hint;
 
   /// The currency code after the number.
@@ -755,6 +777,10 @@ class _SlipField extends StatefulWidget {
 }
 
 class _SlipFieldState extends State<_SlipField> {
+  /// Room above and below the text inside the field (a 48 dp box for one
+  /// line of field text).
+  static const double _pad = 12;
+
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
@@ -776,60 +802,81 @@ class _SlipFieldState extends State<_SlipField> {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.m + PencilPopUp.slipSlot,
-          vertical: AppSpacing.sm,
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.tap - 2 * 12),
+          constraints: const BoxConstraints(minHeight: AppSizes.tap),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.s,
             children: [
               Expanded(
                 child: MergeSemantics(
-                  child: Stack(
-                    alignment: end
-                        ? AlignmentDirectional.topEnd
-                        : AlignmentDirectional.topStart,
-                    children: [
-                      if (hint != null)
-                        ListenableBuilder(
-                          listenable: widget.controller,
-                          builder: (context, _) =>
-                              widget.controller.text.isEmpty
-                              ? Text(
-                                  hint,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: style(c.inkSoft),
-                                )
-                              : const SizedBox.shrink(),
+                  child: Semantics(
+                    label: widget.label,
+                    hint: widget.help,
+                    child: Stack(
+                      alignment: end
+                          ? AlignmentDirectional.topEnd
+                          : AlignmentDirectional.topStart,
+                      children: [
+                        if (hint != null)
+                          ListenableBuilder(
+                            listenable: widget.controller,
+                            builder: (context, _) =>
+                                widget.controller.text.isEmpty
+                                ? Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: _pad,
+                                    ),
+                                    child: Text(
+                                      hint,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: style(c.inkSoft),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        // The field's own box is the tap target, so the
+                        // padding sits inside it: 48 dp tall at least.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: AppSizes.tap,
+                          ),
+                          child: TextField(
+                            key: widget.fieldKey,
+                            controller: widget.controller,
+                            onChanged: widget.onChanged,
+                            keyboardType: widget.keyboardType,
+                            inputFormatters: widget.inputFormatters,
+                            textAlign: widget.textAlign,
+                            textCapitalization: widget.textCapitalization,
+                            minLines: widget.minLines,
+                            maxLines: widget.maxLines,
+                            style: style(c.ink),
+                            cursorColor: c.ink,
+                            decoration: const InputDecoration(
+                              isCollapsed: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(
+                                vertical: _pad,
+                              ),
+                            ),
+                          ),
                         ),
-                      TextField(
-                        key: widget.fieldKey,
-                        controller: widget.controller,
-                        onChanged: widget.onChanged,
-                        keyboardType: widget.keyboardType,
-                        inputFormatters: widget.inputFormatters,
-                        textAlign: widget.textAlign,
-                        textCapitalization: widget.textCapitalization,
-                        minLines: widget.minLines,
-                        maxLines: widget.maxLines,
-                        style: style(c.ink),
-                        cursorColor: c.ink,
-                        decoration: const InputDecoration(
-                          isCollapsed: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 2),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-              if (suffix != null) Text(suffix, style: style(c.inkSoft)),
+              if (suffix != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: _pad),
+                  child: Text(suffix, style: style(c.inkSoft)),
+                ),
             ],
           ),
         ),
@@ -838,10 +885,6 @@ class _SlipFieldState extends State<_SlipField> {
   }
 }
 
-/// The value of one copy, in the currency it was typed in. A value that is
-/// already stored shows in its own currency; an empty field takes the display
-/// currency. Empty means "use the rough guide".
-// Owner decision 2026-12-08, Q10: no nudge to type a value. Keep it quiet.
 class _ValueField extends StatefulWidget {
   const _ValueField({
     super.key,
@@ -926,6 +969,8 @@ class _ValueFieldState extends State<_ValueField> {
         : (guide * rate).round();
     final field = _SlipField(
       fieldKey: const ValueKey('value-input'),
+      label: Strings.detailValue,
+      help: Strings.valueHint(_currency),
       controller: _controller,
       onChanged: _changed,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -946,7 +991,8 @@ class _ValueFieldState extends State<_ValueField> {
               widget.displayCurrency,
               widget.rates,
             ),
-      trailing: _stack(context) ? field : SizedBox(width: 136, child: field),
+      spoken: false,
+      trailing: _stack(context) ? field : SizedBox(width: 152, child: field),
     );
   }
 }
@@ -982,9 +1028,12 @@ class _NoteFieldState extends State<_NoteField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.xs,
       children: [
-        Text(Strings.detailNote, style: text.labelLarge),
+        ExcludeSemantics(
+          child: Text(Strings.detailNote, style: text.labelLarge),
+        ),
         _SlipField(
           fieldKey: const ValueKey('note-input'),
+          label: Strings.detailNote,
           controller: _controller,
           onChanged: (t) =>
               CollectionScope.storeOf(context).setNote(widget.mugId, t),

@@ -1919,6 +1919,9 @@ class _ChoiceSheet extends StatelessWidget {
         GestureDetector(
           key: const ValueKey('scan-scrim'),
           behavior: HitTestBehavior.opaque,
+          // A touch shortcut for "None of these"; that button is the way
+          // for a screen reader.
+          excludeFromSemantics: true,
           onTap: onNone,
           child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
         ),

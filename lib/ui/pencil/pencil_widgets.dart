@@ -647,7 +647,7 @@ class _PencilTextFieldState extends State<PencilTextField> {
                         ),
                         cursorColor: c.ink,
                         // No hint here (see the class doc); padding so the
-                        // field itself is a 44 dp tap target.
+                        // field itself is a 48 dp tap target.
                         decoration: const InputDecoration(
                           isCollapsed: true,
                           border: InputBorder.none,

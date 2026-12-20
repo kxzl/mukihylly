@@ -147,6 +147,8 @@ const Map<String, String> stringsFi = {
   'copiesHint': 'Ensimmäisen lisäksi',
   'detailAdded': 'Lisätty',
   'ownedLabel': 'Omistettu',
+  'shelfMugOwned': '{name}, omistettu',
+  'shelfMugOwnedCopies': '{name}, omistettu, {copies} kappaletta',
   'ownedSinceYear': 'Vuodesta {year}',
   'ownedDateUnknown': 'Päivä ei tiedossa',
   'ownedChange': 'Muuta päivää',

@@ -322,8 +322,12 @@ void main() {
         ),
         findsNothing,
       );
-      // The full name is the label of the mug for a screen reader, once.
-      expect(find.bySemanticsLabel(name), findsOneWidget);
+      // The full name and the owned state are the label of the mug for a
+      // screen reader, once.
+      expect(
+        find.bySemanticsLabel(Strings.shelfMugOwned(name)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a short and a long name on one step share one step', (

@@ -1385,11 +1385,11 @@ abstract final class PencilTokens {
 
   /// Text field: side padding, the gap after the icon, the room under the
   /// text for the underline, and the padding above and below the text
-  /// (13 + 18 + 13 makes a 44 dp tap target).
+  /// (15 + 18 + 15 makes a 48 dp tap target).
   static const double fieldPadSide = 14;
   static const double fieldIconGap = 10;
   static const double fieldUnderline = 5;
-  static const double fieldTextPad = 13;
+  static const double fieldTextPad = 15;
 
   /// Tag body: the least height and the padding beside the name.
   static const double tagBodyHeight = 36;

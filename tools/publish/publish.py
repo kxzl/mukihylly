@@ -12,6 +12,7 @@ Layout on the host (every object but `manifest.json`, `denylist.json` and `relea
     images.<sha12>.pack       the image pack, named by its content
     catalog.<sha12>.vec       the quick-scan vectors
     model.<sha12>.tflite      the quick-scan model
+    sponsors.<sha12>.json     the names for the app's "Thank you, sponsors" page (optional, from SRC/sponsors.json)
     releases/vN.json          the manifest of release N plus facts needed to roll back or take down
     denylist.json             mug ids whose picture must never be published again
     manifest.json             written last
@@ -282,7 +283,24 @@ class Local:
     model: bytes | None
     denylist: list[dict]
     images_version: int = 1  # from the local manifest: the first publish continues what phones were given by hand
+    sponsors: bytes | None = None  # SRC/sponsors.json, checked; None when the folder has none
     warnings: list[str] = field(default_factory=list)
+
+
+def check_sponsors(b: bytes, where: str = "sponsors.json") -> None:
+    """The list the app shows: schema 1, a list of {name: text}. A bad one is never published."""
+    try:
+        doc = json.loads(b)
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise PublishError(f"{where} is not JSON: {e}") from e
+    items = doc.get("sponsors") if isinstance(doc, dict) else None
+    if not isinstance(doc, dict) or doc.get("schema") != 1 or not isinstance(items, list):
+        raise PublishError(f"{where}: expected schema 1 and a sponsors list")
+    if len(b) > MAX_SPONSORS_BYTES:
+        raise PublishError(f"{where} is {len(b)} bytes, over {MAX_SPONSORS_BYTES}")
+    for i in items:
+        if not isinstance(i, dict) or not isinstance(i.get("name"), str) or not i["name"].strip():
+            raise PublishError(f"{where}: every sponsor needs a name")
 
 
 def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True, now: float | None = None) -> Local:
@@ -344,7 +362,12 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
         if lacking:
             warnings.append(f"{len(lacking)} mugs with a picture have no vector (quick scan cannot find them): {lacking[:5]}")
     iv = files.get("images", {}).get("version")
-    return Local(catalog, pack, vec, model, deny, iv if isinstance(iv, int) and iv > 0 else 1, warnings)
+    sponsors = None
+    sp = src / "sponsors.json"
+    if sp.is_file():
+        sponsors = sp.read_bytes()
+        check_sponsors(sponsors, str(sp))
+    return Local(catalog, pack, vec, model, deny, iv if isinstance(iv, int) and iv > 0 else 1, sponsors, warnings)
 
 
 def wanted_ids(mugs: list[dict]) -> set[str]:
@@ -363,7 +386,10 @@ def kind_of(key: str) -> tuple[str, str]:
     return (JSON if key.endswith(".json") else BIN), CACHE_FOREVER
 
 
-OBJECT_PATTERNS = (("catalog.v", ".json"), ("images.", ".pack"), ("catalog.", ".vec"), ("model.", ".tflite"))
+OBJECT_PATTERNS = (
+    ("catalog.v", ".json"), ("images.", ".pack"), ("catalog.", ".vec"), ("model.", ".tflite"), ("sponsors.", ".json"),
+)
+MAX_SPONSORS_BYTES = 200_000
 
 
 def is_release_object(key: str) -> bool:
@@ -430,6 +456,7 @@ def build_release(
     images_enabled: bool,
     deny: list[dict],
     updated: str | None = None,
+    sponsors: bytes | None = None,
 ) -> Release:
     cat = {**catalog, "version": version, "updated": updated or today()}
     cat_b = dumps(cat)
@@ -443,6 +470,10 @@ def build_release(
         objects[vk], objects[mk] = vec, model
         files["vectors"] = {"url": vk, "sha256": sha256(vec), "bytes": len(vec)}
         files["model"] = {"url": mk, "sha256": sha256(model), "bytes": len(model)}
+    if sponsors is not None:
+        sk = f"sponsors.{sha256(sponsors)[:12]}.json"
+        objects[sk] = sponsors
+        files["sponsors"] = {"url": sk, "sha256": sha256(sponsors), "bytes": len(sponsors)}
     manifest = {
         "schema": 1,
         "version": version,
@@ -456,7 +487,8 @@ def build_release(
         "manifest": manifest,
         "image_names": sorted(e["name"] for e in read_pack_names(pack)),
         "content": {"catalog_core": core_sha(catalog), "images": sha256(pack)}
-        | ({"vectors": sha256(vec), "model": sha256(model)} if vec is not None and model is not None else {}),
+        | ({"vectors": sha256(vec), "model": sha256(model)} if vec is not None and model is not None else {})
+        | ({"sponsors": sha256(sponsors)} if sponsors is not None else {}),
         "mugs": len(catalog["mugs"]),
     }
     return Release(version, manifest, objects, record, deny)
@@ -480,6 +512,8 @@ def verify_roundtrip(host: Host, rel: Release) -> None:
             raise PublishError(f"{name}: {f['url']} cannot be read")
         if sha256(b) != f["sha256"] or ("bytes" in f and len(b) != f["bytes"]):
             raise PublishError(f"{name}: {f['url']} reads back with another hash or size")
+        if name == "sponsors":
+            check_sponsors(b, f["url"])
         if name == "catalog":
             cat = json.loads(b)
             if cat["version"] != m["version"]:
@@ -542,6 +576,17 @@ def prune(host: Host, *, keep: int = KEEP, log=print) -> None:
             log(f"  prune  {k}")
 
 
+def live_sponsors(host: Host, live: dict | None) -> bytes | None:
+    """The sponsors file the live manifest names, so a publish without a new list keeps the old one."""
+    f = (live or {}).get("files", {}).get("sponsors")
+    if not f:
+        return None
+    b = host.store.get(f["url"])
+    if b is None or sha256(b) != f["sha256"]:
+        raise PublishError(f"the live sponsors file {f['url']} is gone or damaged")
+    return b
+
+
 def next_images_version(host: Host, pack_sha: str, live: dict | None, floor: int = 1) -> int:
     """The pack version for the next manifest: unchanged bytes keep it, new bytes get one more than any used."""
     if live and live["files"].get("images", {}).get("sha256") == pack_sha:
@@ -573,11 +618,12 @@ def cmd_publish(host: Host, a, log=print) -> int:
     version = max(live["version"] if live else 0, loc.catalog["version"]) + 1
     deny = merge_deny(host.denylist(), loc.denylist)
     enabled = live["images_enabled"] if live else True
+    sponsors = loc.sponsors if loc.sponsors is not None else live_sponsors(host, live)
     rel = build_release(
         loc.catalog, loc.pack, loc.vec, loc.model,
         version=version,
         images_version=next_images_version(host, sha256(loc.pack), live, loc.images_version),
-        images_enabled=enabled, deny=deny,
+        images_enabled=enabled, deny=deny, sponsors=sponsors,
     )
     if live and not a.force:
         recs = host.releases()
@@ -607,7 +653,10 @@ def cmd_rollback(host: Host, a, log=print) -> int:
         if not target:
             raise PublishError(f"version {a.to} is not kept; kept: {sorted(recs)}")
     else:
-        older = [r for v, r in sorted(recs.items(), reverse=True) if v < live["version"] and r["content"] != cur["content"]]
+        def core(r):  # the sponsors list is not rolled back, so it does not make a release "different"
+            return {k: v for k, v in r["content"].items() if k != "sponsors"}
+
+        older = [r for v, r in sorted(recs.items(), reverse=True) if v < live["version"] and core(r) != core(cur)]
         if not older:
             raise PublishError("no older release with other content is kept")
         target = older[0]
@@ -633,7 +682,7 @@ def cmd_rollback(host: Host, a, log=print) -> int:
         cat, pack, vec, model,
         version=version,
         images_version=next_images_version(host, sha256(pack), live),
-        images_enabled=live["images_enabled"], deny=deny,
+        images_enabled=live["images_enabled"], deny=deny, sponsors=live_sponsors(host, live),
     )
     log(f"rollback to the content of version {target['version']}, published as version {version}")
     log(plan_text(host, rel, live))

@@ -24,7 +24,8 @@ Uint8List catalogBytes(
   ),
 );
 
-/// A `manifest.json` for [catalog] and, if given, an image [pack].
+/// A `manifest.json` for [catalog] and, if given, an image [pack] and a
+/// [sponsors] list (published as `sponsors.json`).
 Uint8List manifestBytes({
   int version = 2,
   Uint8List? catalog,
@@ -33,6 +34,8 @@ Uint8List manifestBytes({
   Uint8List? pack,
   int packVersion = 1,
   int schema = 1,
+  Uint8List? sponsors,
+  String? sponsorsHash,
 }) {
   final body = catalog ?? catalogBytes(version);
   return Uint8List.fromList(
@@ -53,6 +56,12 @@ Uint8List manifestBytes({
               'sha256': sha256Of(pack),
               'bytes': pack.length,
               'version': packVersion,
+            },
+          if (sponsors != null)
+            'sponsors': {
+              'url': 'sponsors.json',
+              'sha256': sponsorsHash ?? sha256Of(sponsors),
+              'bytes': sponsors.length,
             },
         },
       }),
@@ -85,18 +94,21 @@ class FakeHost {
   int count(String suffix) =>
       requests.where((r) => r.split(' ')[1].endsWith(suffix)).length;
 
-  /// Publishes [manifest] and the files it names.
+  /// Publishes [manifest] and the files it names (the catalog, the image
+  /// [pack], the [sponsors] list).
   void publish(
     Uint8List manifest, {
     Uint8List? catalog,
     int version = 2,
     Uint8List? pack,
     int packVersion = 1,
+    Uint8List? sponsors,
     String? newEtag,
   }) {
     files['/data/manifest.json'] = manifest;
     if (catalog != null) files['/data/catalog.v$version.json'] = catalog;
     if (pack != null) files['/data/images.v$packVersion.pack'] = pack;
+    if (sponsors != null) files['/data/sponsors.json'] = sponsors;
     if (newEtag != null) etag = newEtag;
   }
 

@@ -154,7 +154,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(Strings.aboutLicenses), findsOneWidget);
-    expect(find.byType(WrapButton), findsNWidgets(3));
+    expect(find.byType(WrapButton), findsNWidgets(4));
     expect(tester.takeException(), isNull);
   });
 

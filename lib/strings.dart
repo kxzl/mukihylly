@@ -1112,6 +1112,42 @@ abstract final class Strings {
     aboutFonts,
   ];
 
+  // Thank you, sponsors.
+
+  /// The title of the sponsors page, and the About button that opens it.
+  static String get sponsorsTitle => _t('sponsorsTitle', 'Thank you, sponsors');
+
+  /// Sponsors page: what sponsors pay for.
+  static String get sponsorsIntro => _t(
+    'sponsorsIntro',
+    'Mukihylly is free for everyone. Sponsors cover the store fees and the '
+        'hosting of the catalog and pictures. Thank you!',
+  );
+
+  /// Sponsors page: sponsoring buys nothing in the app.
+  static String get sponsorsUnlocks => _t(
+    'sponsorsUnlocks',
+    'Sponsoring unlocks nothing. Everything in the app stays free for '
+        'everyone.',
+  );
+
+  /// Sponsors page: the line over the list of names.
+  static String get sponsorsListHeading =>
+      _t('sponsorsListHeading', 'With thanks to');
+
+  /// Sponsors page: only people who chose to be public are named.
+  static String get sponsorsPublicOnly => _t(
+    'sponsorsPublicOnly',
+    'Only sponsors who choose to be public are listed.',
+  );
+
+  /// Sponsors page: nobody is listed yet.
+  static String get sponsorsEmpty =>
+      _t('sponsorsEmpty', 'No sponsors yet. You could be the first.');
+
+  /// Sponsors page: the button that opens the sponsor page in the browser.
+  static String get sponsorsBecome => _t('sponsorsBecome', 'Become a sponsor');
+
   // Not yet owned.
 
   /// Hint inside the search field of Not yet owned.

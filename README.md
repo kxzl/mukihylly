@@ -63,6 +63,16 @@ Contributions are welcome: bug reports, catalog corrections, translations and co
 
 The app is free and has no ads or purchases. If you want to help cover the store fees, you can support the project through GitHub Sponsors (the Sponsor button on this repo). Donations are entirely optional and never unlock anything in the app.
 
+## Thank you, sponsors
+
+<!-- sponsors:start -->
+Mukihylly is free. Sponsors cover the store fees and the hosting. Thank you!
+
+No sponsors yet. You could be the first.
+
+[Become a sponsor](https://github.com/sponsors/kxzl). Sponsoring unlocks nothing in the app.
+<!-- sponsors:end -->
+
 ## Licence
 
 The code is licensed under the GNU General Public License v3.0 (`LICENSE`). The licence covers the code only; mug

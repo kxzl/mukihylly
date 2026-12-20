@@ -17,4 +17,8 @@ abstract final class AppConfig {
 
   /// Where to contact the maintainer or report a picture (GitHub issues).
   static const String reportUrl = 'https://github.com/kxzl/mukihylly/issues';
+
+  /// Where a person becomes a sponsor (GitHub Sponsors). Sponsoring unlocks
+  /// nothing in the app.
+  static const String sponsorUrl = 'https://github.com/sponsors/kxzl';
 }

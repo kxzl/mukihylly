@@ -149,6 +149,10 @@ Made by the owner on 2026-12-03 unless noted.
   The tip products, the cosmetic they unlock and the 14-day or 10-mug unlock below stay as the design for later; they
   are not part of the v1 release. No grant applications for now, and no permission request to Moomin Characters
   before the app goes public (also owner, 2026-12-18).
+- **Thank you, sponsors** (owner, 2026-12-20): About has a "Thank you, sponsors" page and the README a section with the
+  same names. Only public GitHub sponsors of `kxzl` are named (a private sponsor is never listed or counted). Donations
+  unlock nothing and the app collects nothing: the page is plain text from a list kept on the phone, with a link to
+  `https://github.com/sponsors/kxzl` that opens in the browser. See the manifest, section 6.
 - **Catalog data:** JSON, not Parquet. The maintainer writes it by hand from facts, in own words, and publishes it as
   CC0. Corrections come in through a Forgejo issue template in the catalog repository. The catalog is built by the `muki` tool in
   `tools/catalog/` (plan in `docs/design/photo-to-catalog.md`).
@@ -338,7 +342,8 @@ Manifest (`manifest.json`, next to the catalog on the host):
     "catalog": { "url": "catalog.v42.json", "sha256": "..." },
     "images": { "url": "images.v7.pack", "sha256": "...", "bytes": 6300000, "version": 7 },
     "vectors": { "url": "catalog.3f2a9c1b7d40.vec", "sha256": "...", "bytes": 507248 },
-    "model": { "url": "model.cebb3690cddc.tflite", "sha256": "...", "bytes": 24839720 }
+    "model": { "url": "model.cebb3690cddc.tflite", "sha256": "...", "bytes": 24839720 },
+    "sponsors": { "url": "sponsors.a1b2c3d4e5f6.json", "sha256": "...", "bytes": 310 }
   }
 }
 ```
@@ -350,6 +355,12 @@ Manifest (`manifest.json`, next to the catalog on the host):
   only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
   for the user (Settings, Quick scan data); a new vector file (about 0.5 MB) is fetched by itself after a catalog
   refresh when both files are already there. Running scans use the new files from the next first match or start.
+- `sponsors` is the list for the "Thank you, sponsors" page (About): `{"schema":1,"updated":"...","sponsors":[{"name":
+  "..."}]}`, public GitHub sponsors only, made by `tools/sponsors/fetch_sponsors.py` and published with the catalog
+  (`SRC/sponsors.json`). It is optional. The app fetches it after a manifest answer when its SHA-256 differs from the
+  stored copy, checks size and SHA-256, keeps it in `<documents>/catalog/sponsors.json` and shows it offline. Any
+  failure keeps the stored list and never fails the refresh. Names are plain text: no pictures, no links, no avatar
+  requests. A list change alone publishes a new version (the catalog file is fetched again).
 - The publisher names objects by content (`images.<12 hex>.pack`), so a rollback reuses the old objects. The pack
   `version` only goes up; a catalog `version` inside the file always equals the manifest `version`.
 

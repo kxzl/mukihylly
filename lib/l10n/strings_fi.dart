@@ -295,4 +295,12 @@ const Map<String, String> stringsFi = {
   'newPhoneSwitch': 'Vaihdatko Androidin ja iPhonen välillä? Vaiheet 1-4 ovat samat; käytä tiedostoa, älä puhelinsiirtoa.',
   'aboutNoData': 'Emme kerää sinusta mitään emmekä näe, mitä tallennat. Siksi emme myöskään voi hakea tietojasi takaisin: jos puhelin katoaa tai menee rikki, varmuuskopio on ainoa tapa säilyttää kokoelmasi.',
   'aboutNoGuarantee': 'Mukihylly on tehty rakkaudella, ja sen tekee pieni joukko faneja. Se tarjotaan sellaisenaan. Teemme parhaamme, mutta emme voi luvata, että kaikki toimii aina, että katalogi on aina ajan tasalla tai että sovellus on olemassa ikuisesti. Takuita tai käytettävyyslupauksia ei ole. Kiitos ymmärryksestä ja kiitos, että keräät kanssamme.',
+  'sponsorsTitle': 'Kiitos, tukijat',
+  'sponsorsIntro': 'Mukihylly on ilmainen kaikille. Tukijat maksavat sovelluskauppojen maksut sekä luettelon ja kuvien palvelukulut. Kiitos!',
+  'sponsorsUnlocks': 'Tukeminen ei avaa mitään. Kaikki sovelluksessa pysyy ilmaisena kaikille.',
+  'sponsorsListHeading': 'Kiitos',
+  'sponsorsPublicOnly':
+      'Listalla ovat vain tukijat, jotka ovat valinneet näkyvän tuen.',
+  'sponsorsEmpty': 'Ei vielä tukijoita. Voisit olla ensimmäinen.',
+  'sponsorsBecome': 'Ryhdy tukijaksi',
 };

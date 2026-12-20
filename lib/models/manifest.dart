@@ -9,8 +9,8 @@ class UnsupportedManifestSchema implements Exception {
   String toString() => 'UnsupportedManifestSchema: $schema';
 }
 
-/// One file the manifest points at: the catalog, the image pack, or the quick
-/// scan vectors or model.
+/// One file the manifest points at: the catalog, the image pack, the quick
+/// scan vectors or model, or the sponsors list.
 class ManifestFile {
   const ManifestFile({
     required this.url,
@@ -73,6 +73,7 @@ class Manifest {
     this.images,
     this.vectors,
     this.model,
+    this.sponsors,
   });
 
   /// Throws [UnsupportedManifestSchema] for an unknown `schema` and a
@@ -101,6 +102,7 @@ class Manifest {
       images: _images(files['images']),
       vectors: _optional(files['vectors']),
       model: _optional(files['model']),
+      sponsors: _optional(files['sponsors']),
     );
   }
 
@@ -149,6 +151,10 @@ class Manifest {
   /// The quick scan model (`model.tflite`), or null.
   final ManifestFile? model;
 
+  /// The names on the "Thank you, sponsors" page (`sponsors.json`), or null.
+  /// Not needed for anything else, so a bad entry reads as absent.
+  final ManifestFile? sponsors;
+
   Map<String, dynamic> toJson() => {
     'schema': schema,
     'version': version,
@@ -159,6 +165,7 @@ class Manifest {
       'images': ?images?.toJson(),
       'vectors': ?vectors?.toJson(),
       'model': ?model?.toJson(),
+      'sponsors': ?sponsors?.toJson(),
     },
   };
 }

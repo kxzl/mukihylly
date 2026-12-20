@@ -50,11 +50,21 @@ that still hold the name), answer the notice. The vector file is kept (embedding
 
 ## Objects on the host
 
+    sponsors.<sha12>.json      the "Thank you, sponsors" list, optional (see below)
     manifest.json              only mutable file that phones read (cache 60 s)
     catalog.vN.json            version N inside
     images.<sha12>.pack  catalog.<sha12>.vec  model.<sha12>.tflite     immutable, cache one year
     releases/vN.json           manifest of release N plus pack entry names and content hashes
     denylist.json              mug ids that never get a picture again
+
+## Sponsors list
+
+`SRC/sponsors.json` (made by `tools/sponsors/fetch_sponsors.py --out $SRC/sponsors.json`) is published as the
+`sponsors` entry of the manifest, an immutable `sponsors.<sha12>.json` with a sha256 and size, uploaded and read back
+like the other objects. A bad file (not schema 1, a sponsor without a name, over 200 kB) stops the publish before
+anything is written. A publish with no `sponsors.json` in `SRC` keeps the live list. A changed list alone is a content
+change, so it publishes a new version (phones fetch the unchanged catalog again under the new version number).
+`rollback` does not roll the list back: it carries the live one.
 
 ## Tests
 

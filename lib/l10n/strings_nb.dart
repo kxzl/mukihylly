@@ -282,4 +282,13 @@ const Map<String, String> stringsNb = {
   'newPhoneSwitch': 'Bytter du mellom Android og iPhone? Steg 1 til 4 er de samme; bruk filen, ikke telefonoverføringen.',
   'aboutNoData': 'Vi samler ikke inn noe om deg, og vi kan ikke se hva du lagrer. Det betyr også at vi ikke kan hente det tilbake for deg: hvis telefonen blir borte eller går i stykker, er en sikkerhetskopi eneste måten å berge samlingen på.',
   'aboutNoGuarantee': 'Mukihylly er laget med kjærlighet av en liten gruppe fans, og tilbys som den er. Vi gjør så godt vi kan, men vi kan ikke love at alt alltid virker, at katalogen alltid er oppdatert eller at appen finnes for alltid. Det er ingen garantier og ingen løfte om oppetid. Takk for forståelsen, og takk for at du samler sammen med oss.',
+  'sponsorsTitle': 'Takk, sponsorer',
+  'sponsorsIntro': 'Mukihylly er gratis for alle. Sponsorene dekker gebyrene i appbutikkene og driften av katalogen og bildene. Tusen takk!',
+  'sponsorsUnlocks':
+      'Å sponse låser ikke opp noe. Alt i appen er gratis for alle.',
+  'sponsorsListHeading': 'Takk til',
+  'sponsorsPublicOnly':
+      'Bare sponsorer som har valgt å være offentlige, står på lista.',
+  'sponsorsEmpty': 'Ingen sponsorer ennå. Du kan bli den første.',
+  'sponsorsBecome': 'Bli sponsor',
 };

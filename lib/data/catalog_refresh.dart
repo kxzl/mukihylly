@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import '../models/catalog.dart';
 import '../models/manifest.dart';
+import '../models/sponsors.dart';
 import '../strings.dart';
 import 'catalog_cache.dart';
 import 'catalog_repository.dart';
@@ -75,6 +76,11 @@ class CatalogRefresh extends ChangeNotifier {
 
   RefreshState _state = RefreshState.idle;
   Manifest? _manifest;
+  Sponsors _sponsors = Sponsors.none;
+
+  /// The hash of the stored sponsors file: a manifest that names the same
+  /// hash needs no download.
+  String? _sponsorsSha;
   bool _restored = false;
   Future<RefreshState>? _running;
   bool _disposed = false;
@@ -85,6 +91,10 @@ class CatalogRefresh extends ChangeNotifier {
   /// The last manifest seen, from this run or the stored copy. Null before
   /// [restore] has finished or when there never was one.
   Manifest? get manifest => _manifest;
+
+  /// The public sponsors, from the stored list: empty until a list has been
+  /// fetched once. Works offline.
+  Sponsors get sponsors => _sponsors;
 
   /// True once [restore] has read the stored manifest.
   bool get restored => _restored;
@@ -114,6 +124,16 @@ class CatalogRefresh extends ChangeNotifier {
       if (bytes != null) _manifest = await _parseManifest(bytes);
     } catch (_) {
       _manifest = null;
+    }
+    try {
+      final bytes = await _cache.readSponsors();
+      if (bytes != null) {
+        _sponsors = Sponsors.parse(bytes);
+        _sponsorsSha = sha256.convert(bytes).toString();
+      }
+    } catch (_) {
+      _sponsors = Sponsors.none;
+      _sponsorsSha = null;
     }
     _restored = true;
     if (!_disposed) notifyListeners();
@@ -183,6 +203,7 @@ class CatalogRefresh extends ChangeNotifier {
         .timeout(manifestTimeout);
 
     if (response.statusCode == 304) {
+      await _syncSponsors(client);
       await _stamp(etag: etag);
       _set(state: const RefreshState(RefreshPhase.upToDate));
       return;
@@ -200,6 +221,7 @@ class CatalogRefresh extends ChangeNotifier {
       // Still good for this run.
     }
     _set(manifest: manifest);
+    await _syncSponsors(client);
 
     final shown = repository.value.catalog;
     if (shown != null && shown.version >= manifest.version) {
@@ -252,6 +274,40 @@ class CatalogRefresh extends ChangeNotifier {
       // The new catalog is still good for this run; the old cache stays.
     }
     return catalog;
+  }
+
+  /// The most a sponsors list may weigh, whatever the manifest says.
+  static const int _maxSponsorsBytes = 200000;
+
+  /// Brings in the sponsors list when the manifest names one that is not on
+  /// the phone yet. It never fails the refresh: the page is a thank-you, so a
+  /// bad or missing list leaves the stored one as it is.
+  Future<void> _syncSponsors(http.Client client) async {
+    final file = _manifest?.sponsors;
+    if (file == null || file.sha256 == _sponsorsSha) return;
+    try {
+      final response = await client
+          .get(resolveUrl(file.url))
+          .timeout(downloadTimeout);
+      final bytes = response.bodyBytes;
+      if (response.statusCode != 200 ||
+          bytes.length > _maxSponsorsBytes ||
+          (file.bytes != null && file.bytes != bytes.length) ||
+          sha256.convert(bytes).toString() != file.sha256) {
+        return;
+      }
+      final parsed = Sponsors.parse(bytes);
+      try {
+        await _cache.writeSponsors(bytes);
+      } catch (_) {
+        // Still good for this run.
+      }
+      _sponsors = parsed;
+      _sponsorsSha = file.sha256;
+      _set();
+    } catch (_) {
+      // Keep the stored list.
+    }
   }
 
   Future<void> _stamp({required String? etag}) async {

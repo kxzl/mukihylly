@@ -16,7 +16,8 @@ class RefreshStamp {
 /// What is kept of the catalog under `<documents>/catalog/`
 /// (`docs/SPEC.md`, section 6): the last good catalog as the downloaded bytes
 /// (`catalog.json`), the last manifest (`manifest.json`, with its
-/// `images_enabled` flag) and the time of the last check (`refresh.json`).
+/// `images_enabled` flag), the sponsors list (`sponsors.json`) and the time of
+/// the last check (`refresh.json`).
 class CatalogCache {
   /// [documents] gives the app documents folder.
   const CatalogCache(this.documents);
@@ -56,6 +57,12 @@ class CatalogCache {
 
   /// Replaces the stored manifest bytes.
   Future<void> writeManifest(Uint8List bytes) => _write('manifest.json', bytes);
+
+  /// The stored sponsors list bytes (`sponsors.json`), or null.
+  Future<Uint8List?> readSponsors() => _read('sponsors.json');
+
+  /// Replaces the stored sponsors list bytes.
+  Future<void> writeSponsors(Uint8List bytes) => _write('sponsors.json', bytes);
 
   /// The last check, or an empty stamp if there is none or it is unreadable.
   Future<RefreshStamp> readStamp() async {

@@ -54,7 +54,7 @@ class _LongPressHintState extends State<LongPressHint> {
       child: Row(
         spacing: AppSpacing.xs,
         children: [
-          PencilIcon(PencilGlyph.touch, size: 16, ink: ink),
+          PencilIcon(PencilGlyph.touch, size: 20, ink: ink),
           Flexible(
             child: Text(
               Strings.longPressHint,

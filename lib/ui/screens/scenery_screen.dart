@@ -238,7 +238,7 @@ class _RandomThumb extends StatelessWidget {
     final tile = ColoredBox(
       color: c.lavender,
       child: Center(
-        child: InkIcon(PencilGlyph.shuffle, size: 32, ink: c.inkFixed),
+        child: InkIcon(PencilGlyph.shuffle, size: 36, ink: c.inkFixed),
       ),
     );
     if (selected) {

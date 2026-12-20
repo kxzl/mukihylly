@@ -161,6 +161,21 @@ List<_NoteData> _notes(
         value: settings.motion,
         onChanged: (v) => change((s) => s.copyWith(motion: v)),
       ),
+      SettingRow<UiSize>(
+        title: Strings.uiSizeTitle,
+        state: switch (settings.uiSize) {
+          UiSize.normal => Strings.uiSizeNormalState,
+          UiSize.large => Strings.uiSizeLargeState,
+          UiSize.extraLarge => Strings.uiSizeExtraLargeState,
+        },
+        options: [
+          SegmentOption(UiSize.normal, Strings.uiSizeNormal),
+          SegmentOption(UiSize.large, Strings.uiSizeLarge),
+          SegmentOption(UiSize.extraLarge, Strings.uiSizeExtraLarge),
+        ],
+        value: settings.uiSize,
+        onChanged: (v) => change((s) => s.copyWith(uiSize: v)),
+      ),
     ]),
     _NoteData(Strings.groupCollection, PencilDoodleKind.cup, [
       SettingRow<HomeView>(

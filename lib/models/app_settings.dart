@@ -5,6 +5,20 @@ enum ThemeSetting { system, light, dark }
 /// reduced-motion request from the phone, [reduced] always uses the 150 ms fade.
 enum MotionSetting { system, full, reduced }
 
+/// How big text, icons and buttons are. [normal] is the large default for
+/// older eyes; the other steps multiply it. The phone's own font size still
+/// applies on top (see `UiScale`).
+enum UiSize {
+  normal(1),
+  large(1.15),
+  extraLarge(1.3);
+
+  const UiSize(this.factor);
+
+  /// What the whole interface is multiplied by.
+  final double factor;
+}
+
 /// The tab the app opens on.
 enum HomeView { shelf, missing }
 
@@ -33,6 +47,7 @@ class AppSettings {
   const AppSettings({
     this.theme = ThemeSetting.system,
     this.motion = MotionSetting.system,
+    this.uiSize = UiSize.normal,
     this.homeView = HomeView.shelf,
     this.sort = SortOrder.name,
     this.currency = DisplayCurrency.eur,
@@ -67,6 +82,7 @@ class AppSettings {
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
       motion: pick(MotionSetting.values, 'motion', MotionSetting.system),
+      uiSize: pick(UiSize.values, 'uiSize', UiSize.normal),
       homeView: pick(HomeView.values, 'homeView', HomeView.shelf),
       sort: pick(SortOrder.values, 'sort', SortOrder.name),
       currency: DisplayCurrency.values.firstWhere(
@@ -105,6 +121,9 @@ class AppSettings {
 
   final ThemeSetting theme;
   final MotionSetting motion;
+
+  /// "Text and button size": how big the whole interface is.
+  final UiSize uiSize;
 
   /// "Opens with": the shelf or Not yet owned.
   final HomeView homeView;
@@ -152,6 +171,7 @@ class AppSettings {
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
+    UiSize? uiSize,
     HomeView? homeView,
     SortOrder? sort,
     DisplayCurrency? currency,
@@ -169,6 +189,7 @@ class AppSettings {
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
+    uiSize: uiSize ?? this.uiSize,
     homeView: homeView ?? this.homeView,
     sort: sort ?? this.sort,
     currency: currency ?? this.currency,
@@ -188,6 +209,7 @@ class AppSettings {
   Map<String, dynamic> toJson() => {
     'theme': theme.name,
     'motion': motion.name,
+    'uiSize': uiSize.name,
     'homeView': homeView.name,
     'sort': sort.name,
     'currency': currency.code,
@@ -209,6 +231,7 @@ class AppSettings {
       other is AppSettings &&
       other.theme == theme &&
       other.motion == motion &&
+      other.uiSize == uiSize &&
       other.homeView == homeView &&
       other.sort == sort &&
       other.currency == currency &&
@@ -228,6 +251,7 @@ class AppSettings {
   int get hashCode => Object.hash(
     theme,
     motion,
+    uiSize,
     homeView,
     sort,
     currency,

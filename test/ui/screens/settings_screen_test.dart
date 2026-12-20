@@ -68,7 +68,7 @@ Future<CollectionStore> pumpSettingsNarrow(
   ThemeData? theme,
   double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(360, 4000);
+  tester.view.physicalSize = const Size(360, 6000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final store = fakeCollection();

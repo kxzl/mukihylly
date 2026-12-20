@@ -114,7 +114,7 @@ class RibbonBookmark extends StatelessWidget {
             ),
             child: Align(
               alignment: const Alignment(0, 0.35),
-              child: PencilIcon(glyph, size: 24, ink: colors.noteInk),
+              child: PencilIcon(glyph, size: 28, ink: colors.noteInk),
             ),
           ),
         ),
@@ -189,7 +189,7 @@ class DogEarBack extends StatelessWidget {
             ),
             child: const Align(
               alignment: Alignment(-0.45, -0.45),
-              child: PencilIcon(PencilGlyph.back, size: 20),
+              child: PencilIcon(PencilGlyph.back, size: 24),
             ),
           ),
         ),

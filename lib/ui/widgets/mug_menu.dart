@@ -29,7 +29,11 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
   final box = context.findRenderObject();
   final overlay = Overlay.of(context).context.findRenderObject();
   if (box is! RenderBox || overlay is! RenderBox || !box.attached) return;
-  final origin = at ?? box.localToGlobal(box.size.center(Offset.zero));
+  // A global point is turned into the overlay's own space: the overlay may be
+  // drawn bigger than the screen (the size setting).
+  final origin = overlay.globalToLocal(
+    at ?? box.localToGlobal(box.size.center(Offset.zero)),
+  );
   final position = RelativeRect.fromRect(
     origin & Size.zero,
     Offset.zero & overlay.size,

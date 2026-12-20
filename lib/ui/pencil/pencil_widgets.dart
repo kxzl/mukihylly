@@ -1038,7 +1038,7 @@ class PencilSignTitle extends StatelessWidget {
     super.key,
     this.stringLength = _T.signString,
     this.size = AppTextSizes.sign,
-  }) : assert(size >= AppTextSizes.title, 'Hand lettering starts at 20 dp');
+  }) : assert(size >= AppTextSizes.handMin, 'Hand lettering starts at 20 dp');
 
   final String text;
   final double stringLength;
@@ -1113,7 +1113,7 @@ class PencilSignTitle extends StatelessWidget {
     double width,
   ) {
     if (!width.isFinite || words.isEmpty) return full;
-    final floor = _shrink(words, hand, size, width, AppTextSizes.title);
+    final floor = _shrink(words, hand, size, width, AppTextSizes.handMin);
     if (full <= floor) return full;
     return math.max(floor, _shrink(words, hand, full, width, floor));
   }

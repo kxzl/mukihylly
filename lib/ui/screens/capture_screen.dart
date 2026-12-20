@@ -125,25 +125,33 @@ class _Viewfinder extends StatelessWidget {
             final width = box.maxWidth * _outlineShare;
             return Align(
               alignment: const Alignment(0, -0.2),
+              // On a short view (large text, a small window) the outline and
+              // the hint shrink together instead of overflowing.
               child: IgnorePointer(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.m,
-                  children: [
-                    MugOutline(width: width),
-                    PencilCard(
-                      carriesText: false,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.m,
-                        vertical: AppSpacing.s,
-                      ),
-                      child: Text(
-                        Strings.captureHint,
-                        textAlign: TextAlign.center,
-                        style: text.bodyMedium,
-                      ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: box.maxWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.m,
+                      children: [
+                        MugOutline(width: width),
+                        PencilCard(
+                          carriesText: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.m,
+                            vertical: AppSpacing.s,
+                          ),
+                          child: Text(
+                            Strings.captureHint,
+                            textAlign: TextAlign.center,
+                            style: text.bodyMedium,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             );

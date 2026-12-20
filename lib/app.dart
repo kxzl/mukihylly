@@ -43,6 +43,7 @@ import 'ui/book/paper_lift.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
 import 'ui/support_scope.dart';
+import 'ui/ui_scale.dart';
 import 'ui/treat_scope.dart';
 
 /// Root widget. Opens on the home screen; every screen is a named route from
@@ -316,8 +317,16 @@ class _AppShellState extends State<_AppShell> {
         // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) =>
-          GlyphWarmUp(child: _withMotion(context, settings.motion, child)),
+      builder: (context, child) => GlyphWarmUp(
+        // The size step wraps the motion fix, which reads the zoomed
+        // MediaQuery.
+        child: UiScaleZoom(
+          size: settings.uiSize,
+          child: Builder(
+            builder: (context) => _withMotion(context, settings.motion, child),
+          ),
+        ),
+      ),
       initialRoute: AppRoutes.home,
       onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
       onGenerateRoute: AppRoutes.onGenerateRoute,

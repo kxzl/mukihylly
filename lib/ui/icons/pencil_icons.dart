@@ -93,7 +93,7 @@ class PencilIcon extends StatelessWidget {
   const PencilIcon(
     this.glyph, {
     super.key,
-    this.size = 24,
+    this.size = AppIconSizes.icon,
     this.semanticLabel,
     this.ink,
     this.rich,

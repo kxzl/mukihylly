@@ -19,6 +19,7 @@ import '../pencil/pencil.dart';
 import '../pencil/pencil_painters.dart' show FieldPainter;
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
+import '../ui_scale.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
@@ -74,8 +75,7 @@ class MugDetailScreen extends StatelessWidget {
         slivers: [SliverFillRemaining(hasScrollBody: false, child: message)],
       );
     }
-    final large =
-        MediaQuery.textScalerOf(context).scale(1) >= BookTokens.largeTextScale;
+    final large = UiScale.textFactorOf(context) >= BookTokens.largeTextScale;
     return BookPage(
       pageKey: 'mug:$mugId',
       crease: BookCrease.spread,
@@ -376,8 +376,7 @@ class _KindLine extends StatelessWidget {
 /// True when the text is large enough that a row of two buttons or a label
 /// beside a field no longer fits: the pieces stack instead.
 bool _stack(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(AppTextSizes.button) >
-    AppTextSizes.button * 1.3;
+    UiScale.textFactorOf(context) > BookTokens.stackTextScale;
 
 /// One row of the facts card: a label (with an optional hint under it) on the
 /// left and its value or control on the right. A large text size stacks the

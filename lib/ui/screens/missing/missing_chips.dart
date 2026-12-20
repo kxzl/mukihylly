@@ -81,7 +81,8 @@ class MissingFilterChips extends StatelessWidget {
   }
 }
 
-/// One line of chips that scrolls sideways when it is wider than the screen.
+/// A group of chips that wraps onto more lines when it is wider than the
+/// screen, so no chip hides off the edge at large sizes.
 class _ChipRow extends StatelessWidget {
   const _ChipRow({super.key, required this.children});
 
@@ -89,13 +90,16 @@ class _ChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
         vertical: AppSpacing.xs,
       ),
-      child: Row(spacing: AppSpacing.s, children: children),
+      child: Wrap(
+        spacing: AppSpacing.s,
+        runSpacing: AppSpacing.s,
+        children: children,
+      ),
     );
   }
 }

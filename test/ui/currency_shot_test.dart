@@ -71,6 +71,6 @@ void main() {
       File('$out/mug-detail-converted.png')
           .writeAsBytesSync(bytes!.buffer.asUint8List());
     });
-    expect(find.text('€20 (≈ NOK 232)'), findsOneWidget);
+    expect(find.text('€20 (about NOK 232)'), findsOneWidget);
   });
 }

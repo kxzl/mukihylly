@@ -31,7 +31,7 @@ String? convertedMoney(
   return eur == null || rate == null ? null : Strings.money(eur * rate, to);
 }
 
-/// What to show next to a value the user typed: "€20 (≈ NOK 232)". Null when
+/// What to show next to a value the user typed: "€20 (about NOK 232)". Null when
 /// the value is already in the display currency, or when the typed currency or
 /// the display currency has no rate. The stored value never changes.
 String? valueWithConversion(

@@ -207,7 +207,7 @@ void main() {
           catalog: withRates({'NOK': 11.48, 'SEK': 11.05}),
           store: store,
         );
-        expect(tester.widget<Text>(converted).data, '€20 (≈ NOK 230)');
+        expect(tester.widget<Text>(converted).data, '€20 (about NOK 230)');
       });
 
       testWidgets('a rejected catalog rate falls back to the built-in one', (
@@ -223,7 +223,7 @@ void main() {
           catalog: withRates({'NOK': 1000}),
           store: store,
         );
-        expect(tester.widget<Text>(converted).data, '€20 (≈ NOK 232)');
+        expect(tester.widget<Text>(converted).data, '€20 (about NOK 232)');
       });
 
       testWidgets('no line when the value is in the display currency', (
@@ -248,7 +248,7 @@ void main() {
 
         await tester.enterText(valueField, '30');
         await tester.pump();
-        expect(tester.widget<Text>(converted).data, '€30 (≈ NOK 348)');
+        expect(tester.widget<Text>(converted).data, '€30 (about NOK 348)');
         expect(store.value.entryOf('v1')!.value, 30);
 
         await tester.enterText(valueField, '');

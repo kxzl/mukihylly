@@ -223,10 +223,10 @@ abstract final class Strings {
   }
 
   /// A value the user typed, with its rough amount in the display currency:
-  /// "€20 (≈ NOK 232)". [own] and [converted] come from [money].
+  /// "€20 (about NOK 232)". [own] and [converted] come from [money].
   static String valueConverted(String own, String converted) => _f(
     'valueConverted',
-    '{own} (≈ {converted})',
+    '{own} (about {converted})',
     {'own': own, 'converted': converted},
   );
 

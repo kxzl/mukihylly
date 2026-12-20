@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/eur_rates.dart';
@@ -305,11 +306,11 @@ void main() {
     test('shows the conversion when the currencies differ', () {
       expect(
         valueWithConversion(20, 'EUR', DisplayCurrency.nok),
-        '€20 (≈ NOK 232)',
+        '€20 (about NOK 232)',
       );
       expect(
         valueWithConversion(232, 'NOK', DisplayCurrency.eur),
-        'NOK 232 (≈ €20)',
+        'NOK 232 (about €20)',
       );
     });
 
@@ -317,8 +318,25 @@ void main() {
       final rates = EurRates.tryFromJson({'NOK': 11.48})!;
       expect(
         valueWithConversion(20, 'EUR', DisplayCurrency.nok, rates),
-        '€20 (≈ NOK 230)',
+        '€20 (about NOK 230)',
       );
+    });
+
+    test('the wording follows the language', () {
+      addTearDown(() => L10n.setLanguage('en'));
+      final text = {
+        for (final code in L10n.supported)
+          code: (() {
+            L10n.setLanguage(code);
+            return valueWithConversion(20, 'EUR', DisplayCurrency.nok);
+          })(),
+      };
+      expect(text, {
+        'en': '€20 (about NOK 232)',
+        'nb': '€20 (ca. NOK 232)',
+        'fi': '€20 (n. NOK 232)',
+        'sv': '€20 (ca NOK 232)',
+      });
     });
 
     test('shows nothing for the display currency or an unknown one', () {

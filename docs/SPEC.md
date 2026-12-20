@@ -279,7 +279,7 @@ Made by the owner on 2026-12-03 unless noted.
    `tools/publish/rates.py` from the ECB reference rates) when each rate is positive and within 50 percent of the
    built-in one; a rate that fails that check falls back to the built-in one. A value the user typed keeps its own
    currency; where it is shown in a different currency from the display one, the detail page adds the conversion:
-   "€20 (≈ NOK 232)". Nothing stored changes.
+   "€20 (about NOK 232)". Nothing stored changes.
 4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
    keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
    call.

@@ -404,4 +404,17 @@ const Map<String, String> stringsFi = {
   'picturesUpdateAvailable': 'Päivitys saatavilla ({size})',
   'picturesDownloadAsk': 'Kuvat vievät {size}. Käytä Wi-Fiä, jos voit.',
   'guideRange': '{low} – {high}',
+  'signBack': 'Palaan pian, kahvilla',
+  'anniversaryMugOne': 'Vuosi sitten tänään hyllyysi tuli {mug}.',
+  'anniversaryMugMany': '{years} vuotta sitten tänään hyllyysi tuli {mug}.',
+  'anniversaryGroupOne': 'Vuosi sitten tänään hyllyysi tuli {count} mukia.',
+  'anniversaryGroupMany':
+      '{years} vuotta sitten tänään hyllyysi tuli {count} mukia.',
+  'stampNumber': 'Nro {n}',
+  'bookplateTitle': 'Ex libris',
+  'bookplateMugsOne': '1 muki, hyvässä tallessa.',
+  'bookplateMugsMany': '{n} mukia, hyvässä tallessa.',
+  'colophonFin': 'Loppu.',
+  'colophonEnd': 'Siinä kaikki hyllysi mukit.',
+  'colophonPrint': 'Kirjasimina Patrick Hand ja Nunito. Piirretty lyijykynällä, painettu puhelimellasi.',
 };

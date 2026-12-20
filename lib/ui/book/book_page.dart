@@ -12,6 +12,7 @@ import '../scene_scope.dart';
 import '../ui_scale.dart';
 import 'book_chrome.dart';
 import 'book_gag.dart';
+import 'bookplate.dart';
 import 'book_preview.dart';
 import 'book_print.dart';
 import 'book_tabs.dart';
@@ -108,6 +109,7 @@ class BookPage extends StatefulWidget {
     this.front = true,
     this.tabs,
     this.gagSpots = const [],
+    this.bookplate,
   });
 
   /// Stable id of the page: seeds its gags and its print.
@@ -138,6 +140,11 @@ class BookPage extends StatefulWidget {
 
   /// Where a critter may land on this page ([BookGag]).
   final List<BookGagSpot> gagSpots;
+
+  /// A card that slides down from under the title sign when the page is
+  /// pulled down at its top ([TopPull]), or null for none. It takes no touch.
+  /// A page too short to scroll cannot be pulled, so it never shows there.
+  final Widget? bookplate;
 
   /// The page around [context]. Needs a [BookPage] above it.
   static BookPageState of(BuildContext context) {
@@ -176,6 +183,9 @@ class _BookPageState extends State<BookPage>
   /// The paper lift at the end of the scroll: it only repaints the floor
   /// sheet and moves the list's transform.
   late final PaperLift _lift = PaperLift(this);
+
+  /// The pull past the top, for the bookplate.
+  late final TopPull _pull = TopPull();
 
   /// The page's own run, from its stand-up to the end of its gag, when no
   /// page change drives it (a pushed page, after its turn).
@@ -397,6 +407,7 @@ class _BookPageState extends State<BookPage>
     _scroll.dispose();
     _own.dispose();
     _lift.dispose();
+    _pull.dispose();
     _extent.dispose();
     _tabsInset.dispose();
     super.dispose();
@@ -545,6 +556,15 @@ class _BookPageState extends State<BookPage>
               child: const BookGutter(),
             ),
             PageStackEdge(bottom: widget.tabs != null),
+            // The bookplate slides out from under the header, above the wall
+            // and the floor, and never over the header's own buttons.
+            if (widget.bookplate != null)
+              Positioned(
+                left: gutter,
+                right: BookTokens.stackEdge,
+                top: padding.top + _headerHeight,
+                child: PullReveal(pull: _pull, child: widget.bookplate!),
+              ),
             if (widget.header != null)
               Positioned(
                 left: gutter,
@@ -586,7 +606,10 @@ class _BookPageState extends State<BookPage>
   Widget _list(BuildContext context, double gap) {
     final motion = AppMotion.of(context);
     return NotificationListener<ScrollNotification>(
-      onNotification: (n) => _lift.handle(n, motion),
+      onNotification: (n) {
+        if (widget.bookplate != null) _pull.handle(n);
+        return _lift.handle(n, motion);
+      },
       child: CustomScrollView(
         controller: _controller,
         // Also set here, not only on the app: the page is safe under any

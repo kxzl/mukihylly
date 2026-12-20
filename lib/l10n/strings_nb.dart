@@ -410,4 +410,17 @@ const Map<String, String> stringsNb = {
   'picturesUpdateAvailable': 'Oppdatering finnes ({size})',
   'picturesDownloadAsk': 'Bildene er på {size}. Bruk Wi-Fi hvis du kan.',
   'guideRange': '{low} til {high}',
+  'signBack': 'Straks tilbake, tar en kaffe',
+  'anniversaryMugOne': 'For ett år siden i dag kom {mug} på hylla di.',
+  'anniversaryMugMany': 'For {years} år siden i dag kom {mug} på hylla di.',
+  'anniversaryGroupOne': 'For ett år siden i dag kom {count} krus på hylla di.',
+  'anniversaryGroupMany':
+      'For {years} år siden i dag kom {count} krus på hylla di.',
+  'stampNumber': 'Nr. {n}',
+  'bookplateTitle': 'Ex libris',
+  'bookplateMugsOne': '1 krus, tatt godt vare på.',
+  'bookplateMugsMany': '{n} krus, tatt godt vare på.',
+  'colophonFin': 'Slutt.',
+  'colophonEnd': 'Det var alle krusene på hylla di.',
+  'colophonPrint': 'Satt med Patrick Hand og Nunito. Tegnet med blyant, trykket på telefonen din.',
 };

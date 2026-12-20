@@ -463,6 +463,9 @@ still stand (shadow, no motion).
 | Mark a mug | the piece hops (scale 1 to 1.12 to 1) and the heart pops | 200 ms |
 | Press | the piece rises 2 dp and its sliver grows, springs back | 90 ms, 180 ms |
 | Paper lift | at the end of a scroll the floor sheet, hinged at the spine, lifts its free edge up to 8 dp under the finger (flat shadow under the edge grows 4 dp), then settles (on iOS it follows the bounce; a page shorter than the screen does not scroll, so it does not lift); no stretch or glow; none under reduced motion | follows the finger, settles in 200 ms (`BookTokens.lift*`, `AppMotion.liftSettle`) |
+| Sign swing (easter egg) | tap the title sign: it swings once about its strings (rotation only); five taps in a row (each within 2 s) squash it over to its back "Back soon, gone for coffee" for 2.5 s; reduced motion: no swing, a 150 ms fade | 290 ms swing, 220 ms turn |
+| Rubber stamp (easter egg) | at 25, 50, 75, 100, 150, ... owned mugs the "Owned" slip gets a red stamp ("No. 50") that thumps down once the slip is up (scale 1.4 to 1, tilt 8 degrees to rest); once per milestone (`AppSettings.stampedMilestone`); reduced motion: stamp shown with the slip, no thump | 180 ms |
+| Bookplate (easter egg) | pulled down at the top of the Shelf (64 dp; bouncing or clamping physics, neither is changed) a card slides out from under the title sign and back when the finger lets go; reduced motion: fades in, stays 1.5 s | 220 ms in, 180 ms out |
 
 ## 11. Voice
 

@@ -11,6 +11,7 @@ import '../pencil/pencil.dart';
 import '../capture_scope.dart';
 import '../recognition_scope.dart';
 import '../routes.dart';
+import '../widgets/anniversary_host.dart';
 import '../widgets/backup_reminder.dart';
 import '../widgets/treat_message.dart';
 import 'scan_screen.dart';
@@ -156,34 +157,36 @@ class _HomeScreenState extends State<HomeScreen> {
     // inside the page ([BookTabs.insetOf]), around the header.
     final header = BackupReminderHost(
       child: TreatMessageHost(
-        child: BookHeader(
-          title: Strings.appName,
-          signSize: AppTextSizes.headline,
-          // The strings of the sign stay short: they only need to reach the top.
-          stringLength: 6,
-          // The scan button needs the camera services and a matcher: without
-          // either (no recognition model on the phone) it is not there.
-          leading:
-              CaptureScope.of(context) != null &&
-                  RecognitionScope.maybeOf(context) != null
-              ? Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.s),
-                  child: Tooltip(
-                    message: Strings.scanOpen,
-                    excludeFromSemantics: true,
-                    child: PencilStickerButton(
-                      key: const ValueKey('scan-open'),
-                      glyph: PencilGlyph.camera,
-                      label: Strings.scanOpen,
-                      onPressed: () => ScanScreen.open(context),
+        child: AnniversaryHost(
+          child: BookHeader(
+            title: Strings.appName,
+            signSize: AppTextSizes.headline,
+            // The strings of the sign stay short: they only need to reach the top.
+            stringLength: 6,
+            // The scan button needs the camera services and a matcher: without
+            // either (no recognition model on the phone) it is not there.
+            leading:
+                CaptureScope.of(context) != null &&
+                    RecognitionScope.maybeOf(context) != null
+                ? Padding(
+                    padding: const EdgeInsets.only(left: AppSpacing.s),
+                    child: Tooltip(
+                      message: Strings.scanOpen,
+                      excludeFromSemantics: true,
+                      child: PencilStickerButton(
+                        key: const ValueKey('scan-open'),
+                        glyph: PencilGlyph.camera,
+                        label: Strings.scanOpen,
+                        onPressed: () => ScanScreen.open(context),
+                      ),
                     ),
-                  ),
-                )
-              : null,
-          ribbon: RibbonBookmark(
-            label: Strings.navSettings,
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.settings),
+                  )
+                : null,
+            ribbon: RibbonBookmark(
+              label: Strings.navSettings,
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.settings),
+            ),
           ),
         ),
       ),
@@ -197,6 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.shelfBird, HomeGags.shelfCat],
+        bookplate: const ShelfBookplate(),
         slivers: [ShelfView(series: widget.series)],
       ),
       HomeTab.missing => BookPage(

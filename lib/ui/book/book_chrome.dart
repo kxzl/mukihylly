@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import 'swing_sign.dart';
 
 /// The top of a book page, pinned on the back wall: the title on its paper
 /// sign in the middle, the [DogEarBack] on the left when [back] is true, and
@@ -60,8 +61,8 @@ class BookHeader extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Semantics(
                 header: true,
-                child: PencilSignTitle(
-                  title,
+                child: SwingSign(
+                  title: title,
                   size: signSize,
                   stringLength: stringLength,
                 ),

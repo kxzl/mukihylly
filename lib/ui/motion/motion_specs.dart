@@ -17,6 +17,16 @@ abstract final class MotionSpecs {
   /// reach for it.
   static const Duration noteHoldUndo = Duration(milliseconds: 4000);
 
+  /// How long a slip with a rubber stamp stays: the stamp lands after the slip
+  /// is up, so the slip keeps its 1.8 s after that.
+  static const Duration noteHoldStamp = Duration(milliseconds: 2200);
+
+  /// The stamp comes down onto the slip: scale from [stampScale] to 1, tilt
+  /// from [stampTiltFrom] degrees.
+  static const Duration stampThump = Duration(milliseconds: 180);
+  static const double stampScale = 1.4;
+  static const double stampTiltFrom = 8;
+
   /// Sticky note peel-off (prototype `note-out`): ease-in, up and to the side.
   static const Curve noteOutCurve = Curves.easeIn;
 

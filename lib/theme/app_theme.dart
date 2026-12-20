@@ -789,9 +789,6 @@ class AppSticker extends ThemeExtension<AppSticker> {
   static const BorderRadius tagRadius = BorderRadius.all(
     Radius.circular(AppRadii.tag),
   );
-  static const BorderRadius pillRadius = BorderRadius.all(
-    Radius.circular(AppRadii.pill),
-  );
 
   /// The thick outline of a sticker.
   BorderSide get outline =>
@@ -1271,7 +1268,6 @@ abstract final class PencilTokens {
 
   // The calm area under text: solid paper this far beyond the text box.
   static const double calmSide = 8;
-  static const double calmVertical = 6;
 
   /// Pictures of pieces whose size changes with content (cards, mugs, tags)
   /// are recorded at sizes rounded to this, so near sizes share one.
@@ -1290,7 +1286,6 @@ abstract final class PencilTokens {
   static const double switchWidth = 64;
   static const double switchHeight = 40;
   static const double switchThumb = 32;
-  static const double stickerSize = 60;
   static const double badgeSize = 44;
   static const double tagString = 5;
   static const double signString = 30;
@@ -1841,7 +1836,3 @@ extension PencilThemeContext on BuildContext {
 /// Test switch: when true, every kit text is drawn transparent, so a test
 /// can measure the pixels behind it. Honoured in debug builds only.
 bool debugPencilHideText = false;
-
-/// Tokens of the kit's book pieces (die-cut mugs, steps, critters, prints):
-/// package B2 edits only this class.
-abstract final class ArtBookTokens {}

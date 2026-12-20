@@ -81,12 +81,19 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   bool _dirty = false;
   bool _disposed = false;
   int _dataRevision = 0;
+  int _replaced = 0;
+  bool _keptBadFile = false;
   Future<void> _writing = Future.value();
 
   /// Counts the changes a person made to the collection (marks, copies,
   /// values, notes, photos, an import). Settings and the quiet PNG to WebP
   /// move of a photo do not count. The backup reminder reads it.
   int get dataRevision => _dataRevision;
+
+  /// True when [load] found a file it could not read and moved it aside
+  /// (`user_data.json.bad`), so the collection started empty. The automatic
+  /// copy then keeps every older backup file instead of pruning them.
+  bool get keptBadFile => _keptBadFile;
 
   @override
   void dispose() {
@@ -101,15 +108,26 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// `user_data.json.bad`). Await it before the first frame; a change made
   /// before it completes is replaced by what the file holds.
   Future<void> load() async {
-    final text = await file.read();
-    var state = const CollectionState(loaded: true);
-    if (text != null) {
-      final parsed = decode(text);
-      if (parsed == null) {
-        await file.keepBad();
-      } else {
-        state = parsed;
+    String? text;
+    var readable = true;
+    try {
+      text = await file.read();
+    } catch (_) {
+      // A passing I/O error gets one more try; bad bytes fail again.
+      try {
+        text = await file.read();
+      } catch (_) {
+        readable = false;
       }
+    }
+    var state = const CollectionState(loaded: true);
+    final parsed = text == null ? null : decode(text);
+    if (parsed != null) {
+      state = parsed;
+    } else if (!readable || text != null) {
+      // A file is there but cannot be used: keep it aside, never write over it.
+      await file.keepBad();
+      _keptBadFile = true;
     }
     if (!_disposed) value = state;
   }
@@ -373,7 +391,16 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       settings: state.settings,
       loaded: true,
     );
-    await file.write(encode(next));
+    final text = encode(next);
+    // In the same queue as every other save: two writes at once would share
+    // the side file. A save of the old collection that was queued meanwhile
+    // is dropped once this one is on disk.
+    final done = _writing.then((_) async {
+      await file.write(text);
+      _replaced++;
+    });
+    _writing = done.then<void>((_) {}, onError: (_) {});
+    await done;
     _timer?.cancel();
     _timer = null;
     _dirty = false;
@@ -408,7 +435,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     if (_dirty) {
       _dirty = false;
       final text = encode(value);
+      final replaced = _replaced;
       final done = _writing.then((_) async {
+        // An import replaced the file after this text was made: it is stale.
+        if (replaced != _replaced) return false;
         try {
           await file.write(text);
           return true;

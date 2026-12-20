@@ -96,6 +96,60 @@ class BackupService {
 
   static const String _photosFolder = 'photos';
 
+  /// The file an import writes before it swaps the photos folder: the
+  /// collection text it is about to save. [recoverImport] reads it at the next
+  /// start when the phone died half way.
+  static const String importJournal = 'backup_import.json';
+
+  /// Finishes or undoes an import that was cut off (the app was killed while
+  /// the photos folder was being swapped). Call at start, before the
+  /// collection is loaded. If the collection on disk is the imported one, the
+  /// old photos go; otherwise the old photos folder is put back. Never throws.
+  static Future<void> recoverImport(Directory documents) async {
+    final root = documents.path;
+    final journal = File('$root/$importJournal');
+    final photos = Directory('$root/$_photosFolder');
+    final old = Directory('$root/$_photosFolder.old');
+    try {
+      if (!await journal.exists()) {
+        if (!await old.exists()) return;
+        if (!await photos.exists()) {
+          await old.rename(photos.path);
+          return;
+        }
+        // Most likely the import finished and only deleting the old photos
+        // was cut off. A photo that is not in the new folder is moved over
+        // anyway (an orphan costs a little space; a lost photo is for ever).
+        await for (final f in old.list()) {
+          if (f is! File) continue;
+          final name = f.uri.pathSegments.last;
+          final to = File('${photos.path}/$name');
+          if (!await to.exists()) await f.rename(to.path);
+        }
+        await _delete(old.path);
+        return;
+      }
+      final target = await journal.readAsString();
+      String? current;
+      try {
+        current = await File('$root/user_data.json').readAsString();
+      } catch (_) {
+        current = null;
+      }
+      if (current == target) {
+        // The imported collection is on disk: keep the imported photos.
+        if (await photos.exists()) await _delete(old.path);
+      } else if (await old.exists()) {
+        // The old collection is on disk: put its photos back.
+        await _delete(photos.path);
+        await old.rename(photos.path);
+      }
+      await journal.delete();
+    } catch (_) {
+      // Best effort: the side folders stay and nothing is deleted.
+    }
+  }
+
   /// The service the app uses: the real documents and temp folders, the system
   /// share sheet and the system file picker.
   factory BackupService.fromConfig(
@@ -253,9 +307,16 @@ class BackupService {
     }
     try {
       final state = _decodeChecked(document);
+      // A side folder left by an import that was cut off is put back first
+      // (it may hold the only copy of the photos), then cleared.
+      await recoverImport(Directory(root));
       await _delete(oldPath);
       final photos = Directory(photosPath);
       final hadPhotos = await photos.exists();
+      // What the collection file will hold once the import is done: if the
+      // app dies during the swap, the next start compares it with the file.
+      final journal = File('$root/$importJournal');
+      await journal.writeAsString(CollectionStore.encode(state), flush: true);
       if (hadPhotos) await photos.rename(oldPath);
       try {
         await Directory(stagePath).rename(photosPath);
@@ -264,8 +325,11 @@ class BackupService {
       } catch (_) {
         await _delete(photosPath);
         if (hadPhotos) await Directory(oldPath).rename(photosPath);
+        await _deleteFile(journal);
         rethrow;
       }
+      // The import is on disk: from here the old photos are only waste.
+      await _deleteFile(journal);
       await _delete(oldPath);
     } on BackupException {
       await _delete(stagePath);
@@ -291,6 +355,14 @@ class BackupService {
     final state = store.decode(document);
     if (state == null) throw const BackupException(BackupProblem.badCollection);
     return state;
+  }
+
+  static Future<void> _deleteFile(File file) async {
+    try {
+      await file.delete();
+    } catch (_) {
+      // Already gone, or left for the next start.
+    }
   }
 
   static Future<void> _delete(String path) async {
@@ -381,6 +453,11 @@ Future<_CollectionRead> _readCollection(String path) async {
   } on FileSystemException {
     throw const BackupException(BackupProblem.unreadable);
   }
+  // Entries of a pack made by the app never share bytes: a file whose entries
+  // add up to more than it holds would write far more than it is (a full disk).
+  final total = await File(path).length();
+  final claimed = reader.entries.fold<int>(0, (sum, e) => sum + e.length);
+  if (claimed > total) throw const BackupException(BackupProblem.notAPack);
   if (!reader.contains(BackupService.collectionEntry)) {
     throw const BackupException(BackupProblem.noCollection);
   }

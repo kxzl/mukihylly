@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -392,4 +393,76 @@ void main() {
       expect(calls[2].arguments, {'uri': 'u', 'name': 'a.mkh'});
     });
   });
+
+  test(
+    'a collection that started empty after a bad file prunes nothing',
+    () async {
+      // The phone's file was damaged: the app kept it aside and started empty.
+      File('${documents.path}/user_data.json').writeAsStringSync('broken');
+      store = CollectionStore(file: CollectionFile(() async => documents));
+      await store.load();
+      expect(store.keptBadFile, isTrue);
+      backup = BackupService(
+        store: store,
+        documents: () async => documents,
+        temp: () async => Directory('${root.path}/temp'),
+        now: () => now,
+        status: status,
+      );
+      copy = AutoCopyService(
+        backup: backup,
+        status: status,
+        platform: folder,
+        now: () => now,
+      );
+      for (final day in [10, 11, 12, 13]) {
+        folder.files[name(day)] = [1];
+      }
+
+      await copy.choose();
+
+      // The older copies hold the real collection: none of them may go.
+      expect(folder.files.keys, containsAll([name(10), name(11), name(12)]));
+      expect(folder.files.keys, contains(name(19)));
+    },
+  );
+
+  test(
+    'a change made while a copy is written still counts as not copied',
+    () async {
+      final slow = _SlowFolder(const PickedFolder('content://tree/mk', 'Mk'));
+      copy = AutoCopyService(
+        backup: backup,
+        status: status,
+        platform: slow,
+        now: () => now,
+      );
+      status.setFolder('content://tree/mk', 'Mk');
+      final running = copy.copyNow();
+      await slow.writing.future;
+      // The copy has its document already; this change is not in it.
+      store.mark('late', Mark.owned);
+      slow.gate.complete();
+      await running;
+
+      expect(status.problem, isNull);
+      expect(status.uncopied, 1);
+    },
+  );
+}
+
+/// A folder whose write waits for [gate].
+class _SlowFolder extends FakeFolder {
+  _SlowFolder(PickedFolder picks) : super(picks: picks);
+
+  final Completer<void> writing = Completer<void>();
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<void> write(String uri, String name, String path) async {
+    final bytes = File(path).readAsBytesSync();
+    writing.complete();
+    await gate.future;
+    files[name] = bytes;
+  }
 }

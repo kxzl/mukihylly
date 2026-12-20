@@ -177,11 +177,13 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         return out
     }
 
-    /** Copies the file at [path] into the folder as [name], replacing a file with that name. */
+    /**
+     * Copies the file at [path] into the folder as [name], replacing a file with that name. The old file goes only
+     * after the new one is complete, so a failed write never leaves the folder without today's copy.
+     */
     private fun write(tree: Uri, name: String, path: String) {
-        children(tree).firstOrNull { it.second == name }?.let {
-            DocumentsContract.deleteDocument(resolver, documentUri(tree, it.first))
-        }
+        val old = children(tree).filter { it.second == name }.map { it.first }
+        // A provider may name the new file "name (1)" while the old one is there.
         val target = DocumentsContract.createDocument(resolver, treeDocumentUri(tree), "application/octet-stream", name)
             ?: throw FolderLost()
         try {
@@ -196,6 +198,27 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             }
             throw e
         }
+        val targetId = DocumentsContract.getDocumentId(target)
+        for (id in old) {
+            if (id == targetId) continue
+            try {
+                DocumentsContract.deleteDocument(resolver, documentUri(tree, id))
+            } catch (ignored: Exception) {
+                // Two copies of one day: the next prune keeps the newest three names.
+            }
+        }
+        try {
+            if (documentName(target) != name) DocumentsContract.renameDocument(resolver, target, name)
+        } catch (ignored: Exception) {
+            // The suffixed name still reads as a backup of that day.
+        }
+    }
+
+    private fun documentName(document: Uri): String? = try {
+        resolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    } catch (e: Exception) {
+        null
     }
 
     companion object {

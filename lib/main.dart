@@ -64,10 +64,11 @@ Future<void> main() async {
   // documents folder is asked at the same time: the shelf needs it to find
   // the user's photos.
   final collection = CollectionStore.fromConfig();
-  final (_, documents) = await (
-    collection.load(),
-    getApplicationDocumentsDirectory(),
-  ).wait;
+  final documents = await getApplicationDocumentsDirectory();
+  // An import cut off half way (the app was killed) is finished or undone
+  // before the collection is read. Usually only checks that a file is absent.
+  await BackupService.recoverImport(documents);
+  await collection.load();
   // The scene Home opens on starts decoding now, while the app builds. The
   // app's scene pick gets a random source from the same seed, so it picks
   // the scene warmed here. The splash is not held (`startHold` is zero):

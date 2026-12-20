@@ -244,11 +244,16 @@ class AutoCopyService {
       if (!await platform.stillAllowed(uri)) {
         throw const FolderCopyException(CopyProblem.lost);
       }
+      // Changes made while the copy is written are not in it: only the ones
+      // counted now are covered.
+      final covered = status.uncopied;
       final file = await backup.export();
       final name = file.uri.pathSegments.last;
       await platform.write(uri, name, file.path);
-      await _prune(uri);
-      status.noteCopyTried();
+      // A collection that started empty because its file was unreadable must
+      // not push the older copies, which still hold it, out of the folder.
+      if (!backup.store.keptBadFile) await _prune(uri);
+      status.noteCopyTried(covered: covered);
     } on FolderCopyException catch (e) {
       status.noteCopyTried(problem: e.problem);
     } on BackupException {

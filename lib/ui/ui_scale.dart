@@ -35,11 +35,6 @@ class UiScale extends InheritedWidget {
   /// The text growth the user sees: the step times the phone's font size.
   final double textFactor;
 
-  /// The interface multiplier under [context]; 1 where there is no setting
-  /// (a widget test that builds a single screen).
-  static double factorOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<UiScale>()?.factor ?? 1;
-
   /// How much bigger than its base size text looks under [context]: the step
   /// times the phone's font size. Layouts that give way to text at large
   /// sizes read this, not `MediaQuery.textScalerOf`, which no longer holds

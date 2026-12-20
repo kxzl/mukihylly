@@ -245,13 +245,6 @@ List<Offset> scissorOval(
   double jitter = PencilTokens.cutJitterSmall,
 }) => scissorCut(densify(Path()..addOval(r)), seed, jitter: jitter);
 
-/// A scissor polygon from any closed path in dp.
-List<Offset> scissorPath(
-  Path p,
-  int seed, {
-  double jitter = PencilTokens.cutJitterSmall,
-}) => scissorCut(densify(p), seed, jitter: jitter);
-
 /// A small irregular disc as [n] vertices (punched holes, nails, dots).
 List<Offset> blobPolygon(Offset c, double r, int seed, int n) {
   final g = PencilRandom(seed);

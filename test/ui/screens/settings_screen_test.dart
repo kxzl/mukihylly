@@ -375,6 +375,8 @@ void main() {
       expect(store.value.settings.sort, SortOrder.series);
       await pick(tester, Strings.sortTitle, Strings.sortYear);
       expect(store.value.settings.sort, SortOrder.year);
+      await pick(tester, Strings.sortTitle, Strings.sortOwned);
+      expect(store.value.settings.sort, SortOrder.owned);
       await pick(tester, Strings.currencyTitle, 'NOK');
       expect(store.value.settings.currency, DisplayCurrency.nok);
       await pick(tester, Strings.currencyTitle, 'SEK');

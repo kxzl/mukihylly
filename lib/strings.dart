@@ -300,7 +300,8 @@ abstract final class Strings {
 
   /// Size pill and state: the default.
   static String get uiSizeNormal => _t('uiSizeNormal', 'Normal');
-  static String get uiSizeNormalState => _t('uiSizeNormalState', 'Big and clear');
+  static String get uiSizeNormalState =>
+      _t('uiSizeNormalState', 'Big and clear');
 
   /// Size pill and state: a step bigger.
   static String get uiSizeLarge => _t('uiSizeLarge', 'Large');
@@ -1205,6 +1206,47 @@ abstract final class Strings {
 
   /// Fact label of the day a mug was marked.
   static String get detailAdded => _t('detailAdded', 'Date added');
+
+  /// Fact label of the date a mug came into the user's hands.
+  static String get ownedLabel => _t('ownedLabel', 'Owned');
+
+  /// Value when only the year is known: "Since 2015".
+  static String ownedSinceYear(int year) =>
+      _f('ownedSinceYear', 'Since {year}', {'year': year});
+
+  /// Value when the user does not know when they got the mug.
+  static String get ownedDateUnknown =>
+      _t('ownedDateUnknown', 'Date not known');
+
+  /// Button next to the owned date.
+  static String get ownedChange => _t('ownedChange', 'Change date');
+
+  /// Title of the sheet where the owned date is edited.
+  static String get ownedSheetTitle =>
+      _t('ownedSheetTitle', 'When did you get this mug?');
+
+  /// Sheet choice: an exact day.
+  static String get ownedExact => _t('ownedExact', 'Exact date');
+
+  /// Sheet choice: only a year.
+  static String get ownedYearOnly => _t('ownedYearOnly', 'Only the year');
+
+  /// Sheet choice: no date at all.
+  static String get ownedUnknown => _t('ownedUnknown', 'I do not know');
+
+  /// Button in the sheet that opens the calendar.
+  static String get ownedPickDay => _t('ownedPickDay', 'Choose a day');
+
+  /// Label of the year list in the sheet (screen readers).
+  static String get ownedYearList => _t('ownedYearList', 'Year');
+
+  /// Save button of the sheet.
+  static String get ownedSave => _t('ownedSave', 'Save');
+
+  /// Sort pill and state: by the date the user got the mug.
+  static String get sortOwned => _t('sortOwned', 'Owned');
+  static String get sortOwnedState =>
+      _t('sortOwnedState', 'Longest owned first');
 
   /// Tooltip of the plus button of the copies stepper.
   static String get moreCopies => _t('moreCopies', 'More copies');

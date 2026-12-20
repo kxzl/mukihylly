@@ -1,3 +1,5 @@
+import 'owned_since.dart';
+
 /// What the user has said about one mug.
 enum Mark { owned, wishlist }
 
@@ -11,6 +13,7 @@ class CollectionEntry {
     this.currency = defaultCurrency,
     this.duplicates = 0,
     this.everOwned = false,
+    this.since = const OwnedSince.app(),
     this.note,
     this.photo,
     this.photoAt,
@@ -50,6 +53,7 @@ class CollectionEntry {
           : defaultCurrency,
       duplicates: duplicates is int ? duplicates.clamp(0, maxDuplicates) : 0,
       everOwned: json['everOwned'] == true,
+      since: OwnedSince.fromJson(json['ownedSince']),
       note: note is String ? clipNote(note) : null,
       // A photo needs a safe relative path; anything else reads as no photo.
       photo: photo is String && isPhotoPath(photo) ? photo : null,
@@ -78,6 +82,7 @@ class CollectionEntry {
     'duplicates',
     'added',
     'everOwned',
+    'ownedSince',
     'note',
     'photo',
     'photoAt',
@@ -120,6 +125,10 @@ class CollectionEntry {
   /// keeps [added] (the first time it was owned).
   final bool everOwned;
 
+  /// When the user got the mug, as they know it (see [OwnedSince]). Not the
+  /// same as [added], which stays the day the mark was set in the app.
+  final OwnedSince since;
+
   /// The user's free-text note on the mug, or null for none. Kept while the
   /// mug is on the wishlist, and when it moves between owned and wishlist.
   final String? note;
@@ -155,6 +164,7 @@ class CollectionEntry {
     String? currency,
     int? duplicates,
     bool? everOwned,
+    OwnedSince? since,
     String? note,
   }) => CollectionEntry(
     mark: mark ?? this.mark,
@@ -163,6 +173,7 @@ class CollectionEntry {
     currency: currency ?? this.currency,
     duplicates: duplicates ?? this.duplicates,
     everOwned: everOwned ?? this.everOwned,
+    since: since ?? this.since,
     note: note ?? this.note,
     photo: photo,
     photoAt: photoAt,
@@ -192,6 +203,7 @@ class CollectionEntry {
         currency: currency,
         duplicates: duplicates,
         everOwned: everOwned,
+        since: since,
         note: note,
         photo: path,
         photoAt: at,
@@ -208,6 +220,7 @@ class CollectionEntry {
     currency: currency,
     duplicates: duplicates,
     everOwned: everOwned,
+    since: since,
     note: note,
     photo: path,
     photoAt: photoAt,
@@ -222,6 +235,7 @@ class CollectionEntry {
     currency: currency,
     duplicates: duplicates,
     everOwned: everOwned,
+    since: since,
     note: note,
     extra: _extraForPhoto(),
   );
@@ -232,6 +246,7 @@ class CollectionEntry {
     added: added,
     duplicates: duplicates,
     everOwned: everOwned,
+    since: since,
     note: note,
     photo: photo,
     photoAt: photoAt,
@@ -246,6 +261,7 @@ class CollectionEntry {
     currency: currency,
     duplicates: duplicates,
     everOwned: everOwned,
+    since: since,
     photo: photo,
     photoAt: photoAt,
     extra: extra,
@@ -259,6 +275,7 @@ class CollectionEntry {
     'duplicates': duplicates,
     'added': formatDate(added),
     if (everOwned) 'everOwned': true,
+    'ownedSince': ?since.toJson(),
     'note': ?note,
     'photo': ?photo,
     'photoAt': ?photoAt,
@@ -291,6 +308,7 @@ class CollectionEntry {
       other.currency == currency &&
       other.duplicates == duplicates &&
       other.everOwned == everOwned &&
+      other.since == since &&
       other.note == note &&
       other.photo == photo &&
       other.photoAt == photoAt &&
@@ -304,6 +322,7 @@ class CollectionEntry {
     currency,
     duplicates,
     everOwned,
+    since,
     note,
     photo,
     photoAt,

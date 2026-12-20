@@ -409,9 +409,9 @@ Collection (local, one JSON document, `collection.json` in a backup):
 
 ```json
 {
-  "version": 1,
+  "schema": 2,
   "entries": {
-    "vd-1998-lantern": { "mark": "owned", "value": 35, "duplicates": 1, "added": "2026-12-03" }
+    "vd-1998-lantern": { "mark": "owned", "value": 35, "duplicates": 1, "added": "2026-12-03", "ownedSince": "2009" }
   }
 }
 ```
@@ -420,6 +420,14 @@ Collection (local, one JSON document, `collection.json` in a backup):
 - `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".
 - `duplicates`: how many extra copies beyond the first, a whole number, 0 by default. Only for owned mugs.
 - `added`: an ISO date, set by the app when the mug gets its mark (and again when the mark changes). Never typed.
+- `ownedSince` (schema 2, owner decision 2026-12-20): when the user got the mug, as the user knows it. Optional text: `yyyy-mm-dd`
+  (an exact day, never in the future), `yyyy` (only the year, 1990 or later: the first Arabia Moomin mugs came out in 1990) or `unknown`.
+  Missing (or unreadable) means the user never edited it: the app shows `added`. `added` is never changed by an edit. The detail screen
+  of an owned mug shows it (a day, "Since 2015", or "Date not known") with a Change date button that opens a small sheet: exact date,
+  only the year, I do not know. Settings "Sort mugs by" has an Owned choice: longest owned first (`added` for a mug never edited, a year
+  counts as 1 January), unknown last, ties by name. Single mug only, no bulk edit.
+- The file `schema` is 2. The app reads 1 and 2 (a schema 1 entry has no `ownedSince`, so it reads as "never edited" and its date stays);
+  it writes 2. A higher number is "from a newer version of the app".
 - `photoCutout`: `true` when the own photo is a baked paper cut-out (drawn bare, no print card). Belongs to one photo file: a new
   photo or none drops it. Missing means false.
 - Entries for an id that is not in the catalog are kept, because the catalog may change. Unknown fields are kept.

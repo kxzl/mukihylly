@@ -64,6 +64,11 @@ final Finder owned = find.byKey(const ValueKey('mark-owned'));
 final Finder wishlist = find.byKey(const ValueKey('mark-wishlist'));
 final Finder valueField = find.byKey(const ValueKey('value-input'));
 final Finder noteField = find.byKey(const ValueKey('note-input'));
+final Finder ownedRow = find.byKey(const ValueKey('owned-since-row'));
+final Finder ownedLabel = find.descendant(
+  of: ownedRow,
+  matching: find.text(Strings.ownedLabel),
+);
 
 void main() {
   group('states', () {
@@ -256,7 +261,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(valueField, findsOneWidget);
       expect(find.text(Strings.detailCopies), findsOneWidget);
-      expect(find.text(Strings.detailAdded), findsOneWidget);
+      expect(ownedRow, findsOneWidget);
+      expect(find.text(Strings.detailAdded), findsNothing);
     });
 
     testWidgets('a second tap on Owned unmarks', (tester) async {
@@ -711,7 +717,7 @@ void main() {
         find.text(Strings.detailValue),
         find.text(Strings.detailCopies),
         find.text(Strings.detailNote),
-        find.text(Strings.detailAdded),
+        ownedLabel,
         find.byKey(const ValueKey('value-input')),
         find.byKey(const ValueKey('copies-more')),
         find.byKey(const ValueKey('note-input')),
@@ -742,10 +748,7 @@ void main() {
       // The card is tilted a little, so allow a few dp.
       expect(added.right, closeTo(year.right, 4));
       final label = tester.getRect(find.text(Strings.detailYear));
-      expect(
-        tester.getRect(find.text(Strings.detailAdded)).left,
-        closeTo(label.left, 4),
-      );
+      expect(tester.getRect(ownedLabel).left, closeTo(label.left, 4));
     });
 
     testWidgets('edition and status are printed, a retired mug has a dot', (

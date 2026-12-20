@@ -239,7 +239,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
                               files: _recognition,
                               child: CatalogImagesScope(
                                 images: _images,
-                                child: const _AppShell(),
+                                child: _AppShell(store: widget.collection),
                               ),
                             ),
                           ),
@@ -260,7 +260,10 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
 /// The MaterialApp. It sits below the scopes so a settings change rebuilds it.
 /// It also hands the Language setting to [L10n], which `Strings` reads.
 class _AppShell extends StatefulWidget {
-  const _AppShell();
+  const _AppShell({required this.store});
+
+  /// The store the shell reads its settings from.
+  final CollectionStore store;
 
   @override
   State<_AppShell> createState() => _AppShellState();
@@ -268,6 +271,39 @@ class _AppShell extends StatefulWidget {
 
 class _AppShellState extends State<_AppShell> {
   String? _language;
+
+  /// The settings the last build of the shell used. The shell rebuilds only
+  /// when one of these changes, not on every mark: a rebuild of `MaterialApp`
+  /// walks about a hundred framework elements and the whole page stack.
+  _Look? _built;
+
+  static _Look _lookOf(AppSettings s) =>
+      (theme: s.theme, motion: s.motion, size: s.uiSize, language: s.language);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.store.addListener(_onCollection);
+  }
+
+  @override
+  void didUpdateWidget(_AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.store, widget.store)) {
+      oldWidget.store.removeListener(_onCollection);
+      widget.store.addListener(_onCollection);
+    }
+  }
+
+  void _onCollection() {
+    if (_lookOf(widget.store.value.settings) != _built) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onCollection);
+    super.dispose();
+  }
 
   /// Sets the language before any text is built, and when it changes after
   /// the first frame, rebuilds every widget: most of them read `Strings` and
@@ -293,7 +329,8 @@ class _AppShellState extends State<_AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = CollectionScope.of(context).settings;
+    final settings = widget.store.value.settings;
+    _built = _lookOf(settings);
     _applyLanguage(settings.language);
     return MaterialApp(
       title: Strings.appName,
@@ -334,6 +371,14 @@ class _AppShellState extends State<_AppShell> {
     );
   }
 }
+
+/// The settings the app shell reads: theme, motion, text size and language.
+typedef _Look = ({
+  ThemeSetting theme,
+  MotionSetting motion,
+  UiSize size,
+  String language,
+});
 
 /// Settles `MediaQuery.disableAnimations`, which `AppMotion.of` reads: true for
 /// reduced, false for full, and for system true when the phone asks for less

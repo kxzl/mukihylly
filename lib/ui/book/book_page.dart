@@ -116,7 +116,6 @@ class BookPage extends StatefulWidget {
     this.gagSpots = const [],
     this.bookplate,
     this.sky = false,
-    this.footExtra = 0,
   });
 
   /// Stable id of the page: seeds its gags and its print.
@@ -144,11 +143,6 @@ class BookPage extends StatefulWidget {
 
   /// The index tabs on Home, null elsewhere.
   final BookTabs? tabs;
-
-  /// More room at the end of the floor, for a button that floats over the
-  /// page's bottom left (Home's scan button), so the last row scrolls clear
-  /// of it.
-  final double footExtra;
 
   /// Where a critter may land on this page ([BookGag]).
   final List<BookGagSpot> gagSpots;
@@ -679,7 +673,6 @@ class _BookPageState extends State<BookPage>
                       SceneFront.insetOf(context),
                     ) +
                     MediaQuery.viewInsetsOf(context).bottom +
-                    widget.footExtra +
                     AppSpacing.l,
               ),
             ),

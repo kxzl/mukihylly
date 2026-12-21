@@ -195,7 +195,6 @@ const Map<String, String> stringsFi = {
   'aboutLicenses': 'Lisenssit',
   'aboutSource': 'Lähdekoodi ja osallistuminen',
   'aboutReport': 'Yhteystiedot / ilmoita kuvasta',
-  'scanOpen': 'Skannaa mukeja',
   'addLabel': 'Lisää muki',
   'addChoiceTitle': 'Lisää muki',
   'addCameraTitle': 'Skannaa kameralla',

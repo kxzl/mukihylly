@@ -196,7 +196,6 @@ const Map<String, String> stringsNb = {
   'aboutLicenses': 'Lisenser',
   'aboutSource': 'Kildekode og bidrag',
   'aboutReport': 'Kontakt / meld fra om et bilde',
-  'scanOpen': 'Skann krus',
   'addLabel': 'Legg til et krus',
   'addChoiceTitle': 'Legg til et krus',
   'addCameraTitle': 'Skann med kameraet',

@@ -28,7 +28,7 @@ class BookHeader extends StatelessWidget {
   /// Show the dog-ear corner (Back) on the left.
   final bool back;
 
-  /// A button on the left in place of the dog-ear (Home's scan button), or
+  /// A button on the left in place of the dog-ear, or
   /// null. It takes the same room as the dog-ear.
   final Widget? leading;
 

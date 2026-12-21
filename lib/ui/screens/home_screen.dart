@@ -7,7 +7,6 @@ import '../../models/app_settings.dart';
 import '../book/book.dart';
 import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
-import '../pencil/pencil.dart';
 import '../capture_scope.dart';
 import '../recognition_scope.dart';
 import '../routes.dart';
@@ -15,15 +14,14 @@ import '../widgets/anniversary_host.dart';
 import '../widgets/backup_reminder.dart';
 import '../widgets/late_night_host.dart';
 import '../widgets/treat_message.dart';
-import 'scan_screen.dart';
 import 'missing/missing_body.dart';
 import 'overview_screen.dart';
 import 'shelf/home_gags.dart';
 import 'shelf/shelf_view.dart';
 
 /// True when this phone can scan: it has the camera services and a matcher
-/// (a recognition model). Without either, the scan button is not there and
-/// the shelf's ghost mug goes straight to the list.
+/// (a recognition model). Without either, the shelf's ghost mug goes straight
+/// to the list.
 bool canScan(BuildContext context) =>
     CaptureScope.of(context) != null &&
     RecognitionScope.maybeOf(context) != null;
@@ -183,14 +181,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
-    // The scan button floats over the bottom left: the last row scrolls clear
-    // of it.
-    final foot = canScan(context) ? HomeBookTokens.scanButton : 0.0;
     return switch (tab) {
       HomeTab.overview => OverviewBody(
         header: header,
         tabs: tabs,
-        footExtra: foot,
       ),
       HomeTab.shelf => BookPage(
         pageKey: tab.name,
@@ -204,7 +198,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bookplate: const ShelfBookplate(),
         sky: true,
-        footExtra: foot,
         slivers: [ShelfView(series: widget.series)],
       ),
       HomeTab.missing => BookPage(
@@ -213,7 +206,6 @@ class _HomeScreenState extends State<HomeScreen> {
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.missingHeart],
-        footExtra: foot,
         slivers: [MissingBody(wishlistOnly: widget.wishlistOnly)],
       ),
     };
@@ -248,26 +240,6 @@ class _HomeScreenState extends State<HomeScreen> {
               bottom: 0,
               child: KeyedSubtree(key: _tabsKey, child: _tabs()),
             ),
-            // The scan button: bottom left, over the tabs, where a thumb
-            // reaches on a big phone. It needs the camera services and a
-            // matcher: without either (no recognition model on the phone) it
-            // is not there, and Add on the shelf goes to the list.
-            if (canScan(context))
-              Positioned(
-                left: BookGutter.width + AppSpacing.s,
-                bottom: _roomHeight(context) + AppSpacing.s,
-                child: Tooltip(
-                  message: Strings.scanOpen,
-                  excludeFromSemantics: true,
-                  child: PencilStickerButton(
-                    key: const ValueKey('scan-open'),
-                    glyph: PencilGlyph.camera,
-                    label: Strings.scanOpen,
-                    size: HomeBookTokens.scanButton,
-                    onPressed: () => ScanScreen.open(context),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

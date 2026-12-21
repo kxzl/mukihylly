@@ -141,18 +141,6 @@ void main() {
     );
   });
 
-  testWidgets('the camera button on another tab', skip: skip != null, (
-    tester,
-  ) async {
-    await shoot(
-      tester,
-      'v2-camera-button',
-      route: AppRoutes.missing,
-      owned: owned,
-      pictures: true,
-    );
-  });
-
   testWidgets('the Add choice', skip: skip != null, (tester) async {
     await shoot(
       tester,

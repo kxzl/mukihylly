@@ -13,6 +13,7 @@ Layout on the host (every object but `manifest.json`, `denylist.json` and `relea
     catalog.<sha12>.vec       the quick-scan vectors
     model.<sha12>.tflite      the quick-scan model
     sponsors.<sha12>.json     the names for the app's "Thank you, sponsors" page (optional, from SRC/sponsors.json)
+    scenes.<sha12>.pack       the free scene pack (optional, from SRC/scenes.pack, built by tools/scenes/build_pack.py)
     releases/vN.json          the manifest of release N plus facts needed to roll back or take down
     denylist.json             mug ids whose picture must never be published again
     manifest.json             written last
@@ -284,6 +285,7 @@ class Local:
     denylist: list[dict]
     images_version: int = 1  # from the local manifest: the first publish continues what phones were given by hand
     sponsors: bytes | None = None  # SRC/sponsors.json, checked; None when the folder has none
+    scenes: bytes | None = None  # SRC/scenes.pack, checked; None when the folder has none
     warnings: list[str] = field(default_factory=list)
 
 
@@ -303,6 +305,73 @@ def check_sponsors(b: bytes, where: str = "sponsors.json") -> None:
             raise PublishError(f"{where}: every sponsor needs a name")
 
 
+SCENE_INDEX = "scenes-pack.json"
+MAX_SCENES_BYTES = 60_000_000
+SCENE_STYLES = ("pencil", "ink")
+
+
+def check_scene_pack(b: bytes, where: str = "scenes.pack") -> list[str]:
+    """The free scene pack: an MKHP pack whose `scenes-pack.json` entry lists scenes like assets/scenes/scenes.json,
+    and whose other entries are exactly the files those scenes name, each under `<scene id>/`. Returns the scene ids.
+    A bad pack is never published: the app would refuse it anyway, so the row would only fail."""
+    if len(b) > MAX_SCENES_BYTES:
+        raise PublishError(f"{where} is {len(b)} bytes, over {MAX_SCENES_BYTES}")
+    try:
+        if b[:4] != b"MKHP":
+            raise PublishError(f"{where} does not start with MKHP")
+        n = struct.unpack(">I", b[4:8])[0]
+        entries = json.loads(b[8 : 8 + n])["entries"]
+        base = 8 + n
+        by_name = {e["name"]: e for e in entries}
+        if len(by_name) != len(entries):
+            raise PublishError(f"{where}: repeated entry name")
+        for e in entries:
+            if e["offset"] < 0 or e["length"] < 0 or base + e["offset"] + e["length"] > len(b):
+                raise PublishError(f"{where}: entry {e['name']} is outside the file")
+        idx = by_name.get(SCENE_INDEX)
+        if idx is None:
+            raise PublishError(f"{where} has no {SCENE_INDEX}")
+        doc = json.loads(b[base + idx["offset"] : base + idx["offset"] + idx["length"]])
+    except PublishError:
+        raise
+    except (ValueError, KeyError, TypeError, struct.error) as e:
+        raise PublishError(f"{where} is damaged: {e}") from e
+    scenes = doc.get("scenes") if isinstance(doc, dict) else None
+    if not isinstance(doc, dict) or doc.get("schema") != 1 or not isinstance(scenes, list) or not scenes:
+        raise PublishError(f"{where}: {SCENE_INDEX} needs schema 1 and a scenes list")
+    ids, named = [], {SCENE_INDEX}
+    for sc in scenes:
+        sid = sc.get("id") if isinstance(sc, dict) else None
+        if not isinstance(sid, str) or not sid or not all(c.isascii() and (c.isalnum() or c == "-") for c in sid):
+            raise PublishError(f"{where}: a scene has no plain id")
+        if sid in ids:
+            raise PublishError(f"{where}: scene {sid} is listed twice")
+        ids.append(sid)
+        if not isinstance(sc.get("title"), str) or not sc["title"].strip() or sc.get("style") not in SCENE_STYLES:
+            raise PublishError(f"{where}: scene {sid} needs a title and a style ({'/'.join(SCENE_STYLES)})")
+        for block in ("diorama", "diorama_dark"):
+            art = sc.get(block)
+            if not isinstance(art, dict) or not isinstance(art.get("sky"), str) or not isinstance(art.get("strips"), list):
+                raise PublishError(f"{where}: scene {sid} has no {block} block with a sky and strips")
+            files = [art["sky"]]
+            for st in art["strips"]:
+                if not isinstance(st, dict) or not isinstance(st.get("file"), str):
+                    raise PublishError(f"{where}: scene {sid} has a strip with no file")
+                files.append(st["file"])
+                if st.get("shadow") is not None:
+                    files.append(st["shadow"])
+            for f in files:
+                if not isinstance(f, str) or not f.startswith(f"{sid}/") or ".." in f.split("/"):
+                    raise PublishError(f"{where}: scene {sid} names {f!r}, outside its own folder")
+                if f not in by_name:
+                    raise PublishError(f"{where}: scene {sid} names {f}, which the pack does not hold")
+                named.add(f)
+    extra = sorted(set(by_name) - named)
+    if extra:
+        raise PublishError(f"{where}: entries no scene names: {extra[:5]}")
+    return ids
+
+
 def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True, now: float | None = None) -> Local:
     """Reads and checks the build folder. Refuses a folder a rebake may be rewriting."""
     src = Path(src)
@@ -315,7 +384,8 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
         if not (src / n).is_file():
             raise PublishError(f"missing {src / n}")
     now = time.time() if now is None else now
-    young = [n for n in need if now - (src / n).stat().st_mtime < min_age]
+    optional = [n for n in ("sponsors.json", "scenes.pack") if (src / n).is_file()]
+    young = [n for n in need + optional if now - (src / n).stat().st_mtime < min_age]
     if young:
         raise PublishError(f"changed in the last {min_age:.0f} s, a rebake may be running: {', '.join(young)}")
     cat_b = (src / "catalog.json").read_bytes()
@@ -367,7 +437,14 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
     if sp.is_file():
         sponsors = sp.read_bytes()
         check_sponsors(sponsors, str(sp))
-    return Local(catalog, pack, vec, model, deny, iv if isinstance(iv, int) and iv > 0 else 1, sponsors, warnings)
+    scenes = None
+    sc = src / "scenes.pack"
+    if sc.is_file():
+        scenes = sc.read_bytes()
+        check_scene_pack(scenes, str(sc))
+    return Local(
+        catalog, pack, vec, model, deny, iv if isinstance(iv, int) and iv > 0 else 1, sponsors, scenes, warnings
+    )
 
 
 def wanted_ids(mugs: list[dict]) -> set[str]:
@@ -388,6 +465,7 @@ def kind_of(key: str) -> tuple[str, str]:
 
 OBJECT_PATTERNS = (
     ("catalog.v", ".json"), ("images.", ".pack"), ("catalog.", ".vec"), ("model.", ".tflite"), ("sponsors.", ".json"),
+    ("scenes.", ".pack"),
 )
 MAX_SPONSORS_BYTES = 200_000
 
@@ -457,6 +535,8 @@ def build_release(
     deny: list[dict],
     updated: str | None = None,
     sponsors: bytes | None = None,
+    scenes: bytes | None = None,
+    scenes_version: int = 1,
 ) -> Release:
     cat = {**catalog, "version": version, "updated": updated or today()}
     cat_b = dumps(cat)
@@ -474,6 +554,10 @@ def build_release(
         sk = f"sponsors.{sha256(sponsors)[:12]}.json"
         objects[sk] = sponsors
         files["sponsors"] = {"url": sk, "sha256": sha256(sponsors), "bytes": len(sponsors)}
+    if scenes is not None:
+        ck = f"scenes.{sha256(scenes)[:12]}.pack"
+        objects[ck] = scenes
+        files["scenes"] = {"url": ck, "sha256": sha256(scenes), "bytes": len(scenes), "version": scenes_version}
     manifest = {
         "schema": 1,
         "version": version,
@@ -488,7 +572,8 @@ def build_release(
         "image_names": sorted(e["name"] for e in read_pack_names(pack)),
         "content": {"catalog_core": core_sha(catalog), "images": sha256(pack)}
         | ({"vectors": sha256(vec), "model": sha256(model)} if vec is not None and model is not None else {})
-        | ({"sponsors": sha256(sponsors)} if sponsors is not None else {}),
+        | ({"sponsors": sha256(sponsors)} if sponsors is not None else {})
+        | ({"scenes": sha256(scenes)} if scenes is not None else {}),
         "mugs": len(catalog["mugs"]),
     }
     return Release(version, manifest, objects, record, deny)
@@ -514,6 +599,8 @@ def verify_roundtrip(host: Host, rel: Release) -> None:
             raise PublishError(f"{name}: {f['url']} reads back with another hash or size")
         if name == "sponsors":
             check_sponsors(b, f["url"])
+        if name == "scenes":
+            check_scene_pack(b, f["url"])
         if name == "catalog":
             cat = json.loads(b)
             if cat["version"] != m["version"]:
@@ -587,6 +674,30 @@ def live_sponsors(host: Host, live: dict | None) -> bytes | None:
     return b
 
 
+def live_scenes(host: Host, live: dict | None) -> bytes | None:
+    """The scene pack the live manifest names, so a publish without SRC/scenes.pack keeps the old one."""
+    f = (live or {}).get("files", {}).get("scenes")
+    if not f:
+        return None
+    b = host.store.get(f["url"])
+    if b is None or sha256(b) != f["sha256"]:
+        raise PublishError(f"the live scene pack {f['url']} is gone or damaged")
+    return b
+
+
+def next_scenes_version(host: Host, pack_sha: str, live: dict | None) -> int:
+    """The scene pack version: unchanged bytes keep it, new bytes get one more than any used (the app offers an
+    update only when this goes up)."""
+    def of(m: dict | None) -> dict:
+        return (m or {}).get("files", {}).get("scenes") or {}
+
+    if of(live).get("sha256") == pack_sha:
+        return of(live)["version"]
+    seen = [of(r["manifest"]).get("version") for r in host.releases().values()] + [of(live).get("version")]
+    seen = [v for v in seen if isinstance(v, int)]
+    return max(seen) + 1 if seen else 1
+
+
 def next_images_version(host: Host, pack_sha: str, live: dict | None, floor: int = 1) -> int:
     """The pack version for the next manifest: unchanged bytes keep it, new bytes get one more than any used."""
     if live and live["files"].get("images", {}).get("sha256") == pack_sha:
@@ -619,11 +730,13 @@ def cmd_publish(host: Host, a, log=print) -> int:
     deny = merge_deny(host.denylist(), loc.denylist)
     enabled = live["images_enabled"] if live else True
     sponsors = loc.sponsors if loc.sponsors is not None else live_sponsors(host, live)
+    scenes = loc.scenes if loc.scenes is not None else live_scenes(host, live)
     rel = build_release(
         loc.catalog, loc.pack, loc.vec, loc.model,
         version=version,
         images_version=next_images_version(host, sha256(loc.pack), live, loc.images_version),
         images_enabled=enabled, deny=deny, sponsors=sponsors,
+        scenes=scenes, scenes_version=next_scenes_version(host, sha256(scenes), live) if scenes else 1,
     )
     if live and not a.force:
         recs = host.releases()
@@ -653,8 +766,8 @@ def cmd_rollback(host: Host, a, log=print) -> int:
         if not target:
             raise PublishError(f"version {a.to} is not kept; kept: {sorted(recs)}")
     else:
-        def core(r):  # the sponsors list is not rolled back, so it does not make a release "different"
-            return {k: v for k, v in r["content"].items() if k != "sponsors"}
+        def core(r):  # the sponsors list and the scene pack are not rolled back: not a "different" release
+            return {k: v for k, v in r["content"].items() if k not in ("sponsors", "scenes")}
 
         older = [r for v, r in sorted(recs.items(), reverse=True) if v < live["version"] and core(r) != core(cur)]
         if not older:
@@ -678,11 +791,13 @@ def cmd_rollback(host: Host, a, log=print) -> int:
     vec = host.store.get(tm["files"]["vectors"]["url"]) if "vectors" in tm["files"] else None
     model = host.store.get(tm["files"]["model"]["url"]) if "model" in tm["files"] else None
     version = live["version"] + 1
+    scenes = live_scenes(host, live)
     rel = build_release(
         cat, pack, vec, model,
         version=version,
         images_version=next_images_version(host, sha256(pack), live),
         images_enabled=live["images_enabled"], deny=deny, sponsors=live_sponsors(host, live),
+        scenes=scenes, scenes_version=next_scenes_version(host, sha256(scenes), live) if scenes else 1,
     )
     log(f"rollback to the content of version {target['version']}, published as version {version}")
     log(plan_text(host, rel, live))

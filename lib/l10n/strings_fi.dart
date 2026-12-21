@@ -410,4 +410,17 @@ const Map<String, String> stringsFi = {
   'sponsorsThanksLine': 'Kiitos tukijoillemme',
   'sponsorsNameHere': 'Nimesi voisi olla tässä.',
   'sponsorsNameHereMore': 'Lue tukemisesta.',
+  'scenePackTitle': 'Lisää maisemia',
+  'scenePackNotDownloaded': 'Ilmainen, ei ladattu ({size})',
+  'scenePackNotDownloadedNoSize': 'Ilmainen, ei ladattu',
+  'scenePackDownloaded': 'Ladattu. Maisemat löytyvät Maisemista.',
+  'scenePackDownloadFailed': 'Maisemia ei voitu ladata. Mitään ei muutettu.',
+  'scenePackRemoveFailed': 'Maisemia ei voitu poistaa.',
+  'scenePackDownloadAskTitle': 'Ladataanko lisää maisemia?',
+  'scenePackDownloadAsk': 'Lisää maisemia hyllyllesi, ilmaiseksi. Lataus vie {size}. Käytä Wi-Fiä, jos voit.',
+  'scenePackDownloadAskNoSize':
+      'Lisää maisemia hyllyllesi, ilmaiseksi. Käytä Wi-Fiä, jos voit.',
+  'scenePackUpdateAskTitle': 'Päivitetäänkö lisämaisemat?',
+  'scenePackRemoveAskTitle': 'Poistetaanko lisämaisemat?',
+  'scenePackRemoveAsk': 'Ne poistetaan tästä puhelimesta. Jos jokin niistä on maisemasi, maisema vaihtuu sen sijaan joka kerta. Voit ladata ne myöhemmin uudelleen.',
 };

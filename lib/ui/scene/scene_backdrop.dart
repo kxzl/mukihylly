@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/collection_store.dart';
 import '../../data/scene_art_source.dart';
+import '../../data/scene_pack_library.dart';
 import '../../logic/scene_pick.dart';
 import '../../models/app_settings.dart';
 import '../../models/scene_art.dart';
@@ -22,7 +23,9 @@ import 'scene_precache.dart';
 /// taps.
 ///
 /// It listens to the collection store but rebuilds only when the scenery, the
-/// style or the unlocked scenes change, not on every mark.
+/// style or the unlocked scenes change, not on every mark. It also picks again
+/// when the scene pack comes or goes ([ScenePackLibrary]): a pack scene that
+/// is gone gives way to the random pick.
 ///
 /// With [wash] above 0 a flat paper wash lies over the scene: the paper at
 /// that alpha in one rect, plus the faint grain (no Opacity, no layer). It
@@ -71,6 +74,12 @@ class _SceneBackdropState extends State<SceneBackdrop> {
   late String _id;
 
   @override
+  void initState() {
+    super.initState();
+    ScenePackLibrary.installed.addListener(_onPack);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final bundle = DefaultAssetBundle.of(context);
@@ -109,8 +118,17 @@ class _SceneBackdropState extends State<SceneBackdrop> {
     if (id != _id) setState(() => _id = id);
   }
 
+  /// The pack came or went: the scene may have changed, and its art (or a
+  /// pack scene's art) may now be there or gone.
+  void _onPack() {
+    final store = _store;
+    if (store == null) return;
+    setState(() => _id = _pick(store.value.settings));
+  }
+
   @override
   void dispose() {
+    ScenePackLibrary.installed.removeListener(_onPack);
     _store?.removeListener(_onStore);
     super.dispose();
   }
@@ -125,7 +143,7 @@ class _SceneBackdropState extends State<SceneBackdrop> {
       // Loaded already: the scene shows in the first frame, not bare paper.
       initialData: loadedSceneArt(_bundle!),
       builder: (context, snapshot) {
-        final set = snapshot.data?[id];
+        final set = sceneArtOf(snapshot.data, id);
         if (set == null) return const SizedBox.expand();
         // The sky and the strips together, once all have decoded.
         return SceneWhenReady(

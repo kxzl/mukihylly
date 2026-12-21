@@ -19,6 +19,7 @@ const Set<String> included = {
 const List<String> notBackedUp = [
   '$docs/catalog/',
   '$docs/image_pack/',
+  '$docs/scene_pack/',
   '$docs/vectors/',
   '$docs/models/',
 ];

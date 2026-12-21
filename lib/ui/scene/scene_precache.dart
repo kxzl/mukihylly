@@ -41,7 +41,11 @@ abstract final class ScenePrecache {
     double ratio,
     AssetBundle? bundle,
   ) => (
-    [art.sky, for (final strip in art.strips) strip.file].join('|'),
+    [
+      ?art.folder,
+      art.sky,
+      for (final strip in art.strips) strip.file,
+    ].join('|'),
     width,
     ratio,
     bundle ?? rootBundle,
@@ -132,7 +136,7 @@ abstract final class ScenePrecache {
   }) async {
     final id = SceneSession(random: random).current(settings).id;
     final library = await loadSceneArt(bundle ?? rootBundle);
-    final set = library[id];
+    final set = sceneArtOf(library, id);
     if (set == null) return;
     final ratio = view.devicePixelRatio;
     if (view.physicalSize.isEmpty || ratio <= 0) return;

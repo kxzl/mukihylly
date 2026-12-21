@@ -849,6 +849,67 @@ abstract final class Strings {
     'They are deleted from this phone. You can download them again later.',
   );
 
+  /// Scene pack row: the free download of extra scenes.
+  static String get scenePackTitle => _t('scenePackTitle', 'Extra scenes');
+
+  /// Scene pack row state before the download, with the size.
+  static String scenePackNotDownloaded(String size) => _f(
+    'scenePackNotDownloaded',
+    'Free, not downloaded ({size})',
+    {'size': size},
+  );
+
+  /// Scene pack row state before the download, when the size is not known.
+  static String get scenePackNotDownloadedNoSize =>
+      _t('scenePackNotDownloadedNoSize', 'Free, not downloaded');
+
+  /// Scene pack row state once the pack is on the phone.
+  static String get scenePackDownloaded =>
+      _t('scenePackDownloaded', 'Downloaded. The scenes are in Scenery.');
+
+  /// Scene pack row error after a failed download.
+  static String get scenePackDownloadFailed => _t(
+    'scenePackDownloadFailed',
+    'Could not download the scenes. Nothing was changed.',
+  );
+
+  /// Scene pack row error after a failed removal.
+  static String get scenePackRemoveFailed =>
+      _t('scenePackRemoveFailed', 'Could not remove the scenes.');
+
+  /// Title of the dialog that asks before the scene pack downloads.
+  static String get scenePackDownloadAskTitle =>
+      _t('scenePackDownloadAskTitle', 'Download the extra scenes?');
+
+  /// Body of that dialog, with the size.
+  static String scenePackDownloadAsk(String size) => _f(
+    'scenePackDownloadAsk',
+    'More scenes for your shelf, free. The download is {size}. Use Wi-Fi if '
+        'you can.',
+    {'size': size},
+  );
+
+  /// Body of that dialog when the size is not known.
+  static String get scenePackDownloadAskNoSize => _t(
+    'scenePackDownloadAskNoSize',
+    'More scenes for your shelf, free. Use Wi-Fi if you can.',
+  );
+
+  /// Title of the dialog that asks before the scene pack updates.
+  static String get scenePackUpdateAskTitle =>
+      _t('scenePackUpdateAskTitle', 'Update the extra scenes?');
+
+  /// Title of the dialog that asks before the scene pack is removed.
+  static String get scenePackRemoveAskTitle =>
+      _t('scenePackRemoveAskTitle', 'Remove the extra scenes?');
+
+  /// Body of the dialog that asks before the scene pack is removed.
+  static String get scenePackRemoveAsk => _t(
+    'scenePackRemoveAsk',
+    'They are deleted from this phone. If one of them is your scene, the '
+        'scene changes each time instead. You can download them again later.',
+  );
+
   /// Quick scan row.
   static String get quickScanTitle => _t('quickScanTitle', 'Quick scan data');
 

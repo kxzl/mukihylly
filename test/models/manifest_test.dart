@@ -134,4 +134,50 @@ void main() {
     expect(again.images!.version, 3);
     expect(again.catalog.url, 'catalog.v42.json');
   });
+
+  test('reads the scene pack entry; a bad or version-less one is absent', () {
+    Manifest withScenes(Object? scenes) => Manifest.fromJson({
+      'files': {
+        'catalog': {'url': 'c.json', 'sha256': hash},
+        'scenes': scenes,
+      },
+    });
+    final good = withScenes({
+      'url': 'scenes.0123456789ab.pack',
+      'sha256': hash,
+      'bytes': 8100000,
+      'version': 2,
+    }).scenes!;
+    expect(good.url, 'scenes.0123456789ab.pack');
+    expect(good.bytes, 8100000);
+    expect(good.version, 2);
+    expect(withScenes('x').scenes, isNull);
+    expect(withScenes({'url': 'p', 'sha256': hash}).scenes, isNull);
+    expect(
+      withScenes({'url': 'p', 'sha256': 'nope', 'version': 1}).scenes,
+      isNull,
+    );
+    final again = Manifest.fromJson(
+      withScenes({'url': 'p', 'sha256': hash, 'version': 4}).toJson(),
+    );
+    expect(again.scenes!.version, 4);
+  });
+
+  test('unknown file entries next to the known ones are ignored', () {
+    // What an app from before a new entry (like `scenes`) sees: the entries it
+    // knows still read, the rest is skipped.
+    final manifest = Manifest.fromJson({
+      'schema': 1,
+      'version': 9010,
+      'files': {
+        'catalog': {'url': 'c.json', 'sha256': hash},
+        'images': {'url': 'i.pack', 'sha256': hash, 'version': 3},
+        'some_future_pack': {'url': 'f.pack', 'sha256': hash, 'version': 1},
+        'odd': 12,
+      },
+    });
+    expect(manifest.version, 9010);
+    expect(manifest.images!.version, 3);
+    expect(manifest.toJson()['files'], isNot(contains('some_future_pack')));
+  });
 }

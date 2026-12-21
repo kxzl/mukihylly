@@ -58,7 +58,7 @@ class SceneThumb extends StatelessWidget {
         // Loaded already (Home has drawn its scene): art in the first frame.
         initialData: loadedSceneArt(bundle),
         builder: (context, snapshot) {
-          final set = snapshot.data?[sceneId];
+          final set = sceneArtOf(snapshot.data, sceneId);
           if (set == null) return _flat();
           return SizedBox(
             width: width,

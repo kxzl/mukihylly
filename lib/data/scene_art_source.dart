@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../models/scene_art.dart';
+import 'scene_pack_library.dart';
 
 /// Where the scene list lives in the app bundle.
 const String sceneListAsset = 'assets/scenes/scenes.json';
@@ -39,3 +40,8 @@ Future<Map<String, SceneArtSet>> loadSceneArt(AssetBundle bundle) {
       });
   return _loaded[bundle] = future;
 }
+
+/// The art of scene [id]: the bundled one from [bundled] (the result of
+/// [loadSceneArt], or null while it loads), else the scene pack's, else null.
+SceneArtSet? sceneArtOf(Map<String, SceneArtSet>? bundled, String id) =>
+    bundled?[id] ?? ScenePackLibrary.installed.value.artOf(id);

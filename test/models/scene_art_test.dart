@@ -6,6 +6,8 @@ import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 
+import '../helpers/fake_scene_pack.dart';
+
 void main() {
   final source = File('assets/scenes/scenes.json').readAsStringSync();
   final library = parseSceneArt(source);
@@ -128,6 +130,57 @@ void main() {
       expect(art.strips[0].shadow, 'x/shadow-0.webp');
       expect(art.strips[1].shadow, isNull);
       expect(art.strips[2].shadow, isNull);
+    });
+  });
+
+  group('parseScenePackIndex', () {
+    String index(List<Object?> scenes, {int schema = 1}) =>
+        jsonEncode({'schema': schema, 'scenes': scenes});
+
+    test('reads each scene with its folder', () {
+      final list = parseScenePackIndex(
+        index([sceneEntry('pencil-test-a'), sceneEntry('ink-test-b')]),
+        folder: '/docs/scene_pack/v3',
+      );
+      expect(list.map((s) => s.id), ['pencil-test-a', 'ink-test-b']);
+      expect(list.first.title, 'Test a');
+      expect(list.first.art.day.folder, '/docs/scene_pack/v3');
+      expect(list.first.art.dark.sky, 'pencil-test-a/sky-tall-dark.webp');
+      expect(list.first.art.day.files, [
+        'pencil-test-a/sky-tall.webp',
+        'pencil-test-a/strip-1.webp',
+        'pencil-test-a/shadow-1.webp',
+      ]);
+    });
+
+    test('refuses a bad index whole', () {
+      final noDark = sceneEntry('pencil-test-a')..remove('diorama_dark');
+      final escape = sceneEntry('pencil-test-a');
+      (escape['diorama']! as Map)['sky'] = 'pencil-test-a/../../x.webp';
+      final other = sceneEntry('pencil-test-a');
+      (other['diorama']! as Map)['sky'] = 'ink-test-b/sky.webp';
+      for (final bad in [
+        '{',
+        '[]',
+        index([sceneEntry('pencil-test-a')], schema: 2),
+        index([sceneEntry('pencil-test-a'), sceneEntry('pencil-test-a')]),
+        index([sceneEntry('pencil-test-a', style: 'oil')]),
+        index([
+          {...sceneEntry('pencil-test-a'), 'id': 'Bad Id'},
+        ]),
+        index([
+          {...sceneEntry('pencil-test-a'), 'title': ' '},
+        ]),
+        index([noDark]),
+        index([escape]),
+        index([other]),
+      ]) {
+        expect(
+          () => parseScenePackIndex(bad, folder: '/f'),
+          throwsFormatException,
+          reason: bad,
+        );
+      }
     });
   });
 }

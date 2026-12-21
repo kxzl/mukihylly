@@ -211,7 +211,7 @@ class _Art extends StatelessWidget {
       // Loaded already (Home has drawn its scene): art in the first frame.
       initialData: loadedSceneArt(bundle),
       builder: (context, snapshot) {
-        final set = snapshot.data?[scene.id];
+        final set = sceneArtOf(snapshot.data, scene.id);
         if (set == null) return _Flat(sceneId: scene.id);
         return SceneDiorama(art: set.forBrightness(dark: dark));
       },

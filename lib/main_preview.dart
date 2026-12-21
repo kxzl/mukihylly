@@ -12,6 +12,8 @@ import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/collection_store.dart';
 import 'data/image_pack_repository.dart';
+import 'data/image_pack_state.dart';
+import 'data/scene_pack_repository.dart';
 import 'font_licenses.dart';
 import 'logic/scene_pick.dart';
 import 'models/app_settings.dart';
@@ -19,6 +21,7 @@ import 'models/mug.dart';
 import 'preview/book_gallery.dart';
 import 'preview/kit_gallery.dart';
 import 'preview/local_pack.dart';
+import 'preview/local_scenes.dart';
 import 'preview/memory_collection_file.dart';
 import 'preview/preview_config.dart';
 import 'ui/book/book_preview.dart';
@@ -97,10 +100,29 @@ Future<void> main() async {
   // at rest. Only here: the app's own start-up (`main.dart`) draws paper
   // first. The seed stays below 2^31 (`1 << 32` is 0 on the web).
   final sceneSeed = Random().nextInt(0x7fffffff);
+  // `?scenes=offer|local`: the scene pack row offers the pack, or the pack's
+  // scenes are listed from a folder next to the page. Before the scene is
+  // picked, so a pack scene can be the one shown.
+  CatalogRefresh? refresh;
+  ScenePackRepository? scenePack;
+  final scenesShown = config.scenePack;
+  if (scenesShown != null) {
+    final sceneRefresh = refresh = PreviewSceneRefresh(
+      repository: repository,
+      scenePackBytes: config.scenePackBytes,
+    );
+    final pack = scenePack = ScenePackRepository(
+      documents: () async => throw UnsupportedError('No documents folder.'),
+      refresh: sceneRefresh,
+    );
+    if (scenesShown == PreviewScenePack.local &&
+        await loadLocalScenes(Uri.base.resolve('localscenes/'))) {
+      pack.value = const ImagePackState(installedVersion: 1);
+    }
+  }
   _holdForScene(collection, sceneSeed);
   // `?pack=local`: the sample mugs show the pictures of a pack folder next to
   // the page (see [LocalPackImages]). No folder, no change.
-  CatalogRefresh? refresh;
   ImagePackRepository? imagePack;
   CatalogImages? images;
   if (config.localPack) {
@@ -109,10 +131,13 @@ Future<void> main() async {
       for (final mug in catalog?.mugs ?? const <Mug>[]) mug.id,
     ]);
     if (byMug != null) {
-      refresh = CatalogRefresh(repository: repository, manifestUrl: '');
+      final packRefresh = refresh ??= CatalogRefresh(
+        repository: repository,
+        manifestUrl: '',
+      );
       imagePack = ImagePackRepository(
         documents: () async => throw UnsupportedError('No documents folder.'),
-        refresh: refresh,
+        refresh: packRefresh,
       );
       images = LocalPackImages(
         pack: imagePack,
@@ -128,6 +153,7 @@ Future<void> main() async {
       collection: collection,
       refresh: refresh,
       imagePack: imagePack,
+      scenePack: scenePack,
       images: images,
       random: Random(sceneSeed),
     ),

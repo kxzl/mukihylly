@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/collection_store.dart';
+import '../../data/scene_pack_library.dart';
 import '../../logic/treat_rule.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
@@ -28,12 +29,18 @@ import 'settings/setting_text.dart';
 /// stands up on the page; the others are prints tipped in with four paper
 /// corners. A scene that use unlocks is a faint print with the lock badge and
 /// the progress. While a use scene is locked, the rule ("Add 10 mugs or wait 14 days...") is printed once above
-/// its group.
+/// its group. The scenes of the free scene pack join their style groups while
+/// the pack is on the phone.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: ScenePackLibrary.installed,
+    builder: (context, _, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
     final fixed = sceneById(

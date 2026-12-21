@@ -71,9 +71,20 @@ enum PackView {
 PackView packView(ImagePackState state, Manifest? manifest) {
   if (state.downloading) return PackView.downloading;
   if (manifest != null && !manifest.imagesEnabled) return PackView.switchedOff;
+  return _versions(state, manifest?.images?.version);
+}
+
+/// The view of the scene pack row for [state]: like [packView], with the
+/// `scenes` entry of [manifest] and no kill switch (the scenes are the app's
+/// own art).
+PackView scenePackView(ImagePackState state, Manifest? manifest) {
+  if (state.downloading) return PackView.downloading;
+  return _versions(state, manifest?.scenes?.version);
+}
+
+PackView _versions(ImagePackState state, int? offered) {
   final installed = state.installedVersion;
   if (installed == null) return PackView.notDownloaded;
-  final offered = manifest?.images?.version;
   if (offered != null && offered > installed) return PackView.updateAvailable;
   return PackView.downloaded;
 }

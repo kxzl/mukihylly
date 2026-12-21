@@ -10,7 +10,7 @@ class UnsupportedManifestSchema implements Exception {
 }
 
 /// One file the manifest points at: the catalog, the image pack, the quick
-/// scan vectors or model, or the sponsors list.
+/// scan vectors or model, the sponsors list or the scene pack.
 class ManifestFile {
   const ManifestFile({
     required this.url,
@@ -74,6 +74,7 @@ class Manifest {
     this.vectors,
     this.model,
     this.sponsors,
+    this.scenes,
   });
 
   /// Throws [UnsupportedManifestSchema] for an unknown `schema` and a
@@ -103,11 +104,12 @@ class Manifest {
       vectors: _optional(files['vectors']),
       model: _optional(files['model']),
       sponsors: _optional(files['sponsors']),
+      scenes: _images(files['scenes']),
     );
   }
 
-  /// The image pack entry. Without a `version` it is not usable, because an
-  /// update is offered by comparing versions.
+  /// The image pack or scene pack entry. Without a `version` it is not
+  /// usable, because an update is offered by comparing versions.
   static ManifestFile? _images(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     try {
@@ -155,6 +157,11 @@ class Manifest {
   /// Not needed for anything else, so a bad entry reads as absent.
   final ManifestFile? sponsors;
 
+  /// The free scene pack (`scenes.<sha12>.pack`), or null. Optional like the
+  /// image pack and versioned the same way; a bad entry reads as absent. An
+  /// app from before the scene pack ignores the key.
+  final ManifestFile? scenes;
+
   Map<String, dynamic> toJson() => {
     'schema': schema,
     'version': version,
@@ -166,6 +173,7 @@ class Manifest {
       'vectors': ?vectors?.toJson(),
       'model': ?model?.toJson(),
       'sponsors': ?sponsors?.toJson(),
+      'scenes': ?scenes?.toJson(),
     },
   };
 }

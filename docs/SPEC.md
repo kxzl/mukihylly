@@ -369,7 +369,8 @@ Manifest (`manifest.json`, next to the catalog on the host):
     "images": { "url": "images.v7.pack", "sha256": "...", "bytes": 6300000, "version": 7 },
     "vectors": { "url": "catalog.3f2a9c1b7d40.vec", "sha256": "...", "bytes": 507248 },
     "model": { "url": "model.cebb3690cddc.tflite", "sha256": "...", "bytes": 24839720 },
-    "sponsors": { "url": "sponsors.a1b2c3d4e5f6.json", "sha256": "...", "bytes": 310 }
+    "sponsors": { "url": "sponsors.a1b2c3d4e5f6.json", "sha256": "...", "bytes": 310 },
+    "scenes": { "url": "scenes.0c1d2e3f4a5b.pack", "sha256": "...", "bytes": 8100000, "version": 1 }
   }
 }
 ```
@@ -387,6 +388,18 @@ Manifest (`manifest.json`, next to the catalog on the host):
   stored copy, checks size and SHA-256, keeps it in `<documents>/catalog/sponsors.json` and shows it offline. Any
   failure keeps the stored list and never fails the refresh. Names are plain text: no pictures, no links, no avatar
   requests. A list change alone publishes a new version (the catalog file is fetched again).
+- `scenes` is the free scene pack: extra scenery that is not bundled, so the app download stays under the size target
+  (section 3). Optional, free, nothing locked behind it. Same pack format as the image pack; its first entry
+  `scenes-pack.json` is `{"schema":1,"scenes":[{"id","title","style","diorama","diorama_dark"}]}` (the blocks of
+  `assets/scenes/scenes.json`, file paths `<scene id>/<file>`), the other entries are exactly the files those blocks
+  name. Built by `tools/scenes/build_pack.py`, published from `SRC/scenes.pack` (a publish without one keeps the live
+  pack; a rollback carries it). Settings, Mug pictures group, "Extra scenes": download (asks first, shows the size),
+  update when the `version` goes up, remove. The app checks size and SHA-256, refuses a pack whose index does not
+  parse or names a file it lacks, unpacks it to `<documents>/scene_pack/v<version>/` and only then switches; any
+  failure keeps the old pack. Its scenes join the Scenery list and the random pick and load as files, decoded at the
+  same sizes as bundled scenes. At start a missing or damaged pack counts as no pack: its scenes are not listed, a
+  chosen one gives way to "Changes each time". The image kill switch does not apply (the scenes are the app's own
+  art). An app from before the scene pack ignores the entry.
 - The publisher names objects by content (`images.<12 hex>.pack`), so a rollback reuses the old objects. The pack
   `version` only goes up; a catalog `version` inside the file always equals the manifest `version`.
 
@@ -489,7 +502,7 @@ Collection (local, one JSON document, `collection.json` in a backup):
   (decodes, same width and height, alpha kept) before the PNG goes, and a backup export or import waits for it. At start
   and after an import the app repairs an entry whose file is missing but whose other format exists. A build from before
   this change ignores `.webp` paths (the photo link is dropped when it saves), so installing it over a newer one loses the
-  link: the change is one way. A path this build does not know is kept in the entry and written back unchanged. Image pack: `<documents>/image_pack/`.
+  link: the change is one way. A path this build does not know is kept in the entry and written back unchanged. Image pack: `<documents>/image_pack/`. Scene pack: `<documents>/scene_pack/`.
   Catalog cache: `<documents>/catalog/`.
 
 ## 7. Work items

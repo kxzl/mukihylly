@@ -18,6 +18,7 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
+import '../../widgets/pet_critter.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
@@ -311,15 +312,17 @@ class _MugRow extends StatelessWidget {
                       // first row, in the free corner beside the printed
                       // count, never over a name.
                       if (index == 0)
-                        const Positioned(
+                        Positioned(
                           bottom: AppSizes.tap - 6,
                           right: -(_birdSize - AppSizes.tap) / 2,
                           child: BookGag(
                             spot: HomeGags.missingHeart,
+                            interactive: true,
                             child: StandUp(
                               depth: BookDepth.floor,
-                              child: PencilCritter(
+                              child: PetCritter(
                                 PencilCritterKind.bird,
+                                label: Strings.petBirdLabel,
                                 size: Size.square(_birdSize),
                               ),
                             ),

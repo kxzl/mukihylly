@@ -10,6 +10,7 @@ import '../../catalog_scope.dart';
 import '../../book/book.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/mug_picture.dart';
+import '../../widgets/pet_critter.dart';
 import 'overview_stats.dart';
 import 'printed.dart';
 
@@ -48,6 +49,9 @@ class SeriesRow extends StatelessWidget {
   /// Where a critter may land on the first row's step.
   static const BookGagSpot seriesStepSpot = BookGagSpot('series-step');
 
+  /// Where the sitting dog may sit on the first row's step.
+  static const BookGagSpot seriesDogSpot = BookGagSpot('series-dog');
+
   @override
   Widget build(BuildContext context) {
     final count = Strings.overviewSeriesCount(progress.owned, progress.total);
@@ -82,25 +86,43 @@ class SeriesRow extends StatelessWidget {
             StandUp(
               depth: BookDepth.floor,
               order: index,
-              child: ExcludeSemantics(
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    _Planks(progress: progress),
-                    if (index == 0)
-                      Positioned(
-                        right: AppSpacing.s,
-                        bottom: _foot,
-                        child: const BookGag(
-                          spot: seriesStepSpot,
-                          child: StandUp(
-                            depth: BookDepth.floor,
-                            child: PencilCritter(PencilCritterKind.catSitting),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ExcludeSemantics(child: _Planks(progress: progress)),
+                  if (index == 0)
+                    Positioned(
+                      right: AppSpacing.s,
+                      bottom: _foot,
+                      child: BookGag(
+                        spot: seriesStepSpot,
+                        interactive: true,
+                        child: StandUp(
+                          depth: BookDepth.floor,
+                          child: PetCritter(
+                            PencilCritterKind.catSitting,
+                            label: Strings.petCatLabel,
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                  if (index == 0)
+                    Positioned(
+                      right: AppSpacing.s,
+                      bottom: _foot,
+                      child: BookGag(
+                        spot: seriesDogSpot,
+                        interactive: true,
+                        child: StandUp(
+                          depth: BookDepth.floor,
+                          child: PetCritter(
+                            PencilCritterKind.dogSitting,
+                            label: Strings.petDogLabel,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],

@@ -135,7 +135,7 @@ class _OverviewBodyState extends State<OverviewBody> {
       crease: BookCrease.short,
       header: widget.header,
       tabs: widget.tabs,
-      gagSpots: const [SeriesRow.seriesStepSpot],
+      gagSpots: const [SeriesRow.seriesStepSpot, SeriesRow.seriesDogSpot],
       slivers: slivers,
     );
   }

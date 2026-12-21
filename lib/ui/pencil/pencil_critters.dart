@@ -170,8 +170,8 @@ abstract class _CutArtPainter extends PencilPiecePainter {
       );
 }
 
-/// The critters of the pop-up book (owner decision D8): a sleepy tabby cat
-/// and a bird that pops in late on a page change, in our own shapes.
+/// The critters of the pop-up book (owner decision D8): a sleepy tabby cat,
+/// a bird that pops in late on a page change and a dog, in our own shapes.
 enum PencilCritterKind {
   /// A tabby curled up asleep in a loaf, tail round the front.
   catSleeping,
@@ -184,18 +184,36 @@ enum PencilCritterKind {
 
   /// The same bird in mid hop: tilted, wing open, tail up.
   birdHop,
+
+  /// A dog curled up asleep in a loaf, nose on its paws, one floppy ear.
+  dogSleeping,
+
+  /// A dog sitting up, two floppy ears, tail on the ground.
+  dogSitting,
 }
 
 /// A critter in cut paper: plates of coloured paper with a white die-cut
 /// margin, hatching on the shade side and a pencil line. One cached picture
 /// per kind, size bucket and theme.
 class CritterPainter extends _CutArtPainter {
-  CritterPainter(super.style, {required this.kind, super.seed = 31});
+  CritterPainter(
+    super.style, {
+    required this.kind,
+    super.seed = 31,
+    this.pose = 0,
+  });
 
   final PencilCritterKind kind;
 
+  /// A key frame of a small move (`PetMove`). 0 is the plain still
+  /// picture. Cat sleeping: 1 eyes open, 2 tail flick, 3 ear flick. Bird: 1
+  /// head tilt, 2 lean to peck, 3 low peck. Dog sleeping: 1 ear twitch, 2
+  /// tail up right, 3 tail up left. Dog sitting: 1 tail out, 2 ear twitch,
+  /// 3 tail out the other way.
+  final int pose;
+
   @override
-  Object get cacheKey => (style, kind, seed);
+  Object get cacheKey => (style, kind, seed, pose);
 
   @override
   Rect get design => switch (kind) {
@@ -203,11 +221,15 @@ class CritterPainter extends _CutArtPainter {
     PencilCritterKind.catSitting => const Rect.fromLTRB(9, 5, 67.5, 79.5),
     PencilCritterKind.bird => const Rect.fromLTRB(1, 9, 47.5, 48),
     PencilCritterKind.birdHop => const Rect.fromLTRB(-4.5, -0.5, 49, 48),
+    PencilCritterKind.dogSleeping => const Rect.fromLTRB(4, 4, 98, 59),
+    PencilCritterKind.dogSitting => const Rect.fromLTRB(2, 2, 78, 80),
   };
 
   @override
   double get margin => switch (kind) {
     PencilCritterKind.catSleeping ||
+    PencilCritterKind.dogSleeping ||
+    PencilCritterKind.dogSitting ||
     PencilCritterKind.catSitting => PencilPopUp.dieCutMargin,
     PencilCritterKind.bird ||
     PencilCritterKind.birdHop => PencilPopUp.dieCutMargin - 1,
@@ -224,12 +246,23 @@ class CritterPainter extends _CutArtPainter {
   static Path _union(List<Path> parts) =>
       parts.reduce((a, b) => Path.combine(PathOperation.union, a, b));
 
+  /// [p] turned by [angle] radians about the design point ([cx], [cy]).
+  static Path _rot(Path p, double cx, double cy, double angle) => p.transform(
+    (Matrix4.identity()
+          ..translateByDouble(cx, cy, 0, 1)
+          ..rotateZ(angle)
+          ..translateByDouble(-cx, -cy, 0, 1))
+        .storage,
+  );
+
   @override
   Path? draw(Canvas canvas, Size size) => switch (kind) {
     PencilCritterKind.catSleeping => _catSleeping(canvas, size),
     PencilCritterKind.catSitting => _catSitting(canvas, size),
     PencilCritterKind.bird => _bird(canvas, size, hop: false),
     PencilCritterKind.birdHop => _bird(canvas, size, hop: true),
+    PencilCritterKind.dogSleeping => _dogSleeping(canvas, size),
+    PencilCritterKind.dogSitting => _dogSitting(canvas, size),
   };
 
   /// A quadratic curve through [a], [b] and [c] as a function of 0 to 1.
@@ -290,8 +323,11 @@ class CritterPainter extends _CutArtPainter {
       ..cubicTo(3, 40, 20, 19, 52, 19)
       ..cubicTo(84, 19, 99, 40, 92, 58)
       ..close();
-    final tailLine = _curve(size, _bez((90, 47), (96, 58), (64, 54)), 12);
-    final earL = _poly(const [(11, 38), (14, 19), (28, 31)]);
+    final tailLine = pose == 2
+        ? _curve(size, _bez((86, 50), (97, 46), (92, 30)), 12)
+        : _curve(size, _bez((90, 47), (96, 58), (64, 54)), 12);
+    final earL0 = _poly(const [(11, 38), (14, 19), (28, 31)]);
+    final earL = pose == 3 ? _rot(earL0, 20, 36, -0.5) : earL0;
     final earR = _poly(const [(28, 31), (41, 19), (44, 38)]);
     final head = _oval(27, 44, 17.5, 14);
     final paw = _oval(31, 57, 10, 3.6);
@@ -329,7 +365,9 @@ class CritterPainter extends _CutArtPainter {
     plate(canvas, place(earL, size), fur, 3, hatch: false);
     plate(canvas, place(earR, size), fur, 4, hatch: false);
     for (final ear in [
-      _poly(const [(15, 35), (16.5, 24), (24, 31)]),
+      pose == 3
+          ? _rot(_poly(const [(15, 35), (16.5, 24), (24, 31)]), 20, 36, -0.5)
+          : _poly(const [(15, 35), (16.5, 24), (24, 31)]),
       _poly(const [(31, 31), (38.5, 24), (40.5, 35)]),
     ]) {
       canvas.drawPath(
@@ -351,6 +389,12 @@ class CritterPainter extends _CutArtPainter {
       );
     }
     for (final (i, cx) in const [20.0, 34.0].indexed) {
+      if (pose == 1) {
+        // Eyes open: a dark dot with a pale glint.
+        dot(canvas, at(cx, 43.5, size), 2.1, 30 + i);
+        dot(canvas, at(cx - 0.6, 42.7, size), 0.7, 32 + i, color: c.card);
+        continue;
+      }
       stroke(
         canvas,
         _curve(
@@ -371,7 +415,8 @@ class CritterPainter extends _CutArtPainter {
     _whiskers(canvas, size, 27, 49, 12);
     // "z z": the sleep, two small zigzags above the back.
     var zx = 52.0, zy = 12.0;
-    for (final (k, s) in const [5.0, 7.0].indexed) {
+    for (final (k, s)
+        in (pose == 1 ? const <double>[] : const [5.0, 7.0]).indexed) {
       final pts = [(zx, zy - s), (zx + s, zy - s), (zx, zy), (zx + s, zy)];
       for (var j = 0; j < 3; j++) {
         handLine(
@@ -517,13 +562,17 @@ class CritterPainter extends _CutArtPainter {
     final dark = c.inkFixed;
     final red = c.cottage;
     // The hop tilts the whole bird about its feet.
-    final rot = hop
-        ? (Matrix4.identity()
-            ..translateByDouble(26, 44, 0, 1)
-            ..rotateZ(-0.28)
-            ..translateByDouble(-26, -44, 0, 1))
-        : Matrix4.identity();
-    Path turn(Path p) => hop ? p.transform(rot.storage) : p;
+    // Pose 2 and 3 lean the perched bird forward to peck.
+    final lean = hop ? -0.28 : (pose == 2 ? -0.4 : (pose == 3 ? -0.62 : 0.0));
+    final tilted = lean != 0;
+    final rot = Matrix4.identity()
+      ..translateByDouble(26, 44, 0, 1)
+      ..rotateZ(lean)
+      ..translateByDouble(-26, -44, 0, 1);
+    Path turn(Path p) => tilted ? p.transform(rot.storage) : p;
+    // Pose 1 tips the head about the neck.
+    final tip = !hop && pose == 1 ? 0.42 : 0.0;
+    Path head2(Path p) => tip == 0 ? p : _rot(p, 20, 26, tip);
     // A design point of the bird, tilted, in the box of [size].
     Offset tp(double x, double y) {
       final q = MatrixUtils.transformPoint(rot, Offset(x, y));
@@ -539,13 +588,13 @@ class CritterPainter extends _CutArtPainter {
       bodyShape,
       _oval(17, 33, 13.5, 13.5),
     );
-    final head = _oval(15, 19, 9.5, 9.5);
+    final head = head2(_oval(15, 19, 9.5, 9.5));
     final cap = Path.combine(
       PathOperation.intersect,
       head,
-      _oval(15, 13, 12, 6.5),
+      head2(_oval(15, 13, 12, 6.5)),
     );
-    final beak = _poly(const [(6, 18), (1.2, 21.2), (6.4, 24)]);
+    final beak = head2(_poly(const [(6, 18), (1.2, 21.2), (6.4, 24)]));
     final wing = hop
         ? (Path()
             ..moveTo(24, 26)
@@ -620,8 +669,229 @@ class CritterPainter extends _CutArtPainter {
       alpha: 0.95,
       color: c.card,
     );
-    dot(canvas, tp(11.5, 20), 1.3, 61, color: c.inkFixed);
-    dot(canvas, tp(11.1, 19.5), 0.5, 62, color: c.card);
+    Offset ep(double x, double y) {
+      final q = tip == 0
+          ? Offset(x, y)
+          : MatrixUtils.transformPoint(
+              (Matrix4.identity()
+                ..translateByDouble(20, 26, 0, 1)
+                ..rotateZ(tip)
+                ..translateByDouble(-20, -26, 0, 1)),
+              Offset(x, y),
+            );
+      return tp(q.dx, q.dy);
+    }
+
+    dot(canvas, ep(11.5, 20), 1.3, 61, color: c.inkFixed);
+    dot(canvas, ep(11.1, 19.5), 0.5, 62, color: c.card);
+    return cut;
+  }
+
+  /// The fur of the dogs: warm tan between the plank wood and lamp yellow.
+  Color get _dogFur => Color.lerp(style.colors.plank, style.colors.lamp, 0.35)!;
+
+  /// "z z" over a sleeper, at design point ([x], [y]).
+  void _zz(Canvas canvas, Size size, double x, double y) {
+    final c = style.colors;
+    var zx = x, zy = y;
+    for (final (k, s) in const [5.0, 7.0].indexed) {
+      final pts = [(zx, zy - s), (zx + s, zy - s), (zx, zy), (zx + s, zy)];
+      for (var j = 0; j < 3; j++) {
+        handLine(
+          canvas,
+          at(pts[j].$1, pts[j].$2, size),
+          at(pts[j + 1].$1, pts[j + 1].$2, size),
+          c.ink,
+          alpha: style.lineAlpha * 0.85,
+          width: 1.2,
+          seed: seed + 70 + k * 3 + j,
+          bow: 0.2,
+          amp: 0.15,
+        );
+      }
+      zx += s + 3;
+      zy -= 1;
+    }
+  }
+
+  Path? _dogSleeping(Canvas canvas, Size size) {
+    final c = style.colors;
+    final fur = _dogFur;
+    final dark = PencilStyle.under(fur);
+    final loaf = Path()
+      ..moveTo(14, 58)
+      ..cubicTo(5, 42, 22, 25, 54, 25)
+      ..cubicTo(86, 25, 99, 42, 92, 58)
+      ..close();
+    // The tail lies over the back end, or (poses 2 and 3) lifts to wag.
+    final tailPts = switch (pose) {
+      2 => _bez((88, 44), (100, 42), (97, 26)),
+      3 => _bez((88, 44), (92, 38), (82, 24)),
+      _ => _bez((90, 46), (98, 58), (70, 55)),
+    };
+    final tail = ribbon(
+      _curve(size, tailPts, 12),
+      6.5,
+      seed: seed + 4,
+      startTaper: 3,
+      endTaper: 6,
+      minF: 0.5,
+      pressure: 0.05,
+    );
+    final head = _oval(27, 45, 16.5, 13);
+    final snout = _oval(12.5, 50, 8.5, 6);
+    final ear0 = Path()
+      ..moveTo(25, 35)
+      ..cubicTo(36, 33, 44, 44, 39, 58)
+      ..cubicTo(32, 61, 24, 55, 23, 40)
+      ..close();
+    final ear = pose == 1 ? _rot(ear0, 26, 36, -0.55) : ear0;
+    final silhouette = _union([
+      place(loaf, size),
+      tail,
+      place(head, size),
+      place(snout, size),
+      place(ear, size),
+    ]);
+    final cut = paintMargin(canvas, silhouette);
+    plate(canvas, place(loaf, size), fur, 1);
+    final saddle = Path.combine(
+      PathOperation.intersect,
+      loaf,
+      _oval(68, 34, 22, 11),
+    );
+    plate(canvas, place(saddle, size), dark, 2, hatch: false);
+    plate(canvas, tail, fur, 3, hatch: false);
+    plate(canvas, place(head, size), fur, 4);
+    plate(canvas, place(snout, size), c.card, 5, hatch: false, smooth: true);
+    plate(canvas, place(ear, size), dark, 6, hatch: false);
+    plate(
+      canvas,
+      place(_oval(19, 58, 9, 3.4), size),
+      c.card,
+      7,
+      hatch: false,
+      smooth: true,
+    );
+    // Closed eye, nose, mouth line.
+    stroke(
+      canvas,
+      _curve(size, (t) => (19 + 7 * t, 43.5 + math.sin(t * math.pi) * 2.2), 8),
+      30,
+      width: 1.5,
+      alpha: style.lineAlpha,
+    );
+    dot(canvas, at(5.6, 47.6, size), 2.1, 31);
+    stroke(
+      canvas,
+      _curve(size, (t) => (7 + 9 * t, 53 + math.sin(t * math.pi) * 1.4), 8),
+      32,
+      width: 1.0,
+      alpha: style.lineAlpha * 0.8,
+    );
+    if (pose == 0 || pose == 1) _zz(canvas, size, 52, 14);
+    return cut;
+  }
+
+  Path? _dogSitting(Canvas canvas, Size size) {
+    final c = style.colors;
+    final fur = _dogFur;
+    final dark = PencilStyle.under(fur);
+    final body = Path()
+      ..moveTo(14, 80)
+      ..cubicTo(4, 58, 16, 36, 34, 36)
+      ..cubicTo(52, 36, 64, 58, 54, 80)
+      ..close();
+    final tailPts = switch (pose) {
+      1 => _bez((53, 76), (68, 76), (74, 62)),
+      3 => _bez((53, 75), (68, 77), (77, 71)),
+      _ => _bez((53, 75), (66, 77), (72, 71)),
+    };
+    final tail = ribbon(
+      _curve(size, tailPts, 12),
+      6.5,
+      seed: seed + 4,
+      startTaper: 3,
+      endTaper: 6,
+      minF: 0.5,
+      pressure: 0.05,
+    );
+    final head = _oval(34, 26, 15.5, 14);
+    final earL0 = Path()
+      ..moveTo(23, 14)
+      ..cubicTo(10, 14, 6, 32, 13, 42)
+      ..cubicTo(21, 41, 26, 30, 25, 20)
+      ..close();
+    final earL = pose == 2 ? _rot(earL0, 23, 15, 0.6) : earL0;
+    final earR = Path()
+      ..moveTo(45, 14)
+      ..cubicTo(58, 14, 62, 32, 55, 42)
+      ..cubicTo(47, 41, 42, 30, 43, 20)
+      ..close();
+    final silhouette = _union([
+      place(body, size),
+      tail,
+      place(head, size),
+      place(earL, size),
+      place(earR, size),
+    ]);
+    final cut = paintMargin(canvas, silhouette);
+    plate(canvas, tail, fur, 2, hatch: false);
+    plate(canvas, place(body, size), fur, 1);
+    plate(
+      canvas,
+      place(_oval(34, 62, 8, 14), size),
+      c.card,
+      6,
+      hatch: false,
+      smooth: true,
+    );
+    plate(canvas, place(earL, size), dark, 3, hatch: false);
+    plate(canvas, place(earR, size), dark, 4, hatch: false);
+    plate(canvas, place(head, size), fur, 5);
+    // A dark patch round one eye, the muzzle, nose, eyes, mouth.
+    plate(
+      canvas,
+      place(_oval(41.5, 23, 5.6, 5.6), size),
+      dark,
+      8,
+      hatch: false,
+      smooth: true,
+    );
+    plate(
+      canvas,
+      place(_oval(34, 32, 8, 6), size),
+      c.card,
+      9,
+      hatch: false,
+      smooth: true,
+    );
+    for (final (i, ex) in const [27.0, 41.5].indexed) {
+      dot(canvas, at(ex, 23, size), 2.0, 30 + i);
+      dot(canvas, at(ex - 0.5, 22.3, size), 0.7, 32 + i, color: c.card);
+    }
+    dot(canvas, at(34, 29.4, size), 2.4, 34);
+    stroke(
+      canvas,
+      _curve(
+        size,
+        (t) => (29.5 + 9 * t, 34.4 + math.sin(t * math.pi) * 1.8),
+        8,
+      ),
+      36,
+      width: 1.1,
+      alpha: style.lineAlpha * 0.85,
+    );
+    for (final (i, x) in const [26.0, 42.0].indexed) {
+      plate(
+        canvas,
+        place(_oval(x, 77, 6.5, 3), size),
+        c.card,
+        40 + i,
+        hatch: false,
+        smooth: true,
+      );
+    }
     return cut;
   }
 }
@@ -634,9 +904,18 @@ class CritterPainter extends _CutArtPainter {
 /// A page shows at most one of them at a time, and about one page change in
 /// three.
 class PencilCritter extends StatelessWidget implements PaperSilhouette {
-  const PencilCritter(this.kind, {super.key, this.size, this.seed = 31});
+  const PencilCritter(
+    this.kind, {
+    super.key,
+    this.size,
+    this.seed = 31,
+    this.pose = 0,
+  });
 
   final PencilCritterKind kind;
+
+  /// A key frame of a small move, see [CritterPainter.pose]. 0 is still.
+  final int pose;
 
   /// The size of the box, or null for [defaultSize].
   final Size? size;
@@ -650,11 +929,17 @@ class PencilCritter extends StatelessWidget implements PaperSilhouette {
     PencilCritterKind.catSitting => const Size(58, 78),
     PencilCritterKind.bird => const Size(48, 48),
     PencilCritterKind.birdHop => const Size(52, 52),
+    PencilCritterKind.dogSleeping => const Size(92, 60),
+    PencilCritterKind.dogSitting => const Size(62, 78),
   };
 
   @override
-  Path? silhouetteFor(Size size, PencilStyle style) =>
-      CritterPainter(style, kind: kind, seed: seed).silhouetteAt(size);
+  Path? silhouetteFor(Size size, PencilStyle style) => CritterPainter(
+    style,
+    kind: kind,
+    seed: seed,
+    pose: pose,
+  ).silhouetteAt(size);
 
   @override
   Widget build(BuildContext context) {
@@ -667,6 +952,7 @@ class PencilCritter extends StatelessWidget implements PaperSilhouette {
             context.pencil,
             kind: kind,
             seed: seed,
+            pose: pose,
           ).tiered(context),
         ),
       ),

@@ -202,7 +202,11 @@ class _HomeScreenState extends State<HomeScreen> {
         crease: BookCrease.tall,
         header: header,
         tabs: tabs,
-        gagSpots: const [HomeGags.shelfBird, HomeGags.shelfCat],
+        gagSpots: const [
+          HomeGags.shelfBird,
+          HomeGags.shelfCat,
+          HomeGags.shelfDog,
+        ],
         bookplate: const ShelfBookplate(),
         sky: true,
         slivers: [ShelfView(series: widget.series)],

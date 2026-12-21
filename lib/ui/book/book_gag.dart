@@ -38,12 +38,22 @@ class BookGagSpot {
 /// unless a test sets [enabled]. A2 plays the pop and hop
 /// (`BookMotion.gagStart` to `gagEnd`); A1 shows the critter still.
 class BookGag extends StatelessWidget {
-  const BookGag({super.key, required this.spot, required this.child});
+  const BookGag({
+    super.key,
+    required this.spot,
+    required this.child,
+    this.interactive = false,
+  });
 
   final BookGagSpot spot;
 
-  /// The critter (`PencilCritter` from the kit). Hidden from screen readers.
+  /// The critter (`PencilCritter` from the kit). Hidden from screen readers
+  /// and deaf to taps, unless it is [interactive].
   final Widget child;
+
+  /// True for a critter that answers a tap and speaks to a screen reader
+  /// itself (`PetCritter`).
+  final bool interactive;
 
   /// Page changes so far in this app run: the seed's second half. The
   /// switcher and the book route count it.
@@ -88,7 +98,9 @@ class BookGag extends StatelessWidget {
         ?.gag;
     final page = BookPage.maybeOf(context);
     if (page == null || picked != spot) return const SizedBox.shrink();
-    final critter = ExcludeSemantics(child: IgnorePointer(child: child));
+    final critter = interactive
+        ? child
+        : ExcludeSemantics(child: IgnorePointer(child: child));
     if (AppMotion.of(context).reduced) return critter;
     return _GagPop(animation: page.gagAnimation, child: critter);
   }

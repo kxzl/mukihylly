@@ -20,6 +20,7 @@ export 'book_turn_switcher.dart';
 export 'die_cut.dart';
 export 'paper_lift.dart';
 export 'paper_shadow.dart';
+export 'sky_sparkle.dart';
 export 'stand_up.dart';
 export 'swing_sign.dart';
 export 'tab_strip_painters.dart';

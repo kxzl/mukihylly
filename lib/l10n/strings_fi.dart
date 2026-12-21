@@ -417,4 +417,10 @@ const Map<String, String> stringsFi = {
   'colophonFin': 'Loppu.',
   'colophonEnd': 'Siinä kaikki hyllysi mukit.',
   'colophonPrint': 'Kirjasimina Patrick Hand ja Nunito. Piirretty lyijykynällä, painettu puhelimellasi.',
+  'lateNight': 'On myöhä. Mukit odottavat.',
+  'answerBigText': 'Näin. Paljon parempi.',
+  'answerStill': 'Pysymme aloillamme.',
+  'sponsorsThanksLine': 'Kiitos tukijoillemme',
+  'sponsorsNameHere': 'Nimesi voisi olla tässä.',
+  'sponsorsNameHereMore': 'Lue tukemisesta.',
 };

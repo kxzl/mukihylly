@@ -8,6 +8,7 @@ import '../catalog_refresh_scope.dart';
 import '../pencil/pencil.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/link_block.dart';
+import 'thanks/sponsor_name.dart';
 import 'thanks/text_card.dart';
 
 /// Thank you, sponsors: a warm short text, the names of the public sponsors as
@@ -54,7 +55,7 @@ class SponsorsScreen extends StatelessWidget {
           itemCount: names.length,
           itemBuilder: (context, i) => Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Text(names[i], style: nameStyle),
+            child: SponsorName(name: names[i], style: nameStyle),
           ),
         ),
         SliverList.list(

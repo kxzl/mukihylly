@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -107,7 +108,13 @@ class BookTabsInset extends InheritedNotifier<ValueNotifier<double>> {
 }
 
 /// One slot of the strip: the disc room above, the icon, the label.
-class _TabSlot extends StatelessWidget {
+///
+/// A tap on the slot that is already chosen changes nothing on the page, but
+/// the sticker answers: its corner lifts and it wobbles ([TabPeel.wobble],
+/// 220 ms); five quick taps ([TabPeel.taps] within [TabPeel.window]) peel it
+/// off for a beat and press it back. Transform only. Reduced motion: the
+/// sticker dims for 150 ms.
+class _TabSlot extends StatefulWidget {
   const _TabSlot({
     required this.item,
     required this.selected,
@@ -122,11 +129,129 @@ class _TabSlot extends StatelessWidget {
   static const double zone = 32, icon = 30, inDisc = 26;
 
   @override
+  State<_TabSlot> createState() => _TabSlotState();
+}
+
+/// The numbers of the sticker's answer to a tap on the chosen tab.
+abstract final class TabPeel {
+  /// The wobble: out to [wobbleAngle] and back, in 220 ms.
+  static const Duration wobble = Duration(milliseconds: 220);
+
+  /// The widest wobble, in radians (about 18 degrees).
+  static const double wobbleAngle = 0.314;
+
+  /// The peel: 250 ms off, [hold] off, 200 ms back.
+  static const Duration off = Duration(milliseconds: 250);
+  static const Duration hold = Duration(milliseconds: 400);
+  static const Duration back = Duration(milliseconds: 200);
+
+  /// Taps in a row (each within [window] of the one before) that peel it off.
+  static const int taps = 5;
+  static const Duration window = Duration(milliseconds: 1200);
+
+  /// The wobble's turn at [t] (0 to 1): there and back with a small overshoot.
+  static double wobbleAt(double t) =>
+      wobbleAngle * math.sin(math.pi * 2 * t) * (1 - t);
+}
+
+class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
+  late final AnimationController _wobble = AnimationController(
+    vsync: this,
+    duration: TabPeel.wobble,
+  );
+  late final AnimationController _peel = AnimationController(vsync: this);
+
+  /// The disc's box: its 21 dp tint, the paper margin and 2 dp to spare.
+  static const double _disc = 60;
+
+  /// Reduced motion: the sticker dims to half and back.
+  late final Animation<double> _dim = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.5), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: 0.5, end: 1.0), weight: 1),
+  ]).animate(_wobble);
+
+  int _taps = 0;
+  Timer? _window;
+  Timer? _hold;
+
+  @override
+  void dispose() {
+    _window?.cancel();
+    _hold?.cancel();
+    _wobble.dispose();
+    _peel.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    widget.onTap();
+    if (!widget.selected) {
+      _taps = 0;
+      return;
+    }
+    final reduced = AppMotion.of(context).reduced;
+    _window?.cancel();
+    if (++_taps >= TabPeel.taps) {
+      _taps = 0;
+      if (reduced) {
+        _wobble.duration = AppMotion.of(context).fade;
+        _wobble.forward(from: 0);
+      } else {
+        _peelOff();
+      }
+      return;
+    }
+    _window = Timer(TabPeel.window, () => _taps = 0);
+    if (reduced) {
+      _wobble.duration = AppMotion.of(context).fade;
+    } else {
+      _wobble.duration = TabPeel.wobble;
+    }
+    _wobble.forward(from: 0);
+  }
+
+  void _peelOff() {
+    _hold?.cancel();
+    _peel.animateTo(1, duration: TabPeel.off, curve: Curves.easeOut);
+    _hold = Timer(TabPeel.off + TabPeel.hold, () {
+      if (mounted) {
+        _peel.animateTo(0, duration: TabPeel.back, curve: Curves.easeIn);
+      }
+    });
+  }
+
+  /// Wraps the sticker in its wobble and peel.
+  Widget _sticker(Widget child) {
+    final reduced = AppMotion.of(context).reduced;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_wobble, _peel]),
+      child: child,
+      builder: (context, child) {
+        if (reduced) {
+          return FadeTransition(opacity: _dim, child: child);
+        }
+        final p = _peel.value;
+        return Transform.translate(
+          offset: Offset(0, -14 * p),
+          child: Transform.rotate(
+            angle: TabPeel.wobbleAt(_wobble.value) - 0.5 * p,
+            alignment: Alignment.bottomLeft,
+            child: Transform.scale(scale: 1 + 0.18 * p, child: child),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final selected = widget.selected;
+    const zone = _TabSlot.zone, icon = _TabSlot.icon, inDisc = _TabSlot.inDisc;
     final style = context.pencil;
     final c = style.colors;
     return PencilPressable(
-      onTap: onTap,
+      onTap: _tap,
       selected: selected,
       semanticLabel: item.label,
       builder: (context, press, lift, focused) => ConstrainedBox(
@@ -153,28 +278,30 @@ class _TabSlot extends StatelessWidget {
                         child: OverflowBox(
                           maxWidth: _disc,
                           maxHeight: _disc,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              if (rise > 0.02)
-                                Transform.scale(
-                                  scale: math.min(rise, 1.1),
-                                  child: SizedBox.square(
-                                    dimension: _disc,
-                                    child: CustomPaint(
-                                      painter: StickerDiscPainter(
-                                        style,
-                                        tint: item.tint,
+                          child: _sticker(
+                            Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                if (rise > 0.02)
+                                  Transform.scale(
+                                    scale: math.min(rise, 1.1),
+                                    child: SizedBox.square(
+                                      dimension: _disc,
+                                      child: CustomPaint(
+                                        painter: StickerDiscPainter(
+                                          style,
+                                          tint: item.tint,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                PencilIcon(
+                                  item.glyph,
+                                  size: rise > 0.5 ? inDisc : icon,
+                                  ink: rise > 0.5 ? c.noteInk : c.ink,
                                 ),
-                              PencilIcon(
-                                item.glyph,
-                                size: rise > 0.5 ? inDisc : icon,
-                                ink: rise > 0.5 ? c.noteInk : c.ink,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -203,9 +330,6 @@ class _TabSlot extends StatelessWidget {
       ),
     );
   }
-
-  /// The disc's box: its 21 dp tint, the paper margin and 2 dp to spare.
-  static const double _disc = 60;
 }
 
 /// Drives the rise of a chosen item: 0 at rest, 1 in its disc, with the

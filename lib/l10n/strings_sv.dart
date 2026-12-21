@@ -427,4 +427,10 @@ const Map<String, String> stringsSv = {
   'colophonFin': 'Slut.',
   'colophonEnd': 'Det var alla muggarna på din hylla.',
   'colophonPrint': 'Satt med Patrick Hand och Nunito. Ritad med blyerts, tryckt på din telefon.',
+  'lateNight': 'Det är sent. Muggarna väntar.',
+  'answerBigText': 'Så där ja. Mycket bättre.',
+  'answerStill': 'Vi sitter still.',
+  'sponsorsThanksLine': 'Tack till våra sponsorer',
+  'sponsorsNameHere': 'Ditt namn kan stå här.',
+  'sponsorsNameHereMore': 'Läs om att stödja oss.',
 };

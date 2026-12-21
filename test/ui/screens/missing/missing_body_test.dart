@@ -202,9 +202,7 @@ void main() {
     expect(find.text(Strings.noMatch), findsOneWidget);
   });
 
-  testWidgets('the chip groups wrap and never scroll sideways', (
-    tester,
-  ) async {
+  testWidgets('the chip groups wrap and never scroll sideways', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     // The test font (Ahem) is much wider than a phone font, so shrink it to

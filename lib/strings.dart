@@ -1429,6 +1429,28 @@ abstract final class Strings {
     'Set in Patrick Hand and Nunito. Drawn in pencil, printed on your phone.',
   );
 
+  /// The slip shown once when the app is opened between 1 and 5 at night.
+  static String get lateNight =>
+      _t('lateNight', 'It is late. The mugs will keep.');
+
+  /// The slip after the user picked a bigger text and button size.
+  static String get answerBigText => _t('answerBigText', 'Ah. Much better.');
+
+  /// The slip after the user chose reduced motion.
+  static String get answerStill => _t('answerStill', 'We will sit still.');
+
+  /// Last page of a long shelf: the line over the sponsors' names.
+  static String get sponsorsThanksLine =>
+      _t('sponsorsThanksLine', 'With thanks to our sponsors');
+
+  /// Last page of a long shelf, when there are no sponsors yet.
+  static String get sponsorsNameHere =>
+      _t('sponsorsNameHere', 'Your name could be here.');
+
+  /// Under [sponsorsNameHere]: opens the sponsors page.
+  static String get sponsorsNameHereMore =>
+      _t('sponsorsNameHereMore', 'Read about sponsoring.');
+
   /// Sticky note when a mug is put on the wishlist.
   static String get toastWishlist =>
       _t('toastWishlist', 'Added to your wishlist.');

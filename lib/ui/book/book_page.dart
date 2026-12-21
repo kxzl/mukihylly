@@ -17,6 +17,7 @@ import 'book_preview.dart';
 import 'book_print.dart';
 import 'book_tabs.dart';
 import 'paper_lift.dart';
+import 'sky_sparkle.dart';
 import 'paper_shadow.dart';
 import 'stand_up.dart';
 
@@ -110,6 +111,7 @@ class BookPage extends StatefulWidget {
     this.tabs,
     this.gagSpots = const [],
     this.bookplate,
+    this.sky = false,
   });
 
   /// Stable id of the page: seeds its gags and its print.
@@ -145,6 +147,11 @@ class BookPage extends StatefulWidget {
   /// pulled down at its top ([TopPull]), or null for none. It takes no touch.
   /// A page too short to scroll cannot be pulled, so it never shows there.
   final Widget? bookplate;
+
+  /// True for a page whose sky answers a tap with a star ([SkySparkle]): the
+  /// stretch of the page between the header and the crease. Five taps within
+  /// 6 s send a shooting star across.
+  final bool sky;
 
   /// The page around [context]. Needs a [BookPage] above it.
   static BookPageState of(BuildContext context) {
@@ -186,6 +193,9 @@ class _BookPageState extends State<BookPage>
 
   /// The pull past the top, for the bookplate.
   late final TopPull _pull = TopPull();
+
+  /// The taps on the sky, for [BookPage.sky].
+  late final SkyTaps _sky = SkyTaps();
 
   /// The page's own run, from its stand-up to the end of its gag, when no
   /// page change drives it (a pushed page, after its turn).
@@ -408,6 +418,7 @@ class _BookPageState extends State<BookPage>
     _own.dispose();
     _lift.dispose();
     _pull.dispose();
+    _sky.dispose();
     _extent.dispose();
     _tabsInset.dispose();
     super.dispose();
@@ -498,6 +509,15 @@ class _BookPageState extends State<BookPage>
                     children: widget.wallProps,
                   ),
                 ),
+              ),
+            // The stars of a tap on the sky.
+            if (widget.sky)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: crease,
+                child: SkySparkle(taps: _sky),
               ),
             // 4. The floor sheet and 5. the slivers printed and standing on it.
             //    The sheet starts `sheetEdgeShadow` above the band: its edge
@@ -617,7 +637,17 @@ class _BookPageState extends State<BookPage>
         // `ScrollConfiguration` for this list.
         scrollBehavior: const PaperLiftScrollBehavior(),
         slivers: [
-          SliverToBoxAdapter(child: SizedBox(height: gap)),
+          SliverToBoxAdapter(
+            // The sky: a tap here (nothing else is under it) lights a star.
+            child: widget.sky
+                ? GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTapUp: (d) => _sky.tap(d.globalPosition),
+                    child: SizedBox(height: gap),
+                  )
+                : SizedBox(height: gap),
+          ),
           ...widget.slivers,
           SliverToBoxAdapter(
             child: Builder(

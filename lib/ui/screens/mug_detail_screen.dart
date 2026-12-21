@@ -22,6 +22,7 @@ import '../pencil/pencil_painters.dart' show FieldPainter;
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
+import '../widgets/copies_tower.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
@@ -1095,12 +1096,20 @@ class _CopiesStepper extends StatelessWidget {
         ),
       ],
     );
-    return _FactRow(
+    final row = _FactRow(
       label: Strings.detailCopies,
       hint: Strings.copiesHint,
       trailing: _stack(context)
           ? Align(alignment: AlignmentDirectional.centerEnd, child: stepper)
           : stepper,
+    );
+    // From three extra copies a small tower of paper mugs stands under it.
+    if (count < CopiesTower.minCopies) return row;
+    return Column(
+      children: [
+        row,
+        CopiesTower(copies: count),
+      ],
     );
   }
 }

@@ -72,9 +72,14 @@ void expectClearOfText(WidgetTester tester, Finder critter) {
 }
 
 void main() {
-  setUp(() => BookGag.enabled = true);
+  setUp(() {
+    BookGag.enabled = true;
+    // By day: late at night the cat is picked every time.
+    BookGag.now = () => DateTime(2026, 6, 1, 12);
+  });
   tearDown(() {
     BookGag.enabled = null;
+    BookGag.now = DateTime.now;
     BookGag.turns = 0;
   });
 

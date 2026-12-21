@@ -1,12 +1,111 @@
+<div align="center">
+
+<img src="docs/readme/icon.png" width="96" alt="Mukihylly app icon: a mug with a hand-lettered m">
+
 # Mukihylly
 
-A free app for collectors of Arabia character mugs. Browse a catalog, mark each mug as owned or on the wishlist. No
-mug limit, no account, everything stored on your phone. For Android and iPhone, built with Flutter. Fast, light and flat.
+**Your mug shelf, drawn in pencil.**<br>
+A free app for collectors of Arabia character mugs. Mark what you own, wish for the rest. No account, no limit.
+
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-2f6b3a)](LICENSE)
+[![Platform: Android](https://img.shields.io/badge/platform-Android-3ddc84)](#get-it)
+[![Built with Flutter](https://img.shields.io/badge/built%20with-Flutter-02569b)](https://flutter.dev)
+[![Fan project](https://img.shields.io/badge/fan%20project-unofficial-e0a526)](#a-fan-project)
+
+<img src="docs/readme/hero.png" width="880" alt="Four phone screens: the shelf with mugs on wooden boards, the Not yet owned catalog, the overview with the collection value, and the shelf at night">
+
+</div>
+
+## A paper book you can drink tea from
+
+Mukihylly looks like a pencil-drawn pop-up book. Scenery stands up behind the page, mugs sit on wooden shelves,
+the bottom bar is a strip of torn paper and the titles are hand-lettered. It is also built to be quick and light: fast to start, smooth with hundreds of mugs and small to download.
+
+<div align="center">
+<table>
+<tr>
+<td align="center"><img src="docs/readme/tabs.gif" width="250" alt="Turning the pages between Shelf, Not yet owned and Overview"><br><sub>Turn the page</sub></td>
+<td align="center"><img src="docs/readme/heart.gif" width="250" alt="Tapping a heart adds a mug to the wishlist with a little burst"><br><sub>Tap a heart to wish</sub></td>
+<td align="center"><img src="docs/readme/size.gif" width="250" alt="Settings: the text and buttons grow from Normal to Large and Extra large"><br><sub>Make it bigger</sub></td>
+</tr>
+</table>
+</div>
+
+## What it does
+
+<table>
+<tr>
+<td width="250"><img src="docs/readme/shelf.png" width="230" alt="The shelf: owned mugs standing on wooden boards, one with a badge for three copies"></td>
+<td width="630" valign="middle">
+
+### Your shelf
+
+Every mug you own stands on a wooden board. Own two or three of the same one? A small badge counts the copies. Add the date you got a mug, what it is worth to you, and a photo of your own. There is no limit on mugs.
+
+</td>
+</tr>
+<tr>
+<td width="630" valign="middle">
+
+### Everything ever made
+
+The catalog lists the mugs with name, year and series. Search by name, filter for what is in the shops, retired, seasonal or limited, and tap the heart on the ones you want. Mug names show in your language where the catalog has them. New mugs arrive without an app update.
+
+</td>
+<td width="250"><img src="docs/readme/mug.png" width="230" alt="A mug page with a big pencil mug in front of a birch meadow, the Owned and Wishlist buttons, and the year and series"></td>
+</tr>
+<tr>
+<td width="250"><img src="docs/readme/overview.png" width="230" alt="The overview: a price tag with the rough worth, and counts of mugs owned, copies, wishlist and mugs left"></td>
+<td width="630" valign="middle">
+
+### What it is all worth
+
+The overview adds it up: how many mugs, how many copies, what is on the wishlist, how much is left to find and a rough value of the collection. Values are rough guides, not valuations.
+
+</td>
+</tr>
+<tr>
+<td width="630" valign="middle">
+
+### Easy to read, your way
+
+Three sizes for text and buttons, light and dark paper, calm or full motion, and a choice of scenery from a snowy pond to a midsummer night. The app comes in English, Norwegian, Swedish and Finnish.
+
+</td>
+<td width="250"><img src="docs/readme/settings.png" width="230" alt="Settings: scenery, light or dark theme, motion, and text and button size"></td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/readme/languages.png" width="760" alt="The Not yet owned catalog in Norwegian, Swedish and Finnish">
+</div>
+
+### Point the camera at a mug
+
+Found one at a flea market? Hold the camera next to the side of the mug. The app suggests the matching catalog mug,
+with its price when the catalog has one, and tells you if you already own it. You confirm before anything is added.
+The matching runs on your phone.
+
+### Private by design
+
+Your collection and your photos stay on your phone. No account, no ads, no tracking. Save a backup file and
+restore it on a new phone when you want to.
+
+## Get it
+
+- **Google Play:** a closed test is coming soon. Watch this repo.
+- **Build from source:** see [Build and test](#build-and-test). Flutter 3.50.1 and the Android SDK.
+
+iPhone support comes from the same code base, but Android is first.
+
+## A fan project
 
 This is an unofficial fan app. It is not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars. Moomin
 is a trademark of Moomin Characters Oy. The app uses no Moomin logo and no Moomin name in its own name, icon or
 interface. Mug pictures belong to their owners; if you own a picture and want it removed, open an issue at
 https://github.com/kxzl/mukihylly/issues. The app has no ads, no purchases and no paid features.
+
+The pictures on this page come from the invented sample catalog and the app's own pencil art. They show no real mug.
 
 ## Status
 
@@ -50,6 +149,9 @@ Config at build time:
     flutter run --dart-define=CATALOG_URL=https://example.org/catalog.json
 
 Every pull request must pass `flutter analyze`, `flutter test` and `flutter build apk --debug`.
+
+To look at the screens in a browser without a phone, see `docs/preview.md`. The pictures on this page are made by
+`tools/readme/`.
 
 ## Removing a picture
 

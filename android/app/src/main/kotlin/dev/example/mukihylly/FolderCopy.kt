@@ -132,16 +132,12 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         else -> throw IllegalArgumentException(call.method)
     }
 
-    private fun stillAllowed(tree: Uri): Boolean {
-        val held = resolver.persistedUriPermissions.any { it.uri == tree && it.isWritePermission }
-        if (!held) return false
-        return try {
-            children(tree)
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
+    /**
+     * Only whether the permission is held. A folder that cannot be listed now (Drive offline or updating) is not lost:
+     * [children] tells the two apart when the copy is written.
+     */
+    private fun stillAllowed(tree: Uri): Boolean =
+        resolver.persistedUriPermissions.any { it.uri == tree && it.isWritePermission }
 
     private fun treeDocumentUri(tree: Uri): Uri =
         DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))

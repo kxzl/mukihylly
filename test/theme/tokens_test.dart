@@ -110,20 +110,17 @@ void main() {
       }
     });
 
-    test(
-      'fixed dark ink on lavender is about 4.2:1 in light, more in dark',
-      () {
-        // Owner decision on bug 2: dark ink on lavender, about 4.2 to 1.
-        expect(
-          contrast(AppColors.light.inkFixed, AppColors.light.lavender),
-          greaterThanOrEqualTo(4.1),
-        );
-        expect(
-          contrast(AppColors.dark.inkFixed, AppColors.dark.lavender),
-          greaterThanOrEqualTo(4.5),
-        );
-      },
-    );
+    test('fixed dark ink on lavender is at least 4.5:1 in both themes', () {
+      // Light ink is #262234 (4.63:1 on lavender); #2E2A3A was 4.18:1.
+      expect(
+        contrast(AppColors.light.inkFixed, AppColors.light.lavender),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrast(AppColors.dark.inkFixed, AppColors.dark.lavender),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
 
     test('light notes keep the pastels, dark notes are dimmed pastels', () {
       const light = AppColors.light;

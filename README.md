@@ -96,7 +96,9 @@ restore it on a new phone when you want to.
 - **Google Play:** a closed test is coming soon. Watch this repo.
 - **Build from source:** see [Build and test](#build-and-test). Flutter 3.50.1 and the Android SDK.
 
-iPhone support comes from the same code base, but Android is first.
+**iPhone:** an iPhone version is in the works. It runs from the same code base and already builds in the iOS
+simulator. Publishing on the App Store costs 99 USD a year for the Apple Developer Program, so the iPhone version
+needs sponsors to cover that fee. See [Support](#support).
 
 ## A fan project
 
@@ -176,7 +178,15 @@ what Google's ML Kit component does) in [`docs/privacy.md`](docs/privacy.md).
 
 ## Support
 
-The app is free and has no ads or purchases. If you want to help cover the store fees, you can support the project through GitHub Sponsors (the Sponsor button on this repo). Donations are entirely optional and never unlock anything in the app.
+The app is free and has no ads or purchases. If you want to help, you can support the project through
+[GitHub Sponsors](https://github.com/sponsors/kxzl) (the Sponsor button on this repo). Donations are entirely
+optional and never unlock anything in the app.
+
+What the money covers:
+
+- **The iPhone version.** Apple charges 99 USD a year to publish on the App Store. Sponsors make the iPhone app
+  possible.
+- **Google Play** (a one-time fee, already paid) and the hosting for the catalog and pictures.
 
 ## Thank you, sponsors
 

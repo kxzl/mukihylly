@@ -71,7 +71,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
           context,
           // Broken off half way: the next start finishes it.
           message: store.readOnly
-              ? Strings.collectionReadOnly
+              ? Strings.collectionLocked(moveFailed: store.moveFailed)
               : Strings.restoreAsideFailed,
           tint: StickyTint.heart,
           isError: true,
@@ -88,7 +88,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
     final aside = _aside;
     final store = CollectionScope.storeOf(context);
     final notice = store.readOnly
-        ? Strings.collectionReadOnly
+        ? Strings.collectionLocked(moveFailed: store.moveFailed)
         : store.keptBadFile
         ? Strings.collectionSetAside
         : null;

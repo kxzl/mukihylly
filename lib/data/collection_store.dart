@@ -96,12 +96,18 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   int _replaced = 0;
   bool _keptBadFile = false;
   bool _readOnly = false;
+  bool _moveFailed = false;
   Future<void> _writing = Future.value();
 
   /// Counts the changes a person made to the collection (marks, copies,
   /// values, notes, photos, an import). Settings and the quiet PNG to WebP
   /// move of a photo do not count. The backup reminder reads it.
   int get dataRevision => _dataRevision;
+
+  /// True when the session is [readOnly] because collections or photos could
+  /// not be moved or copied (most likely a full phone), not because the
+  /// collection could not be read.
+  bool get moveFailed => _moveFailed;
 
   /// True while the last save failed (the phone is full, or similar): what is
   /// on screen is not on disk. The app tells the user.
@@ -134,7 +140,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// Await it before the first frame; a change made
   /// before it completes is replaced by what the file holds.
   Future<void> load() async {
-    if (!await file.finishRestore()) _readOnly = true;
+    if (!await file.finishRestore()) _readOnly = _moveFailed = true;
     String? text;
     Object? failure;
     // A passing I/O error gets one more try; damaged bytes do not.
@@ -156,6 +162,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       // The file is there but cannot be read now: leave it exactly as it is
       // and write nothing this session.
       _readOnly = true;
+      _moveFailed = false;
     } else if (text != null) {
       final parsed = decode(text);
       if (parsed != null) {
@@ -172,7 +179,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         _readOnly = true;
       }
     }
-    if (!_readOnly && !await file.settlePhotos()) _readOnly = true;
+    if (!_readOnly && !await file.settlePhotos()) {
+      _readOnly = _moveFailed = true;
+    }
     if (!_disposed) value = state;
   }
 
@@ -513,6 +522,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         rethrow;
       }
       if (!finished) {
+        _moveFailed = true;
         throw const FileSystemException('The restore is not finished');
       }
       _readOnly = false;

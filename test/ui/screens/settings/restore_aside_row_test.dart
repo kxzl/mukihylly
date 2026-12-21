@@ -26,6 +26,10 @@ class _AsideStore extends CollectionStore {
   SetAsideCollection? aside;
   int restores = 0;
   bool unreadable = false;
+  bool full = false;
+
+  @override
+  bool get moveFailed => full;
 
   @override
   bool get readOnly => unreadable;
@@ -67,13 +71,15 @@ Future<_AsideStore> _pump(
   WidgetTester tester,
   SetAsideCollection? aside, {
   bool readOnly = false,
+  bool moveFailed = false,
 }) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final store = _AsideStore(aside)
     ..value = const CollectionState(loaded: true)
-    ..unreadable = readOnly;
+    ..unreadable = readOnly
+    ..full = moveFailed;
   addTearDown(store.dispose);
   final documents = Directory.systemTemp.createTempSync('restore_aside');
   addTearDown(() => documents.deleteSync(recursive: true));
@@ -136,6 +142,13 @@ void main() {
   testWidgets('a read-only session says so in Settings', (tester) async {
     await _pump(tester, null, readOnly: true);
     expect(find.text(Strings.collectionReadOnly), findsOneWidget);
+  });
+
+  testWidgets('a session with no room to move files says so', (tester) async {
+    final store = await _pump(tester, null, readOnly: true, moveFailed: true);
+    expect(store.moveFailed, isTrue);
+    expect(find.text(Strings.collectionMoveFailed), findsOneWidget);
+    expect(find.text(Strings.collectionReadOnly), findsNothing);
   });
 
   testWidgets('the restore text does not promise to repair damage', (

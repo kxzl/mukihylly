@@ -104,7 +104,7 @@ class _BackupReminderHostState extends State<BackupReminderHost>
       StickyNoteToast.show(
         context,
         message: store.readOnly
-            ? Strings.collectionReadOnly
+            ? Strings.collectionLocked(moveFailed: store.moveFailed)
             : Strings.collectionSetAside,
         tint: StickyTint.heart,
         isError: true,

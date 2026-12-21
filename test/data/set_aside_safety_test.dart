@@ -155,6 +155,7 @@ void main() {
     );
     await store.load();
     expect(store.readOnly, isTrue);
+    expect(store.moveFailed, isTrue, reason: 'not "could not be read"');
     final adder = ScanAdder(store: store, photos: PhotoStore(documents));
     await adder.add('a', Uint8List.fromList([1, 2, 3]));
     expect(photo('a.webp').readAsStringSync(), 'the only photo of a');

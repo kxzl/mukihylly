@@ -516,6 +516,16 @@ abstract final class Strings {
     'Your collection could not be read. Nothing is changed until this is fixed.',
   );
 
+  /// Notice when the start could not move files it has to move first.
+  static String get collectionMoveFailed => _t(
+    'collectionMoveFailed',
+    'Nothing can be saved right now. The phone may be full. Free some space, then close the app and open it again.',
+  );
+
+  /// The notice of a session that saves nothing, by its cause.
+  static String collectionLocked({required bool moveFailed}) =>
+      moveFailed ? collectionMoveFailed : collectionReadOnly;
+
   /// Notice when the collection file was damaged and set aside.
   static String get collectionSetAside => _t(
     'collectionSetAside',

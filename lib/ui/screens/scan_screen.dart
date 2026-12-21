@@ -245,7 +245,9 @@ class _ScanScreenState extends State<ScanScreen>
   );
 
   /// When the mug now in the outline was first looked at (wall clock), for
-  /// the "first card at" diagnostic. Cleared by an empty outline.
+  /// the "first card at" diagnostic. Cleared by an empty outline and by an
+  /// answer (a card, a strip, an add); a look at the mug that was just dealt
+  /// with does not start it, so each mug has its own time.
   DateTime? _seenAt;
 
   /// The size of the view the outline is drawn in, from the last layout.
@@ -571,7 +573,6 @@ class _ScanScreenState extends State<ScanScreen>
         _seenAt = null;
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
-        _seenAt ??= started;
         _lastMatched = outcome;
         final top = outcome.result.top;
         diagnostics?.event(
@@ -580,7 +581,10 @@ class _ScanScreenState extends State<ScanScreen>
           '${top.length > 1 ? ' / ${top[1].score.toStringAsFixed(3)}' : ''} '
           'auto ${outcome.result.autoAdd} ${outcome.result.why ?? ''}',
         );
-        _apply(_decider.matched(frame.atMs, outcome.result), outcome);
+        final decision = _decider.matched(frame.atMs, outcome.result);
+        final last = decision.pill == ScanPill.done && decision.sureId == null;
+        _seenAt = last ? null : _seenAt ?? started;
+        _apply(decision, outcome);
       case FrameUnavailable():
         _stopLooking(Strings.scanNoCutout);
       case FrameFailed(:final why):
@@ -631,6 +635,7 @@ class _ScanScreenState extends State<ScanScreen>
               ? 'strip gone'
               : (wasEmpty ? 'strip shown: $ids' : 'strip changed: $ids'),
         );
+        if (strip.isNotEmpty) _logFirst('strip');
       }
     }
     final sure = decision.sureId;
@@ -664,14 +669,19 @@ class _ScanScreenState extends State<ScanScreen>
     return false;
   }
 
-  void _ask(Mug mug, FrameMatched matched) {
+  /// Logs how long the mug in the outline waited for its first answer, and
+  /// ends its time.
+  void _logFirst(String what) {
     final seen = _seenAt;
-    if (seen != null) {
-      diagnostics?.event(
-        'first card at ${DateTime.now().difference(seen).inMilliseconds} ms',
-      );
-      _seenAt = null;
-    }
+    if (seen == null) return;
+    diagnostics?.event(
+      'first $what at ${DateTime.now().difference(seen).inMilliseconds} ms',
+    );
+    _seenAt = null;
+  }
+
+  void _ask(Mug mug, FrameMatched matched) {
+    _logFirst('card');
     _holdUndo(true);
     _update(() {
       _notice = null;
@@ -689,13 +699,7 @@ class _ScanScreenState extends State<ScanScreen>
   /// auto-add rule was fitted on bakes, the loop matches a faster picture.
   /// If the bake disagrees (another mug, or not sure), the card asks.
   Future<void> _addLive(Mug mug, FrameMatched matched) async {
-    final seen = _seenAt;
-    if (seen != null) {
-      diagnostics?.event(
-        'first add at ${DateTime.now().difference(seen).inMilliseconds} ms',
-      );
-      _seenAt = null;
-    }
+    _logFirst('add');
     _update(() => _working = true);
     var sure = false;
     try {

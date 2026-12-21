@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/frame_analyzer.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
@@ -229,6 +230,7 @@ Future<Rig> openLive(
   base.ScriptedMatcher? matcher,
   FakeCameraGateway? camera,
   FakeSegmenter? segmenter,
+  CaptureDiagnostics? diagnostics,
 }) async {
   final docs = Directory.systemTemp.createTempSync('scan-live');
   addTearDown(() => docs.deleteSync(recursive: true));
@@ -255,6 +257,7 @@ Future<Rig> openLive(
         photos: PhotoStore(docs),
         pipeline: pipeline,
         camera: () => camera!,
+        diagnostics: diagnostics,
         // With a segmenter given, the screen builds the real analyzer.
         frameAnalyzer: segmenter == null ? (_) => analyzer : null,
       ),
@@ -1062,6 +1065,41 @@ void main() {
         }
       });
       expect(asked.target, isNull);
+    });
+
+    testWidgets('the time to the first card starts with the new mug, not with '
+        'the one just added', (tester) async {
+      final d = CaptureDiagnostics();
+      var next = false;
+      final rig = await openLive(tester, [
+        () => matched(strict(next ? 'gamma' : 'alpha')),
+      ], diagnostics: d);
+      Future<void> realTime(int ms) => tester.runAsync(
+        () => Future<void>.delayed(Duration(milliseconds: ms)),
+      );
+      int firstCard() => int.parse(
+        RegExp(r'first card at (\d+) ms')
+            .allMatches(d.events.join('\n'))
+            .last
+            .group(1)!,
+      );
+      await rig.feed(tester, 1200);
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await tester.pumpAndSettle();
+      // Alpha still stands there and is looked at for a while.
+      await rig.feed(tester, 4000);
+      await realTime(3000);
+      next = true;
+      await rig.feed(tester, 8000);
+      expect(confirm, findsOneWidget);
+      expect(firstCard(), lessThan(3000));
+      await tester.pump(const Duration(seconds: 5));
     });
 
     testWidgets('a short empty moment does not free the mug', (tester) async {

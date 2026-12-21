@@ -91,9 +91,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   int _dataRevision = 0;
   int _replaced = 0;
   bool _keptBadFile = false;
-  Set<String> _protectedPhotos = const {};
   bool _readOnly = false;
-  bool _keepingFiles = false;
   Future<void> _writing = Future.value();
 
   /// Counts the changes a person made to the collection (marks, copies,
@@ -107,14 +105,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   bool get keptBadFile => _keptBadFile;
 
   /// True when the file was there but could not be read or set aside (an I/O
-  /// error): nothing is written this session, so the file is never replaced
-  /// by an empty collection. The next start tries again.
+  /// error), or when the photos of a set-aside collection could not be moved
+  /// out of the way: nothing is written this session, so no collection and no
+  /// photo is replaced. The next start tries again.
   bool get readOnly => _readOnly;
-
-  /// True while [restoreSetAside] publishes the restored collection: the mugs
-  /// that leave belong to the collection kept aside, so their photo files
-  /// stay (the photo janitor reads it).
-  bool get keepingFiles => _keepingFiles;
 
   @override
   void dispose() {
@@ -125,10 +119,12 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   }
 
   /// Reads the file and publishes it. Never throws: a missing, unreadable or
-  /// bad file gives the defaults (a bad one is first moved to
-  /// `user_data.json.bad`). Await it before the first frame; a change made
+  /// bad file gives the defaults (a bad one is first moved to `set_aside/`
+  /// with its photos). A restore that was cut off is finished first.
+  /// Await it before the first frame; a change made
   /// before it completes is replaced by what the file holds.
   Future<void> load() async {
+    if (!await file.finishRestore()) _readOnly = true;
     String? text;
     Object? failure;
     // A passing I/O error gets one more try; damaged bytes do not.
@@ -158,7 +154,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         bad = true;
       }
     }
-    if (bad) {
+    if (bad && !_readOnly) {
       // A file is there but cannot be used: keep it aside, never write over it.
       if (await file.keepBad(at: _now())) {
         _keptBadFile = true;
@@ -166,34 +162,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         _readOnly = true;
       }
     }
+    if (!_readOnly && !await file.settlePhotos()) _readOnly = true;
     if (!_disposed) value = state;
-    await _protectPhotos();
-  }
-
-  /// Mug ids whose photo file is on disk but not used by the collection,
-  /// while a collection is set aside (or this one could not be read): those
-  /// files may belong to the set-aside collection, so a new photo must not
-  /// overwrite them. Empty in a normal session.
-  Future<void> _protectPhotos() async {
-    if (!_readOnly && !_keptBadFile && (await file.setAside()).isEmpty) {
-      _protectedPhotos = const {};
-      return;
-    }
-    final onDisk = await file.photoIds();
-    final used = {
-      for (final e in value.entries.entries)
-        if (e.value.photo != null) e.key,
-    };
-    _protectedPhotos = onDisk.difference(used);
-  }
-
-  /// Whether a new photo of [mugId] may be written to `photos/<mugId>.*`.
-  /// False in a read-only session, and for a mug whose file on disk may
-  /// belong to a set-aside collection (see [CollectionFile.setAside]).
-  bool mayWritePhoto(String mugId) {
-    if (_readOnly) return false;
-    if (value.entries[mugId]?.photo != null) return true;
-    return !_protectedPhotos.contains(mugId);
   }
 
   /// Null if [text] is not a readable file of a schema this app knows. The
@@ -485,16 +455,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     // same step, so no save can encode the old collection after it.
     final done = _writing.then((_) async {
       await file.write(text);
-      _replaced++;
-      _timer?.cancel();
-      _timer = null;
-      _dirty = false;
-      _dataRevision++;
-      if (!_disposed) value = next;
+      _published(next);
     });
     _writing = done.then<void>((_) {}, onError: (_) {});
     await done;
-    await _protectPhotos();
   }
 
   /// The newest set-aside collection (see [CollectionFile.setAside]) that this
@@ -512,27 +476,38 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     return null;
   }
 
-  /// Puts [aside] back as the collection. The current one, if it has any
-  /// mugs, is set aside first, so the swap loses nothing; photo files stay.
-  /// Throws, changing nothing, if a file cannot be written.
+  /// Puts [aside] back as the collection, with its photos. The current
+  /// collection and its photos are set aside instead, so the swap loses
+  /// nothing (see [CollectionFile]). Throws when it cannot be done: nothing
+  /// changed, or, when it broke off half way, the session is [readOnly] and
+  /// the next start finishes it.
   Future<void> restoreSetAside(SetAsideCollection aside) async {
-    await flush();
-    if (value.entries.isNotEmpty || value.unknown.isNotEmpty) {
-      await file.keepText(encode(value));
+    if (_readOnly) {
+      throw const FileSystemException('The collection file cannot be read');
     }
-    _keepingFiles = true;
-    try {
-      await replaceAll(aside.state);
-    } finally {
-      _keepingFiles = false;
-    }
-    _keptBadFile = false;
-    await _protectPhotos();
-    try {
-      await aside.file.delete();
-    } catch (_) {
-      // It stays in the list; restoring it again changes nothing.
-    }
+    // In the queue of the saves, like [replaceAll].
+    final done = _writing.then((_) async {
+      await file.write(encode(value));
+      if (!await file.restore(aside.file)) {
+        _readOnly = true;
+        throw const FileSystemException('The restore is not finished');
+      }
+      _published(aside.state);
+      _keptBadFile = false;
+    });
+    _writing = done.then<void>((_) {}, onError: (_) {});
+    await done;
+  }
+
+  /// [state] took the place of the whole collection on disk: saves of the old
+  /// one that still wait are dropped.
+  void _published(CollectionState state) {
+    _replaced++;
+    _timer?.cancel();
+    _timer = null;
+    _dirty = false;
+    _dataRevision++;
+    if (!_disposed) value = state;
   }
 
   /// Publishes [state] and saves it soon. Every change waits [saveDelay] after

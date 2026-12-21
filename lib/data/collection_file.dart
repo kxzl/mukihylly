@@ -6,11 +6,36 @@ import 'dart:io';
 /// A file the app could not use is moved, never deleted, to the folder
 /// `<documents>/set_aside/` as `user_data.json.bad` (then `.bad.2`, `.bad.3`).
 /// The backup rules include that folder, and Settings offers to restore it.
+///
+/// Each set-aside collection owns its photos: `user_data.json.bad.2` has the
+/// folder `photos.bad.2` next to it, so nothing done to `photos/` can touch
+/// them. The two steps that move photos are safe to kill anywhere, because the
+/// next start ([finishRestore], then [settlePhotos]) goes on from what it
+/// finds:
+///
+/// - **Set aside:** (1) the collection file is renamed into the folder. (2) Its
+///   photos go to `photos.bad.N.part`, one rename each; a photo the current
+///   collection uses too is copied. (3) `.part` is renamed to `photos.bad.N`.
+///   A collection with no `photos.bad.N` is one where step 3 never happened
+///   (or one set aside by an older app version): steps 2 and 3 run again.
+/// - **Restore** N, the current one becomes M: (1) `restore.json` names both.
+///   (2) `user_data.json` to `user_data.json.bad.M`. (3) `photos/` to
+///   `photos.bad.M`. (4) `photos.bad.N` to `photos/`. (5)
+///   `user_data.json.bad.N` to `user_data.json`. (6) `restore.json` is
+///   deleted. While it exists the restore is finished, never undone; each step
+///   is one rename and is skipped when its source has already moved.
+///
+/// When a step fails without a kill, the session writes nothing
+/// (`CollectionStore.readOnly`) and the next start tries again.
 class CollectionFile {
   /// [documents] gives the app documents folder.
-  const CollectionFile(this.documents);
+  const CollectionFile(this.documents, {this.beforeStep});
 
   final Future<Directory> Function() documents;
+
+  /// Called before each change on disk of a set-aside or a restore. A test
+  /// throws from it to stop there, as a killed app would.
+  final void Function()? beforeStep;
 
   /// The folder inside the documents folder that holds set-aside files.
   static const String setAsideFolder = 'set_aside';
@@ -48,24 +73,42 @@ class CollectionFile {
     await part.rename(file.path);
   }
 
-  Future<String> _freeSetAsideName() async {
+  /// The photos folder of the set-aside collection file [aside].
+  static Directory photosOf(File aside) => Directory(
+    '${aside.parent.path}/photos'
+    '${_nameOf(aside).substring('user_data.json'.length)}',
+  );
+
+  static String _nameOf(FileSystemEntity e) =>
+      e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+
+  static Future<bool> _isThere(String path) async =>
+      await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
+
+  Future<File> _freeSetAside() async {
     final dir = await _setAsideDir();
     await dir.create(recursive: true);
-    var target = '${dir.path}/user_data.json.bad';
-    for (var n = 2; await File(target).exists(); n++) {
-      target = '${dir.path}/user_data.json.bad.$n';
+    var target = File('${dir.path}/user_data.json.bad');
+    for (
+      var n = 2;
+      await _isThere(target.path) || await _isThere(photosOf(target).path);
+      n++
+    ) {
+      target = File('${dir.path}/user_data.json.bad.$n');
     }
     return target;
   }
 
   /// Moves a file the app could not read into the set-aside folder, next to
   /// any earlier one, so the next write does not destroy it. Returns false when
-  /// it could not be moved: the caller must then not write over it. Never
-  /// throws.
+  /// it could not be moved: the caller must then not write over it. Its photos
+  /// follow with [settlePhotos]. Never throws.
   Future<bool> keepBad({DateTime? at}) async {
     try {
       final file = await _file();
-      final moved = await file.rename(await _freeSetAsideName());
+      final target = (await _freeSetAside()).path;
+      beforeStep?.call();
+      final moved = await file.rename(target);
       try {
         // The time it was set aside, which the automatic copy reads.
         await moved.setLastModified(at ?? DateTime.now());
@@ -78,31 +121,160 @@ class CollectionFile {
     }
   }
 
-  /// Writes [text] as a new file in the set-aside folder (the collection that
-  /// a restore replaces). Throws if it cannot be written.
-  Future<void> keepText(String text) async {
-    final target = File(await _freeSetAsideName());
-    final part = File('${target.path}.part');
-    await part.writeAsString(text, flush: true);
-    await part.rename(target.path);
+  /// Gives every set-aside collection that has no photos folder yet its own:
+  /// the photos it names, and for the newest one also those no collection
+  /// names (the names in a damaged file may be lost). Photos the current
+  /// collection names stay in `photos/`. Returns false when that could not be
+  /// finished: a new photo could then replace one of theirs. Never throws.
+  Future<bool> settlePhotos() async {
+    try {
+      final waiting = [
+        for (final f in (await _listSetAside()).reversed)
+          if (!await photosOf(f).exists()) f,
+      ];
+      if (waiting.isEmpty) return true;
+      final current = await _file();
+      final photos = Directory('${current.parent.path}/photos');
+      final used = await _photoIdsOf(current);
+      final named = [for (final f in waiting) await _photoIdsOf(f)];
+      final files = await photos.exists()
+          ? await photos.list().toList()
+          : <FileSystemEntity>[];
+      for (var i = 0; i < waiting.length; i++) {
+        final folder = photosOf(waiting[i]);
+        final part = Directory('${folder.path}.part');
+        beforeStep?.call();
+        await part.create(recursive: true);
+        for (final f in files.toList()) {
+          final name = _nameOf(f);
+          final id = photoIdOf(name);
+          final newest = i == waiting.length - 1;
+          if (!named[i].contains(id) && (!newest || used.contains(id))) {
+            continue;
+          }
+          final shared =
+              used.contains(id) ||
+              named.skip(i + 1).any((ids) => ids.contains(id));
+          if (!shared) {
+            beforeStep?.call();
+            await f.rename('${part.path}/$name');
+            files.remove(f);
+          } else if (f is File) {
+            beforeStep?.call();
+            await f.copy('${part.path}/$name');
+          }
+        }
+        beforeStep?.call();
+        await part.rename(folder.path);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<Set<String>> _photoIdsOf(File file) async {
+    try {
+      return photoIdsIn(
+        utf8.decode(await file.readAsBytes(), allowMalformed: true),
+      );
+    } on PathNotFoundException {
+      return const {};
+    }
+  }
+
+  Future<File> _restoreJournal() async =>
+      File('${(await _setAsideDir()).path}/restore.json');
+
+  /// Swaps the set-aside collection [aside] and its photos with the current
+  /// ones, which are set aside instead. `user_data.json` must be up to date.
+  /// Throws, changing nothing, when the swap cannot begin. Returns false when
+  /// it began but could not be finished ([finishRestore] does it at the next
+  /// start).
+  Future<bool> restore(File aside) async {
+    final journal = await _restoreJournal();
+    final part = File('${journal.path}.part');
+    await part.writeAsString(
+      jsonEncode({
+        'from': _nameOf(aside),
+        'to': _nameOf(await _freeSetAside()),
+      }),
+      flush: true,
+    );
+    beforeStep?.call();
+    await part.rename(journal.path);
+    return finishRestore();
+  }
+
+  /// Finishes a [restore] that was cut off. True when none is open (any more).
+  /// Never throws. Call it before the collection is read.
+  Future<bool> finishRestore() async {
+    try {
+      final journal = await _restoreJournal();
+      if (!await journal.exists()) return true;
+      final names = jsonDecode(await journal.readAsString()) as Map;
+      final dir = journal.parent.path;
+      final from = File('$dir/${names['from']}');
+      final to = File('$dir/${names['to']}');
+      final current = await _file();
+      if (await from.exists() && await current.exists()) {
+        beforeStep?.call();
+        await current.rename(to.path);
+      }
+      final fromPhotos = photosOf(from);
+      if (await fromPhotos.exists()) {
+        // Until this folder has moved, `photos/` is the other collection's.
+        final photos = Directory('${current.parent.path}/photos');
+        final toPhotos = photosOf(to);
+        if (!await photos.exists()) {
+          beforeStep?.call();
+          await toPhotos.create();
+        } else if (!await toPhotos.exists()) {
+          beforeStep?.call();
+          await photos.rename(toPhotos.path);
+        } else {
+          // A photo was saved between the two renames: kept with the others.
+          var more = '${toPhotos.path}/more';
+          while (await _isThere(more)) {
+            more = '$more+';
+          }
+          await photos.rename(more);
+        }
+        beforeStep?.call();
+        await fromPhotos.rename(photos.path);
+      }
+      if (await from.exists()) {
+        beforeStep?.call();
+        await from.rename(current.path);
+      }
+      beforeStep?.call();
+      await journal.delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// The set-aside files, newest first. Empty when there are none or the
   /// folder cannot be read.
   Future<List<File>> setAside() async {
     try {
-      final dir = await _setAsideDir();
-      if (!await dir.exists()) return const [];
-      final files = [
-        await for (final f in dir.list())
-          if (f is File && _setAsideName.hasMatch(f.uri.pathSegments.last)) f,
-      ];
-      final times = {for (final f in files) f.path: await f.lastModified()};
-      files.sort((a, b) => times[b.path]!.compareTo(times[a.path]!));
-      return files;
+      return await _listSetAside();
     } catch (_) {
       return const [];
     }
+  }
+
+  Future<List<File>> _listSetAside() async {
+    final dir = await _setAsideDir();
+    if (!await dir.exists()) return const [];
+    final files = [
+      await for (final f in dir.list())
+        if (f is File && _setAsideName.hasMatch(_nameOf(f))) f,
+    ];
+    final times = {for (final f in files) f.path: await f.lastModified()};
+    files.sort((a, b) => times[b.path]!.compareTo(times[a.path]!));
+    return files;
   }
 
   /// When each set-aside file was set aside. The automatic copy keeps a
@@ -118,22 +290,17 @@ class CollectionFile {
     }
     return times;
   }
-
-  /// The mug ids that have a photo file in `<documents>/photos/` (either
-  /// format). Empty when the folder is missing or cannot be read.
-  Future<Set<String>> photoIds() async {
-    try {
-      final dir = Directory('${(await documents()).path}/photos');
-      if (!await dir.exists()) return const {};
-      final ids = <String>{};
-      await for (final f in dir.list()) {
-        final m = RegExp(r'^([a-z0-9-]+)\.(png|webp)$')
-            .firstMatch(f.uri.pathSegments.last);
-        if (f is File && m != null) ids.add(m.group(1)!);
-      }
-      return ids;
-    } catch (_) {
-      return const {};
-    }
-  }
 }
+
+/// The mug id of a photo file [name]: everything before the first dot, so any
+/// format and any side file of the photo counts. Lowercase, because a file
+/// system may ignore case.
+String photoIdOf(String name) => name.split('.').first.toLowerCase();
+
+final RegExp _photoLink = RegExp(r'photos\\?/([^"\\/.]+)\.');
+
+/// The mug ids of all photo paths in the collection document [text]. Works on
+/// the text, so a damaged file or one from a newer app still tells.
+Set<String> photoIdsIn(String text) => {
+  for (final m in _photoLink.allMatches(text)) m.group(1)!.toLowerCase(),
+};

@@ -5,7 +5,6 @@ import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../models/collection_entry.dart';
 import 'backup_platform.dart';
 import 'backup_status.dart';
 import 'collection_store.dart';
@@ -388,7 +387,12 @@ class BackupService {
     if (busy) throw const BackupException(BackupProblem.unreadable);
     busy = true;
     try {
-      await _exclusive(() => store.restoreSetAside(aside));
+      await _exclusive(() async {
+        // A side folder of an import that was cut off belongs to the current
+        // collection: it goes back before that one is set aside.
+        await recoverImport(await documents(), atStart: false);
+        await store.restoreSetAside(aside);
+      });
     } finally {
       busy = false;
     }
@@ -396,46 +400,6 @@ class BackupService {
     if (m != null) {
       await m.heal();
       unawaited(m.run());
-    }
-  }
-
-  /// Moves back from `photos.old` the photo files that a set-aside collection
-  /// uses and the imported folder lacks; one it has too goes to
-  /// `photos.kept/`. Never throws.
-  Future<void> _keepAsidePhotos(String root) async {
-    try {
-      final old = Directory('$root/$_photosFolder.old');
-      if (!await old.exists()) return;
-      final paths = <String>{};
-      for (final f in await store.file.setAside()) {
-        try {
-          final state = store.decode(await f.readAsString());
-          for (final e in state?.entries.values ?? const <CollectionEntry>[]) {
-            final photo = e.photo;
-            if (photo != null) paths.add(photo.substring('photos/'.length));
-          }
-        } catch (_) {
-          // Not readable: nothing to keep for it.
-        }
-      }
-      for (final name in paths) {
-        final from = File('${old.path}/$name');
-        if (!await from.exists()) continue;
-        final to = File('$root/$_photosFolder/$name');
-        if (!await to.exists()) {
-          await from.rename(to.path);
-          continue;
-        }
-        final kept = Directory('$root/$_photosFolder.kept');
-        await kept.create(recursive: true);
-        var target = '${kept.path}/$name';
-        for (var n = 2; await File(target).exists(); n++) {
-          target = '${kept.path}/$n-$name';
-        }
-        await from.rename(target);
-      }
-    } catch (_) {
-      // Best effort: what was not moved goes with the old folder.
     }
   }
 
@@ -484,10 +448,9 @@ class BackupService {
         await _deleteFile(journal);
         rethrow;
       }
-      // The import is on disk: from here the old photos are waste, except
-      // those a set-aside collection still uses.
+      // The import is on disk: from here the old photos are waste (a
+      // set-aside collection has its photos in its own folder).
       await _deleteFile(journal);
-      await _keepAsidePhotos(root);
       await _delete(oldPath);
     } on BackupException {
       await _delete(stagePath);

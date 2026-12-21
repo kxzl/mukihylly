@@ -88,7 +88,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Backup (owner decision 2026-12-19): three layers, no account, no data collected.** The app never asks for a Google
   or any other login for backup, and "no data collected" stays true on the Play Data safety form. Evaluation:
   `docs/research/backup-evaluation.md`.
-  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collection files the app could not read, which Settings offers to restore)
+  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collections the app could not read, with their photos, which Settings offers to restore)
      are included (see `backup_rules.xml` and `data_extraction_rules.xml`). Auto Backup silently skips an app whose data
      is over 25 MB, and the app cannot see whether it worked, so no text says "your data is backed up". Settings shows
      the size of the collection and photos and warns above 20 MB. Legacy PNG photos are about ten times larger than
@@ -489,8 +489,10 @@ Collection (local, one JSON document, `collection.json` in a backup):
   An entry this app cannot read (an unknown `mark`) is kept and written back unchanged; a new mark on that id replaces it.
 - A `user_data.json` the app cannot read is never written over: damaged bytes or a schema from a newer app move it to
   `set_aside/user_data.json.bad` (then `.bad.2`, ...); an I/O error leaves it in place and the app saves nothing until the
-  next start. Settings shows "Restore set-aside collection" when a readable one exists; restoring sets the current
-  collection aside first. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
+  next start. Its photos go with it, to `set_aside/photos.bad` (same suffix as the file), so nothing done to `photos/` can
+  touch them. Settings shows "Restore set-aside collection" when a readable one exists; restoring swaps it and its photos
+  with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
+  `collection_file.dart`); if a move fails, the app saves nothing until the next start. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted

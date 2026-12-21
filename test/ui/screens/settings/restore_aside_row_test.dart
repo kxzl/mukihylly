@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_service.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -64,10 +65,17 @@ Future<_AsideStore> _pump(
     ..value = const CollectionState(loaded: true)
     ..unreadable = readOnly;
   addTearDown(store.dispose);
+  final documents = Directory.systemTemp.createTempSync('restore_aside');
+  addTearDown(() => documents.deleteSync(recursive: true));
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: sampleCatalog()),
       collection: store,
+      backup: BackupService(
+        store: store,
+        documents: () async => documents,
+        temp: () async => documents,
+      ),
     ),
   );
   tester
@@ -105,6 +113,13 @@ void main() {
     await tester.tap(find.text(Strings.restoreAsideTitle));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.importReplace));
+    // The service looks at real files before it asks the store.
+    for (var i = 0; i < 200 && store.restores == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
 
     expect(store.restores, 1);

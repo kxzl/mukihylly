@@ -52,6 +52,86 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('while saves fail a mark does not say it is on the shelf', (
+    tester,
+  ) async {
+    final file = _FullPhone();
+    final store = CollectionStore(file: file)
+      ..value = const CollectionState(loaded: true);
+    final context = await pumpHome(tester, store);
+    toggleMark(context, 'a', Mark.owned);
+    await tester.pump(store.saveDelay);
+    await settleNote(tester);
+    expect(find.text(Strings.saveFailed), findsOneWidget);
+
+    toggleMark(context, 'b', Mark.owned);
+    await settleNote(tester);
+    expect(find.text(Strings.saveFailed), findsOneWidget);
+    expect(find.text(Strings.toastOwned), findsNothing);
+    expect(store.value.isOwned('b'), isTrue, reason: 'kept for the next try');
+
+    // There is room again.
+    file.full = false;
+    await store.flush();
+    toggleMark(context, 'c', Mark.owned);
+    await settleNote(tester);
+    expect(find.text(Strings.toastOwned), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the not-saved note comes back on resume while saves fail', (
+    tester,
+  ) async {
+    final file = _FullPhone();
+    final store = CollectionStore(file: file)
+      ..value = const CollectionState(loaded: true);
+    await pumpHome(tester, store);
+    Future<void> leaveAndReturn() async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await settleNote(tester);
+      }
+    }
+
+    store.mark('a', Mark.owned);
+    await tester.pump(store.saveDelay);
+    await settleNote(tester);
+    expect(find.text(Strings.saveFailed), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.saveFailed), findsNothing);
+
+    await leaveAndReturn();
+    expect(find.text(Strings.saveFailed), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+
+    file.full = false;
+    await store.flush();
+    await leaveAndReturn();
+    expect(find.text(Strings.saveFailed), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+/// A phone with no space left, until [full] is set to false.
+class _FullPhone extends CollectionFile {
+  _FullPhone() : super(() async => Directory.systemTemp);
+
+  bool full = true;
+
+  @override
+  Future<void> write(String text) async {
+    if (full) throw const FileSystemException('disk full');
+  }
 }
 
 class _Unreadable extends CollectionFile {

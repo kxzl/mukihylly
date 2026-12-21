@@ -18,7 +18,8 @@ import '../screens/settings/backup_actions.dart';
 /// comes for [BackupReminder.wait]; "Back up now" opens the share sheet, and
 /// the reminders can be switched off in Settings.
 ///
-/// It also says, once per session, that a change could not be saved.
+/// It also says that a change could not be saved: once, and again each time the
+/// user comes back to the app while saving still fails.
 class BackupReminderHost extends StatefulWidget {
   const BackupReminderHost({super.key, required this.child, this.delay});
 
@@ -41,11 +42,14 @@ class BackupReminderHost extends StatefulWidget {
   State<BackupReminderHost> createState() => _BackupReminderHostState();
 }
 
+/// The stores whose failing saves the user has been told about. Several Home
+/// pages can be alive at once, so it does not belong to one of them.
+final Expando<bool> _toldNotSaved = Expando<bool>('toldNotSaved');
+
 class _BackupReminderHostState extends State<BackupReminderHost>
     with WidgetsBindingObserver {
   Timer? _timer;
   bool _checked = false;
-  bool _toldNotSaved = false;
   ValueListenable<bool>? _saveFailed;
 
   @override
@@ -56,7 +60,12 @@ class _BackupReminderHostState extends State<BackupReminderHost>
 
   // A save that fails as the app goes to the background is told on return.
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => _notSaved();
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _toldNotSaved[CollectionScope.storeOf(context)] = false;
+    }
+    _notSaved();
+  }
 
   @override
   void didChangeDependencies() {
@@ -80,10 +89,12 @@ class _BackupReminderHostState extends State<BackupReminderHost>
   }
 
   void _notSaved() {
-    if (!mounted || _toldNotSaved || !(_saveFailed?.value ?? false)) return;
+    if (!mounted || !(_saveFailed?.value ?? false)) return;
+    final store = CollectionScope.storeOf(context);
+    if (_toldNotSaved[store] ?? false) return;
     final app = WidgetsBinding.instance.lifecycleState;
     if (app != null && app != AppLifecycleState.resumed) return;
-    _toldNotSaved = true;
+    _toldNotSaved[store] = true;
     StickyNoteToast.show(
       context,
       message: Strings.saveFailed,

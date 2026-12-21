@@ -70,6 +70,11 @@ void toggleMark(BuildContext context, String mugId, Mark mark) {
     store.restore(mugId, last.entry);
   }
   store.mark(mugId, mark);
+  if (store.saveFailed.value) {
+    // The mark waits for the next try. Until one works, no note says it is in.
+    _problem(context, Strings.saveFailed);
+    return;
+  }
   switch (mark) {
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.

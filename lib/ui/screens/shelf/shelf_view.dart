@@ -12,9 +12,11 @@ import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
+import '../../widgets/ghost_mug.dart';
 import '../../widgets/long_press_hint.dart';
 import '../../widgets/pet_critter.dart';
 import 'home_gags.dart';
+import 'shelf_add.dart';
 import 'shelf_colophon.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
@@ -23,6 +25,9 @@ import 'shelf_order.dart';
 /// The Shelf tab, as the slivers of its book page: the owned mugs standing
 /// on steps, three to a step on a phone, in the order of the Sort setting,
 /// the name of each printed under its step. With none it shows [ShelfEmpty].
+///
+/// The last spot after the last mug is the ghost mug ([GhostMug]): room for
+/// one more, and the way to add it. A shelf filtered to a series has none.
 ///
 /// It can be filtered to one series (from an Overview series bar): a chip
 /// above the steps names the series and clears the filter.
@@ -127,7 +132,12 @@ class _ShelfViewState extends State<ShelfView> {
           SliverLayoutBuilder(
             builder: (context, constraints) => SliverMainAxisGroup(
               slivers: [
-                _rowList(mugs, collection, constraints.crossAxisExtent),
+                _rowList(
+                  mugs,
+                  collection,
+                  constraints.crossAxisExtent,
+                  ghost: series == null,
+                ),
                 // Where the cat may lie or the bird perch: a short step of
                 // its own under the last one.
                 const SliverToBoxAdapter(child: ShelfPerch()),
@@ -175,15 +185,23 @@ class _ShelfViewState extends State<ShelfView> {
     return rows * row > viewport;
   }
 
-  Widget _rowList(List<Mug> mugs, CollectionState collection, double width) {
+  Widget _rowList(
+    List<Mug> mugs,
+    CollectionState collection,
+    double width, {
+    required bool ghost,
+  }) {
     final columns = ShelfView.columnsFor(width);
     final mugSize = ShelfView.mugSizeFor(width, columns);
-    final rows = (mugs.length + columns - 1) ~/ columns;
+    // The ghost mug takes one more spot, after the last mug.
+    final slots = mugs.length + (ghost ? 1 : 0);
+    final rows = (slots + columns - 1) ~/ columns;
     final steamId = _newest(mugs, collection);
     Widget row(int index) {
       final from = index * columns;
       final to = math.min(from + columns, mugs.length);
-      final here = mugs.sublist(from, to);
+      final here = from < to ? mugs.sublist(from, to) : const <Mug>[];
+      final hasGhost = ghost && index == rows - 1;
       final copies = [
         for (final mug in here)
           1 + (collection.entryOf(mug.id)?.duplicates ?? 0),
@@ -194,17 +212,19 @@ class _ShelfViewState extends State<ShelfView> {
         Object.hashAll([for (final mug in here) mug.id]),
         Object.hashAll(copies),
         steamId != null && here.any((m) => m.id == steamId),
+        hasGhost,
       );
       final cached = _rows[index];
       if (cached != null && cached.signature == signature) return cached.row;
       final built = ShelfRow(
-        key: ValueKey('plank-${here.first.id}'),
+        key: ValueKey('plank-${here.isEmpty ? 'ghost' : here.first.id}'),
         columns: columns,
         mugSize: mugSize,
         row: index,
         mugs: here,
         steamId: steamId,
         copies: copies,
+        ghost: hasGhost,
       );
       _rows[index] = (signature: signature, row: built);
       return built;
@@ -380,6 +400,7 @@ class ShelfRow extends StatelessWidget {
     required this.mugs,
     required this.copies,
     required this.steamId,
+    this.ghost = false,
   });
 
   /// How much higher than the token the mugs' feet stand: the slot line
@@ -396,6 +417,9 @@ class ShelfRow extends StatelessWidget {
 
   /// The mug that gets the steam doodle, or null.
   final String? steamId;
+
+  /// True when the ghost mug takes the spot after the last mug of this row.
+  final bool ghost;
 
   @override
   Widget build(BuildContext context) {
@@ -454,6 +478,11 @@ class ShelfRow extends StatelessWidget {
                                   copies: copies[i],
                                   steam: mugs[i].id == steamId,
                                 )
+                              : ghost && i == mugs.length
+                              ? GhostMug(
+                                  size: mugSize,
+                                  onTap: () => openAddChoice(context),
+                                )
                               : SizedBox(height: mugSize),
                         ),
                     ],
@@ -470,6 +499,8 @@ class ShelfRow extends StatelessWidget {
                 Expanded(
                   child: i < mugs.length
                       ? ShelfName(mug: mugs[i])
+                      : ghost && i == mugs.length
+                      ? GhostName(onTap: () => openAddChoice(context))
                       : const SizedBox.shrink(),
                 ),
             ],

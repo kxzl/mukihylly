@@ -6,12 +6,15 @@ import '../../../theme/app_theme.dart';
 import '../../book/book.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
+import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
 import '../home_screen.dart';
+import 'shelf_add.dart';
 
-/// The shelf with no mug on it: one empty step with a sleeping cat and dog on
-/// it (the page's one doodle), a warm line printed on the page, the way to the
-/// mugs the user does not own yet and a printed pencil arrow down to its tab.
+/// The shelf with no mug on it: one step with a sleeping cat and dog on it
+/// (the page's one doodle) and the ghost mug between them, the only mug on
+/// the shelf, a warm line printed on the page that points to it, and the way
+/// to the mugs the user does not own yet.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
 class ShelfEmpty extends StatelessWidget {
@@ -19,7 +22,10 @@ class ShelfEmpty extends StatelessWidget {
 
   /// The step is this wide at most, and the message wraps in
   /// [_messageWidth].
-  static const double _stepWidth = 270;
+  static const double _stepWidth = 312;
+
+  /// The ghost mug's cell: as wide as it is high.
+  static const double _ghostSize = 96;
   static const double _messageWidth = 260;
 
   @override
@@ -35,7 +41,7 @@ class ShelfEmpty extends StatelessWidget {
             depth: BookDepth.floor,
             child: SizedBox(
               width: _stepWidth,
-              height: 80,
+              height: _ghostSize + HomeBookTokens.stepFoot + 4,
               child: Stack(
                 alignment: Alignment.bottomCenter,
                 children: [
@@ -45,9 +51,19 @@ class ShelfEmpty extends StatelessWidget {
                     bottom: 0,
                     child: PencilPlank(step: true),
                   ),
+                  // The ghost mug stands between the cat and the dog: the only
+                  // mug on the shelf, and the way to add the first.
+                  Positioned(
+                    bottom: HomeBookTokens.stepFoot + 4,
+                    width: _ghostSize,
+                    child: GhostMug(
+                      size: _ghostSize,
+                      onTap: () => openAddChoice(context),
+                    ),
+                  ),
                   // The cat and the dog share the step; a tap wakes either.
                   Positioned(
-                    left: 14,
+                    left: 4,
                     bottom: HomeBookTokens.stepFoot + 4,
                     child: PetCritter(
                       PencilCritterKind.catSleeping,
@@ -55,7 +71,7 @@ class ShelfEmpty extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    right: 10,
+                    right: 4,
                     bottom: HomeBookTokens.stepFoot + 4,
                     child: PetCritter(
                       PencilCritterKind.dogSleeping,
@@ -89,9 +105,6 @@ class ShelfEmpty extends StatelessWidget {
                   : tabs.select(HomeTab.missing);
             },
           ),
-          // A printed pencil arrow, down towards the Not yet owned tab at the
-          // foot of the page (the middle one of the three).
-          const PencilPrintedArrow(),
         ],
       ),
     );

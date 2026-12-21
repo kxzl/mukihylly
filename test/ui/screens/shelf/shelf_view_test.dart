@@ -17,6 +17,7 @@ import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
+import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
@@ -271,7 +272,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final step = tester.getRect(find.byType(PencilPlank));
+      // A full row: the ghost mug stands alone on a second step.
+      final step = tester.getRect(find.byType(PencilPlank).first);
       for (final id in ['a', 'b', 'c']) {
         final mug = find.byKey(ValueKey(id));
         final picture = tester.getRect(
@@ -352,9 +354,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(PencilPlank), findsOneWidget);
+      // A full row of three, and the ghost mug alone on the next step.
+      expect(find.byType(PencilPlank), findsNWidgets(2));
       expect(find.byType(ShelfName), findsNWidgets(3));
-      final step = tester.getRect(find.byType(PencilPlank));
+      final step = tester.getRect(find.byType(PencilPlank).first);
       for (final name in tester.widgetList<ShelfName>(find.byType(ShelfName))) {
         expect(
           tester.getRect(find.byWidget(name)).top,
@@ -454,6 +457,43 @@ void main() {
       expect(find.text('Tide Pool'), findsOneWidget);
     });
 
+    testWidgets('the ghost mug takes the last spot, after the last mug', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpShelf(tester, store(ownedIds: ids));
+      // Four mugs at three to a step: the ghost is the second mug of the
+      // second step, on the same foot line.
+      expect(find.byType(PencilPlank), findsNWidgets(2));
+      final ghost = tester.getRect(find.byType(GhostMug));
+      final last = tester.getRect(find.byType(ShelfMug).last);
+      expect(ghost.left, greaterThanOrEqualTo(last.right));
+      expect(ghost.bottom, closeTo(last.bottom, 14));
+      expect(find.text(Strings.addLabel), findsOneWidget);
+      expect(find.bySemanticsLabel(Strings.addLabel), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a full last step puts the ghost mug alone on a new step', (
+      tester,
+    ) async {
+      await pumpShelf(tester, store(ownedIds: ids.take(3).toList()));
+      expect(find.byType(PencilPlank), findsNWidgets(2));
+      expect(find.byType(GhostMug), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(GhostMug)).top,
+        greaterThan(tester.getRect(find.byType(ShelfMug).first).bottom),
+      );
+    });
+
+    testWidgets('the ghost mug draws no layer that needs an offscreen pass', (
+      tester,
+    ) async {
+      await pumpShelf(tester, store(ownedIds: ids));
+      expect(find.byType(Opacity), findsNothing);
+      expect(find.byType(ColorFiltered), findsNothing);
+    });
+
     testWidgets('no owned mug shows the empty shelf', (tester) async {
       await pumpShelf(tester, fakeCollection());
       expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
@@ -472,17 +512,9 @@ void main() {
       final message = find.text(Strings.emptyShelfTitle);
       expect(find.byType(PencilCard), findsNothing);
       expect(tester.getSize(message).width, lessThanOrEqualTo(260));
-      // A printed pencil arrow under the button points down to the tabs.
-      expect(
-        tester.getRect(find.byType(PencilPrintedArrow)).top,
-        greaterThan(
-          tester
-              .getRect(
-                find.widgetWithText(PencilButton, Strings.emptyShelfButton),
-              )
-              .bottom,
-        ),
-      );
+      // The line points to the ghost mug; no arrow points at nothing.
+      expect(find.byType(PencilPrintedArrow), findsNothing);
+      expect(find.byType(GhostMug), findsOneWidget);
     });
 
     testWidgets('the empty shelf has one step with a sleeping cat and dog', (
@@ -708,6 +740,16 @@ void main() {
           'Sea Breeze',
         );
         expect(shelfOrder(tester), ['Paper Sailboat', 'Little Lighthouse']);
+      });
+
+      testWidgets('a filtered shelf has no ghost mug, the full one has', (
+        tester,
+      ) async {
+        await openSeries(tester, store(ownedIds: ids), 'Sea Breeze');
+        expect(find.byType(GhostMug), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('series-filter')));
+        await tester.pumpAndSettle();
+        expect(find.byType(GhostMug), findsOneWidget);
       });
     });
   });

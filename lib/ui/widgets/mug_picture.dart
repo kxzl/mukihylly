@@ -38,6 +38,7 @@ class MugPicture extends StatefulWidget {
     required this.size,
     this.pencilPlaceholder = false,
     this.dieCut = false,
+    this.placeholder,
   });
 
   /// How many placeholder colours there are ([placeholderColors]).
@@ -139,6 +140,11 @@ class MugPicture extends StatefulWidget {
   /// (`PaperShadowCast.claim`).
   final bool dieCut;
 
+  /// Drawn in place of the cut-paper placeholder when the mug has no
+  /// picture (the Overview keeps its outline mug for a mug not owned).
+  /// Only used with [pencilPlaceholder] or [dieCut].
+  final WidgetBuilder? placeholder;
+
   /// Width and height of the frame, in logical pixels.
   final double size;
 
@@ -233,6 +239,8 @@ class _MugPictureState extends State<MugPicture> {
         print: widget.dieCut,
       );
     }
+    final custom = widget.placeholder;
+    if (custom != null) return custom(context);
     return _PlaceholderMug(
       mug: widget.mug,
       slot: MugPicture.seriesSlot(widget.mug),

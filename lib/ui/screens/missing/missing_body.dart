@@ -384,7 +384,7 @@ class _Heart extends StatelessWidget {
   final Mug mug;
   final bool wished;
 
-  static const double _glyph = AppSizes.tap * 0.55;
+  static const double _glyph = AppIconSizes.medium;
 
   @override
   Widget build(BuildContext context) {

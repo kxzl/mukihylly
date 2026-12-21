@@ -68,7 +68,7 @@ class GhostMugDrawing extends StatelessWidget {
             Positioned(
               left: mug * 0.38 - mug * 0.15,
               top: height * 0.5 - mug * 0.15,
-              child: PencilIcon(PencilGlyph.plus, size: mug * 0.3),
+              child: const PencilIcon(PencilGlyph.plus),
             ),
           ],
         ),

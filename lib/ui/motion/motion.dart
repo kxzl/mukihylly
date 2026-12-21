@@ -1,4 +1,4 @@
-/// The motion kit: paper slide, corner curl, flipbook flick, mug flight, pop-up stagger, sticky-note toast,
+/// The motion kit: paper slide, page turn, flipbook flick, mug flight, pop-up stagger, sticky-note toast,
 /// mark hop.
 ///
 /// Every effect moves transform and opacity only, and every effect becomes a
@@ -12,5 +12,6 @@ export 'motion_pose_box.dart';
 export 'motion_specs.dart';
 export 'mug_flight.dart';
 export 'page_curl.dart';
+export 'page_drag.dart';
 export 'page_turn.dart';
 export 'sticky_note_toast.dart';

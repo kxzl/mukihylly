@@ -608,7 +608,7 @@ class _PencilTextFieldState extends State<PencilTextField> {
           child: Row(
             children: [
               if (icon != null) ...[
-                PencilIcon(icon, size: _T.iconSize),
+                PencilIcon(icon),
                 const SizedBox(width: _T.fieldIconGap),
               ],
               Expanded(
@@ -716,7 +716,7 @@ class PencilStickerButton extends StatelessWidget {
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 1),
-                      child: PencilIcon(g, size: size * 0.55),
+                      child: PencilIcon(g, disabled: onPressed == null),
                     ),
                   ),
                 ),

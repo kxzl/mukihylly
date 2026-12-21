@@ -58,7 +58,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
   is not the target. Record the arm64 split APK and the universal APK sizes in each release as information. Decided
   2026-12-07 after the Android spike (`docs/research/android-ocr-spike.md`): arm64 APK 16.7 MB, download about 7 MB.
 - Animations only in response to a user action, and built on transform and opacity only. A screen is usable at once:
-  a page change takes at most about 350 ms with its pop-up content settled inside it (corner curl 300 ms, paper
+  a page change takes at most about 350 ms with its pop-up content settled inside it (page turn 300 ms, paper
   slide 240 ms, flipbook flick 320 ms; owner, 2026-12-21); other motions stay under 300 ms (timing table in
   `docs/design/style-guide.md`, section 10). No
   animated layout, no blur, no shadows, no looping animations, no animated gradients.
@@ -103,7 +103,12 @@ Made by the owner on 2026-12-03 unless noted.
      Reminders can be switched off in Settings.
   3. **Save a copy automatically (optional, Android).** The user picks a folder in the system picker (Google Drive,
      Dropbox, Nextcloud or the phone). The app keeps a persisted permission for that one folder and writes a plain
-     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3. It never
+     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3 of its own.
+     **Every name carries a short random tag of the install** (`mukihylly-backup-2026-12-20-k7f3q9.mkh`, kept in
+     `backup_state.json`), and only files with that tag are replaced or deleted. Another phone's or an earlier
+     install's copies, hand exports and copies written before this rule stay. A lost state file means a new tag.
+     An empty collection is never copied. A failed copy is tried again the next day, and after a week of failures the
+     backup reminder says so, at most once a week. It never
      sees an account or a token: the phone's own Drive or Dropbox app does the upload. No background worker is
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
@@ -494,6 +499,7 @@ Collection (local, one JSON document, `collection.json` in a backup):
   with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
   `collection_file.dart`); if a move fails, the app saves nothing until the next start. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
+  Only copies with this install's tag count and are removed.
 - A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told
   once per session ("Not saved. The phone may be full.").
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is

@@ -463,6 +463,12 @@ still stand (shadow, no motion).
 | Mark a mug | the piece hops (scale 1 to 1.12 to 1) and the heart pops | 200 ms |
 | Press | the piece rises 2 dp and its sliver grows, springs back | 90 ms, 180 ms |
 | Paper lift | at the end of a scroll the floor sheet, hinged at the spine, lifts its free edge up to 8 dp under the finger (flat shadow under the edge grows 4 dp), then settles (on iOS it follows the bounce; a page shorter than the screen does not scroll, so it does not lift); no stretch or glow; none under reduced motion | follows the finger, settles in 200 ms (`BookTokens.lift*`, `AppMotion.liftSettle`) |
+| Sign swing (easter egg) | tap the title sign: it swings once about its strings (rotation only); five taps in a row (each within 2 s) squash it over to its back "Back soon, gone for coffee" for 2.5 s; reduced motion: no swing, a 150 ms fade | 290 ms swing, 220 ms turn |
+| Rubber stamp (easter egg) | at 25, 50, 75, 100, 150, ... owned mugs the "Owned" slip gets a red stamp ("No. 50") that thumps down once the slip is up (scale 1.4 to 1, tilt 8 degrees to rest); once per milestone (`AppSettings.stampedMilestone`); reduced motion: stamp shown with the slip, no thump | 180 ms |
+| Bookplate (easter egg) | pulled down at the top of the Shelf (64 dp; bouncing or clamping physics, neither is changed) a card slides out from under the title sign and back when the finger lets go; reduced motion: fades in, stays 1.5 s | 220 ms in, 180 ms out |
+| Sticker peel (easter egg) | a tap on the tab that is already chosen wobbles its sticker disc about a corner (about 18 degrees, nothing else moves); five taps within 1.2 s each lift it off for 0.4 s and press it back; reduced motion: the disc dims for 150 ms | 220 ms wobble; 250 ms off, 200 ms back |
+| Sparkle sky (easter egg) | a tap on the sky of the Shelf sends up a small paper star burst at the finger (one at a time); five taps within 6 s glide a star across the sky; never on the front strip; reduced motion: the star appears and fades in place, no glide | 260 ms burst; 290 ms glide |
+| Sponsor name (easter egg) | a tap on a name on the Sponsors page sends up a small star burst from the name; reduced motion: fades in place | 260 ms |
 
 ## 11. Voice
 

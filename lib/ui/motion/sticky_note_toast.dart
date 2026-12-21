@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -68,6 +69,7 @@ class StickyNoteToast extends StatefulWidget {
     this.onDismissed,
     this.actionLabel,
     this.onAction,
+    this.stamp,
   }) : assert((actionLabel == null) == (onAction == null));
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
@@ -88,6 +90,18 @@ class StickyNoteToast extends StatefulWidget {
 
   /// Called when the button is tapped; the slip then sinks at once.
   final VoidCallback? onAction;
+
+  /// The text of a red rubber stamp thumped onto the slip once it is up ("No.
+  /// 50"), or null for none. Under reduced motion it is part of the slip's
+  /// fade and does not thump.
+  final String? stamp;
+
+  /// True while a slip is on the nearest [Overlay] of [context], so a quiet
+  /// slip can wait instead of replacing it.
+  static bool isShowing(BuildContext context) {
+    final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
+    return handle != null && !handle.isGone;
+  }
 
   /// Shows a slip on the nearest [Overlay], near the bottom of the screen, so
   /// it never covers the title sign or the scene at the top of a page. Shown
@@ -110,10 +124,13 @@ class StickyNoteToast extends StatefulWidget {
     Duration? hold,
     String? actionLabel,
     VoidCallback? onAction,
+    String? stamp,
   }) {
     final Duration holdFor =
         hold ??
-        (onAction != null
+        (stamp != null
+            ? MotionSpecs.noteHoldStamp
+            : onAction != null
             ? MotionSpecs.noteHoldUndo
             : isError
             ? MotionSpecs.noteHoldError
@@ -148,6 +165,7 @@ class StickyNoteToast extends StatefulWidget {
                 onDismissed: () => handle._remove(),
                 actionLabel: actionLabel,
                 onAction: onAction,
+                stamp: stamp,
               ),
             ),
           ),
@@ -202,13 +220,18 @@ class StickyNoteToastHandle {
 
 /// State of [StickyNoteToast]. Public so a handle can call [dismiss].
 class StickyNoteToastState extends State<StickyNoteToast>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// 0 to 1 is the rise, 1 to 2 is the sink.
   late final AnimationController _controller = AnimationController(
     vsync: this,
     upperBound: 2,
   );
   Timer? _holdTimer;
+  late final AnimationController _stamp = AnimationController(
+    vsync: this,
+    duration: MotionSpecs.stampThump,
+  );
+  Animation<double>? _stampIn;
   AppMotion _motion = AppMotion.standard;
   MotionPose _pose = _reducedPose;
   bool _started = false;
@@ -223,6 +246,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
         : SlipPose(inCurve: _motion.noteCurve);
     if (_started) return;
     _started = true;
+    _stampIn = _stamp;
     _controller
         .animateTo(1, duration: _motion.noteIn, curve: Curves.linear)
         .whenComplete(_afterIn);
@@ -230,6 +254,8 @@ class StickyNoteToastState extends State<StickyNoteToast>
 
   void _afterIn() {
     if (!mounted || _leaving) return;
+    // The stamp comes down once the slip is up.
+    if (widget.stamp != null && !_motion.reduced) _stamp.forward();
     _holdTimer = Timer(widget.hold, dismiss);
   }
 
@@ -255,6 +281,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
   void dispose() {
     _holdTimer?.cancel();
     _controller.dispose();
+    _stamp.dispose();
     super.dispose();
   }
 
@@ -276,6 +303,8 @@ class StickyNoteToastState extends State<StickyNoteToast>
           style: Theme.of(context).textTheme.labelLarge,
           actionLabel: widget.actionLabel,
           onAction: widget.onAction == null ? null : _action,
+          stamp: widget.stamp,
+          stampIn: _motion.reduced ? null : _stampIn,
         ),
       ),
     );
@@ -293,6 +322,8 @@ class _Note extends StatelessWidget {
     required this.style,
     this.actionLabel,
     this.onAction,
+    this.stamp,
+    this.stampIn,
   });
 
   static const double _width = 176;
@@ -303,6 +334,10 @@ class _Note extends StatelessWidget {
   final TextStyle? style;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? stamp;
+
+  /// 0 to 1 as the stamp comes down; null for the stamp at rest.
+  final Animation<double>? stampIn;
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +352,17 @@ class _Note extends StatelessWidget {
         style: style?.copyWith(color: ink),
       ),
     );
+    final String? stampText = stamp;
+    final Widget body = stampText == null
+        ? text
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              text,
+              const SizedBox(height: AppSpacing.xs),
+              RubberStamp(text: stampText, thump: stampIn),
+            ],
+          );
     return SizedBox(
       width: _width,
       child: CustomPaint(
@@ -330,7 +376,7 @@ class _Note extends StatelessWidget {
             label == null ? AppSpacing.s : AppSpacing.xs,
           ),
           child: label == null || action == null
-              ? Center(child: text)
+              ? Center(child: body)
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -389,4 +435,86 @@ class SlipPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SlipPainter old) => old.fill != fill || old.line != line;
+}
+
+/// A red rubber stamp: a text in a double frame, in the theme's red ink,
+/// tilted a few degrees. With [thump] it comes down onto the slip over
+/// `MotionSpecs.stampThump` (scale 1.4 to 1, from a tilt of
+/// `MotionSpecs.stampTiltFrom` degrees, fading in over the first part);
+/// without it the stamp is at rest. Transform and opacity only.
+class RubberStamp extends StatelessWidget {
+  const RubberStamp({super.key, required this.text, this.thump});
+
+  final String text;
+
+  /// 0 (not yet stamped) to 1 (stamped), or null for a stamp at rest.
+  final Animation<double>? thump;
+
+  /// Where the tilt comes to rest, in degrees.
+  static const double restDegrees = -6;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = context.pencil.colors.danger;
+    final Widget face = DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: ink, width: 2.5),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: ink, width: 1),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s,
+              vertical: AppSpacing.xs,
+            ),
+            child: Text(
+              text,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: ink, letterSpacing: 1),
+            ),
+          ),
+        ),
+      ),
+    );
+    final Animation<double>? t = thump;
+    if (t == null) {
+      return ExcludeSemantics(
+        child: Transform.rotate(
+          angle: restDegrees * math.pi / 180,
+          child: face,
+        ),
+      );
+    }
+    return ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: t,
+        child: face,
+        builder: (BuildContext context, Widget? child) {
+          final double p = Curves.easeIn.transform(t.value);
+          final double degrees =
+              MotionSpecs.stampTiltFrom +
+              (restDegrees - MotionSpecs.stampTiltFrom) * p;
+          // Nothing before the stamp comes down; fully inked by the landing.
+          final double ink = (t.value / 0.4).clamp(0.0, 1.0);
+          return Opacity(
+            opacity: t.value == 0 ? 0 : ink,
+            child: Transform.rotate(
+              angle: degrees * math.pi / 180,
+              child: Transform.scale(
+                scale: 1 + (MotionSpecs.stampScale - 1) * (1 - p),
+                child: child,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

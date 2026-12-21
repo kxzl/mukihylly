@@ -5,6 +5,6 @@ import '../../book/book.dart';
 /// and the first heart disc on Not yet owned (bird).
 abstract final class HomeGags {
   static const shelfBird = BookGagSpot('shelf-bird');
-  static const shelfCat = BookGagSpot('shelf-cat');
+  static const shelfCat = BookGagSpot('shelf-cat', sleepy: true);
   static const missingHeart = BookGagSpot('missing-heart');
 }

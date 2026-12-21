@@ -12,10 +12,14 @@ import 'book_page.dart';
 /// page's seed picks the spot.
 @immutable
 class BookGagSpot {
-  const BookGagSpot(this.id);
+  const BookGagSpot(this.id, {this.sleepy = false});
 
   /// Stable within the page.
   final String id;
+
+  /// True for a spot of the sleeping cat: late at night it is the one a page
+  /// picks, every time ([BookGag.lateNight]).
+  final bool sleepy;
 
   @override
   bool operator ==(Object other) => other is BookGagSpot && other.id == id;
@@ -52,10 +56,26 @@ class BookGag extends StatelessWidget {
   static bool get _on =>
       enabled ?? WidgetsBinding.instance is WidgetsFlutterBinding;
 
+  /// The clock. A test sets it.
+  static DateTime Function() now = DateTime.now;
+
+  /// True from 01:00 to 04:59 by the phone's clock: the late night page.
+  static bool get lateNight => isLateNight(now());
+
+  /// Whether [time] is in the late night hours, 01:00 to 04:59.
+  static bool isLateNight(DateTime time) => time.hour >= 1 && time.hour < 5;
+
   /// The spot of [spots] that page [pageKey] shows a critter on at change
   /// [turn], or null for none this time.
   static BookGagSpot? pick(String pageKey, int turn, List<BookGagSpot> spots) {
     if (spots.isEmpty || turn <= 0 || !_on) return null;
+    // Late at night the sleeping cat is on every page that has a spot for it,
+    // and the bird never comes (a page with no such spot picks as by day).
+    if (lateNight) {
+      for (final spot in spots) {
+        if (spot.sleepy) return spot;
+      }
+    }
     final h = pencilHash(pencilHashText(pageKey) ^ turn);
     if (h % BookTokens.gagRatio != 0) return null;
     return spots[(h ~/ BookTokens.gagRatio) % spots.length];

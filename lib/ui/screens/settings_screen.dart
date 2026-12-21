@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../data/collection_store.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
+import '../motion/sticky_note_toast.dart';
 import '../../theme/app_theme.dart';
 import '../book/book.dart';
 import '../backup_scope.dart';
@@ -75,6 +76,7 @@ class SettingsScreen extends StatelessWidget {
       store,
       tips: SupportScope.tipsOn(context),
       autoCopy: BackupScope.autoCopyOf(context).supported,
+      answer: (message) => StickyNoteToast.show(context, message: message),
     );
     return SubPage.slivers(
       title: Strings.settingsTitle,
@@ -108,6 +110,7 @@ List<_NoteData> _notes(
   CollectionStore store, {
   required bool tips,
   required bool autoCopy,
+  required void Function(String message) answer,
 }) {
   void change(AppSettings Function(AppSettings) edit) =>
       store.updateSettings(edit);
@@ -160,7 +163,13 @@ List<_NoteData> _notes(
           SegmentOption(MotionSetting.reduced, Strings.motionReduced),
         ],
         value: settings.motion,
-        onChanged: (v) => change((s) => s.copyWith(motion: v)),
+        onChanged: (v) {
+          change((s) => s.copyWith(motion: v));
+          // A small answer to a choice that can feel like a confession.
+          if (v == MotionSetting.reduced && settings.motion != v) {
+            answer(Strings.answerStill);
+          }
+        },
       ),
       SettingRow<UiSize>(
         title: Strings.uiSizeTitle,
@@ -175,7 +184,12 @@ List<_NoteData> _notes(
           SegmentOption(UiSize.extraLarge, Strings.uiSizeExtraLarge),
         ],
         value: settings.uiSize,
-        onChanged: (v) => change((s) => s.copyWith(uiSize: v)),
+        onChanged: (v) {
+          change((s) => s.copyWith(uiSize: v));
+          if (v != UiSize.normal && v.factor > settings.uiSize.factor) {
+            answer(Strings.answerBigText);
+          }
+        },
       ),
     ]),
     _NoteData(Strings.groupCollection, PencilDoodleKind.cup, [

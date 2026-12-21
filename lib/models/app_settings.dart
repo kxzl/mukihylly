@@ -65,6 +65,7 @@ class AppSettings {
     this.reviewAsked = false,
     this.longPressHintViews = 0,
     this.autoAddScans = false,
+    this.stampedMilestone = 0,
   });
 
   /// [scenery] value for "a new scene each time".
@@ -82,6 +83,7 @@ class AppSettings {
     final tips = json['ownedTips'];
     final firstRun = json['firstRun'];
     final hintViews = json['longPressHintViews'];
+    final stamped = json['stampedMilestone'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
       motion: pick(MotionSetting.values, 'motion', MotionSetting.system),
@@ -119,6 +121,7 @@ class AppSettings {
       reviewAsked: json['reviewAsked'] == true,
       longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
       autoAddScans: json['autoAddScans'] == true,
+      stampedMilestone: stamped is int && stamped > 0 ? stamped : 0,
     );
   }
 
@@ -171,6 +174,11 @@ class AppSettings {
   /// asking "is this the right mug?". Off by default.
   final bool autoAddScans;
 
+  /// The highest owned-count milestone (25, 50, ...) that got its stamp on the
+  /// "Owned" slip, 0 for none. A milestone is stamped once, so marking and
+  /// un-marking the same mug never stamps again.
+  final int stampedMilestone;
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
@@ -189,6 +197,7 @@ class AppSettings {
     bool? reviewAsked,
     int? longPressHintViews,
     bool? autoAddScans,
+    int? stampedMilestone,
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
@@ -207,6 +216,7 @@ class AppSettings {
     reviewAsked: reviewAsked ?? this.reviewAsked,
     longPressHintViews: longPressHintViews ?? this.longPressHintViews,
     autoAddScans: autoAddScans ?? this.autoAddScans,
+    stampedMilestone: stampedMilestone ?? this.stampedMilestone,
   );
 
   Map<String, dynamic> toJson() => {
@@ -227,6 +237,7 @@ class AppSettings {
     'reviewAsked': reviewAsked,
     'longPressHintViews': longPressHintViews,
     'autoAddScans': autoAddScans,
+    'stampedMilestone': stampedMilestone,
   };
 
   @override
@@ -248,7 +259,8 @@ class AppSettings {
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
       other.longPressHintViews == longPressHintViews &&
-      other.autoAddScans == autoAddScans;
+      other.autoAddScans == autoAddScans &&
+      other.stampedMilestone == stampedMilestone;
 
   @override
   int get hashCode => Object.hash(
@@ -269,6 +281,7 @@ class AppSettings {
     reviewAsked,
     longPressHintViews,
     autoAddScans,
+    stampedMilestone,
   );
 }
 

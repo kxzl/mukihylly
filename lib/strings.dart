@@ -1377,6 +1377,80 @@ abstract final class Strings {
   /// Sticky note when a mug is marked owned.
   static String get toastOwned => _t('toastOwned', 'On the shelf!');
 
+  /// The back of the title sign, shown for a moment after five taps on it.
+  static String get signBack => _t('signBack', 'Back soon, gone for coffee');
+
+  /// The "On this day" slip: one mug came to the shelf [years] years ago today
+  /// ([years] is 1 or more; [mug] is its name).
+  static String anniversaryMug(int years, String mug) => years == 1
+      ? _f('anniversaryMugOne', 'A year ago today, {mug} joined your shelf.', {
+          'mug': mug,
+        })
+      : _f(
+          'anniversaryMugMany',
+          '{years} years ago today, {mug} joined your shelf.',
+          {'years': years, 'mug': mug},
+        );
+
+  /// The "On this day" slip when [count] mugs (2 or more) came that day.
+  static String anniversaryGroup(int years, int count) => years == 1
+      ? _f(
+          'anniversaryGroupOne',
+          'A year ago today, {count} mugs joined your shelf.',
+          {'count': count},
+        )
+      : _f(
+          'anniversaryGroupMany',
+          '{years} years ago today, {count} mugs joined your shelf.',
+          {'years': years, 'count': count},
+        );
+
+  /// The red rubber stamp on the "Owned" slip at a round number of mugs.
+  static String stampNumber(int n) => _f('stampNumber', 'No. {n}', {'n': n});
+
+  /// Title of the bookplate under the page.
+  static String get bookplateTitle => _t('bookplateTitle', 'Ex libris');
+
+  /// The bookplate's line: how many mugs are on the shelf.
+  static String bookplateMugs(int n) => n == 1
+      ? _t('bookplateMugsOne', '1 mug, kept with care.')
+      : _f('bookplateMugsMany', '{n} mugs, kept with care.', {'n': n});
+
+  /// The last page of a long shelf: the end mark.
+  static String get colophonFin => _t('colophonFin', 'Fin.');
+
+  /// The last page of a long shelf: what it says.
+  static String get colophonEnd =>
+      _t('colophonEnd', 'That is every mug on your shelf.');
+
+  /// The last page of a long shelf: the small print of the book.
+  static String get colophonPrint => _t(
+    'colophonPrint',
+    'Set in Patrick Hand and Nunito. Drawn in pencil, printed on your phone.',
+  );
+
+  /// The slip shown once when the app is opened between 1 and 5 at night.
+  static String get lateNight =>
+      _t('lateNight', 'It is late. The mugs will keep.');
+
+  /// The slip after the user picked a bigger text and button size.
+  static String get answerBigText => _t('answerBigText', 'Ah. Much better.');
+
+  /// The slip after the user chose reduced motion.
+  static String get answerStill => _t('answerStill', 'We will sit still.');
+
+  /// Last page of a long shelf: the line over the sponsors' names.
+  static String get sponsorsThanksLine =>
+      _t('sponsorsThanksLine', 'With thanks to our sponsors');
+
+  /// Last page of a long shelf, when there are no sponsors yet.
+  static String get sponsorsNameHere =>
+      _t('sponsorsNameHere', 'Your name could be here.');
+
+  /// Under [sponsorsNameHere]: opens the sponsors page.
+  static String get sponsorsNameHereMore =>
+      _t('sponsorsNameHereMore', 'Read about sponsoring.');
+
   /// Sticky note when a mug is put on the wishlist.
   static String get toastWishlist =>
       _t('toastWishlist', 'Added to your wishlist.');

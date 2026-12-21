@@ -18,8 +18,8 @@ import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
-import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_colophon.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -475,9 +475,11 @@ void main() {
 
       await tester.fling(list, const Offset(0, -3000), 3000);
       await tester.pumpAndSettle();
+      // This shelf is longer than the screen, so it ends with the colophon
+      // ("Fin."): that is the last thing on the page.
       final last = route == AppRoutes.missing
           ? find.byType(DottedRule).last
-          : find.byType(ShelfName).last;
+          : find.byType(ShelfColophon);
       expect(tester.getRect(last).bottom, lessThanOrEqualTo(tabs.top + 0.5));
     });
   }

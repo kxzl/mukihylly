@@ -14,6 +14,7 @@ import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
 import 'home_gags.dart';
+import 'shelf_colophon.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
 import 'shelf_order.dart';
@@ -123,12 +124,22 @@ class _ShelfViewState extends State<ShelfView> {
           const SliverToBoxAdapter(child: LongPressHint()),
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.m)),
           SliverLayoutBuilder(
-            builder: (context, constraints) =>
+            builder: (context, constraints) => SliverMainAxisGroup(
+              slivers: [
                 _rowList(mugs, collection, constraints.crossAxisExtent),
+                // Where the cat may lie or the bird perch: a short step of
+                // its own under the last one.
+                const SliverToBoxAdapter(child: ShelfPerch()),
+                // The last page, only when the shelf is longer than a screen.
+                if (_longerThanScreen(
+                  mugs.length,
+                  constraints.crossAxisExtent,
+                  constraints.viewportMainAxisExtent,
+                ))
+                  const SliverToBoxAdapter(child: ShelfColophon()),
+              ],
+            ),
           ),
-          // Where the cat may lie or the bird perch: a short step of its own
-          // under the last one.
-          const SliverToBoxAdapter(child: ShelfPerch()),
         ],
       ],
     );
@@ -147,6 +158,20 @@ class _ShelfViewState extends State<ShelfView> {
       }
     }
     return newest;
+  }
+
+  /// True when [count] mugs on a page [width] wide stand taller than the
+  /// [viewport] (the room the list scrolls in). A rough measure: a step, its
+  /// mugs and their names, each row.
+  static bool _longerThanScreen(int count, double width, double viewport) {
+    final columns = ShelfView.columnsFor(width);
+    final rows = (count + columns - 1) ~/ columns;
+    final row =
+        ShelfView.mugSizeFor(width, columns) +
+        PencilPopUp.stepHeight +
+        2 * AppTextSizes.tag +
+        ShelfView.rowGap;
+    return rows * row > viewport;
   }
 
   Widget _rowList(List<Mug> mugs, CollectionState collection, double width) {

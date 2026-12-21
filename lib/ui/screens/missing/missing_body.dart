@@ -243,6 +243,9 @@ class _MugRow extends StatelessWidget {
             children: [
               Expanded(
                 child: GestureDetector(
+                  // A touch shortcut; a screen reader gets the "Menu" action
+                  // below, so this detector adds no unlabelled node.
+                  excludeFromSemantics: true,
                   onLongPress: () => showMugMenu(context, mug),
                   child: PencilPressable(
                     onTap: () => AppRoutes.openMug(context, mug.id),

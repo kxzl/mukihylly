@@ -1254,6 +1254,18 @@ abstract final class Strings {
   /// Fact label of the date a mug came into the user's hands.
   static String get ownedLabel => _t('ownedLabel', 'Owned');
 
+  /// What a screen reader says for a mug on the shelf: the name and that it
+  /// is owned.
+  static String shelfMugOwned(String name) =>
+      _f('shelfMugOwned', '{name}, owned', {'name': name});
+
+  /// The same for a mug with extra copies; [copies] is the number in all.
+  static String shelfMugOwnedCopies(String name, int copies) => _f(
+    'shelfMugOwnedCopies',
+    '{name}, owned, {copies} copies',
+    {'name': name, 'copies': '$copies'},
+  );
+
   /// Value when only the year is known: "Since 2015".
   static String ownedSinceYear(int year) =>
       _f('ownedSinceYear', 'Since {year}', {'year': year});

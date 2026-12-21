@@ -213,7 +213,9 @@ class _Choice extends StatelessWidget {
         press: press,
         lift: lift,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.tap),
+          // Half a dp over 48: the note tilts a little, and the tilt shaves
+          // the measured height of the row to 47.99.
+          constraints: const BoxConstraints(minHeight: AppSizes.tap + 0.5),
           child: Row(
             spacing: AppSpacing.sm,
             children: [

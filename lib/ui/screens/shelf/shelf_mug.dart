@@ -44,11 +44,16 @@ class ShelfMug extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      // The long press is a touch shortcut; a screen reader gets the same
+      // menu as the "Menu" action below, so this detector adds no node.
+      excludeFromSemantics: true,
       onLongPressStart: (press) =>
           showMugMenu(context, mug, at: press.globalPosition),
       child: PencilPressable(
         onTap: () => AppRoutes.openMug(context, mug.id),
-        semanticLabel: mug.localName,
+        semanticLabel: copies > 1
+            ? Strings.shelfMugOwnedCopies(mug.localName, copies)
+            : Strings.shelfMugOwned(mug.localName),
         builder: (context, press, lift, focused) => Semantics(
           customSemanticsActions: {
             CustomSemanticsAction(label: Strings.menuAction): () =>

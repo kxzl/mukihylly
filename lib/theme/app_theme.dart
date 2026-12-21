@@ -223,7 +223,7 @@ class AppColors extends ThemeExtension<AppColors> {
     inkDisabled: Color(0xFFCEC9D4),
     line: Color(0xFFCFC6B2),
     pencil: Color(0xFF7A7390),
-    inkFixed: Color(0xFF2E2A3A),
+    inkFixed: Color(0xFF262234),
     inkFixedSoft: Color(0xFF5E586E),
     pencilFixed: Color(0xFF6F6985),
     cream: Color(0xFFFBF8F1),
@@ -254,7 +254,7 @@ class AppColors extends ThemeExtension<AppColors> {
     noteLavender: Color(0xFFDEDCEE),
     noteSpruce: Color(0xFFD5E4D6),
     noteHeart: Color(0xFFF5D4D6),
-    noteInk: Color(0xFF2E2A3A),
+    noteInk: Color(0xFF262234),
     noteInkSoft: Color(0xFF5E586E),
     notePencil: Color(0xFF6F6985),
     sceneDim: Color(0x00000000),
@@ -1045,9 +1045,9 @@ abstract final class AppTheme {
         elevation: _flat,
         pressElevation: _flat,
         backgroundColor: c.card,
-        // Selected: lavender with fixed dark ink, in both themes (4.2:1 in
-        // light, 5.1:1 in dark; the owner accepted 4.2 for these bold
-        // labels). Lavender with cream text was 2.3:1 in the dark theme.
+        // Selected: lavender with fixed dark ink, in both themes (4.63:1 in
+        // light, 5.1:1 in dark). Lavender with cream text was 2.3:1 in the
+        // dark theme.
         selectedColor: c.lavender,
         labelStyle: text.labelLarge?.copyWith(
           color: WidgetStateColor.resolveWith(

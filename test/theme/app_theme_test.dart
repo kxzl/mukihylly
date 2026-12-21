@@ -207,14 +207,11 @@ void main() {
           'action button': (fab.foregroundColor!, fab.backgroundColor!),
         };
 
-        // TODO(design): ink on lavender is about 4.2:1, under the 4.5:1 body
-        // rule (prototype README). Only used for 14 to 15 px bold labels.
-        const floors = {'secondary': 4.0};
         for (final MapEntry(key: name, value: (text, background))
             in pairs.entries) {
           expect(
             contrast(text, background),
-            greaterThanOrEqualTo(floors[name] ?? 4.5),
+            greaterThanOrEqualTo(4.5),
             reason: name,
           );
         }
@@ -226,8 +223,7 @@ void main() {
         const selected = {WidgetState.selected};
         final colors = mode == 'light' ? AppColors.light : AppColors.dark;
         // Owner decision (2026-12-08): selected chips are dark ink on lavender
-        // in both themes. Ink on lavender is 4.2:1 in light, a little under the
-        // 4.5:1 body rule, accepted for these bold labels.
+        // in both themes. The light ink (#262234) is 4.63:1 on lavender.
         expect(chip.selectedColor, colors.lavender);
         expect(
           WidgetStateProperty.resolveAs<Color>(label, selected),
@@ -275,7 +271,7 @@ void main() {
       expect(text.text.style!.color, colors.inkFixed);
       expect(
         contrast(text.text.style!.color!, fill),
-        greaterThanOrEqualTo(4.0),
+        greaterThanOrEqualTo(4.5),
       );
     });
 

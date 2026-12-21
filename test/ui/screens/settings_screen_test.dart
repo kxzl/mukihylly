@@ -328,7 +328,7 @@ void main() {
         await pumpSettingsNarrow(tester, theme: theme);
 
         final heading = tester.widget<Text>(find.text(Strings.groupLook));
-        expect(heading.style?.color, colors.noteInk);
+        expect(heading.style?.color, colors.ink);
         expect(heading.style?.fontSize, AppTextSizes.section);
         expect(
           find.ancestor(

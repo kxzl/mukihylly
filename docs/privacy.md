@@ -1,6 +1,6 @@
 # Mukihylly privacy policy
 
-Last updated: 2026-12-20. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
+Last updated: 2026-12-21. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
 collectors of Arabia character mugs). The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
@@ -69,6 +69,14 @@ What this app does about it:
   app. Because of that, the app's Google Play data safety form declares device or other IDs and diagnostics as
   collected for analytics, not shared.
 - Google Play itself also handles installs and (if you rate the app from inside it) reviews, under Google's policy.
+
+## Google Play rating prompt
+
+The app may show Google Play's in-app review dialog once. It is asked once, after you have used the app for 14 days or
+you own 10 mugs. Google Play services provides the dialog, and Google handles it under Google's privacy policy
+(https://policies.google.com/privacy). Google decides whether to show it at all.
+
+The app itself sends nothing for this. It never learns whether you rated the app or what you rated.
 
 ## Children
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/backup_service.dart';
@@ -161,6 +162,26 @@ void main() {
         expect(refsOf(b).readAsBytesSync(), [7, 7, 7]);
       },
     );
+
+    test('of another model do not replace the ones on the phone', () async {
+      Uint8List refs(int model, String id) => PersonalRefs.empty(
+        Uint8List.fromList(List.filled(8, model)),
+        2,
+      ).add(id, Float32List(2)).encode();
+      final a = seeded();
+      final b = newPhone();
+      Future<void> import() async =>
+          b.service.apply(await b.service.inspect(await a.service.export()));
+
+      refsOf(a).writeAsBytesSync(refs(1, 'old-model'));
+      refsOf(b).writeAsBytesSync(refs(2, 'learned'));
+      await import();
+      expect(refsOf(b).readAsBytesSync(), refs(2, 'learned'));
+
+      refsOf(a).writeAsBytesSync(refs(2, 'same-model'));
+      await import();
+      expect(refsOf(b).readAsBytesSync(), refs(2, 'same-model'));
+    });
 
     test(
       'no file, no entry; a backup without them keeps the phone\'s',

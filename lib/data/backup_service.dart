@@ -463,7 +463,8 @@ class BackupService {
   }
 
   /// Puts the backup's own scan references in place, when it has them. A
-  /// backup without them leaves the phone's as they are. Best effort: the
+  /// backup without them, or with those of another model, leaves the phone's
+  /// as they are. Best effort: the
   /// collection is what matters, and a failure here changes nothing.
   Future<void> _restoreRefs(String packPath, String refsPath) async {
     try {
@@ -552,6 +553,7 @@ Future<void> _copyRefs(String packPath, String refsPath) async {
   final length = reader.lengthOf(BackupService.refsEntry)!;
   if (length > 8 * 1024 * 1024) return;
   final bytes = await reader.readBytes(BackupService.refsEntry);
+  if (!await PersonalRefs.mayReplace(File(refsPath), bytes)) return;
   final tmp = File('$refsPath.tmp');
   await tmp.writeAsBytes(bytes, flush: true);
   await tmp.rename(refsPath);

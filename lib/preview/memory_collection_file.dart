@@ -20,5 +20,8 @@ class MemoryCollectionFile extends CollectionFile {
   Future<void> write(String text) async => _text = text;
 
   @override
-  Future<void> keepBad() async => _text = null;
+  Future<bool> keepBad({DateTime? at}) async {
+    _text = null;
+    return true;
+  }
 }

@@ -172,6 +172,12 @@ const Map<String, String> stringsNb = {
   'photoCountMany': '{n} bilder',
   'importFileHas': 'Filen inneholder {mugs} og {photos}.',
   'importYouHave': 'Denne telefonen har {mugs} nå.',
+  'restoreAsideTitle': 'Gjenopprett lagt til side-samling',
+  'restoreAsideState': 'Lagt til side {date}, {mugs}',
+  'restoreAsideBody': 'Dette henter tilbake samlingen med {mugs} som ble lagt til side fordi den ikke kunne leses. Den samlingen du har nå, legges til side, så du kan bytte tilbake.',
+  'restoreAsideDone': 'Samlingen som var lagt til side, er tilbake.',
+  'restoreAsideFailed':
+      'Den kunne ikke gjenopprettes. Samlingen din er uendret.',
   'importDone': 'Sikkerhetskopien er gjenopprettet: {mugs}, {photos}.',
   'retiredIn': 'Utgått {year}',
   'shelfSeriesFilter': 'Serie: {series}',

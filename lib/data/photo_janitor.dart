@@ -68,6 +68,9 @@ class PhotoJanitor {
     final before = _last;
     _last = now;
     if (identical(before.entries, now.entries)) return;
+    // A restored collection: the mugs that leave are kept aside with their
+    // photos, which must stay.
+    if (collection.keepingFiles) return;
     final kept = _paths(now);
     // The mug is back (undo, import, a new mark), or an entry holds its path.
     _waiting.removeWhere((mugId, w) {

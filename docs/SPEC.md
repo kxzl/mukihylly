@@ -87,7 +87,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Backup (owner decision 2026-12-19): three layers, no account, no data collected.** The app never asks for a Google
   or any other login for backup, and "no data collected" stays true on the Play Data safety form. Evaluation:
   `docs/research/backup-evaluation.md`.
-  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json` and `photos/`
+  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collection files the app could not read, which Settings offers to restore)
      are included (see `backup_rules.xml` and `data_extraction_rules.xml`). Auto Backup silently skips an app whose data
      is over 25 MB, and the app cannot see whether it worked, so no text says "your data is backed up". Settings shows
      the size of the collection and photos and warns above 20 MB. Legacy PNG photos are about ten times larger than
@@ -462,6 +462,12 @@ Collection (local, one JSON document, `collection.json` in a backup):
 - `photoCutout`: `true` when the own photo is a baked paper cut-out (drawn bare, no print card). Belongs to one photo file: a new
   photo or none drops it. Missing means false.
 - Entries for an id that is not in the catalog are kept, because the catalog may change. Unknown fields are kept.
+  An entry this app cannot read (an unknown `mark`) is kept and written back unchanged; a new mark on that id replaces it.
+- A `user_data.json` the app cannot read is never written over: damaged bytes or a schema from a newer app move it to
+  `set_aside/user_data.json.bad` (then `.bad.2`, ...); an I/O error leaves it in place and the app saves nothing until the
+  next start. Settings shows "Restore set-aside collection" when a readable one exists; restoring sets the current
+  collection aside first. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
+  collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.

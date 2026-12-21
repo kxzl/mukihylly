@@ -179,14 +179,18 @@ class BackupStatus extends ChangeNotifier {
   }
 
   /// An automatic copy was tried. [problem] is null when it worked.
-  void noteCopyTried({CopyProblem? problem}) {
+  void noteCopyTried({CopyProblem? problem, int? covered}) {
     final now = _now();
     _lastTryAt = now;
     _problem = problem;
     if (problem == null) {
       _lastCopyAt = now;
-      _unsaved = 0;
-      _uncopied = 0;
+      // [covered] is the count when the copy took its document: changes made
+      // after that are not in the copy and stay counted.
+      final done = covered ?? _uncopied;
+      final late = _uncopied > done ? _uncopied - done : 0;
+      _unsaved = late;
+      _uncopied = late;
     }
     _change();
   }

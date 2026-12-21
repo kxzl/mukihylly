@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and older Auto Backup. The documents folder is app_flutter
-     under the app data root (path_provider). Only the collection document and
+     under the app data root (path_provider). Only the collection document, set-aside collection files (set_aside/) and
      the photos are backed up. Once a file has an include, everything not
      included is left out, so catalog/, image_pack/, vectors/ and models/ (all
      downloadable or rebuildable) need no exclude. Lint rejects an exclude that
@@ -8,4 +8,5 @@
 <full-backup-content>
     <include domain="root" path="app_flutter/user_data.json"/>
     <include domain="root" path="app_flutter/photos/"/>
+    <include domain="root" path="app_flutter/set_aside/"/>
 </full-backup-content>

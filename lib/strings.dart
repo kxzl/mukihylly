@@ -496,6 +496,34 @@ abstract final class Strings {
     {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
   );
 
+  /// Settings, Backup: row to put back a collection the app set aside.
+  static String get restoreAsideTitle =>
+      _t('restoreAsideTitle', 'Restore set-aside collection');
+
+  /// Restore row state: when it was set aside and how many mugs it has.
+  static String restoreAsideState(DateTime day, int mugs) => _f(
+    'restoreAsideState',
+    'Set aside {date}, {mugs}',
+    {'date': date(day), 'mugs': mugCount(mugs)},
+  );
+
+  /// Confirm dialog of the restore: what happens.
+  static String restoreAsideBody(int mugs) => _f(
+    'restoreAsideBody',
+    'This puts back the collection of {mugs} that was set aside because it could not be read. Your current collection is kept aside, so you can switch back.',
+    {'mugs': mugCount(mugs)},
+  );
+
+  /// Sticky note after the restore.
+  static String get restoreAsideDone =>
+      _t('restoreAsideDone', 'The set-aside collection is back.');
+
+  /// Sticky note when the restore failed.
+  static String get restoreAsideFailed => _t(
+    'restoreAsideFailed',
+    'It could not be restored. Your collection is unchanged.',
+  );
+
   // Backup layers.
 
   /// Settings, Backup: heading of the "your data stays on your phone" note.

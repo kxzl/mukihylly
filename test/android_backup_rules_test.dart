@@ -6,7 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// gives `<data>/app_flutter`).
 const String docs = 'app_flutter';
 
-const Set<String> included = {'$docs/user_data.json', '$docs/photos/'};
+const Set<String> included = {
+  '$docs/user_data.json',
+  '$docs/photos/',
+  // Collection files the app could not read, kept for Settings to restore.
+  '$docs/set_aside/',
+};
 
 /// Left out of backup because they can be downloaded or rebuilt. With an
 /// include present, anything not included is left out, and lint rejects an

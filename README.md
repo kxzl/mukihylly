@@ -162,11 +162,38 @@ On a complaint, the maintainer drops the mug's `image` entry from the catalog an
 shows its no-picture state. Then the pack is rebuilt without the file. For a quick stop of all pictures, set
 `images_enabled: false` in `manifest.json`. The steps are in `docs/SPEC.md`, section 4, "Removing a picture".
 
+## Contribute a mug photo
+
+Do you own an Arabia mug? A good photo of it helps everyone. The catalog pictures come from shops, and a shop can take
+a picture down at any time. A clear photo from a collector is a safety net: it can stand in for a missing picture, or
+replace a weak one, with your name on it: in the list below and in the catalog data now, and as "Photo: your
+name" on the mug page and the Thanks page from a coming app version. Nothing goes in automatically: the maintainer looks at every photo first.
+
+How to shoot it (the full guide is in [`docs/contributing/photos.md`](docs/contributing/photos.md)):
+
+- Daylight by a window, no flash.
+- A plain white or light grey background, with no pattern and no fold.
+- Straight on, the side with the print towards the camera.
+- The whole mug, with some empty background round it, and nothing else in the frame.
+- No watermark, no text, no filter. At least 1500 px on the short side.
+
+Then [**send your photo with the form**](https://github.com/kxzl/mukihylly/issues/new?template=mug-photo.yml): drag the
+photo in, say which mug it is, give the name or nick you want shown, and tick the licence box. You need a free GitHub
+account and no other skills. You keep your copyright and license the photo under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); you can ask for it to be removed at any time.
+
+### Thank you, photographers
+
+<!-- photographers:start -->
+No contributed photos yet. Yours could be the first.
+<!-- photographers:end -->
+
 ## Contributing
 
 Contributions are welcome: bug reports, catalog corrections, translations and code.
 
 - Open an issue or a pull request on GitHub: <https://github.com/kxzl/mukihylly>.
+- Have a mug on your shelf? [Contribute a photo of it](#contribute-a-mug-photo).
 - The maintainer keeps the source of truth on a private Forgejo server and syncs it to GitHub. Accepted pull requests are
   merged there and appear on GitHub with the next sync.
 - Read `AGENTS.md` (rules for automated workers, and good rules for people too) and `docs/SPEC.md` first.
@@ -202,3 +229,5 @@ No sponsors yet. You could be the first.
 
 The code is licensed under the GNU General Public License v3.0 (`LICENSE`). The licence covers the code only; mug
 pictures, Moomin names and artwork belong to their owners and are not covered.
+Photos that collectors contribute stay theirs and are licensed under CC BY 4.0, with the photographer's credit.
+That licence covers the photo only, not the mug's design or the Moomin artwork on it.

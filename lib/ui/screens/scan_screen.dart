@@ -253,8 +253,26 @@ class _ScanScreenState extends State<ScanScreen>
   bool _streamOn = false;
   bool _syncing = false;
   int _inFlight = 0;
+
+  /// True while the live view does not look at frames: the camera would not
+  /// stream, the phone cannot cut out, or the matcher keeps failing. It is
+  /// tried again after [retryAfter], [maxRetries] times, and when the app
+  /// comes back.
   bool _unavailable = false;
+  Timer? _retryTimer;
+  int _retries = 0;
+
+  /// Looks in a row that failed.
+  int _failedLooks = 0;
   int _startFailures = 0;
+
+  /// What needs time (Google Play fetching the cut-out model) may work a
+  /// little later; what is really broken is not tried for ever.
+  static const Duration retryAfter = Duration(seconds: 5);
+  static const int maxRetries = 6;
+
+  /// This many failed looks in a row stop the live view with a message.
+  static const int maxFailedLooks = 3;
   bool _loggedView = false;
 
   /// True after a look found nothing new (no mug, or the mug just dealt with):
@@ -326,6 +344,7 @@ class _ScanScreenState extends State<ScanScreen>
     _epoch++;
     _undoTimer?.cancel();
     _noticeTimer?.cancel();
+    _retryTimer?.cancel();
     final pipeline = widget.services.pipeline;
     unawaited(pipeline.segmenter.release());
     pipeline.cancelBake();
@@ -346,6 +365,49 @@ class _ScanScreenState extends State<ScanScreen>
       unawaited(_camera.setZoom(ScanCamera.zoom));
     }
     _syncStream();
+  }
+
+  /// Stops the live looks and says why, for as long as they are off.
+  void _stopLooking(String why) {
+    _noticeTimer?.cancel();
+    _update(() {
+      _unavailable = true;
+      _notice = why;
+    });
+    if (_retries >= maxRetries) return;
+    _retryTimer?.cancel();
+    _retryTimer = Timer(retryAfter, () {
+      if (!mounted) return;
+      _retries++;
+      _lookAgain();
+    });
+  }
+
+  /// Tries the live looks again; the message stays until one works.
+  void _lookAgain() {
+    _failedLooks = 0;
+    _startFailures = 0;
+    _update(() => _unavailable = false);
+  }
+
+  /// A look worked: a message that said it did not is no longer true.
+  void _looksWork() {
+    _failedLooks = 0;
+    _retries = 0;
+    if (_notice == Strings.scanNoCutout ||
+        _notice == Strings.scanLiveFailed ||
+        _notice == Strings.scanLiveBroken) {
+      setState(() => _notice = null);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed && _unavailable) {
+      _retries = 0;
+      _lookAgain();
+    }
   }
 
   /// `setState`, then start or stop the live stream if what the screen holds
@@ -378,8 +440,7 @@ class _ScanScreenState extends State<ScanScreen>
             // is ready and refuses three times in a row stops the live view.
             if (mounted && phase == CameraPhase.ready && _wantStream) {
               if (++_startFailures >= 3) {
-                _unavailable = true;
-                setState(() => _notice = Strings.scanLiveFailed);
+                _stopLooking(Strings.scanLiveFailed);
               } else {
                 await Future<void>.delayed(const Duration(milliseconds: 300));
               }
@@ -520,13 +581,14 @@ class _ScanScreenState extends State<ScanScreen>
         );
         _apply(_decider.matched(frame.atMs, outcome.result), outcome);
       case FrameUnavailable():
-        _update(() {
-          _unavailable = true;
-          _notice = Strings.scanNoCutout;
-        });
+        _stopLooking(Strings.scanNoCutout);
       case FrameFailed(:final why):
         diagnostics?.event('live frame failed: $why');
+        if (++_failedLooks >= maxFailedLooks) {
+          _stopLooking(Strings.scanLiveBroken);
+        }
     }
+    if (outcome is! FrameUnavailable && outcome is! FrameFailed) _looksWork();
     // Nothing new in the outline (empty, or the mug just dealt with): look
     // less often until it changes.
     final pill = _decider.pill;

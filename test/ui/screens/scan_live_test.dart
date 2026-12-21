@@ -1671,6 +1671,58 @@ void main() {
     });
   });
 
+  group('a live view that does not work', () {
+    testWidgets('three failed looks in a row stop it and say so; it is tried '
+        'again a few times, not for ever (review M5)', (tester) async {
+      final rig = await openLive(tester, [
+        always(const FrameFailed(FrameTimings(), 'The model cannot be loaded')),
+      ]);
+      await rig.feed(tester, 4000);
+      expect(rig.analyzer.calls, 3);
+      expect(find.text(Strings.scanLiveBroken), findsOneWidget);
+      expect(find.byKey(const ValueKey('shutter')), findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(seconds: 6));
+        await rig.feed(tester, 4000);
+        expect(find.text(Strings.scanLiveBroken), findsOneWidget);
+      }
+      expect(rig.analyzer.calls, 3 * 7);
+    });
+
+    testWidgets('it works again once the cut-out model is there (review L1)', (
+      tester,
+    ) async {
+      var there = false;
+      final rig = await openLive(tester, [
+        () => there
+            ? matched(strict('alpha'))
+            : const FrameUnavailable(FrameTimings()),
+      ]);
+      await rig.feed(tester, 1200);
+      expect(find.text(Strings.scanNoCutout), findsOneWidget);
+      there = true;
+      await tester.pump(const Duration(seconds: 6));
+      await rig.feed(tester, 1200);
+      expect(confirm, findsOneWidget);
+    });
+
+    testWidgets('the app coming back tries it again', (tester) async {
+      var there = false;
+      final rig = await openLive(tester, [
+        () => there
+            ? matched(strict('alpha'))
+            : const FrameUnavailable(FrameTimings()),
+      ]);
+      await rig.feed(tester, 1200);
+      there = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 1200);
+      expect(confirm, findsOneWidget);
+    });
+  });
+
   group('less work on a quiet scene', () {
     final empty = FrameEmpty(const FrameTimings(), 'mask tooSmall');
 

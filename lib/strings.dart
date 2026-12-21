@@ -1518,6 +1518,12 @@ abstract final class Strings {
     'The live view could not start. Use the shutter or Gallery.',
   );
 
+  /// The live scan failed several times in a row (its data cannot be read).
+  static String get scanLiveBroken => _t(
+    'scanLiveBroken',
+    'Scanning does not work right now. Close the app and open it again, or add the mug from the list.',
+  );
+
   /// The cutout failed on this photo.
   static String get photoCutoutFailed => _t(
     'photoCutoutFailed',

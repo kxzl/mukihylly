@@ -171,11 +171,18 @@ Future<World> pumpDetail(
       .state<NavigatorState>(find.byType(Navigator))
       .pushReplacementNamed(AppRoutes.mug(id));
   await tester.pumpAndSettle();
+  // The photo buttons are below the facts of an owned mug.
+  if (add.evaluate().isNotEmpty) {
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+  }
   return w;
 }
 
 /// Taps "Add my photo" and the shutter, ending on whatever the flow shows.
 Future<void> takePhoto(WidgetTester tester) async {
+  await tester.ensureVisible(add);
+  await tester.pumpAndSettle();
   await tester.tap(add);
   await tester.pumpAndSettle();
   await tester.tap(shutter);

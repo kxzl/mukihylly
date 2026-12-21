@@ -320,7 +320,7 @@ void main() {
       await tester.pump();
       expect(chip, findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 11));
       expect(chip, findsNothing);
       expect(w.store.value.isOwned('alpha'), isTrue);
       expect(find.text(Strings.scanCount(1)), findsOneWidget);

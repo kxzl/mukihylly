@@ -184,17 +184,22 @@ abstract final class Strings {
   static String get overviewWorth => _t('overviewWorth', 'Roughly worth');
 
   /// The total value on the worth tile, with [amount] from [money].
-  static String overviewAbout(String amount) => 'about $amount';
+  static String overviewAbout(String amount) =>
+      _f('overviewAbout', 'about {amount}', {'amount': amount});
 
   /// The worth tile when no owned mug has a value.
   static String get overviewNoWorth => _t('overviewNoWorth', 'No values yet');
 
   /// Under the tiles: how many of the [owned] mugs use the catalog range.
-  static String overviewFromGuide(int fromGuide, int owned) =>
-      '$fromGuide of $owned from the rough guide';
+  static String overviewFromGuide(int fromGuide, int owned) => _f(
+    'overviewFromGuide',
+    '{fromGuide} of {owned} from the rough guide',
+    {'fromGuide': fromGuide, 'owned': owned},
+  );
 
   /// Under the tiles: owned mugs that add nothing to the total.
-  static String overviewNoValue(int count) => '$count with no value';
+  static String overviewNoValue(int count) =>
+      _f('overviewNoValue', '{count} with no value', {'count': count});
 
   /// Under the tiles.
   static String get overviewNote =>
@@ -204,7 +209,11 @@ abstract final class Strings {
   static String get overviewSeries => _t('overviewSeries', 'By series');
 
   /// One series row: how many of its mugs the user owns.
-  static String overviewSeriesCount(int owned, int total) => '$owned of $total';
+  static String overviewSeriesCount(int owned, int total) => _f(
+    'overviewSeriesCount',
+    '{owned} of {total}',
+    {'owned': owned, 'total': total},
+  );
 
   /// An amount of money, rounded to whole units, with thousands separated by
   /// a comma. EUR gets its sign in front, the others their code.
@@ -267,7 +276,8 @@ abstract final class Strings {
       _t('sceneryRandomState', 'Changes each time');
 
   /// Settings row state: one scene is chosen. [name] is the scene title.
-  static String sceneryFixedState(String name) => 'Always $name';
+  static String sceneryFixedState(String name) =>
+      _f('sceneryFixedState', 'Always {name}', {'name': name});
 
   /// Settings row.
   static String get themeTitle => _t('themeTitle', 'Theme');
@@ -383,7 +393,8 @@ abstract final class Strings {
 
   /// Settings row state after a check that brought in a new catalog.
   /// [date] is the publish date.
-  static String catalogUpdatedTo(String date) => 'Updated to $date';
+  static String catalogUpdatedTo(String date) =>
+      _f('catalogUpdatedTo', 'Updated to {date}', {'date': date});
 
   /// Settings row state after a new catalog came in and the manifest has no
   /// date.
@@ -690,10 +701,12 @@ abstract final class Strings {
 
   /// Pictures row state when the pack can be downloaded. [size] is like
   /// "6.3 MB".
-  static String picturesNotDownloaded(String size) => 'Not downloaded ($size)';
+  static String picturesNotDownloaded(String size) =>
+      _f('picturesNotDownloaded', 'Not downloaded ({size})', {'size': size});
 
   /// Pictures row state while the pack comes in.
-  static String picturesDownloading(int percent) => 'Downloading $percent%';
+  static String picturesDownloading(int percent) =>
+      _f('picturesDownloading', 'Downloading {percent}%', {'percent': percent});
 
   /// Pictures row state while the pack comes in and its size is not known.
   static String get picturesDownloadingNoSize =>
@@ -705,8 +718,11 @@ abstract final class Strings {
 
   /// Pictures row state when a newer pack can be downloaded. [size] is like
   /// "6.3 MB".
-  static String picturesUpdateAvailable(String size) =>
-      'Update available ($size)';
+  static String picturesUpdateAvailable(String size) => _f(
+    'picturesUpdateAvailable',
+    'Update available ({size})',
+    {'size': size},
+  );
 
   /// Pictures row state when the catalog has switched the pictures off.
   static String get picturesSwitchedOff =>
@@ -748,8 +764,11 @@ abstract final class Strings {
       _t('picturesDownloadAskTitle', 'Download mug pictures?');
 
   /// Body of the dialog that asks before a download. [size] is like "6.3 MB".
-  static String picturesDownloadAsk(String size) =>
-      'The pictures are $size. Use Wi-Fi if you can.';
+  static String picturesDownloadAsk(String size) => _f(
+    'picturesDownloadAsk',
+    'The pictures are {size}. Use Wi-Fi if you can.',
+    {'size': size},
+  );
 
   /// Body of the dialog that asks before a download, when the size is not
   /// known.
@@ -1216,7 +1235,8 @@ abstract final class Strings {
   static String get detailGuide => _t('detailGuide', 'Rough value');
 
   /// A rough value range, both ends already formatted as money.
-  static String guideRange(String low, String high) => '$low to $high';
+  static String guideRange(String low, String high) =>
+      _f('guideRange', '{low} to {high}', {'low': low, 'high': high});
 
   /// Under the facts when the rough value is shown.
   static String get guideNote =>

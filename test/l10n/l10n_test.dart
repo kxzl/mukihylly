@@ -93,7 +93,7 @@ void main() {
 
       expect(
         Strings.valueHint('NOK'),
-        'I NOK. Tomt felt bruker det grove anslaget.',
+        'Oppgitt i NOK. Er feltet tomt, brukes det grove anslaget.',
       );
       expect(Strings.valueHint('NOK'), isNot(startsWith('In ')));
       expect(Strings.currencyState('SEK'), 'Verdier vises i SEK');
@@ -113,7 +113,7 @@ void main() {
       final texts = {
         'en': ['1 mug', '7 mugs', 'Regular', 'Seasonal', '1 Nov 2026'],
         'nb': ['1 krus', '7 krus', 'Vanlig', 'Sesong', '1. nov. 2026'],
-        'fi': ['1 muki', '7 mukia', 'Tavallinen', 'Kausi', '1.11.2026'],
+        'fi': ['1 muki', '7 mukia', 'Tavallinen', 'Kausituote', '1.11.2026'],
         'sv': ['1 mugg', '7 muggar', 'Vanlig', 'Säsong', '1 nov. 2026'],
       };
       for (final MapEntry(key: code, value: want) in texts.entries) {
@@ -135,7 +135,10 @@ void main() {
     test('a sentence with a count is whole in one language', () {
       L10n.setLanguage('nb');
 
-      expect(Strings.importFileHas(3, 1), 'Filen har 3 krus og 1 bilde.');
+      expect(
+        Strings.importFileHas(3, 1),
+        'Filen inneholder 3 krus og 1 bilde.',
+      );
       expect(Strings.retiredIn(2019), 'Utgått 2019');
       expect(Strings.shelfSeriesFilter('Natt'), 'Serie: Natt');
     });

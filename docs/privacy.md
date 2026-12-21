@@ -12,7 +12,7 @@ same facts hold in every language of the app.
 - Your collection and your photos stay on your phone.
 - The app downloads public files (the catalog, the picture pack and the scan model). A web server always sees the IP
   address of the phone that asks. That is the only network traffic the app starts itself, apart from the Google
-  component described under "Google ML Kit" below.
+  components described under "Google ML Kit" and "Google Play rating prompt" below.
 
 ## What the app stores on your phone
 

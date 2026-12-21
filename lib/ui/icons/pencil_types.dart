@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// The icons of the pencil set (Set B2 of the icon prototypes).
+/// The icons of the pencil set (Set B3 in `tools/icons/gen_icons.py`).
 enum PencilGlyph {
   overview,
   settings,
@@ -10,16 +10,17 @@ enum PencilGlyph {
   back,
   forward,
   search,
-  sort,
-  filter,
   mug,
+
+  /// The mug as a dashed, empty place: "not yet owned".
+  missing,
   lock,
   shuffle,
   plus,
   minus,
 
-  /// The empty circle: the off state that pairs with [owned] as a radio on.
-  radioOff,
+  /// A cross: leave the camera.
+  close,
 
   /// A fingertip pressing down, with two ripple arcs under it: press and hold.
   touch,
@@ -29,7 +30,7 @@ enum PencilGlyph {
 }
 
 /// A colour slot of a pencil icon. The painter maps each slot to a theme colour.
-enum PencilHue { ink, cottage, lavender, lamp, heart, cream }
+enum PencilHue { ink, cottage, lavender, lamp, heart, cream, spruce }
 
 /// One stroked path layer of an icon on the 24 by 24 grid.
 ///
@@ -51,8 +52,7 @@ class PencilStroke {
 }
 
 /// The two drawings of one icon: [small] for sizes under 40 logical pixels
-/// (a bold outline and a few bold hatch strokes) and [rich] from 40 up (a
-/// finer hatch and a second hue layered on top).
+/// (a bolder line) and [rich] from 40 up (a finer line and hatch).
 @immutable
 class PencilDrawing {
   const PencilDrawing({required this.small, required this.rich});

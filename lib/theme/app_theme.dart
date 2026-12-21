@@ -220,7 +220,7 @@ class AppColors extends ThemeExtension<AppColors> {
     sceneFallback: Color(0xFFCFCDE3),
     ink: Color(0xFF2E2A3A),
     inkSoft: Color(0xFF5E586E),
-    inkDisabled: Color(0xFFCEC9D4),
+    inkDisabled: Color(0xFF9A94A6),
     line: Color(0xFFCFC6B2),
     pencil: Color(0xFF7A7390),
     inkFixed: Color(0xFF262234),
@@ -270,7 +270,7 @@ class AppColors extends ThemeExtension<AppColors> {
     sceneFallback: Color(0xFF343A55),
     ink: Color(0xFFF1EAD8),
     inkSoft: Color(0xFFBDB7AA),
-    inkDisabled: Color(0xFF51536C),
+    inkDisabled: Color(0xFF6E7090),
     line: Color(0xFF4A5170),
     pencil: Color(0xFF8E96B5),
     inkFixed: Color(0xFF2E2A3A),
@@ -714,10 +714,16 @@ abstract final class AppTextSizes {
   static const double displayLarge = 52;
 }
 
-/// Icon sizes in logical pixels. Material and Apple ask for 24 dp or more with
-/// a 44 to 48 dp target; the default here is 28 dp for older eyes.
+/// Icon sizes in logical pixels, three only: an icon is one of these.
 abstract final class AppIconSizes {
-  static const double icon = 28;
+  /// Beside text in a chip, a button or a row.
+  static const double small = 24;
+
+  /// An icon you tap by itself.
+  static const double medium = 32;
+
+  /// In dialogs and pictures.
+  static const double large = 48;
 }
 
 /// The bundled font families (`assets/fonts`, `pubspec.yaml`), by owner
@@ -1067,7 +1073,7 @@ abstract final class AppTheme {
       textTheme: text,
       // Icons are large by default (28 dp); `UiScale` grows them with the size
       // setting.
-      iconTheme: IconThemeData(color: c.ink, size: AppIconSizes.icon),
+      iconTheme: IconThemeData(color: c.ink, size: AppIconSizes.medium),
       scaffoldBackgroundColor: c.paper,
       canvasColor: c.paper,
       shadowColor: AppColors.transparent,
@@ -1366,14 +1372,13 @@ abstract final class PencilTokens {
   static const double signString = 30;
   static const double plankHeight = 54;
 
-  /// Pencil icons in the field and the nav strip; the tick on a chip.
-  static const double iconSize = 28;
-  static const double tickSize = 18;
+  /// The tick on a chip.
+  static const double tickSize = AppIconSizes.small;
 
   /// A leading glyph on a button, and on a chip (where it takes the tick's
   /// place).
-  static const double buttonGlyph = 26;
-  static const double chipGlyph = 22;
+  static const double buttonGlyph = AppIconSizes.small;
+  static const double chipGlyph = AppIconSizes.small;
 
   /// A tag that hangs from nothing (`PencilTag(hanging: false)`): padding
   /// above and below its text, and its tilt, degrees.

@@ -155,41 +155,9 @@ class _LockBadge extends StatelessWidget {
         decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xs),
-          child: InkIcon(PencilGlyph.lock, ink: c.ink),
+          child: PencilIcon(PencilGlyph.lock, ink: c.ink),
         ),
       ),
-    );
-  }
-}
-
-/// A [PencilIcon] whose red hatch is drawn in ink: red is only for the main
-/// tap action, so the lock and the shuffle arrows stay ink. Only the theme's
-/// `cottage` is swapped, for this icon.
-class InkIcon extends StatelessWidget {
-  const InkIcon(
-    this.glyph, {
-    super.key,
-    required this.ink,
-    this.size = AppIconSizes.icon,
-  });
-
-  final PencilGlyph glyph;
-  final Color ink;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColors>()!;
-    return Theme(
-      data: theme.copyWith(
-        extensions: [
-          for (final e in theme.extensions.values)
-            if (e is! AppColors) e,
-          colors.copyWith(cottage: ink),
-        ],
-      ),
-      child: PencilIcon(glyph, size: size, ink: ink),
     );
   }
 }

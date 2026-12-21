@@ -44,7 +44,7 @@ class CopiesTower extends StatelessWidget {
   }
 
   /// The size of one paper mug, in dp.
-  static const double mug = 26;
+  static const double mug = AppIconSizes.small;
 
   @override
   Widget build(BuildContext context) {

@@ -67,7 +67,8 @@ void main() {
       PencilGlyph.shuffle,
       PencilGlyph.plus,
       PencilGlyph.minus,
-      PencilGlyph.radioOff,
+      PencilGlyph.close,
+      PencilGlyph.missing,
       PencilGlyph.touch,
       PencilGlyph.camera,
     ];
@@ -87,17 +88,18 @@ void main() {
       }
     });
 
-    test('radioOff is one empty ink circle, and owned is its filled pair', () {
-      final off = PencilPaths.layers(PencilGlyph.radioOff, rich: false);
-      expect(off, hasLength(1));
-      expect(off.single.hue, PencilHue.ink);
-      final box = off.single.path.getBounds();
-      expect(box.width, inInclusiveRange(16, 19));
-      expect(box.height, inInclusiveRange(16, 19));
-      expect(
-        PencilPaths.layers(PencilGlyph.owned, rich: false).length,
-        greaterThan(1),
-      );
+    test('missing is ink dashes only, owned has a green tint', () {
+      for (final rich in [false, true]) {
+        final missing = PencilPaths.layers(PencilGlyph.missing, rich: rich);
+        expect(missing.single.hue, PencilHue.ink);
+        // Dashes: many separate strokes, not one outline.
+        expect(
+          missing.single.path.computeMetrics().length,
+          greaterThanOrEqualTo(8),
+        );
+        final owned = PencilPaths.layers(PencilGlyph.owned, rich: rich);
+        expect(owned.first.hue, PencilHue.spruce);
+      }
     });
 
     test('plus is a cross, minus a flat bar, lock is taller than wide', () {
@@ -106,6 +108,8 @@ void main() {
       final minus = inkBounds(PencilGlyph.minus, rich: false);
       expect(minus.width, greaterThan(10));
       expect(minus.height, lessThan(2));
+      final cross = inkBounds(PencilGlyph.close, rich: false);
+      expect((cross.width - cross.height).abs(), lessThan(1));
       final lock = inkBounds(PencilGlyph.lock, rich: false);
       expect(lock.height, greaterThan(lock.width));
     });
@@ -177,7 +181,8 @@ void main() {
         .painter!;
     final small = PencilPaths.layers(PencilGlyph.mug, rich: false);
     final rich = PencilPaths.layers(PencilGlyph.mug, rich: true);
-    expect(small.length, lessThan(rich.length));
+    // The small drawing has the bolder line.
+    expect(small.last.width, greaterThan(rich.last.width));
 
     await tester.pumpWidget(
       host(AppTheme.light, const PencilIcon(PencilGlyph.mug, size: 39)),
@@ -302,7 +307,7 @@ void main() {
 
   // `paints` walks the drawing calls in order, so these use glyphs whose
   // layers are known: wishlistOutline is one ink path, wishlistFilled is the
-  // heart hatch, the cottage hatch and the ink outline.
+  // cottage tint, the cottage hatch and the ink outline.
   RenderBox paintBox(WidgetTester tester) => tester.renderObject<RenderBox>(
     find
         .descendant(
@@ -342,7 +347,7 @@ void main() {
       expect(
         paintBox(tester),
         paints
-          ..path(color: colors.heart)
+          ..path(color: colors.cottage.withValues(alpha: 0.85))
           ..path(color: colors.cottage)
           ..path(color: colors.ink),
       );

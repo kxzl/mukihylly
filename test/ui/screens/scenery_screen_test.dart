@@ -11,6 +11,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/icons/pencil_types.dart';
 import 'package:mukihylly/ui/motion/flipbook_flick.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
@@ -102,30 +103,16 @@ void main() {
       expect(marks.where((s) => !s), isNotEmpty);
     });
 
-    testWidgets('the shuffle arrows and the lock hatch in ink, not '
-        'red', (tester) async {
-      await pumpScenery(
-        tester,
-        settings: const AppSettings(scenery: 'pencil-meadow-day'),
-      );
-
+    test('the shuffle arrows and the lock have no red', () {
       for (final glyph in [PencilGlyph.shuffle, PencilGlyph.lock]) {
-        final icons = find.byWidgetPredicate(
-          (w) => w is PencilIcon && w.glyph == glyph,
-        );
-        if (icons.evaluate().isEmpty) continue;
-        final context = tester.element(icons.first);
-        expect(
-          context.appColors.cottage,
-          tester.widget<PencilIcon>(icons.first).ink,
-          reason: '$glyph',
-        );
+        for (final rich in [false, true]) {
+          expect(
+            PencilPaths.layers(glyph, rich: rich).map((l) => l.hue),
+            isNot(contains(PencilHue.cottage)),
+            reason: '$glyph',
+          );
+        }
       }
-      // Red is still the theme's red outside these marks.
-      expect(
-        tester.element(find.byType(SceneryScreen)).appColors.cottage,
-        isNot(tester.element(find.byType(SceneryScreen)).appColors.ink),
-      );
     });
 
     testWidgets('a thumbnail shows the evening art in dark mode, never a '

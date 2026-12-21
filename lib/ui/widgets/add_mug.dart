@@ -92,7 +92,7 @@ class _Door extends StatelessWidget {
         child: Row(
           spacing: AppSpacing.m,
           children: [
-            PencilIcon(glyph, size: 44, rich: true),
+            PencilIcon(glyph, size: AppIconSizes.large),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -14,6 +14,7 @@ import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
@@ -239,15 +240,17 @@ void main() {
       expect(find.text('Alpha Mug'), findsOneWidget);
     });
 
-    testWidgets('without a matcher it goes straight to the list', (
-      tester,
-    ) async {
+    testWidgets('without a matcher the choice is the same, and the camera '
+        'first says what it needs', (tester) async {
       await pumpScan(tester, openIt: false);
       await tester.tap(find.byType(GhostMug));
       await tester.pumpAndSettle();
-      expect(choice, findsNothing);
-      expect(find.byType(GhostMug), findsNothing);
-      expect(find.text('Alpha Mug'), findsOneWidget);
+      expect(cameraDoor, findsOneWidget);
+      expect(listDoor, findsOneWidget);
+      await tester.tap(cameraDoor);
+      await tester.pumpAndSettle();
+      expect(find.byType(ScannerPage), findsOneWidget);
+      expect(shutter, findsNothing);
     });
   });
 

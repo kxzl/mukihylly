@@ -12,6 +12,7 @@ import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/frame_gate.dart';
+import 'package:mukihylly/logic/mask_check.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/logic/outline_region.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
@@ -1577,6 +1578,41 @@ void main() {
       ]);
       await rig.feed(tester, 3000);
       expect(find.text(Strings.scanHint), findsOneWidget);
+    });
+
+    testWidgets('a message stays long enough to read while the camera goes '
+        'on (review M1)', (tester) async {
+      final rig = await openLive(tester, [
+        always(const FrameEmpty(FrameTimings(), 'x')),
+      ]);
+      rig.pipeline.result = const PhotoRefused(MaskVerdict.scattered);
+      await base.shoot(tester);
+      expect(find.text(Strings.scanRefused), findsOneWidget);
+      expect(rig.camera.streaming, isTrue);
+      await rig.feed(tester, 2000);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text(Strings.scanRefused), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text(Strings.scanRefused), findsNothing);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+    });
+
+    testWidgets('a message gives way to the card', (tester) async {
+      var seen = false;
+      final rig = await openLive(tester, [
+        () => seen
+            ? matched(strict('alpha'))
+            : const FrameEmpty(FrameTimings(), 'x'),
+      ]);
+      rig.pipeline.result = const PhotoRefused(MaskVerdict.scattered);
+      await base.shoot(tester);
+      seen = true;
+      await rig.feed(tester, 1200);
+      expect(confirm, findsOneWidget);
+      expect(find.text(Strings.scanRefused), findsNothing);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanRefused), findsNothing);
     });
 
     testWidgets('a phone that cannot cut out stops the loop and says so', (

@@ -170,8 +170,14 @@ class _ScanScreenState extends State<ScanScreen>
       _choices != null ||
       _searching;
 
-  /// Why the last scan added nothing, or null.
+  /// Why the last scan added nothing, or null. It stays [noticeHold], or
+  /// until a card, a list or a strip takes over; the camera's frames do not
+  /// take it away.
   String? _notice;
+  Timer? _noticeTimer;
+
+  /// How long a message stays: time to notice it and read two lines.
+  static const Duration noticeHold = Duration(seconds: 8);
 
   /// The likely mugs to pick from, and what they are for, or null.
   List<Mug>? _choices;
@@ -316,6 +322,7 @@ class _ScanScreenState extends State<ScanScreen>
   void dispose() {
     _epoch++;
     _undoTimer?.cancel();
+    _noticeTimer?.cancel();
     final pipeline = widget.services.pipeline;
     unawaited(pipeline.segmenter.release());
     pipeline.cancelBake();
@@ -549,7 +556,7 @@ class _ScanScreenState extends State<ScanScreen>
       setState(() {
         _pill = decision.pill;
         _strip = strip;
-        _notice = null;
+        if (strip.isNotEmpty) _notice = null;
       });
       if (diagnostics != null && !sameStrip) {
         final ids = [for (final m in strip) m.id].join(', ');
@@ -600,14 +607,15 @@ class _ScanScreenState extends State<ScanScreen>
       _seenAt = null;
     }
     _holdUndo(true);
-    _update(
-      () => _confirm = _Confirm(
+    _update(() {
+      _notice = null;
+      _confirm = _Confirm(
         mug,
         matched.result,
         cutout: matched.cutout,
         live: matched,
-      ),
-    );
+      );
+    });
   }
 
   /// Adds [mug] from the live loop with the catalog picture, the screen busy
@@ -746,7 +754,13 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  void _say(String message) => setState(() => _notice = message);
+  void _say(String message) {
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(noticeHold, () {
+      if (mounted) setState(() => _notice = null);
+    });
+    setState(() => _notice = message);
+  }
 
   /// The manual path's answer: a sure match asks "Is this the right mug?" (or
   /// is added at once with the setting "Add sure matches automatically"), else
@@ -1144,6 +1158,7 @@ class _ScanScreenState extends State<ScanScreen>
         if (_mug(c.mugId) case final Mug m) m,
     ];
     _update(() {
+      _notice = null;
       _confirm = null;
       _strip = const [];
       _stripResult = null;

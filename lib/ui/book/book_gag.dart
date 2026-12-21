@@ -43,7 +43,6 @@ class BookGag extends StatelessWidget {
     required this.spot,
     required this.child,
     this.interactive = false,
-    this.pose = const GagPose(),
   });
 
   final BookGagSpot spot;
@@ -55,10 +54,6 @@ class BookGag extends StatelessWidget {
   /// True for a critter that answers a tap and speaks to a screen reader
   /// itself (`PetCritter`).
   final bool interactive;
-
-  /// How the critter comes in: it pops up from its base by default (the fox
-  /// rises from behind an edge, [RisePose]).
-  final MotionPose pose;
 
   /// Page changes so far in this app run: the seed's second half. The
   /// switcher and the book route count it.
@@ -107,7 +102,7 @@ class BookGag extends StatelessWidget {
         ? child
         : ExcludeSemantics(child: IgnorePointer(child: child));
     if (AppMotion.of(context).reduced) return critter;
-    return _GagPop(animation: page.gagAnimation, pose: pose, child: critter);
+    return _GagPop(animation: page.gagAnimation, child: critter);
   }
 }
 
@@ -125,14 +120,9 @@ class BookGagScope extends InheritedWidget {
 /// The critter pops up from its base and hops once (spring, one bounce) as
 /// [animation] runs; at rest it is a plain child.
 class _GagPop extends StatefulWidget {
-  const _GagPop({
-    required this.animation,
-    required this.pose,
-    required this.child,
-  });
+  const _GagPop({required this.animation, required this.child});
 
   final Animation<double> animation;
-  final MotionPose pose;
   final Widget child;
 
   @override
@@ -172,7 +162,7 @@ class _GagPopState extends State<_GagPop> {
   @override
   Widget build(BuildContext context) => MotionPoseBox(
     animation: widget.animation,
-    pose: widget.pose,
+    pose: const GagPose(),
     mode: _rest ? MotionPoseMode.rest : MotionPoseMode.play,
     hitAtRest: true,
     child: widget.child,

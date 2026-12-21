@@ -86,15 +86,6 @@ abstract final class Strings {
   static String get petDogLabel =>
       _t('petDogLabel', 'Dog. Double tap to say hello.');
 
-  /// Screen reader label of the hedgehog on a step (a tap makes it curl up).
-  static String get petHedgehogLabel =>
-      _t('petHedgehogLabel', 'Hedgehog. Double tap to say hello.');
-
-  /// Screen reader label of the fox that looks over the edge of the scene on
-  /// Not yet owned (a tap makes it smile and duck).
-  static String get petFoxLabel =>
-      _t('petFoxLabel', 'Fox. Double tap to say hello.');
-
   /// The whole catalog is owned.
   static String get allOwned =>
       _t('allOwned', 'You own every mug in the catalog.');
@@ -1151,6 +1142,10 @@ abstract final class Strings {
 
   /// Filter chip: only the mugs on the wishlist.
   static String get filterWishlist => _t('filterWishlist', 'Wishlist');
+
+  /// A quiet hint above a mug list, shown the first few times.
+  static String get longPressHint =>
+      _t('longPressHint', 'Tip: press and hold a mug for quick actions.');
 
   /// Screen reader action on a mug that opens the quick actions menu.
   static String get menuAction => _t('menuAction', 'Quick actions');

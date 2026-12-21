@@ -8,6 +8,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
+import '../motion/flipbook_flick.dart';
 import '../book/book.dart';
 import '../pencil/pencil.dart';
 import '../treat_scope.dart';
@@ -54,9 +55,8 @@ class SceneryScreen extends StatelessWidget {
             title: Strings.sceneryPlateRandomTitle,
             note: Strings.sceneryRandomNote,
             selected: fixed == null,
-            onTap: () => store.updateSettings(
-              (s) => s.copyWith(scenery: AppSettings.randomScenery),
-            ),
+            onTap: () =>
+                _pick(context, store, settings, AppSettings.randomScenery),
           ),
         ),
         if (fixed == null)
@@ -147,6 +147,21 @@ class SceneryScreen extends StatelessWidget {
   }
 }
 
+/// Picks scene [id]. A new pick riffles the page once (the flipbook flick).
+void _pick(
+  BuildContext context,
+  CollectionStore store,
+  AppSettings settings,
+  String id,
+) {
+  void change() => store.updateSettings((s) => s.copyWith(scenery: id));
+  if (settings.scenery == id) {
+    change();
+    return;
+  }
+  FlipbookFlick.play(context, change: change);
+}
+
 /// One scene as a plate. A scene that use has not unlocked is a locked plate
 /// with the progress. An open scene needs no second line: its group title
 /// already says the style.
@@ -163,7 +178,7 @@ Widget _plate(
       scene: scene,
       index: index,
       selected: settings.scenery == scene.id,
-      onTap: () => store.updateSettings((s) => s.copyWith(scenery: scene.id)),
+      onTap: () => _pick(context, store, settings, scene.id),
     );
   }
   return ScenePlate(

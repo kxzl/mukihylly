@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../motion/motion_pose.dart';
 import '../motion/motion_pose_box.dart';
+import '../motion/page_curl.dart';
 import 'book_gag.dart';
 import 'book_preview.dart';
 import 'stand_up.dart';
@@ -26,17 +27,17 @@ import 'stand_up.dart';
 /// the new page still turns in and stands up. The change shows t=0 for two
 /// frames: the one that lays out the page, and the first tick.
 ///
-/// On a change to a higher [index] the old page (one snapshot) turns away on
-/// the spine over the new one; to a lower index the new page turns in from
-/// the left over the old one. The new page stands up in
-/// `BookMotion.standStart` .. `standEnd` (it reads the stand value through
-/// [BookStandDriver]). The new page takes taps from 0 ms; the turning old
-/// page takes none. A change during a change jumps the running one to its
-/// end first. Reduced motion: the new page fades in over
-/// `BookMotion.reducedFade`, nothing else.
-///
-/// A1: the leaf turn and the stand-up; A2 adds the fold flat of the old page,
-/// the shade under the leaf, the edge line, the tab spring and the gag.
+/// The old page (one snapshot) curls away from its bottom right corner over
+/// the new one (`PageCurl`), in `BookMotion.curlStart` .. `curlEnd`; on a
+/// change to a lower [index] it curls away from its bottom left corner
+/// instead, so the motion reads back towards the earlier tab. The old page
+/// does not fold flat first: it leaves whole. The new page stands up under
+/// the curl in `BookMotion.standStart` .. `standEnd` (it reads the stand
+/// value through [BookStandDriver]). The new page takes taps from 0 ms; the
+/// curling old page takes none. A tap anywhere during a change (and a
+/// change during a change) jumps the running one to its end first. Reduced
+/// motion: the new page fades in over `BookMotion.reducedFade`, nothing
+/// else.
 class BookTurnSwitcher extends StatefulWidget {
   const BookTurnSwitcher({
     super.key,
@@ -83,26 +84,25 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
   /// Waits for the app to be idle before the next page is built offstage.
   Timer? _warm;
 
-  late final Animation<double> _leaf = CurvedAnimation(
+  late final Animation<double> _curl = CurvedAnimation(
     parent: _change,
-    curve: BookMotion.phase(BookMotion.leafStart, BookMotion.leafEnd),
+    curve: BookMotion.phase(
+      BookMotion.curlStart,
+      BookMotion.curlEnd,
+      curve: BookMotion.curlCurve,
+    ),
   );
   late final Animation<double> _stand = CurvedAnimation(
     parent: _change,
     curve: BookMotion.phase(BookMotion.standStart, BookMotion.standEnd),
   );
-
-  /// The page being left folds flat: its stand value from 1 to 0.
-  late final Animation<double> _fold = ReverseAnimation(
-    CurvedAnimation(
-      parent: _change,
-      curve: BookMotion.phase(BookMotion.foldStart, BookMotion.foldEnd),
-    ),
-  );
   late final Animation<double> _gag = CurvedAnimation(
     parent: _change,
     curve: BookMotion.phase(BookMotion.gagStart, BookMotion.gagEnd),
   );
+
+  /// True while the running change is the reduced-motion fade.
+  bool _reduced = false;
 
   /// Reduced motion: the whole (shortened) change is the fade.
   Animation<double> get _fade => _change;
@@ -157,22 +157,20 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     });
   }
 
-  /// The turning page is drawn from one picture only while nothing on it
-  /// moves: forward, once the old page has folded flat; backward, until the
-  /// new page starts to stand up. A picture taken earlier would freeze the
-  /// pieces mid-motion.
+  /// The curling old page is drawn from one picture while the change runs:
+  /// nothing on it moves (its tickers are off), and the picture is one
+  /// texture under the clip. The fade of reduced motion needs none.
   void _syncSnapshot() {
-    final from = _from;
-    final ms = _change.value * BookMotion.total;
-    final allow =
-        from != null &&
-        _change.value < 1 &&
-        (widget.index < from
-            ? ms < BookMotion.standStart
-            : ms >= BookMotion.foldEnd);
+    final allow = _from != null && !_reduced && _change.value < 1;
     if (allow != _snapshot.allowSnapshotting) {
       _snapshot.allowSnapshotting = allow;
     }
+  }
+
+  /// A tap during a change jumps it to its end: the new page is already
+  /// there, the curl must not hang over the finger.
+  void _onPointerDown(PointerDownEvent event) {
+    if (_change.isAnimating || _waiting) _change.value = 1;
   }
 
   @override
@@ -188,7 +186,8 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     BookGag.turns++;
     // Reduced motion: the change is the fade alone, so the page being left
     // goes offstage when it ends.
-    _change.duration = AppMotion.of(context).reduced
+    _reduced = AppMotion.of(context).reduced;
+    _change.duration = _reduced
         ? const Duration(milliseconds: BookMotion.reducedFade)
         : BookMotion.duration;
     _from = from;
@@ -231,17 +230,15 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     final from = _from;
     final index = widget.index;
     final backward = from != null && index < from;
-    final pose = reduced
-        ? const FadePose()
-        : LeafPose(
-            curve: AppMotion.of(context).pageTurnCurve,
-            reverse: backward,
-          );
+    final colors = PaperInk.of(context);
     // Every page keeps one shape of tree whether it turns or not, so a
     // change never rebuilds a page's state: only the modes switch.
     Widget page(int i) {
       final shown = i == index;
-      final turning = from != null && (reduced || backward ? shown : i == from);
+      // Reduced motion: the new page fades in on top. Else the old page
+      // curls away on top.
+      final fading = reduced && from != null && shown;
+      final curling = !reduced && from != null && i == from;
       return Offstage(
         key: ValueKey<int>(i),
         offstage: !(shown || i == from),
@@ -259,47 +256,31 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
               child: IgnorePointer(
                 ignoring: i == from,
                 child: MotionPoseBox(
-                  animation: reduced ? _fade : _leaf,
-                  pose: pose,
-                  mode: turning ? MotionPoseMode.play : MotionPoseMode.rest,
-                  // A page turning in (backward) takes taps on its resting rect
-                  // from 0 ms, tabs included.
+                  animation: _fade,
+                  pose: const FadePose(),
+                  mode: fading ? MotionPoseMode.play : MotionPoseMode.rest,
                   hitAtRest: true,
-                  child: Stack(
-                    fit: StackFit.passthrough,
-                    children: [
-                      SnapshotWidget(
-                        controller: turning && !reduced ? _snapshot : _still,
-                        mode: SnapshotMode.permissive,
-                        child: TickerMode(
-                          enabled: shown,
-                          child: BookStandDriver(
-                            stand: reduced || from == null
-                                ? kAlwaysCompleteAnimation
-                                : shown
-                                ? _stand
-                                : i == from
-                                ? _fold
-                                : kAlwaysCompleteAnimation,
-                            folding: !reduced && i == from,
-                            gag: shown && from != null && !reduced
-                                ? _gag
-                                : null,
-                            child: Builder(
-                              builder: (context) => widget.builder(context, i),
-                            ),
+                  child: PageCurl(
+                    animation: _curl,
+                    colors: colors,
+                    active: curling,
+                    mirrored: backward,
+                    child: SnapshotWidget(
+                      controller: curling ? _snapshot : _still,
+                      mode: SnapshotMode.permissive,
+                      child: TickerMode(
+                        enabled: shown,
+                        child: BookStandDriver(
+                          stand: reduced || !shown || from == null
+                              ? kAlwaysCompleteAnimation
+                              : _stand,
+                          gag: shown && from != null && !reduced ? _gag : null,
+                          child: Builder(
+                            builder: (context) => widget.builder(context, i),
                           ),
                         ),
                       ),
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: _LeafOverlay(
-                            leaf: turning && !reduced ? _leaf : null,
-                            reverse: backward,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -310,75 +291,21 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
     }
 
     // Paint order: the kept pages, then the two of the change, the one
-    // that turns on top.
+    // that moves on top.
     final order = <int>[
       for (final i in _built.toList()..sort())
         if (i != index && i != from) i,
       if (from != null) ...[
-        if (reduced || backward) ...[from, index] else ...[index, from],
+        if (reduced) ...[from, index] else ...[index, from],
       ] else
         index,
     ];
-    return Stack(
-      fit: StackFit.expand,
-      children: [for (final i in order) page(i)],
-    );
-  }
-}
-
-/// Over the turning leaf: a flat ink rect whose paint alpha follows the
-/// turn (0 to `BookMotion.leafShade`), and a pencil line on its free (right)
-/// edge. Nothing when [leaf] is null. Only this rebuilds per frame; the
-/// leaf's picture is not drawn again.
-class _LeafOverlay extends StatelessWidget {
-  const _LeafOverlay({required this.leaf, required this.reverse});
-
-  final Animation<double>? leaf;
-  final bool reverse;
-
-  @override
-  Widget build(BuildContext context) {
-    final leaf = this.leaf;
-    if (leaf == null) return const SizedBox.shrink();
-    final ink = context.pencil.colors.inkFixed;
-    final line = context.pencil.colors.pencil;
-    return AnimatedBuilder(
-      animation: leaf,
-      builder: (context, _) {
-        final t = reverse ? 1 - leaf.value : leaf.value;
-        if (t <= 0 || t >= 1) return const SizedBox.shrink();
-        return CustomPaint(
-          painter: _LeafShadePainter(
-            shade: ink.withValues(alpha: BookMotion.leafShade * t),
-            line: line,
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _LeafShadePainter extends CustomPainter {
-  _LeafShadePainter({required this.shade, required this.line});
-
-  final Color shade;
-  final Color line;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = shade);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        size.width - AppSizes.pageEdgeLine,
-        0,
-        AppSizes.pageEdgeLine,
-        size.height,
+    return Listener(
+      onPointerDown: _onPointerDown,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [for (final i in order) page(i)],
       ),
-      Paint()..color = line,
     );
   }
-
-  @override
-  bool shouldRepaint(_LeafShadePainter old) =>
-      old.shade != shade || old.line != line;
 }

@@ -319,59 +319,28 @@ class GagPose extends MotionPose {
   }
 }
 
-/// A critter rising from behind an edge (the fox on Not yet owned): it comes
-/// up from a whole box below its place with a slow end, and the caller clips it
-/// at the edge. At 0 it is not drawn; at 1 it stands at rest.
-class RisePose extends MotionPose {
-  const RisePose();
+/// A sheet of paper sliding sideways, flat: at `t` it is moved
+/// `lerp(start, end, t)` of its width to the right (a negative share moves
+/// it left). The paper slide of a pushed page is `SlidePose(1, 0)`; the old
+/// page under it drifts with `SlidePose(0, -SlideMotion.drift)`. Opacity is
+/// always 1: no layer that blends.
+class SlidePose extends MotionPose {
+  const SlidePose(this.start, this.end);
+
+  final double start;
+  final double end;
+
+  /// The move at [t], in logical pixels, for a box [width] wide.
+  double dx(double t, double width) => width * (start + (end - start) * t);
 
   @override
-  double opacityAt(double t) => t <= 0 ? 0 : 1;
-
-  @override
-  bool writeTransform(Matrix4 out, double t, Size size) {
-    if (t >= 1) return false;
-    final double e = Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
-    out.translateByDouble(0, (1 - e) * size.height, 0, 1);
-    return true;
-  }
-}
-
-/// The old page of a page change turning away on the spine (its left edge):
-/// at 0 it lies flat, at 1 it has turned `AppMotion.pageTurnDegrees` towards
-/// the eye and over. Past 90 degrees its back would show, so it is hidden
-/// (opacity 0 means not painted, never a layer). [reverse] turns the new
-/// page in from the left over the old one instead: flat at 1.
-class LeafPose extends MotionPose {
-  const LeafPose({this.curve = Curves.easeInOut, this.reverse = false});
-
-  /// Easing of the turn, `AppMotion.pageTurnCurve`.
-  final Curve curve;
-
-  /// True for a backward change: the leaf comes in, from turned to flat.
-  final bool reverse;
-
-  /// The turn at [t], in radians.
-  double angle(double t) {
-    final double e = curve.transform(t.clamp(0.0, 1.0));
-    return AppMotion.pageTurnDegrees * _toRadians * (reverse ? 1 - e : e);
-  }
-
-  @override
-  double opacityAt(double t) => angle(t) > PageTurnPose._quarter ? 0 : 1;
+  double opacityAt(double t) => 1;
 
   @override
   bool writeTransform(Matrix4 out, double t, Size size) {
-    final double a = angle(t);
-    if (a == 0) return false;
-    final double cx = size.width / 2;
-    final double cy = size.height / 2;
-    out
-      ..translateByDouble(cx, cy, 0, 1)
-      ..applyPerspectiveOf(PageTurnPose.perspectiveFor(size.width))
-      ..translateByDouble(-cx, 0, 0, 1)
-      ..rotateY(a)
-      ..translateByDouble(0, -cy, 0, 1);
+    final double x = dx(t, size.width);
+    if (x == 0) return false;
+    out.translateByDouble(x, 0, 0, 1);
     return true;
   }
 }

@@ -178,7 +178,7 @@ the scenes.
   masks; never blur, never `BoxShadow` (D4). The shadow folds with its piece: it shrinks onto the hinge and its
   offset goes to zero as the piece lies down, so a flat piece casts none.
 - **Coloured pencil.** Lines are graphite, wobbly, with small overshoots at corners. Colour is hatched, like the scenes.
-- **Whimsy in moments.** A sleepy cat, a dog, a hedgehog or a bird pops in on the Shelf, and a fox peeks over the scene edge on Not yet owned, on about one page change in three (D8), and each answers a tap (see Pets in section 10). The spec's "few taps,
+- **Whimsy in moments.** A sleepy cat, a dog or a bird pops in on about one page change in three (D8), and each answers a tap (see Pets in section 10). The spec's "few taps,
   no clutter" rule wins over decoration.
 
 ### Storybook feel (owner, 2026-12-07)
@@ -196,7 +196,7 @@ Book map:
 
 | Screen | The page | Stands up | Printed |
 |---|---|---|---|
-| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps with the season on them, die-cut mugs, the newest mug's steam, the collection plant | Mug names under each step |
+| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
 | Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
@@ -437,21 +437,6 @@ No doodle borders, corners or dividers.
   picture (the user's photo of an owned mug, else the pack picture, drawn like a shelf cut-out), greyed while the mug is
   not owned. A mug with no picture keeps the pencil mug (filled when owned, the outline when not).
 - Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and the warm line printed on the page that points to the ghost mug.
-- **Whimsy on the shelf** (owner decision, 2026-12-21; `shelf_plant.dart`, `shelf_dress.dart`, `shelf_squirrel.dart`,
-  `WhimsyPainter`). Three pieces of scenery and a visitor, all in the critter recipe (die-cut plates, hatching, pencil
-  line), none a gag spot and none a tap target:
-  - *Collection plant.* A pot plant on a short step of its own at the right end of the shelf, under the last row, shown
-    from the first mug. A sprout under 10 owned mugs, then one leaf for every 10, ten leaves at 100 and a flower from
-    100 (`plantLeavesFor`). The leaves it has shown are kept in `AppSettings.plantLeaves`, so a new leaf unfolds once.
-  - *Seasons.* The top face of every shelf step wears the time of year by the phone's date (`ShelfSeason.of`): snow
-    from December to February, anemones and moss in April and May, fallen leaves from September to November, nothing
-    in March and from June to August (the northern year; there is no setting yet). The dressing is painted on the step's
-    top face, behind the mugs' feet and ending on the crease, so it never reaches over the front lip. Still, in both
-    themes.
-  - *Squirrel.* Welcomes a mug added today or yesterday (`squirrelDue`): on the first showing of the Shelf after it, a
-    squirrel slides up in front of the newest mug's step, nibbles a nut with a few bites, and slips away. Once a day
-    at most, and only for a mug added after the last visit (`AppSettings.squirrelVisit`), so a restore or a first
-    start with an old collection brings none. A decoration: no tap, not for a screen reader.
 
 ## 10. Motion
 
@@ -460,23 +445,41 @@ resting place. Transform and paint alpha only. Respect the system's reduced-moti
 150 ms fade of the page, with no fold, no rise, no lean and no parallax; critters are drawn still (a tap dips one in a 150 ms fade) and chosen options
 still stand (shadow, no motion).
 
-**Page change** (D3, within the rule "turn under 300 ms, the pop-up settled within 300 ms after"; `BookMotion`):
+**Timing rule** (owner, 2026-12-21): a transition takes at most about 350 ms, stays calm, never blocks a tap and
+never loops. Paper only moves flat or turns on an edge; shadows are flat ink at the one shadow alpha
+(`BookTokens.shadowAlpha`, 18 % day, 26 % night), never blurred, never a blended layer.
+
+| Transition | Where | Length | What |
+|---|---|---|---|
+| Corner curl | Home tab change (`BookTurnSwitcher`, `PageCurl`) | 300 ms | the old page (one snapshot) folds back from its bottom right corner along a moving line; the back is cut-out paper (`AppColors.card`) with a faint hatch and a pencil edge, rolled to at most 22 % of the page width, with a flat shadow on the page |
+| Paper slide | every pushed page but the mug (`BookTurnRoute`) | 240 ms | the new page slides in from the right over the old one, which drifts 22 % left; a 7 dp flat shadow band and a pencil line on the new page's leading edge; pop runs it backwards |
+| Flipbook flick | special moments only: a scene picked on Scenery, a milestone stamp (`FlipbookFlick`) | 320 ms | the old page and two loose sheets (the new page faint on them at 30 and 40 %) turn on the spine 70 ms apart |
+| Mug flight | mug detail (`MugFlightRoute`) | 280 ms in, 240 ms back | unchanged, see below |
+
+**Page change** (`BookMotion`):
 
 | Phase | Start to end (ms) | What | Curve |
 |---|---|---|---|
 | Tab spring | 0 to 180 | the tapped tab rises 8 dp, one overshoot | `Cubic(0.22, 1.2, 0.36, 1)` |
-| Fold flat | 0 to 140 | the old page's floor pieces, then strips, then wall tip back to 84 degrees, front first, 20 apart | ease in |
-| Leaf turn | 100 to 380 | the old page (one snapshot) turns 0 to 100 degrees on the spine, shaded by a flat ink rect from 0 to 22 % as it turns, a pencil line on its free edge | `AppMotion.pageTurnCurve` |
-| Stand up | 300 to 560 | wall, strips, then floor pieces by row, back to front, each 200 ms; the step between starts shrinks so all fit | pop curve, one overshoot |
-| Gag | 470 to 580 | a critter pops and hops once, steam curls once; at most one per change | spring, one bounce |
+| Corner curl | 0 to 300 | the old page curls away whole (it no longer folds flat first) | ease in and out, cubic |
+| Stand up | 80 to 300 | under the curl: wall, strips, then floor pieces by row, back to front, each 160 ms; the step between starts shrinks so all fit | pop curve, one overshoot |
+| Gag | 200 to 300 | a critter pops and hops once, steam curls once; at most one per change | spring, one bounce |
 
-- The new page takes taps from 0 ms, on its resting rect, also while it turns in. A second tap jumps the running
-  change to its end, then the next one starts.
-- Backward (to a lower tab): the new page turns in from the left over the old one.
+- The new page takes taps from 0 ms, on its resting rect, under the curl. A tap anywhere during a change jumps it to
+  its end; a tab tap then starts the next one.
+- Backward (to a lower tab): the old page curls away from its bottom left corner instead, so the motion reads back
+  towards the earlier tab. (The other option, the curl running backwards over the new page, would put the new page
+  on top under a clip and needs a hit test of its own; the mirrored curl keeps one mechanism.)
 - Only pieces on screen when the change starts move, at most 16 (`BookTokens.maxMovingPieces`); the rest stand at
   once, and pieces scrolled in later never animate.
-- Pushed pages (`BookTurnRoute`): the old page folds flat in the first half of the turn (its route's secondary
-  animation), the new page turns in, then stands up. Pop runs it backwards and the old page stands up again.
+- Pushed pages (`BookTurnRoute`): the paper slide. The new page is live (moved, never scaled, no snapshot) and
+  stands up as it slides in, so the push ends with the slide. The old page folds flat in the first half of the slide
+  (its route's secondary animation) and drifts left; under the mug flight it does not drift. Pop runs it backwards
+  and the old page stands up again. A tap on the sliding page jumps the slide to its end.
+- Flipbook flick (`FlipbookFlick`, `FlickMotion`): every routed screen can play it; it keeps one picture of the
+  page just before the change. The new page is live under it from 0 ms and takes every tap; a tap jumps the flick to
+  its end. The milestone flick plays once, when the "Owned" slip with the stamp shows.
+- Reduced motion, all three: a 150 ms fade of the page (the flick: the old page fades out), nothing moves.
 - Mug detail keeps the mug flight (`MugFlightRoute`): the mug lifts off, flies on an arc and lands, then the spread
   stands up around it. 280 ms in, 240 ms back.
 - Gags (D8): one critter on about one change in three (`pencilHash(pageKey, turnCount) % 3 == 0`), at a spot the page
@@ -496,10 +499,7 @@ still stand (shadow, no motion).
 | Sign swing (easter egg) | tap the title sign: it swings once about its strings (rotation only); five taps in a row (each within 2 s) squash it over to its back "Back soon, gone for coffee" for 2.5 s; reduced motion: no swing, a 150 ms fade | 290 ms swing, 220 ms turn |
 | Rubber stamp (easter egg) | at 25, 50, 75, 100, 150, ... owned mugs the "Owned" slip gets a red stamp ("No. 50") that thumps down once the slip is up (scale 1.4 to 1, tilt 8 degrees to rest); once per milestone (`AppSettings.stampedMilestone`); reduced motion: stamp shown with the slip, no thump | 180 ms |
 | Bookplate (easter egg) | pulled down at the top of the Shelf (64 dp; bouncing or clamping physics, neither is changed) a card slides out from under the title sign and back when the finger lets go; reduced motion: fades in, stays 1.5 s | 220 ms in, 180 ms out |
-| Pet reaction | a tap on a critter (cat, bird, dog, hedgehog, fox; `PetCritter`) plays its small move once, in key frames of a pose of the same cut-paper picture (`PetMove`, `CritterPainter.pose`): the cat opens an eye, flicks its tail and an ear; the bird tilts its head, leans to peck and hops; the sleeping dog twitches an ear and lifts its tail; the sitting dog wags and twitches an ear; the sitting cat hops 6 dp; the hedgehog curls into a ball, rolls 4 dp out and back, uncurls and sniffs twice (800 ms); the fox, which looks over the bottom edge of the scene on Not yet owned (`BookPage.peek`, clipped at the crease, risen by `RisePose`), shuts its eyes in a smile and ducks behind the edge for the rest of the showing (700 ms; it comes back on a later page turn). The same move plays once when the page turn that popped the critter in (the gag) has finished (not the fox's: it waits for a tap). Never loops, no idle moves. Each critter is a labelled button of at least 48 dp ("Cat. Double tap to wake it.", "Fox. Double tap to say hello."), clear of the title sign, the sky and the tabs. Reduced motion: no move on a page turn; a tap dips the critter in opacity and back (the fox fades out in 150 ms and stays out; it is shown still at full height) | 700 to 900 ms, key frames 150 ms apart; 150 ms dip |
-| Plant leaf (collection) | when the owned count passes a ten (10, 20, ... 100) the plant is drawn with the next leaf and swells from its stem once, after the page turn is done (scale 0.82 to 1 with one small overshoot, bottom centre; transform only); remembered in `AppSettings.plantLeaves`. Reduced motion: the new leaf is just there. Never loops | 250 ms |
-| Squirrel visit | the Shelf shows a mug added today or yesterday for the first time since: the squirrel slides up 14 dp into its place by the newest mug while it fades in, nibbles (the nut goes to the mouth and down, five bites, `SquirrelPlan`), stands a moment and slips away the same way, once. At most one visit a day, after the page turn is done. It takes no tap. Reduced motion: it stands still with the nut at its mouth for 2 s and fades out | 250 ms in, 1250 ms of bites and rest, 250 ms out; 2 s and a 150 ms fade |
-| Season on the steps | none: snow, anemones or fallen leaves lie still on every step's top face, by the date | none |
+| Pet reaction | a tap on a critter (cat, bird, dog; `PetCritter`) plays its small move once, in key frames of a pose of the same cut-paper picture (`PetMove`, `CritterPainter.pose`): the cat opens an eye, flicks its tail and an ear; the bird tilts its head, leans to peck and hops; the sleeping dog twitches an ear and lifts its tail; the sitting dog wags and twitches an ear; the sitting cat hops 6 dp. The same move plays once when the page turn that popped the critter in (the gag) has finished. Never loops, no idle moves. Each critter is a labelled button of at least 48 dp ("Cat. Double tap to wake it."), clear of the title sign, the sky and the tabs. Reduced motion: no move on a page turn; a tap dips the critter in opacity and back | 700 to 900 ms, key frames 150 ms apart; 150 ms dip |
 | Bird flyby (easter egg) | five taps on the perched bird on the Shelf, each within 2 s of the one before: it crouches, flies on one arc over the page (in the root overlay, with its own flat shadow) and lands on the handle of a mug of the shelf that is on screen (`FlybyTarget`), sits 3 s with a tilt of the head, and hops back. With no mug on screen it hops on the spot. Taps in the sky stay with the sparkle sky. Reduced motion: it fades out on the perch, fades in on the handle, sits, fades back (`FlybyPlan`) | 4.8 s in all; 150 ms fades, 3.6 s |
 | Sticker peel (easter egg) | a tap on the tab that is already chosen wobbles its sticker disc about a corner (about 18 degrees, nothing else moves); five taps within 1.2 s each lift it off for 0.4 s and press it back; reduced motion: the disc dims for 150 ms | 220 ms wobble; 250 ms off, 200 ms back |
 | Sparkle sky (easter egg) | a tap on the sky of the Shelf sends up a small paper star burst at the finger (one at a time); five taps within 6 s glide a star across the sky; never on the front strip; reduced motion: the star appears and fades in place, no glide | 260 ms burst; 290 ms glide |

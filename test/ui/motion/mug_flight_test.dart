@@ -536,7 +536,7 @@ void main() {
             'AnimatedBuilder',
             'Positioned',
             'ListenableBuilder',
-            '_PageTurnTransition',
+            'PaperSlideTransition',
             '_EdgeLine',
             '_MugPageTurn',
             '_TurnEdge',

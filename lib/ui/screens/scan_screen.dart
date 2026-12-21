@@ -798,7 +798,10 @@ class _ScanScreenState extends State<ScanScreen>
     // Whatever way it was picked, and also when the user keeps the one they
     // have: the mug is likely still in the outline and is not asked about
     // again until it has been away.
-    _decider.dealtWith(mug.id);
+    _decider.dealtWith(
+      mug.id,
+      taught: learn != null && widget.matcher is LearningMatcher,
+    );
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
         _say(Strings.scanCopyLimit(mug.localName));

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'mug_matcher.dart';
 
 /// What the status pill of the live scan says.
@@ -164,6 +166,30 @@ class ScanDecider {
   /// The hold ends after [nearLooks] such looks or [nearMs], so the strip
   /// always comes in the end.
   static const double nearSlack = 0.06;
+
+  /// The least score of an own reference, and its least lead over every other
+  /// mug's catalog score, to take first place in a look ([MugIndex.search]):
+  /// the near rule above, never less than [stillMargin] ahead. Refit of
+  /// 2026-12-21 on the real-photo benchmark, for every reference photo and
+  /// every photo of another, look-alike mug (catalog top 5): the taught mug
+  /// took first place in 17.6% (cut-out) and 31.2% (box) of looks with any
+  /// lift, 10.3% and 10.0% with this rule (9.9% and 9.6% are the catalog's
+  /// own mistakes). The right mug stays in the strip as often as before.
+  static double holdScore({required bool cutout}) =>
+      (cutout ? personalAskScoreCutout : defaultPersonalAskScore) - nearSlack;
+  static double holdMargin({required bool cutout}) => math.max(
+    (cutout ? personalAskMarginCutout : defaultPersonalAskMargin) / 2,
+    stillMargin,
+  );
+
+  /// How far ahead a mug that the phone has a reference of must be to count
+  /// as "still the mug that was just dealt with". Same refit: the next,
+  /// look-alike mug was taken for the last one in 17.6% (cut-out) and 31.2%
+  /// (box) of looks, now 1.1% and 1.0%. The price: a mug left standing whose
+  /// next look is much worse (the benchmark's blurred copies) is known again
+  /// in 81% and 89%, before 95% and 98%; the phone's own looks at a mug left
+  /// standing (build 2019) scored 0.955 or more, 0.2 ahead: all known.
+  static const double stillMargin = 0.03;
   static const int nearLooks = 3;
   static const int nearMs = 1500;
   static const double personalAskMarginCutout = 0.15;
@@ -195,6 +221,10 @@ class ScanDecider {
   /// asked about or shown again until the outline has been empty, or has shown
   /// another mug, for [awayMs]; the scan goes on with the other candidates.
   final Set<String> _refused = {};
+
+  /// True when the phone has a reference of the blocked mug: a look at it is
+  /// then clear, and an unclear one is more likely the next mug.
+  bool _taught = false;
   List<String> _strip = const [];
   ScanPill _pill = ScanPill.fit;
 
@@ -247,13 +277,21 @@ class ScanDecider {
     if (result.top.isEmpty) return empty(at);
     _emptySince = null;
     final seen = result.top.first;
+    var unclear = false;
     if (seen.mugId == _blocked || _refused.contains(seen.mugId)) {
       final since = _awaySince;
       if (since != null && at - since >= awayMs) {
         _free();
       } else {
-        _awaySince = null;
-        if (!_refused.contains(seen.mugId)) {
+        // A mug the phone was taught scores far ahead while it stands there.
+        // Barely ahead, this is most likely the next mug: go on without the
+        // last one, and leave its cool-down as it is.
+        unclear =
+            _taught &&
+            seen.mugId == _blocked &&
+            seen.score - _best(result.top.skip(1)) < stillMargin;
+        if (!unclear) _awaySince = null;
+        if (!unclear && !_refused.contains(seen.mugId)) {
           // Still the mug that was just dealt with.
           _streakId = null;
           _streak = 0;
@@ -268,18 +306,22 @@ class ScanDecider {
     }
     // A mug the user said "No" to is left out: the look goes on with the next
     // ones, so "Scan again" always leads to a card or a strip.
-    final others = _refused.isEmpty
+    final others = _refused.isEmpty && !unclear
         ? result.top
         : [
             for (final c in result.top)
-              if (!_refused.contains(c.mugId)) c,
+              if (!_refused.contains(c.mugId) &&
+                  !(unclear && c.mugId == _blocked))
+                c,
           ];
     final list = others.isEmpty ? result.top : others;
     final id = list.first.mugId;
     final strict = result.autoAdd && id == seen.mugId;
     _steadySince ??= at;
     String? sure;
-    final second = list.length > 1 ? list[1].score : 0.0;
+    // The best of the rest, not the second in the list: a mug that a weak own
+    // reference put second keeps its lower catalog score.
+    final second = _best(list.skip(1));
     final top = list.first.score;
     final margin = top - second;
     final mine = list.first.personal;
@@ -289,7 +331,7 @@ class ScanDecider {
         ? top >= personalAskScore && margin >= personalAskMargin
         : top >= oneLookScore && margin >= oneLookMargin;
     final counts = oneLook || (!mine && top >= askScore && margin >= askMargin);
-    if (counts && others.isNotEmpty) {
+    if (counts && !unclear && others.isNotEmpty) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       // A frame that also passes the strict auto-add rule is enough by
@@ -302,6 +344,7 @@ class ScanDecider {
     }
     if (sure != null) {
       _blocked = sure;
+      _taught = false;
       _awaySince = null;
       _streakId = null;
       _streak = 0;
@@ -375,8 +418,10 @@ class ScanDecider {
   /// The user said which mug this is (a pick in the strip, the search or a
   /// list, or a photo): [mugId] is in cool-down like a mug the app was sure
   /// of, so it is not asked about again while it stays in the outline.
-  void dealtWith(String mugId) {
+  /// [taught]: the phone has a reference of this look ([stillMargin]).
+  void dealtWith(String mugId, {bool taught = false}) {
     _blocked = mugId;
+    _taught = taught;
     _refused.clear();
     _awaySince = null;
     pause();
@@ -403,8 +448,12 @@ class ScanDecider {
     if (at - since >= awayMs) _free();
   }
 
+  static double _best(Iterable<MatchCandidate> list) =>
+      list.fold(0.0, (best, c) => math.max(best, c.score));
+
   void _free() {
     _blocked = null;
+    _taught = false;
     _refused.clear();
     _awaySince = null;
   }

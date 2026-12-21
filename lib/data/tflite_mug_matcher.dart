@@ -703,7 +703,8 @@ void _main(_Init init) {
       final pixels = message.pixels.materialize().asUint8List();
       final image = RgbaImage(MugFeatures.size, MugFeatures.size, pixels);
       final rgb = MugFeatures.compositeWhite(image);
-      final mask = _opaque(pixels)
+      final box = _opaque(pixels);
+      final mask = box
           ? (Uint8List(MugFeatures.size * MugFeatures.size)
               ..fillRange(0, MugFeatures.size * MugFeatures.size, 1))
           : MugFeatures.mugMask(image);
@@ -716,7 +717,11 @@ void _main(_Init init) {
         output,
         MugFeatures.hsvHistogram(rgb, mask),
       );
-      final r = index.search(vector, personal: refs.current(index));
+      final r = index.search(
+        vector,
+        personal: refs.current(index),
+        cutout: !box,
+      );
       message.reply.send((
         [for (final c in r.top) c.mugId],
         [for (final c in r.top) c.score],

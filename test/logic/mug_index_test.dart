@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/vector_file.dart';
 import 'package:mukihylly/logic/mug_index.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/scan_decider.dart';
 
 /// A file of 2-d vectors: one row per (mug id, x, y).
 VectorFile _file(
@@ -189,14 +191,17 @@ void main() {
     });
 
     test('a look lifted by a reference never adds by itself', () {
+      // The catalog alone gives "other" 0.8, under T: the reference's 1.0 does
+      // not count for an add.
       final index = MugIndex(twins());
       final r = index.search(
-        v(0.28, 0.96),
-        personal: index.personalSet([('other', v(0.28, 0.96))]),
+        v(0.6, 0.8),
+        personal: index.personalSet([('other', v(0.6, 0.8))]),
       );
       expect(r.top.first.personal, isTrue);
+      expect(r.top.first.score, closeTo(1.0, 1e-6));
       expect(r.autoAdd, isFalse);
-      expect(r.why, 'own reference');
+      expect(r.why, startsWith('own reference'));
     });
 
     test('a reference that scores under the catalog changes nothing', () {
@@ -222,8 +227,65 @@ void main() {
       expect(r.top.first.mugId, 'm-116');
       expect(r.top.first.personal, isFalse);
       expect(r.top[1].mugId, 'm-19');
-      expect(r.top[1].personal, isTrue);
+      expect(r.top[1].personal, isFalse, reason: 'too weak to lift');
       expect(r.autoAdd, isFalse, reason: 'twin');
+    });
+
+    // The next mug after m-17 was taught: a look of m-19 at which the m-17
+    // reference scores a little higher (phone, build 2019, 12:30:32).
+    final dirs = _file([
+      ('m-17', 0.7, math.sqrt(1 - 0.49)),
+      ('m-19', 0.777, math.sqrt(1 - 0.777 * 0.777)),
+      ('far', -1.0, 0.0),
+    ]);
+    // The look is (1, 0), so a vector's x is its score.
+    MatchResult look(double own, {bool cutout = true, String id = 'm-17'}) {
+      final index = MugIndex(dirs);
+      return index.search(
+        v(1.0, 0.0),
+        cutout: cutout,
+        personal: index.personalSet([(id, v(own, math.sqrt(1 - own * own)))]),
+      );
+    }
+
+    test('a weak reference does not hide the next mug; it only keeps its mug '
+        'second', () {
+      for (final own in [0.789, 0.809, 0.822, 0.85]) {
+        for (final cutout in [true, false]) {
+          final r = look(own, cutout: cutout);
+          expect(r.top.first.mugId, 'm-19', reason: '$own, cut-out $cutout');
+          expect(r.top.first.score, closeTo(0.777, 1e-6));
+          expect(r.top[1].mugId, 'm-17');
+          expect(r.top[1].score, closeTo(0.7, 1e-6), reason: 'catalog score');
+          expect(r.top[1].personal, isFalse);
+        }
+      }
+    });
+
+    test('a strong reference lifts: 0.76 and 0.075 ahead for a cut-out, 0.86 '
+        'and 0.03 for a box crop', () {
+      expect(ScanDecider.holdScore(cutout: true), closeTo(0.76, 1e-9));
+      expect(ScanDecider.holdMargin(cutout: true), closeTo(0.075, 1e-9));
+      expect(ScanDecider.holdScore(cutout: false), closeTo(0.86, 1e-9));
+      expect(ScanDecider.holdMargin(cutout: false), closeTo(0.03, 1e-9));
+      final cut = look(0.86);
+      expect(cut.top.first.mugId, 'm-17');
+      expect(cut.top.first.personal, isTrue);
+      expect(cut.top.first.score, closeTo(0.86, 1e-6));
+      expect(look(0.855, cutout: false).top.first.mugId, 'm-19');
+      expect(look(0.865, cutout: false).top.first.mugId, 'm-17');
+    });
+
+    test('a learned mug that the catalog is sure of by itself may still be '
+        'added automatically (review M8)', () {
+      final index = MugIndex(_file([('a', 0.95, 0.3122), ('b', 0.0, 1.0)]));
+      final r = index.search(
+        v(1.0, 0.0),
+        personal: index.personalSet([('a', v(1.0, 0.0))]),
+      );
+      expect(r.top.first.personal, isTrue);
+      expect(r.top.first.score, closeTo(1.0, 1e-6));
+      expect(r.autoAdd, isTrue);
     });
 
     test('references of mugs no longer in the catalog are left out', () {

@@ -258,22 +258,33 @@ Made by the owner on 2026-12-03 unless noted.
   2026-12-20, `docs/plans/scan-strip-learn.md`):** when the user says which mug a live look shows (a strip tap, Yes on
   the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
-  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
-  score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
+  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A look that scores 0.95 or more on an own
+  reference is not kept again (a near-copy would push out another angle). "No" on a question that came from an own
+  reference drops the reference nearest to that look. A reference lifts only its own mug's score and never adds by
+  itself: the auto-add rule judges the catalog scores alone. **It lifts only when it is strong (refit of 2026-12-21):**
+  0.76 or more and 0.075 ahead of every other mug's catalog score for a cut-out, 0.86 and 0.03 for a box crop. A
+  weaker one changes no score and only puts its mug second in the list. On the real-photo benchmark, one photo as the
+  reference and a photo of another, look-alike mug (catalog top 5) as the next look, the taught mug came first in
+  17.6% (cut-out) and 31.2% (box) of looks before, 10.3% and 10.0% now, of which 9.9% and 9.6% are the catalog's own
+  mistakes. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
   question on one look at 0.82 or more and 0.15 ahead of every other mug (fitted per pair on the real-photo
   benchmark: no twin, other-mug or non-catalog pair passes; build 2019 re-scans scored 0.85 to 0.99, 0.17 to 0.26
   ahead); box looks need 0.92 and 0.03. Such a look never counts toward the two-look catalog rule. A look lifted by one that misses the rule
   by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
   run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
-  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
+  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with (a card, a pick in the strip, the list
+  or the search, or a photo), the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
-  another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
+  another copy?". A mug the phone was taught counts as "still the same" only when it is 0.03 or more ahead; else the
+  look goes on without it, so the next mug is not hidden (look-alike next mug taken for the last one: 17.6% and 31.2%
+  of looks before, 1.1% and 1.0% now, cut-out and box). After "No", later looks leave that mug out too, so "Scan
+  again" leads to the next candidates. When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
   at least 0.5, led two looks at least 1 s apart; then a strip of that look's three likeliest catalog mugs shows above
   the controls and is **frozen**: no look runs and nothing in it changes until the user taps a mug (adds it with the
   catalog picture), "More" (the top 5 of the same look) or "Scan again" (owner, 2026-12-19: a finger over the mug made
   the suggestions change many times a second). The strip also has "Search", the whole catalog by name. Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
-  photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
+  photo" keeps the photo. A photo asks the question by the same one-look rule as the live view. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
   The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
   real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
   cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The

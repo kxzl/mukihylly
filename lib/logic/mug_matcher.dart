@@ -11,8 +11,9 @@ class MatchCandidate {
   final double score;
 
   /// True when [score] comes from one of the user's own references of this
-  /// mug (it beat the catalog pictures). The question then needs a higher
-  /// score ([ScanDecider.personalAskScore]).
+  /// mug, strong enough to take first place ([ScanDecider.holdScore],
+  /// [ScanDecider.holdMargin]). The question then needs a higher score
+  /// ([ScanDecider.personalAskScore]).
   final bool personal;
 }
 
@@ -25,7 +26,9 @@ class MatchResult {
     this.vector,
   });
 
-  /// The closest catalog mugs, best first, up to 5.
+  /// The closest catalog mugs, best first, up to 5. The second may score
+  /// under the ones after it: a mug that only a weak own reference speaks for
+  /// ([MugIndex.search]).
   final List<MatchCandidate> top;
 
   /// True only when the auto-add rule says so: the best mug is sure enough, far

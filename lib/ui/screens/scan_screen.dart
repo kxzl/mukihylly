@@ -202,6 +202,12 @@ class _ScanScreenState extends State<ScanScreen>
   ScanAdded? _undoable;
   Timer? _undoTimer;
 
+  /// The match and the cut-out of the live look [_undoable] came from, for the
+  /// list after Undo; null when it did not come from a card. Only the newest
+  /// add's, without its camera frame (about 4 MB), and only while the chip
+  /// shows.
+  (MatchResult, RgbaImage)? _undoLook;
+
   /// Adds that were undone: their photo is never attached.
   final Set<ScanAdded> _undone = {};
 
@@ -260,9 +266,6 @@ class _ScanScreenState extends State<ScanScreen>
   int _epoch = 0;
   ScanPill _pill = ScanPill.fit;
   List<Mug> _strip = const [];
-
-  /// The live look each add from the loop came from, for the list after Undo.
-  final Expando<FrameMatched> _addedFrom = Expando('live add');
 
   /// The own reference kept for an add ([LearningMatcher.learn]), so an Undo
   /// drops it again.
@@ -855,7 +858,6 @@ class _ScanScreenState extends State<ScanScreen>
     if (!mounted) return;
     unawaited(HapticFeedback.selectionClick());
     _armUndo();
-    if (live != null) _addedFrom[added] = live;
     // The user said which mug this live look shows: the phone keeps the look
     // as that mug's own reference, so its next scan can reach the card.
     final m = widget.matcher;
@@ -867,6 +869,7 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _added.add(added);
       _undoable = added;
+      _undoLook = live == null ? null : (live.result, live.cutout);
     });
     if (cutout != null && !added.photoSaved) _bakeInBackground(added, cutout);
   }
@@ -943,7 +946,9 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   void _forgetUndo() {
-    if (mounted && _undoable != null) setState(() => _undoable = null);
+    if (!mounted || _undoable == null) return;
+    setState(() => _undoable = null);
+    _undoLook = null;
   }
 
   Future<void> _undo() async {
@@ -959,10 +964,9 @@ class _ScanScreenState extends State<ScanScreen>
     if (_decider.blocked == added.mugId) _decider.refuse(added.mugId);
     // A wrong live add: the mug is likely still in the outline and blocked,
     // so the user gets the list of likely mugs at once, not a dead end.
-    final live = _addedFrom[added];
-    if (live != null && !_busy) {
-      _openChoices(live.result, cutout: live.cutout);
-    }
+    final look = _undoLook;
+    _undoLook = null;
+    if (look != null && !_busy) _openChoices(look.$1, cutout: look.$2);
     final learned = _learned[added];
     final m = widget.matcher;
     if (learned != null && m is LearningMatcher) {

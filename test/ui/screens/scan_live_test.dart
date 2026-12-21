@@ -1020,6 +1020,50 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('an added mug does not keep its camera frame (review M4)', (
+      tester,
+    ) async {
+      final frames = <WeakReference<CameraFrame>>[];
+      FutureOr<FrameOutcome> look() {
+        final f = frame(0);
+        frames.add(WeakReference(f));
+        return FrameMatched(
+          const FrameTimings(),
+          strict('alpha'),
+          cutout,
+          frame: f,
+          region: const FrameRegion(0, 0, 1, 1),
+        );
+      }
+
+      final rig = await openLive(tester, [look]);
+      await rig.feed(tester, 1200);
+      expect(confirm, findsOneWidget);
+      final asked = frames.last;
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await tester.pumpAndSettle();
+      // Newer looks, and the Undo chip goes.
+      await rig.feed(tester, 8000);
+      expect(frames.last, isNot(same(asked)));
+      await tester.pump(const Duration(seconds: 5));
+      expect(base.chip, findsNothing);
+      await tester.runAsync(() async {
+        for (var i = 0; i < 60 && asked.target != null; i++) {
+          // Enough garbage to make the collector run.
+          final waste = [for (var n = 0; n < 8; n++) Uint8List(4 << 20)];
+          expect(waste, hasLength(8));
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      expect(asked.target, isNull);
+    });
+
     testWidgets('a short empty moment does not free the mug', (tester) async {
       final rig = await openLive(tester, [
         always(matched(strict('alpha'))),

@@ -78,6 +78,7 @@ def run(host, *argv):
         s.add_argument("--no-recognition", action="store_true")
         s.add_argument("--dry-run", action="store_true")
         s.add_argument("--force", action="store_true")
+        s.add_argument("--allow-removals", action="store_true")
         s.add_argument("--to", type=int)
         s.add_argument("--reason", default="")
         s.add_argument("--no-publish", action="store_true")

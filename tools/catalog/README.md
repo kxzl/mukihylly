@@ -1,5 +1,7 @@
 # muki: the Mukihylly catalog tool
 
+The catalog that is live today is not built by `muki`: its steps and scripts are in [`live/`](live/README.md).
+
 Builds the CC0 mug catalog (JSON, text only) that the app loads from `catalog.mukihylly.app`.
 The plan is `docs/design/photo-to-catalog.md`. This is **phase 1, facts only**: model, check, build, a publish
 dry run and the app sample. Photos, the form and the real deploy come in later phases.

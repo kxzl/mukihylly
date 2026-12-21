@@ -1583,6 +1583,9 @@ abstract final class BookTokens {
   static const Size ribbonHit = Size(ribbonWidth, 96);
   static const double dogEar = 48;
 
+  /// The room above the crease a peeking critter needs ([BookPage.peek]).
+  static const double peekRoom = 64;
+
   /// One critter in about this many page changes (owner decision D8).
   static const int gagRatio = 3;
 

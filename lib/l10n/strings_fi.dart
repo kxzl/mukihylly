@@ -17,6 +17,8 @@ const Map<String, String> stringsFi = {
   'petCatLabel': 'Kissa. Kaksoisnapauta herättääksesi sen.',
   'petBirdLabel': 'Lintu. Kaksoisnapauta sanoaksesi hei.',
   'petDogLabel': 'Koira. Kaksoisnapauta sanoaksesi hei.',
+  'petHedgehogLabel': 'Siili. Kaksoisnapauta sanoaksesi hei.',
+  'petFoxLabel': 'Kettu. Kaksoisnapauta sanoaksesi hei.',
   'allOwned': 'Omistat kaikki katalogin mukit.',
   'allOwnedTitle': 'Kokoelmasi on täydellinen!',
   'inShops': 'Myynnissä',

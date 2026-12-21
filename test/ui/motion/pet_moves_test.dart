@@ -11,7 +11,10 @@ void main() {
         expect(move.frames, isNotEmpty, reason: '$kind');
         expect(move.length, inInclusiveRange(300, 1000), reason: '$kind');
         final last = move.frameAt(move.length);
-        expect(last.pose, 0, reason: '$kind ends on its plain picture');
+        // The fox ducks out of sight instead of coming back.
+        if (!move.ducks) {
+          expect(last.pose, 0, reason: '$kind ends on its plain picture');
+        }
         expect(
           move.frames.map((f) => f.at).toList(),
           orderedEquals([...move.frames.map((f) => f.at)]..sort()),
@@ -44,6 +47,32 @@ void main() {
       expect(move.riseAt(move.length ~/ 2), closeTo(move.hop, 0.01));
       expect(move.riseAt(move.length), 0);
       expect(PetMove.of(PencilCritterKind.dogSitting).riseAt(300), 0);
+    });
+
+    test('the hedgehog curls, rolls 4 dp out and back, uncurls and sniffs', () {
+      final move = PetMove.of(PencilCritterKind.hedgehog);
+      expect(move.length, 800);
+      expect(
+        [
+          for (final ms in [0, 300, 500, 600, 700, 790]) move.frameAt(ms).pose,
+        ],
+        [1, 1, 2, 0, 2, 0],
+        reason: 'ball, ball, nose up, walk, nose up, walk',
+      );
+      expect(move.rollAt(0), 0);
+      expect(move.rollAt(400), closeTo(4, 0.01));
+      expect(move.rollAt(800), 0);
+      expect(move.ducks, isFalse);
+    });
+
+    test('the fox smiles, then ducks all the way down and stays there', () {
+      final move = PetMove.of(PencilCritterKind.fox);
+      expect(move.ducks, isTrue);
+      expect(move.frameAt(0).pose, 1, reason: 'eyes shut');
+      expect(move.downAt(0), 0);
+      expect(move.downAt(move.duckFrom!), 0);
+      expect(move.downAt(500), inExclusiveRange(0, 1));
+      expect(move.downAt(move.length), 1);
     });
   });
 

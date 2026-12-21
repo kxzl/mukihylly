@@ -13,7 +13,9 @@ import 'flyby_target.dart';
 
 /// A critter that answers a tap (owner decision, 2026-12-21): the cat opens an
 /// eye and flicks its tail and ear, the bird tilts its head, pecks and hops,
-/// the dog twitches an ear and wags. One small move per tap (about 700 ms),
+/// the dog twitches an ear and wags, the hedgehog curls into a ball, rolls a
+/// little and sniffs, the fox smiles and ducks behind its edge for good (until
+/// the page is shown again). One small move per tap (about 700 ms),
 /// timed in key frames ([PetMove]), never a loop. It also plays the move once
 /// when the page turn that popped it in has finished. Under reduced motion it
 /// is drawn still on a page turn and dips in a 150 ms fade on a tap.
@@ -60,8 +62,13 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   late final AnimationController _moveTime = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _move.length),
+  )..addStatusListener(_onMoveStatus);
+  // The dip is the reduced motion fade: it keeps its 150 ms when the system
+  // asks for less motion (a controller would otherwise run it 20 times fast).
+  late final AnimationController _dip = AnimationController(
+    vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   );
-  late final AnimationController _dip = AnimationController(vsync: this);
   late final AnimationController _flight = AnimationController(vsync: this)
     ..addStatusListener((status) {
       if (status == AnimationStatus.completed) _landedHome();
@@ -70,6 +77,9 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   Animation<double>? _gag;
   OverlayEntry? _overlay;
   FlybyPlan? _plan;
+
+  /// True once a critter that ducks has gone: nothing is drawn or tapped.
+  bool _away = false;
 
   @override
   void didChangeDependencies() {
@@ -84,8 +94,14 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
     }
   }
 
+  void _onMoveStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _move.ducks && mounted) {
+      setState(() => _away = true);
+    }
+  }
+
   void _onGag(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
+    if (status != AnimationStatus.completed || _move.ducks) return;
     _gag?.removeStatusListener(_onGag);
     if (mounted && !AppMotion.of(context).reduced) _playMove();
   }
@@ -110,6 +126,7 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
 
   void _onTap() {
     if (_flying) return;
+    if (_move.ducks && (_moveTime.isAnimating || _dip.isAnimating)) return;
     if (widget.flyby && _streak.tap(DateTime.now())) {
       _startFlyby();
       return;
@@ -117,7 +134,12 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
     final motion = AppMotion.of(context);
     if (motion.reduced) {
       _dip.duration = motion.fade;
-      _dip.forward(from: 0);
+      final dip = _dip.forward(from: 0);
+      if (_move.ducks) {
+        dip.whenComplete(() {
+          if (mounted) setState(() => _away = true);
+        });
+      }
     } else {
       _playMove();
     }
@@ -176,6 +198,7 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final size = widget.boxSize;
+    if (_away) return SizedBox.fromSize(size: size);
     final Widget picture = _flying
         ? SizedBox.fromSize(size: size)
         : AnimatedBuilder(
@@ -189,10 +212,18 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
                 size: size,
                 pose: frame?.pose ?? 0,
               );
-              final dip = 1 - 0.45 * math.sin(math.pi * _dip.value);
+              // A critter that ducks fades out for good; the others dip.
+              final dip = _move.ducks
+                  ? 1 - _dip.value
+                  : 1 - 0.45 * math.sin(math.pi * _dip.value);
               return Transform.translate(
-                offset: Offset(0, -(playing ? _move.riseAt(ms) : 0.0)),
-                child: _dip.isAnimating
+                offset: Offset(
+                  playing ? _move.rollAt(ms) : 0.0,
+                  playing
+                      ? _move.downAt(ms) * size.height - _move.riseAt(ms)
+                      : 0.0,
+                ),
+                child: _dip.isAnimating || (_move.ducks && _dip.value > 0)
                     ? FadeTransition(
                         opacity: AlwaysStoppedAnimation(dip),
                         child: critter,

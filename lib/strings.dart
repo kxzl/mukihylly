@@ -86,6 +86,15 @@ abstract final class Strings {
   static String get petDogLabel =>
       _t('petDogLabel', 'Dog. Double tap to say hello.');
 
+  /// Screen reader label of the hedgehog on a step (a tap makes it curl up).
+  static String get petHedgehogLabel =>
+      _t('petHedgehogLabel', 'Hedgehog. Double tap to say hello.');
+
+  /// Screen reader label of the fox that looks over the edge of the scene on
+  /// Not yet owned (a tap makes it smile and duck).
+  static String get petFoxLabel =>
+      _t('petFoxLabel', 'Fox. Double tap to say hello.');
+
   /// The whole catalog is owned.
   static String get allOwned =>
       _t('allOwned', 'You own every mug in the catalog.');

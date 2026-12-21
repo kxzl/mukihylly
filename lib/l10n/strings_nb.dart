@@ -17,6 +17,8 @@ const Map<String, String> stringsNb = {
   'petCatLabel': 'Katt. Dobbelttrykk for å vekke den.',
   'petBirdLabel': 'Fugl. Dobbelttrykk for å si hei.',
   'petDogLabel': 'Hund. Dobbelttrykk for å si hei.',
+  'petHedgehogLabel': 'Pinnsvin. Dobbelttrykk for å si hei.',
+  'petFoxLabel': 'Rev. Dobbelttrykk for å si hei.',
   'allOwned': 'Du eier alle krusene i katalogen.',
   'allOwnedTitle': 'Samlingen er komplett!',
   'inShops': 'I salg',

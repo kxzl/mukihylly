@@ -17,6 +17,7 @@ import '../widgets/late_night_host.dart';
 import '../widgets/treat_message.dart';
 import 'scan_screen.dart';
 import 'missing/missing_body.dart';
+import 'missing/missing_fox.dart';
 import 'overview_screen.dart';
 import 'shelf/home_gags.dart';
 import 'shelf/shelf_view.dart';
@@ -201,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
           HomeGags.shelfBird,
           HomeGags.shelfCat,
           HomeGags.shelfDog,
+          HomeGags.shelfHedgehog,
         ],
         bookplate: const ShelfBookplate(),
         sky: true,
@@ -212,8 +214,9 @@ class _HomeScreenState extends State<HomeScreen> {
         crease: BookCrease.short,
         header: header,
         tabs: tabs,
-        gagSpots: const [HomeGags.missingHeart],
+        gagSpots: const [HomeGags.missingHeart, HomeGags.missingFox],
         footExtra: foot,
+        peek: const MissingFox(),
         slivers: [MissingBody(wishlistOnly: widget.wishlistOnly)],
       ),
     };

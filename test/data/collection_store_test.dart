@@ -256,7 +256,10 @@ void main() {
       final store = newStore();
       await store.load();
       expect(store.value.loaded, isTrue);
-      expect(File('${saved.path}.bad').existsSync(), isFalse);
+      expect(
+        File('${temp.path}/set_aside/user_data.json.bad').existsSync(),
+        isFalse,
+      );
       final owned = store.value.entryOf('old-owned')!;
       expect(owned.value, 35);
       expect(owned.currency, 'EUR');
@@ -453,7 +456,10 @@ void main() {
         expect(store.value.loaded, isTrue);
         expect(store.value.entries, isEmpty);
         expect(store.value.settings, const AppSettings());
-        expect(File('${saved.path}.bad').readAsStringSync(), text);
+        expect(
+          File('${temp.path}/set_aside/user_data.json.bad').readAsStringSync(),
+          text,
+        );
 
         store.mark('a', Mark.owned);
         await store.flush();
@@ -490,7 +496,10 @@ void main() {
       expect(sloppy.value, isNull);
       expect(sloppy.duplicates, 0);
       expect(store.value.settings, const AppSettings());
-      expect(File('${saved.path}.bad').existsSync(), isFalse);
+      expect(
+        File('${temp.path}/set_aside/user_data.json.bad').existsSync(),
+        isFalse,
+      );
     });
 
     testWidgets('a burst of changes is one write after the delay', (
@@ -632,7 +641,10 @@ void main() {
       );
       final store = newStore();
       await store.load();
-      expect(File('${saved.path}.bad').existsSync(), isFalse);
+      expect(
+        File('${temp.path}/set_aside/user_data.json.bad').existsSync(),
+        isFalse,
+      );
       final e = store.value.entryOf('a')!;
       expect(e.added, DateTime(2026, 3, 4));
       expect(e.since, const OwnedSince.app());

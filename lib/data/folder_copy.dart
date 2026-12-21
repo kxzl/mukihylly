@@ -238,6 +238,9 @@ class AutoCopyService {
   Future<void> copyNow() async {
     final uri = status.folder;
     if (uri == null || _running || backup.busy) return;
+    // The collection could not be read this session: a copy would hold
+    // nothing true.
+    if (backup.store.readOnly) return;
     _running = true;
     backup.busy = true;
     try {
@@ -248,11 +251,17 @@ class AutoCopyService {
       // counted now are covered.
       final covered = status.uncopied;
       final file = await backup.export();
-      final name = file.uri.pathSegments.last;
+      final setAside = [
+        for (final t in await backup.store.file.setAsideTimes()) _date(t),
+      ];
+      var name = file.uri.pathSegments.last;
+      // On a day a collection was set aside, the copy of that day made before
+      // it may hold the real collection: never write over it.
+      if (setAside.contains(_date(_now()))) {
+        name = name.replaceFirst(RegExp(r'\.mkh$'), '$resetSuffix.mkh');
+      }
       await platform.write(uri, name, file.path);
-      // A collection that started empty because its file was unreadable must
-      // not push the older copies, which still hold it, out of the folder.
-      if (!backup.store.keptBadFile) await _prune(uri);
+      await _prune(uri, setAside);
       status.noteCopyTried(covered: covered);
     } on FolderCopyException catch (e) {
       status.noteCopyTried(problem: e.problem);
@@ -269,23 +278,54 @@ class AutoCopyService {
     unawaited(status.save());
   }
 
+  /// Added to the name of a copy made on a day a collection was set aside.
+  static const String resetSuffix = '-reset';
+
+  static String _date(DateTime t) =>
+      '${t.year.toString().padLeft(4, '0')}-'
+      '${t.month.toString().padLeft(2, '0')}-'
+      '${t.day.toString().padLeft(2, '0')}';
+
   static final RegExp _ours = RegExp(
     r'^mukihylly-backup-\d{4}-\d{2}-\d{2}.*\.mkh$',
   );
 
-  /// Removes the copies beyond the newest [keep]. A failure here is not a
-  /// failed copy: the new file is already in place.
-  Future<void> _prune(String uri) async {
+  /// Removes the copies of all but the newest [keep] days (a provider may
+  /// keep two files of one day, `name (1).mkh`: they count as one day). For
+  /// each day in [setAside] (a collection was set aside), the newest day on
+  /// or before it with a normal copy is kept too: that copy holds the
+  /// collection as it was. A failure here is not a failed copy: the new file
+  /// is already in place.
+  Future<void> _prune(String uri, List<String> setAside) async {
     try {
       final names = [
         for (final n in await platform.list(uri))
           if (_ours.hasMatch(n)) n,
-      ]..sort((a, b) => b.compareTo(a));
-      for (final old in names.skip(keep)) {
-        await platform.delete(uri, old);
+      ];
+      String dateOf(String n) =>
+          n.substring(_prefix.length, _prefix.length + 10);
+      final dates = {for (final n in names) dateOf(n)}.toList()
+        ..sort((a, b) => b.compareTo(a));
+      final kept = dates.take(keep).toSet();
+      final normal = {
+        for (final n in names)
+          if (!n.contains(resetSuffix)) dateOf(n),
+      };
+      for (final day in setAside) {
+        for (final d in dates) {
+          if (d.compareTo(day) <= 0 && normal.contains(d)) {
+            kept.add(d);
+            break;
+          }
+        }
+      }
+      for (final old in names) {
+        if (!kept.contains(dateOf(old))) await platform.delete(uri, old);
       }
     } on FolderCopyException {
       // Keep the extra copies; the next write tries again.
     }
   }
+
+  static const String _prefix = 'mukihylly-backup-';
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -16,7 +17,14 @@ class CollectionState {
     this.entries = const {},
     this.settings = const AppSettings(),
     this.loaded = false,
+    this.unknown = const {},
   });
+
+  /// Entries this app cannot read (an unknown mark from a newer version, or
+  /// not an object), by mug id, exactly as they were in the file. They are not
+  /// shown and are written back unchanged, so a newer version finds them again.
+  /// A new mark on the same id replaces one.
+  final Map<String, Object?> unknown;
 
   /// One entry per marked mug id. No entry means no mark. Ids that are not in
   /// the catalog are kept, because the catalog may change.
@@ -83,6 +91,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   int _dataRevision = 0;
   int _replaced = 0;
   bool _keptBadFile = false;
+  bool _readOnly = false;
+  bool _keepingFiles = false;
   Future<void> _writing = Future.value();
 
   /// Counts the changes a person made to the collection (marks, copies,
@@ -94,6 +104,16 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// (`user_data.json.bad`), so the collection started empty. The automatic
   /// copy then keeps every older backup file instead of pruning them.
   bool get keptBadFile => _keptBadFile;
+
+  /// True when the file was there but could not be read or set aside (an I/O
+  /// error): nothing is written this session, so the file is never replaced
+  /// by an empty collection. The next start tries again.
+  bool get readOnly => _readOnly;
+
+  /// True while [restoreSetAside] publishes the restored collection: the mugs
+  /// that leave belong to the collection kept aside, so their photo files
+  /// stay (the photo janitor reads it).
+  bool get keepingFiles => _keepingFiles;
 
   @override
   void dispose() {
@@ -109,25 +129,41 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// before it completes is replaced by what the file holds.
   Future<void> load() async {
     String? text;
-    var readable = true;
-    try {
-      text = await file.read();
-    } catch (_) {
-      // A passing I/O error gets one more try; bad bytes fail again.
+    Object? failure;
+    // A passing I/O error gets one more try; damaged bytes do not.
+    for (var tries = 0; tries < 2; tries++) {
       try {
         text = await file.read();
-      } catch (_) {
-        readable = false;
+        failure = null;
+        break;
+      } on FormatException catch (e) {
+        failure = e;
+        break;
+      } catch (e) {
+        failure = e;
       }
     }
     var state = const CollectionState(loaded: true);
-    final parsed = text == null ? null : decode(text);
-    if (parsed != null) {
-      state = parsed;
-    } else if (!readable || text != null) {
+    var bad = failure is FormatException;
+    if (failure != null && !bad) {
+      // The file is there but cannot be read now: leave it exactly as it is
+      // and write nothing this session.
+      _readOnly = true;
+    } else if (text != null) {
+      final parsed = decode(text);
+      if (parsed != null) {
+        state = parsed;
+      } else {
+        bad = true;
+      }
+    }
+    if (bad) {
       // A file is there but cannot be used: keep it aside, never write over it.
-      await file.keepBad();
-      _keptBadFile = true;
+      if (await file.keepBad(at: _now())) {
+        _keptBadFile = true;
+      } else {
+        _readOnly = true;
+      }
     }
     if (!_disposed) value = state;
   }
@@ -142,19 +178,25 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       if (version is! int || version < 1 || version > schema) return null;
       final today = _today();
       final entries = <String, CollectionEntry>{};
+      final unknown = <String, Object?>{};
       final raw = json['entries'];
       if (raw is Map) {
         for (final e in raw.entries) {
           final key = e.key;
           if (key is! String) continue;
           final entry = CollectionEntry.tryFromJson(e.value, today: today);
-          if (entry != null) entries[key] = entry;
+          if (entry != null) {
+            entries[key] = entry;
+          } else {
+            unknown[key] = e.value;
+          }
         }
       }
       return CollectionState(
         entries: Map.unmodifiable(entries),
         settings: AppSettings.fromJson(json['settings']),
         loaded: true,
+        unknown: Map.unmodifiable(unknown),
       );
     } catch (_) {
       return null;
@@ -334,10 +376,15 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   void _setEntry(String mugId, CollectionEntry? entry, {bool counts = true}) {
     final entries = Map<String, CollectionEntry>.of(value.entries);
+    var unknown = value.unknown;
     if (entry == null) {
       if (entries.remove(mugId) == null) return;
     } else {
       entries[mugId] = entry;
+      // A new mark replaces an entry this app could not read.
+      if (unknown.containsKey(mugId)) {
+        unknown = Map.unmodifiable(Map.of(unknown)..remove(mugId));
+      }
     }
     if (counts) _dataRevision++;
     _publish(
@@ -345,6 +392,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         entries: Map.unmodifiable(entries),
         settings: value.settings,
         loaded: value.loaded,
+        unknown: unknown,
       ),
     );
   }
@@ -360,6 +408,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         entries: value.entries,
         settings: next,
         loaded: value.loaded,
+        unknown: value.unknown,
       ),
     );
   }
@@ -370,7 +419,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// `collection.json` of a backup.
   static String encode(CollectionState state) => jsonEncode({
     'schema': schema,
-    'entries': {for (final e in state.entries.entries) e.key: e.value.toJson()},
+    'entries': {
+      ...state.unknown,
+      for (final e in state.entries.entries) e.key: e.value.toJson(),
+    },
     'settings': state.settings.toJson(),
   });
 
@@ -385,27 +437,69 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// the file at once. Unlike [flush] it throws if the file cannot be written,
   /// and then changes nothing, so a failed restore leaves the old data.
   Future<void> replaceAll(CollectionState state) async {
+    if (_readOnly) {
+      throw const FileSystemException('The collection file cannot be read');
+    }
     await flush();
     final next = CollectionState(
       entries: Map.unmodifiable(state.entries),
       settings: state.settings,
       loaded: true,
+      unknown: Map.unmodifiable(state.unknown),
     );
     final text = encode(next);
     // In the same queue as every other save: two writes at once would share
     // the side file. A save of the old collection that was queued meanwhile
-    // is dropped once this one is on disk.
+    // is dropped once this one is on disk. The new state is published in the
+    // same step, so no save can encode the old collection after it.
     final done = _writing.then((_) async {
       await file.write(text);
       _replaced++;
+      _timer?.cancel();
+      _timer = null;
+      _dirty = false;
+      _dataRevision++;
+      if (!_disposed) value = next;
     });
     _writing = done.then<void>((_) {}, onError: (_) {});
     await done;
-    _timer?.cancel();
-    _timer = null;
-    _dirty = false;
-    _dataRevision++;
-    if (!_disposed) value = next;
+  }
+
+  /// The newest set-aside collection (see [CollectionFile.setAside]) that this
+  /// app can read and that has at least one mug, or null.
+  Future<SetAsideCollection?> newestSetAside() async {
+    for (final f in await file.setAside()) {
+      try {
+        final state = decode(await f.readAsString());
+        if (state == null || state.entries.isEmpty) continue;
+        return SetAsideCollection(f, state, await f.lastModified());
+      } catch (_) {
+        // Not readable: try the next one.
+      }
+    }
+    return null;
+  }
+
+  /// Puts [aside] back as the collection. The current one, if it has any
+  /// mugs, is set aside first, so the swap loses nothing; photo files stay.
+  /// Throws, changing nothing, if a file cannot be written.
+  Future<void> restoreSetAside(SetAsideCollection aside) async {
+    await flush();
+    if (value.entries.isNotEmpty || value.unknown.isNotEmpty) {
+      await file.keepText(encode(value));
+    }
+    _keepingFiles = true;
+    try {
+      await replaceAll(aside.state);
+    } finally {
+      _keepingFiles = false;
+    }
+    _keptBadFile = false;
+    try {
+      await aside.file.delete();
+    } catch (_) {
+      // It stays in the list; restoring it again changes nothing.
+    }
   }
 
   /// Publishes [state] and saves it soon. Every change waits [saveDelay] after
@@ -432,6 +526,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   Future<bool> _flush() {
     _timer?.cancel();
     _timer = null;
+    if (_dirty && _readOnly) return Future.value(false);
     if (_dirty) {
       _dirty = false;
       final text = encode(value);
@@ -454,4 +549,17 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     // Nothing new to write: the answer is whether the writes in flight worked.
     return _writing.then((_) => !_dirty);
   }
+}
+
+/// A collection file that was set aside (it could not be read at a start, or
+/// a restore replaced it), ready to be put back.
+@immutable
+class SetAsideCollection {
+  const SetAsideCollection(this.file, this.state, this.at);
+
+  final File file;
+  final CollectionState state;
+
+  /// When it was set aside.
+  final DateTime at;
 }

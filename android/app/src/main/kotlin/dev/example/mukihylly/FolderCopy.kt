@@ -191,9 +191,10 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
                 File(path).inputStream().use { it.copyTo(out) }
             }
         } catch (e: Throwable) {
-            // Do not leave half a file that looks like a copy.
+            // Do not leave half a file that looks like a copy, but never delete the old copy itself (a provider
+            // may hand back the existing document instead of a new one).
             try {
-                DocumentsContract.deleteDocument(resolver, target)
+                if (DocumentsContract.getDocumentId(target) !in old) DocumentsContract.deleteDocument(resolver, target)
             } catch (ignored: Exception) {
             }
             throw e

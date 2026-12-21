@@ -20,6 +20,7 @@ import 'settings/note_row.dart';
 import 'settings/pictures_row.dart';
 import 'settings/printed_panel.dart';
 import 'settings/quick_scan_row.dart';
+import 'settings/restore_aside_row.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_row.dart';
 import 'settings/setting_segments.dart';
@@ -245,7 +246,13 @@ List<_NoteData> _notes(
     _NoteData(Strings.groupBackup, PencilDoodleKind.box, [
       const DataStaysRow(),
       const BackupFileRow(),
-      _LinkRow(Strings.importTitle, Strings.importState, onTap: importBackup),
+      RestoreAsideRow(
+        child: _LinkRow(
+          Strings.importTitle,
+          Strings.importState,
+          onTap: importBackup,
+        ),
+      ),
       if (autoCopy) const AutoCopyRow(),
       const BackupSizeRow(),
       const RemindRow(),

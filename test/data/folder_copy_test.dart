@@ -394,38 +394,98 @@ void main() {
     });
   });
 
-  test(
-    'a collection that started empty after a bad file prunes nothing',
-    () async {
-      // The phone's file was damaged: the app kept it aside and started empty.
-      File('${documents.path}/user_data.json').writeAsStringSync('broken');
-      store = CollectionStore(file: CollectionFile(() async => documents));
-      await store.load();
-      expect(store.keptBadFile, isTrue);
-      backup = BackupService(
-        store: store,
-        documents: () async => documents,
-        temp: () async => Directory('${root.path}/temp'),
-        now: () => now,
-        status: status,
-      );
-      copy = AutoCopyService(
-        backup: backup,
-        status: status,
-        platform: folder,
-        now: () => now,
-      );
-      for (final day in [10, 11, 12, 13]) {
-        folder.files[name(day)] = [1];
-      }
-
-      await copy.choose();
-
-      // The older copies hold the real collection: none of them may go.
-      expect(folder.files.keys, containsAll([name(10), name(11), name(12)]));
-      expect(folder.files.keys, contains(name(19)));
-    },
+  AutoCopyService copyFor(CollectionStore s) => AutoCopyService(
+    backup: BackupService(
+      store: s,
+      documents: () async => documents,
+      temp: () async => Directory('${root.path}/temp'),
+      now: () => now,
+      status: status,
+    ),
+    status: status,
+    platform: folder,
+    now: () => now,
   );
+
+  test('the copy before a set-aside collection survives restarts', () async {
+    // Day 15: the file was damaged and set aside; the app started empty.
+    File('${documents.path}/user_data.json').writeAsStringSync('broken');
+    final first = CollectionStore(
+      file: CollectionFile(() async => documents),
+      now: () => DateTime(2026, 12, 15, 9),
+    );
+    await first.load();
+    expect(first.keptBadFile, isTrue);
+    first.dispose();
+    for (final day in [10, 11, 12, 13, 16, 17, 18]) {
+      folder.files[name(day)] = [day];
+    }
+    // Day 19, a new process: nothing in memory says what happened.
+    store = CollectionStore(file: CollectionFile(() async => documents));
+    await store.load();
+    expect(store.keptBadFile, isFalse);
+    copy = copyFor(store);
+    status.setFolder('content://tree/mk', 'Mk');
+
+    await copy.copyNow();
+
+    // The three newest days, and the last copy made before day 15.
+    expect(folder.files.keys.toSet(), {name(13), name(17), name(18), name(19)});
+  });
+
+  test('on the set-aside day the copy of that day is not replaced', () async {
+    File('${documents.path}/user_data.json').writeAsStringSync('broken');
+    store = CollectionStore(
+      file: CollectionFile(() async => documents),
+      now: () => now,
+    );
+    await store.load();
+    copy = copyFor(store);
+    // This morning's copy still holds the real collection.
+    folder.files[name(19)] = [42];
+
+    await copy.choose();
+
+    expect(folder.files[name(19)], [42]);
+    expect(
+      folder.files.keys,
+      contains('mukihylly-backup-2026-12-19${AutoCopyService.resetSuffix}.mkh'),
+    );
+  });
+
+  test('two files of one day count as one day when pruning', () async {
+    for (final n in [
+      name(16),
+      name(17),
+      name(18),
+      'mukihylly-backup-2026-12-18 (1).mkh',
+    ]) {
+      folder.files[n] = [1];
+    }
+
+    await copy.choose();
+
+    expect(folder.files.keys.toSet(), {
+      name(17),
+      name(18),
+      'mukihylly-backup-2026-12-18 (1).mkh',
+      name(19),
+    });
+  });
+
+  test('no copy is made while the collection file cannot be read', () async {
+    File('${documents.path}/user_data.json').writeAsStringSync('{}');
+    store = CollectionStore(file: _Unreadable(documents));
+    await store.load();
+    expect(store.readOnly, isTrue);
+    copy = copyFor(store);
+    status.setFolder('content://tree/mk', 'Mk');
+    folder.files[name(18)] = [7];
+
+    await copy.copyNow();
+
+    expect(folder.files.keys, [name(18)]);
+  });
 
   test(
     'a change made while a copy is written still counts as not copied',
@@ -465,4 +525,12 @@ class _SlowFolder extends FakeFolder {
     await gate.future;
     files[name] = bytes;
   }
+}
+
+/// A collection file that always fails to read with an I/O error.
+class _Unreadable extends CollectionFile {
+  _Unreadable(Directory dir) : super(() async => dir);
+
+  @override
+  Future<String?> read() async => throw const FileSystemException('I/O error');
 }

@@ -170,6 +170,12 @@ const Map<String, String> stringsSv = {
   'photoCountMany': '{n} bilder',
   'importFileHas': 'Filen har {mugs} och {photos}.',
   'importYouHave': 'Den här telefonen har {mugs} nu.',
+  'restoreAsideTitle': 'Återställ undanlagd samling',
+  'restoreAsideState': 'Undanlagd {date}, {mugs}',
+  'restoreAsideBody': 'Detta tar tillbaka samlingen med {mugs} som lades undan eftersom den inte gick att läsa. Din nuvarande samling läggs undan, så du kan byta tillbaka.',
+  'restoreAsideDone': 'Den undanlagda samlingen är tillbaka.',
+  'restoreAsideFailed':
+      'Den kunde inte återställas. Din samling är oförändrad.',
   'importDone': 'Säkerhetskopian är återställd: {mugs}, {photos}.',
   'retiredIn': 'Utgått {year}',
   'shelfSeriesFilter': 'Serie: {series}',

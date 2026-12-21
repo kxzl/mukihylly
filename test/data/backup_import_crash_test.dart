@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,13 +40,16 @@ void main() {
       '"photo":"photos/a.webp"}}}';
   const newDoc = '{"schema":2,"entries":{"b":{"mark":"owned"}}}';
 
+  void writeJournal({String? before = oldDoc, String after = newDoc}) =>
+      File('${documents.path}/${BackupService.importJournal}')
+          .writeAsStringSync(jsonEncode({'before': before, 'after': after}));
+
   test('killed between the two renames: the old photos come back', () async {
     userData().writeAsStringSync(oldDoc);
     // photos was renamed to photos.old; the staged import never moved in.
     put('photos.old', 'a.webp', 'my only photo');
     put('photos.import', 'b.webp', 'imported');
-    File('${documents.path}/${BackupService.importJournal}')
-        .writeAsStringSync(newDoc);
+    writeJournal();
 
     await BackupService.recoverImport(documents);
 
@@ -61,8 +65,7 @@ void main() {
     userData().writeAsStringSync(oldDoc);
     put('photos.old', 'a.webp', 'my only photo');
     put('photos', 'b.webp', 'imported');
-    File('${documents.path}/${BackupService.importJournal}')
-        .writeAsStringSync(newDoc);
+    writeJournal();
 
     await BackupService.recoverImport(documents);
 
@@ -74,12 +77,12 @@ void main() {
     userData().writeAsStringSync(newDoc);
     put('photos.old', 'a.webp', 'my only photo');
     put('photos', 'b.webp', 'imported');
-    File('${documents.path}/${BackupService.importJournal}')
-        .writeAsStringSync(newDoc);
+    writeJournal();
 
     await BackupService.recoverImport(documents);
 
-    expect(files('photos'), {'b.webp': 'imported'});
+    // The import stands; the old photo stays as an orphan, never deleted.
+    expect(files('photos'), {'b.webp': 'imported', 'a.webp': 'my only photo'});
     expect(dir('photos.old').existsSync(), isFalse);
   });
 
@@ -171,4 +174,89 @@ void main() {
       expect(dir('photos.old').existsSync(), isFalse);
     },
   );
+
+  test('a stale journal never deletes photos taken since', () async {
+    // The import finished, but the journal and photos.old could not be
+    // deleted (I/O errors). The user then added a mug and took its photo.
+    userData().writeAsStringSync(
+      '{"schema":2,"entries":{"b":{"mark":"owned"},"c":{"mark":"owned"}}}',
+    );
+    put('photos.old', 'a.webp', 'pre-import a');
+    put('photos', 'b.webp', 'imported b');
+    put('photos', 'c.webp', 'new c');
+    writeJournal();
+
+    await BackupService.recoverImport(documents);
+
+    expect(files('photos'), {
+      'a.webp': 'pre-import a',
+      'b.webp': 'imported b',
+      'c.webp': 'new c',
+    });
+    expect(dir('photos.old').existsSync(), isFalse);
+  });
+
+  test(
+    'a rollback keeps a same-named import photo aside, not deleted',
+    () async {
+      userData().writeAsStringSync(oldDoc);
+      put('photos.old', 'a.webp', 'old a');
+      put('photos', 'a.webp', 'imported a');
+      writeJournal();
+
+      await BackupService.recoverImport(documents);
+
+      expect(files('photos'), {'a.webp': 'old a'});
+      expect(files('photos.kept'), {'a.webp': 'imported a'});
+    },
+  );
+
+  test('importing the same collection, killed between the renames', () async {
+    // Re-importing the backup just made: before and after are the same text.
+    userData().writeAsStringSync(oldDoc);
+    put('photos.old', 'a.webp', 'my only photo');
+    put('photos.import', 'a.webp', 'same photo');
+    writeJournal(before: oldDoc, after: oldDoc);
+
+    await BackupService.recoverImport(documents);
+
+    expect(files('photos'), {'a.webp': 'my only photo'});
+  });
+
+  test('the same collection, killed after the swap: photos in place', () async {
+    userData().writeAsStringSync(oldDoc);
+    put('photos.old', 'a.webp', 'old a');
+    put('photos', 'a.webp', 'imported a');
+    writeJournal(before: oldDoc, after: oldDoc);
+
+    await BackupService.recoverImport(documents);
+
+    expect(files('photos').keys, ['a.webp']);
+    expect(dir('photos.old').existsSync(), isFalse);
+  });
+
+  test('recovery run twice ends the same', () async {
+    userData().writeAsStringSync(oldDoc);
+    put('photos.old', 'a.webp', 'my only photo');
+    put('photos', 'b.webp', 'imported');
+    writeJournal();
+
+    await BackupService.recoverImport(documents);
+    final once = files('photos');
+    await BackupService.recoverImport(documents);
+
+    expect(files('photos'), once);
+    expect(once, {'a.webp': 'my only photo'});
+    expect(files('photos.kept'), {'b.webp': 'imported'});
+  });
+
+  test('a staged import left by a crash is cleared at start', () async {
+    put('photos', 'a.webp', 'mine');
+    put('photos.import', 'b.webp', 'half staged');
+
+    await BackupService.recoverImport(documents);
+
+    expect(dir('photos.import').existsSync(), isFalse);
+    expect(files('photos'), {'a.webp': 'mine'});
+  });
 }

@@ -391,7 +391,10 @@ void main() {
       // starts: a natural gap, well under one mug.
       final gap = next.top - steps[0].bottom;
       expect(gap, greaterThan(0));
-      expect(gap, lessThan(ShelfView.rowGap + 2 * AppTextSizes.tag * 1.6 + 12));
+      expect(
+        gap,
+        lessThan(ShelfView.rowGap + 2 * AppTextSizes.bodySmall * 1.6 + 12),
+      );
     });
 
     testWidgets('lays out at text scale 2.0 and 360 dp without an overflow', (
@@ -482,8 +485,15 @@ void main() {
       final last = tester.getRect(find.byType(ShelfMug).last);
       expect(ghost.left, greaterThanOrEqualTo(last.right));
       expect(ghost.bottom, closeTo(last.bottom, 14));
-      expect(find.text(Strings.addLabel), findsOneWidget);
-      expect(find.bySemanticsLabel(Strings.addLabel), findsOneWidget);
+      // The same words as the button above the shelf.
+      expect(find.text(Strings.addLabel), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(GhostMug),
+          matching: find.bySemanticsLabel(Strings.addLabel),
+        ),
+        findsOneWidget,
+      );
       handle.dispose();
     });
 

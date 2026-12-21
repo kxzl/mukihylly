@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../l10n/l10n.dart';
 
 /// The kind of release a mug is.
@@ -58,6 +60,7 @@ class Mug {
     this.retired,
     this.edition = MugEdition.regular,
     this.series,
+    this.aliases = const [],
     this.image,
     this.sourceUrl,
     this.valueHint,
@@ -84,6 +87,10 @@ class Mug {
       edition:
           MugEdition.values.asNameMap()[json['edition']] ?? MugEdition.regular,
       series: _optional<String>(json, 'series'),
+      aliases: switch (json['aliases']) {
+        final List<dynamic> list => [...list.whereType<String>()],
+        _ => const [],
+      },
       image: _optional<String>(json, 'image'),
       sourceUrl: _optional<String>(json, 'source_url'),
       valueHint: ValueHint.tryFromJson(json['value_hint']),
@@ -124,6 +131,9 @@ class Mug {
   final int? retired;
   final MugEdition edition;
   final String? series;
+
+  /// Other names the mug is sold or known by. Only for searching.
+  final List<String> aliases;
 
   /// A file name inside the image pack.
   final String? image;
@@ -173,6 +183,7 @@ class Mug {
     'retired': ?retired,
     'edition': edition.name,
     'series': ?series,
+    if (aliases.isNotEmpty) 'aliases': aliases,
     'image': ?image,
     'source_url': ?sourceUrl,
     'value_hint': ?valueHint?.toJson(),
@@ -193,6 +204,7 @@ class Mug {
       other.retired == retired &&
       other.edition == edition &&
       other.series == series &&
+      listEquals(other.aliases, aliases) &&
       other.image == image &&
       other.sourceUrl == sourceUrl &&
       other.valueHint == valueHint &&
@@ -209,6 +221,7 @@ class Mug {
     retired,
     edition,
     series,
+    Object.hashAll(aliases),
     image,
     sourceUrl,
     valueHint,

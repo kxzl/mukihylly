@@ -17,11 +17,11 @@ import '../../routes.dart';
 import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
-import '../../widgets/long_press_hint.dart';
 import '../../widgets/pet_critter.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
+import '../../ui_scale.dart';
 import '../shelf/home_gags.dart';
 import 'all_owned.dart';
 import 'dotted_rule.dart';
@@ -29,9 +29,9 @@ import 'missing_chips.dart';
 import 'missing_filters.dart';
 
 /// The Not yet owned page, as the slivers of its book page: the catalog
-/// without the owned mugs, in the order of the sort setting, with a search
-/// slip over the names and the two filter groups. A mug on the wishlist stays
-/// in the list. Rows are printed on the page (name, meta, a dotted rule); the
+/// without the owned mugs, in the order of the sort setting, under a "Find a
+/// mug" button (the search over all mugs) and the filters. A mug on the
+/// wishlist stays in the list. Rows are printed on the page (name, meta, a dotted rule); the
 /// die-cut mug in its slot and the heart disc stand up. Pressing and holding a
 /// row opens the quick actions menu. When every mug is owned it shows
 /// [AllOwnedPanel]. The page ([BookPage]) owns the scroll and the room at the
@@ -47,7 +47,6 @@ class MissingBody extends StatefulWidget {
 }
 
 class _MissingBodyState extends State<MissingBody> {
-  String _query = '';
   late MissingFilters _filters = MissingFilters(
     wishlistOnly: widget.wishlistOnly,
   );
@@ -89,59 +88,82 @@ class _MissingBodyState extends State<MissingBody> {
     if (base.isEmpty) {
       return const SliverToBoxAdapter(child: AllOwnedPanel());
     }
-    final lower = _query.trim().toLowerCase();
     final shown = [
       for (final m in base)
-        if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id)) &&
-            matchesQuery(m, lower))
-          m,
+        if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id))) m,
     ];
+    final roomy = UiScale.isRoomy(context);
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: Column(
-            children: [
-              _SearchField(onChanged: (text) => setState(() => _query = text)),
-              MissingFilterChips(
-                filters: _filters,
-                onChanged: (next) => setState(() => _filters = next),
-              ),
-              // Printed: the count is a line of text, not a tag.
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.m,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    Strings.mugCount(shown.length),
-                    style: pencilLabelStyle(
-                      context,
-                      AppTextSizes.tag,
-                      context.pencil.colors.ink,
+          // With large text the words of the buttons stop growing sooner, and
+          // with larger still the count is left out: the first mug comes first.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: roomy ? UiScale.roomyButtonText : double.infinity,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.m,
+                    AppSpacing.s,
+                    AppSpacing.m,
+                    AppSpacing.xs,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: PencilButton(
+                      key: const ValueKey('missing-find'),
+                      label: Strings.findMug,
+                      glyph: PencilGlyph.search,
+                      primary: false,
+                      maxLines: 2,
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.find),
                     ),
                   ),
                 ),
-              ),
-              // The bird's corner stays free of the hint, a line that is
-              // shown on the first visits.
-              const Padding(
-                padding: EdgeInsets.only(right: _birdSize),
-                child: LongPressHint(),
-              ),
-            ],
+                MissingFilterChips(
+                  filters: _filters,
+                  onChanged: (next) => setState(() => _filters = next),
+                ),
+                // Printed: the count is a line of text, not a tag.
+                if (UiScale.textFactorOf(context) < BookTokens.largeTextScale)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.m,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        Strings.mugCount(shown.length),
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.bodySmall,
+                          context.pencil.colors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         if (shown.isEmpty)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.l),
-              child: Center(
-                child: Text(
-                  lower.isEmpty ? Strings.noMatchFilters : Strings.noMatch,
-                  textAlign: TextAlign.center,
-                ),
+              child: Column(
+                spacing: AppSpacing.m,
+                children: [
+                  Text(Strings.noMatchFilters, textAlign: TextAlign.center),
+                  PencilButton(
+                    label: Strings.showAll,
+                    primary: false,
+                    onPressed: () =>
+                        setState(() => _filters = const MissingFilters()),
+                  ),
+                ],
               ),
             ),
           )
@@ -163,28 +185,6 @@ class _MissingBodyState extends State<MissingBody> {
   }
 }
 
-class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onChanged});
-
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.s,
-      ),
-      child: PencilTextField(
-        key: const ValueKey('missing-search'),
-        hint: Strings.searchHint,
-        onChanged: onChanged,
-        textInputAction: TextInputAction.search,
-      ),
-    );
-  }
-}
-
 /// Between the year, series, status and edition in a row (a middle dot).
 const String _statusJoin = ' \u00b7 ';
 
@@ -192,7 +192,10 @@ const String _statusJoin = ' \u00b7 ';
 const double _birdSize = 62;
 
 /// The width the heart takes at the end of a row, with its margin.
-const double _heartSpace = AppSizes.tap + AppSpacing.s;
+const double _heartSpace = _heartSize + AppSpacing.s;
+
+/// The heart disc: a 58 dp target with a 32 dp glyph.
+const double _heartSize = 58;
 
 /// One mug of the list, printed on the page: the die-cut mug stands on the
 /// left, the name and the meta line are text, the heart disc stands on the
@@ -217,9 +220,8 @@ class _MugRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final meta = Strings.mugMeta(mug.year, mug.localSeries);
     final retired = mug.retired;
-    final status = retired == null
-        ? Strings.inShops
-        : Strings.retiredIn(retired);
+    // No "in shops now": an empty retired year does not mean that.
+    final status = retired == null ? null : Strings.retiredIn(retired);
     final edition = mug.isSeasonalOrLimited
         ? Strings.edition(mug.edition)
         : null;
@@ -228,9 +230,28 @@ class _MugRow extends StatelessWidget {
     final metaLine = [
       if (mug.year != null) '${mug.year}',
       ?mug.localSeries,
-      status,
+      ?status,
       ?edition,
     ].join(_statusJoin);
+    // With large text the picture comes first and the words have the width
+    // under it.
+    final roomy = UiScale.isRoomy(context);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.xs,
+      children: [
+        Text(
+          mug.localName,
+          style: pencilLabelStyle(
+            context,
+            AppTextSizes.button,
+            context.pencil.colors.ink,
+          ),
+        ),
+        Text(metaLine, style: text.bodySmall),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
@@ -239,8 +260,12 @@ class _MugRow extends StatelessWidget {
         0,
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: roomy
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: GestureDetector(
@@ -254,7 +279,7 @@ class _MugRow extends StatelessWidget {
                     semanticLabel: [
                       mug.localName,
                       ?meta,
-                      status,
+                      ?status,
                       ?edition,
                     ].join(', '),
                     builder: (context, press, lift, focused) => Semantics(
@@ -263,7 +288,12 @@ class _MugRow extends StatelessWidget {
                             showMugMenu(context, mug),
                       },
                       child: ExcludeSemantics(
-                        child: Row(
+                        child: Flex(
+                          direction: roomy ? Axis.vertical : Axis.horizontal,
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: roomy
+                              ? CrossAxisAlignment.start
+                              : CrossAxisAlignment.center,
                           spacing: AppSpacing.sm,
                           children: [
                             PencilLiftChild(
@@ -271,24 +301,7 @@ class _MugRow extends StatelessWidget {
                               lift: lift,
                               child: _RowMug(mug: mug, index: index),
                             ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: AppSpacing.xs,
-                                children: [
-                                  Text(
-                                    mug.localName,
-                                    style: pencilLabelStyle(
-                                      context,
-                                      AppTextSizes.button,
-                                      context.pencil.colors.ink,
-                                    ),
-                                  ),
-                                  Text(metaLine, style: text.bodySmall),
-                                ],
-                              ),
-                            ),
+                            if (roomy) words else Expanded(child: words),
                           ],
                         ),
                       ),
@@ -313,8 +326,8 @@ class _MugRow extends StatelessWidget {
                       // count, never over a name.
                       if (index == 0)
                         Positioned(
-                          bottom: AppSizes.tap - 6,
-                          right: -(_birdSize - AppSizes.tap) / 2,
+                          bottom: _heartSize - 6,
+                          right: -(_birdSize - _heartSize) / 2,
                           child: BookGag(
                             spot: HomeGags.missingHeart,
                             interactive: true,
@@ -367,6 +380,7 @@ class _RowMug extends StatelessWidget {
                 mug: mug,
                 size: HomeBookTokens.missingMug,
                 dieCut: true,
+                colour: true,
               ),
             ),
           ],
@@ -402,6 +416,7 @@ class _Heart extends StatelessWidget {
             ),
           ),
           child: PencilStickerButton(
+            size: _heartSize,
             glyph: PencilGlyph.wishlistOutline,
             label: wished ? Strings.wishRemove : Strings.wishAdd,
             onPressed: () => toggleMark(context, mug.id, Mark.wishlist),

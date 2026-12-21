@@ -143,7 +143,7 @@ class GhostName extends StatelessWidget {
           textAlign: TextAlign.center,
           style: pencilLabelStyle(
             context,
-            AppTextSizes.tag,
+            AppTextSizes.bodySmall,
             context.pencil.colors.ink.withValues(
               alpha: HomeBookTokens.ghostAlpha + 0.3,
             ),

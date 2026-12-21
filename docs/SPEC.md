@@ -213,8 +213,17 @@ Made by the owner on 2026-12-03 unless noted.
   5. Delete the old pack and picture from the host (Cloudflare Pages deploy or R2 object), keep pictures out of the
      public repository (no binaries, `AGENTS.md`), and answer the issue.
 - **Not yet owned:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
-  seasonal or limited).
-- **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
+  seasonal or limited). The filters are one button, "Show only...", that names what is chosen, and a Wishlist chip
+  (with large text the wishlist is behind the button too). Pictures are in full colour. A row does not say "in shops
+  now".
+- **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
+  and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
+  have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
+  opened from the shelf and from Not yet owned, which has no search field of its own.
+- **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
+  shelf scrolls, also on a shelf filtered to a series. The ghost mug stays.
+- **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
+  a row, and the list ends above the tabs. per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
   value and the counts. Values are rough guides, not valuations.
 - **Support:** GitHub Sponsors only, with a "Thank you, sponsors" page (see above). Sponsoring unlocks nothing, and no

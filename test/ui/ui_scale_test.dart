@@ -414,41 +414,17 @@ void main() {
     });
   });
 
-  group('the filter chips on Not yet owned', () {
+  group('the filters on Not yet owned', () {
     for (final size in UiSize.values) {
-      testWidgets('wrap, whole on a 360 dp screen, at ${size.name}', (
+      testWidgets('are whole on a 360 dp screen, at ${size.name}', (
         tester,
       ) async {
         await pumpAt(tester, AppRoutes.missing, size: size);
-        expect(
-          find.byWidgetPredicate(
-            (w) =>
-                w is SingleChildScrollView &&
-                w.scrollDirection == Axis.horizontal,
-          ),
-          findsNothing,
-        );
-        for (final label in [
-          Strings.filterAll,
-          Strings.filterShops,
-          Strings.filterRetired,
-          Strings.filterSeasonal,
-          Strings.filterLimited,
-          Strings.filterWishlist,
-        ]) {
-          final chip = find.widgetWithText(PencilChip, label);
-          expect(chip, findsOneWidget, reason: label);
-          expect(
-            tester.getTopLeft(chip).dx,
-            greaterThanOrEqualTo(0),
-            reason: label,
-          );
-          expect(
-            tester.getBottomRight(chip).dx,
-            lessThanOrEqualTo(360.01),
-            reason: label,
-          );
-        }
+        final button = find.byKey(const ValueKey('show-only'));
+        expect(button, findsOneWidget);
+        expect(tester.getTopLeft(button).dx, greaterThanOrEqualTo(0));
+        expect(tester.getBottomRight(button).dx, lessThanOrEqualTo(360.01));
+        expect(tester.takeException(), isNull);
       });
     }
   });

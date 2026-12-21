@@ -187,11 +187,23 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.index = 0,
     this.glyph,
     this.pullTab = false,
+    this.maxLines = 1,
+    this.glyphSize = _T.buttonGlyph,
+    this.tight = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool primary;
+
+  /// How many lines the label may take before it is cut.
+  final int maxLines;
+
+  /// The size of [glyph].
+  final double glyphSize;
+
+  /// Less room at the sides, for two buttons side by side.
+  final bool tight;
 
   /// True for the pull-tab shape.
   final bool pullTab;
@@ -261,9 +273,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
               padding: EdgeInsets.symmetric(
                 horizontal:
                     _T.buttonBand +
-                    _T.calmSide +
-                    AppSpacing.m +
+                    (tight ? AppSpacing.xs : _T.calmSide + AppSpacing.m) +
                     (pullTab ? PencilPopUp.slotWidth : 0),
+                vertical: maxLines > 1 ? AppSpacing.s : 0,
               ),
               child: Center(
                 widthFactor: 1,
@@ -272,12 +284,13 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                   padding: const EdgeInsets.only(bottom: _T.labelLift),
                   child: _withGlyph(
                     glyph,
-                    _T.buttonGlyph,
+                    glyphSize,
                     color,
                     disabled: onPressed == null,
                     Text(
                       label,
-                      maxLines: 1,
+                      maxLines: maxLines,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: pencilLabelStyle(
                         context,

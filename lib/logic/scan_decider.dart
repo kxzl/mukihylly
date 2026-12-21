@@ -34,12 +34,19 @@ class ScanDecision {
 /// look at a frame is fed in with the time it was taken, and the answer says
 /// what to show and whether a mug is sure.
 ///
-/// - A mug is sure at once when one analysed frame passes the matcher's
-///   auto-add rule, or when it is the top mug on [needed] analysed frames in a
-///   row, each scoring at least [askScore]. A moving or blurry frame starts
-///   no look but does not break the run; an empty outline does. Sure opens the question "Is this the right mug?"; an automatic
-///   add (setting) happens only for a frame that passed the strict rule (the
-///   scan screen checks it).
+/// - Ask first (owner, 2026-12-21): a mug is sure, and the app asks "Is this
+///   the right mug?", as soon as one look passes the one-look rule
+///   ([oneLookScore], [oneLookMargin] ahead of the second mug), or the same
+///   top mug passes the run rule ([askScore], [askMargin]) on [needed] looks
+///   in a row, or one look passes the matcher's strict auto-add rule. A look
+///   lifted by the user's own reference ([MatchCandidate.personal]) asks on
+///   one look at [personalAskScore] and [personalAskMargin], and never counts
+///   toward the run. A moving or blurry frame starts no look but does not
+///   break the run; an empty outline does. "No" on the question shows the
+///   strip without that mug; an automatic add (setting) happens only for a
+///   frame that passed the strict rule (the scan screen checks it).
+/// - The margin is to the second mug, twins included: two near twins (the
+///   same print in two sizes) never ask; the strip shows both.
 /// - After a mug was dealt with it is blocked until the outline has been empty,
 ///   or has shown another mug, for [awayMs] without the mug between.
 /// - With no sure mug, the same top mug at [stripScore] or more on [needed]
@@ -51,15 +58,17 @@ class ScanDecision {
 ///   outline for [stripGoneMs] clears it here.
 class ScanDecider {
   ScanDecider({
-    this.needed = 2,
-    this.askMargin = 0,
+    this.needed = defaultNeeded,
+    this.askScore = defaultAskScore,
+    this.askMargin = defaultAskMargin,
+    this.oneLookScore = defaultOneLookScore,
+    this.oneLookMargin = defaultOneLookMargin,
     this.personalAskScore = defaultPersonalAskScore,
-    this.personalAskMargin = defaultAskMargin,
+    this.personalAskMargin = defaultPersonalAskMargin,
     this.stripLooks = 2,
     this.awayMs = 1500,
     this.unsureMs = 1000,
     this.stripGoneMs = 1000,
-    this.askScore = defaultAskScore,
     this.stripScore = defaultStripScore,
   });
 
@@ -84,46 +93,56 @@ class ScanDecider {
   int _nearRun = 0;
   int _unsureRun = 0;
 
-  /// The score from which the top mug counts toward a question even when the
-  /// auto-add rule says no (too close to the second mug, a twin, or under its
-  /// stricter limit T). The auto-add rule was fitted on product photos and
-  /// almost never passed on live phone frames, so the question never came.
-  /// The question is cheap to answer ("No" opens the list), and the same mug
-  /// on two frames in a row is evidence of its own. Not tuned on phone frames
-  /// yet: the diagnostics build logs every frame's top score.
-  static const double defaultAskScore = askScoreCutout;
+  /// The one-look rule (owner, 2026-12-21: "if confidence is high enough just
+  /// present 'is this right' right away"). A wrong question costs one tap
+  /// ("No" shows the strip), so the target is at least 90% right questions,
+  /// not the 2% cap of the old auto-confirm bar (0.88 on 3 looks, which on
+  /// the phone came 5 to 15 s late). Fitted 2026-12-21 on the real-photo
+  /// benchmark (DINOv2-224, mug-only catalog, 315 looks of which 39 are of
+  /// mugs not in the catalog; a twin or a non-catalog mug counts as wrong):
+  /// 0.78 and 0.04 ahead ask on 21% of cut-out looks with 94% right, 12% of
+  /// box looks with 95% right. On the phone (builds 2012 to 2019, live
+  /// cut-out) it asks on the first look for the owner's m-17 and m-19 and
+  /// never for the m-17 look read as its mini twin (0.744, 0.008 ahead).
+  static const double defaultOneLookScore = 0.78;
+  static const double defaultOneLookMargin = 0.04;
 
-  /// The ask score for looks that match a segmented cut-out. Fitted on the
-  /// benchmark of real photos (2026-12-19, DINOv2-224, 276 positive and 39
-  /// negative looks): at 0.72, 38% of the mugs shown were wrong; at 0.88
-  /// none were (22 shown). Refit against the mug-only catalog (#153): still
-  /// 0.88 (20 shown, none wrong; 0.72: 40% wrong). Target: at most 2% wrong
-  /// suggestions.
-  static const double askScoreCutout = 0.88;
+  /// See [defaultOneLookScore].
+  final double oneLookScore;
+  final double oneLookMargin;
 
-  /// The ask score for looks that match a box crop (no segmenter): the same
-  /// fit on box crops gives 0.83 (22 shown, none wrong; 0.82: 1 of 29;
-  /// mug-only catalog: 0.83, 18 shown, none wrong).
-  static const double askScoreBox = 0.83;
+  /// The run rule: the same top mug on [defaultNeeded] looks in a row, each at
+  /// least 0.74 and 0.03 ahead of the second. With the one-look rule, on
+  /// pairs of looks of one scene (a real photo and its camera-degraded copy,
+  /// 122 pairs): asks on 30% (cut-out) and 17% (box) of scenes, 97% and 95%
+  /// right; on the synthetic set (868 pairs) 94%, 100% right. The phone's
+  /// m-19 of build 2015 (0.756 and 0.766, 0.07 and 0.05 ahead) asks on the
+  /// second look.
+  static const double defaultAskScore = 0.74;
+  static const double defaultAskMargin = 0.03;
+  static const int defaultNeeded = 2;
 
+  /// The looks in a row the run rule needs.
   final int needed;
 
   /// How far ahead of the second mug (twins included) a look's top mug must
-  /// be to count toward the question. A tie (two near twins) never asks; the
-  /// strip shows them instead.
+  /// be to count toward the run. A tie (two near twins) never asks; the strip
+  /// shows them instead.
   final double askMargin;
 
   /// The ask score for a look whose top mug was lifted by the user's own
-  /// reference ([MatchCandidate.personal]). Higher than [askScore]: on the
-  /// real-photo benchmark, a photo used as a reference for another photo of
-  /// the same mug passed 0.92 in 17% (cut-out) to 36% (box) of pairs, twin
-  /// pairs never (6 of 66 passed 0.88) and other mugs never (0 of 86,960).
+  /// reference ([MatchCandidate.personal]), on one look. Higher than
+  /// [oneLookScore]: on the real-photo benchmark, a photo used as a reference
+  /// for another photo of the same mug passed 0.92 in 17% (cut-out) to 36%
+  /// (box) of pairs, twin pairs never (6 of 66 passed 0.88) and other mugs
+  /// never (0 of 86,960). Fitted per pair, so one look is enough.
   final double personalAskScore;
 
   static const double defaultPersonalAskScore = 0.92;
+  static const double defaultPersonalAskMargin = 0.03;
 
   /// How far a look lifted by the user's own reference must be ahead of the
-  /// second mug (twins included) to count toward the question.
+  /// second mug (twins included) to ask.
   final double personalAskMargin;
 
   /// The own-reference rule for cut-out looks (MUKI_LIVE_SEG): a score of
@@ -131,16 +150,16 @@ class ScanDecider {
   /// benchmark (one photo as the reference, another as the look; the lead
   /// over the catalog's best other mug): 0 passes of 66 twin pairs, 76,122
   /// other-mug pairs and 10,212 non-catalog pairs, 28% of 264 same-mug pairs.
-  /// A lead of 0.12 lets one twin pair pass. On the phone (build 2015) the
-  /// owner's m-19 re-scans scored 0.79 to 0.93 at leads of 0.11 to 0.23 and
-  /// would have asked on the third look of a run. Box looks keep 0.92 and
-  /// 0.03: at 0.82 and 0.15, 6 other-mug pairs passed there.
+  /// A lead of 0.12 lets one twin pair pass. On the phone (build 2019) the
+  /// owner's re-scans of m-17 and m-19 scored 0.85 to 0.99 at leads of 0.17
+  /// to 0.26: the question on the first look. Box looks keep 0.92 and 0.03:
+  /// at 0.82 and 0.15, 6 other-mug pairs passed there.
   static const double personalAskScoreCutout = 0.82;
 
   /// A look lifted by the user's own reference that misses the rule by a
   /// little (score within [nearSlack] of [personalAskScore], lead at least
   /// half of [personalAskMargin]) holds the strip back: the strip stops the
-  /// loop, and the next looks would likely ask (phone, build 2015, 23:19:27).
+  /// loop, and the next look would likely ask (phone, build 2015, 23:19:27).
   /// The hold ends after [nearLooks] such looks or [nearMs], so the strip
   /// always comes in the end.
   static const double nearSlack = 0.06;
@@ -151,16 +170,6 @@ class ScanDecider {
   /// How many looks in a row the strip needs (same top mug, or the same two
   /// mugs swapping places).
   final int stripLooks;
-
-  /// The multi-look rule of the live scan (2026-12-19): the same top mug on 3
-  /// looks in a row, each at least [askScoreCutout] and [defaultAskMargin]
-  /// ahead of the second. Fitted on the real-photo benchmark and the
-  /// synthetic set against the mug-only catalog: at 0.88 / 0.03, 0 of 17 and
-  /// 0 of 565 looks that pass were wrong; at 0.78, 4 of 77 real photos were
-  /// (5%), over the 2% cap. Repeated looks of one scene are not independent,
-  /// so 3 looks do not lower that rate much; they stop a single odd look.
-  static const int defaultNeeded = 3;
-  static const double defaultAskMargin = 0.03;
 
   /// See [defaultAskScore].
   final double askScore;
@@ -256,18 +265,22 @@ class ScanDecider {
     _steadySince ??= at;
     String? sure;
     final second = result.top.length > 1 ? result.top[1].score : 0.0;
-    final margin = result.top.first.score - second;
+    final top = result.top.first.score;
+    final margin = top - second;
     final mine = result.top.first.personal;
-    final bar = mine ? personalAskScore : askScore;
-    final lead = mine ? personalAskMargin : askMargin;
-    if (result.top.first.score >= bar && margin >= lead) {
+    // A look lifted by the user's own reference asks on its own rule only:
+    // the reference lifts its mug's score, so the catalog bars do not hold.
+    final oneLook = mine
+        ? top >= personalAskScore && margin >= personalAskMargin
+        : top >= oneLookScore && margin >= oneLookMargin;
+    final counts = oneLook || (!mine && top >= askScore && margin >= askMargin);
+    if (counts) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       // A frame that also passes the strict auto-add rule is enough by
-      // itself: the question comes on the first look (owner, 2026-12-19:
-      // recognise the mug as soon as it is visible). Under the ask score
-      // even a strict pass shows nothing: too many of those were wrong.
-      if (_streak >= needed || result.autoAdd) sure = id;
+      // itself, like a one-look pass (owner, 2026-12-19: recognise the mug
+      // as soon as it is visible).
+      if (oneLook || _streak >= needed || result.autoAdd) sure = id;
     } else {
       _streakId = null;
       _streak = 0;

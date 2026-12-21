@@ -1584,6 +1584,11 @@ abstract final class Strings {
   static String get scanConfirmTitle =>
       _t('scanConfirmTitle', 'Is this the right mug?');
 
+  /// What a screen reader says when that card opens: the question with the
+  /// mug's name.
+  static String scanConfirmSpoken(String name) =>
+      _f('scanConfirmSpoken', 'Is this {name}?', {'name': name});
+
   /// Button on that card: add the mug.
   static String get scanConfirmYes => _t('scanConfirmYes', 'Yes, add');
 
@@ -1613,6 +1618,16 @@ abstract final class Strings {
   /// Button on that strip that opens the list of the five likeliest mugs.
   static String get scanMore => _t('scanMore', 'More');
   static String get scanAgain => _t('scanAgain', 'Scan again');
+
+  /// Button on that strip that opens a search of the whole catalog by name.
+  static String get scanSearch => _t('scanSearch', 'Search');
+
+  /// Heading of the scan screen's search of the catalog.
+  static String get scanSearchTitle => _t('scanSearchTitle', 'Find the mug');
+
+  /// Shown in that search when no mug name has the text.
+  static String get scanSearchEmpty =>
+      _t('scanSearchEmpty', 'No mug by that name');
 
   /// The mug was added, but the user's own photo could not be cut out.
   static String get scanOwnPhotoFailed => _t(

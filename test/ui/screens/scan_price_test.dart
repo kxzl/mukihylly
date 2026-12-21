@@ -67,10 +67,10 @@ void main() {
   group('suggested price in the top 5 rows', () {
     testWidgets('only the row of a mug with a value has one', (tester) async {
       final rig = await live.openLive(tester, [
-        live.always(live.matched(base.sure('gamma'))),
+        live.always(live.matched(base.unsure(['gamma', 'beta']))),
       ]);
-      await rig.feed(tester, 1600);
-      await tester.tap(live.no);
+      await rig.feed(tester, 2000);
+      await tester.tap(live.more);
       await tester.pumpAndSettle();
       expect(base.choice('gamma'), findsOneWidget);
       expect(base.choice('beta'), findsOneWidget);

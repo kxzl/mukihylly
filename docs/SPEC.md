@@ -232,12 +232,23 @@ Made by the owner on 2026-12-03 unless noted.
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
-  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. One
-  look whose top mug scores at least the ask score and passes the strict auto-add rule, or the same top mug on three
-  looks in a row, each scoring at least the ask score and 0.03 ahead of the second mug (twins included; a tie shows
-  the strip), makes the app **ask "Is this the right mug?"** with the live cut-out next to the
-  catalog picture, the name, year and series. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
-  tick); "No" lists the top 5 with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
+  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it.
+  **Ask first (owner, 2026-12-21: "if confidence is high enough just present 'is this right' right away; if clicked
+  no then get 3 suggestions").** One look whose top mug scores at least 0.78 and is 0.04 ahead of the second mug, or
+  the same top mug on two looks in a row, each at least 0.74 and 0.03 ahead, or one look that passes the strict
+  auto-add rule, makes the app **ask "Is this the right mug?"** at once, before any strip, with the live cut-out next
+  to the catalog picture, the name, year and series (a screen reader hears "Is this <name>?"). The margin is to the
+  second mug, twins included: two near twins never ask, the strip shows both. A wrong question costs one tap, so the
+  rule aims at 9 in 10 questions right, not the old 2% cap. Fitted 2026-12-21 on the real-photo benchmark
+  (DINOv2-224, mug-only catalog, 315 looks, 39 of mugs not in the catalog; a twin or a non-catalog mug counts as
+  wrong): one look asks on 21% of cut-out looks with 94% right (box: 12%, 95%); with the two-look rule, on 122 pairs
+  of looks of one scene, 30% of scenes with 97% right (box: 17%, 95%). On the phone logs of builds 2012 to 2019 it
+  asks on the first or second look for each of the owner's m-17 and m-19 approaches, and never for the m-17 look read
+  as its mini twin. The old rule (0.88 on three looks) asked on none of those; the card came 5 to 15 s late, after a
+  strip pick. "Yes, add" adds it with the catalog picture (Undo chip, count, haptic
+  tick); **"No" shows the strip of the next three likeliest mugs** (never the one turned down) with "More" (the top 5
+  without it), "Scan again" and "Search" (the whole catalog by name; a pick there adds the mug and teaches the phone
+  like a strip tap). A shutter or gallery photo's "No" lists the others with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
   again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
   background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
   automatically" is on (off by default); then a frame that passed the strict rule is baked (style C) and matched
@@ -248,8 +259,9 @@ Made by the owner on 2026-12-03 unless noted.
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
   them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
   score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
-  question at 0.82 or more and 0.15 ahead of every other mug (fitted on the real-photo benchmark: no twin, other-mug or
-  non-catalog pair passes); box looks need 0.92 and 0.03. The 3-look rule still applies. A look lifted by one that misses the rule
+  question on one look at 0.82 or more and 0.15 ahead of every other mug (fitted per pair on the real-photo
+  benchmark: no twin, other-mug or non-catalog pair passes; build 2019 re-scans scored 0.85 to 0.99, 0.17 to 0.26
+  ahead); box looks need 0.92 and 0.03. Such a look never counts toward the two-look catalog rule. A look lifted by one that misses the rule
   by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
   run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
   of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
@@ -258,14 +270,14 @@ Made by the owner on 2026-12-03 unless noted.
   at least 0.5, led two looks at least 1 s apart; then a strip of that look's three likeliest catalog mugs shows above
   the controls and is **frozen**: no look runs and nothing in it changes until the user taps a mug (adds it with the
   catalog picture), "More" (the top 5 of the same look) or "Scan again" (owner, 2026-12-19: a finger over the mug made
-  the suggestions change many times a second). Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
+  the suggestions change many times a second). The strip also has "Search", the whole catalog by name. Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
   photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
   The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
   real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
-  cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The ask
-  score is fitted on the same benchmark for at most 2% wrong mugs shown: 0.83 for box crops, 0.88 for cut-outs (at
-  the old 0.72, 38% of the mugs asked about were wrong). The catalog vectors stay segmented cut-outs.
+  cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
+  ask-first rule above is the same for box crops and cut-outs (until 2026-12-21 the bar was 0.83 and 0.88 on three
+  looks, fitted for at most 2% wrong). The catalog vectors stay segmented cut-outs.
   `tools/push_frames.sh`).
   Every scan photo is written and deleted through `PhotoStore` (WebP on Android, under the lock of the mug): the file
   is written before the entry, the collection is saved (checked) before any other file goes, and Undo deletes the photo

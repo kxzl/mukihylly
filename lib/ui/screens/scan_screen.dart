@@ -798,6 +798,10 @@ class _ScanScreenState extends State<ScanScreen>
     Float32List? learn,
   }) async {
     final adder = _adder!;
+    // Whatever way it was picked, and also when the user keeps the one they
+    // have: the mug is likely still in the outline and is not asked about
+    // again until it has been away.
+    _decider.dealtWith(mug.id);
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
         _say(Strings.scanCopyLimit(mug.localName));
@@ -926,11 +930,12 @@ class _ScanScreenState extends State<ScanScreen>
       _undoable = null;
       _added.remove(added);
     });
+    // The mug was not dealt with after all.
+    if (_decider.blocked == added.mugId) _decider.dismiss();
     // A wrong live add: the mug is likely still in the outline and blocked,
     // so the user gets the list of likely mugs at once, not a dead end.
     final live = _addedFrom[added];
     if (live != null && !_busy) {
-      _decider.dismiss();
       _openChoices(live.result, cutout: live.cutout);
     }
     final learned = _learned[added];

@@ -979,6 +979,94 @@ void main() {
     });
   });
 
+  group('a mug the user picked is dealt with', () {
+    /// The look of the mug that was just taught to the phone.
+    MatchResult lifted(String id) => MatchResult(
+      top: [
+        MatchCandidate(id, 0.96, personal: true),
+        const MatchCandidate('delta', 0.7),
+      ],
+      autoAdd: false,
+    );
+
+    /// Looks that are unsure until [picked] is set, then clearly that mug.
+    late String? picked;
+    setUp(() => picked = null);
+    FutureOr<FrameOutcome> look() => matched(
+      withLook(
+        picked == null
+            ? base.unsure(['alpha', 'beta', 'gamma'])
+            : lifted(picked!),
+      ),
+    );
+
+    Future<void> noSecondQuestion(WidgetTester tester, Rig rig) async {
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned(picked!),
+        reason: 'the add',
+      );
+      await tester.pumpAndSettle();
+      final calls = rig.analyzer.calls;
+      await rig.feed(tester, 8000);
+      expect(rig.analyzer.calls, greaterThan(calls), reason: 'it looks on');
+      expect(confirm, findsNothing);
+      expect(find.text(Strings.scanHaveBody), findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    testWidgets('from the strip', (tester) async {
+      final rig = await openLive(tester, [look]);
+      await rig.feed(tester, 2000);
+      picked = 'beta';
+      await tester.tap(stripMug('beta'));
+      await noSecondQuestion(tester, rig);
+    });
+
+    testWidgets('from More', (tester) async {
+      final rig = await openLive(tester, [look]);
+      await rig.feed(tester, 2000);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      picked = 'gamma';
+      await tester.tap(base.choice('gamma'));
+      await noSecondQuestion(tester, rig);
+    });
+
+    testWidgets('from the search', (tester) async {
+      final rig = await openLive(tester, [look]);
+      await rig.feed(tester, 2000);
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('scan-search-field')),
+        'delta',
+      );
+      await tester.pumpAndSettle();
+      picked = 'delta';
+      await tester.tap(find.byKey(const ValueKey('scan-search-delta')));
+      await noSecondQuestion(tester, rig);
+    });
+
+    testWidgets('an owned mug whose copy was turned down is not asked about '
+        'again', (tester) async {
+      final rig = await openLive(
+        tester,
+        [look],
+        entries: {'beta': base.owned()},
+      );
+      await rig.feed(tester, 2000);
+      picked = 'beta';
+      await tester.tap(stripMug('beta'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanHaveBody), findsOneWidget);
+      await tester.tap(find.text(Strings.scanHaveNo));
+      await noSecondQuestion(tester, rig);
+      expect(rig.store.value.entryOf('beta')!.duplicates, 0);
+    });
+  });
+
   group('the phone learns the user\'s mugs', () {
     testWidgets('a strip tap keeps the look for that mug; Undo drops it', (
       tester,

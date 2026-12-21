@@ -351,6 +351,16 @@ class ScanDecider {
     if (_pill == ScanPill.done) _pill = ScanPill.fit;
   }
 
+  /// The user said which mug this is (a pick in the strip, the search or a
+  /// list, or a photo): [mugId] is in cool-down like a mug the app was sure
+  /// of, so it is not asked about again while it stays in the outline.
+  void dealtWith(String mugId) {
+    _blocked = mugId;
+    _dismissed = false;
+    _awaySince = null;
+    pause();
+  }
+
   /// A pause (a card or sheet was open, the app went away): the run and the
   /// steady clock start over; the cool-down stays.
   void pause() {

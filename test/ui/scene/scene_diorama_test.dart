@@ -442,6 +442,33 @@ void main() {
     );
     expect(mask, strip.shift(BookTokens.shadowOffset));
   });
+
+  test(
+    'a pack scene loads its pictures from its folder, at the same sizes',
+    () {
+      const strip = SceneStrip(file: 'p/strip.webp', y: 0, x: 0, w: 0.5);
+      const bundled = SceneArt(sky: 'p/sky.webp', strips: [strip], front: 0);
+      const packed = SceneArt(
+        sky: 'p/sky.webp',
+        strips: [strip],
+        front: 0,
+        folder: '/docs/scene_pack/v1',
+      );
+      final a = SceneDiorama.layerImages(bundled, 400, 2);
+      final b = SceneDiorama.layerImages(packed, 400, 2);
+      for (var i = 0; i < a.length; i++) {
+        final ra = a[i] as ResizeImage;
+        final rb = b[i] as ResizeImage;
+        expect(rb.width, ra.width);
+        expect(ra.imageProvider, isA<AssetImage>());
+        expect(rb.imageProvider, isA<FileImage>());
+      }
+      expect(
+        (SceneDiorama.sceneImage(packed, 'p/sky.webp') as FileImage).file.path,
+        '/docs/scene_pack/v1/p/sky.webp',
+      );
+    },
+  );
 }
 
 /// A notifier that counts its listeners.

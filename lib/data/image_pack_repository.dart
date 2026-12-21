@@ -17,6 +17,10 @@ import 'pack_file.dart';
 /// check, keep and remove. It keeps `<documents>/image_pack/pack.mkh` and
 /// `pack.json` (the version). Nothing downloads until [download] is called, and
 /// the UI calls it only after the user has confirmed.
+///
+/// The download, its checks, the cancel and the remove are shared with the
+/// scene pack (`ScenePackRepository`), which overrides the protected parts:
+/// its folder, its manifest entry, what it installs and what it reads back.
 class ImagePackRepository extends ValueNotifier<ImagePackState> {
   ImagePackRepository({
     required this.documents,
@@ -66,8 +70,28 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
     if (!_disposed) value = state;
   }
 
+  /// The folder under the documents folder this pack lives in.
+  @protected
+  String get folderName => 'image_pack';
+
+  /// The manifest entry to download, or null when there is nothing to get:
+  /// no manifest, no pack in it, or the image kill switch is on.
+  @protected
+  ManifestFile? get offered {
+    final entry = refresh.manifest?.images;
+    return entry == null || !refresh.imagesEnabled ? null : entry;
+  }
+
+  /// The message after a failed download.
+  @protected
+  String get downloadFailedText => Strings.picturesDownloadFailed;
+
+  /// The message after a failed removal.
+  @protected
+  String get removeFailedText => Strings.picturesRemoveFailed;
+
   Future<Directory> _folder() async =>
-      Directory('${(await documents()).path}/image_pack');
+      Directory('${(await documents()).path}/$folderName');
 
   /// The pack file when one is on the phone, else null.
   Future<File?> packFile() async {
@@ -83,16 +107,36 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       final folder = await _folder();
       final tmp = File('${folder.path}/pack.tmp');
       if (tmp.existsSync()) tmp.deleteSync();
-      final info = File('${folder.path}/pack.json');
-      final json = jsonDecode(utf8.decode(await info.readAsBytes()));
-      final version = json is Map ? json['version'] : null;
-      if (version is! int) throw const FormatException('No pack version');
-      await PackReader.open(File('${folder.path}/pack.mkh'));
+      final version = await readVersion(folder);
+      await check(folder, version);
       _set(value.copyWith(installedVersion: version));
     } catch (_) {
+      lost();
       _set(value.copyWith(clearInstalled: true));
     }
   }
+
+  /// The version in `pack.json` of [folder]. Throws when there is none.
+  @protected
+  Future<int> readVersion(Directory folder) async {
+    final info = File('${folder.path}/pack.json');
+    final json = jsonDecode(utf8.decode(await info.readAsBytes()));
+    final version = json is Map ? json['version'] : null;
+    if (version is! int) throw const FormatException('No pack version');
+    return version;
+  }
+
+  /// Checks the installed pack of [version] in [folder] at start-up. Throws
+  /// when it is missing or bad, which counts as no pack.
+  @protected
+  Future<void> check(Directory folder, int version) async {
+    await PackReader.open(File('${folder.path}/pack.mkh'));
+  }
+
+  /// The pack on the phone turned out to be missing or bad ([restore]), or
+  /// was removed ([remove]).
+  @protected
+  void lost() {}
 
   /// Downloads the pack named in the manifest. Does nothing if a download
   /// runs, the manifest names no pack or the catalog kill switch is on. Never
@@ -102,8 +146,8 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       _running ??= _download().whenComplete(() => _running = null);
 
   Future<void> _download() async {
-    final entry = refresh.manifest?.images;
-    if (entry == null || !refresh.imagesEnabled) return;
+    final entry = offered;
+    if (entry == null) return;
     _cancelled = false;
     _set(
       ImagePackState(
@@ -154,9 +198,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       if (digest.value.toString() != entry.sha256) {
         throw const FormatException('Pack hash does not match');
       }
-      // The header must be readable before the pack replaces an old one.
-      await PackReader.open(tmp);
-      await _install(folder, tmp, entry);
+      await install(folder, tmp, entry);
       _set(ImagePackState(installedVersion: entry.version));
     } catch (_) {
       try {
@@ -172,7 +214,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       _set(
         ImagePackState(
           installedVersion: value.installedVersion,
-          error: _cancelled ? null : Strings.picturesDownloadFailed,
+          error: _cancelled ? null : downloadFailedText,
         ),
       );
     } finally {
@@ -193,16 +235,25 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
     _set(value.copyWith(received: received));
   }
 
-  /// Moves the checked temp file into place and records its version. The
-  /// version file is written last, through a second file.
-  Future<void> _install(Directory folder, File tmp, ManifestFile entry) async {
+  /// Puts the downloaded [tmp] in place of the old pack, once its size and
+  /// hash have been checked. Throws when the file is bad: then the old pack
+  /// stays and the caller deletes [tmp]. The image pack checks that the
+  /// header reads, moves the file into place and records its version.
+  @protected
+  Future<void> install(Directory folder, File tmp, ManifestFile entry) async {
+    // The header must be readable before the pack replaces an old one.
+    await PackReader.open(tmp);
     await tmp.rename('${folder.path}/pack.mkh');
+    await writeVersion(folder, entry.version);
+  }
+
+  /// Records [version] in `pack.json` of [folder], through a second file, so
+  /// a cut-off write never leaves a half file.
+  @protected
+  Future<void> writeVersion(Directory folder, int? version) async {
     final info = File('${folder.path}/pack.json');
     final part = File('${info.path}.part');
-    await part.writeAsString(
-      jsonEncode({'version': entry.version}),
-      flush: true,
-    );
+    await part.writeAsString(jsonEncode({'version': version}), flush: true);
     await part.rename(info.path);
   }
 
@@ -219,10 +270,11 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
     await _running;
     try {
       final folder = await _folder();
+      lost();
       if (folder.existsSync()) await folder.delete(recursive: true);
       _set(const ImagePackState());
     } catch (_) {
-      _set(value.copyWith(error: Strings.picturesRemoveFailed));
+      _set(value.copyWith(error: removeFailedText));
     }
   }
 }

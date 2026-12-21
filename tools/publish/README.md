@@ -71,6 +71,7 @@ app uses its built-in rates. A rebuild of `catalog.json` may drop `eur_rates`, s
     manifest.json              only mutable file that phones read (cache 60 s)
     catalog.vN.json            version N inside
     images.<sha12>.pack  catalog.<sha12>.vec  model.<sha12>.tflite     immutable, cache one year
+    scenes.<sha12>.pack        the free scene pack, optional (see below), immutable
     releases/vN.json           manifest of release N plus pack entry names and content hashes
     denylist.json              mug ids that never get a picture again
 
@@ -82,6 +83,21 @@ like the other objects. A bad file (not schema 1, a sponsor without a name, over
 anything is written. A publish with no `sponsors.json` in `SRC` keeps the live list. A changed list alone is a content
 change, so it publishes a new version (phones fetch the unchanged catalog again under the new version number).
 `rollback` does not roll the list back: it carries the live one.
+
+## Scene pack
+
+Extra scenes that are not bundled in the app ship as one free pack. `tools/scenes/build_pack.py` builds it from scene
+folders laid out like `assets/scenes` (a `scenes.json` plus one folder per scene) into `SRC/scenes.pack`, and
+`publish` uploads it as the `scenes` entry of the manifest: `scenes.<sha12>.pack` with sha256, size and a `version`
+that goes up only when the bytes change (the app offers an update on a higher version). Run from the repository root:
+
+    python3 -I tools/scenes/build_pack.py --assets <scene folders> --ids <id,id,...> --out $SRC
+    cd tools/publish && uv run --extra r2 python -I publish.py publish --src $SRC --dry-run
+
+A bad pack (no `scenes-pack.json` index, a scene without a title, style or both blocks, a file the index names that the
+pack lacks or that lies outside `<scene id>/`, an entry no scene names, over 60 MB) stops the publish before anything is
+written, and the read-back checks it again. A publish with no `scenes.pack` in `SRC` keeps the live pack; `rollback`
+carries the live one and a pack-only difference does not count as other content. Old app versions ignore the key.
 
 ## Tests
 

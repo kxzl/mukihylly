@@ -416,4 +416,18 @@ const Map<String, String> stringsNb = {
   'sponsorsThanksLine': 'Takk til sponsorene våre',
   'sponsorsNameHere': 'Navnet ditt kan stå her.',
   'sponsorsNameHereMore': 'Les om å støtte oss.',
+  'scenePackTitle': 'Flere motiver',
+  'scenePackNotDownloaded': 'Gratis, ikke lastet ned ({size})',
+  'scenePackNotDownloadedNoSize': 'Gratis, ikke lastet ned',
+  'scenePackDownloaded': 'Lastet ned. Motivene ligger under Motiver.',
+  'scenePackDownloadFailed':
+      'Kunne ikke laste ned motivene. Ingenting ble endret.',
+  'scenePackRemoveFailed': 'Kunne ikke fjerne motivene.',
+  'scenePackDownloadAskTitle': 'Laste ned flere motiver?',
+  'scenePackDownloadAsk': 'Flere motiver til hylla di, gratis. Nedlastingen er på {size}. Bruk Wi-Fi hvis du kan.',
+  'scenePackDownloadAskNoSize':
+      'Flere motiver til hylla di, gratis. Bruk Wi-Fi hvis du kan.',
+  'scenePackUpdateAskTitle': 'Oppdatere de ekstra motivene?',
+  'scenePackRemoveAskTitle': 'Fjerne de ekstra motivene?',
+  'scenePackRemoveAsk': 'De slettes fra denne telefonen. Er ett av dem motivet ditt, endres motivet hver gang i stedet. Du kan laste dem ned igjen senere.',
 };

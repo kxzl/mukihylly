@@ -14,7 +14,10 @@ import '../ui/screens/settings/scenes.dart';
 /// platform: a desktop browser would bounce), `?page=<n>` (the `#/book`
 /// gallery's first page), `?pack=local` (give the sample mugs the pictures of
 /// a folder baked by `tools/photos/cutout.py` and served as `localpack/`, see
-/// `LocalPackImages`). The route is the hash: `#/missing`. The real app has
+/// `LocalPackImages`), `?scenes=offer` (the manifest offers the scene pack,
+/// of `&scenebytes=<n>` bytes) or `?scenes=local` (the scene pack is on the
+/// phone: the unpacked folder served as `localscenes/`, see
+/// `loadLocalScenes`). The route is the hash: `#/missing`. The real app has
 /// none of this: it is read only by `lib/main_preview.dart`.
 class PreviewConfig {
   const PreviewConfig({
@@ -30,6 +33,8 @@ class PreviewConfig {
     this.page = 0,
     this.platform,
     this.localPack = false,
+    this.scenePack,
+    this.scenePackBytes,
   });
 
   /// Reads [query], the query parameters of the page address.
@@ -48,6 +53,12 @@ class PreviewConfig {
       page: int.tryParse(query['page'] ?? '') ?? 0,
       platform: query['platform'],
       localPack: query['pack'] == 'local',
+      scenePack: switch (query['scenes']) {
+        'offer' => PreviewScenePack.offered,
+        'local' => PreviewScenePack.local,
+        _ => null,
+      },
+      scenePackBytes: int.tryParse(query['scenebytes'] ?? ''),
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.light),
       language: query['lang'] ?? 'en',
       owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
@@ -81,6 +92,12 @@ class PreviewConfig {
 
   /// True to load the local pack folder next to the page (see [LocalPackImages]).
   final bool localPack;
+
+  /// What the preview shows of the scene pack, or null for nothing.
+  final PreviewScenePack? scenePack;
+
+  /// The scene pack size the manifest names, or null for unknown.
+  final int? scenePackBytes;
 
   final ThemeSetting theme;
   final String language;
@@ -140,3 +157,6 @@ class PreviewConfig {
 
 /// How much of the sample catalog the preview owner owns.
 enum PreviewOwned { none, some, all }
+
+/// The scene pack in the preview: offered for download, or on the phone.
+enum PreviewScenePack { offered, local }

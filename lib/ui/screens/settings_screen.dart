@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/collection_store.dart';
+import '../../data/scene_pack_library.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../motion/sticky_note_toast.dart';
@@ -21,6 +22,7 @@ import 'settings/pictures_row.dart';
 import 'settings/printed_panel.dart';
 import 'settings/quick_scan_row.dart';
 import 'settings/restore_aside_row.dart';
+import 'settings/scene_pack_row.dart';
 import 'settings/scenes.dart';
 import 'settings/setting_row.dart';
 import 'settings/setting_segments.dart';
@@ -66,8 +68,15 @@ class _LinkRow extends StatelessWidget {
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  // The Scenery row names the chosen scene, which may come from the scene
+  // pack: it rebuilds when the pack comes or goes.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: ScenePackLibrary.installed,
+    builder: (context, _, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
     final notes = _notes(
@@ -275,6 +284,7 @@ List<_NoteData> _notes(
     ]),
     _NoteData(Strings.groupPictures, PencilDoodleKind.frame, [
       PicturesRow(),
+      ScenePackRow(),
       QuickScanRow(),
     ]),
     _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [

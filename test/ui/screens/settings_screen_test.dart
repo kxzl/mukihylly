@@ -13,6 +13,7 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/image_pack_repository.dart';
 import 'package:mukihylly/data/recognition_repository.dart';
+import 'package:mukihylly/data/scene_pack_repository.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
@@ -23,6 +24,7 @@ import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
 import 'package:mukihylly/ui/recognition_files_scope.dart';
+import 'package:mukihylly/ui/scene_pack_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
@@ -79,6 +81,11 @@ Future<CollectionStore> pumpSettingsNarrow(
     refresh: refresh,
   );
   addTearDown(pack.dispose);
+  final scenePack = ScenePackRepository(
+    documents: () async => Directory.systemTemp,
+    refresh: refresh,
+  );
+  addTearDown(scenePack.dispose);
   final recognition = RecognitionRepository(
     documents: () async => Directory.systemTemp,
     refresh: refresh,
@@ -109,16 +116,19 @@ Future<CollectionStore> pumpSettingsNarrow(
           refresh: refresh,
           child: ImagePackScope(
             pack: pack,
-            child: RecognitionFilesScope(
-              files: recognition,
-              child: MaterialApp(
-                theme: theme ?? AppTheme.light,
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(textScale)),
-                  child: child!,
+            child: ScenePackScope(
+              pack: scenePack,
+              child: RecognitionFilesScope(
+                files: recognition,
+                child: MaterialApp(
+                  theme: theme ?? AppTheme.light,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.linear(textScale)),
+                    child: child!,
+                  ),
+                  home: const SettingsScreen(),
                 ),
-                home: const SettingsScreen(),
               ),
             ),
           ),

@@ -1,9 +1,8 @@
+import '../../../data/scene_pack_library.dart';
 import '../../../models/app_settings.dart';
+import '../../../models/scene_art.dart';
 import '../../../strings.dart';
 
-/// A scene the user can pick: its id, title and style, as in
-/// `assets/scenes/scenes.json`. The pictures are read from the json by the
-/// scene art loader.
 /// The four seasons of the northern year, by month: December to February is
 /// winter, March to May spring, June to August summer, September to November
 /// autumn.
@@ -36,6 +35,10 @@ class DateWindow {
   }
 }
 
+/// A scene the user can pick: its id, title and style, as in
+/// `assets/scenes/scenes.json` (or, for a scene of the free scene pack, its
+/// `scenes-pack.json`). The pictures are read from the json by the scene art
+/// loader. Two infos with the same id are the same scene.
 class SceneInfo {
   const SceneInfo(
     this.id,
@@ -44,6 +47,7 @@ class SceneInfo {
     this.treatUnlocks = false,
     this.seasons = const [],
     this.window,
+    this.fromPack = false,
   });
 
   final String id;
@@ -58,6 +62,10 @@ class SceneInfo {
   /// mugs. They are listed greyed, with the progress, until their ids are in
   /// [AppSettings.unlockedScenes].
   final bool treatUnlocks;
+
+  /// True for a scene of the free scene pack: it is listed only while the
+  /// pack is on the phone ([ScenePackLibrary]).
+  final bool fromPack;
 
   /// The line under the title: what kind of picture it is.
   String get styleNote => switch (style) {
@@ -82,6 +90,12 @@ class SceneInfo {
   /// Whether the user can pick this scene, given the [unlocked] ids.
   bool isAvailable(Iterable<String> unlocked) =>
       !treatUnlocks || unlocked.contains(id);
+
+  @override
+  bool operator ==(Object other) => other is SceneInfo && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 /// The scenes that are free to pick. A test checks this list against
@@ -232,8 +246,52 @@ const List<SceneInfo> treatScenes = [
   ),
 ];
 
-/// Every scene the Scenery screen lists: the free ones, then the treat ones.
-const List<SceneInfo> allScenes = [...scenes, ...treatScenes];
+/// The scenes of the free scene pack this build knows, in the order the
+/// Scenery screen lists them, with their seasons. They are not bundled: one
+/// shows only while the downloaded pack holds it. A scene the pack has but
+/// this list lacks (a newer pack) is listed after these, with the title and
+/// style of the pack and no season. A test checks that none of them is in
+/// `assets/scenes/scenes.json`.
+const List<SceneInfo> packScenes = [];
+
+/// Every scene the Scenery screen lists: the free ones, the treat ones, then
+/// the ones of the scene pack on the phone. It changes when the pack comes or
+/// goes ([ScenePackLibrary.installed]).
+List<SceneInfo> get allScenes {
+  final installed = ScenePackLibrary.installed.value;
+  if (!identical(installed, _listedFor)) {
+    _listedFor = installed;
+    _listed = List.unmodifiable([
+      ...scenes,
+      ...treatScenes,
+      ...installedPackScenes(installed),
+    ]);
+  }
+  return _listed;
+}
+
+InstalledScenes? _listedFor;
+List<SceneInfo> _listed = const [];
+
+/// The scenes of [installed] as list entries: the ones [packScenes] knows in
+/// its order and with its titles and seasons, then the others in the pack's
+/// order.
+List<SceneInfo> installedPackScenes(InstalledScenes installed) {
+  final byId = {for (final s in installed.scenes) s.id: s};
+  return [
+    for (final known in packScenes)
+      if (byId.containsKey(known.id)) known,
+    for (final s in installed.scenes)
+      if (!packScenes.any((known) => known.id == s.id)) _infoOf(s),
+  ];
+}
+
+SceneInfo _infoOf(PackScene scene) => SceneInfo(
+  scene.id,
+  scene.title,
+  scene.style == 'ink' ? SceneStyleSet.ink : SceneStyleSet.pencil,
+  fromPack: true,
+);
 
 /// The scene with [id] that the user can pick given the [unlocked] ids, or
 /// null for the random choice, an id that is gone or a scene still locked.

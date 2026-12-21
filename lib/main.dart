@@ -15,6 +15,7 @@ import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
+import 'data/scene_pack_repository.dart';
 import 'data/recognition_repository.dart';
 import 'data/collection_store.dart';
 import 'data/fake_frames_gateway.dart';
@@ -55,6 +56,11 @@ Future<void> main() async {
   // Reads which quick scan files are on the phone. Never throws.
   final recognitionFiles = RecognitionRepository.fromConfig(refresh);
   unawaited(recognitionFiles.restore());
+  // Lists the scenes of the scene pack on the phone (a few small file reads,
+  // never throws). Awaited with the collection below, so the first scene pick
+  // can choose a pack scene.
+  final scenePack = ScenePackRepository.fromConfig(refresh);
+  final scenesRead = scenePack.restore();
   // A small file read that never throws: a missing or bad file gives defaults.
   // It is awaited so the first frame already has the theme and the marks. The
   // documents folder is asked at the same time: the shelf needs it to find
@@ -65,6 +71,7 @@ Future<void> main() async {
   // before the collection is read. Usually only checks that a file is absent.
   await BackupService.recoverImport(documents);
   await collection.load();
+  await scenesRead;
   // The scene Home opens on starts decoding now, while the app builds. The
   // app's scene pick gets a random source from the same seed, so it picks
   // the scene warmed here. The splash is not held (`startHold` is zero):
@@ -133,6 +140,7 @@ Future<void> main() async {
         reviews: StoreReviewGateway.forThisPhone(),
       ),
       imagePack: imagePack,
+      scenePack: scenePack,
       recognitionFiles: recognitionFiles,
       random: Random(sceneSeed),
       capture: _captureServices(documents, photoStore, migrator),

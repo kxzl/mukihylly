@@ -40,18 +40,35 @@ class SceneArt {
     required this.sky,
     required this.strips,
     required this.front,
+    this.folder,
   });
 
-  /// Path of the tall sky under `assets/scenes/`.
+  /// Path of the tall sky under `assets/scenes/` (or under [folder]).
   final String sky;
+
+  /// Where the files of a scene from the downloaded scene pack are: a folder
+  /// on the phone (or, in the web preview only, a web address ending in `/`).
+  /// Null for a bundled scene, whose files are assets under `assets/scenes/`.
+  final String? folder;
+
+  /// Every file this art names: the sky, then each strip and its shadow.
+  Iterable<String> get files sync* {
+    yield sky;
+    for (final strip in strips) {
+      yield strip.file;
+      final shadow = strip.shadow;
+      if (shadow != null) yield shadow;
+    }
+  }
+
   final List<SceneStrip> strips;
 
   /// Index of the front strip: the first one that does not slide on scroll.
   final int front;
 
   /// Reads one `diorama` or `diorama_dark` block, or returns null when it is
-  /// missing or broken.
-  static SceneArt? fromJson(Object? json) {
+  /// missing or broken. [folder] is set for a scene of the scene pack.
+  static SceneArt? fromJson(Object? json, {String? folder}) {
     if (json is! Map) return null;
     final sky = json['sky'];
     final raw = json['strips'];
@@ -73,6 +90,7 @@ class SceneArt {
     }
     final front = json['front'];
     return SceneArt(
+      folder: folder,
       sky: sky,
       strips: strips,
       front: front is int && front >= 0 && front < strips.length
@@ -118,4 +136,81 @@ Map<String, SceneArtSet> parseSceneArt(String source) {
     }
   }
   return result;
+}
+
+/// One scene of the downloaded scene pack: what the Scenery list shows and
+/// its art, whose files are under [SceneArt.folder].
+class PackScene {
+  const PackScene({
+    required this.id,
+    required this.title,
+    required this.style,
+    required this.art,
+  });
+
+  final String id;
+
+  /// The scene name, as data (like the bundled scene titles).
+  final String title;
+
+  /// `pencil` or `ink`.
+  final String style;
+  final SceneArtSet art;
+}
+
+/// Reads `scenes-pack.json`, the index of the scene pack
+/// (`{"schema":1,"scenes":[{id, title, style, diorama, diorama_dark}]}`),
+/// with the files under [folder]. Strict, unlike [parseSceneArt]: a pack
+/// with a bad index is refused whole, so it throws a [FormatException] for a
+/// wrong schema, a scene without a plain id, title, known style or both
+/// blocks, a repeated id, or a file outside the scene's own folder.
+List<PackScene> parseScenePackIndex(String source, {required String folder}) {
+  final Object? decoded = jsonDecode(source);
+  final list = decoded is Map && decoded['schema'] == 1
+      ? decoded['scenes']
+      : null;
+  if (list is! List) {
+    throw const FormatException('Scene pack index needs schema 1 and scenes');
+  }
+  final plainId = RegExp(r'^[a-z0-9-]+$');
+  final seen = <String>{};
+  final out = <PackScene>[];
+  for (final item in list) {
+    if (item is! Map) throw const FormatException('Bad scene pack entry');
+    final id = item['id'];
+    final title = item['title'];
+    final style = item['style'];
+    if (id is! String || !plainId.hasMatch(id) || !seen.add(id)) {
+      throw FormatException('Bad or repeated scene id', id);
+    }
+    if (title is! String || title.trim().isEmpty) {
+      throw FormatException('Scene has no title', id);
+    }
+    if (style != 'pencil' && style != 'ink') {
+      throw FormatException('Scene has no known style', id);
+    }
+    final day = SceneArt.fromJson(item['diorama'], folder: folder);
+    final dark = SceneArt.fromJson(item['diorama_dark'], folder: folder);
+    if (day == null || dark == null) {
+      throw FormatException('Scene has no day and evening art', id);
+    }
+    for (final file in [...day.files, ...dark.files]) {
+      final parts = file.split('/');
+      if (parts.length < 2 ||
+          parts.first != id ||
+          parts.any((p) => p.isEmpty || p == '.' || p == '..') ||
+          file.contains(r'\')) {
+        throw FormatException('Scene file outside its folder', file);
+      }
+    }
+    out.add(
+      PackScene(
+        id: id,
+        title: title,
+        style: style as String,
+        art: SceneArtSet(day: day, dark: dark),
+      ),
+    );
+  }
+  return out;
 }

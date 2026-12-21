@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -219,6 +220,18 @@ class SceneDiorama extends StatelessWidget {
   /// Asset path of a scene picture.
   static String assetPath(String file) => '$sceneAssetFolder$file';
 
+  /// The picture [file] of [art], not yet sized: an asset for a bundled
+  /// scene, a file in the documents folder for a scene of the scene pack (a
+  /// web address only in the web preview).
+  static ImageProvider sceneImage(SceneArt art, String file) {
+    final folder = art.folder;
+    if (folder == null) return AssetImage(assetPath(file));
+    if (folder.startsWith('http://') || folder.startsWith('https://')) {
+      return NetworkImage('$folder$file');
+    }
+    return FileImage(File('$folder/$file'));
+  }
+
   /// The width of the page the diorama fills: the width it is given, or the
   /// screen's when that is unbounded.
   static double pageWidth(BoxConstraints constraints, Size screen) =>
@@ -227,10 +240,7 @@ class SceneDiorama extends StatelessWidget {
   /// The sky of [art] on a page [width] dp wide at pixel [ratio]. The sky is
   /// soft, so it is decoded at half the page's pixel width.
   static ImageProvider skyImage(SceneArt art, double width, double ratio) =>
-      ResizeImage(
-        AssetImage(assetPath(art.sky)),
-        width: (width * ratio / 2).ceil(),
-      );
+      ResizeImage(sceneImage(art, art.sky), width: (width * ratio / 2).ceil());
 
   /// Strip [index] of [art] on a page [width] dp wide at pixel [ratio],
   /// decoded at the width it is drawn.
@@ -242,7 +252,7 @@ class SceneDiorama extends StatelessWidget {
   ) {
     final strip = art.strips[index];
     return ResizeImage(
-      AssetImage(assetPath(strip.file)),
+      sceneImage(art, strip.file),
       width: (strip.w * width * ratio).ceil(),
     );
   }
@@ -405,7 +415,7 @@ extension on SceneDiorama {
           ? const PaperShadow.none()
           : PaperShadow.mask(
               ResizeImage(
-                AssetImage(SceneDiorama.assetPath(shadowFile)),
+                SceneDiorama.sceneImage(art, shadowFile),
                 width: (strip.w * width * ratio / 2).ceil(),
               ),
               steps: 1,

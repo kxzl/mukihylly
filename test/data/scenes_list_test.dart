@@ -60,4 +60,14 @@ void main() {
     expect(sceneById(treatScenes[2].id, unlocked: ids), treatScenes[2]);
     expect(sceneById(treatScenes[2].id), isNull);
   });
+
+  test('the scene pack scenes are not bundled and are marked', () {
+    final bundled = {for (final s in json) s['id']};
+    for (final s in packScenes) {
+      expect(bundled, isNot(contains(s.id)), reason: s.id);
+      expect(s.fromPack, isTrue, reason: s.id);
+      expect(s.treatUnlocks, isFalse, reason: s.id);
+    }
+    expect({for (final s in packScenes) s.id}, hasLength(packScenes.length));
+  });
 }

@@ -36,7 +36,7 @@ class ShelfActions extends StatelessWidget {
       ),
     );
     return ColoredBox(
-      color: context.appColors.paper,
+      color: context.pencil.colors.paper,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.m,

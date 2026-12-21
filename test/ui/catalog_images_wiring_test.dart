@@ -202,7 +202,7 @@ void main() {
       );
     });
 
-    testWidgets('the shelf shows colour, Not yet owned shows grey', (
+    testWidgets('the shelf and Not yet owned both show colour', (
       tester,
     ) async {
       await install(tester, [0, 1], cutouts: {0, 1});
@@ -220,7 +220,7 @@ void main() {
           .pushReplacementNamed(AppRoutes.missing);
       await tester.pumpAndSettle();
       await settleImages(tester);
-      expect(tester.widget<MugImage>(find.byType(MugImage)).greyed, isTrue);
+      expect(tester.widget<MugImage>(find.byType(MugImage)).greyed, isFalse);
     });
 
     testWidgets('a plain (not cut-out) entry keeps its card and is greyed '

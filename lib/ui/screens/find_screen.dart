@@ -134,22 +134,27 @@ class _FindScreenState extends State<FindScreen> {
 
   Widget _field(BuildContext context) {
     final roomy = UiScale.isRoomy(context);
-    // The field keeps its place in the row as Clear comes and goes, or it
-    // would lose the keyboard at the first letter.
-    return Row(
+    final field = PencilTextField(
+      key: const ValueKey('find-search'),
+      controller: _text,
+      hint: Strings.findHint,
+      // With large text the words need the room of the glass.
+      icon: roomy ? null : PencilGlyph.search,
+      onChanged: (_) => setState(() {}),
+      textInputAction: TextInputAction.search,
+    );
+    // With large text Clear goes under the field, which needs the width. The
+    // field keeps its place in the tree as Clear comes and goes, or it would
+    // lose the keyboard at the first letter.
+    return Flex(
+      direction: roomy ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: roomy
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.center,
       spacing: AppSpacing.s,
       children: [
-        Expanded(
-          child: PencilTextField(
-            key: const ValueKey('find-search'),
-            controller: _text,
-            hint: Strings.findHint,
-            // With large text the words need the room of the glass.
-            icon: roomy ? null : PencilGlyph.search,
-            onChanged: (_) => setState(() {}),
-            textInputAction: TextInputAction.search,
-          ),
-        ),
+        if (roomy) field else Expanded(child: field),
         if (_text.text.isNotEmpty)
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: roomy ? UiScale.roomyButtonText : double.infinity,

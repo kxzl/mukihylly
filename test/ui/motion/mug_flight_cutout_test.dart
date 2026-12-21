@@ -72,50 +72,59 @@ void main() {
 
   final grey = cutoutFilter(owned: false, dark: false);
 
-  testWidgets('a grey mug flies grey, lands grey, and turns to colour when '
-      'marked owned', (tester) async {
+  testWidgets('a mug flies as it looked where it took off, is grey on its '
+      'page, and turns to colour when marked owned', (tester) async {
     final store = await open(tester, AppRoutes.missing);
+    // Not yet owned shows its mugs in full colour.
     expect(
       tester.widgetList<MugImage>(find.byType(MugImage)).first.greyed,
-      isTrue,
+      isFalse,
     );
     final id =
         (tester.widgetList<Hero>(find.byType(Hero)).first.tag as MugFlightTag)
             .mugId;
-
-    await tester.tap(find.byType(MugHero).first);
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(ms(20));
-
-    // In the air: the shuttle is the shelf picture, grey, and the flight
-    // opens no filter layer for it.
-    expect(find.byType(MugFlightShuttle), findsOneWidget);
     final flying = find.descendant(
       of: find.byType(MugFlightShuttle),
       matching: find.byType(MugImage),
     );
-    expect(tester.widget<MugImage>(flying).greyed, isTrue);
-    expect(tester.widget<MugImage>(flying).cutout, isTrue);
-    expect(filterUnder(tester, flying), grey);
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(ms(20));
-      expect(
-        tester.layers.whereType<ColorFilterLayer>(),
-        isEmpty,
-        reason: 'frame $i',
-      );
-    }
-
-    await tester.pumpAndSettle();
-    expect(find.byType(MugDetailScreen), findsOneWidget);
-    expect(find.byType(MugFlightShuttle), findsNothing);
     final page = find.descendant(
       of: find.byType(MugDetailScreen),
       matching: find.byType(MugImage),
     );
+
+    // In the air: the shuttle is the picture that took off, and the flight
+    // opens no filter layer for it.
+    Future<void> checkFlight({required bool greyed}) async {
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(ms(20));
+      expect(find.byType(MugFlightShuttle), findsOneWidget);
+      expect(tester.widget<MugImage>(flying).greyed, greyed);
+      expect(tester.widget<MugImage>(flying).cutout, isTrue);
+      expect(filterUnder(tester, flying), greyed ? grey : isNull);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(ms(20));
+        expect(
+          tester.layers.whereType<ColorFilterLayer>(),
+          isEmpty,
+          reason: 'frame $i',
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(MugFlightShuttle), findsNothing);
+    }
+
+    await tester.tap(find.byType(MugHero).first);
+    await checkFlight(greyed: false);
+    expect(find.byType(MugDetailScreen), findsOneWidget);
     expect(tester.widget<MugImage>(page).greyed, isTrue);
     expect(filterUnder(tester, page), grey);
+
+    // Back: the page's grey mug flies grey.
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await checkFlight(greyed: true);
+    await tester.tap(find.byType(MugHero).first);
+    await tester.pumpAndSettle();
 
     // Owned: colour in the very next frame, while the hop plays.
     store.mark(id, Mark.owned);

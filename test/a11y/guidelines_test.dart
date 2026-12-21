@@ -85,7 +85,7 @@ void main() {
       ('empty shelf', AppRoutes.shelf, null, null),
       ('empty overview', AppRoutes.overview, null, null),
       ('catalog that failed to load', AppRoutes.missing, 'no network', null),
-      ('catalog search with no match', AppRoutes.missing, null, 'zzzz'),
+      ('catalog search with no match', AppRoutes.find, null, 'zzzz'),
     ]) {
       testWidgets('$name, ${theme.name}', (tester) async {
         final handle = tester.ensureSemantics();

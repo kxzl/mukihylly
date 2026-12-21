@@ -238,11 +238,11 @@ flutter:
     - assets/scenes/pencil-midsummer-meadow/strip-2.webp
     - assets/scenes/pencil-midsummer-meadow/strip-3-dark.webp
     - assets/scenes/pencil-midsummer-meadow/strip-3.webp
-    - assets/scenes/pencil-midsummer-night/shadow-1-dark.webp
     - assets/scenes/pencil-midsummer-night/shadow-1.webp
-    - assets/scenes/pencil-midsummer-night/shadow-2-dark.webp
     - assets/scenes/pencil-midsummer-night/shadow-2.webp
     - assets/scenes/pencil-midsummer-night/shadow-3.webp
+    - assets/scenes/pencil-midsummer-night/shadow-4.webp
+    - assets/scenes/pencil-midsummer-night/shadow-5.webp
     - assets/scenes/pencil-midsummer-night/sky-tall-dark.webp
     - assets/scenes/pencil-midsummer-night/sky-tall.webp
     - assets/scenes/pencil-midsummer-night/strip-1-dark.webp
@@ -251,6 +251,10 @@ flutter:
     - assets/scenes/pencil-midsummer-night/strip-2.webp
     - assets/scenes/pencil-midsummer-night/strip-3-dark.webp
     - assets/scenes/pencil-midsummer-night/strip-3.webp
+    - assets/scenes/pencil-midsummer-night/strip-4-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-4.webp
+    - assets/scenes/pencil-midsummer-night/strip-5-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-5.webp
     - assets/scenes/pencil-sea-rocks/shadow-1.webp
     - assets/scenes/pencil-sea-rocks/shadow-2.webp
     - assets/scenes/pencil-sea-rocks/shadow-3.webp

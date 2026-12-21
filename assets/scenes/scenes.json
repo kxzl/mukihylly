@@ -611,12 +611,13 @@
     ],
     "diorama": {
       "sky": "pencil-midsummer-night/sky-tall.webp",
+      "open": true,
       "strips": [
         {
           "file": "pencil-midsummer-night/strip-1.webp",
           "shadow": "pencil-midsummer-night/shadow-1.webp",
           "anchor": "bottom",
-          "y": 0.37372,
+          "y": 0.0,
           "x": 0.0,
           "w": 1.0
         },
@@ -624,9 +625,9 @@
           "file": "pencil-midsummer-night/strip-2.webp",
           "shadow": "pencil-midsummer-night/shadow-2.webp",
           "anchor": "bottom",
-          "y": 0.07051,
-          "x": 0.13889,
-          "w": 0.86111
+          "y": 0.0,
+          "x": 0.21111,
+          "w": 0.78889
         },
         {
           "file": "pencil-midsummer-night/strip-3.webp",
@@ -634,29 +635,46 @@
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
+          "w": 0.36111
+        },
+        {
+          "file": "pencil-midsummer-night/strip-4.webp",
+          "shadow": "pencil-midsummer-night/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-night/strip-5.webp",
+          "shadow": "pencil-midsummer-night/shadow-5.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
           "w": 1.0
         }
       ],
-      "front": 2
+      "front": 4
     },
     "diorama_dark": {
       "sky": "pencil-midsummer-night/sky-tall-dark.webp",
+      "open": true,
       "strips": [
         {
           "file": "pencil-midsummer-night/strip-1-dark.webp",
-          "shadow": "pencil-midsummer-night/shadow-1-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-1.webp",
           "anchor": "bottom",
-          "y": 0.37372,
+          "y": 0.0,
           "x": 0.0,
           "w": 1.0
         },
         {
           "file": "pencil-midsummer-night/strip-2-dark.webp",
-          "shadow": "pencil-midsummer-night/shadow-2-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-2.webp",
           "anchor": "bottom",
-          "y": 0.07051,
-          "x": 0.13889,
-          "w": 0.86111
+          "y": 0.0,
+          "x": 0.21111,
+          "w": 0.78889
         },
         {
           "file": "pencil-midsummer-night/strip-3-dark.webp",
@@ -664,10 +682,26 @@
           "anchor": "bottom",
           "y": 0.0,
           "x": 0.0,
+          "w": 0.36111
+        },
+        {
+          "file": "pencil-midsummer-night/strip-4-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-midsummer-night/strip-5-dark.webp",
+          "shadow": "pencil-midsummer-night/shadow-5.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
           "w": 1.0
         }
       ],
-      "front": 2
+      "front": 4
     }
   },
   {

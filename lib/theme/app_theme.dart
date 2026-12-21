@@ -1071,7 +1071,7 @@ abstract final class AppTheme {
       // Slots the text theme leaves out (titleSmall, labelMedium) get Nunito.
       fontFamily: AppFonts.body,
       textTheme: text,
-      // Icons are large by default (28 dp); `UiScale` grows them with the size
+      // Icons are large by default; `UiScale` grows them with the size
       // setting.
       iconTheme: IconThemeData(color: c.ink, size: AppIconSizes.medium),
       scaffoldBackgroundColor: c.paper,

@@ -16,7 +16,6 @@ import 'package:mukihylly/ui/motion/flipbook_flick.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
-import 'package:mukihylly/ui/screens/scenery_screen.dart';
 import 'package:mukihylly/ui/screens/scenery/tipped_print.dart';
 import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';

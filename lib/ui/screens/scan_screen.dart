@@ -264,7 +264,8 @@ class _ScanScreenState extends State<ScanScreen>
   Timer? _retryTimer;
   int _retries = 0;
 
-  /// Looks in a row that failed.
+  /// Looks that failed since the last one that was matched. Blurry and empty
+  /// frames do not count either way: the matcher never saw them.
   int _failedLooks = 0;
   int _startFailures = 0;
 
@@ -397,9 +398,7 @@ class _ScanScreenState extends State<ScanScreen>
   void _looksWork() {
     _failedLooks = 0;
     _retries = 0;
-    if (_notice == Strings.scanNoCutout ||
-        _notice == Strings.scanLiveFailed ||
-        _notice == Strings.scanLiveBroken) {
+    if (_notice == Strings.scanNoCutout || _notice == Strings.scanLiveBroken) {
       setState(() => _notice = null);
     }
   }
@@ -557,6 +556,8 @@ class _ScanScreenState extends State<ScanScreen>
     }
     // A pause, a card or a close came meanwhile: this look is stale.
     if (!mounted || epoch != _epoch || !_wantStream) return;
+    // A frame came, so the camera does stream.
+    if (_notice == Strings.scanLiveFailed) setState(() => _notice = null);
     diagnostics?.set(
       'scan frame',
       '${outcome.runtimeType}: ${outcome.timings}',
@@ -573,6 +574,7 @@ class _ScanScreenState extends State<ScanScreen>
         _seenAt = null;
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
+        _looksWork();
         _lastMatched = outcome;
         final top = outcome.result.top;
         diagnostics?.event(
@@ -593,7 +595,6 @@ class _ScanScreenState extends State<ScanScreen>
           _stopLooking(Strings.scanLiveBroken);
         }
     }
-    if (outcome is! FrameUnavailable && outcome is! FrameFailed) _looksWork();
     // Nothing new in the outline (empty, or the mug just dealt with): look
     // less often until it changes.
     final pill = _decider.pill;

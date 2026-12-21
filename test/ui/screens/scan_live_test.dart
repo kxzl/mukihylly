@@ -1727,6 +1727,22 @@ void main() {
       expect(rig.analyzer.calls, 3 * 7);
     });
 
+    testWidgets('blurry frames between the failed looks do not hide them', (
+      tester,
+    ) async {
+      var n = 0;
+      final rig = await openLive(tester, [
+        () {
+          n++;
+          return n.isOdd
+              ? const FrameFailed(FrameTimings(), 'The model cannot be loaded')
+              : const FrameBlurry(FrameTimings());
+        },
+      ]);
+      await rig.feed(tester, 8000);
+      expect(find.text(Strings.scanLiveBroken), findsOneWidget);
+    });
+
     testWidgets('it works again once the cut-out model is there (review L1)', (
       tester,
     ) async {
@@ -2022,7 +2038,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(again);
       await tester.pumpAndSettle();
-      await rig.feed(tester, 1600);
+      await rig.feed(tester, 2400);
       expect(find.text(Strings.scanNext), findsNothing);
       // Not a dead end either: the other candidate comes up.
       expect(strip, findsOneWidget);

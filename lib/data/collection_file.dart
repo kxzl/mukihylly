@@ -206,17 +206,37 @@ class CollectionFile {
     return finishRestore();
   }
 
+  static ({String from, String to})? _parseJournal(List<int> bytes) {
+    try {
+      final json = jsonDecode(utf8.decode(bytes));
+      if (json case {'from': final String from, 'to': final String to}
+          when _setAsideName.hasMatch(from) && _setAsideName.hasMatch(to)) {
+        return (from: from, to: to);
+      }
+    } on FormatException {
+      // Not a journal.
+    }
+    return null;
+  }
+
   /// Finishes a [restore] that was cut off. True when none is open (any more).
   /// Never throws. Call it before the collection is read.
   Future<bool> finishRestore() async {
     try {
       final journal = await _restoreJournal();
       if (!await journal.exists()) return true;
-      final names = jsonDecode(await journal.readAsString()) as Map;
       final dir = journal.parent.path;
-      final from = File('$dir/${names['from']}');
-      final to = File('$dir/${names['to']}');
       final current = await _file();
+      final names = _parseJournal(await journal.readAsBytes());
+      if (names == null) {
+        // Damaged. With a collection in place the swap had not begun, or only
+        // the journal was left to delete: the start goes on without it.
+        if (!await current.exists()) return false;
+        await journal.rename('$dir/restore.json.bad');
+        return true;
+      }
+      final from = File('$dir/${names.from}');
+      final to = File('$dir/${names.to}');
       if (await from.exists() && await current.exists()) {
         beforeStep?.call();
         await current.rename(to.path);

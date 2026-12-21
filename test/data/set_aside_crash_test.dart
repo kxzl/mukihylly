@@ -220,6 +220,40 @@ void main() {
     expect(swapped, greaterThan(5));
   });
 
+  test('a damaged journal does not lock a healthy collection', () async {
+    for (final damaged in ['{"from":"user_da', '[]', '{"from":"../x"}']) {
+      clear();
+      put('user_data.json', collection(['c']));
+      put('photos/c.webp', 'c');
+      put('set_aside/user_data.json.bad', collection(['a']));
+      put('set_aside/photos.bad/a.webp', 'a');
+      put('set_aside/restore.json', damaged);
+      final store = CollectionStore(file: CollectionFile(() async => docs));
+      await store.load();
+
+      expect(store.readOnly, isFalse, reason: damaged);
+      expect(store.value.entries.keys, ['c']);
+      store.dispose();
+      expect(
+        File('${docs.path}/set_aside/restore.json.bad').readAsStringSync(),
+        damaged,
+      );
+      expect(photos('photos'), {'c.webp': 'c'});
+      expect(photos('set_aside/photos.bad'), {'a.webp': 'a'});
+    }
+  });
+
+  test('a damaged journal with no collection in place stays put', () async {
+    put('set_aside/user_data.json.bad', collection(['a']));
+    put('set_aside/restore.json', 'damaged');
+    final store = CollectionStore(file: CollectionFile(() async => docs));
+    await store.load();
+
+    expect(store.readOnly, isTrue);
+    expect(File('${docs.path}/set_aside/restore.json').existsSync(), isTrue);
+    store.dispose();
+  });
+
   test('a photo saved in the middle of a restore is not lost', () async {
     put('user_data.json', collection(['c']));
     put('photos/c.webp', 'c');

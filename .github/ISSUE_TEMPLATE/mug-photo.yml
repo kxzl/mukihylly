@@ -10,7 +10,7 @@ body:
 
         **Before you send**, read the short [photo guide](https://github.com/kxzl/mukihylly/blob/main/docs/contributing/photos.md). In short: daylight, a plain white or grey background, the side with the print straight towards the camera, the whole mug, no watermark, at least 1500 px on the short side.
 
-        Nothing is added to the app automatically. The maintainer looks at every photo first.
+        Nothing is added to the app automatically. The maintainer looks at every photo first. Replies in this issue come from a bot account that belongs to the project.
   - type: input
     id: mug
     attributes:
@@ -24,8 +24,10 @@ body:
     attributes:
       label: Credit name or nick
       description: >-
-        This is shown in public as "Photo: name" on the mug page, on the Thanks page and in the README. Use a nick if
-        you prefer. To change it later, write to us in the issue.
+        Your credit appears in these places: the photographers list in the README on GitHub, the catalog data (a
+        credit field next to the picture), and, from a coming app version, "Photo: name" on the mug page and on the
+        Thanks page. Until that app version is out, the app itself does not show your name. Use a nick if you prefer.
+        To change it later, write to us in the issue.
       placeholder: "Your name or nick"
     validations:
       required: true
@@ -50,9 +52,9 @@ body:
       options:
         - label: I took this photo myself.
           required: true
-        - label: I license it to everyone under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0), so it may be shown in the app and in the project's public repository with my credit name.
+        - label: I license it to everyone under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0), so it may be shown in the app and in the project's public repository. I accept the credit in the places listed above as my attribution.
           required: true
         - label: The photo has no watermark, no other person's face, and nothing in it that I do not want public. I know the credit name above is shown in public.
           required: true
-        - label: I know I can ask for the photo to be removed at any time, and the maintainer will remove it from the next catalog.
+        - label: I know I can ask for the photo to be removed at any time, and the maintainer will remove it from the next catalog. I also know it is removed if the owner of the Moomin artwork asks for that mug to go.
           required: true

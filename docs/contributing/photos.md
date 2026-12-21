@@ -49,12 +49,20 @@ good one. Nothing is added to the app before that. If your photo is not used, we
 - You license it under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0):
   anyone may use it, also in other places, if they credit you. The licence covers your photo as a photo. It does not
   change who owns the mug's design or the Moomin artwork on it.
-- You choose the credit name or nick. It is shown as "Photo: name" on the mug page, on the Thanks page and in the
-  README list. Use a nick if you prefer.
+- You choose the credit name or nick. Use a nick if you prefer. Your credit appears in these places, and sending the
+  photo means you accept them as your attribution under CC BY 4.0:
+  - the photographers list in the README on GitHub;
+  - the catalog data, as a credit field next to the picture (public, anyone can read it);
+  - from a coming app version, as "Photo: name" on the mug page and on the Thanks page. Photos may go live before that
+    version is out, and until then the app itself does not show your name.
 - Do not send a photo with a person's face in it, or anything private in the background.
 - You can ask us to remove your photo at any time, in the issue or by opening a new one. We remove it from the next
   catalog, drop your name from the lists, and delete our copy. Phones pick up the change on their next catalog check.
   Copies that other people have already taken under the licence are theirs, and we cannot call those back.
+- If the owner of the Moomin artwork asks for a mug to be removed, every picture of that mug goes, including yours.
+  Your photo shows the artwork, so the licence of the photo cannot protect it.
+- The replies in your issue (thanks, approved, what to fix) come from a bot account that belongs to the project, not
+  from a person's own account. A person still looks at every photo.
 
 ## Hints for the sharp-eyed
 

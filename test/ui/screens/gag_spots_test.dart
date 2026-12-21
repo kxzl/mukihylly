@@ -226,7 +226,6 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        // The hint line is on (a fresh install): the default collection.
         final store = fakeCollection();
         addTearDown(store.dispose);
         // The page change count rises by the route that opens the tab: try
@@ -258,7 +257,6 @@ void main() {
         final rect = tester.getRect(bird);
         expect(rect.bottom, closeTo(heart.top + 6, 2));
         expect(rect.center.dx, closeTo(heart.center.dx, 2));
-        expect(find.text(Strings.longPressHint), findsOneWidget);
         expect(find.text(Strings.mugCount(4)), findsOneWidget);
         expectClearOfText(tester, bird);
       },

@@ -196,7 +196,7 @@ Book map:
 
 | Screen | The page | Stands up | Printed |
 |---|---|---|---|
-| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
+| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps with the season on them, die-cut mugs, the newest mug's steam, the collection plant | Mug names under each step |
 | Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
@@ -437,6 +437,21 @@ No doodle borders, corners or dividers.
   picture (the user's photo of an owned mug, else the pack picture, drawn like a shelf cut-out), greyed while the mug is
   not owned. A mug with no picture keeps the pencil mug (filled when owned, the outline when not).
 - Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and the warm line printed on the page that points to the ghost mug.
+- **Whimsy on the shelf** (owner decision, 2026-12-21; `shelf_plant.dart`, `shelf_dress.dart`, `shelf_squirrel.dart`,
+  `WhimsyPainter`). Three pieces of scenery and a visitor, all in the critter recipe (die-cut plates, hatching, pencil
+  line), none a gag spot and none a tap target:
+  - *Collection plant.* A pot plant on a short step of its own at the right end of the shelf, under the last row, shown
+    from the first mug. A sprout under 10 owned mugs, then one leaf for every 10, ten leaves at 100 and a flower from
+    100 (`plantLeavesFor`). The leaves it has shown are kept in `AppSettings.plantLeaves`, so a new leaf unfolds once.
+  - *Seasons.* The top face of every shelf step wears the time of year by the phone's date (`ShelfSeason.of`): snow
+    from December to February, anemones and moss in April and May, fallen leaves from September to November, nothing
+    in March and from June to August (the northern year; there is no setting yet). The dressing is painted on the step's
+    top face, behind the mugs' feet and ending on the crease, so it never reaches over the front lip. Still, in both
+    themes.
+  - *Squirrel.* Welcomes a mug added today or yesterday (`squirrelDue`): on the first showing of the Shelf after it, a
+    squirrel slides up in front of the newest mug's step, nibbles a nut with a few bites, and slips away. Once a day
+    at most, and only for a mug added after the last visit (`AppSettings.squirrelVisit`), so a restore or a first
+    start with an old collection brings none. A decoration: no tap, not for a screen reader.
 
 ## 10. Motion
 
@@ -482,6 +497,9 @@ still stand (shadow, no motion).
 | Rubber stamp (easter egg) | at 25, 50, 75, 100, 150, ... owned mugs the "Owned" slip gets a red stamp ("No. 50") that thumps down once the slip is up (scale 1.4 to 1, tilt 8 degrees to rest); once per milestone (`AppSettings.stampedMilestone`); reduced motion: stamp shown with the slip, no thump | 180 ms |
 | Bookplate (easter egg) | pulled down at the top of the Shelf (64 dp; bouncing or clamping physics, neither is changed) a card slides out from under the title sign and back when the finger lets go; reduced motion: fades in, stays 1.5 s | 220 ms in, 180 ms out |
 | Pet reaction | a tap on a critter (cat, bird, dog; `PetCritter`) plays its small move once, in key frames of a pose of the same cut-paper picture (`PetMove`, `CritterPainter.pose`): the cat opens an eye, flicks its tail and an ear; the bird tilts its head, leans to peck and hops; the sleeping dog twitches an ear and lifts its tail; the sitting dog wags and twitches an ear; the sitting cat hops 6 dp. The same move plays once when the page turn that popped the critter in (the gag) has finished. Never loops, no idle moves. Each critter is a labelled button of at least 48 dp ("Cat. Double tap to wake it."), clear of the title sign, the sky and the tabs. Reduced motion: no move on a page turn; a tap dips the critter in opacity and back | 700 to 900 ms, key frames 150 ms apart; 150 ms dip |
+| Plant leaf (collection) | when the owned count passes a ten (10, 20, ... 100) the plant is drawn with the next leaf and swells from its stem once, after the page turn is done (scale 0.82 to 1 with one small overshoot, bottom centre; transform only); remembered in `AppSettings.plantLeaves`. Reduced motion: the new leaf is just there. Never loops | 250 ms |
+| Squirrel visit | the Shelf shows a mug added today or yesterday for the first time since: the squirrel slides up 14 dp into its place by the newest mug while it fades in, nibbles (the nut goes to the mouth and down, five bites, `SquirrelPlan`), stands a moment and slips away the same way, once. At most one visit a day, after the page turn is done. It takes no tap. Reduced motion: it stands still with the nut at its mouth for 2 s and fades out | 250 ms in, 1250 ms of bites and rest, 250 ms out; 2 s and a 150 ms fade |
+| Season on the steps | none: snow, anemones or fallen leaves lie still on every step's top face, by the date | none |
 | Bird flyby (easter egg) | five taps on the perched bird on the Shelf, each within 2 s of the one before: it crouches, flies on one arc over the page (in the root overlay, with its own flat shadow) and lands on the handle of a mug of the shelf that is on screen (`FlybyTarget`), sits 3 s with a tilt of the head, and hops back. With no mug on screen it hops on the spot. Taps in the sky stay with the sparkle sky. Reduced motion: it fades out on the perch, fades in on the handle, sits, fades back (`FlybyPlan`) | 4.8 s in all; 150 ms fades, 3.6 s |
 | Sticker peel (easter egg) | a tap on the tab that is already chosen wobbles its sticker disc about a corner (about 18 degrees, nothing else moves); five taps within 1.2 s each lift it off for 0.4 s and press it back; reduced motion: the disc dims for 150 ms | 220 ms wobble; 250 ms off, 200 ms back |
 | Sparkle sky (easter egg) | a tap on the sky of the Shelf sends up a small paper star burst at the finger (one at a time); five taps within 6 s glide a star across the sky; never on the front strip; reduced motion: the star appears and fades in place, no glide | 260 ms burst; 290 ms glide |

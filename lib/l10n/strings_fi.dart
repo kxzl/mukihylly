@@ -126,7 +126,6 @@ const Map<String, String> stringsFi = {
   'filterSeasonal': 'Kausituote',
   'filterLimited': 'Rajoitettu erä',
   'filterWishlist': 'Toivelista',
-  'longPressHint': 'Vinkki: paina mukia pitkään, niin saat pikatoiminnot.',
   'menuAction': 'Pikatoiminnot',
   'menuMarkOwned': 'Merkitse omistetuksi',
   'menuMoveToWishlist': 'Siirrä toivelistalle',

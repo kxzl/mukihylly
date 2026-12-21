@@ -76,6 +76,100 @@ final Finder ownedLabel = find.descendant(
 );
 
 void main() {
+  group('removing a mark', () {
+    CollectionEntry full(Mark mark) => CollectionEntry(
+      mark: mark,
+      added: DateTime(2025, 3, 4),
+      value: 42.5,
+      currency: 'NOK',
+      duplicates: 2,
+      everOwned: true,
+      note: 'From the flea market',
+      photo: 'photos/alpha.png',
+      photoAt: 1,
+    );
+
+    Future<CollectionStore> pumpFull(WidgetTester tester, Mark mark) =>
+        pumpDetail(
+          tester,
+          'alpha',
+          store: fakeCollection(entries: {'alpha': full(mark)}),
+        );
+
+    Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pump();
+      await tester.tap(finder);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    }
+
+    for (final (mark, button, message) in [
+      (Mark.owned, owned, () => Strings.toastRemovedOwned),
+      (Mark.wishlist, wishlist, () => Strings.toastRemovedWishlist),
+    ]) {
+      testWidgets('${mark.name}: Undo puts the whole entry back', (
+        tester,
+      ) async {
+        final store = await pumpFull(tester, mark);
+        await tapAndSettle(tester, button);
+        expect(store.value.entryOf('alpha'), isNull);
+        expect(find.text(message()), findsOneWidget);
+
+        await tester.tap(find.text(Strings.undo));
+        await tester.pumpAndSettle();
+        expect(store.value.entryOf('alpha'), full(mark));
+      });
+
+      testWidgets('${mark.name}: a second tap while the note is up does too', (
+        tester,
+      ) async {
+        final store = await pumpFull(tester, mark);
+        await tapAndSettle(tester, button);
+        await tapAndSettle(tester, button);
+        expect(store.value.entryOf('alpha'), full(mark));
+        expect(find.text(Strings.undo), findsNothing);
+      });
+    }
+
+    testWidgets('the other button while the note is up keeps the data', (
+      tester,
+    ) async {
+      final store = await pumpFull(tester, Mark.owned);
+      await tapAndSettle(tester, owned);
+      await tapAndSettle(tester, wishlist);
+      expect(
+        store.value.entryOf('alpha'),
+        full(Mark.owned).copyWith(mark: Mark.wishlist),
+      );
+    });
+
+    testWidgets('after the note has left, a tap makes a new entry', (
+      tester,
+    ) async {
+      final store = await pumpFull(tester, Mark.owned);
+      await tapAndSettle(tester, owned);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.undo), findsNothing);
+
+      await tapAndSettle(tester, owned);
+      final now = store.value.entryOf('alpha')!;
+      expect(now.note, isNull);
+      expect(now.photo, isNull);
+    });
+
+    testWidgets('to the wishlist and back keeps the data', (tester) async {
+      final store = await pumpFull(tester, Mark.owned);
+      await tapAndSettle(tester, wishlist);
+      expect(
+        store.value.entryOf('alpha'),
+        full(Mark.owned).copyWith(mark: Mark.wishlist),
+      );
+      await tapAndSettle(tester, owned);
+      expect(store.value.entryOf('alpha'), full(Mark.owned));
+    });
+  });
+
   group('states', () {
     testWidgets('an id that is not in the catalog says so', (tester) async {
       await pumpDetail(tester, 'nope');

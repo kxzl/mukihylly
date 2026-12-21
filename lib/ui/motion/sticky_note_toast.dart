@@ -247,6 +247,13 @@ class StickyNoteToastState extends State<StickyNoteToast>
     if (_started) return;
     _started = true;
     _stampIn = _stamp;
+    // A note with a button counts its time from now, not from the end of the
+    // rise: the rise needs frames, so a note that is left in the background
+    // mid-rise would otherwise offer its Undo again long after, when the
+    // photo janitor has deleted the file.
+    if (widget.onAction != null) {
+      _holdTimer = Timer(_motion.noteIn + widget.hold, dismiss);
+    }
     _controller
         .animateTo(1, duration: _motion.noteIn, curve: Curves.linear)
         .whenComplete(_afterIn);
@@ -256,7 +263,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
     if (!mounted || _leaving) return;
     // The stamp comes down once the slip is up.
     if (widget.stamp != null && !_motion.reduced) _stamp.forward();
-    _holdTimer = Timer(widget.hold, dismiss);
+    _holdTimer ??= Timer(widget.hold, dismiss);
   }
 
   void _action() {

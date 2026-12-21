@@ -23,10 +23,9 @@ class PhotoJanitor {
     this.grace = defaultGrace,
   });
 
-  /// The Undo note stays `MotionSpecs.noteHoldUndo` (4 s) after its flip-in,
-  /// which needs frames. If the app is in the background, the note may not
-  /// have started its hold when this wall-clock wait ends, so the default is
-  /// far longer than the note.
+  /// The Undo note leaves `MotionSpecs.noteHoldUndo` (4 s) after its flip-in,
+  /// by the clock, also in the background. The default is far longer, so the
+  /// file is there for as long as the button is.
   static const Duration defaultGrace = Duration(seconds: 30);
 
   final CollectionStore collection;

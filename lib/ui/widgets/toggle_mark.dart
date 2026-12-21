@@ -8,12 +8,51 @@ import '../collection_scope.dart';
 import '../motion/flipbook_flick.dart';
 import '../motion/sticky_note_toast.dart';
 
+/// The last entry a mark action removed, with its "removed" note.
+typedef _Removed = ({
+  String mugId,
+  CollectionEntry entry,
+  StickyNoteToastHandle note,
+});
+
+final Expando<_Removed> _removed = Expando<_Removed>('removedMark');
+
+/// Removes the mark and pins a sticky note with an Undo button that puts the
+/// entry back exactly as it was (value, copies, date, note, photo).
+void removeMark(BuildContext context, String mugId) {
+  final store = CollectionScope.storeOf(context);
+  final old = store.value.entryOf(mugId);
+  if (old == null) return;
+  store.unmark(mugId);
+  // The same call, before the next frame, so [context] is still mounted.
+  final note = StickyNoteToast.show(
+    context,
+    message: old.mark == Mark.owned
+        ? Strings.toastRemovedOwned
+        : Strings.toastRemovedWishlist,
+    tint: StickyTint.lavender,
+    actionLabel: Strings.undo,
+    onAction: () => store.restore(mugId, old),
+  );
+  _removed[store] = (mugId: mugId, entry: old, note: note);
+}
+
 /// Sets [mark] on the mug, or removes it if the mug already has that mark, and
-/// pins a sticky note when a mark was set. Use it in a gesture callback.
+/// pins a sticky note. Setting a mark while the mug's "removed" note is still
+/// up brings the removed entry back first. Use it in a gesture callback.
 void toggleMark(BuildContext context, String mugId, Mark mark) {
   final store = CollectionScope.storeOf(context);
-  store.toggle(mugId, mark);
-  switch (store.value.markOf(mugId)) {
+  if (store.value.markOf(mugId) == mark) {
+    removeMark(context, mugId);
+    return;
+  }
+  final last = _removed[store];
+  if (last != null && last.mugId == mugId && !last.note.isGone) {
+    // Does nothing if the mug has a mark again.
+    store.restore(mugId, last.entry);
+  }
+  store.mark(mugId, mark);
+  switch (mark) {
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.
       // Only this mark action can stamp (never an import or a restore), and
@@ -39,7 +78,5 @@ void toggleMark(BuildContext context, String mugId, Mark mark) {
         message: Strings.toastWishlist,
         tint: StickyTint.heart,
       );
-    case null:
-      break;
   }
 }

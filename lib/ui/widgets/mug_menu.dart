@@ -6,7 +6,6 @@ import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
-import '../motion/sticky_note_toast.dart';
 import '../pencil/pencil.dart';
 import 'toggle_mark.dart';
 
@@ -86,19 +85,7 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
     case _MugAction.wishlist:
       toggleMark(context, mug.id, Mark.wishlist);
     case _MugAction.remove:
-      final old = store.value.entryOf(mug.id);
-      store.unmark(mug.id);
-      if (old == null) return;
-      // The same call, before the next frame, so [context] is still mounted.
-      StickyNoteToast.show(
-        context,
-        message: old.mark == Mark.owned
-            ? Strings.toastRemovedOwned
-            : Strings.toastRemovedWishlist,
-        tint: StickyTint.lavender,
-        actionLabel: Strings.undo,
-        onAction: () => store.restore(mug.id, old),
-      );
+      removeMark(context, mug.id);
   }
 }
 

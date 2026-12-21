@@ -83,6 +83,10 @@ class CatalogRefresh extends ChangeNotifier {
   /// hash needs no download.
   String? _sponsorsSha;
   bool _restored = false;
+
+  /// False while the catalog on screen could not be stored: the next start
+  /// has the old one and must not be told "not changed".
+  bool _catalogKept = true;
   Future<RefreshState>? _running;
   bool _disposed = false;
 
@@ -234,12 +238,13 @@ class CatalogRefresh extends ChangeNotifier {
 
     final shown = repository.value.catalog;
     if (shown != null && shown.version >= manifest.version) {
-      await _stamp(etag: newEtag);
+      await _stamp(etag: _catalogKept ? newEtag : etag);
       _set(state: const RefreshState(RefreshPhase.upToDate));
       return;
     }
 
     final (catalog, kept) = await _download(client, manifest.catalog);
+    _catalogKept = kept;
     await _stamp(etag: kept ? newEtag : etag);
     repository.adopt(catalog);
     _set(

@@ -648,6 +648,21 @@ void main() {
     expect(repo.value.catalog!.mugs.single.id, 'new-mug');
   });
 
+  test('nor hidden by a second check before the restart', () async {
+    final inTheWay = Directory('${cached.path}.part')
+      ..createSync(recursive: true);
+    publishV2();
+    final first = refreshFor(repository());
+    expect((await first.checkNow()).phase, RefreshPhase.updated);
+    expect((await first.checkNow()).phase, RefreshPhase.upToDate);
+    inTheWay.deleteSync();
+
+    final repo = repository();
+    expect((await refreshFor(repo).checkNow()).phase, RefreshPhase.updated);
+    expect(repo.value.catalog!.mugs.single.id, 'new-mug');
+    expect(cached.existsSync(), isTrue);
+  });
+
   test('an endless manifest is cut off', () async {
     var sent = 0;
     Stream<List<int>> endless() async* {

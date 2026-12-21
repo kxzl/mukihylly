@@ -12,9 +12,11 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 import 'package:mukihylly/ui/book/book.dart';
+import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
@@ -53,7 +55,12 @@ Future<CollectionStore> open(
   addTearDown(tester.view.reset);
   final catalog = sampleCatalog();
   final store = fakeCollection(
-    settings: AppSettings(scenery: scenery, theme: theme, motion: motion),
+    settings: AppSettings(
+      scenery: scenery,
+      theme: theme,
+      motion: motion,
+      unlockedScenes: [scenery],
+    ),
     entries: {
       for (final mug in catalog.mugs.take(owned))
         mug.id: CollectionEntry(mark: Mark.owned, added: DateTime(2026, 12, 1)),
@@ -245,6 +252,53 @@ void main() {
     expect(diorama(), findsNWidgets(2));
     expect([for (var i = 0; i < 4; i++) strip(tester, i)], home);
   });
+
+  for (final (scenery, trees) in [
+    ('pencil-snowy-yard', 0),
+    ('pencil-kitchen-table', 0),
+    ('pencil-harbour-morning', 0),
+    ('pencil-midsummer-night', 0),
+    ('pencil-meadow-day', 2),
+    ('ink-spruce-wood', 2),
+  ]) {
+    testWidgets('the mug page on $scenery has $trees frame trees, and the mug, '
+        'the steam and the bird either way', (tester) async {
+      // Force the page change that brings the bird, by day.
+      const page = 'mug:vd-1991-lantern';
+      BookGag.enabled = true;
+      BookGag.now = () => DateTime(2026, 6, 1, 12);
+      addTearDown(() {
+        BookGag.enabled = null;
+        BookGag.now = DateTime.now;
+        BookGag.turns = 0;
+      });
+      var turn = 1;
+      while (BookGag.pick(page, turn, const [MugDetailScreen.handleSpot]) ==
+          null) {
+        turn++;
+      }
+      for (final theme in [ThemeSetting.light, ThemeSetting.dark]) {
+        BookGag.turns = turn;
+        await open(
+          tester,
+          AppRoutes.mug('vd-1991-lantern'),
+          scenery: scenery,
+          theme: theme,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(PencilFrameTree), findsNWidgets(trees));
+        expect(find.byType(MugHero), findsOneWidget);
+        expect(find.byType(PencilDoodle), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(BookGag),
+            matching: find.byType(PencilCritter),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+  }
 
   testWidgets('scrolling Not yet owned moves the middle layers too', (
     tester,

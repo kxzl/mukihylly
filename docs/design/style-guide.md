@@ -199,7 +199,7 @@ Book map:
 | Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
 | Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
-| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
+| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees (none when the scene is `open`), Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
 | Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
 | Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The warm line (it points to the ghost mug) |

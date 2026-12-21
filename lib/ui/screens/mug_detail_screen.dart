@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/scene_art_source.dart';
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/eur_rates.dart';
@@ -138,8 +139,49 @@ class _BigMug extends StatelessWidget {
 /// How far a frame tree runs off the edge of its page, in dp.
 const double _treeBleed = 10;
 
-/// The stage over the crease: two framing trees, the big mug on the crease
-/// and a curl of steam over it. A wall prop of the page: it fills the room
+/// The two trees that frame the spread, [height] high. An open scene
+/// ([SceneArt.open]) is drawn to the page edges and frames itself: it gets
+/// none. A scene without art, or whose art still loads, keeps them.
+class _FrameTrees extends StatelessWidget {
+  const _FrameTrees({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final trees = _trees(_treeKind(context));
+    if (!SceneBackdrop.canShow(context)) return trees;
+    final settings = CollectionScope.of(context).settings;
+    final id = SceneScope.of(context).current(settings).id;
+    final bundle = DefaultAssetBundle.of(context);
+    return FutureBuilder(
+      future: loadSceneArt(bundle),
+      initialData: loadedSceneArt(bundle),
+      builder: (context, snapshot) =>
+          sceneArtOf(snapshot.data, id)?.day.open ?? false
+          ? const SizedBox.shrink()
+          : trees,
+    );
+  }
+
+  Widget _trees(PencilTreeKind kind) {
+    final tree = StandUp(
+      depth: BookDepth.mid,
+      child: PencilFrameTree(kind: kind, height: height),
+    );
+    // Each tree runs a little off the edge of its page, so the pair frames
+    // the spread as in a pop-up book.
+    return Stack(
+      children: [
+        Positioned(left: -_treeBleed, bottom: 0, child: tree),
+        Positioned(right: -_treeBleed, bottom: 0, child: tree),
+      ],
+    );
+  }
+}
+
+/// The stage over the crease: two framing trees (not for an open scene), the
+/// big mug on the crease and a curl of steam over it. A wall prop of the page: it fills the room
 /// from the top of the page to the crease and everything stands on its bottom
 /// edge.
 class _MugStage extends StatelessWidget {
@@ -149,7 +191,6 @@ class _MugStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kind = _treeKind(context);
     final top = MediaQuery.paddingOf(context).top;
     final band = top + BookTokens.headerGuess + BookTokens.headerBandGap;
     return LayoutBuilder(
@@ -165,28 +206,10 @@ class _MugStage extends StatelessWidget {
           DetailBookTokens.treeMaxHeight,
           math.max(0.0, box.maxHeight - band),
         );
-        // Each tree runs a little off the edge of its page, so the pair frames
-        // the spread as in a pop-up book.
-        const side = -_treeBleed;
         return Stack(
           fit: StackFit.expand,
           children: [
-            Positioned(
-              left: side,
-              bottom: 0,
-              child: StandUp(
-                depth: BookDepth.mid,
-                child: PencilFrameTree(kind: kind, height: tree),
-              ),
-            ),
-            Positioned(
-              right: side,
-              bottom: 0,
-              child: StandUp(
-                depth: BookDepth.mid,
-                child: PencilFrameTree(kind: kind, height: tree),
-              ),
-            ),
+            _FrameTrees(height: tree),
             if (size > 0)
               Align(
                 alignment: Alignment.bottomCenter,

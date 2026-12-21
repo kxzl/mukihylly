@@ -11,6 +11,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/motion/flipbook_flick.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
@@ -606,6 +607,55 @@ void main() {
           tester.getRect(find.text(Strings.sceneryPencilNote)).top + 4,
         ),
       );
+    });
+  });
+
+  group('flipbook flick', () {
+    FlickPainter? flick(WidgetTester tester) {
+      for (final p in tester.widgetList<CustomPaint>(
+        find.byType(CustomPaint),
+      )) {
+        if (p.foregroundPainter is FlickPainter) {
+          return p.foregroundPainter! as FlickPainter;
+        }
+      }
+      return null;
+    }
+
+    testWidgets('picking another scene riffles the page once', (tester) async {
+      final store = await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-meadow-day'),
+      );
+      final plate = find.byWidgetPredicate(
+        (w) => w is ScenePlate && !w.selected && !w.locked,
+      );
+      final id =
+          (tester.widget<ScenePlate>(plate.first).key! as ValueKey).value
+              as String;
+      await tester.tap(plate.first);
+      await tester.pump();
+      expect(store.value.settings.scenery, id);
+      await tester.pump();
+      expect(flick(tester), isNotNull);
+      await tester.pumpAndSettle();
+      expect(flick(tester), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('picking the chosen scene again does not riffle', (
+      tester,
+    ) async {
+      await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'pencil-meadow-day'),
+      );
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is ScenePlate && w.selected),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(flick(tester), isNull);
     });
   });
 }

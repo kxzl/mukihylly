@@ -3,191 +3,207 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../book/book_gag.dart';
+import '../book/book_page.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
+import 'page_curl.dart';
 
-/// The page turn as a route transition: the new page swings in around its
-/// left edge (the spine) with perspective, in `AppMotion.pageTurn` (280 ms).
-/// On pop the same turn runs backwards. The page below stays still.
+/// The paper slide as a route transition (owner decision 2026-12-21): the
+/// new page slides in from the right over the old one in
+/// `SlideMotion.slide` (240 ms), flat, with a hard flat shadow band and a
+/// pencil line down its leading (left) edge. On pop the same slide runs
+/// backwards. The page stays live: it is only moved, never scaled, so it
+/// needs no snapshot. It takes taps at its resting rect from 0 ms.
+///
+/// The page under it drifts `SlideMotion.drift` of the width to the left
+/// when [secondaryAnimation] runs ([PageTurnRoute] passes it only when the
+/// route on top is a slide too, never under the mug flight).
 ///
 /// When `MediaQuery.disableAnimationsOf` is true the page fades in over
-/// `AppMotion.fade` (150 ms) instead. The route itself still runs for 280 ms,
-/// because a route reads its length before it has a context; the fade is the
-/// first 150 ms of it.
+/// `AppMotion.fade` (150 ms) instead and nothing moves. The route itself
+/// still runs for 240 ms, because a route reads its length before it has a
+/// context; the fade is the first 150 ms of it.
 ///
 /// Fits the `transitionsBuilder` of a `PageRouteBuilder`, and is what
 /// [PageTurnTransitionsBuilder] and [PageTurnRoute] call.
-///
-/// While the page turns, its free edge (the right one) has a thin solid line in
-/// the pencil colour, so the turn reads as a sheet of paper. It is a line only:
-/// no shadow, no blur. It is gone once the page lies flat, and with reduced
-/// motion there is no line.
-// TODO(design): The prototype turns the old page away on the way forward and
-// the new page in on the way back. A route in Flutter draws the new page on
-// top, so here the new page always turns in and pop turns it away. The owner
-// found this close enough (Q29, 2026-12-08).
 Widget buildPageTurnTransition(
   BuildContext context,
   Animation<double> animation,
   Animation<double> secondaryAnimation,
   Widget child,
 ) {
-  return _PageTurnTransition(animation: animation, child: child);
+  return PaperSlideTransition(
+    animation: animation,
+    secondaryAnimation: secondaryAnimation,
+    child: child,
+  );
 }
 
-/// Holds the pose between frames: the route rebuilds its transition on every
-/// tick, and a pose is only made again when the motion tokens change.
-class _PageTurnTransition extends StatefulWidget {
-  const _PageTurnTransition({required this.animation, required this.child});
+/// The paper slide of [buildPageTurnTransition]: [animation] slides the page
+/// in, [secondaryAnimation] drifts it left under the next one.
+class PaperSlideTransition extends StatefulWidget {
+  const PaperSlideTransition({
+    super.key,
+    required this.animation,
+    this.secondaryAnimation = kAlwaysDismissedAnimation,
+    required this.child,
+  });
 
   final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
   final Widget child;
 
   @override
-  State<_PageTurnTransition> createState() => _PageTurnTransitionState();
+  State<PaperSlideTransition> createState() => _PaperSlideTransitionState();
 }
 
-class _PageTurnTransitionState extends State<_PageTurnTransition> {
-  late MotionPose _pose;
-  late Animation<double> _animation;
-  CurvedAnimation? _fade;
+class _PaperSlideTransitionState extends State<PaperSlideTransition> {
+  static const MotionPose _slide = SlidePose(1, 0);
+  static const MotionPose _drift = SlidePose(0, -SlideMotion.drift);
 
-  /// While the page turns, it is drawn from one picture taken when it first
-  /// shows. Impeller keeps no raster cache, so a page that turns in perspective
-  /// would draw all its glyphs again at a new size on every frame.
-  final SnapshotController _snapshot = SnapshotController();
-  Animation<double>? _watched;
+  late CurvedAnimation _in;
+  late CurvedAnimation _out;
+  bool _reduced = false;
+  Animation<double>? _watchedIn;
+  Animation<double>? _watchedOut;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _update();
+    final reduced = AppMotion.of(context).reduced;
+    if (_watchedIn == null || reduced != _reduced) {
+      _reduced = reduced;
+      _update();
+    }
   }
 
   @override
-  void didUpdateWidget(_PageTurnTransition oldWidget) {
+  void didUpdateWidget(PaperSlideTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.animation, widget.animation)) _update();
+    if (!identical(oldWidget.animation, widget.animation) ||
+        !identical(oldWidget.secondaryAnimation, widget.secondaryAnimation)) {
+      _dispose();
+      _update();
+    }
   }
 
   void _update() {
-    final AppMotion motion = AppMotion.of(context);
-    _fade?.dispose();
-    _fade = null;
-    _watched?.removeStatusListener(_onTurnStatus);
-    _watched = widget.animation..addStatusListener(_onTurnStatus);
-    _onTurnStatus(widget.animation.status);
-    if (motion.reduced) {
-      // The route runs for the page turn time, the fade for `fade`. Going in
-      // the fade is the first part of the run, going out it is the last part,
-      // so it starts at once in both directions.
+    if (_watchedIn != null) _dispose();
+    if (_reduced) {
+      // Going in the fade is the first part of the run, going out it is the
+      // last part, so it starts at once in both directions.
       final double part =
-          motion.fade.inMicroseconds /
-          AppMotion.standard.pageTurn.inMicroseconds;
-      _fade = CurvedAnimation(
+          AppMotion.reducedMotion.fade.inMicroseconds /
+          SlideMotion.duration.inMicroseconds;
+      _in = CurvedAnimation(
         parent: widget.animation,
         curve: Interval(0, part),
         reverseCurve: Interval(1 - part, 1),
       );
-      _animation = _fade!;
-      _pose = const FadePose();
     } else {
-      _animation = widget.animation;
-      _pose = PageTurnPose(curve: motion.pageTurnCurve);
+      _in = CurvedAnimation(
+        parent: widget.animation,
+        curve: SlideMotion.curve,
+        reverseCurve: SlideMotion.reverseCurve,
+      );
     }
+    _out = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: SlideMotion.curve,
+      reverseCurve: SlideMotion.reverseCurve,
+    );
+    _watchedIn = widget.animation..addStatusListener(_onStatus);
+    _watchedOut = widget.secondaryAnimation..addStatusListener(_onStatus);
   }
 
-  /// The picture is used only while the page is turning, and only for the
-  /// turn: a fade has no scale, so the page stays live.
-  void _onTurnStatus(AnimationStatus status) {
-    _snapshot.allowSnapshotting =
-        _fade == null &&
-        (status == AnimationStatus.forward ||
-            status == AnimationStatus.reverse);
+  void _onStatus(AnimationStatus status) {
+    if (mounted) setState(() {});
+  }
+
+  void _dispose() {
+    _watchedIn?.removeStatusListener(_onStatus);
+    _watchedOut?.removeStatusListener(_onStatus);
+    _watchedIn = _watchedOut = null;
+    _in.dispose();
+    _out.dispose();
   }
 
   @override
   void dispose() {
-    _watched?.removeStatusListener(_onTurnStatus);
-    _fade?.dispose();
-    _snapshot.dispose();
+    _dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool moving = widget.animation.status.isAnimating;
+    final AnimationStatus out = widget.secondaryAnimation.status;
+    final bool drifting =
+        !_reduced && (out.isAnimating || out == AnimationStatus.completed);
+    // One tree shape at rest and in motion: only the modes switch.
     return MotionPoseBox(
-      animation: _animation,
-      pose: _pose,
-      child: _fade != null
-          ? widget.child
-          : _EdgeLine(
-              animation: _animation,
-              child: SnapshotWidget(
-                controller: _snapshot,
-                mode: SnapshotMode.permissive,
-                child: widget.child,
-              ),
-            ),
+      animation: _out,
+      pose: _drift,
+      mode: drifting ? MotionPoseMode.play : MotionPoseMode.rest,
+      hitAtRest: true,
+      child: MotionPoseBox(
+        animation: _in,
+        pose: _reduced ? const FadePose() : _slide,
+        mode: moving ? MotionPoseMode.play : MotionPoseMode.rest,
+        hitAtRest: true,
+        child: CustomPaint(
+          foregroundPainter: moving && !_reduced
+              ? SlideEdgePainter(PaperInk.of(context))
+              : null,
+          child: widget.child,
+        ),
+      ),
     );
   }
 }
 
-/// Draws [child] with a thin line down its right edge while [animation] runs.
-/// Only the line rebuilds when the animation ticks; [child] is passed through,
-/// so the turn never rebuilds the page.
-class _EdgeLine extends StatelessWidget {
-  const _EdgeLine({required this.animation, required this.child});
+/// The leading edge of a sliding page: a flat hard shadow band
+/// (`SlideMotion.shadowBand`) on the page under it, just left of the edge,
+/// and a pencil line down the edge. Painted once: it moves with the page.
+class SlideEdgePainter extends CustomPainter {
+  const SlideEdgePainter(this.colors);
 
-  final Animation<double> animation;
-  final Widget child;
+  final PaperInk colors;
 
   @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    // A plain ThemeData (no Cottage palette) falls back to its outline colour.
-    final Color color =
-        theme.extension<AppColors>()?.pencil ?? theme.colorScheme.outline;
-    return Stack(
-      fit: StackFit.passthrough,
-      children: <Widget>[
-        child,
-        Positioned(
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: AppSizes.pageEdgeLine,
-          child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: animation,
-              builder: (BuildContext context, Widget? _) {
-                final AnimationStatus status = animation.status;
-                final bool turning =
-                    status == AnimationStatus.forward ||
-                    status == AnimationStatus.reverse;
-                return turning
-                    ? ColoredBox(color: color)
-                    : const SizedBox.shrink();
-              },
-            ),
-          ),
-        ),
-      ],
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Rect.fromLTWH(
+        -SlideMotion.shadowBand,
+        0,
+        SlideMotion.shadowBand,
+        size.height,
+      ),
+      Paint()..color = colors.shadow,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, SlideMotion.edgeLine, size.height),
+      Paint()..color = colors.edge,
     );
   }
+
+  @override
+  bool shouldRepaint(SlideEdgePainter oldDelegate) =>
+      oldDelegate.colors != colors;
 }
 
-/// A [PageTransitionsBuilder] for the page turn. Use it in
+/// A [PageTransitionsBuilder] for the paper slide. Use it in
 /// `PageTransitionsTheme(builders: {TargetPlatform.android: ...})` so every
-/// `MaterialPageRoute` turns like a page.
+/// `MaterialPageRoute` slides like a sheet of paper. (The page under it does
+/// not drift: only [PageTurnRoute] knows what is pushed over it.)
 class PageTurnTransitionsBuilder extends PageTransitionsBuilder {
   const PageTurnTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => AppMotion.standard.pageTurn;
+  Duration get transitionDuration => SlideMotion.duration;
 
   @override
-  Duration get reverseTransitionDuration => AppMotion.standard.pageTurn;
+  Duration get reverseTransitionDuration => SlideMotion.duration;
 
   @override
   Widget buildTransitions<T>(
@@ -197,17 +213,15 @@ class PageTurnTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return buildPageTurnTransition(
-      context,
-      animation,
-      secondaryAnimation,
-      child,
-    );
+    return PaperSlideTransition(animation: animation, child: child);
   }
 }
 
-/// A route that turns the page. `Navigator.push(context, PageTurnRoute(builder: ...))`.
-class PageTurnRoute<T> extends PageRouteBuilder<T> {
+/// A route that slides the page in like a sheet of paper.
+/// `Navigator.push(context, PageTurnRoute(builder: ...))`. A tap on the new
+/// page while it slides in jumps the slide to its end.
+class PageTurnRoute<T> extends PageRouteBuilder<T>
+    implements StandsUpWhileMoving {
   PageTurnRoute({
     required WidgetBuilder builder,
     super.settings,
@@ -217,18 +231,58 @@ class PageTurnRoute<T> extends PageRouteBuilder<T> {
          pageBuilder: (context, animation, secondaryAnimation) =>
              builder(context),
          transitionsBuilder: buildPageTurnTransition,
-         transitionDuration: AppMotion.standard.pageTurn,
-         reverseTransitionDuration: AppMotion.standard.pageTurn,
+         transitionDuration: SlideMotion.duration,
+         reverseTransitionDuration: SlideMotion.duration,
        );
+
+  /// True while the route on top of this one slides too: only then does
+  /// this page drift under it.
+  bool _nextSlides = false;
+
+  @override
+  void didChangeNext(Route<dynamic>? nextRoute) {
+    _nextSlides = nextRoute is PageTurnRoute;
+    super.didChangeNext(nextRoute);
+  }
+
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    _nextSlides = nextRoute is PageTurnRoute;
+    super.didPopNext(nextRoute);
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    final AnimationController? c = controller;
+    if (c != null && c.status == AnimationStatus.forward) c.value = 1;
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return Listener(
+      onPointerDown: _onPointerDown,
+      child: PaperSlideTransition(
+        animation: animation,
+        secondaryAnimation: _nextSlides
+            ? secondaryAnimation
+            : kAlwaysDismissedAnimation,
+        child: child,
+      ),
+    );
+  }
 }
 
 /// The route of every pushed page except the mug (owner decision D3): the
-/// new page turns in on the spine (the [PageTurnRoute] turn), then its
-/// pieces stand up (a `BookPage` waits for this route's animation). The page
-/// under it folds flat in the first half of the turn, driven by its own
-/// route's `secondaryAnimation` (`BookPage` listens), and stands up again
-/// on the way back. Each push counts as a page change for the gag seed
-/// (`BookGag.turns`). Pages that are not book pages yet just turn.
+/// new page slides in ([PageTurnRoute]) and its pieces stand up as it
+/// comes (a `BookPage` starts its stand-up with this route's animation).
+/// The page under it folds flat in the first half of the slide, driven by
+/// its own route's `secondaryAnimation` (`BookPage` listens), and stands up
+/// again on the way back. Each push counts as a page change for the gag
+/// seed (`BookGag.turns`).
 class BookTurnRoute<T> extends PageTurnRoute<T> {
   BookTurnRoute({
     required super.builder,

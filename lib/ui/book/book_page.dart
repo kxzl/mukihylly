@@ -69,6 +69,10 @@ abstract class BookPageState {
   BookGagSpot? get gag;
 }
 
+/// A route whose page is live while it moves in (the paper slide): its
+/// `BookPage` stands up during the move instead of after it.
+abstract interface class StandsUpWhileMoving {}
+
 /// One page of the book (owner decision D1): back to front, the page sheet
 /// (paper with its [print]), the back wall with the session's scene, the
 /// [wallProps] on the stage, the floor sheet with [slivers], the scene's
@@ -113,7 +117,6 @@ class BookPage extends StatefulWidget {
     this.bookplate,
     this.sky = false,
     this.footExtra = 0,
-    this.peek,
   });
 
   /// Stable id of the page: seeds its gags and its print.
@@ -159,12 +162,6 @@ class BookPage extends StatefulWidget {
   /// stretch of the page between the header and the crease. Five taps within
   /// 6 s send a shooting star across.
   final bool sky;
-
-  /// A piece that peeks over the crease at the right (the fox on Not yet
-  /// owned): it stands on the bottom edge of the scene, in the room above the
-  /// first sliver, and is left out when that room is shorter than
-  /// `BookTokens.peekRoom` (large text). It takes its own touches.
-  final Widget? peek;
 
   /// The page around [context]. Needs a [BookPage] above it.
   static BookPageState of(BuildContext context) {
@@ -241,6 +238,9 @@ class _BookPageState extends State<BookPage>
 
   BookStandDriver? _driver;
   Animation<double>? _waiting;
+
+  /// True when the page's route is a [StandsUpWhileMoving] one.
+  bool _standsWhileMoving = false;
   Animation<double>? _covered;
 
   /// The page folds flat under a page pushed over it (the route's
@@ -325,8 +325,13 @@ class _BookPageState extends State<BookPage>
         animation == null ||
         (animation.status == AnimationStatus.completed && !route!.offstage)) {
       _own.value = 1;
+    } else if ((_standsWhileMoving = route is StandsUpWhileMoving) &&
+        animation.status == AnimationStatus.forward) {
+      // A live page sliding in stands up as it comes: the whole push stays
+      // within its slide.
+      _own.forward();
     } else {
-      // Pieces lie flat while the page turns in, then stand up.
+      // Pieces lie flat while the page moves in, then stand up.
       _waiting = animation..addStatusListener(_onRoute);
     }
   }
@@ -339,7 +344,10 @@ class _BookPageState extends State<BookPage>
   }
 
   void _onRoute(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
+    final starts =
+        status == AnimationStatus.completed ||
+        (status == AnimationStatus.forward && _standsWhileMoving);
+    if (!starts) return;
     _waiting?.removeStatusListener(_onRoute);
     _waiting = null;
     if (mounted) _own.forward();
@@ -638,15 +646,6 @@ class _BookPageState extends State<BookPage>
 
   Widget _list(BuildContext context, double gap) {
     final motion = AppMotion.of(context);
-    // The sky: a tap here (nothing else is under it) lights a star.
-    final room = widget.sky
-        ? GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTapUp: (d) => _sky.tap(d.globalPosition),
-            child: SizedBox(height: gap),
-          )
-        : SizedBox(height: gap);
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         if (widget.bookplate != null) _pull.handle(n);
@@ -660,18 +659,15 @@ class _BookPageState extends State<BookPage>
         scrollBehavior: const PaperLiftScrollBehavior(),
         slivers: [
           SliverToBoxAdapter(
-            child: widget.peek != null && gap >= BookTokens.peekRoom
-                ? Stack(
-                    children: [
-                      room,
-                      Positioned(
-                        right: AppSpacing.l,
-                        bottom: 0,
-                        child: widget.peek!,
-                      ),
-                    ],
+            // The sky: a tap here (nothing else is under it) lights a star.
+            child: widget.sky
+                ? GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTapUp: (d) => _sky.tap(d.globalPosition),
+                    child: SizedBox(height: gap),
                   )
-                : room,
+                : SizedBox(height: gap),
           ),
           ...widget.slivers,
           SliverToBoxAdapter(

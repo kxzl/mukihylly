@@ -93,22 +93,6 @@ void main() {
       expect(top.dy, greaterThan(60));
       expect(pose.opacityAt(0), 1);
     });
-
-    test('LeafPose lies flat at 0 and hides past 90 degrees', () {
-      const leaf = LeafPose();
-      expect(
-        leaf.writeTransform(Matrix4.identity(), 0, const Size(400, 800)),
-        isFalse,
-      );
-      expect(leaf.opacityAt(0), 1);
-      expect(leaf.opacityAt(1), 0);
-      const back = LeafPose(reverse: true);
-      expect(
-        back.writeTransform(Matrix4.identity(), 1, const Size(400, 800)),
-        isFalse,
-      );
-      expect(back.opacityAt(0), 0);
-    });
   });
 
   test(
@@ -123,7 +107,9 @@ void main() {
         }
       }
       expect(BookMotion.gagEnd, BookMotion.total);
-      expect(BookMotion.total, lessThan(600));
+      // Owner rule of 2026-12-21: a transition takes at most about 350 ms.
+      expect(BookMotion.total, lessThanOrEqualTo(350));
+      expect(BookMotion.standEnd, lessThanOrEqualTo(BookMotion.total));
     },
   );
 
@@ -294,11 +280,14 @@ void main() {
     final stand = BookPage.of(tester.element(find.text('Row 0 of page 1')))
         .stand;
     expect(stand.value, 0, reason: 'the new page still lies flat');
-    final leaf = poseBoxes(tester).where((b) => b.pose is LeafPose).toList();
-    expect(leaf, isNotEmpty);
-    for (final box in leaf) {
-      expect(box.animation.value, 0, reason: 'the leaf has not turned yet');
-    }
+    final curl = tester
+        .renderObjectList<RenderPageCurl>(
+          find.byType(PageCurl, skipOffstage: false),
+        )
+        .where((b) => b.active)
+        .toList();
+    expect(curl, hasLength(1));
+    expect(curl.single.animation.value, 0, reason: 'the curl has not begun');
     // From here the whole change plays: the page is seen standing up.
     var between = false;
     for (var i = 0; i < 40; i++) {

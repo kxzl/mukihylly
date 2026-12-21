@@ -145,16 +145,16 @@ void main() {
     }
   });
 
-  testWidgets('a change folds the old page and stands exactly 16 pieces '
-      'of the new one; the rest stand at once', (tester) async {
+  testWidgets('a change curls the old page away whole and stands exactly 16 '
+      'pieces of the new one; the rest stand at once', (tester) async {
     await _pumpHome(tester, dense: true);
     await tester.tap(find.text('Not yet owned'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
-    // Fold phase: pieces of page 0 tip back.
-    expect(_moving(tester), isNotEmpty);
+    // The old page does not fold: it leaves whole, under the curl.
+    expect(_tipped(_boxOf(tester, 'p0-piece-0')), isFalse);
     // Stand phase, 60 ms in: no planned piece has finished yet.
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: BookMotion.standStart + 60));
     final rising = tester
         .renderObjectList<RenderMotionPoseBox>(
           find.ancestor(
@@ -228,7 +228,8 @@ void main() {
     await _pumpHome(tester, dense: true);
     await tester.tap(find.text('Not yet owned'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 150));
     // Scroll page 1 far down mid stand-up: rows built now never animate.
     final list = find.byType(Scrollable).hitTestable().first;
     tester.state<ScrollableState>(list).position.jumpTo(900);
@@ -415,7 +416,12 @@ void main() {
     await tester.pumpAndSettle();
     set(() => index = 1);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 520));
+    await tester.pump();
+    await tester.pump(
+      const Duration(
+        milliseconds: (BookMotion.gagStart + BookMotion.gagEnd) ~/ 2,
+      ),
+    );
     expect(find.text('critter'), findsOneWidget);
     final pop = tester
         .renderObjectList<RenderMotionPoseBox>(

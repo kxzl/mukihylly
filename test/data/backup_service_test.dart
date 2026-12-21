@@ -313,7 +313,7 @@ void main() {
         treatUnlocked: true,
         treatMessageShown: true,
         reviewAsked: true,
-        plantLeaves: 3,
+        longPressHintViews: 3,
       );
       a.store.value = CollectionState(
         entries: {

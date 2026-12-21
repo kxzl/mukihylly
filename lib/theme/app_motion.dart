@@ -40,7 +40,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// True for the reduced-motion set.
   final bool reduced;
 
-  /// A page turns around the spine (Y axis).
+  /// A page turns around the spine (Y axis): the mug detail page under the
+  /// mug flight. Other pushed pages slide (`SlideMotion`).
   final Duration pageTurn;
   final Curve pageTurnCurve;
 
@@ -311,45 +312,47 @@ class SpringCurve extends Curve {
   double transformInternal(double t) => _spring(t) + (1 - _spring(1)) * t;
 }
 
-/// The page change of the pop-up book (owner decision D3: about 580 ms in
-/// today's rule, the turn under 300 ms and the pop-up settled within 300 ms
-/// after). Each phase is a window from the tap, in milliseconds. Input is
-/// never blocked: the new page takes taps from 0 ms, and a second tap jumps
-/// the running change to its end. Reduced motion is one [reducedFade] of the
-/// page, nothing else.
+/// The page change of the pop-up book (owner decision D3, retimed by the
+/// owner on 2026-12-21: a transition takes at most about 350 ms, calm). The
+/// old page curls away from a bottom corner in 300 ms while the new page
+/// stands up under it. Each phase is a window from the tap, in milliseconds.
+/// Input is never blocked: the new page takes taps from 0 ms, and a second
+/// tap jumps the running change to its end. Reduced motion is one
+/// [reducedFade] of the page, nothing else.
 abstract final class BookMotion {
   /// The tapped index tab rises `BookTokens.tabSpring` with one overshoot.
   static const int tabSpringStart = 0, tabSpringEnd = 180;
   static const Curve tabSpringCurve = Cubic(0.22, 1.2, 0.36, 1);
 
-  /// The old page's pieces fold flat, front first, each [foldStagger] after
-  /// the one in front of it.
+  /// A page under a pushed page folds its pieces flat, front first, each
+  /// [foldStagger] after the one in front of it ([coverFold] of the push).
+  /// The span [foldStart] .. [foldEnd] is the scale the stagger is laid out
+  /// on. A tab change does not fold the old page: it curls away whole.
   static const int foldStart = 0, foldEnd = 140, foldStagger = 20;
 
   /// How long one piece takes to fold flat, at most.
   static const int foldPiece = 80;
   static const Curve foldCurve = Curves.easeIn;
 
-  /// The old page (one snapshot) turns away on the spine, 0 to
-  /// `AppMotion.pageTurnDegrees`, shaded by a flat ink rect over the turning
-  /// leaf from 0 to [leafShade] and a line on its free edge.
-  static const int leafStart = 100, leafEnd = 380;
-  static const double leafShade = 0.22;
+  /// The old page (one snapshot) curls away from its bottom corner along a
+  /// moving fold line (`PageCurl`, [CurlTokens]).
+  static const int curlStart = 0, curlEnd = 300;
+  static const Curve curlCurve = Curves.easeInOutCubic;
 
-  /// The new page stands up: wall, strips, then floor pieces by row, back to
-  /// front, each piece [standPiece] long; the step between starts shrinks so
-  /// the last piece is done by [standEnd].
-  static const int standStart = 300, standEnd = 560, standPiece = 200;
+  /// The new page stands up under the curl: wall, strips, then floor pieces
+  /// by row, back to front, each piece [standPiece] long; the step between
+  /// starts shrinks so the last piece is done by [standEnd].
+  static const int standStart = 80, standEnd = 300, standPiece = 160;
 
   /// The step between two pieces' starts when the room allows it.
-  static const int standStagger = 40;
+  static const int standStagger = 30;
 
   /// One critter pops and hops once; steam curls once. At most one gag per
   /// change.
-  static const int gagStart = 470, gagEnd = 580;
+  static const int gagStart = 200, gagEnd = 300;
 
   /// The whole change.
-  static const int total = 580;
+  static const int total = 300;
 
   /// A page under a pushed page folds flat in this first part of the push's
   /// turn (the route's secondary animation).
@@ -388,4 +391,90 @@ abstract final class BookMotion {
     final end = math.min(1.0, begin + standPiece / span);
     return Interval(begin, end, curve: AppMotion.standard.popCurve);
   }
+}
+
+/// The corner curl of a tab change (`PageCurl`): where the fold line runs and
+/// how the paper's back is drawn. Lengths in logical pixels.
+abstract final class CurlTokens {
+  /// The fold line's slope: it moves from the corner towards the far top
+  /// corner along `(1, curlSlope)`, so it leans like a hand lifting a corner.
+  static const double slope = 0.62;
+
+  /// The folded-back paper shows at most this share of the page width: the
+  /// paper rolls, it never lies flat over the page.
+  static const double roll = 0.22;
+
+  /// The flat shadow of the folded-back paper falls this far on the page.
+  static const Offset shadowOffset = Offset(3, 4);
+
+  /// The faint hatch on the paper's back: gap between strokes, their width,
+  /// and their slope (they rise to the right).
+  static const double hatchGap = 11, hatchWidth = 1.5, hatchSlope = 0.36;
+
+  /// The pencil edge round the folded-back paper.
+  static const double edgeWidth = 1.4;
+}
+
+/// A pushed page slides in over the old one like a sheet of paper (owner
+/// decision 2026-12-21): from the right, while the old page drifts a little
+/// to the left; a flat hard shadow band and a pencil line run down the new
+/// page's leading edge. Pop runs it backwards. Not the mug detail, which
+/// keeps the mug flight.
+abstract final class SlideMotion {
+  /// The slide, both ways.
+  static const int slide = 240;
+  static const Duration duration = Duration(milliseconds: slide);
+
+  /// In: fast, then settling. Out (pop): the same curve played backwards in
+  /// time, so the page leaves fast at once.
+  static const Curve curve = Curves.easeOutCubic;
+  static final Curve reverseCurve = Curves.easeOutCubic.flipped;
+
+  /// The old page drifts this share of the page width to the left.
+  static const double drift = 0.22;
+
+  /// The flat shadow band left of the new page's leading edge, in dp.
+  static const double shadowBand = 7;
+
+  /// The pencil line on the leading edge, in dp.
+  static const double edgeLine = 1.4;
+}
+
+/// The flipbook flick (owner decision 2026-12-21), for special moments only:
+/// a scene picked on the Scenery page, a milestone stamp. The old page and
+/// two loose sheets turn on the spine [stagger] ms apart, like riffling a
+/// flipbook with the thumb, then the page lies open. Never loops.
+abstract final class FlickMotion {
+  /// The whole flick.
+  static const int total = 320;
+
+  /// The start gap between the old page and each loose sheet.
+  static const int stagger = 70;
+
+  /// The loose sheets under the old page.
+  static const int sheets = 2;
+
+  /// How long one sheet takes to turn edge-on: the last one ends at [total].
+  static const int sheet = total - sheets * stagger;
+
+  static const Curve curve = Curves.easeIn;
+
+  /// The new page shows faintly on the loose sheets, front sheet first.
+  static const List<double> sheetAlpha = [0.3, 0.4];
+
+  /// A turning sheet darkens under a flat ink rect up to this alpha.
+  static const double shade = 0.22;
+
+  /// Eye distance of the turn, in dp.
+  static const double perspective = 900;
+
+  /// Pencil lines ruled on a plain loose sheet (before the new page's
+  /// picture is ready): gap and alpha.
+  static const double ruleGap = 28, ruleAlpha = 0.35;
+
+  /// The whole flick as a [Duration].
+  static const Duration duration = Duration(milliseconds: total);
+
+  /// Under reduced motion: the old page fades out, nothing moves.
+  static const Duration reducedFade = Duration(milliseconds: 150);
 }

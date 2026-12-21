@@ -62,10 +62,9 @@ class AppSettings {
     this.treatUnlocked = false,
     this.treatMessageShown = false,
     this.reviewAsked = false,
+    this.longPressHintViews = 0,
     this.autoAddScans = false,
     this.stampedMilestone = 0,
-    this.plantLeaves = 0,
-    this.squirrelVisit,
   });
 
   /// [scenery] value for "a new scene each time".
@@ -81,9 +80,8 @@ class AppSettings {
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
     final firstRun = json['firstRun'];
+    final hintViews = json['longPressHintViews'];
     final stamped = json['stampedMilestone'];
-    final leaves = json['plantLeaves'];
-    final visit = json['squirrelVisit'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
       motion: pick(MotionSetting.values, 'motion', MotionSetting.system),
@@ -113,10 +111,9 @@ class AppSettings {
       treatUnlocked: json['treatUnlocked'] == true,
       treatMessageShown: json['treatMessageShown'] == true,
       reviewAsked: json['reviewAsked'] == true,
+      longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
       autoAddScans: json['autoAddScans'] == true,
       stampedMilestone: stamped is int && stamped > 0 ? stamped : 0,
-      plantLeaves: leaves is int ? leaves.clamp(0, 10) : 0,
-      squirrelVisit: visit is String ? DateTime.tryParse(visit) : null,
     );
   }
 
@@ -156,6 +153,10 @@ class AppSettings {
   /// once per install.
   final bool reviewAsked;
 
+  /// How many times a mug list has shown the "press and hold" hint. The hint
+  /// stops after a few times (`LongPressHint.maxViews`).
+  final int longPressHintViews;
+
   /// True when the quick scan adds a mug the matcher is sure of without
   /// asking "is this the right mug?". Off by default.
   final bool autoAddScans;
@@ -164,14 +165,6 @@ class AppSettings {
   /// "Owned" slip, 0 for none. A milestone is stamped once, so marking and
   /// un-marking the same mug never stamps again.
   final int stampedMilestone;
-
-  /// The leaves the shelf's plant has shown (0 a sprout, 10 in flower), so a
-  /// new leaf unfolds once when the owned count passes the next ten.
-  final int plantLeaves;
-
-  /// The day the squirrel last came to greet a new mug, or null for never:
-  /// at most one visit a day, and only for a mug added after it.
-  final DateTime? squirrelVisit;
 
   AppSettings copyWith({
     ThemeSetting? theme,
@@ -188,10 +181,9 @@ class AppSettings {
     bool? treatUnlocked,
     bool? treatMessageShown,
     bool? reviewAsked,
+    int? longPressHintViews,
     bool? autoAddScans,
     int? stampedMilestone,
-    int? plantLeaves,
-    DateTime? squirrelVisit,
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
@@ -207,10 +199,9 @@ class AppSettings {
     treatUnlocked: treatUnlocked ?? this.treatUnlocked,
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
     reviewAsked: reviewAsked ?? this.reviewAsked,
+    longPressHintViews: longPressHintViews ?? this.longPressHintViews,
     autoAddScans: autoAddScans ?? this.autoAddScans,
     stampedMilestone: stampedMilestone ?? this.stampedMilestone,
-    plantLeaves: plantLeaves ?? this.plantLeaves,
-    squirrelVisit: squirrelVisit ?? this.squirrelVisit,
   );
 
   Map<String, dynamic> toJson() => {
@@ -228,10 +219,9 @@ class AppSettings {
     'treatUnlocked': treatUnlocked,
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
+    'longPressHintViews': longPressHintViews,
     'autoAddScans': autoAddScans,
     'stampedMilestone': stampedMilestone,
-    'plantLeaves': plantLeaves,
-    'squirrelVisit': squirrelVisit == null ? null : _day(squirrelVisit!),
   };
 
   @override
@@ -251,10 +241,9 @@ class AppSettings {
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
+      other.longPressHintViews == longPressHintViews &&
       other.autoAddScans == autoAddScans &&
-      other.stampedMilestone == stampedMilestone &&
-      other.plantLeaves == plantLeaves &&
-      other.squirrelVisit == squirrelVisit;
+      other.stampedMilestone == stampedMilestone;
 
   @override
   int get hashCode => Object.hash(
@@ -272,10 +261,9 @@ class AppSettings {
     treatUnlocked,
     treatMessageShown,
     reviewAsked,
+    longPressHintViews,
     autoAddScans,
     stampedMilestone,
-    plantLeaves,
-    squirrelVisit,
   );
 }
 

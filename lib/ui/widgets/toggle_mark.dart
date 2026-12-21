@@ -5,6 +5,7 @@ import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
 import '../../strings.dart';
 import '../collection_scope.dart';
+import '../motion/flipbook_flick.dart';
 import '../motion/sticky_note_toast.dart';
 
 /// Sets [mark] on the mug, or removes it if the mug already has that mark, and
@@ -23,6 +24,8 @@ void toggleMark(BuildContext context, String mugId, Mark mark) {
       );
       if (due != null) {
         store.updateSettings((s) => s.copyWith(stampedMilestone: due));
+        // The page riffles once as the stamp shows.
+        FlipbookFlick.play(context);
       }
       StickyNoteToast.show(
         context,

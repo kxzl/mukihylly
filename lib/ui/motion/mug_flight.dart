@@ -242,11 +242,11 @@ class _MugFlightShuttleState extends State<MugFlightShuttle> {
 
 /// The transition of the mug detail route. The mug flies from the Shelf or
 /// Not yet owned into the page ([MugHero]) while the detail page turns in on
-/// the spine under it, lying flat ([PageTurnPose], the turn of every pushed
-/// page); once the route has landed the spread stands up around the mug
-/// (`BookPage`). The page under it folds flat on its route's secondary
-/// animation (`BookPage`). Paper never cross-fades: the page is either
-/// drawn or not. On pop the page turns away while the mug flies back.
+/// the spine under it, lying flat ([PageTurnPose]); once the route has
+/// landed the spread stands up around the mug (`BookPage`). The page under
+/// it folds flat on its route's secondary animation (`BookPage`). Paper
+/// never cross-fades: the page is either drawn or not. On pop the page
+/// turns away while the mug flies back.
 ///
 /// When `MediaQuery.disableAnimationsOf` is true there is no flight: the page
 /// fades in over `AppMotion.fade` (150 ms) and out the same way.

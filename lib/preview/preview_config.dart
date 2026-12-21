@@ -108,6 +108,8 @@ class PreviewConfig {
           ]
         : const [],
     treatUnlocked: unlocked,
+    // The hint has been shown enough times: it would sit over every list.
+    longPressHintViews: 99,
   );
 
   /// The sample entries these parameters stand for: owned mugs with a value,

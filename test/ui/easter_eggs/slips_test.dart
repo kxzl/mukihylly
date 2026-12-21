@@ -10,6 +10,7 @@ import 'package:mukihylly/models/owned_since.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
+import 'package:mukihylly/ui/motion/flipbook_flick.dart';
 import 'package:mukihylly/ui/motion/motion_specs.dart';
 import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/widgets/anniversary_host.dart';
@@ -179,8 +180,11 @@ void main() {
       );
       await drain(tester);
       expect(store.value.entries, entries);
-      // The slip writes no setting.
-      expect(store.value.settings, const AppSettings());
+      // Only the long-press hint counts its views; the slip writes nothing.
+      expect(
+        store.value.settings.copyWith(longPressHintViews: 0),
+        const AppSettings(),
+      );
     });
 
     testWidgets('reduced motion: the same slip, faded in', (tester) async {
@@ -203,7 +207,20 @@ void main() {
       WidgetTester tester,
       CollectionStore store, {
       bool reduced = false,
+      bool flick = false,
     }) async {
+      final Widget buttons = Builder(
+        builder: (context) => Column(
+          children: [
+            for (final id in ['new-1', 'new-2'])
+              TextButton(
+                key: ValueKey(id),
+                onPressed: () => toggleMark(context, id, Mark.owned),
+                child: Text(id),
+              ),
+          ],
+        ),
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
@@ -214,18 +231,7 @@ void main() {
           home: CollectionScope(
             store: store,
             child: Scaffold(
-              body: Builder(
-                builder: (context) => Column(
-                  children: [
-                    for (final id in ['new-1', 'new-2'])
-                      TextButton(
-                        key: ValueKey(id),
-                        onPressed: () => toggleMark(context, id, Mark.owned),
-                        child: Text(id),
-                      ),
-                  ],
-                ),
-              ),
+              body: flick ? FlipbookFlick(child: buttons) : buttons,
             ),
           ),
         ),
@@ -246,6 +252,26 @@ void main() {
       expect(find.text(Strings.toastOwned), findsOneWidget);
       expect(find.text('No. 25'), findsOneWidget);
       expect(store.value.settings.stampedMilestone, 25);
+      await drain(tester);
+    });
+
+    testWidgets('the page riffles once (the flipbook flick) as the stamp '
+        'shows, and not for a mug that is no milestone', (tester) async {
+      bool riffles() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .any((p) => p.foregroundPainter is FlickPainter);
+      final store = withOwned(24);
+      await pump(tester, store, flick: true);
+      await tester.tap(find.byKey(const ValueKey('new-1')));
+      await tester.pump();
+      await tester.pump();
+      expect(riffles(), isTrue);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(riffles(), isFalse, reason: 'once, no loop');
+      await tester.tap(find.byKey(const ValueKey('new-2')));
+      await tester.pump();
+      await tester.pump();
+      expect(riffles(), isFalse, reason: '26 is no milestone');
       await drain(tester);
     });
 

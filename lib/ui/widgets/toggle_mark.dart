@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../data/collection_store.dart';
 import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
 import '../../strings.dart';
@@ -17,10 +18,26 @@ typedef _Removed = ({
 
 final Expando<_Removed> _removed = Expando<_Removed>('removedMark');
 
+/// True, with a note that says why, when the session saves nothing: a mark
+/// would only look kept.
+bool _locked(BuildContext context, CollectionStore store) {
+  if (!store.readOnly) return false;
+  _problem(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+  return true;
+}
+
+void _problem(BuildContext context, String message) => StickyNoteToast.show(
+  context,
+  message: message,
+  tint: StickyTint.heart,
+  isError: true,
+);
+
 /// Removes the mark and pins a sticky note with an Undo button that puts the
 /// entry back exactly as it was (value, copies, date, note, photo).
 void removeMark(BuildContext context, String mugId) {
   final store = CollectionScope.storeOf(context);
+  if (_locked(context, store)) return;
   final old = store.value.entryOf(mugId);
   if (old == null) return;
   store.unmark(mugId);
@@ -42,6 +59,7 @@ void removeMark(BuildContext context, String mugId) {
 /// up brings the removed entry back first. Use it in a gesture callback.
 void toggleMark(BuildContext context, String mugId, Mark mark) {
   final store = CollectionScope.storeOf(context);
+  if (_locked(context, store)) return;
   if (store.value.markOf(mugId) == mark) {
     removeMark(context, mugId);
     return;

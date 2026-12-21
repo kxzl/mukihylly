@@ -565,6 +565,60 @@ void main() {
       expect(rig.camera.streaming, isTrue);
     });
 
+    testWidgets('No, then Scan again on the same mug: the others come up '
+        'again, not a dead end', (tester) async {
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(strip, findsNothing);
+      await rig.feed(tester, 2400);
+      expect(confirm, findsNothing);
+      expect(strip, findsOneWidget);
+      expect(stripMug('alpha'), findsNothing);
+      expect(stripMug('gamma'), findsOneWidget);
+      // More leaves it out too.
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(base.choice('alpha'), findsNothing);
+      expect(base.choice('gamma'), findsOneWidget);
+    });
+
+    testWidgets('a "No" is forgotten once the mug has been away: a later '
+        'Undo lists that mug (review L2)', (tester) async {
+      final rig = await openLive(
+        tester,
+        [always(matched(clear()))],
+        matcher: base.ScriptedMatcher([
+          base.unsure(['beta', 'gamma']),
+        ]),
+      );
+      await rig.feed(tester, 800);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      // The shutter takes the strip away.
+      await base.shoot(tester);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      await rig.feedEmpty(tester, 2400);
+      await rig.feed(tester, 1200);
+      expect(confirm, findsOneWidget);
+      await tester.tap(yes);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('alpha'),
+        reason: 'the add',
+      );
+      await tester.pump();
+      await tester.tap(base.undo);
+      await tester.pumpAndSettle();
+      expect(base.sheet, findsOneWidget);
+      expect(base.choice('alpha'), findsOneWidget);
+    });
+
     testWidgets('a mug picked in the strip after No is added', (tester) async {
       final rig = await openLive(tester, [always(matched(clear()))]);
       await rig.feed(tester, 800);
@@ -1728,7 +1782,8 @@ void main() {
       await tester.pumpAndSettle();
       await rig.feed(tester, 1600);
       expect(find.text(Strings.scanNext), findsNothing);
-      expect(find.text(Strings.scanHint), findsOneWidget);
+      // Not a dead end either: the other candidate comes up.
+      expect(strip, findsOneWidget);
     });
   });
 

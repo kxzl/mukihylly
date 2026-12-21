@@ -181,10 +181,6 @@ class _ScanScreenState extends State<ScanScreen>
   /// The open "Is this the right mug?" card, or null.
   _Confirm? _confirm;
 
-  /// The mug turned down with "No" on the card: left out of the strip and
-  /// "More" that follow. Cleared when the strip goes.
-  String? _rejected;
-
   /// True while the search of the catalog is open, and the match vector a
   /// pick there teaches (the live look it was opened from), if any.
   bool _searching = false;
@@ -564,7 +560,7 @@ class _ScanScreenState extends State<ScanScreen>
       // The matcher knows a mug the loaded catalog does not: skip it (it is
       // blocked, so it is not offered again until it has been away).
       diagnostics?.event('matched mug $sure is not in the catalog');
-      _decider.dismiss();
+      _decider.refuse(sure);
       setState(() => _pill = ScanPill.fit);
       return;
     }
@@ -572,7 +568,8 @@ class _ScanScreenState extends State<ScanScreen>
     // catalog picture, only a frame that passed the strict auto-add rule; a
     // mug that is sure only by score (two frames over the ask score) asks.
     if (CollectionScope.of(context).settings.autoAddScans &&
-        matched.result.autoAdd) {
+        matched.result.autoAdd &&
+        matched.result.top.first.mugId == sure) {
       unawaited(_addLive(mug, matched));
     } else {
       _ask(mug, matched);
@@ -931,7 +928,7 @@ class _ScanScreenState extends State<ScanScreen>
       _added.remove(added);
     });
     // The mug was not dealt with after all.
-    if (_decider.blocked == added.mugId) _decider.dismiss();
+    if (_decider.blocked == added.mugId) _decider.refuse(added.mugId);
     // A wrong live add: the mug is likely still in the outline and blocked,
     // so the user gets the list of likely mugs at once, not a dead end.
     final live = _addedFrom[added];
@@ -1009,16 +1006,15 @@ class _ScanScreenState extends State<ScanScreen>
   void _confirmNo() {
     final c = _confirm;
     if (c == null) return;
-    _decider.dismiss();
-    _rejected = c.mug.id;
+    _decider.refuse(c.mug.id);
     final live = c.live;
     if (live == null) {
-      _openChoices(c.result, cutout: c.cutout, png: c.png);
+      _openChoices(c.result, cutout: c.cutout, png: c.png, except: {c.mug.id});
       return;
     }
     final strip = [
       for (final m in c.result.top)
-        if (m.mugId != c.mug.id)
+        if (!_decider.refused.contains(m.mugId))
           if (_mug(m.mugId) case final Mug mug) mug,
     ].take(3).toList();
     diagnostics?.event(
@@ -1044,7 +1040,6 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _strip = const [];
       _stripResult = null;
-      _rejected = null;
       _searching = true;
     });
     _holdUndo(true);
@@ -1076,11 +1071,16 @@ class _ScanScreenState extends State<ScanScreen>
     _holdUndo(false);
   }
 
-  /// The strip's "More": the top 5 of the look the strip came from.
+  /// The strip's "More": the top 5 of the look the strip came from, without
+  /// what the user already said "No" to.
   void _more() {
     final m = _lastMatched;
     if (m == null) return;
-    _openChoices(_stripResult ?? m.result, cutout: m.cutout);
+    _openChoices(
+      _stripResult ?? m.result,
+      cutout: m.cutout,
+      except: _decider.refused,
+    );
   }
 
   /// The strip's "Scan again": the strip goes and the loop looks again.
@@ -1092,21 +1092,24 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _strip = const [];
       _stripResult = null;
-      _rejected = null;
     });
   }
 
-  void _openChoices(MatchResult result, {RgbaImage? cutout, Uint8List? png}) {
-    final rejected = _rejected;
+  void _openChoices(
+    MatchResult result, {
+    RgbaImage? cutout,
+    Uint8List? png,
+    Set<String> except = const {},
+  }) {
     final mugs = [
-      for (final c in result.top.where((c) => c.mugId != rejected).take(5))
+      for (final c
+          in result.top.where((c) => !except.contains(c.mugId)).take(5))
         if (_mug(c.mugId) case final Mug m) m,
     ];
     _update(() {
       _confirm = null;
       _strip = const [];
       _stripResult = null;
-      _rejected = null;
       _choices = mugs;
       _choicePng = png;
       _choiceCutout = cutout;
@@ -1129,7 +1132,6 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _strip = const [];
       _stripResult = null;
-      _rejected = null;
       _working = true;
     });
     try {
@@ -1160,7 +1162,6 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   void _noneOfThese() {
-    _decider.dismiss();
     _update(() {
       _choices = null;
       _choicePng = null;

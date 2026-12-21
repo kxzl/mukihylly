@@ -587,11 +587,56 @@ void main() {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       expect(d.matched(400, sure('a')).pill, ScanPill.done);
-      d.dismiss();
+      d.refuse('a');
       final next = d.matched(800, sure('a'));
       expect(next.sureId, isNull);
-      expect(next.pill, ScanPill.fit);
+      expect(next.pill, isNot(ScanPill.done));
       expect(d.blocked, 'a');
+    });
+
+    test('scan again on the same mug always leads to the other candidates', () {
+      // Second and third are far under the strip's floor: the mug that was
+      // turned down still says that a mug is there.
+      final d = ScanDecider();
+      d.matched(0, strict('a'));
+      d.refuse('a');
+      d.pause();
+      MatchResult again() => MatchResult(
+        top: const [
+          MatchCandidate('a', 0.97),
+          MatchCandidate('b', 0.4),
+          MatchCandidate('c', 0.3),
+        ],
+        autoAdd: true,
+      );
+      expect(d.matched(1000, again()).strip, isEmpty);
+      final r = d.matched(2100, again());
+      expect(r.sureId, isNull);
+      expect(r.strip, ['b', 'c']);
+    });
+
+    test('a second "No" does not bring the first mug back', () {
+      final d = ScanDecider();
+      final both = look('a', 0.95, 'b', 0.85);
+      expect(d.matched(0, both).sureId, 'a');
+      d.refuse('a');
+      d.pause();
+      expect(d.matched(400, both).sureId, 'b');
+      d.refuse('b');
+      d.pause();
+      for (var t = 800; t < 9000; t += 400) {
+        expect(d.matched(t, both).sureId, isNull, reason: 'at $t');
+      }
+    });
+
+    test('is free again after an empty outline of 1.5 s', () {
+      final d = ScanDecider();
+      d.matched(0, strict('a'));
+      d.refuse('a');
+      d.empty(500);
+      d.empty(2100);
+      expect(d.refused, isEmpty);
+      expect(d.matched(2400, strict('a')).sureId, 'a');
     });
 
     test('a mug that was added says it was dealt with', () {

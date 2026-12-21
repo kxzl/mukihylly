@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -54,7 +57,14 @@ class _CaptureScreenState extends State<CaptureScreen>
 
   Future<void> _shoot() async {
     final path = await takePhoto();
-    if (path != null && mounted) Navigator.of(context).pop(path);
+    if (path == null) return;
+    // Closed while the shot was taken: the page may still be sliding away. A
+    // second pop would close the page below, and nobody takes the file.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+      unawaited(File(path).delete().then<void>((_) {}, onError: (Object _) {}));
+      return;
+    }
+    Navigator.of(context).pop(path);
   }
 
   void _close() => Navigator.of(context).pop();

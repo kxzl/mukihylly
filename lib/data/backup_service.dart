@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'backup_platform.dart';
 import 'backup_status.dart';
+import 'collection_file.dart';
 import 'collection_store.dart';
 import 'pack_file.dart';
 import 'personal_refs.dart';
@@ -515,11 +516,16 @@ Future<void> _buildPack(
   }
   final writer = PackWriter()
     ..addBytes(BackupService.collectionEntry, utf8.encode(document));
+  // Only photos of mugs in the document: a file that stayed behind when its mug
+  // was removed is not shared. By mug id, so the other format and side files of
+  // a photo come along.
+  final ids = photoIdsIn(document);
   final photos = Directory(photosPath);
   if (await photos.exists()) {
     final files = [
       await for (final f in photos.list())
         if (f is File &&
+            ids.contains(photoIdOf(f.uri.pathSegments.last)) &&
             BackupService.isPhotoEntry(
               '${BackupService.photoPrefix}${f.uri.pathSegments.last}',
             ))

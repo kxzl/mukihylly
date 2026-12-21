@@ -88,7 +88,7 @@ void toggleMark(
         tint: StickyTint.spruce,
         stamp: due == null ? null : Strings.stampNumber(due),
       );
-    case Mark.wishlist when wasOwned:
+    case Mark.wishlist when wasOwned && note:
       // The entry keeps everything; marking it owned again is the whole Undo.
       StickyNoteToast.show(
         context,
@@ -102,6 +102,7 @@ void toggleMark(
         },
       );
     case Mark.wishlist:
+      // On the mug page "I have this mug" takes it back.
       if (!note) return;
       StickyNoteToast.show(
         context,

@@ -49,8 +49,8 @@ void main() {
 
     await tester.pump(ms(1)); // the flip reports done, the hold starts
 
-    // It stays for 1.8 s, still at rest.
-    await tester.pump(ms(1799));
+    // It stays for 4 s, still at rest.
+    await tester.pump(ms(3999));
     expect(box.animation.value, 1);
     expect(handle.isGone, isFalse);
 
@@ -213,13 +213,13 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('it stays 4 s, then peels off without running the button', (
+    testWidgets('it stays 10 s, then peels off without running the button', (
       WidgetTester tester,
     ) async {
       final List<String> log = <String>[];
       final StickyNoteToastHandle handle = await showWithAction(tester, log);
 
-      await tester.pump(ms(3998));
+      await tester.pump(ms(9998));
       expect(handle.isGone, isFalse);
       expect(find.text('Undo'), findsOneWidget);
       await tester.pump(ms(2));
@@ -252,6 +252,57 @@ void main() {
       await tester.pump(ms(181));
       await tester.pump(ms(1));
       expect(handle.isGone, isTrue);
+    });
+
+    testWidgets('no time limit while a screen reader is on', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpHost(tester);
+      int gone = 0;
+      final StickyNoteToastHandle handle = StickyNoteToast.show(
+        hostContext(tester),
+        message: text,
+        actionLabel: 'Undo',
+        onAction: () {},
+        onGone: () => gone++,
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(hours: 1));
+      expect(handle.isGone, isFalse);
+      expect(gone, 0);
+
+      // Switched off again: the usual time starts.
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      await tester.pump();
+      await tester.pump(MotionSpecs.noteHoldUndo);
+      await tester.pumpAndSettle();
+      expect(handle.isGone, isTrue);
+      expect(gone, greaterThan(0));
+    });
+
+    testWidgets('onGone also comes when a newer slip replaces it', (
+      WidgetTester tester,
+    ) async {
+      await pumpHost(tester);
+      int gone = 0;
+      StickyNoteToast.show(
+        hostContext(tester),
+        message: text,
+        actionLabel: 'Undo',
+        onAction: () {},
+        onGone: () => gone++,
+      );
+      // Before the first frame of the first one.
+      StickyNoteToast.show(hostContext(tester), message: 'next');
+      expect(gone, 1);
+      await tester.pumpAndSettle();
+      await tester.pump(MotionSpecs.noteHold);
+      await tester.pumpAndSettle();
     });
 
     test('a label needs an action and the other way round', () {
@@ -323,7 +374,7 @@ void main() {
     expect(opacityOf(box), 1);
 
     await tester.pump(ms(1));
-    await tester.pump(ms(1800));
+    await tester.pump(MotionSpecs.noteHold);
     await tester.pump(ms(75));
     expect(opacityOf(box), closeTo(0.5, 0.05));
     await tester.pump(ms(75));
@@ -502,7 +553,7 @@ void main() {
     expect(pose.opacityAt(2), 0);
   });
 
-  testWidgets('an error note stays 4 s, an info note 1.8 s', (
+  testWidgets('an error note and an info note stay 4 s', (
     WidgetTester tester,
   ) async {
     await pumpHost(tester);
@@ -516,7 +567,7 @@ void main() {
     final RenderMotionPoseBox box = noteBox(tester);
     await tester.pump(ms(220));
     await tester.pump(ms(1));
-    // Still at rest long after an info note would have left.
+    // Still at rest just before its time is up.
     await tester.pump(ms(3999));
     expect(box.animation.value, 1);
     expect(error.isGone, isFalse);
@@ -534,7 +585,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(ms(221));
-    await tester.pump(ms(1800));
+    await tester.pump(MotionSpecs.noteHold);
     await tester.pump(ms(181));
     await tester.pump(ms(1));
     expect(info.isGone, isTrue);

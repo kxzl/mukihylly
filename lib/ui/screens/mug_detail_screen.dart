@@ -18,7 +18,7 @@ import '../book/book.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
-import '../pencil/pencil_painters.dart' show FieldPainter;
+import '../pencil/pencil_painters.dart' show FieldPainter, TickPainter;
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
@@ -397,8 +397,8 @@ class _MugFloor extends StatelessWidget {
             child: PencilButton(
               key: const ValueKey('mark-owned'),
               label: Strings.iHaveMug,
-              glyph: PencilGlyph.plus,
-              maxLines: 2,
+              glyph: _stack(context) ? null : PencilGlyph.plus,
+              maxLines: 3,
               onPressed: onHave,
             ),
           ),
@@ -411,10 +411,12 @@ class _MugFloor extends StatelessWidget {
               index: 1,
               primary: false,
               label: wished ? Strings.wishTake : Strings.wishPut,
-              glyph: wished
+              glyph: _stack(context)
+                  ? null
+                  : wished
                   ? PencilGlyph.wishlistFilled
                   : PencilGlyph.wishlistOutline,
-              maxLines: 2,
+              maxLines: 3,
               onPressed: wished ? onRemove : onWish,
             ),
           ),
@@ -497,17 +499,11 @@ class _StateLine extends StatelessWidget {
           Row(
             spacing: AppSpacing.s,
             children: [
-              if (owned)
-                const ExcludeSemantics(
-                  child: PencilIcon(
-                    PencilGlyph.owned,
-                    size: DetailBookTokens.tick,
-                  ),
-                ),
+              if (owned) const _Tick(),
               Expanded(
                 child: Text(
                   owned ? Strings.haveMug : Strings.notHaveMug,
-                  style: printedTitle(context),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
             ],
@@ -518,6 +514,36 @@ class _StateLine extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The green tick before "You have this mug": the sentence says the same, so a
+/// screen reader skips it.
+class _Tick extends StatelessWidget {
+  const _Tick();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pencil.colors;
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        key: const ValueKey('mug-tick'),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: c.noteSpruce,
+          border: Border.all(color: c.pencil, width: PencilTokens.lineWidth),
+        ),
+        child: SizedBox.square(
+          dimension: DetailBookTokens.tick,
+          child: Center(
+            child: SizedBox.square(
+              dimension: DetailBookTokens.tick * 0.55,
+              child: CustomPaint(painter: TickPainter(context.pencil)),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -540,9 +566,15 @@ class _UndoCardState extends State<_UndoCard> {
   @override
   void initState() {
     super.initState();
-    // The removal was at the foot of the page or under it.
+    // The removal was at the foot of a longer page: back to the top, and then
+    // only as far down as it takes to see all of this card (large text).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
+      if (!mounted) return;
+      Scrollable.maybeOf(context)?.position.jumpTo(0);
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
     });
   }
 
@@ -567,7 +599,6 @@ class _UndoCardState extends State<_UndoCard> {
                   : Strings.removedWishHere,
               style: text.titleMedium,
             ),
-            Text(Strings.undoUntilLeave, style: text.bodyMedium),
             PencilButton(
               key: const ValueKey('page-undo'),
               index: 2,
@@ -575,6 +606,7 @@ class _UndoCardState extends State<_UndoCard> {
               label: Strings.undo,
               onPressed: widget.onUndo,
             ),
+            Text(Strings.undoUntilLeave, style: text.bodyMedium),
           ],
         ),
       ),

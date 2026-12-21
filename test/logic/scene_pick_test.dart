@@ -21,8 +21,8 @@ void main() {
       expect(ids(both), ids(scenes));
     });
 
-    test('a scene a tip unlocks joins only when it is unlocked', () {
-      final locked = tipScenes.first;
+    test('a scene use unlocks joins only when it is unlocked', () {
+      final locked = treatScenes.first;
 
       expect(
         ids(randomCandidates(SceneStyleSet.both, const [])),
@@ -32,13 +32,13 @@ void main() {
         ids(randomCandidates(SceneStyleSet.both, [locked.id])),
         contains(locked.id),
       );
-      // It is an ink scene, so it joins the ink list but not the pencil list.
+      // It is a pencil scene, so it joins the pencil list but not the ink list.
       expect(
-        ids(randomCandidates(SceneStyleSet.ink, [locked.id])),
+        ids(randomCandidates(SceneStyleSet.pencil, [locked.id])),
         contains(locked.id),
       );
       expect(
-        ids(randomCandidates(SceneStyleSet.pencil, [locked.id])),
+        ids(randomCandidates(SceneStyleSet.ink, [locked.id])),
         isNot(contains(locked.id)),
       );
     });
@@ -120,7 +120,7 @@ void main() {
 
     test('a fixed scene that is still locked reads as random', () {
       final session = SceneSession(random: Random(5));
-      final locked = tipScenes.first;
+      final locked = treatScenes.first;
 
       final shown = session.current(AppSettings(scenery: locked.id));
       expect(shown.id, isNot(locked.id));

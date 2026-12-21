@@ -108,16 +108,13 @@ void main() {
       }
     });
 
-    test('all three treat scenes unlock together, tip scenes stay locked', () {
+    test('all three treat scenes unlock together', () {
       expect(treatScenes.map((s) => s.id), [
         'pencil-midsummer-night',
         'pencil-bonfire-shore',
         'pencil-midsummer-meadow',
       ]);
       expect(treatIds, hasLength(3));
-      for (final scene in tipScenes) {
-        expect(scene.isAvailable(treatIds), isFalse, reason: scene.id);
-      }
     });
 
     test('the scene is offered only after the unlock', () async {
@@ -126,18 +123,14 @@ void main() {
       expect(treatScene.isAvailable(rig.settings.unlockedScenes), isFalse);
     });
 
-    test('it is independent of the tips', () async {
+    test('it keeps the scenes that were already unlocked', () async {
       final rig = Rig(
-        settings: const AppSettings(
-          ownedTips: ['tip_small'],
-          unlockedScenes: ['ink-northern-lights'],
-        ),
+        settings: const AppSettings(unlockedScenes: ['ink-northern-lights']),
         entries: mugs(10, Mark.owned),
       );
       await rig.treat.start();
 
       expect(rig.settings.unlockedScenes, ['ink-northern-lights', ...treatIds]);
-      expect(rig.settings.ownedTips, ['tip_small']);
     });
   });
 
@@ -240,11 +233,8 @@ void main() {
   });
 
   group('the text', () {
-    test('the unlock message and the locked hint never mention ratings', () {
-      final shown = [
-        Strings.treatReady('Midsummer Night, Bonfire Shore'),
-        Strings.sceneryLockedHint,
-      ];
+    test('the unlock message never mentions ratings', () {
+      final shown = [Strings.treatReady('Midsummer Night, Bonfire Shore')];
       final banned = RegExp(r'rat(e|ing)|review|star', caseSensitive: false);
       for (final text in shown) {
         expect(banned.hasMatch(text), isFalse, reason: text);

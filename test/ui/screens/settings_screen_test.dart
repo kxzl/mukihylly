@@ -13,8 +13,6 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/image_pack_repository.dart';
 import 'package:mukihylly/data/recognition_repository.dart';
-import 'package:mukihylly/data/purchase_gateway.dart';
-import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
@@ -27,10 +25,10 @@ import 'package:mukihylly/ui/image_pack_scope.dart';
 import 'package:mukihylly/ui/recognition_files_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
-import 'package:mukihylly/ui/support_scope.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
+import 'package:mukihylly/ui/screens/sponsors_screen.dart';
 import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/settings/setting_row.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
@@ -86,11 +84,6 @@ Future<CollectionStore> pumpSettingsNarrow(
     refresh: refresh,
   );
   addTearDown(recognition.dispose);
-  final support = SupportStore(
-    gateway: const UnavailablePurchaseGateway(),
-    collection: store,
-  );
-  addTearDown(support.dispose);
   final status = BackupStatus();
   addTearDown(status.dispose);
   final backup = BackupService(
@@ -101,34 +94,31 @@ Future<CollectionStore> pumpSettingsNarrow(
   await tester.pumpWidget(
     CollectionScope(
       store: store,
-      child: SupportScope(
-        store: support,
-        child: BackupScope(
-          service: backup,
+      child: BackupScope(
+        service: backup,
+        status: status,
+        autoCopy: AutoCopyService(
+          backup: backup,
           status: status,
-          autoCopy: AutoCopyService(
-            backup: backup,
-            status: status,
-            platform: const ChannelFolderCopy(),
-          ),
-          // A large size, so the warning line is part of the layout check.
-          measure: () async =>
-              const BackupSize(bytes: 23000000, photos: 120, legacyPhotos: 5),
-          child: CatalogRefreshScope(
-            refresh: refresh,
-            child: ImagePackScope(
-              pack: pack,
-              child: RecognitionFilesScope(
-                files: recognition,
-                child: MaterialApp(
-                  theme: theme ?? AppTheme.light,
-                  builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(textScaler: TextScaler.linear(textScale)),
-                    child: child!,
-                  ),
-                  home: const SettingsScreen(),
+          platform: const ChannelFolderCopy(),
+        ),
+        // A large size, so the warning line is part of the layout check.
+        measure: () async =>
+            const BackupSize(bytes: 23000000, photos: 120, legacyPhotos: 5),
+        child: CatalogRefreshScope(
+          refresh: refresh,
+          child: ImagePackScope(
+            pack: pack,
+            child: RecognitionFilesScope(
+              files: recognition,
+              child: MaterialApp(
+                theme: theme ?? AppTheme.light,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(textScale)),
+                  child: child!,
                 ),
+                home: const SettingsScreen(),
               ),
             ),
           ),
@@ -154,7 +144,7 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
-  testWidgets('with tips off (the first release) Settings has no Say thanks', (
+  testWidgets('Settings has a Sponsors row that opens the sponsors page', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 4000);
@@ -166,7 +156,6 @@ void main() {
       MukihyllyApp(
         repository: fakeRepository(catalog: sampleCatalog()),
         collection: store,
-        tipsEnabled: false,
       ),
     );
     tester
@@ -175,8 +164,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.groupAbout, skipOffstage: false), findsOneWidget);
-    expect(find.text(Strings.groupThanks, skipOffstage: false), findsNothing);
-    expect(find.text(Strings.thanksTitle, skipOffstage: false), findsNothing);
+    expect(find.text(Strings.groupThanks, skipOffstage: false), findsOneWidget);
+    final row = find.text(Strings.sponsorsTitle, skipOffstage: false);
+    expect(row, findsOneWidget);
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(SponsorsScreen), findsOneWidget);
   });
 
   group('on a 360 dp phone', () {
@@ -281,7 +275,7 @@ void main() {
           d.kind,
       ];
       // In the order of the groups on the page: Look, Collection, Language,
-      // Catalog, Backup, Pictures, Say thanks, About.
+      // Catalog, Backup, Pictures, Thanks, About.
       expect(kinds, [
         PencilDoodleKind.mountain,
         PencilDoodleKind.cup,
@@ -620,11 +614,7 @@ void main() {
       final json = jsonDecode(
         File('assets/scenes/scenes.json').readAsStringSync(),
       ) as List;
-      for (final (list, unlock) in [
-        (scenes, null),
-        (treatScenes, 'treat'),
-        (tipScenes, 'tip'),
-      ]) {
+      for (final (list, unlock) in [(scenes, null), (treatScenes, 'treat')]) {
         final listed = [
           for (final s in json.cast<Map<String, dynamic>>())
             if (s['unlock'] == unlock) (s['id'], s['title'], s['style']),

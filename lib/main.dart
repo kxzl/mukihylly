@@ -26,16 +26,12 @@ import 'data/photo_janitor.dart';
 import 'data/photo_migrator.dart';
 import 'data/photo_pipeline.dart';
 import 'data/photo_store.dart';
-import 'data/purchase_gateway.dart';
 import 'data/tflite_mug_matcher.dart';
 import 'logic/mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
 import 'data/review_gateway.dart';
-import 'data/store_purchase_gateway.dart';
-import 'data/support_store.dart';
 import 'data/treat_store.dart';
-import 'config.dart';
 import 'font_licenses.dart';
 import 'ui/pencil/pencil_grain.dart';
 import 'ui/scene/scene_precache.dart';
@@ -96,14 +92,6 @@ Future<void> main() async {
       unawaited(warm);
     }
   }
-  // Only builds the objects: the store is not asked anything until after the
-  // first frame (listening) or until the Thanks screen opens (products).
-  final support = SupportStore(
-    gateway: AppConfig.tipsEnabled
-        ? StorePurchaseGateway.forThisPhone()
-        : const UnavailablePurchaseGateway(),
-    collection: collection,
-  );
   // Deletes the photo file of a mug whose mark is removed (after the Undo time).
   PhotoJanitor(collection: collection, photos: PhotoStore(documents)).start();
   // Own photos are WebP where the phone can make it (Android).
@@ -140,8 +128,6 @@ Future<void> main() async {
       ),
       collection: collection,
       refresh: refresh,
-      support: support,
-      tipsEnabled: AppConfig.tipsEnabled,
       treat: TreatStore(
         collection: collection,
         reviews: StoreReviewGateway.forThisPhone(),

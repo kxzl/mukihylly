@@ -9,7 +9,7 @@ and take a clean photo of their own mug. To add a mug fast, the user points the 
 All user data and photos stay on the device. The user can export a backup file and import it again. The catalog (names,
 years, series, edition, a rough value range) is a JSON file the maintainer writes by hand and hosts as static files.
 The app ships a snapshot of it and refreshes it in the background. Catalog pictures are an optional image pack the user
-downloads, not part of the APK. There is no tip or donation in v1 (section 4, Support).
+downloads, not part of the APK. There is no in-app tip or purchase; support goes through GitHub Sponsors (section 4, Support).
 
 The app is fan-made and unofficial. It uses no licensed Moomin art and no Moomin names in its own name, icon, store
 title, interface or theme names. The exceptions are the catalog, which uses the real mug names and the mug pictures,
@@ -36,7 +36,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | **Fast, responsive, lightweight** (section 3) |
 | MUST | Faster, simpler UX than the existing apps: few taps, no clutter |
 | MUST | All catalog images look the same: same frame, same size, same background |
-| LATER | Support: 2 or 3 one-time tip products that unlock one small cosmetic. Not in v1 (owner, 2026-12-18, section 4) |
+| DONE | Support: GitHub Sponsors only, no in-app tip or purchase (owner, 2026-12-21, section 4) |
 | MUST | Settings screen and About screen (unofficial fan app notice, picture notice, contact link, source link, built with AI coding agents) |
 | MUST | English UI, all text in one place so more languages can be added |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
@@ -64,7 +64,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 - Thumbnails are decoded at the size they are shown (`cacheWidth` / `cacheHeight`), never at full source size.
 - Catalog JSON is parsed off the UI thread (`compute` or an isolate).
 - Few and small dependencies. A new package needs a reason in the pull request.
-- Camera, cutout, text recognition, image matching, billing and review code run only when the user opens that feature. Nothing of it runs at start.
+- Camera, cutout, text recognition, image matching and review code run only when the user opens that feature. Nothing of it runs at start.
 - The image pack and every ML model stay out of the APK. A large download (image pack, model) needs the user's go-ahead. The small catalog refresh is automatic.
 
 ## 4. Decisions
@@ -72,7 +72,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
 Made by the owner on 2026-12-03 unless noted.
 
 - **Platforms:** Android and iPhone from one Flutter code base (owner, 2026-12-07). Android is built first and iPhone follows from the same code. Every choice below must work on both. Android-only code (the cutout
-  plugin, text recognition, Play Billing details) sits behind a small interface so an iOS version can plug in. The `ios/` folder
+  plugin, text recognition) sits behind a small interface so an iOS version can plug in. The `ios/` folder
   exists (iPhone only, iOS 15 and later, placeholder bundle id `dev.example.mukihylly`); what is still missing for a real
   iPhone build is in `docs/plans/ios-gaps.md`.
 - **Stack:** Flutter (Dart). Plain Flutter widgets and the SDK where possible.
@@ -143,11 +143,11 @@ Made by the owner on 2026-12-03 unless noted.
     after install, never in the APK; the vector file lives next to it. No MobileCLIP (research-only licence).
     Numbers and the gate are in `docs/research/recognition-and-capture.md`, "Spike result 2026-12-17". The spike used
     synthetic and cross-source photos; the owner's real photos still decide before the scan screen merges.
-- **Support: no tip in v1** (owner, 2026-12-18). The first Google Play release has no in-app purchase, so the
-  developer stays a non-trader on Google Play and their address and phone number stay private (from 1 March 2027
-  Google shows them for personal accounts that declare trader status, and in-app purchases count as a trader sign).
-  The tip products, the cosmetic they unlock and the 14-day or 10-mug unlock below stay as the design for later; they
-  are not part of the v1 release. No grant applications for now, and no permission request to Moomin Characters
+- **Support: GitHub Sponsors only** (owner, 2026-12-18, decided again 2026-12-21). The app has no in-app purchase and
+  no tip, and the tip code and the Play Billing plugin are removed. The developer stays a non-trader on Google Play and
+  their address and phone number stay private (from 1 March 2027 Google shows them for personal accounts that declare
+  trader status, and in-app purchases count as a trader sign). The three scenes that tips were meant to unlock are free
+  for everyone. No grant applications for now, and no permission request to Moomin Characters
   before the app goes public (also owner, 2026-12-18).
 - **Thank you, sponsors** (owner, 2026-12-20): About has a "Thank you, sponsors" page and the README a section with the
   same names. Only public GitHub sponsors of `kxzl` are named (a private sponsor is never listed or counted). Donations
@@ -183,10 +183,9 @@ Made by the owner on 2026-12-03 unless noted.
      unofficial fan app for collectors. It is not affiliated with or endorsed by Moomin Characters Oy or
      Arabia/Fiskars. Moomin is a trademark of Moomin Characters Oy. Mug pictures belong to their owners; if you own a
      picture and want it removed, contact us." It is the one interface text that names the rights holders.
-  3. **No money.** The app has no tips, no purchases, no ads and no paid features. The Say thanks screen and the Play
-     Billing code (section 4, Support) stay in the code base for later, but are switched off at build time
-     (`AppConfig.tipsEnabled`, `--dart-define=TIPS=true` turns them on, default off): Settings has no Say thanks row,
-     the billing client is never started, and About says there are no ads, purchases or paid features.
+  3. **No money.** The app has no tips, no purchases, no ads and no paid features, and no billing code. Support goes
+     through GitHub Sponsors (section 4, Support): Settings and About open the sponsors page, and About says there are
+     no ads, purchases or paid features.
   4. **Fast removal** of a picture on a complaint, and a "Contact / report a picture" link on About that opens GitHub
      issues (`https://github.com/kxzl/mukihylly/issues`). The steps are in "Removing a picture" below.
   5. **Open source, with a contribution link.** About shows "Source code and contributions" with the address
@@ -212,11 +211,10 @@ Made by the owner on 2026-12-03 unless noted.
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
   value and the counts. Values are rough guides, not valuations.
-- **Support (design for later, not in v1, see "Support: no tip in v1" above):** 2 or 3 non-consumable tip products through Play Billing (StoreKit later), using Flutter
-  `in_app_purchase`. All of them unlock the same one small cosmetic, for example a scenery theme. No functionality is
-  ever locked. A second cosmetic unlocks for everyone after 14 days of use or 10 owned mugs, together with a gentle
-  store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because store policy forbids
-  it. There is no external donation link in v1.
+- **Support:** GitHub Sponsors only, with a "Thank you, sponsors" page (see above). Sponsoring unlocks nothing, and no
+  functionality is ever locked. A second set of scenes unlocks for everyone after 14 days of use or 10 owned mugs,
+  together with a gentle store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because
+  store policy forbids it. There are no in-app purchases and no external donation link in the app.
 - **Settings:** one small, cute screen: scenery, catalog refresh, backup export and import, image pack download and
   remove, about.
 - **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
@@ -293,8 +291,8 @@ Made by the owner on 2026-12-03 unless noted.
 4. **Store listing:** wording only. Keep the maker and Moomin names out of the title, short description, icon and
    keywords, and say it is a fan app. Whether the long description may name Arabia once, factually, is the owner's
    call.
-5. **Play Console and tax setup:** only needed when the tip comes back after v1: the tip products, the payments
-   profile, tax details and the EU trader status. Not needed for v1 (no tip, non-trader).
+5. **Play Console and tax setup:** no tip products, payments profile or EU trader status are needed (no in-app
+   purchase, non-trader).
 6. **Release target and timeline:** not decided.
 7. **Licence of the code:** GPL-3.0 (decided 2026-12-19).
 8. **Image pack size and host:** one file about 6 MB for 200 mugs is expected. Cloudflare Pages allows files up to
@@ -495,7 +493,7 @@ for the maintainer say so.
 7. Save marks on the device.
 8. Flat, playful theme.
 9. Same-frame image widget.
-10. Support: tip products that unlock a cosmetic. Not in v1 (owner, 2026-12-18). Waits for issue 12 and a scene to unlock.
+10. Support: dropped. GitHub Sponsors only, no in-app tip (owner, 2026-12-21).
 11. English text in one place.
 12. Scenery themes. Waits for the scene images.
 13. Catalog manifest, SHA-256 check and background refresh.

@@ -6,7 +6,7 @@ import '../ui/screens/settings/scenes.dart';
 /// What the web preview shows, read from the URL query parameters.
 ///
 /// `?theme=light|dark`, `?lang=en|nb|fi|sv`, `?owned=none|some|all`,
-/// `?scene=<scene id>`, `?unlocked=1` (every tip and treat scene unlocked),
+/// `?scene=<scene id>`, `?unlocked=1` (every treat scene unlocked),
 /// `?motion=reduced|full`, `?turn=<from>&t=<0..1>` (freeze a page change
 /// from tab `<from>`, an index or a Home tab name, into the shown page at
 /// `t`; motion is then full unless `motion=` says otherwise), `?scroll=<dp>`
@@ -89,7 +89,7 @@ class PreviewConfig {
   /// A scene id, or null for the app's own "change each time" pick.
   final String? scene;
 
-  /// True to unlock the scenes a tip or the treat unlocks.
+  /// True to unlock the scenes the treat unlocks.
   final bool unlocked;
 
   /// Reduced by default, so a screenshot never catches a half-played motion.
@@ -104,7 +104,7 @@ class PreviewConfig {
     unlockedScenes: unlocked
         ? [
             for (final s in allScenes)
-              if (s.tipUnlocks || s.treatUnlocks) s.id,
+              if (s.treatUnlocks) s.id,
           ]
         : const [],
     treatUnlocked: unlocked,

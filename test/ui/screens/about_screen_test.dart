@@ -185,9 +185,7 @@ void main() {
     ]);
   });
 
-  testWidgets('About says there is no money, and no tips line in v1', (
-    tester,
-  ) async {
+  testWidgets('About says there is no money', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -196,10 +194,8 @@ void main() {
     );
 
     expect(find.text(Strings.aboutFree), findsOneWidget);
-    expect(find.text(Strings.aboutTips), findsNothing);
     expect(Strings.aboutFree, contains('no ads'));
     expect(Strings.aboutFree, contains('no purchases'));
-    expect(AppConfig.tipsEnabled, isFalse);
   });
 
   group('in every app language', () {

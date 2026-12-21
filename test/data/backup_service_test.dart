@@ -309,7 +309,6 @@ void main() {
         sceneStyle: SceneStyleSet.both,
         language: 'fi',
         unlockedScenes: const ['porch', 'attic'],
-        ownedTips: const ['tip_small'],
         firstRun: DateTime(2026, 11, 2),
         treatUnlocked: true,
         treatMessageShown: true,

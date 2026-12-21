@@ -6,7 +6,6 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
-import '../support_scope.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/link_block.dart';
 import 'thanks/text_card.dart';
@@ -23,9 +22,6 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paragraphs = Strings.aboutParagraphsFor(
-      tips: SupportScope.tipsOn(context),
-    );
     return SubPage.slivers(
       title: Strings.aboutTitle,
       gagSpots: const [TextGags.doodle],
@@ -35,7 +31,7 @@ class AboutScreen extends StatelessWidget {
             // Printed on the page: one section per paragraph, split by a
             // thin rule, with one standing doodle beside the first.
             TextSections(
-              paragraphs,
+              Strings.aboutParagraphs,
               strongFirst: true,
               doodle: PencilDoodleKind.letter,
             ),

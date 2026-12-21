@@ -5,13 +5,7 @@ import '../../../strings.dart';
 /// `assets/scenes/scenes.json`. The pictures are read from the json by the
 /// scene art loader.
 class SceneInfo {
-  const SceneInfo(
-    this.id,
-    this.title,
-    this.style, {
-    this.tipUnlocks = false,
-    this.treatUnlocks = false,
-  });
+  const SceneInfo(this.id, this.title, this.style, {this.treatUnlocks = false});
 
   final String id;
 
@@ -20,10 +14,6 @@ class SceneInfo {
 
   /// [SceneStyleSet.pencil] or [SceneStyleSet.ink].
   final SceneStyleSet style;
-
-  /// True for a scene that a tip unlocks (Q22). It is listed greyed until its
-  /// id is in [AppSettings.unlockedScenes].
-  final bool tipUnlocks;
 
   /// True for the scenes every user unlocks together after 14 days or 10 owned
   /// mugs. They are listed greyed, with the progress, until their ids are in
@@ -38,7 +28,7 @@ class SceneInfo {
 
   /// Whether the user can pick this scene, given the [unlocked] ids.
   bool isAvailable(Iterable<String> unlocked) =>
-      !(tipUnlocks || treatUnlocks) || unlocked.contains(id);
+      !treatUnlocks || unlocked.contains(id);
 }
 
 /// The scenes that are free to pick. A test checks this list against
@@ -51,30 +41,9 @@ const List<SceneInfo> scenes = [
   SceneInfo('ink-sea-rocks', 'Sea Rocks', SceneStyleSet.ink),
   SceneInfo('ink-meadow-day', 'Meadow Day', SceneStyleSet.ink),
   SceneInfo('ink-starry-verandah', 'Starry Verandah', SceneStyleSet.ink),
-];
-
-/// The scenes that a tip unlocks (`"unlock": "tip"` in
-/// `assets/scenes/scenes.json`). Each tip unlocks one of them, the user's
-/// choice. A test checks this list against `scenes.json`.
-const List<SceneInfo> tipScenes = [
-  SceneInfo(
-    'ink-northern-lights',
-    'Northern Lights',
-    SceneStyleSet.ink,
-    tipUnlocks: true,
-  ),
-  SceneInfo(
-    'ink-aurora-curtains',
-    'Aurora Curtains',
-    SceneStyleSet.ink,
-    tipUnlocks: true,
-  ),
-  SceneInfo(
-    'ink-paper-aurora',
-    'Paper Aurora',
-    SceneStyleSet.ink,
-    tipUnlocks: true,
-  ),
+  SceneInfo('ink-northern-lights', 'Northern Lights', SceneStyleSet.ink),
+  SceneInfo('ink-aurora-curtains', 'Aurora Curtains', SceneStyleSet.ink),
+  SceneInfo('ink-paper-aurora', 'Paper Aurora', SceneStyleSet.ink),
 ];
 
 /// The scenes everyone unlocks with use, all together (`"unlock": "treat"` in
@@ -101,9 +70,8 @@ const List<SceneInfo> treatScenes = [
   ),
 ];
 
-/// Every scene the Scenery screen lists: the free ones, then the treat ones,
-/// then the tip ones.
-const List<SceneInfo> allScenes = [...scenes, ...treatScenes, ...tipScenes];
+/// Every scene the Scenery screen lists: the free ones, then the treat ones.
+const List<SceneInfo> allScenes = [...scenes, ...treatScenes];
 
 /// The scene with [id] that the user can pick given the [unlocked] ids, or
 /// null for the random choice, an id that is gone or a scene still locked.

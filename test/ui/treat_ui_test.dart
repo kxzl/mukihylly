@@ -87,7 +87,7 @@ void main() {
     // The rule is printed once, above the group.
     expect(find.text(Strings.sceneryUnlockRule(10, 14)), findsOneWidget);
     expect(find.text(treatScene.title), findsOneWidget);
-    // Nothing to tap on the locked plate: it is not the Thanks link either.
+    // Nothing to tap on the locked plate: it is not a link either.
     final plate = tester.widget<PencilPressable>(
       find.ancestor(
         of: find.text(treatScene.title),
@@ -151,13 +151,13 @@ void main() {
     // The start after the note: asked once, after the first frame.
     expect(p.reviews.requests, 1);
 
-    await open(tester, AppRoutes.thanks);
+    await open(tester, AppRoutes.about);
     await tester.pumpAndSettle();
     expect(p.reviews.requests, 1);
 
     navigator(tester).pop();
     await tester.pumpAndSettle();
-    await open(tester, AppRoutes.thanks);
+    await open(tester, AppRoutes.about);
     expect(p.reviews.requests, 1);
   });
 }

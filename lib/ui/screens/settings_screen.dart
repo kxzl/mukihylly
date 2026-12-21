@@ -10,7 +10,6 @@ import '../backup_scope.dart';
 import '../collection_scope.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
-import '../support_scope.dart';
 import '../widgets/coming_later.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
@@ -73,7 +72,6 @@ class SettingsScreen extends StatelessWidget {
     final notes = _notes(
       settings,
       store,
-      tips: SupportScope.tipsOn(context),
       autoCopy: BackupScope.autoCopyOf(context).supported,
     );
     return SubPage.slivers(
@@ -106,7 +104,6 @@ class _NoteData {
 List<_NoteData> _notes(
   AppSettings settings,
   CollectionStore store, {
-  required bool tips,
   required bool autoCopy,
 }) {
   void change(AppSettings Function(AppSettings) edit) =>
@@ -266,14 +263,13 @@ List<_NoteData> _notes(
       PicturesRow(),
       QuickScanRow(),
     ]),
-    if (tips)
-      _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [
-        _LinkRow(
-          Strings.thanksTitle,
-          Strings.thanksState,
-          route: AppRoutes.thanks,
-        ),
-      ]),
+    _NoteData(Strings.groupThanks, PencilDoodleKind.flower, [
+      _LinkRow(
+        Strings.sponsorsTitle,
+        Strings.sponsorsState,
+        route: AppRoutes.sponsors,
+      ),
+    ]),
     _NoteData(Strings.groupAbout, PencilDoodleKind.letter, [
       _LinkRow(Strings.aboutTitle, Strings.aboutState, route: AppRoutes.about),
     ]),

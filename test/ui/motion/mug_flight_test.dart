@@ -265,7 +265,7 @@ void main() {
         AppRoutes.overview,
         AppRoutes.settings,
         AppRoutes.scenery,
-        AppRoutes.thanks,
+        AppRoutes.sponsors,
         AppRoutes.about,
       ]) {
         expect(

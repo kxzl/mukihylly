@@ -8,10 +8,6 @@ abstract final class AppConfig {
   /// address (`tools/publish/README.md`).
   static const String catalogUrl = String.fromEnvironment('CATALOG_URL');
 
-  /// Tips ("Say thanks") are off in the first release (docs/SPEC.md, section
-  /// 4, Support). Build with `--dart-define=TIPS=true` to turn them on.
-  static const bool tipsEnabled = bool.fromEnvironment('TIPS');
-
   /// The public source repository, shown on the About screen.
   static const String sourceUrl = 'https://github.com/kxzl/mukihylly';
 

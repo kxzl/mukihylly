@@ -62,7 +62,7 @@ void main() {
       final routes = {
         AppRoutes.settings: Strings.settingsTitle,
         AppRoutes.scenery: Strings.sceneryTitle,
-        AppRoutes.thanks: Strings.thanksTitle,
+        AppRoutes.sponsors: Strings.sponsorsTitle,
         AppRoutes.about: Strings.aboutTitle,
         AppRoutes.mug(firstMug.id): firstMug.name,
       };
@@ -224,40 +224,30 @@ void main() {
       );
     });
 
-    testWidgets('Settings links open Scenery, Thanks and About, back returns', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await open(tester, AppRoutes.settings);
+    testWidgets(
+      'Settings links open Scenery, Sponsors and About, back returns',
+      (tester) async {
+        await pumpApp(tester);
+        await open(tester, AppRoutes.settings);
 
-      for (final (row, title) in [
-        (Strings.sceneryTitle, Strings.sceneryTitle),
-        (Strings.thanksTitle, Strings.thanksTitle),
-        (Strings.aboutTitle, Strings.aboutTitle),
-      ]) {
-        await tester.scrollUntilVisible(find.text(row), 200);
-        await tester.ensureVisible(find.text(row));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(row));
-        await tester.pumpAndSettle();
-        expect(signTitle(title), findsOneWidget, reason: row);
+        for (final (row, title) in [
+          (Strings.sceneryTitle, Strings.sceneryTitle),
+          (Strings.sponsorsTitle, Strings.sponsorsTitle),
+          (Strings.aboutTitle, Strings.aboutTitle),
+        ]) {
+          await tester.scrollUntilVisible(find.text(row), 200);
+          await tester.ensureVisible(find.text(row));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(row));
+          await tester.pumpAndSettle();
+          expect(signTitle(title), findsOneWidget, reason: row);
 
-        await tester.tap(backButton);
-        await tester.pumpAndSettle();
-        expect(find.text(Strings.settingsTitle), findsOneWidget, reason: row);
-      }
-    });
-
-    testWidgets('Thanks with no store says so, without a dead button', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await open(tester, AppRoutes.thanks);
-
-      expect(find.text(Strings.tipsUnavailable), findsOneWidget);
-      expect(find.text(Strings.tipSmall), findsNothing);
-      expect(find.text(Strings.comingLater), findsNothing);
-    });
+          await tester.tap(backButton);
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.settingsTitle), findsOneWidget, reason: row);
+        }
+      },
+    );
 
     testWidgets('the scenery screen lists the scenes', (tester) async {
       await pumpApp(tester);

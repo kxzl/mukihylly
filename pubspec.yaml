@@ -17,8 +17,6 @@ dependencies:
     sdk: flutter
   google_mlkit_subject_segmentation: ^0.3.2
   http: ^1.6.0
-  in_app_purchase: ^3.3.1
-  in_app_purchase_android: ^0.5.5
   in_app_review: ^2.0.12
   path_provider: ^2.1.6
   share_plus: ^13.3.1

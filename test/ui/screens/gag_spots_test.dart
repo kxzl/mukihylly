@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
-import 'package:mukihylly/data/support_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -18,7 +17,6 @@ import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/screens/thanks/text_card.dart';
 
 import '../../helpers/fake_catalog.dart';
-import '../../helpers/fake_purchase_gateway.dart';
 import '../../helpers/fixture_catalog.dart';
 
 /// Where a critter lands must not be on printed text (art pass, finding 6):
@@ -223,50 +221,6 @@ void main() {
       },
     );
   }
-
-  testWidgets('Say thanks: the bird perches on the doodle', (tester) async {
-    tester.view.physicalSize = const Size(800, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final store = fakeCollection();
-    addTearDown(store.dispose);
-    final support = SupportStore(
-      gateway: FakePurchaseGateway(),
-      collection: store,
-      saveNow: () async {},
-    );
-    addTearDown(support.dispose);
-    // The route that opens the page counts as a change: try the turn that
-    // picks the spot, as it is and one lower.
-    final turn = turnFor('sub:${Strings.thanksTitle}', const [
-      TextGags.doodle,
-    ], TextGags.doodle);
-    for (final start in [turn, turn - 1]) {
-      BookGag.turns = start;
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        MukihyllyApp(
-          repository: fakeRepository(catalog: sampleCatalog()),
-          collection: store,
-          support: support,
-        ),
-      );
-      tester
-          .state<NavigatorState>(find.byType(Navigator))
-          .pushNamed(AppRoutes.thanks);
-      await tester.pumpAndSettle();
-      if (find.byType(PencilCritter).evaluate().isNotEmpty) break;
-    }
-
-    final bird = find.byType(PencilCritter);
-    expect(bird, findsOneWidget);
-    final doodle = tester.getRect(find.byType(PencilDoodleSticker));
-    final rect = tester.getRect(bird);
-    expect(rect.bottom, closeTo(doodle.top + 6, 2));
-    expect(rect.left, greaterThanOrEqualTo(doodle.left));
-    expect(rect.right, lessThanOrEqualTo(doodle.right));
-    expectClearOfText(tester, bird);
-  });
 
   testWidgets('About: the bird perches on the doodle', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);

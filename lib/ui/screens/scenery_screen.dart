@@ -10,7 +10,6 @@ import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
 import '../book/book.dart';
 import '../pencil/pencil.dart';
-import '../routes.dart';
 import '../treat_scope.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
@@ -26,9 +25,8 @@ import 'settings/setting_text.dart';
 /// it is on. Then the scenes in two groups, coloured pencil and ink print,
 /// each under a printed title, two plates to a row. The chosen scene's plate
 /// stands up on the page; the others are prints tipped in with four paper
-/// corners. A scene that a tip or use unlocks is a faint print with the lock
-/// badge and a hint; a tap on a tip scene opens Thanks. While a use scene is
-/// locked, the rule ("Add 10 mugs or wait 14 days...") is printed once above
+/// corners. A scene that use unlocks is a faint print with the lock badge and
+/// the progress. While a use scene is locked, the rule ("Add 10 mugs or wait 14 days...") is printed once above
 /// its group.
 class SceneryScreen extends StatelessWidget {
   const SceneryScreen({super.key});
@@ -149,9 +147,8 @@ class SceneryScreen extends StatelessWidget {
   }
 }
 
-/// One scene as a plate. A scene a tip or use has not unlocked is a locked
-/// plate: with the progress when use unlocks it, with a hint that opens Thanks
-/// when a tip does. An open scene needs no second line: its group title
+/// One scene as a plate. A scene that use has not unlocked is a locked plate
+/// with the progress. An open scene needs no second line: its group title
 /// already says the style.
 Widget _plate(
   BuildContext context,
@@ -174,18 +171,12 @@ Widget _plate(
     scene: scene,
     index: index,
     // Use unlocks these for everyone, all at once: the first plate shows the
-    // progress, the others only the lock; nothing to tap. A tip scene opens
-    // Thanks.
-    notes: scene.treatUnlocks
-        ? (scene.id == treatScenes.first.id
-              ? _progressLines(context)
-              : const <String>[])
-        : [Strings.sceneryLockedHint],
+    // progress, the others only the lock; nothing to tap.
+    notes: scene.id == treatScenes.first.id
+        ? _progressLines(context)
+        : const <String>[],
     selected: false,
     locked: true,
-    onTap: scene.treatUnlocks
-        ? null
-        : () => Navigator.of(context).pushNamed(AppRoutes.thanks),
   );
 }
 

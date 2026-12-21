@@ -658,7 +658,7 @@ void main() {
       );
       expect(icon(fewer).disabled, isTrue);
       expect(icon(more).disabled, isFalse);
-      expect(icon(more).size, 32);
+      expect(icon(more).size, AppIconSizes.medium);
       expect(tester.getSize(more), const Size.square(56));
       expect(tester.getSize(fewer), const Size.square(56));
 

@@ -405,6 +405,8 @@ class BackupService {
   }
 
   Future<void> _apply(BackupPreview preview) async {
+    // Nothing can be written: the photos are not touched either.
+    if (store.readOnly) throw const BackupException(BackupProblem.unreadable);
     final root = (await documents()).path;
     final photosPath = '$root/$_photosFolder';
     final stagePath = '$root/$_photosFolder.import';

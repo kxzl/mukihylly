@@ -411,7 +411,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   // Settings.
 
   /// Changes the settings: `store.updateSettings((s) => s.copyWith(sort: ...))`.
+  /// Like a mark, it changes nothing in a [readOnly] session.
   void updateSettings(AppSettings Function(AppSettings current) change) {
+    if (_readOnly) return;
     final next = change(value.settings);
     if (next == value.settings) return;
     _publish(
@@ -546,7 +548,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   Future<bool> _flush() {
     _timer?.cancel();
     _timer = null;
-    if (_dirty && _readOnly) return Future.value(false);
+    // Never "it is saved": photos are deleted on that answer.
+    if (_readOnly) return Future.value(false);
     if (_dirty) {
       _dirty = false;
       final text = encode(value);

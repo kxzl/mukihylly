@@ -9,6 +9,7 @@ import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/data/photo_migrator.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/data/scan_adder.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 
 /// A session whose collection could not be read, or was set aside, must not
@@ -67,6 +68,35 @@ void main() {
 
     expect(store.value.entries, isEmpty);
     expect(store.canSetPhoto('a', 'photos/a.webp'), isFalse);
+  });
+
+  test('a read-only session changes no setting and no photo', () async {
+    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+    putPhoto('a.webp', 'the only photo of a');
+    final store = newStore(file: _Unreadable(documents));
+    await store.load();
+
+    store.updateSettings((s) => s.copyWith(sort: SortOrder.year));
+    expect(store.value.settings.sort, const AppSettings().sort);
+
+    // Undo of a scan whose mark was refused.
+    final adder = ScanAdder(store: store, photos: PhotoStore(documents));
+    await adder.undo(await adder.add('a', null));
+    expect(photo('a.webp').readAsStringSync(), 'the only photo of a');
+
+    // An import is refused before anything is unpacked or moved.
+    await Directory('${documents.path}/photos')
+        .rename('${documents.path}/photos.old');
+    final pack = File('${documents.path}/in.mkh');
+    await (PackWriter()
+          ..addBytes('collection.json', '{"schema":2,"entries":{}}'.codeUnits))
+        .writeTo(pack);
+    final s = service(store);
+    await expectLater(
+      s.apply(await s.inspect(pack)),
+      throwsA(isA<BackupException>()),
+    );
+    expect(Directory('${documents.path}/photos.old').existsSync(), isTrue);
   });
 
   test('a read-only session makes no backup file', () async {

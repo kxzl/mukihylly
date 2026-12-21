@@ -107,8 +107,14 @@ class ScanScreen extends StatefulWidget {
 
 /// The card that asks "Is this the right mug?".
 class _Confirm {
-  const _Confirm(this.mug, this.result, {this.cutout, this.png, this.live})
-    : assert(cutout != null || png != null);
+  const _Confirm(
+    this.mug,
+    this.result, {
+    this.cutout,
+    this.png,
+    this.live,
+    this.gallery = false,
+  }) : assert(cutout != null || png != null);
 
   final Mug mug;
   final MatchResult result;
@@ -122,6 +128,9 @@ class _Confirm {
   /// The live look the card came from: "Add with my photo" cuts the photo
   /// again from its whole frame.
   final FrameMatched? live;
+
+  /// A gallery photo: says nothing about the mug in the outline.
+  final bool gallery;
 }
 
 class _ScanScreenState extends State<ScanScreen>
@@ -176,12 +185,19 @@ class _ScanScreenState extends State<ScanScreen>
   String? _notice;
   Timer? _noticeTimer;
 
+  /// Why the live view does not look at frames, or null. Shown when there is
+  /// no [_notice], until a look works.
+  String? _offReason;
+
   /// How long a message stays: time to notice it and read two lines.
   static const Duration noticeHold = Duration(seconds: 8);
 
   /// The likely mugs to pick from, and what they are for, or null.
   List<Mug>? _choices;
   Uint8List? _choicePng;
+
+  /// The picture of the list is a gallery photo ([_Confirm.gallery]).
+  bool _choiceGallery = false;
   RgbaImage? _choiceCutout;
 
   /// The open "Is this the right mug?" card, or null.
@@ -373,10 +389,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// Stops the live looks and says why, for as long as they are off.
   void _stopLooking(String why) {
-    _noticeTimer?.cancel();
     _update(() {
       _unavailable = true;
-      _notice = why;
+      _offReason = why;
     });
     if (_retries >= maxRetries) return;
     _retryTimer?.cancel();
@@ -398,9 +413,7 @@ class _ScanScreenState extends State<ScanScreen>
   void _looksWork() {
     _failedLooks = 0;
     _retries = 0;
-    if (_notice == Strings.scanNoCutout || _notice == Strings.scanLiveBroken) {
-      setState(() => _notice = null);
-    }
+    if (_offReason != null) setState(() => _offReason = null);
   }
 
   @override
@@ -557,7 +570,9 @@ class _ScanScreenState extends State<ScanScreen>
     // A pause, a card or a close came meanwhile: this look is stale.
     if (!mounted || epoch != _epoch || !_wantStream) return;
     // A frame came, so the camera does stream.
-    if (_notice == Strings.scanLiveFailed) setState(() => _notice = null);
+    if (_offReason == Strings.scanLiveFailed) {
+      setState(() => _offReason = null);
+    }
     diagnostics?.set(
       'scan frame',
       '${outcome.runtimeType}: ${outcome.timings}',
@@ -800,7 +815,7 @@ class _ScanScreenState extends State<ScanScreen>
         case PhotoReady(:final png, :final cutout):
           // The matcher only knows the style C cut-out, not the print card.
           if (cutout) {
-            await _match(png);
+            await _match(png, gallery: !ownsFile);
           } else {
             _say(Strings.scanRefused);
           }
@@ -836,7 +851,7 @@ class _ScanScreenState extends State<ScanScreen>
   /// The manual path's answer: a sure match asks "Is this the right mug?" (or
   /// is added at once with the setting "Add sure matches automatically"), else
   /// the list.
-  Future<void> _match(Uint8List png) async {
+  Future<void> _match(Uint8List png, {required bool gallery}) async {
     final MatchResult result;
     try {
       result = await widget.matcher.match(png);
@@ -859,15 +874,23 @@ class _ScanScreenState extends State<ScanScreen>
     } else if (_photoRule.asksOnOneLook(result) &&
         result.top.first.mugId == mugs.first.id) {
       if (result.autoAdd && CollectionScope.of(context).settings.autoAddScans) {
-        await _addMug(mugs.first);
+        await _addMug(mugs.first, gallery: gallery);
       } else {
         _holdUndo(true);
-        _update(() => _confirm = _Confirm(mugs.first, result, png: png));
+        _update(
+          () => _confirm = _Confirm(
+            mugs.first,
+            result,
+            png: png,
+            gallery: gallery,
+          ),
+        );
       }
     } else {
       _update(() {
         _choices = mugs;
         _choicePng = png;
+        _choiceGallery = gallery;
         _choiceCutout = null;
         _choiceVector = null;
       });
@@ -881,7 +904,7 @@ class _ScanScreenState extends State<ScanScreen>
   /// whose style C photo is baked in the background. For an owned mug asks
   /// first whether it is another copy. [learn] is the look to keep as the
   /// mug's own reference, unless the phone already knows it that well
-  /// ([known], see [_knows]).
+  /// ([known], see [_knows]). [gallery]: from a gallery photo.
   Future<void> _addMug(
     Mug mug, {
     Uint8List? png,
@@ -889,15 +912,19 @@ class _ScanScreenState extends State<ScanScreen>
     FrameMatched? live,
     Float32List? learn,
     bool known = false,
+    bool gallery = false,
   }) async {
     final adder = _adder!;
     // Whatever way it was picked, and also when the user keeps the one they
     // have: the mug is likely still in the outline and is not asked about
-    // again until it has been away.
-    _decider.dealtWith(
-      mug.id,
-      taught: learn != null && widget.matcher is LearningMatcher,
-    );
+    // again until it has been away. A gallery photo is of another moment: the
+    // mug in the outline keeps its cool-down.
+    if (!gallery) {
+      _decider.dealtWith(
+        mug.id,
+        taught: learn != null && widget.matcher is LearningMatcher,
+      );
+    }
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
         _say(Strings.scanCopyLimit(mug.localName));
@@ -1076,6 +1103,7 @@ class _ScanScreenState extends State<ScanScreen>
         live: c.live,
         learn: _lookVector(c),
         known: _knows(c.result, c.mug),
+        gallery: c.gallery,
       );
     } finally {
       if (mounted) _update(() => _working = false);
@@ -1109,6 +1137,7 @@ class _ScanScreenState extends State<ScanScreen>
         live: live,
         learn: _lookVector(c),
         known: _knows(c.result, c.mug),
+        gallery: c.gallery,
       );
     } finally {
       if (mounted) _update(() => _working = false);
@@ -1121,18 +1150,26 @@ class _ScanScreenState extends State<ScanScreen>
   void _confirmNo() {
     final c = _confirm;
     if (c == null) return;
-    _decider.refuse(c.mug.id);
+    if (!c.gallery) _decider.refuse(c.mug.id);
     // The question came from what the phone was taught: that was wrong, or it
-    // would ask the same wrong question each time.
+    // would ask the same wrong question each time. The card's mug need not be
+    // the look's first: one turned down before is left out.
     final m = widget.matcher;
     final look = c.result.vector;
-    if (look != null && c.result.top.first.personal && m is LearningMatcher) {
+    final taught = c.result.top.any((t) => t.mugId == c.mug.id && t.personal);
+    if (look != null && taught && m is LearningMatcher) {
       unawaited((m as LearningMatcher).forget(c.mug.id, look));
       diagnostics?.event('own reference dropped: ${c.mug.id}');
     }
     final live = c.live;
     if (live == null) {
-      _openChoices(c.result, cutout: c.cutout, png: c.png, except: {c.mug.id});
+      _openChoices(
+        c.result,
+        cutout: c.cutout,
+        png: c.png,
+        gallery: c.gallery,
+        except: {c.mug.id},
+      );
       return;
     }
     final strip = [
@@ -1222,6 +1259,7 @@ class _ScanScreenState extends State<ScanScreen>
     MatchResult result, {
     RgbaImage? cutout,
     Uint8List? png,
+    bool gallery = false,
     Set<String> except = const {},
   }) {
     final mugs = [
@@ -1236,6 +1274,7 @@ class _ScanScreenState extends State<ScanScreen>
       _stripResult = null;
       _choices = mugs;
       _choicePng = png;
+      _choiceGallery = gallery;
       _choiceCutout = cutout;
       // Only a live look (it has a cut-out): a shutter or gallery picture is
       // not what the live scan sees.
@@ -1269,6 +1308,7 @@ class _ScanScreenState extends State<ScanScreen>
     final png = _choicePng;
     final cutout = _choiceCutout;
     final vector = _choiceVector;
+    final gallery = _choiceGallery;
     if (png == null && cutout == null) return;
     _update(() {
       _choices = null;
@@ -1279,7 +1319,7 @@ class _ScanScreenState extends State<ScanScreen>
     });
     _holdUndo(false);
     try {
-      await _addMug(mug, learn: vector);
+      await _addMug(mug, learn: vector, gallery: gallery);
     } finally {
       _update(() => _working = false);
     }
@@ -1345,7 +1385,7 @@ class _ScanScreenState extends State<ScanScreen>
       return null;
     }
     if (_working) return (Strings.scanLooking, true);
-    final notice = _notice;
+    final notice = _notice ?? _offReason;
     if (notice != null) return (notice, false);
     if (phase != CameraPhase.ready) return null;
     return switch (_pill) {

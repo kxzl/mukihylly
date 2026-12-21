@@ -231,6 +231,7 @@ Future<Rig> openLive(
   FakeCameraGateway? camera,
   FakeSegmenter? segmenter,
   CaptureDiagnostics? diagnostics,
+  Future<File?> Function()? pickPhoto,
 }) async {
   final docs = Directory.systemTemp.createTempSync('scan-live');
   addTearDown(() => docs.deleteSync(recursive: true));
@@ -258,6 +259,7 @@ Future<Rig> openLive(
         pipeline: pipeline,
         camera: () => camera!,
         diagnostics: diagnostics,
+        pickPhoto: pickPhoto ?? () async => null,
         // With a segmenter given, the screen builds the real analyzer.
         frameAnalyzer: segmenter == null ? (_) => analyzer : null,
       ),
@@ -282,6 +284,15 @@ Future<void> untilGone(WidgetTester tester) async {
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
     );
   }
+  await tester.pumpAndSettle();
+}
+
+/// Lets a shutter or gallery photo go through the pipeline.
+Future<void> letPhotoRun(WidgetTester tester) async {
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 30)),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -734,14 +745,6 @@ void main() {
   });
 
   group('the shutter and the gallery confirm too', () {
-    Future<void> letPhotoRun(WidgetTester tester) async {
-      await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('a sure shot asks first; my own photo keeps the shot', (
       tester,
     ) async {
@@ -1102,6 +1105,61 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    for (final answer in ['yes', 'no', 'list']) {
+      testWidgets('a gallery photo of another mug ($answer) does not bring a '
+          'question about the mug that still stands there', (tester) async {
+        final docs = Directory.systemTemp.createTempSync('scan-gallery');
+        addTearDown(() => docs.deleteSync(recursive: true));
+        final photo = File('${docs.path}/g.jpg')..writeAsBytesSync(tinyPng());
+        final rig = await openLive(
+          tester,
+          [always(matched(strict('alpha')))],
+          matcher: base.ScriptedMatcher([
+            if (answer == 'list')
+              base.unsure(['gamma', 'beta'])
+            else
+              base.sure('gamma'),
+          ]),
+          pickPhoto: () async => photo,
+        );
+        await rig.feed(tester, 1200);
+        await tester.tap(yes);
+        await tester.pump();
+        await pumpUntil(
+          tester,
+          () => rig.store.value.isOwned('alpha'),
+          reason: 'the live add',
+        );
+        await tester.pumpAndSettle();
+        await rig.feed(tester, 1600);
+        expect(confirm, findsNothing);
+
+        await tester.tap(base.gallery);
+        await letPhotoRun(tester);
+        if (answer == 'list') {
+          await tester.tap(base.choice('gamma'));
+        } else {
+          expect(confirm, findsOneWidget);
+          await tester.tap(answer == 'yes' ? yes : no);
+        }
+        await tester.pump();
+        if (answer == 'no') {
+          await tester.pumpAndSettle();
+          await tester.tap(base.none);
+        } else {
+          await pumpUntil(
+            tester,
+            () => rig.store.value.isOwned('gamma'),
+            reason: 'the gallery add',
+          );
+        }
+        await tester.pumpAndSettle();
+        await rig.feed(tester, 3600);
+        expect(confirm, findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
+
     testWidgets('a short empty moment does not free the mug', (tester) async {
       final rig = await openLive(tester, [
         always(matched(strict('alpha'))),
@@ -1271,6 +1329,40 @@ void main() {
         always(matched(own(0.97))),
       ], matcher: learner);
       await rig.feed(tester, 1200);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(learner.log, ['forget alpha']);
+    });
+
+    testWidgets('No on a catalog question about the second mug keeps its '
+        'reference, when the refused mug still leads by its own', (
+      tester,
+    ) async {
+      final learner = Learner();
+      var second = false;
+      final rig = await openLive(tester, [
+        () => matched(
+          withLook(
+            MatchResult(
+              top: [
+                MatchCandidate('alpha', second ? 0.93 : 0.97, personal: true),
+                MatchCandidate('beta', second ? 0.85 : 0.6),
+                const MatchCandidate('gamma', 0.5),
+              ],
+              autoAdd: false,
+            ),
+          ),
+        ),
+      ], matcher: learner);
+      await rig.feed(tester, 1200);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(learner.log, ['forget alpha']);
+      second = true;
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 1600);
+      expect(confirm, findsOneWidget);
       await tester.tap(no);
       await tester.pumpAndSettle();
       expect(learner.log, ['forget alpha']);
@@ -1725,6 +1817,26 @@ void main() {
         expect(find.text(Strings.scanLiveBroken), findsOneWidget);
       }
       expect(rig.analyzer.calls, 3 * 7);
+    });
+
+    testWidgets('the message comes back after the message of a failed photo', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [
+        always(const FrameFailed(FrameTimings(), 'The model cannot be loaded')),
+      ]);
+      for (var i = 0; i < 9; i++) {
+        await rig.feed(tester, 4000);
+        await tester.pump(const Duration(seconds: 6));
+      }
+      expect(find.text(Strings.scanLiveBroken), findsOneWidget);
+      rig.pipeline.result = const PhotoRefused(MaskVerdict.scattered);
+      await base.shoot(tester);
+      expect(find.text(Strings.scanRefused), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanLiveBroken), findsOneWidget);
+      expect(find.text(Strings.scanHint), findsNothing);
     });
 
     testWidgets('blurry frames between the failed looks do not hide them', (

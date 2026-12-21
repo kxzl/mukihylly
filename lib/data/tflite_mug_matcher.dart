@@ -525,6 +525,7 @@ class _IsolateWorker implements MatcherWorker {
     this._isolate,
     this._send,
     this._exit,
+    this._errors,
     this._gone,
     this.keepLoaded,
   );
@@ -538,6 +539,7 @@ class _IsolateWorker implements MatcherWorker {
   final Isolate _isolate;
   final SendPort _send;
   final ReceivePort _exit;
+  final ReceivePort _errors;
   final Future<void> _gone;
 
   static Future<MatcherWorker> start(
@@ -577,7 +579,14 @@ class _IsolateWorker implements MatcherWorker {
         );
     ready.close();
     if (first is (SendPort, bool)) {
-      return _IsolateWorker._(isolate, first.$1, exit, gone.future, first.$2);
+      return _IsolateWorker._(
+        isolate,
+        first.$1,
+        exit,
+        errors,
+        gone.future,
+        first.$2,
+      );
     }
     isolate.kill(priority: Isolate.immediate);
     exit.close();
@@ -632,6 +641,7 @@ class _IsolateWorker implements MatcherWorker {
     done.close();
     _isolate.kill(priority: Isolate.immediate);
     _exit.close();
+    _errors.close();
   }
 }
 

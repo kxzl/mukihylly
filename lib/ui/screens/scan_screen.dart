@@ -310,9 +310,12 @@ class _ScanScreenState extends State<ScanScreen>
   bool get _wantStream =>
       mounted && phase == CameraPhase.ready && !_busy && !_unavailable;
 
+  late final Object _visit;
+
   @override
   void initState() {
     super.initState();
+    _visit = widget.services.pipeline.enter();
     initCamera();
     // The segmenter and the matcher warm up while the user frames the first
     // mug (the first match on the phone took 600 ms, later ones 270).
@@ -345,9 +348,7 @@ class _ScanScreenState extends State<ScanScreen>
     _undoTimer?.cancel();
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
-    final pipeline = widget.services.pipeline;
-    unawaited(pipeline.segmenter.release());
-    pipeline.cancelBake();
+    widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
     disposeCamera();
     super.dispose();

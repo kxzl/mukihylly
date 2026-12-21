@@ -347,6 +347,22 @@ class PhotoPipeline {
     }
   }
 
+  /// The screen that uses the camera and the segmenter now ([enter]).
+  static Object? _visit;
+
+  /// A screen that cuts and bakes photos opened. Gives what [leave] needs.
+  Object enter() => _visit = Object();
+
+  /// The screen of [visit] closed: stops the bakes and frees the segmenter.
+  /// Nothing happens when another such screen opened meanwhile (the page still
+  /// turns): its cut must not be stopped, and it frees them itself.
+  void leave(Object visit) {
+    if (!identical(_visit, visit)) return;
+    _visit = null;
+    unawaited(segmenter.release());
+    cancelBake();
+  }
+
   /// Stops the bake that runs now, and drops the ones waiting (the photo flow
   /// left the screen). Nothing happens when none runs.
   void cancelBake() => _Bakes.cancel();

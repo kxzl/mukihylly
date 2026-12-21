@@ -359,12 +359,9 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
   bare icons with `inkSoft` labels. Each slot is at least 48 dp; a label wraps to two lines and the strip grows. Day
   and evening have their own set of colours. The strip is the only torn edge in the app; cards keep their scissor
   cut (`BookTabs`, `TornStripPainter`, `StickerDiscPainter`).
-- **Scan button and ghost mug** (owner, 2026-12-21). The scan button is a round sticker disc (`PencilStickerButton`,
-  56 dp, the camera glyph) at the bottom left of Home, over the tabs and clear of the safe area, where a thumb reaches
-  on a big phone. It floats over all three tabs, goes straight to scanning, and has the label "Scan mugs" for a screen
-  reader. Each page keeps room at its end for it (`BookPage.footExtra`), so the last row scrolls clear. It is not there
-  on a phone with no matcher. The header has no button on the left.
-  The **ghost mug** (`GhostMug`) is the last spot of the shelf, after the last mug (a new step of its own when the
+- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the ghost mug is the one way to add a mug from the shelf,
+  and the header has no button on the left. Pages keep no extra room at their foot.
+  The ghost mug (`GhostMug`) is the last spot of the shelf, after the last mug (a new step of its own when the
   last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
   buttons, "Scan with the camera" and "Pick from the list" (each an icon, a title of 19 dp and a line of 18 dp), and

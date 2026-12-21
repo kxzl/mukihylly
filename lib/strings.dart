@@ -1540,9 +1540,6 @@ abstract final class Strings {
 
   // Quick scan.
 
-  /// Label of the button on Home that opens the scan screen.
-  static String get scanOpen => _t('scanOpen', 'Scan mugs');
-
   /// The ghost mug at the end of the shelf: the word under it, and what a
   /// screen reader says.
   static String get addLabel => _t('addLabel', 'Add a mug');

@@ -195,7 +195,6 @@ const Map<String, String> stringsSv = {
   'aboutLicenses': 'Licenser',
   'aboutSource': 'Källkod och bidrag',
   'aboutReport': 'Kontakt / rapportera en bild',
-  'scanOpen': 'Skanna muggar',
   'addLabel': 'Lägg till en mugg',
   'addChoiceTitle': 'Lägg till en mugg',
   'addCameraTitle': 'Skanna med kameran',

@@ -24,7 +24,19 @@ import '../../helpers/fake_segmenter.dart';
 import '../../helpers/fixture_catalog.dart';
 import '../../helpers/wait_for.dart';
 
-final Finder open = find.byKey(const ValueKey('scan-open'));
+final Finder ghost = find.byType(GhostMug);
+final Finder cameraDoor = find.byKey(const ValueKey('add-camera'));
+final Finder listDoor = find.byKey(const ValueKey('add-list'));
+
+/// Opens the scan screen the way a person does: the ghost mug at the end of
+/// the shelf, then the camera door.
+Future<void> openScan(WidgetTester tester) async {
+  await tester.tap(ghost);
+  await tester.pumpAndSettle();
+  await tester.tap(cameraDoor);
+  await tester.pumpAndSettle();
+}
+
 final Finder shutter = find.byKey(const ValueKey('shutter'));
 final Finder gallery = find.byKey(const ValueKey('scan-gallery'));
 final Finder done = find.byKey(const ValueKey('scan-done'));
@@ -140,8 +152,7 @@ Future<World> pumpScan(
   );
   await tester.pumpAndSettle();
   if (openIt) {
-    await tester.tap(open);
-    await tester.pumpAndSettle();
+    await openScan(tester);
   }
   return w;
 }
@@ -176,13 +187,8 @@ Future<void> waitCount(WidgetTester tester, int n) async {
 }
 
 void main() {
-  group('the scan button', () {
-    testWidgets('is absent when no matcher is installed', (tester) async {
-      await pumpScan(tester, openIt: false);
-      expect(open, findsNothing);
-    });
-
-    testWidgets('is there with a matcher, and opens the camera', (
+  group('opening the scan screen', () {
+    testWidgets('the ghost mug and the camera door open the camera', (
       tester,
     ) async {
       final w = await pumpScan(
@@ -197,56 +203,8 @@ void main() {
     });
   });
 
-  group('the scan button is bottom left', () {
-    testWidgets('stands over the tabs, big and labelled, in thumb reach', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await pumpScan(
-        tester,
-        matcher: ScriptedMatcher([sure('alpha')]),
-        openIt: false,
-      );
-      final button = tester.getRect(open);
-      final screen = tester.getRect(find.byType(MaterialApp));
-      expect(button.shortestSide, greaterThanOrEqualTo(48));
-      // In the left third and the lower half: where a thumb reaches.
-      expect(button.center.dx, lessThan(screen.width / 3));
-      expect(button.center.dy, greaterThan(screen.height / 2));
-      // Clear of the tabs and the safe area at the foot.
-      expect(
-        button.bottom,
-        lessThanOrEqualTo(tester.getRect(find.text(Strings.tabShelf)).top),
-      );
-      expect(find.bySemanticsLabel(Strings.scanOpen), findsOneWidget);
-      handle.dispose();
-    });
-
-    testWidgets('is on every tab and goes straight to the camera', (
-      tester,
-    ) async {
-      await pumpScan(
-        tester,
-        matcher: ScriptedMatcher([sure('alpha')]),
-        openIt: false,
-      );
-      for (final tab in [Strings.tabMissing, Strings.navOverview]) {
-        await tester.tap(find.text(tab));
-        await tester.pumpAndSettle();
-        expect(open, findsOneWidget, reason: tab);
-      }
-      await tester.tap(open);
-      await tester.pumpAndSettle();
-      // No choice in between.
-      expect(find.text(Strings.addChoiceTitle), findsNothing);
-      expect(shutter, findsOneWidget);
-    });
-  });
-
   group('the ghost mug', () {
     final choice = find.text(Strings.addChoiceTitle);
-    final cameraDoor = find.byKey(const ValueKey('add-camera'));
-    final listDoor = find.byKey(const ValueKey('add-list'));
 
     testWidgets('offers the camera or the list, and the camera opens', (
       tester,
@@ -285,7 +243,6 @@ void main() {
       tester,
     ) async {
       await pumpScan(tester, openIt: false);
-      expect(open, findsNothing);
       await tester.tap(find.byType(GhostMug));
       await tester.pumpAndSettle();
       expect(choice, findsNothing);
@@ -780,8 +737,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(open);
-      await tester.pumpAndSettle();
+      await openScan(tester);
 
       expect(find.text(Strings.capturePermissionDenied), findsOneWidget);
       expect(gallery, findsOneWidget);

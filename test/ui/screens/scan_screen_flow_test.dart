@@ -110,8 +110,7 @@ Future<Rig> openRig(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(base.open);
-  await tester.pumpAndSettle();
+  await base.openScan(tester);
   return rig;
 }
 

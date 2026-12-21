@@ -257,8 +257,7 @@ Future<Rig> openLive(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(base.open);
-  await tester.pumpAndSettle();
+  await base.openScan(tester);
   return Rig(camera, analyzer, pipeline, store, docs, matcher);
 }
 
@@ -1467,7 +1466,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ScanScreen), findsNothing);
       // Home is still there: only one route went.
-      expect(base.open, findsOneWidget);
+      expect(base.ghost, findsOneWidget);
     });
 
     testWidgets('Done waits for a slow own-photo bake (up to 20 s)', (

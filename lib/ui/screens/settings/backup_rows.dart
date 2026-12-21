@@ -72,20 +72,25 @@ class AutoCopyRow extends StatefulWidget {
 class _AutoCopyRowState extends State<AutoCopyRow> {
   bool _busy = false;
 
+  /// Runs [job]. With [announce], it answers whether a copy was written, or
+  /// null when the user cancelled: then nothing is said.
   Future<void> _run(
-    Future<void> Function() job, {
+    Future<Object?> Function() job, {
     bool announce = false,
   }) async {
     if (_busy) return;
     setState(() => _busy = true);
+    Object? written;
     try {
-      await job();
+      written = await job();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (!announce || !mounted) return;
+    if (!announce || !mounted || written == null) return;
     final status = BackupScope.statusOf(context);
-    final problem = status.problem;
+    final problem = written == true ? null : status.problem;
+    // Skipped (another copy or export runs): no claim either way.
+    if (written == false && problem == null) return;
     StickyNoteToast.show(
       context,
       message: problem == null ? Strings.copySaved : _problemText(problem),

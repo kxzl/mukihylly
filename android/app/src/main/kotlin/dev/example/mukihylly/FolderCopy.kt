@@ -112,10 +112,12 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     private fun perform(call: MethodCall, tree: Uri): Any? = when (call.method) {
         "stillAllowed" -> stillAllowed(tree)
         "list" -> children(tree).map { it.second }
-        "write" -> {
-            write(tree, call.argument<String>("name")!!, call.argument<String>("path")!!)
-            true
-        }
+        "write" -> write(
+            tree,
+            call.argument<String>("name")!!,
+            call.argument<String>("path")!!,
+            call.argument<Boolean>("replace") == true,
+        )
         "delete" -> {
             val id = children(tree).firstOrNull { it.second == call.argument<String>("name") }?.first
             if (id != null) DocumentsContract.deleteDocument(resolver, documentUri(tree, id))
@@ -178,41 +180,52 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     }
 
     /**
-     * Copies the file at [path] into the folder as [name], replacing a file with that name. The old file goes only
-     * after the new one is complete, so a failed write never leaves the folder without today's copy.
+     * Copies the file at [path] into the folder as [name] and returns the name the new file got, or null if that
+     * cannot be read. A file with that name is replaced only with [replace] (it is ours) and only if there is one
+     * such file. The old file goes only after the new one is complete, so a failed write never leaves the folder
+     * without today's copy.
      */
-    private fun write(tree: Uri, name: String, path: String) {
-        val old = children(tree).filter { it.second == name }.map { it.first }
-        // A provider may name the new file "name (1)" while the old one is there.
-        val target = DocumentsContract.createDocument(resolver, treeDocumentUri(tree), "application/octet-stream", name)
+    private fun write(tree: Uri, name: String, path: String, replace: Boolean): String? {
+        val before = children(tree)
+        val same = before.filter { it.second == name }.map { it.first }
+        val old = if (replace && same.size == 1) same else emptyList()
+        // A provider may name the new file "name (1)" while another one of that name is there.
+        var target = DocumentsContract.createDocument(resolver, treeDocumentUri(tree), "application/octet-stream", name)
             ?: throw FolderLost()
+        val targetId = DocumentsContract.getDocumentId(target)
+        // A provider may hand back an existing document instead of a new one: only our own may be written over.
+        val existed = before.any { it.first == targetId }
+        check(!existed || targetId in old) { "The name is taken" }
         try {
             resolver.openOutputStream(target, "wt")!!.use { out ->
                 File(path).inputStream().use { it.copyTo(out) }
             }
         } catch (e: Throwable) {
-            // Do not leave half a file that looks like a copy, but never delete the old copy itself (a provider
-            // may hand back the existing document instead of a new one).
+            // Do not leave half a file that looks like a copy, but never delete the old copy itself.
             try {
-                if (DocumentsContract.getDocumentId(target) !in old) DocumentsContract.deleteDocument(resolver, target)
+                if (!existed) DocumentsContract.deleteDocument(resolver, target)
             } catch (ignored: Exception) {
             }
             throw e
         }
-        val targetId = DocumentsContract.getDocumentId(target)
         for (id in old) {
             if (id == targetId) continue
             try {
                 DocumentsContract.deleteDocument(resolver, documentUri(tree, id))
             } catch (ignored: Exception) {
-                // Two copies of one day: the next prune keeps the newest three names.
+                // Two copies of one day: both stay.
             }
         }
-        try {
-            if (documentName(target) != name) DocumentsContract.renameDocument(resolver, target, name)
-        } catch (ignored: Exception) {
-            // The suffixed name still reads as a backup of that day.
+        if (old.isNotEmpty()) {
+            try {
+                if (documentName(target) != name) {
+                    target = DocumentsContract.renameDocument(resolver, target, name) ?: target
+                }
+            } catch (ignored: Exception) {
+                // The suffixed name still reads as a backup of that day.
+            }
         }
+        return documentName(target)
     }
 
     private fun documentName(document: Uri): String? = try {

@@ -48,9 +48,16 @@ abstract class FolderCopyPlatform {
   /// The names of the files in [uri].
   Future<List<String>> list(String uri);
 
-  /// Copies the file at [path] into [uri] as [name], replacing a file of that
-  /// name. Throws [FolderCopyException].
-  Future<void> write(String uri, String name, String path);
+  /// Copies the file at [path] into [uri] as [name]. A file of that name is
+  /// replaced only with [replace]; without it, no existing file is touched.
+  /// Returns the name the new file got (a provider may change it), or null if
+  /// that is not known. Throws [FolderCopyException].
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  });
 
   /// Deletes [name] in [uri]. Throws [FolderCopyException].
   Future<void> delete(String uri, String name);
@@ -77,8 +84,12 @@ class NoFolderCopy extends FolderCopyPlatform {
   Future<List<String>> list(String uri) async => const [];
 
   @override
-  Future<void> write(String uri, String name, String path) async =>
-      throw const FolderCopyException(CopyProblem.failed);
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  }) async => throw const FolderCopyException(CopyProblem.failed);
 
   @override
   Future<void> delete(String uri, String name) async =>
@@ -141,9 +152,17 @@ class ChannelFolderCopy extends FolderCopyPlatform {
   }
 
   @override
-  Future<void> write(String uri, String name, String path) async {
-    await _call<bool>('write', {'uri': uri, 'name': name, 'path': path});
-  }
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  }) => _call<String>('write', {
+    'uri': uri,
+    'name': name,
+    'path': path,
+    'replace': replace,
+  });
 
   @override
   Future<void> delete(String uri, String name) async {
@@ -164,6 +183,10 @@ class ChannelFolderCopy extends FolderCopyPlatform {
 /// most once a day, it writes a fresh backup file into the folder the user
 /// picked and keeps the newest [keep] copies there. It does not need a
 /// background worker: data only changes while the app is open.
+///
+/// It replaces and deletes only the files this install wrote there (their
+/// names are kept in [BackupStatus], per folder). The folder may hold the
+/// copies of another phone, of an earlier install or of the user.
 class AutoCopyService {
   AutoCopyService({
     required this.backup,
@@ -201,9 +224,10 @@ class AutoCopyService {
   }
 
   /// Opens the folder picker and, if the user picks one, turns the automatic
-  /// copy on and writes the first copy at once. Returns false if the user
-  /// cancelled. A picker that fails is shown as the "lost" problem.
-  Future<bool> choose() async {
+  /// copy on and writes the first copy at once. Returns null if the user
+  /// cancelled, else whether a copy was written. A picker that fails is shown
+  /// as the "lost" problem.
+  Future<bool?> choose() async {
     final PickedFolder? picked;
     try {
       picked = await platform.pickFolder();
@@ -211,12 +235,11 @@ class AutoCopyService {
       status.noteCopyTried(problem: e.problem);
       return false;
     }
-    if (picked == null) return false;
+    if (picked == null) return null;
     final old = status.folder;
     status.setFolder(picked.uri, picked.name);
     if (old != null && old != picked.uri) unawaited(platform.release(old));
-    await copyNow();
-    return true;
+    return copyNow();
   }
 
   /// Turns the automatic copy off and gives the folder permission back. The
@@ -233,16 +256,18 @@ class AutoCopyService {
     await copyNow();
   }
 
-  /// Writes a copy now. Never throws: a problem is kept in [status]. Does
-  /// nothing without a folder, or while a copy or a file export runs.
-  Future<void> copyNow() async {
+  /// Writes a copy now and says whether one was written. Never throws: a
+  /// problem is kept in [status]. Does nothing without a folder, or while a
+  /// copy or a file export runs.
+  Future<bool> copyNow() async {
     final uri = status.folder;
-    if (uri == null || _running || backup.busy) return;
+    if (uri == null || _running || backup.busy) return false;
     // The collection could not be read this session: a copy would hold
     // nothing true.
-    if (backup.store.readOnly) return;
+    if (backup.store.readOnly) return false;
     _running = true;
     backup.busy = true;
+    var written = false;
     try {
       if (!await platform.stillAllowed(uri)) {
         throw const FolderCopyException(CopyProblem.lost);
@@ -260,7 +285,8 @@ class AutoCopyService {
       if (setAside.contains(_date(_now()))) {
         name = name.replaceFirst(RegExp(r'\.mkh$'), '$resetSuffix.mkh');
       }
-      await platform.write(uri, name, file.path);
+      await _write(uri, name, file.path);
+      written = true;
       await _prune(uri, setAside);
       status.noteCopyTried(covered: covered);
     } on FolderCopyException catch (e) {
@@ -276,6 +302,53 @@ class AutoCopyService {
       _running = false;
     }
     unawaited(status.save());
+    return written;
+  }
+
+  /// Writes the file at [path] as [wanted], or under a free name when [wanted]
+  /// is taken by a file that is not ours. Our own file of that day is
+  /// replaced. A folder that cannot be listed throws: nothing is written
+  /// blindly. The new name is recorded after the file is in place, so a crash
+  /// in between leaves a file that is never deleted, nothing worse.
+  Future<void> _write(String uri, String wanted, String path) async {
+    final names = await platform.list(uri);
+    // A recorded file that is gone is forgotten: a later file of that name is
+    // someone else's.
+    final owned = status.writtenIn(uri).intersection(names.toSet());
+    final single = _single(names);
+    final stem = wanted.substring(0, wanted.length - '.mkh'.length);
+    final sameDay = RegExp(
+      '^${RegExp.escape(stem)}(-\\d+| \\(\\d+\\))?\\.mkh\$',
+    );
+    final mine = [
+      for (final n in owned)
+        if (single.contains(n) && sameDay.hasMatch(n)) n,
+    ]..sort();
+    var name = wanted;
+    if (mine.isEmpty) {
+      for (var i = 2; names.contains(name); i++) {
+        name = '$stem-$i.mkh';
+      }
+    } else if (!mine.contains(wanted)) {
+      name = mine.first;
+    }
+    final replace = mine.isNotEmpty;
+    final stored = await platform.write(uri, name, path, replace: replace);
+    if (replace && stored != name) owned.remove(name);
+    if (stored != null) owned.add(stored);
+    status.setWritten(uri, owned);
+    await status.save();
+  }
+
+  /// The names that only one file has. Two files of one name cannot be told
+  /// apart, so neither is replaced or deleted.
+  static Set<String> _single(List<String> names) {
+    final seen = <String>{};
+    final twice = <String>{
+      for (final n in names)
+        if (!seen.add(n)) n,
+    };
+    return seen.difference(twice);
   }
 
   /// Added to the name of a copy made on a day a collection was set aside.
@@ -290,17 +363,19 @@ class AutoCopyService {
     r'^mukihylly-backup-\d{4}-\d{2}-\d{2}.*\.mkh$',
   );
 
-  /// Removes the copies of all but the newest [keep] days (a provider may
-  /// keep two files of one day, `name (1).mkh`: they count as one day). For
+  /// Removes our copies of all but the newest [keep] days (a day may have two
+  /// files, `name (1).mkh` or `name-2.mkh`: they count as one day). Files this
+  /// install did not write are neither counted nor removed. For
   /// each day in [setAside] (a collection was set aside), the newest day on
   /// or before it with a normal copy is kept too: that copy holds the
   /// collection as it was. A failure here is not a failed copy: the new file
   /// is already in place.
   Future<void> _prune(String uri, List<String> setAside) async {
     try {
+      final owned = status.writtenIn(uri);
       final names = [
-        for (final n in await platform.list(uri))
-          if (_ours.hasMatch(n)) n,
+        for (final n in _single(await platform.list(uri)))
+          if (owned.contains(n) && _ours.hasMatch(n)) n,
       ];
       String dateOf(String n) =>
           n.substring(_prefix.length, _prefix.length + 10);
@@ -319,8 +394,28 @@ class AutoCopyService {
           }
         }
       }
-      for (final old in names) {
-        if (!kept.contains(dateOf(old))) await platform.delete(uri, old);
+      final doomed = [
+        for (final n in names)
+          if (!kept.contains(dateOf(n))) n,
+      ];
+      if (doomed.isEmpty) return;
+      // Forgotten before it is deleted: a crash in between leaves an extra
+      // file, never a record that would later fit someone else's file.
+      status.setWritten(uri, owned.difference(doomed.toSet()));
+      await status.save();
+      var done = 0;
+      try {
+        for (final old in doomed) {
+          await platform.delete(uri, old);
+          done++;
+        }
+      } finally {
+        if (done < doomed.length) {
+          status.setWritten(uri, {
+            ...status.writtenIn(uri),
+            ...doomed.skip(done),
+          });
+        }
       }
     } on FolderCopyException {
       // Keep the extra copies; the next write tries again.

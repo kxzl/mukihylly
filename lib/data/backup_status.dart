@@ -17,12 +17,13 @@ enum CopyProblem {
 }
 
 /// What the app remembers about backups: when the last backup file and the
-/// last automatic copy were made, how many changes came since, and the folder
-/// of the automatic copy.
+/// last automatic copy were made, how many changes came since, the folder of
+/// the automatic copy, and which files this install wrote into each folder.
 ///
 /// It lives in `<documents>/backup_state.json`, which no backup rule includes.
-/// That is on purpose: a phone that was restored starts at "never", and a
-/// folder permission does not move to another phone.
+/// That is on purpose: a phone that was restored starts at "never", a folder
+/// permission does not move to another phone, and a second phone must not
+/// believe it wrote the first one's copies.
 class BackupStatus extends ChangeNotifier {
   /// [file] is the state file, or null for a status that is not saved (tests,
   /// preview).
@@ -46,6 +47,7 @@ class BackupStatus extends ChangeNotifier {
   int _uncopied = 0;
   DateTime? _remindAfter;
   bool _remindersOff = false;
+  final Map<String, Set<String>> _written = {};
   bool _loaded = false;
   bool _dirty = false;
   Future<void> _writing = Future.value();
@@ -83,6 +85,10 @@ class BackupStatus extends ChangeNotifier {
 
   /// True when the user turned the reminders off.
   bool get remindersOff => _remindersOff;
+
+  /// The names of the files this install wrote into [folder]. Only these may
+  /// be replaced or deleted. Empty when the state file is lost.
+  Set<String> writtenIn(String folder) => {...?_written[folder]};
 
   /// True when the automatic copy has a folder.
   bool get copyOn => _folder != null;
@@ -139,6 +145,14 @@ class BackupStatus extends ChangeNotifier {
     _unsaved += count('unsaved');
     _uncopied += count('uncopied');
     _remindersOff = json['remindersOff'] == true;
+    final written = json['written'];
+    if (written is Map) {
+      for (final MapEntry(:key, :value) in written.entries) {
+        if (key is String && value is List) {
+          _written[key] = value.whereType<String>().toSet();
+        }
+      }
+    }
   }
 
   /// Starts counting the changes in [store]. Call once, after the store has
@@ -204,6 +218,18 @@ class BackupStatus extends ChangeNotifier {
     _change();
   }
 
+  /// Records [names] as the files this install has in [folder]. Kept when the
+  /// folder is changed or the copy turned off, for when it is picked again.
+  void setWritten(String folder, Set<String> names) {
+    if (setEquals(writtenIn(folder), names)) return;
+    if (names.isEmpty) {
+      _written.remove(folder);
+    } else {
+      _written[folder] = {...names};
+    }
+    _change();
+  }
+
   /// The user turned the automatic copy off.
   void clearFolder() {
     _folder = null;
@@ -266,6 +292,9 @@ class BackupStatus extends ChangeNotifier {
     'unsaved': _unsaved,
     'uncopied': _uncopied,
     'remindersOff': _remindersOff,
+    'written': {
+      for (final e in _written.entries) e.key: e.value.toList()..sort(),
+    },
   };
 
   /// True once [load] has finished.

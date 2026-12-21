@@ -103,7 +103,11 @@ Made by the owner on 2026-12-03 unless noted.
      Reminders can be switched off in Settings.
   3. **Save a copy automatically (optional, Android).** The user picks a folder in the system picker (Google Drive,
      Dropbox, Nextcloud or the phone). The app keeps a persisted permission for that one folder and writes a plain
-     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3. It never
+     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3 of its own.
+     **It replaces and deletes only files this install wrote** (their names per folder are in `backup_state.json`).
+     Other files stay: another phone's or an earlier install's copies, hand exports, copies written before this rule.
+     If today's name is taken, the copy is named `-2`, `-3` and so on. A folder that cannot be listed gets no copy.
+     A lost state file means extra files, never a lost one. It never
      sees an account or a token: the phone's own Drive or Dropbox app does the upload. No background worker is
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
@@ -492,6 +496,7 @@ Collection (local, one JSON document, `collection.json` in a backup):
   next start. Settings shows "Restore set-aside collection" when a readable one exists; restoring sets the current
   collection aside first. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
+  Only files this install wrote count and are removed.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.

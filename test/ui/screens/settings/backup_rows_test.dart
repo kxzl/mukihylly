@@ -51,7 +51,12 @@ class _Picker extends FolderCopyPlatform {
   Future<List<String>> list(String uri) async => const [];
 
   @override
-  Future<void> write(String uri, String name, String path) async {}
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  }) async => name;
 
   @override
   Future<void> delete(String uri, String name) async {}
@@ -71,18 +76,30 @@ class StubCopy extends AutoCopyService {
   int offs = 0;
   CopyProblem? fail;
 
+  /// The picker is cancelled.
+  bool cancel = false;
+
+  /// The copy is skipped: another one or an export runs.
+  bool skip = false;
+
   @override
-  Future<bool> choose() async {
+  Future<bool?> choose() async {
     chooses++;
+    if (cancel) return null;
     status.setFolder('content://tree/x', 'Mukihylly copies');
-    status.noteCopyTried(problem: fail);
-    return true;
+    return _copy();
   }
 
   @override
-  Future<void> copyNow() async {
+  Future<bool> copyNow() async {
     copies++;
+    return _copy();
+  }
+
+  bool _copy() {
+    if (skip) return false;
     status.noteCopyTried(problem: fail);
+    return fail == null;
   }
 
   @override
@@ -315,6 +332,33 @@ void main() {
       await tester.pump();
       expect(rig.copy.offs, 1);
       expect(find.text(Strings.copyBody), findsOneWidget);
+    });
+
+    testWidgets('a cancelled picker says nothing', (tester) async {
+      final rig = await pump(tester);
+      rig.copy.cancel = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copySaved), findsNothing);
+      expect(find.text(Strings.copyProblemFailed), findsNothing);
+    });
+
+    testWidgets('a skipped copy is not called saved', (tester) async {
+      final rig = await pump(tester);
+      rig.copy.skip = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text(Strings.copyNow));
+      await tester.pump();
+      await tester.pump();
+
+      expect(rig.copy.copies, 1);
+      expect(find.text(Strings.copySaved), findsNothing);
     });
 
     testWidgets('a lost folder is said calmly, with a way to pick again', (

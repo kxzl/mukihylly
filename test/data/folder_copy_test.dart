@@ -37,13 +37,39 @@ class FakeFolder extends FolderCopyPlatform {
   Future<bool> stillAllowed(String uri) async => allowed;
 
   @override
-  Future<List<String>> list(String uri) async => files.keys.toList();
+  Future<List<String>> list(String uri) async {
+    final problem = listProblem;
+    if (problem != null) throw FolderCopyException(problem);
+    return files.keys.toList();
+  }
+
+  CopyProblem? listProblem;
+
+  /// A provider that stores a new file under another name than asked.
+  String Function(String name)? storeAs;
+
+  /// Runs after a file is written, before the app hears of it.
+  void Function()? afterWrite;
 
   @override
-  Future<void> write(String uri, String name, String path) async {
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  }) async {
     final problem = writeProblem;
     if (problem != null) throw FolderCopyException(problem);
-    files[name] = File(path).readAsBytesSync();
+    var stored = storeAs?.call(name) ?? name;
+    if (!replace) {
+      final dot = name.lastIndexOf('.');
+      for (var i = 1; files.containsKey(stored); i++) {
+        stored = '${name.substring(0, dot)} ($i)${name.substring(dot)}';
+      }
+    }
+    files[stored] = File(path).readAsBytesSync();
+    afterWrite?.call();
+    return stored;
   }
 
   @override
@@ -124,7 +150,7 @@ void main() {
   test('cancelling the picker changes nothing', () async {
     folder.picks = null;
 
-    expect(await copy.choose(), isFalse);
+    expect(await copy.choose(), isNull);
 
     expect(status.copyOn, isFalse);
     expect(folder.files, isEmpty);
@@ -286,7 +312,7 @@ void main() {
     final none = AutoCopyService(backup: backup, status: status);
 
     expect(none.supported, isFalse);
-    expect(await none.choose(), isFalse);
+    expect(await none.choose(), isNull);
     await none.copyIfDue();
     await none.copyNow();
     expect(status.copyOn, isFalse);
@@ -336,7 +362,7 @@ void main() {
         const platform = ChannelFolderCopy(channel: channel);
         answer((_) => throw PlatformException(code: 'lost'));
         await expectLater(
-          platform.write('u', 'n', 'p'),
+          platform.write('u', 'n', 'p', replace: false),
           throwsA(
             isA<FolderCopyException>().having(
               (e) => e.problem,
@@ -348,7 +374,7 @@ void main() {
 
         answer((_) => throw PlatformException(code: 'failed'));
         await expectLater(
-          platform.write('u', 'n', 'p'),
+          platform.write('u', 'n', 'p', replace: false),
           throwsA(
             isA<FolderCopyException>().having(
               (e) => e.problem,
@@ -376,19 +402,24 @@ void main() {
       answer(
         (call) => switch (call.method) {
           'list' => ['a.mkh', 'b.mkh'],
+          'write' => 'n (1).mkh',
           _ => true,
         },
       );
       const platform = ChannelFolderCopy(channel: channel);
 
       expect(await platform.list('u'), ['a.mkh', 'b.mkh']);
-      await platform.write('u', 'n.mkh', '/tmp/n.mkh');
+      expect(
+        await platform.write('u', 'n.mkh', '/tmp/n.mkh', replace: true),
+        'n (1).mkh',
+      );
       await platform.delete('u', 'a.mkh');
 
       expect(calls[1].arguments, {
         'uri': 'u',
         'name': 'n.mkh',
         'path': '/tmp/n.mkh',
+        'replace': true,
       });
       expect(calls[2].arguments, {'uri': 'u', 'name': 'a.mkh'});
     });
@@ -420,6 +451,7 @@ void main() {
     for (final day in [10, 11, 12, 13, 16, 17, 18]) {
       folder.files[name(day)] = [day];
     }
+    status.setWritten('content://tree/mk', folder.files.keys.toSet());
     // Day 19, a new process: nothing in memory says what happened.
     store = CollectionStore(file: CollectionFile(() async => documents));
     await store.load();
@@ -462,6 +494,7 @@ void main() {
     ]) {
       folder.files[n] = [1];
     }
+    status.setWritten('content://tree/mk', folder.files.keys.toSet());
 
     await copy.choose();
 
@@ -471,6 +504,257 @@ void main() {
       'mukihylly-backup-2026-12-18 (1).mkh',
       name(19),
     });
+  });
+
+  group('only the files this install wrote are touched', () {
+    const uri = 'content://tree/mk';
+
+    Future<void> copyOn(int day) async {
+      now = DateTime(2026, 12, day, 20);
+      store.mark('m$day-${store.dataRevision}', Mark.owned);
+      await copy.copyIfDue();
+    }
+
+    test('a new install that picks a used folder keeps every file', () async {
+      for (final day in [19, 20, 21]) {
+        folder.files[name(day)] = [day];
+      }
+      now = DateTime(2026, 12, 21, 20);
+
+      expect(await copy.choose(), isTrue);
+      for (final day in [22, 23, 24, 25, 26]) {
+        await copyOn(day);
+      }
+
+      for (final day in [19, 20, 21]) {
+        expect(folder.files[name(day)], [day], reason: 'day $day');
+      }
+      // Its own: today's under a free name (later pruned), then three days.
+      expect(folder.files.keys.toSet(), {
+        name(19),
+        name(20),
+        name(21),
+        name(24),
+        name(25),
+        name(26),
+      });
+    });
+
+    test('two phones share a folder', () async {
+      await copy.choose();
+      final otherStatus = BackupStatus(now: () => now);
+      addTearDown(otherStatus.dispose);
+      final other = AutoCopyService(
+        backup: BackupService(
+          store: store,
+          documents: () async => documents,
+          temp: () async => Directory('${root.path}/temp2'),
+          now: () => now,
+          status: otherStatus,
+        ),
+        status: otherStatus,
+        platform: folder,
+        now: () => now,
+      );
+      await other.choose();
+      for (final day in [20, 21, 22, 23]) {
+        await copyOn(day);
+        await other.copyNow();
+      }
+
+      final mine = status.writtenIn(uri);
+      final theirs = otherStatus.writtenIn(uri);
+      expect(mine, {name(21), name(22), name(23)});
+      expect(theirs.length, 3);
+      expect(mine.intersection(theirs), isEmpty);
+      expect(folder.files.keys.toSet(), {...mine, ...theirs});
+    });
+
+    test(
+      'a second copy of the day replaces our own, also beside another',
+      () async {
+        folder.files[name(19)] = [42];
+        await copy.choose();
+        store.mark('b', Mark.owned);
+        await copy.copyNow();
+
+        expect(folder.files.keys.toSet(), {
+          name(19),
+          'mukihylly-backup-2026-12-19-2.mkh',
+        });
+        expect(folder.files[name(19)], [42]);
+        expect(status.writtenIn(uri), {'mukihylly-backup-2026-12-19-2.mkh'});
+      },
+    );
+
+    test('a hand export with our name after it is left alone', () async {
+      await copy.choose();
+      folder.files['mukihylly-backup-2026-12-19 (1).mkh'] = [42];
+      for (final day in [20, 21, 22]) {
+        await copyOn(day);
+      }
+
+      expect(folder.files['mukihylly-backup-2026-12-19 (1).mkh'], [42]);
+      expect(folder.files.containsKey(name(19)), isFalse);
+    });
+
+    test('two files of one name are neither replaced nor deleted', () async {
+      final drive = _DriveFolder(const PickedFolder(uri, 'Mk'));
+      copy = AutoCopyService(
+        backup: backup,
+        status: status,
+        platform: drive,
+        now: () => now,
+      );
+      await copy.choose();
+      drive.twin = name(19);
+      store.mark('b', Mark.owned);
+      await copy.copyNow();
+      for (final day in [20, 21, 22]) {
+        await copyOn(day);
+      }
+
+      expect(drive.files.containsKey(name(19)), isTrue);
+      expect(drive.replaced, isNot(contains(name(19))));
+    });
+
+    test('a recorded file the user removed is forgotten', () async {
+      await copy.choose();
+      folder.files.clear();
+      await copyOn(20);
+      // Someone else's file under our old name.
+      folder.files[name(19)] = [42];
+      for (final day in [21, 22, 23]) {
+        await copyOn(day);
+      }
+
+      expect(folder.files[name(19)], [42]);
+    });
+
+    test('a folder that cannot be listed gets no write', () async {
+      folder.files[name(19)] = [42];
+      folder.listProblem = CopyProblem.failed;
+
+      expect(await copy.choose(), isFalse);
+
+      expect(status.problem, CopyProblem.failed);
+      expect(folder.files, {
+        name(19): [42],
+      });
+    });
+
+    test('a file stored under another name is recorded as such', () async {
+      folder.storeAs = (n) => n.replaceFirst('.mkh', ' (1).mkh');
+      await copy.choose();
+      const stored = 'mukihylly-backup-2026-12-19 (1).mkh';
+      expect(status.writtenIn(uri), {stored});
+
+      store.mark('b', Mark.owned);
+      folder.storeAs = null;
+      await copy.copyNow();
+      expect(folder.files.keys, [stored]);
+      for (final day in [20, 21, 22]) {
+        await copyOn(day);
+      }
+      expect(folder.files.keys.toSet(), {name(20), name(21), name(22)});
+    });
+
+    test('a crash before the state is saved leaves an extra file', () async {
+      final file = File('${root.path}/backup_state.json');
+      final saved = BackupStatus(file: file, now: () => now);
+      await saved.load();
+      saved.setFolder(uri, 'Mk');
+      await saved.save();
+      final before = file.readAsStringSync();
+      AutoCopyService serviceFor(BackupStatus s) => AutoCopyService(
+        backup: backup,
+        status: s,
+        platform: folder,
+        now: () => now,
+      );
+      folder.afterWrite = () => throw StateError('killed');
+      await serviceFor(saved).copyNow();
+      await saved.save();
+      folder.afterWrite = null;
+      file.writeAsStringSync(before);
+
+      final next = BackupStatus(file: file, now: () => now);
+      await next.load();
+      final real = folder.files[name(19)];
+      await serviceFor(next).copyNow();
+
+      expect(folder.files[name(19)], real);
+      expect(folder.files.length, 2);
+      saved.dispose();
+      next.dispose();
+    });
+
+    test(
+      'the record survives a restart; a damaged one deletes nothing',
+      () async {
+        final file = File('${root.path}/backup_state.json');
+        Future<void> run(List<int> days) async {
+          final s = BackupStatus(file: file, now: () => now);
+          await s.load();
+          final service = AutoCopyService(
+            backup: backup,
+            status: s,
+            platform: folder,
+            now: () => now,
+          );
+          for (final day in days) {
+            now = DateTime(2026, 12, day, 20);
+            s.setFolder(uri, 'Mk');
+            await service.copyNow();
+          }
+          await s.save();
+          s.dispose();
+        }
+
+        await run([19, 20]);
+        await run([21, 22]);
+        expect(folder.files.keys.toSet(), {name(20), name(21), name(22)});
+
+        file.writeAsStringSync('{"written":');
+        await run([22, 23, 24, 25]);
+
+        expect(folder.files.keys, containsAll([name(20), name(21), name(22)]));
+      },
+    );
+
+    test('changing folder and back keeps the record', () async {
+      await copy.choose();
+      final inFirst = Map.of(folder.files);
+      folder.picks = const PickedFolder('content://tree/other', null);
+      folder.files.clear();
+      await copy.choose();
+      folder.files
+        ..clear()
+        ..addAll(inFirst);
+      folder.picks = const PickedFolder(uri, 'Mk');
+      await copy.choose();
+
+      expect(folder.files.keys, [name(19)]);
+    });
+  });
+
+  test('Android backup does not carry the record to another phone', () {
+    for (final rules in ['backup_rules', 'data_extraction_rules']) {
+      final xml = File('android/app/src/main/res/xml/$rules.xml')
+          .readAsStringSync();
+      final paths = [
+        for (final m in RegExp(r'<include [^>]*path="([^"]*)"').allMatches(xml))
+          m[1]!,
+      ];
+      expect(paths, isNotEmpty);
+      for (final path in paths) {
+        expect(
+          'app_flutter/${BackupStatus.fileName}'.startsWith(path),
+          isFalse,
+          reason: '$rules includes $path',
+        );
+      }
+    }
   });
 
   test('no copy is made while the collection file cannot be read', () async {
@@ -511,6 +795,29 @@ void main() {
   );
 }
 
+/// A provider like Drive, where two files may have one name.
+class _DriveFolder extends FakeFolder {
+  _DriveFolder(PickedFolder picks) : super(picks: picks);
+
+  /// A name a second file also has.
+  String? twin;
+  final List<String> replaced = [];
+
+  @override
+  Future<List<String>> list(String uri) async => [...files.keys, ?twin];
+
+  @override
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  }) {
+    if (replace) replaced.add(name);
+    return super.write(uri, name, path, replace: replace);
+  }
+}
+
 /// A folder whose write waits for [gate].
 class _SlowFolder extends FakeFolder {
   _SlowFolder(PickedFolder picks) : super(picks: picks);
@@ -519,11 +826,17 @@ class _SlowFolder extends FakeFolder {
   final Completer<void> gate = Completer<void>();
 
   @override
-  Future<void> write(String uri, String name, String path) async {
+  Future<String?> write(
+    String uri,
+    String name,
+    String path, {
+    required bool replace,
+  }) async {
     final bytes = File(path).readAsBytesSync();
     writing.complete();
     await gate.future;
     files[name] = bytes;
+    return name;
   }
 }
 

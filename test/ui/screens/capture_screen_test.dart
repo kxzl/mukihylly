@@ -348,6 +348,20 @@ void main() {
     expect(shutter, findsOneWidget);
   });
 
+  testWidgets('saying no in the permission dialog does not ask again at once '
+      '(review M7)', (tester) async {
+    final camera = FakeCameraGateway(
+      openFailure: const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    await openScreen(tester, camera);
+    // The dialog only takes the focus: inactive, never paused.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+  });
+
   testWidgets('locks to portrait while open and lets go on close', (
     tester,
   ) async {

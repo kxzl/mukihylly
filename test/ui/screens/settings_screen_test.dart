@@ -41,7 +41,7 @@ Future<CollectionStore> pumpApp(
   AppSettings settings = const AppSettings(),
   String? route,
 }) async {
-  tester.view.physicalSize = const Size(800, 4000);
+  tester.view.physicalSize = const Size(800, 8000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final store = fakeCollection(settings: settings);

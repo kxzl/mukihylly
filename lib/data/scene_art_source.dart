@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../models/scene_art.dart';
@@ -21,8 +23,16 @@ Map<String, SceneArtSet>? loadedSceneArt(AssetBundle bundle) => _done[bundle];
 Future<Map<String, SceneArtSet>> loadSceneArt(AssetBundle bundle) {
   final cached = _loaded[bundle];
   if (cached != null) return cached;
-  final future = Future.sync(() => bundle.loadString(sceneListAsset))
-      .then((json) => _done[bundle] = parseSceneArt(json))
+  // Decoded here, not with loadString: past 50 KB that hands the text to an
+  // isolate, which costs more than it saves for a file this small.
+  final future = Future.sync(() => bundle.load(sceneListAsset))
+      .then(
+        (data) => _done[bundle] = parseSceneArt(
+          utf8.decode(
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+          ),
+        ),
+      )
       .catchError((Object _) {
         _loaded[bundle] = null;
         return const <String, SceneArtSet>{};

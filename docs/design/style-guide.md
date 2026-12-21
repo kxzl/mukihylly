@@ -238,7 +238,7 @@ Rules:
 - The front strip never covers text or a tap target when the list is at rest. Where it would reach above 20 % of the
   page height (`SceneDiorama.frontMaxReach`: tablets, landscape), the whole scene stays on the stage, with no front and
   no inset.
-- One scene per session (issue 12); every page shows it. Light and dark each have their own version of every scene,
+- One scene per session (issue 12); every page shows it. "Change each time" picks only from the season's scenes and the all-year ones (`SceneInfo.seasons`, `SceneInfo.window`, `lib/logic/scene_pick.dart`); a locked scene always wins. The 14 scenes of 2026-12-21 are drawn by `tools/pencil/scenes14/new_scenes.py` (day and night from one drawing). Light and dark each have their own version of every scene,
   never a dimmed copy (owner, 2026-12-07): the day version in light mode, the evening version in dark mode, same layers
   and positions.
 - No wash over the scene on any page (D6): text is printed on calm floor paper, never on the scene. Contrast: printed

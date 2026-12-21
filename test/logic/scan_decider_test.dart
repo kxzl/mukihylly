@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/logic/scan_decider.dart';
 
-/// A frame that counts toward a run (top score over the ask score) but does
-/// not pass the strict auto-add rule by itself.
+/// A frame that counts toward a run (over the run score, well ahead) but
+/// does not pass the one-look rule or the strict auto-add rule by itself.
 MatchResult sure(String id, [List<String> more = const ['x', 'y']]) =>
     MatchResult(
       top: [
-        MatchCandidate(id, 0.97),
+        MatchCandidate(id, 0.76),
         for (final m in more) MatchCandidate(m, 0.5),
       ],
       autoAdd: false,
@@ -28,6 +28,17 @@ MatchResult unsure(String id, [List<String> more = const ['b', 'c']]) =>
       autoAdd: false,
     );
 
+MatchResult look(String a, double s1, String b, double s2) => MatchResult(
+  top: [MatchCandidate(a, s1), MatchCandidate(b, s2)],
+  autoAdd: false,
+);
+
+/// A look whose top mug was lifted by the user's own reference.
+MatchResult mine(String a, double s1, String b, double s2) => MatchResult(
+  top: [MatchCandidate(a, s1, personal: true), MatchCandidate(b, s2)],
+  autoAdd: false,
+);
+
 void main() {
   group('a sure mug', () {
     test('needs the same mug on two analysed frames in a row', () {
@@ -36,76 +47,125 @@ void main() {
       expect(d.matched(400, sure('a')).sureId, 'a');
     });
 
-    test('the same top mug at or above the ask score counts, rule or not', () {
-      MatchResult close(double score) => MatchResult(
-        top: [MatchCandidate('a', score), MatchCandidate('b', score - 0.01)],
-        autoAdd: false,
-      );
-      final d = ScanDecider();
+    test('the run counts from the run score and margin, not under', () {
       const at = ScanDecider.defaultAskScore;
-      expect(d.matched(0, close(at)).sureId, isNull);
-      expect(d.matched(400, close(at + 0.05)).sureId, 'a');
-      final e = ScanDecider();
-      e.matched(0, close(at - 0.01));
-      expect(e.matched(400, close(at - 0.01)).sureId, isNull);
-    });
-
-    test('mixed frames of the same mug, one by the rule, one by score', () {
+      const ahead = ScanDecider.defaultAskMargin + 0.001;
       final d = ScanDecider();
-      d.matched(0, sure('a'));
-      final close = MatchResult(
-        top: const [MatchCandidate('a', 0.9), MatchCandidate('b', 0.89)],
-        autoAdd: false,
-      );
-      expect(d.matched(400, close).sureId, 'a');
+      expect(d.matched(0, look('a', at, 'b', at - ahead)).sureId, isNull);
+      expect(d.matched(400, look('a', at, 'b', at - ahead)).sureId, 'a');
+      final e = ScanDecider();
+      e.matched(0, look('a', at - 0.01, 'b', 0.5));
+      expect(e.matched(400, look('a', at - 0.01, 'b', 0.5)).sureId, isNull);
+      final f = ScanDecider();
+      f.matched(0, look('a', 0.77, 'b', 0.75));
+      expect(f.matched(400, look('a', 0.77, 'b', 0.75)).sureId, isNull);
     });
 
-    test('the ask scores (benchmark fit): 0.88 for cut-outs, 0.83 for box '
-        'crops, the cut-out one the default', () {
-      expect(ScanDecider.askScoreCutout, 0.88);
-      expect(ScanDecider.askScoreBox, 0.83);
-      expect(ScanDecider.defaultAskScore, ScanDecider.askScoreCutout);
+    test('the rules (fit of 2026-12-21): one look at 0.78 and 0.04 ahead, '
+        'two looks at 0.74 and 0.03, own reference 0.82 and 0.15 (cut-out) '
+        'or 0.92 and 0.03 (box)', () {
+      expect(ScanDecider.defaultOneLookScore, 0.78);
+      expect(ScanDecider.defaultOneLookMargin, 0.04);
+      expect(ScanDecider.defaultAskScore, 0.74);
+      expect(ScanDecider.defaultAskMargin, 0.03);
+      expect(ScanDecider.defaultNeeded, 2);
+      expect(ScanDecider.personalAskScoreCutout, 0.82);
+      expect(ScanDecider.personalAskMarginCutout, 0.15);
+      expect(ScanDecider.defaultPersonalAskScore, 0.92);
+      expect(ScanDecider.defaultPersonalAskMargin, 0.03);
     });
 
     test(
-      'under the ask score nothing is asked, two looks or a strict pass',
+      'a strict pass under the run score asks nothing; over it, at once',
       () {
-        final d = ScanDecider(askScore: ScanDecider.askScoreBox);
+        final d = ScanDecider();
         final under = MatchResult(
-          top: const [MatchCandidate('a', 0.82), MatchCandidate('b', 0.5)],
+          top: const [MatchCandidate('a', 0.73), MatchCandidate('b', 0.5)],
           autoAdd: true,
         );
         for (var t = 0; t < 3000; t += 300) {
           expect(d.matched(t, under).sureId, isNull, reason: 'at $t');
         }
         final over = MatchResult(
-          top: const [MatchCandidate('a', 0.84), MatchCandidate('b', 0.5)],
+          top: const [MatchCandidate('a', 0.75), MatchCandidate('b', 0.5)],
           autoAdd: true,
         );
-        expect(ScanDecider(askScore: 0.83).matched(0, over).sureId, 'a');
+        expect(ScanDecider().matched(0, over).sureId, 'a');
       },
     );
 
-    group('the live multi-look rule (3 looks, 0.03 ahead)', () {
-      ScanDecider live() => ScanDecider(
-        askScore: 0.88,
-        askMargin: ScanDecider.defaultAskMargin,
-        needed: ScanDecider.defaultNeeded,
-      );
-      MatchResult look(String a, double s1, String b, double s2) => MatchResult(
-        top: [MatchCandidate(a, s1), MatchCandidate(b, s2)],
-        autoAdd: false,
+    group('ask first', () {
+      ScanDecider cut() => ScanDecider(
+        personalAskScore: ScanDecider.personalAskScoreCutout,
+        personalAskMargin: ScanDecider.personalAskMarginCutout,
       );
 
-      test('the same mug on 3 looks asks on the third', () {
-        final d = live();
-        expect(d.matched(0, look('a', 0.9, 'b', 0.8)).sureId, isNull);
-        expect(d.matched(200, look('a', 0.9, 'b', 0.8)).sureId, isNull);
-        expect(d.matched(400, look('a', 0.9, 'b', 0.8)).sureId, 'a');
+      test('one look at 0.78 and 0.04 ahead asks at once', () {
+        expect(
+          ScanDecider().matched(0, look('a', 0.78, 'b', 0.74)).sureId,
+          'a',
+        );
+      });
+
+      test('one look close to the second (under 0.04) waits for a second '
+          'look', () {
+        final d = ScanDecider();
+        expect(d.matched(0, look('a', 0.85, 'b', 0.815)).sureId, isNull);
+        expect(d.matched(300, look('a', 0.85, 'b', 0.815)).sureId, 'a');
+      });
+
+      test('build 2019, 12:30:18-20: the owner\'s m-17 asks on its first '
+          'clear look', () {
+        // Phone log (live cut-out): top / second score. The strip came on
+        // the next look; the card only 5.3 s later, after a pick taught the
+        // phone.
+        final d = cut();
+        final out = [
+          d.matched(0, look('o-mini', 0.720, 'm-17', 0.704)),
+          d.matched(900, look('o-mini', 0.703, 'm-17', 0.693)),
+          d.matched(1301, look('m-17', 0.719, 'o-mini', 0.699)),
+          d.matched(1599, look('o-mini', 0.744, 'm-17', 0.736)),
+          d.matched(1870, look('m-17', 0.790, 'o-mini', 0.744)),
+        ];
+        expect(
+          [for (final r in out) r.sureId],
+          [null, null, null, null, 'm-17'],
+        );
+        // (The log has no second mug ids; the strip's timing is not tested
+        // here.)
+      });
+
+      test('build 2015, 22:59:53: m-19 asks on the second look', () {
+        final d = cut();
+        expect(
+          d.matched(0, look('m-19', 0.756, 'm-116', 0.683)).sureId,
+          isNull,
+        );
+        expect(
+          d.matched(405, look('m-19', 0.766, 'm-116', 0.718)).sureId,
+          'm-19',
+        );
+      });
+
+      test('the m-17 look read as its mini twin never asks', () {
+        // Build 2019: the mini scored 0.720 to 0.744, 0.008 to 0.016 ahead.
+        final d = cut();
+        var t = 0;
+        for (final (s1, s2) in const [
+          (0.720, 0.704),
+          (0.703, 0.693),
+          (0.744, 0.736),
+          (0.744, 0.736),
+        ]) {
+          expect(
+            d.matched(t += 300, look('o-mini', s1, 'm-17', s2)).sureId,
+            isNull,
+          );
+        }
       });
 
       test('a tie with a twin never asks, the strip shows the pair', () {
-        final d = live();
+        final d = ScanDecider();
         ScanDecision last = d.matched(0, look('a', 0.92, 'b', 0.915));
         for (var t = 300; t <= 3000; t += 300) {
           final r = t ~/ 300 % 2 == 0
@@ -120,7 +180,7 @@ void main() {
       test('the 2011 phone looks of m-19 read as m-116 never ask', () {
         // Build 2011 phone log, 23:13:00-05: the owner's m-19 mug, box looks,
         // read as m-116 (top / second score; the second id was not logged).
-        final d = live();
+        final d = ScanDecider();
         const logged = [
           (0.579, 0.567),
           (0.753, 0.736),
@@ -143,53 +203,63 @@ void main() {
         }
       });
 
-      test('slow looks of a clear match ask; the strip does not cut in', () {
-        // With the live cut a look can take a second: look 2 came after the
-        // strip's wait and showed the strip, which stopped the loop before
-        // look 3.
-        final d = live();
-        expect(d.matched(0, look('a', 0.9, 'b', 0.8)).strip, isEmpty);
-        final second = d.matched(1100, look('a', 0.9, 'b', 0.8));
+      test('slow looks of a run ask; the strip does not cut in', () {
+        // With the live cut a look can take a second: the second look comes
+        // after the strip's wait, and must ask, not show the strip.
+        final d = ScanDecider();
+        expect(d.matched(0, look('a', 0.76, 'b', 0.7)).strip, isEmpty);
+        final second = d.matched(1100, look('a', 0.76, 'b', 0.7));
         expect(second.strip, isEmpty);
-        expect(second.sureId, isNull);
-        expect(d.matched(2200, look('a', 0.9, 'b', 0.8)).sureId, 'a');
+        expect(second.sureId, 'a');
       });
 
       test('a run that breaks under the bar still gets the strip', () {
-        final d = live();
-        d.matched(0, look('a', 0.9, 'b', 0.8));
-        d.matched(1100, look('a', 0.9, 'b', 0.8));
-        final r = d.matched(1300, look('a', 0.8, 'b', 0.7));
+        final d = ScanDecider();
+        d.matched(0, look('a', 0.76, 'b', 0.7));
+        final r = d.matched(1100, look('a', 0.72, 'b', 0.65));
         expect(r.sureId, isNull);
         expect(r.strip, isNotEmpty);
       });
 
-      MatchResult mine(String a, double s1, String b, double s2) => MatchResult(
-        top: [MatchCandidate(a, s1, personal: true), MatchCandidate(b, s2)],
-        autoAdd: false,
-      );
-
-      test('a look lifted by an own reference needs 0.92, not 0.88', () {
-        final d = live();
+      test('a look lifted by an own reference needs 0.92 (box), on one '
+          'look', () {
+        final d = ScanDecider();
         for (var t = 0; t <= 1000; t += 200) {
           expect(d.matched(t, mine('a', 0.91, 'b', 0.7)).sureId, isNull);
         }
-        final e = live();
-        e.matched(0, mine('a', 0.93, 'b', 0.7));
-        e.matched(200, mine('a', 0.93, 'b', 0.7));
-        expect(e.matched(400, mine('a', 0.93, 'b', 0.7)).sureId, 'a');
+        expect(ScanDecider().matched(0, mine('a', 0.93, 'b', 0.7)).sureId, 'a');
+      });
+
+      test('an own-reference look never counts toward the catalog run', () {
+        // Build 2019, 12:30:32-37: an m-17 reference lifted the look of
+        // another mug to 0.79-0.82, 0.003-0.036 ahead.
+        final d = cut();
+        var t = 0;
+        for (final (s1, s2) in const [
+          (0.809, 0.777),
+          (0.810, 0.776),
+          (0.806, 0.787),
+          (0.822, 0.789),
+          (0.813, 0.789),
+        ]) {
+          expect(
+            d.matched(t += 200, mine('m-17', s1, 'm-19', s2)).sureId,
+            isNull,
+          );
+        }
       });
 
       group('the cut-out own-reference rule (0.82, 0.15 ahead)', () {
-        ScanDecider cut() => ScanDecider(
-          askScore: ScanDecider.askScoreCutout,
-          askMargin: ScanDecider.defaultAskMargin,
-          personalAskScore: ScanDecider.personalAskScoreCutout,
-          personalAskMargin: ScanDecider.personalAskMarginCutout,
-          needed: ScanDecider.defaultNeeded,
-        );
+        test('build 2019: the re-scan after a pick asks on the first look', () {
+          final d = cut();
+          expect(
+            d.matched(0, mine('m-17', 0.959, 'm-37', 0.752)).sureId,
+            'm-17',
+          );
+        });
 
-        test('the build 2015 re-scan of m-19 asks on the third look', () {
+        test('the build 2015 re-scan of m-19 asks on the first passing '
+            'look', () {
           // Phone log, 23:19:26-30, after "own reference kept: m-19": top
           // m-19 (own reference) / second.
           const logged = [
@@ -205,13 +275,11 @@ void main() {
           for (final (s1, s2) in logged) {
             sure.add(d.matched(t += 220, mine('m-19', s1, 'm-116', s2)).sureId);
           }
-          expect(sure, [null, null, null, null, 'm-19']);
+          expect(sure, [null, null, 'm-19', null, null]);
         });
 
         test('the build 2015 case at 23:19:27: two near looks do not bring '
-            'the strip before the run that asks', () {
-          // Phone log, 23:19:25-29 (ms from the first look). The strip came
-          // after the two near misses and stopped the loop.
+            'the strip before the look that asks', () {
           final d = cut();
           d.matched(0, look('m-106', 0.222, 'm-133', 0.211));
           d.matched(221, look('m-133', 0.191, 'm-106', 0.191));
@@ -221,14 +289,6 @@ void main() {
           expect(second.strip, isEmpty);
           expect(
             d.matched(3308, mine('m-19', 0.847, 'm-116', 0.666)).sureId,
-            isNull,
-          );
-          expect(
-            d.matched(3526, mine('m-19', 0.841, 'm-116', 0.685)).sureId,
-            isNull,
-          );
-          expect(
-            d.matched(3759, mine('m-19', 0.831, 'm-116', 0.655)).sureId,
             'm-19',
           );
         });
@@ -246,10 +306,10 @@ void main() {
           expect(strips, [false, false, false, true, true, true]);
         });
 
-        test('a near look of a catalog match does not hold the strip', () {
+        test('a catalog look that does not count does not hold the strip', () {
           final d = cut();
-          d.matched(0, look('a', 0.8, 'b', 0.6));
-          expect(d.matched(1100, look('a', 0.8, 'b', 0.6)).strip, isNotEmpty);
+          d.matched(0, look('a', 0.77, 'b', 0.75));
+          expect(d.matched(1100, look('a', 0.77, 'b', 0.75)).strip, isNotEmpty);
         });
 
         test('a lead of 0.12 over the twin never asks', () {
@@ -261,17 +321,10 @@ void main() {
             );
           }
         });
-
-        test('a catalog look still needs 0.88', () {
-          final d = cut();
-          for (var t = 0; t <= 3000; t += 200) {
-            expect(d.matched(t, look('a', 0.86, 'b', 0.5)).sureId, isNull);
-          }
-        });
       });
 
       test('an m-19 reference on an m-116 look at 0.91 asks nothing', () {
-        final d = live();
+        final d = ScanDecider();
         for (var t = 0; t <= 3000; t += 200) {
           expect(d.matched(t, mine('m-19', 0.91, 'm-116', 0.8)).sureId, isNull);
         }
@@ -279,7 +332,7 @@ void main() {
 
       test('an m-19 reference at 0.93 with m-116 at 0.91 shows both in the '
           'strip, no card', () {
-        final d = live();
+        final d = ScanDecider();
         ScanDecision last = d.matched(0, mine('m-19', 0.93, 'm-116', 0.91));
         for (var t = 300; t <= 3000; t += 300) {
           last = d.matched(t, mine('m-19', 0.93, 'm-116', 0.91));
@@ -288,10 +341,10 @@ void main() {
         expect(last.strip.take(2), ['m-19', 'm-116']);
       });
 
-      test('under the score floor nothing is asked', () {
-        final d = live();
+      test('under the run score nothing is asked', () {
+        final d = ScanDecider();
         for (var t = 0; t < 3000; t += 200) {
-          expect(d.matched(t, look('a', 0.87, 'b', 0.5)).sureId, isNull);
+          expect(d.matched(t, look('a', 0.73, 'b', 0.5)).sureId, isNull);
         }
       });
     });

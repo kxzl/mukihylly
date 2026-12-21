@@ -220,6 +220,7 @@ const Map<String, String> stringsFi = {
   'scanSearching': 'Etsitään...',
   'scanNext': 'Näytä seuraava muki',
   'scanConfirmTitle': 'Onko tämä oikea muki?',
+  'scanConfirmSpoken': 'Onko tämä {name}?',
   'scanConfirmYes': 'Kyllä, lisää',
   'scanConfirmNo': 'Ei',
   'scanConfirmOwn': 'Lisää omalla kuvalla',
@@ -228,6 +229,9 @@ const Map<String, String> stringsFi = {
   'scanMaybe': 'Ehkä jokin näistä?',
   'scanMore': 'Lisää',
   'scanAgain': 'Skannaa uudelleen',
+  'scanSearch': 'Hae',
+  'scanSearchTitle': 'Etsi muki',
+  'scanSearchEmpty': 'Ei mukia sillä nimellä',
   'scanOwnPhotoFailed':
       'Lisätty katalogin kuvalla: mukia ei voitu rajata kuvastasi.',
   'scanAutoTitle': 'Lisää varmat osumat automaattisesti',

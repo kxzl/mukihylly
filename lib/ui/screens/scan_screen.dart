@@ -167,7 +167,8 @@ class _ScanScreenState extends State<ScanScreen>
       _asking ||
       _finishing ||
       _confirm != null ||
-      _choices != null;
+      _choices != null ||
+      _searching;
 
   /// Why the last scan added nothing, or null.
   String? _notice;
@@ -179,6 +180,15 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The open "Is this the right mug?" card, or null.
   _Confirm? _confirm;
+
+  /// The mug turned down with "No" on the card: left out of the strip and
+  /// "More" that follow. Cleared when the strip goes.
+  String? _rejected;
+
+  /// True while the search of the catalog is open, and the match vector a
+  /// pick there teaches (the live look it was opened from), if any.
+  bool _searching = false;
+  Float32List? _searchVector;
 
   /// True while the "another copy?" question is on screen.
   bool _asking = false;
@@ -205,22 +215,18 @@ class _ScanScreenState extends State<ScanScreen>
 
   final FrameGate _gate = FrameGate();
   final ScanDecider _decider = ScanDecider(
-    askScore:
+    oneLookScore:
         double.tryParse(const String.fromEnvironment('MUKI_ASK_SCORE')) ??
-        (kLiveSegmentation
-            ? ScanDecider.askScoreCutout
-            : ScanDecider.askScoreBox),
-    askMargin: ScanDecider.defaultAskMargin,
+        ScanDecider.defaultOneLookScore,
     personalAskScore: kLiveSegmentation
         ? ScanDecider.personalAskScoreCutout
         : ScanDecider.defaultPersonalAskScore,
     personalAskMargin: kLiveSegmentation
         ? ScanDecider.personalAskMarginCutout
-        : ScanDecider.defaultAskMargin,
+        : ScanDecider.defaultPersonalAskMargin,
     stripScore: kLiveSegmentation
         ? ScanDecider.stripScoreCutout
         : ScanDecider.stripScoreBox,
-    needed: ScanDecider.defaultNeeded,
   );
 
   /// When the mug now in the outline was first looked at (wall clock), for
@@ -992,12 +998,77 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  /// "No" on the card: the likeliest mugs to pick from.
+  /// "No" on the card: from the live loop, the strip of the next three
+  /// likeliest mugs (not the one turned down), with "More" and "Search"; from
+  /// a shutter or gallery photo, the list of the others.
   void _confirmNo() {
     final c = _confirm;
     if (c == null) return;
     _decider.dismiss();
-    _openChoices(c.result, cutout: c.cutout, png: c.png);
+    _rejected = c.mug.id;
+    final live = c.live;
+    if (live == null) {
+      _openChoices(c.result, cutout: c.cutout, png: c.png);
+      return;
+    }
+    final strip = [
+      for (final m in c.result.top)
+        if (m.mugId != c.mug.id)
+          if (_mug(m.mugId) case final Mug mug) mug,
+    ].take(3).toList();
+    diagnostics?.event(
+      'card no: ${c.mug.id}, strip ${[for (final m in strip) m.id].join(', ')}',
+    );
+    // Looks still under way are dropped: the strip is frozen.
+    _epoch++;
+    _lastMatched = live;
+    _update(() {
+      _confirm = null;
+      _strip = strip;
+      _stripResult = c.result;
+      _pill = ScanPill.fit;
+    });
+    _holdUndo(false);
+    if (strip.isEmpty) _openSearch();
+  }
+
+  /// The strip's "Search": the whole catalog by name.
+  void _openSearch() {
+    final m = _lastMatched;
+    _searchVector = (_stripResult ?? m?.result)?.vector;
+    _update(() {
+      _strip = const [];
+      _stripResult = null;
+      _rejected = null;
+      _searching = true;
+    });
+    _holdUndo(true);
+  }
+
+  /// A mug picked in the search: added with the catalog picture, and the
+  /// live look kept as that mug's own reference.
+  Future<void> _pickFromSearch(Mug mug) async {
+    final vector = _searchVector;
+    _update(() {
+      _searching = false;
+      _searchVector = null;
+      _working = true;
+    });
+    _holdUndo(false);
+    try {
+      await _addMug(mug, learn: vector);
+    } finally {
+      if (mounted) _update(() => _working = false);
+    }
+  }
+
+  /// The search closed without a pick: back to the live loop.
+  void _closeSearch() {
+    _update(() {
+      _searching = false;
+      _searchVector = null;
+    });
+    _holdUndo(false);
   }
 
   /// The strip's "More": the top 5 of the look the strip came from.
@@ -1016,17 +1087,21 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _strip = const [];
       _stripResult = null;
+      _rejected = null;
     });
   }
 
   void _openChoices(MatchResult result, {RgbaImage? cutout, Uint8List? png}) {
+    final rejected = _rejected;
     final mugs = [
-      for (final c in result.top.take(5))
+      for (final c in result.top.where((c) => c.mugId != rejected).take(5))
         if (_mug(c.mugId) case final Mug m) m,
     ];
     _update(() {
       _confirm = null;
       _strip = const [];
+      _stripResult = null;
+      _rejected = null;
       _choices = mugs;
       _choicePng = png;
       _choiceCutout = cutout;
@@ -1048,6 +1123,8 @@ class _ScanScreenState extends State<ScanScreen>
     final vector = (_stripResult ?? m.result).vector;
     _update(() {
       _strip = const [];
+      _stripResult = null;
+      _rejected = null;
       _working = true;
     });
     try {
@@ -1134,7 +1211,9 @@ class _ScanScreenState extends State<ScanScreen>
   /// The text of the status pill and whether it is the "working" one, or null
   /// for no pill.
   (String, bool)? get _status {
-    if (_asking || _confirm != null || _choices != null) return null;
+    if (_asking || _confirm != null || _choices != null || _searching) {
+      return null;
+    }
     if (_working) return (Strings.scanLooking, true);
     final notice = _notice;
     if (notice != null) return (notice, false);
@@ -1182,6 +1261,7 @@ class _ScanScreenState extends State<ScanScreen>
         onStrip: _pickFromStrip,
         onScanAgain: _scanAgain,
         onMore: _more,
+        onSearch: _openSearch,
       ),
     };
     // The readout covers the view: on only when asked for with
@@ -1228,6 +1308,8 @@ class _ScanScreenState extends State<ScanScreen>
                 _StatusPill(text: status.$1, working: status.$2 && !_asking),
               if (_choices case final List<Mug> mugs)
                 _ChoiceSheet(mugs: mugs, onPick: _choose, onNone: _noneOfThese),
+              if (_searching)
+                _SearchSheet(onPick: _pickFromSearch, onClose: _closeSearch),
               if (confirm != null)
                 _ConfirmCard(
                   data: confirm,
@@ -1329,6 +1411,7 @@ class _Viewfinder extends StatelessWidget {
     required this.onStrip,
     required this.onScanAgain,
     required this.onMore,
+    required this.onSearch,
   });
 
   final CameraGateway gateway;
@@ -1354,6 +1437,7 @@ class _Viewfinder extends StatelessWidget {
   final ValueChanged<Mug> onStrip;
   final VoidCallback onScanAgain;
   final VoidCallback onMore;
+  final VoidCallback onSearch;
 
   /// The small shutter: a fallback, not the main way in.
   static const double _shutter = 48;
@@ -1400,6 +1484,7 @@ class _Viewfinder extends StatelessWidget {
                     mugs: strip,
                     onPick: onStrip,
                     onMore: onMore,
+                    onSearch: onSearch,
                     onAgain: onScanAgain,
                   ),
                 SizedBox(
@@ -1491,19 +1576,21 @@ class _Pill extends StatelessWidget {
 }
 
 /// The live strip: the three likeliest mugs as catalog pictures with their
-/// names, to tap, "More" and "Scan again". Frozen: the loop does not look
+/// names, to tap, "More", "Scan again" and "Search". Frozen: the loop does not look
 /// while it shows.
 class _Strip extends StatelessWidget {
   const _Strip({
     required this.mugs,
     required this.onPick,
     required this.onMore,
+    required this.onSearch,
     required this.onAgain,
   });
 
   final List<Mug> mugs;
   final ValueChanged<Mug> onPick;
   final VoidCallback onMore;
+  final VoidCallback onSearch;
   final VoidCallback onAgain;
 
   static const double _picture = 56;
@@ -1573,6 +1660,12 @@ class _Strip extends StatelessWidget {
                   onPressed: onAgain,
                   label: Strings.scanAgain,
                 ),
+                PencilButton(
+                  key: const ValueKey('scan-search'),
+                  primary: false,
+                  onPressed: onSearch,
+                  label: Strings.scanSearch,
+                ),
               ],
             ),
           ],
@@ -1633,13 +1726,19 @@ class _ConfirmCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.s,
                 children: [
+                  // Read out when the card opens: the question with the name,
+                  // so a screen reader user hears which mug it is about.
                   Semantics(
+                    key: const ValueKey('scan-confirm-question'),
                     header: true,
                     liveRegion: true,
-                    child: Text(
-                      Strings.scanConfirmTitle,
-                      textAlign: TextAlign.center,
-                      style: text.titleMedium,
+                    label: Strings.scanConfirmSpoken(mug.localName),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        Strings.scanConfirmTitle,
+                        textAlign: TextAlign.center,
+                        style: text.titleMedium,
+                      ),
                     ),
                   ),
                   Row(
@@ -1996,6 +2095,140 @@ class _ChoiceSheet extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The search of the whole catalog by name, from the strip: a dimmed screen
+/// with a card at the bottom, the search field, the matching mugs (built
+/// lazily) and "Back".
+class _SearchSheet extends StatefulWidget {
+  const _SearchSheet({required this.onPick, required this.onClose});
+
+  final ValueChanged<Mug> onPick;
+  final VoidCallback onClose;
+
+  @override
+  State<_SearchSheet> createState() => _SearchSheetState();
+}
+
+class _SearchSheetState extends State<_SearchSheet> {
+  String _query = '';
+
+  static const double _picture = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final text = Theme.of(context).textTheme;
+    final height = MediaQuery.sizeOf(context).height;
+    final lower = _query.trim().toLowerCase();
+    final all = CatalogScope.of(context).catalog?.mugs ?? const <Mug>[];
+    final shown = lower.isEmpty
+        ? all
+        : [
+            for (final m in all)
+              if (m.nameContains(lower)) m,
+          ];
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // A touch shortcut for "Back"; that button is the way for a screen
+          // reader.
+          excludeFromSemantics: true,
+          onTap: widget.onClose,
+          child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s),
+            child: PencilCard(
+              key: const ValueKey('scan-search-sheet'),
+              carriesText: false,
+              child: SizedBox(
+                height: height * 0.7,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        Strings.scanSearchTitle,
+                        textAlign: TextAlign.center,
+                        style: text.titleMedium,
+                      ),
+                    ),
+                    PencilTextField(
+                      key: const ValueKey('scan-search-field'),
+                      hint: Strings.searchHint,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (q) => setState(() => _query = q),
+                    ),
+                    Expanded(
+                      child: shown.isEmpty
+                          ? Center(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  Strings.scanSearchEmpty,
+                                  style: text.bodyMedium,
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              itemCount: shown.length,
+                              itemBuilder: (context, i) {
+                                final mug = shown[i];
+                                return Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.xs,
+                                  ),
+                                  child: PencilCard(
+                                    key: ValueKey('scan-search-${mug.id}'),
+                                    onTap: () => widget.onPick(mug),
+                                    semanticLabel: mug.localName,
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.xs,
+                                    ),
+                                    child: Row(
+                                      spacing: AppSpacing.s,
+                                      children: [
+                                        CatalogMugImage(
+                                          mug: mug,
+                                          size: _picture,
+                                        ),
+                                        Expanded(
+                                          child: Text(
+                                            mug.localName,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: text.bodyLarge,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    PencilButton(
+                      key: const ValueKey('scan-search-back'),
+                      primary: false,
+                      onPressed: widget.onClose,
+                      label: Strings.back,
+                    ),
+                  ],
                 ),
               ),
             ),

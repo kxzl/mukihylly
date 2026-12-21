@@ -223,6 +223,7 @@ const Map<String, String> stringsSv = {
   'scanSearching': 'Letar...',
   'scanNext': 'Visa nästa mugg',
   'scanConfirmTitle': 'Är det här rätt mugg?',
+  'scanConfirmSpoken': 'Är det här {name}?',
   'scanConfirmYes': 'Ja, lägg till',
   'scanConfirmNo': 'Nej',
   'scanConfirmOwn': 'Lägg till med eget foto',
@@ -231,6 +232,9 @@ const Map<String, String> stringsSv = {
   'scanMaybe': 'Kanske någon av dessa?',
   'scanMore': 'Fler',
   'scanAgain': 'Skanna igen',
+  'scanSearch': 'Sök',
+  'scanSearchTitle': 'Hitta muggen',
+  'scanSearchEmpty': 'Ingen mugg med det namnet',
   'scanOwnPhotoFailed':
       'Tillagd med katalogbilden. Muggen i ditt foto kunde inte klippas ut.',
   'scanAutoTitle': 'Lägg till säkra träffar automatiskt',

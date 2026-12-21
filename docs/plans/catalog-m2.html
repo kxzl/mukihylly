@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mukihylly catalog M2 v2: a Worker finds new mugs, the phone prepares them</title>
+<style>
+:root{--bg:#fbf8f1;--card:#fff;--ink:#26231f;--mute:#6c655a;--line:#ded6c6;--a:#2f6f5e;--b:#b5651d;--c:#5a4a9b;--d:#2d6a9f;--bad:#a8322d;--ok:#2f7d4f;--soft:#f1ece0}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1a17;--card:#24221e;--ink:#ece6d8;--mute:#a79f8e;--line:#3d3930;--a:#5fb59e;--b:#e09a55;--c:#a597e0;--d:#6fb0e3;--bad:#e5776f;--ok:#78c796;--soft:#2c2a25}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:21px;margin:42px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:22px 0 6px}
+p{margin:8px 0}
+.sub{color:var(--mute);margin:0 0 18px}
+.concl{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--a);border-radius:8px;padding:16px 20px;margin:14px 0}
+.concl ul{margin:6px 0 0;padding-left:20px}
+.concl li{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+code{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px}
+pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;margin:10px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.t-ok{color:var(--ok)}.t-no{color:var(--bad)}.t-w{color:var(--b)}
+.you{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;background:var(--b);color:#fff;white-space:nowrap}
+figure{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font:13px system-ui,sans-serif}
+svg .m{fill:var(--mute)}
+svg .bx{fill:var(--card);stroke-width:2}
+.note{color:var(--mute);font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.card h3{margin-top:0}
+ol,ul{padding-left:22px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>New mugs reach the app by themselves: plan for M2, version 2</h1>
+<p class="sub">Plan only, no code and no deploys. 21 Dec 2026, owner "go" the same day. Replaces the cluster plan of 20 Dec. Builds on M0 and M1 (public R2 bucket, <code>tools/publish/publish.py</code>, live version 9004).</p>
+
+<div class="concl" style="border-color:var(--b)">
+<strong>Decided 2026-12-21 (owner, with the "go").</strong> Two changes to this plan, applied below:
+<ol>
+<li><b>If the shop blocks the Worker's Cloudflare addresses, pictures go manual</b> (<code>IMAGES = manual</code>); facts (new mugs, names) still come from the sitemaps. There is <b>no home fetch job</b>: the old decision 8 fallback, P12 and M2.5 are deleted.</li>
+<li><b>Alerts go by email through Cloudflare</b> (Email Routing plus a <code>send_email</code> binding on the watchdog), to an address you verify in the Cloudflare dashboard. Not ntfy.sh: <code>NTFY_TOPIC</code>, P5 and P6 are gone, replaced by the email steps in section 8. The address is never in the repo or a brief; the Worker reads it from a secret you set (<code>ALERT_TO</code>).</li>
+</ol>
+</div>
+
+<div class="concl">
+<strong>Conclusion.</strong> It can work with no server of ours. A <b>Cloudflare Worker</b> on a daily cron finds the new mug in the shop's sitemaps, copies the raw shop photo into R2 once and adds a row to the catalog. The <b>phone</b> downloads that raw photo, cuts the mug out, checks it, computes its recognition vectors and keeps both. No cluster, no container image, no egress rule, no R2 key stored anywhere (the Worker uses a bucket binding). About 6 launches a year, so a few photos a year cost nothing.
+<ul>
+<li><b>Size:</b> about 16 agent-days: Worker 6.25, app 8.25, Mac tools 1.25, plus 0.5 for the first end-to-end run. No contingent home fetch job any more: if the shop blocks Cloudflare addresses, pictures go manual (decided 21 Dec). First live automatic mug about 5 weeks after "go" (14 days of shadow runs sit in the middle).</li>
+<li><b>Biggest risk is the first week, not the build:</b> will the shop answer a Worker, and will a Worker fit in 10 ms of CPU on the free plan? Step M2.0 is a 0.5 day spike that answers both before anything else is built. If CPU is the problem, the answer is Workers Paid (5 USD a month). That is a real cost, so it is a gate that comes back to you, not something I do.</li>
+<li><b>The phone does the heavy part.</b> New mugs are "ask first" for now: they show up in the top 5 and the confirm card, and are never added automatically, until the replay test shows the on-device vectors are as good as the curated ones.</li>
+<li><b>Old app versions keep working.</b> New fields are optional and the schema number does not change. An old app shows the new mug by name with the placeholder picture, like today's two mugs without a picture.</li>
+<li><b>Pictures are fetched automatically now</b> (your decision, takedown risk accepted). Kept: robots.txt, a low rate, stop at once on a block or complaint, the <code>images: auto|manual</code> switch, the denylist.</li>
+<li><b>Owner steps:</b> 3 small ones at your terminal and in the Cloudflare dashboard (section 8). Nothing else needs your hands.</li>
+</ul>
+</div>
+
+<h2>1. Decisions, as they stand</h2>
+<table>
+<tr><th>#</th><th>Decision</th><th>Status</th><th>What it means in this plan</th></tr>
+<tr><td>1</td><td>Pictures from the shop</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td>Fetch and publish automatically now. No permission email first. Takedown risk accepted. Keep: robots.txt, low rate, stop on block or complaint, <code>images: auto|manual</code>, denylist. Moomin Arabia's Terms forbid "automated collection" and reproduction without written permission; this is a known conflict, accepted.</td></tr>
+<tr><td>2</td><td>Where it runs</td><td><span class="tag t-ok">Owner, 21 Dec, changed twice</span></td><td>First "cluster CronJob", now: <b>one Cloudflare Worker</b>. The cluster, overdrive systemd and the Claude agent step are all out.</td></tr>
+<tr><td>3</td><td>Second source before publish</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td>Not required. Rule: the mug is in at least 3 of the 4 other market sitemaps, on 2 runs at least 24 h apart.</td></tr>
+<tr><td>4</td><td>User-Agent</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td><code>mukihylly-catalog/1 (+https://github.com/kxzl/mukihylly)</code>. Never changed to dodge a block.</td></tr>
+<tr><td>5</td><td>Mini mugs, watchdog host</td><td><span class="tag t-ok">Owner defaults, 21 Dec</span></td><td>If the on-device mug-only check fails, the phone falls back to the plain crop (it keeps a picture). Hand masks for minis go to R2 later and win. The watchdog is a Cloudflare Worker.</td></tr>
+<tr><td>6</td><td>Who processes a new mug</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td>The phone: cut-out, mug-only check, DINOv2 vectors, cache. R2 holds only the raw photo until a curated cut-out or vectors exist. The 217 existing mugs keep the curated pack.</td></tr>
+<tr><td>7</td><td>Alert route for the watchdog</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td><b>Email via Cloudflare.</b> The watchdog Worker sends through a <code>send_email</code> binding (Cloudflare Email Routing) to one destination address you verify in the dashboard. The address and the sender live in Worker secrets (<code>ALERT_TO</code>, <code>ALERT_FROM</code>) that you set; they are never in the repo or a brief. Short texts, only the watchdog sends. No ntfy.sh, no home server involved, so it works when the house is down.</td></tr>
+<tr><td>8</td><td>If Cloudflare addresses are blocked</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td><b>Pictures go manual.</b> If the shop answers the Worker with 403 or a challenge for photos, set <code>IMAGES = manual</code>: rows go out without a photo and you add one by hand with <code>publish.py</code>. Facts still come from the sitemaps as long as those answer. No fetch from any other address, ever (no home job, no proxy). A 429 or Retry-After means our rate: lower it.</td></tr>
+<tr><td>9</td><td>Workers plan</td><td><span class="tag t-w">Free first, gate in M2.0</span></td><td>Free plan limits: 10 ms CPU per cron run, 50 subrequests per run (R2 calls count), 5 crons per account. The plan stays inside them by splitting work over 3 staggered crons. If the M2.0 spike measures above about 7 ms for any stage, I come back with the Paid option (5 USD a month, 30 s CPU).</td></tr>
+<tr><td>10</td><td>Raw photo URL and old apps</td><td><span class="tag t-w">Default</span></td><td>The raw photo sits in the same public bucket under <code>raw/</code>, named by content. The SPEC rule "the app never loads a picture from a URL" gets amended: only from the maintainer's host, only the URL named in the catalog row, size and SHA-256 checked, same as the pack.</td></tr>
+</table>
+
+<h2>2. The design in one picture</h2>
+<figure>
+<svg viewBox="0 0 960 400" role="img" aria-label="Shop to Worker to R2 to phone">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" style="color:var(--mute)"/></marker></defs>
+<g stroke-width="2">
+<rect x="20" y="30" width="170" height="120" rx="8" class="bx" style="stroke:var(--b)"/>
+<rect x="250" y="30" width="250" height="190" rx="8" class="bx" style="stroke:var(--a)"/>
+<rect x="560" y="30" width="190" height="190" rx="8" class="bx" style="stroke:var(--d)"/>
+<rect x="800" y="30" width="145" height="190" rx="8" class="bx" style="stroke:var(--c)"/>
+<rect x="250" y="250" width="250" height="60" rx="8" class="bx" style="stroke:var(--a)"/>
+<rect x="20" y="250" width="170" height="130" rx="8" class="bx" style="stroke:var(--mute)"/>
+<rect x="560" y="250" width="190" height="60" rx="8" class="bx" style="stroke:var(--mute);stroke-dasharray:6 4"/>
+<rect x="800" y="250" width="145" height="60" rx="8" class="bx" style="stroke:var(--b)"/>
+</g>
+<g stroke="var(--mute)" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+<path d="M190 90H246"/><path d="M500 110H556"/><path d="M750 110H796"/><path d="M375 250V224"/><path d="M500 280H556" stroke-dasharray="5 4"/><path d="M190 300H246" stroke-dasharray="5 4"/>
+</g>
+<g>
+<text x="36" y="56" font-weight="700" style="fill:var(--b)">Shop (read only)</text>
+<text x="36" y="78" class="m">moominarabia.com</text>
+<text x="36" y="96" class="m">5 market sitemaps,</text>
+<text x="36" y="114" class="m">robots.txt, one photo</text>
+<text x="36" y="132" class="m">per new mug</text>
+<text x="266" y="56" font-weight="700" style="fill:var(--a)">Worker mukihylly-catalog</text>
+<text x="266" y="78" class="m">3 staggered daily crons:</text>
+<text x="266" y="100">1 detect (default sitemap)</text>
+<text x="266" y="120">2 confirm (other markets, 24 h)</text>
+<text x="266" y="140">3 build (photo + catalog row)</text>
+<text x="266" y="168" class="m">bucket binding, no R2 key stored</text>
+<text x="266" y="188" class="m">UA with repo URL, 10 to 15 s pacing,</text>
+<text x="266" y="206" class="m">circuit breaker, denylist, switches</text>
+<text x="576" y="56" font-weight="700" style="fill:var(--d)">R2 public bucket</text>
+<text x="576" y="78" class="m">raw/ID.sha.jpg  (new)</text>
+<text x="576" y="98" class="m">catalog.vN.json (+ rows)</text>
+<text x="576" y="118" class="m">manifest.json, releases/</text>
+<text x="576" y="138" class="m">status.json (heartbeat)</text>
+<text x="576" y="158" class="m">denylist.json</text>
+<text x="576" y="186" class="m">pack, vectors, model:</text>
+<text x="576" y="204" class="m">untouched by the Worker</text>
+<text x="814" y="56" font-weight="700" style="fill:var(--c)">Phone</text>
+<text x="814" y="78" class="m">reads manifest,</text>
+<text x="814" y="98" class="m">downloads raw photo,</text>
+<text x="814" y="118" class="m">cuts out, checks,</text>
+<text x="814" y="138" class="m">makes 4 vectors,</text>
+<text x="814" y="158" class="m">caches both.</text>
+<text x="814" y="186" class="m">Curated data from R2</text>
+<text x="814" y="204" class="m">wins when it exists.</text>
+<text x="266" y="276" font-weight="700">STATE bucket (private)</text>
+<text x="266" y="296" class="m">ledger, digests, breaker, staging</text>
+<text x="36" y="276" font-weight="700" class="m">If the shop blocks the Worker</text>
+<text x="36" y="298" class="m">pictures go manual</text>
+<text x="36" y="316" class="m">(IMAGES = manual);</text>
+<text x="36" y="334" class="m">facts still from sitemaps.</text>
+<text x="36" y="352" class="m">No home fetch job.</text>
+<text x="36" y="370" class="m">(decided 21 Dec)</text>
+<text x="576" y="276" font-weight="700" class="m">Worker mukihylly-watchdog</text>
+<text x="576" y="296" class="m">own cron, reads public URLs</text>
+<text x="814" y="276" font-weight="700" style="fill:var(--b)">Phone alert</text>
+<text x="814" y="296" class="m">email via Cloudflare, rare</text>
+</g>
+<text x="20" y="396" class="m" font-size="12">Mac: curated pack, vectors and takedown tools stay as they are (publish.py). The Worker never touches pack, vectors or model.</text>
+</svg>
+<figcaption>Dropped from v1: cluster CronJob, container image, sealed secrets, egress rules, overdrive timer, state repo, Claude agent step, server-side baking, vector append and the G3/G4 gates in the cloud (their job moves to the phone and to a replay test).</figcaption>
+</figure>
+
+<h2>3. Sources: what is known</h2>
+<p>Facts from the 20 Dec checks (made with the identifying User-Agent, 10 s apart, no 429). Files are in <code>the maintainer's probe folder (not in the repo)</code>.</p>
+<table>
+<tr><th>Source</th><th>Finding</th><th>Use</th></tr>
+<tr><td><b>moominarabia.com</b><br>(Fiskars Shopify, primary)</td>
+<td>robots.txt allows everything but cart, checkout, account and sort/filter pages, and names <code>/sitemap.xml</code>. The index lists one products sitemap per market: default, <code>no-no</code>, <code>sv-se</code>, <code>en-gb</code>, <code>fi-fi</code>. <b>Each sitemap is 270 to 360 KB</b> (about 709 products; I measured the default one at 362 KB, so the "28 KB" in v1 was wrong). 92 products have a mug handle. <code>lastmod</code> is the same stamp on every product, so the detector must diff the URL list. The image URL starts with the article number (<code>1088279_...</code>), the same in every market. English sitemap titles exist (<code>image:title</code>); <b>the localized sitemaps carry only the handle</b>, no title. Images live on <code>cdn.shopify.com</code>.<br>
+Terms of Service forbid automated collection and reproduction without permission. Accepted risk (decision 1).</td>
+<td>Detector and photo source. 2 sitemap requests a day, plus about 10 for a new mug.</td></tr>
+<tr><td><b>shop.moomin.com</b>, <b>finmug.fi</b></td><td>robots allows public pages. shop.moomin.com's <code>agents.md</code> asks shopping agents to identify with signed requests (Web Bot Auth) and to back off on 429.</td><td>Not used in M2. A later optional cross-check.</td></tr>
+<tr><td><b>Do not use</b></td><td>finn.no, tori.fi, muumimukitrahaksi.fi, mukify.com, rightsandbrands.com.</td><td>Deny list in the Worker config; the fetcher refuses these hosts.</td></tr>
+</table>
+<p class="note">Names: the shop's product JSON per market (<code>/no-no/products/HANDLE.json</code>, 1 request each, 3 markets) gives the nb, sv and fi titles. Not tested for coming-soon mugs. If a market answers badly the row carries only the English name and the app already falls back to English. No Claude agent in the cloud: it would need a subscription login, which a Worker cannot hold.</p>
+
+<h2>4. The Worker</h2>
+<h3>4.1 Parts and files (new folder <code>tools/catalog-worker/</code> in the mukihylly repo)</h3>
+<pre>name = "mukihylly-catalog"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["30 4 * * *",   # detect   (UTC; 05:30 or 06:30 in Oslo)
+         "40 4 * * *",   # confirm
+         "50 4 * * *"]   # build
+
+[[r2_buckets]]
+binding = "PUBLIC"   bucket_name = "mukihylly-catalog-public"   # live bucket, read and write
+[[r2_buckets]]
+binding = "STATE"    bucket_name = "mukihylly-catalog-state"    # private: ledger, digest, breaker, staging notes
+
+[vars]
+IMAGES  = "auto"        # auto | manual   (manual: row without photo, you add one)
+PUBLISH = "staging"     # off | staging | live
+UA      = "mukihylly-catalog/1 (+https://github.com/kxzl/mukihylly)"
+PUBLIC_URL = "https://pub-994b1d3903304ab98c3edb280b77effa.r2.dev"
+MAX_NEW_PER_RUN = "3"
+
+# secrets, never in this file: none for this Worker.
+# The watchdog (tools/catalog-watchdog/wrangler.toml) has:
+#   [[send_email]]  name = "ALERT_MAIL"     # no destination_address here: the address stays out of the repo
+#   secrets ALERT_TO, ALERT_FROM            # set by the owner with wrangler secret put</pre>
+<p>A second, tiny Worker <code>mukihylly-watchdog</code> (folder <code>tools/catalog-watchdog/</code>) has its own cron and no write rights. It is separate so a bug in the main Worker cannot silence the alarm. Crons used: 3 + 1 of the 5 the free plan allows.</p>
+
+<h3>4.2 What each cron does</h3>
+<figure>
+<svg viewBox="0 0 960 190" role="img" aria-label="Life of a new mug in the Worker">
+<line x1="40" y1="70" x2="930" y2="70" stroke="var(--line)" stroke-width="4"/>
+<circle cx="70" cy="70" r="9" fill="var(--b)"/><circle cx="230" cy="70" r="9" fill="var(--a)"/><circle cx="400" cy="70" r="9" fill="var(--a)"/><circle cx="570" cy="70" r="9" fill="var(--a)"/><circle cx="740" cy="70" r="9" fill="var(--c)"/><circle cx="905" cy="70" r="9" fill="var(--mute)"/>
+<g text-anchor="middle">
+<text x="70" y="40" font-weight="700">Day 0</text><text x="70" y="100" class="m">page appears</text><text x="70" y="118" class="m">in the shop</text>
+<text x="230" y="40" font-weight="700">Day 1, detect</text><text x="230" y="100" class="m">new article number</text><text x="230" y="118" class="m">becomes candidate</text>
+<text x="400" y="40" font-weight="700">Day 1, confirm</text><text x="400" y="100" class="m">seen in other markets</text><text x="400" y="118" class="m">(run 1 of 2)</text>
+<text x="570" y="40" font-weight="700">Day 2, confirm + build</text><text x="570" y="100" class="m">run 2 at 24 h or more,</text><text x="570" y="118" class="m">photo to R2, row added</text>
+<text x="740" y="40" font-weight="700">Day 2 to 3</text><text x="740" y="100" class="m">phone sees new version,</text><text x="740" y="118" class="m">cuts, makes vectors</text>
+<text x="905" y="40" font-weight="700">Later</text><text x="905" y="100" class="m">you curate:</text><text x="905" y="118" class="m">pack + vectors win</text>
+</g>
+<text x="40" y="170" class="m" font-size="12">The phone gets the mug 4 to 6 weeks before the sale, as the app already does for the two 2027 mugs.</text>
+</svg>
+</figure>
+<table>
+<tr><th>Cron</th><th>Work (one heavy thing per run, to stay inside 10 ms CPU)</th><th>Requests to the shop</th></tr>
+<tr><td><b>1 detect</b></td><td>Read robots.txt (cached 24 h in STATE), the sitemap index, then the default products sitemap. Diff the handle list against the ledger with one regex pass (the same pass in Python takes 0.5 ms for 362 KB). Keep mug handles only (<code>mug</code>, <code>mini-mug</code>, <code>minimug</code>, <code>tea-mug</code>). New article number = candidate with <code>firstSeen</code>. Write <code>status.json</code> (heartbeat) to the public bucket.</td><td>2 to 3</td></tr>
+<tr><td><b>2 confirm</b></td><td>For candidates only: fetch the four other market sitemaps (10 to 15 s apart), record presence. A candidate is <b>confirmed</b> with at least 3 of 4 present on 2 observations at least 24 h apart.</td><td>4 per run with candidates, else 0</td></tr>
+<tr><td><b>3 build</b></td><td>For confirmed candidates, at most 3 per run: gates G0 to G2 (below), 3 product JSONs for names, the raw photo (the first image in the sitemap, the packshot). Store <code>raw/ID.SHA12.jpg</code>. Then the mini release (4.4). With <code>IMAGES=manual</code> the row goes out without a photo.</td><td>about 5 per mug</td></tr>
+</table>
+
+<h3>4.3 Gates in the Worker (cheap checks only; the pixel checks run on the phone)</h3>
+<table>
+<tr><th>Gate</th><th>Pass rule</th><th>If it fails</th></tr>
+<tr><td>G0 Source</td><td>Host in the allow list and not in the deny list; robots.txt allows the path and does not name our UA; the reply is XML or JSON, not a challenge page; breaker closed; article number, id and photo SHA-256 not in <code>denylist.json</code>.</td><td>stop that host, digest</td></tr>
+<tr><td>G1 Identity</td><td>New article number; handle and title say mug; volume 0.2 to 0.5 L (mini and tea mug have their own range); not a set, 2-pack, thermos or blind box; name matches no existing row.</td><td>skip and log, or hold on a name match</td></tr>
+<tr><td>G2 Photo bytes</td><td>Content type is JPEG, PNG or WebP and the magic bytes agree; 20 KB to 5 MB; at least 600 px on the short side (read from the JPEG or PNG header, no decoding); the SHA-256 is not on the denylist.</td><td>row goes out without a photo, digest</td></tr>
+<tr><td>G5 Integrity</td><td>The new catalog parses; ids unchanged for old rows; at most 3 new rows and 0 removals per release; every <code>raw_photo</code> object reads back with the stated SHA-256; if 90 products suddenly look new, everything is held.</td><td>hold, digest</td></tr>
+</table>
+<p class="note">G3 (twin) and G4 (top-1 regression) are no longer gates in the cloud. Twins are found on the phone, and the regression question is answered once by the replay test (section 7), not on every release.</p>
+
+<h3>4.4 Publishing: a "mini release" that touches only the catalog</h3>
+<ol>
+<li>Read the live <code>manifest.json</code> (note its ETag) and the catalog file it names; check the SHA-256.</li>
+<li>Add the new rows (schema in section 6). Write <code>catalog.v{N+1}.json</code> with version N+1.</li>
+<li>Read it back through the public URL. Write <code>releases/v{N+1}.json</code>: the new manifest plus the same facts <code>publish.py</code> records, copied from release N. The pack, vector and model entries are copied unchanged from the live manifest.</li>
+<li>Write <code>manifest.json</code> <b>last</b>, with a conditional write (<code>onlyIf</code> on the ETag read in step 1). If the Mac published in between, the write is refused and the run stops and retries tomorrow.</li>
+<li>Read the manifest anonymously, check the new rows and the raw photo open. If not, write the old manifest back and send a failed-release note.</li>
+</ol>
+<p><b>Why not a separate additions file:</b> an old app would never see the new mug. With a normal catalog row every app version lists it, and a rollback with <code>publish.py rollback</code> works unchanged.</p>
+<p><b>The Mac side must not lose these rows.</b> Today <code>publish.py</code> publishes from a local folder, so the next curated publish would drop the Worker's rows. Fix in <code>tools/publish/publish.py</code> (1.25 agent-days with the tests): <code>pull</code> merges live rows that the local catalog lacks (and the new <code>raw_photo</code> field) into the local folder; <code>publish</code> refuses with "live has rows you do not have, run pull" otherwise; manifest writes become conditional; <code>takedown</code> also deletes the raw photo and the row's <code>raw_photo</code>. The curated <code>core_sha</code> check gets one shared test vector so the Worker and Python agree.</p>
+
+<h3>4.5 Limits, egress and the block risk</h3>
+<table>
+<tr><th>Item</th><th>Plan</th></tr>
+<tr><td>CPU 10 ms per run (free)</td><td>One heavy task per cron. The mini release is the heaviest (parse about 150 KB of catalog, stringify, SHA-256 which is native). <b>Measured in M2.0</b> with real fixtures through <code>wrangler dev</code> and a deployed test run. Above about 7 ms: come back with the Paid option.</td></tr>
+<tr><td>50 subrequests per run (R2 calls count)</td><td>Worst case build run: 3 mugs x (5 shop requests + 1 photo put + 1 read back) = 21, plus about 10 for catalog, manifest, record and ledger. Under 50 with the cap of 3 mugs.</td></tr>
+<tr><td>Wall time</td><td>15 minutes per cron. The 10 to 15 s pauses are wall time, not CPU.</td></tr>
+<tr><td>Cloudflare addresses blocked by Shopify</td><td>Unknown until the first deployed run. M2.0 does 3 test requests from a deployed Worker (robots.txt, the index, one sitemap) with the real UA. Outcomes: (a) fine, go on; (b) 403 or challenge on first contact: pictures go manual (<code>IMAGES = manual</code>, decision 8); if the sitemaps are blocked too, the detector cannot run from a Worker and I come back to you; (c) 429 or Retry-After: that is our rate, lower it, do not move.</td></tr>
+<tr><td>Circuit breaker</td><td>Per host, in STATE: on 403, 429, 503 or a challenge page stop that host, wait the Retry-After or 24 h, double up to 14 days. No retry loop, no proxy, no UA change.</td></tr>
+<tr><td>Concurrency</td><td>Crons are staggered 10 minutes apart and each run takes a lock object in STATE (expires after 30 minutes). The manifest write is conditional, which also covers the Mac.</td></tr>
+</table>
+
+<h3>4.6 Switches and takedown (all fast, none needs a deploy of new code)</h3>
+<ul>
+<li><code>IMAGES = manual</code> or <code>PUBLISH = off</code>: edit <code>wrangler.toml</code>, run <code>wrangler deploy</code> from the Mac (about 20 s). Faster still: disable the cron triggers in the Cloudflare dashboard.</li>
+<li><code>publish.py images off</code>: the existing manifest kill switch. The app hides every catalog picture, <b>including the phone-made ones</b> (new in this plan).</li>
+<li><code>publish.py takedown MUG</code>: adds the id, the article number and the raw SHA-256 to <code>denylist.json</code>, deletes the raw object and the row's <code>raw_photo</code>. The Worker reads the denylist at the start of every run and never fetches that photo again. The phone drops its cut-out and vectors for that mug when the new catalog arrives.</li>
+<li>A complaint arrives (GitHub issue on the repo named in the UA, or email): you tell me, I run takedown and set <code>IMAGES = manual</code>. Still manual after a notice: answering it, and purging the CDN cache if a custom domain exists.</li>
+</ul>
+
+<h3>4.7 Watchdog and alerts</h3>
+<table>
+<tr><th>Event</th><th>Channel</th><th>Why</th></tr>
+<tr><td>Live manifest does not validate (hash, missing file, version went down) and the automatic fix did not work</td><td><span class="tag t-no">email now</span></td><td>Phones may be broken.</td></tr>
+<tr><td>No heartbeat (<code>status.json</code>) for 10 days</td><td><span class="tag t-no">email, then once a week at most</span></td><td>The catalog would go stale unseen. A shop that answers 429 for days is not this: the run still counts as ok if the breaker did its job.</td></tr>
+<tr><td>A held mug whose sale is 7 days away or less</td><td><span class="tag t-no">email once</span></td><td>A real decision with a deadline.</td></tr>
+<tr><td>Source blocked, robots changed against us, breaker open, gate failures, every auto-publish</td><td><span class="tag">digest only</span></td><td>Noise. The digest is a weekly file in STATE, <code>digest/YYYY-Www.md</code>. Read it with <code>wrangler r2 object get mukihylly-catalog-state/digest/2026-W52.md --remote</code>.</td></tr>
+</table>
+
+<h2>5. The app: what changes</h2>
+<p>The app already has most of the machinery: <code>photo_pipeline.dart</code> (cut-out, mask check, style C bake with a plain-crop fallback), <code>subject_segmenter.dart</code> (the seam where ML Kit or MagicTouch plugs in), <code>mug_features.dart</code> and <code>tflite_mug_matcher.dart</code> (DINOv2 vectors), and <code>personal_refs.dart</code> (a per-mug vector file). The work is to connect them to a raw photo from R2 and to let a mug exist in the matcher without a row in <code>catalog.vec</code>.</p>
+<table>
+<tr><th>#</th><th>Area and files</th><th>Change</th><th>Agent-days</th></tr>
+<tr><td>A1</td><td><code>lib/models/mug.dart</code>, <code>catalog.dart</code></td><td>Optional <code>raw_photo</code> (url, sha256, bytes) and <code>auto</code> flag on a mug. Unknown fields are already ignored, so no schema bump. <code>_knownSchemas</code> stays {1, 2}.</td><td>0.25</td></tr>
+<tr><td>A2</td><td>new <code>lib/data/auto_mug_store.dart</code>, <code>lib/data/auto_mug_state.dart</code></td><td>Queue of mugs that have <code>raw_photo</code> and no curated picture or vectors. Download (https, same host as the manifest, size cap, SHA-256), run the pipeline, write <code>&lt;documents&gt;/auto_mugs/ID.RAWSHA12.png</code> and the refs. One mug at a time, in an isolate, after the first frame and while idle. A failure is remembered and retried later, never blocks anything. <b>Reconcile</b> after every catalog or vector update: drop what the catalog no longer asks for (row gone, raw photo changed, kill switch on, curated data now exists, model changed so vectors must be remade).</td><td>1.5</td></tr>
+<tr><td>A3</td><td><code>lib/data/photo_pipeline.dart</code>, <code>lib/logic/normalize_photo.dart</code>, <code>mask_check.dart</code></td><td>An entry for a shop packshot (white background, product centred): decode, segment through the seam, mug-only check, style C bake; on failure the plain crop (print-card) as today. Mini mugs (ribbon) are expected to fail the check more often; they fall back to the plain crop.</td><td>0.75</td></tr>
+<tr><td>A4</td><td>new <code>lib/logic/ref_augment.dart</code> (port of <code>tools/recognition/recog/augment.py</code>: warm, cool, rotate + blur + noise + JPEG), new <code>lib/data/auto_refs.dart</code> (file <code>auto_refs.bin</code>, layout of <code>personal_refs.dart</code> with its own magic, the model SHA-8 and the raw SHA-12 per mug), <code>lib/logic/mug_index.dart</code>, <code>tflite_mug_matcher.dart</code>, <code>mug_matcher.dart</code></td><td>4 vectors per new mug (the picture and the three copies, as the curated build does). <code>MugIndex.search</code> learns mugs that are not in <code>VectorFile.ids</code>. Twin check on the phone: best cosine of the new vectors against every curated row, 0.92 or more records a twin. <b>Ask-only:</b> a result led by an auto mug never auto-adds (the same rule as a personal reference, <code>why: 'device reference'</code>). Curated rows for the same id replace the auto vectors.</td><td>2.0</td></tr>
+<tr><td>A5</td><td><code>lib/data/catalog_images.dart</code>, <code>pack_image_provider.dart</code>, <code>lib/ui/catalog_images_scope.dart</code></td><td>Picture order becomes: own photo, curated pack entry, <b>phone-made cut-out</b>, placeholder. The manifest kill switch hides the phone-made picture too. A new notifier so a tile updates when its cut-out is ready.</td><td>0.75</td></tr>
+<tr><td>A6</td><td><code>lib/data/catalog_refresh.dart</code>, <code>recognition_repository.dart</code>, <code>lib/ui/catalog_refresh_scope.dart</code>, <code>app.dart</code></td><td>After a catalog or vector adoption call the reconcile. Wiring only.</td><td>0.5</td></tr>
+<tr><td>A7</td><td><code>lib/strings.dart</code>, <code>lib/l10n/strings_nb/sv/fi.dart</code>, settings</td><td>Consent: it follows the image pack. The phone prepares new mugs only if the pack is installed and images are on; the raw photos are 100 to 500 KB each, a few a year. One settings line "Prepared on this phone: N new mugs" and the strings in 4 languages.</td><td>0.5</td></tr>
+<tr><td>A8</td><td><code>docs/SPEC.md</code>, <code>docs/privacy.md</code>, <code>docs/play/*</code></td><td>Amend "never loads a picture from a URL"; privacy text: one more download from the maintainer's host, no new data collected, no device identifier. No change to the Data safety answers expected (to be checked against the current form).</td><td>0.5</td></tr>
+<tr><td>A9</td><td><code>test/</code> (compat fixtures, unit tests), <code>tool/replay/</code> (new, the replay harness)</td><td>Section 7. 0.5 of it is the baseline replay in M2.0.</td><td>1.5</td></tr>
+<tr><td colspan="3"><b>App total</b></td><td><b>8.25</b></td></tr>
+</table>
+<p class="note">Not in this plan: swapping ML Kit for MagicTouch. The on-device path uses whatever sits behind <code>SubjectSegmenter</code> (see the report on-device segmentation POC (maintainer notes, not in the repo), branch <code>spike/ondevice-seg</code>). That swap is its own track of about 1 day. The replay test runs on both so the numbers do not depend on that choice.</p>
+
+<h2>6. Schema and old app versions</h2>
+<p>A new catalog row for an auto mug (all fields but <code>id</code> and <code>name</code> optional, as today):</p>
+<pre>{ "id": "a-1088279",              // "a-" + article number; never reused, never renamed
+  "name": "Mug 0,3l Snufkin blue",
+  "name_nb": "...", "name_sv": "...", "name_fi": "...",   // only when the market answered
+  "year": 2027, "edition": "regular",
+  "source_url": "https://www.moominarabia.com/products/...",
+  "auto": true,                  // new: made by the Worker, not yet curated
+  "raw_photo": {                 // new
+     "url": "raw/a-1088279.3f9c01ab22de.jpg",   // relative to the manifest, like every other file
+     "sha256": "...64 hex...", "bytes": 214332 } }</pre>
+<table>
+<tr><th>Case</th><th>Result</th></tr>
+<tr><td>Old app, new catalog</td><td><code>Mug.fromJson</code> ignores unknown fields and the schema number is unchanged, so it adopts the catalog, lists the mug by name with the placeholder picture. It cannot recognise it. Proven by a test that loads a Worker-made fixture with the code of the released app (A9).</td></tr>
+<tr><td>New app, old catalog</td><td>No <code>raw_photo</code>: nothing to prepare, no change.</td></tr>
+<tr><td>Id of an auto mug later curated by hand</td><td>The id stays <code>a-...</code>. The Mac adds the pack picture and the vector rows under that id. The phone then prefers the curated ones and deletes its own. Ids from the Mac stay <code>m-N</code>, so the Worker and the Mac can never collide.</td></tr>
+<tr><td>Rollback or takedown</td><td>The row loses its <code>raw_photo</code> or disappears; reconcile (A2) deletes the phone-made files.</td></tr>
+<tr><td>Model changes in a later curated release</td><td>The raw SHA and the model SHA-8 are stored with each auto vector set. A mismatch means: remake from the raw photo, which is still on R2.</td></tr>
+<tr><td>Manifest</td><td>No new entry. The manifest <code>schema</code> stays 1, so old apps keep reading it.</td></tr>
+</table>
+
+<h2>7. Test plan</h2>
+<table>
+<tr><th>Test</th><th>What</th><th>Pass means</th></tr>
+<tr><td><b>T1 Replay on the host</b> (the main one)</td><td>For every catalog mug that has a raw source picture on disk (the shop and collector pictures under <code>prototype/design-board/local-mugs/</code>, about 200): run it through the <b>on-device path</b> (segmenter seam, mask check, style C bake or plain crop, DINOv2 through <code>flutter_litert</code>, 4 vectors with <code>ref_augment</code>). Run as <code>MUKI_RECOGNITION_DIR=... flutter test tool/replay</code>, the same way the existing parity tests run. Three comparisons: <b>(a)</b> cosine of each device vector against the curated row of the same mug, as a distribution; <b>(b) swap:</b> replace the curated vectors of 30 random mugs by the device vectors and run the 113 retail and 868 synthetic queries; <b>(c) steal:</b> add the device vectors of the 30 as extra mugs under new ids and check that curated mugs lose no top-1.</td>
+<td>(b) top-1 within 2 points of the curated build, and top-5 not lower. (c) no curated mug loses top-1 except true twins (0.92 and up), at most 0.5 point lost overall. Mask check pass rate and plain-crop fallback rate reported, minis separately (19 of them). If (b) is below the bar, the on-device mugs stay "ask-only" and the numbers go into the report; the auto-add switch for device mugs is a later, separate decision with your real phone photos.</td></tr>
+<tr><td><b>T2 Same on the phone</b></td><td>The host cannot run ML Kit. A debug hook in the profile build runs the same 30 pictures on your phone (adb, the owner's phone): ML Kit and, once merged, MagicTouch. Records cut time, bake time, mask pass rate.</td><td>No crash, under 6 s per mug in the background, results within 3 points of T1 for the same segmenter family.</td></tr>
+<tr><td><b>T3 Old-app compat</b></td><td>A Flutter test using the code of the last released app tag against a Worker-made catalog and manifest fixture, plus the reverse.</td><td>Adopts, lists, no error banner.</td></tr>
+<tr><td><b>T4 Worker unit</b></td><td>vitest on the Worker runtime (miniflare): replay the saved sitemaps as fixtures. Candidate diff, 2 observations 24 h apart, robots disallow, 429 breaker, denylist hit, a 4xx image, a bad content type, a manifest write refused by the ETag, rollback after a failed read-back. CPU and subrequest counts asserted per cron.</td><td>All green, and the counts stay under the plan's numbers.</td></tr>
+<tr><td><b>T5 Release cross-check</b></td><td>A Python test feeds a Worker-made release folder (from <code>PUBLISH=staging</code>) to the checks in <code>publish.py</code> (<code>verify_roundtrip</code>, <code>status</code>, <code>rollback --dry-run</code>).</td><td>The Mac tool accepts and can roll back a Worker release.</td></tr>
+<tr><td><b>T6 End to end on staging</b></td><td><code>PUBLISH=staging</code> writes a complete mini release under <code>staging/</code> in the public bucket. A phone build with <code>CATALOG_URL=.../staging/manifest.json</code> picks it up; a forced candidate for one already known mug goes through the whole chain (raw photo, row, download, cut, vectors, scan of the real mug).</td><td>The scan card shows the mug in the top 5 and as the confirm card, the picture appears on its tile, and a takedown removes both.</td></tr>
+<tr><td><b>T7 Watchdog</b></td><td>Break a staging manifest on purpose and stop the heartbeat in staging; a test mail arrives at the verified address.</td><td>Both alarms fire once, nothing else does.</td></tr>
+</table>
+
+<h2>8. Every prod change, and who does it</h2>
+<p><span class="you">YOU</span> marks a step that needs your hands. Everything else I do after your "go". Nothing here touches the cluster, a registry, a sealed secret or your network.</p>
+<table>
+<tr><th>#</th><th>Prod change</th><th>When</th><th>Who, how</th></tr>
+<tr><td>P1</td><td><b>Cloudflare login on the Mac for wrangler.</b> One browser sign-in, then the agent can deploy.</td><td>M2.0</td><td><span class="you">YOU</span> in your own terminal:<br><code>cd tools/catalog-worker &amp;&amp; npx wrangler login</code><br>Correct result: "Successfully logged in". If Cloudflare asks to register a workers.dev name, pick any (it is only the test address).</td></tr>
+<tr><td>P2</td><td>New private R2 bucket <code>mukihylly-catalog-state</code>.</td><td>M2.0</td><td>Agent: <code>wrangler r2 bucket create mukihylly-catalog-state</code>. No key is created: only the Worker binding reaches it.</td></tr>
+<tr><td>P3</td><td>Worker <code>mukihylly-catalog</code> deployed with 3 crons, bindings to both buckets. <code>PUBLISH=off</code> at first.</td><td>M2.0 (test), M2.1 (real)</td><td>Agent: <code>wrangler deploy</code>.</td></tr>
+<tr><td>P4</td><td>Worker <code>mukihylly-watchdog</code> deployed with its own cron.</td><td>M2.1</td><td>Agent: <code>wrangler deploy</code>.</td></tr>
+<tr><td>P5</td><td><b>Cloudflare Email Routing</b> on a domain you have on Cloudflare, and your alert address added and verified as a destination.</td><td>M2.1</td><td><span class="you">YOU</span>, about 3 minutes in the dashboard: <a href="https://dash.cloudflare.com/?to=/:account/:zone/email/routing/overview">dash.cloudflare.com, your domain, Email, Email Routing</a>: 1. Enable Email Routing (it adds its MX and SPF records; pick a domain whose mail is not used elsewhere, or a subdomain). 2. Destination addresses, Add, your address. 3. Click the link in the verification mail. Correct: the address shows "Verified".</td></tr>
+<tr><td>P6</td><td><b>Secrets <code>ALERT_TO</code> and <code>ALERT_FROM</code></b> on the watchdog (the verified address, and a sender on the Email Routing domain, e.g. <code>watchdog@</code> that domain).</td><td>M2.1</td><td><span class="you">YOU</span> in your own terminal, hidden prompts, the agent never sees them:<br><code>cd tools/catalog-watchdog &amp;&amp; npx wrangler secret put ALERT_TO</code><br><code>npx wrangler secret put ALERT_FROM</code><br>Correct: the test mail "watchdog test", which I trigger, arrives.</td></tr>
+<tr><td>P7</td><td>Writes to the <b>live public bucket</b> by the Worker: <code>status.json</code> (heartbeat) from M2.1; <code>raw/…</code>, <code>catalog.vN.json</code>, <code>releases/vN.json</code> and <code>manifest.json</code> only once <code>PUBLISH=live</code>.</td><td>M2.1 (status.json), M2.4 (the rest)</td><td>Agent. Each release is versioned and reversible with <code>publish.py rollback</code>.</td></tr>
+<tr><td>P8</td><td><b>Flip <code>PUBLISH</code> to <code>live</code></b> (the first automatic public release, with pictures fetched from the shop).</td><td>M2.4, after the shadow period and the staging end-to-end are clean</td><td>Agent, covered by your "go". I stop and report instead if any acceptance check in section 9 is not met.</td></tr>
+<tr><td>P9</td><td>Changes to the existing Mac tools: <code>tools/publish/publish.py</code> (pull, guard, conditional manifest write, takedown of raw photos). They change what a curated publish does, so they need to be merged before P8.</td><td>M2.3</td><td>Agent, PR on kxzl/mukihylly, merged on green checks.</td></tr>
+<tr><td>P10</td><td>App update with the on-device path, through Play closed testing.</td><td>after M2.2</td><td>Agent builds and opens the PR. <span class="you">YOU</span> upload the AAB to closed testing as you do for any build (existing flow).</td></tr>
+<tr><td>P11</td><td>PRs to the public repo kxzl/mukihylly: <code>tools/catalog-worker/</code>, <code>tools/catalog-watchdog/</code>, app, SPEC and privacy text. No secrets, no pictures, no binaries.</td><td>throughout</td><td>Agent, merged on green checks.</td></tr>
+<tr><td>P12</td><td><s>Contingent home fetch job on overdrive.</s> Deleted 21 Dec: if the shop blocks the Worker, pictures go manual.</td><td>never</td><td>-</td></tr>
+<tr><td>P13</td><td><i>Contingent:</i> Workers Paid plan (5 USD a month).</td><td>only if M2.0 measures too much CPU</td><td><span class="you">YOU</span>, a billing decision in the Cloudflare dashboard. I will ask first.</td></tr>
+</table>
+<p><b>Not changed:</b> the cluster and k8s-temp-prod, the Forgejo registry, sealed secrets, the egress guard (the geo-block that cut pod egress on 15 and 16 Dec no longer matters: nothing runs at home), the R2 write key on the Mac (it stays for curated publishes, rollback and takedown), the existing pack, vectors and model on R2.</p>
+
+<h2>9. Milestones and what done means</h2>
+<figure>
+<svg viewBox="0 0 960 250" role="img" aria-label="Milestone bars">
+<g class="m" font-size="12" text-anchor="middle">
+<text x="270" y="18">week 1</text><text x="400" y="18">week 2</text><text x="530" y="18">week 3</text><text x="660" y="18">week 4</text><text x="790" y="18">week 5</text><text x="920" y="18">week 6</text>
+</g>
+<g stroke="var(--line)"><path d="M205 24V232M335 24V232M465 24V232M595 24V232M725 24V232M855 24V232"/></g>
+<g>
+<rect x="205" y="34" width="50" height="24" rx="5" fill="var(--a)"/>
+<rect x="255" y="66" width="80" height="24" rx="5" fill="var(--a)"/><rect x="335" y="66" width="260" height="24" rx="5" fill="var(--a)" opacity="0.35"/>
+<rect x="255" y="98" width="260" height="24" rx="5" fill="var(--c)"/>
+<rect x="335" y="130" width="190" height="24" rx="5" fill="var(--a)"/>
+<rect x="595" y="162" width="70" height="24" rx="5" fill="var(--b)"/>
+
+</g>
+<g>
+<text x="12" y="52">M2.0 Spike</text><text x="12" y="84">M2.1 Detector, shadow</text><text x="12" y="116">M2.2 App, on device</text><text x="12" y="148">M2.3 Release writer</text><text x="12" y="180">M2.4 Go live</text><text x="12" y="212">M2.5 dropped</text>
+</g>
+</svg>
+<figcaption>Solid = agent work. Faded = shadow runs. The app and the Worker tracks run in parallel. First live mug about week 5 to 6 after "go".</figcaption>
+</figure>
+<table>
+<tr><th>Milestone</th><th>Agent-days</th><th>Contents</th><th>Done means</th></tr>
+<tr><td><b>M2.0 Spike</b></td><td>1.0 (Worker 0.5, replay baseline 0.5)</td><td>Deploy a throwaway Worker: 3 shop requests with the real UA, a sitemap parse and a catalog-size JSON round trip with CPU timing, an R2 conditional write. Baseline replay: the curated pack's own pictures through the current pipeline to fix the comparison numbers.</td><td>Written result with: shop answers a Worker yes or no, CPU ms per stage, R2 <code>onlyIf</code> works. Gate: free plan fits (or I ask you about P13), and the block case is known (pictures auto or manual).</td></tr>
+<tr><td><b>M2.1 Detector in shadow</b></td><td>2.25 (detect and confirm 1.5, watchdog 0.75), then 14 days of runs</td><td>Crons 1 and 2, ledger, robots, breaker, <code>status.json</code>, digest, watchdog, <code>PUBLISH=off</code>. No photo fetched, nothing written but <code>status.json</code> and STATE.</td><td>Replay test: remove the last dozen mugs from the ledger, the detector finds exactly those from the saved sitemaps. Two weeks of daily runs with no false candidate and no 429. Watchdog test mail received (P5, P6).</td></tr>
+<tr><td><b>M2.2 App, on device</b></td><td>7.75 (A1 to A8 plus the rest of A9)</td><td>Section 5, behind a flag that is off in release builds until the replay passes.</td><td>T1 meets its bars, T2 ran on your phone, T3 green, Opus review of A4 and the matcher changes done.</td></tr>
+<tr><td><b>M2.3 Release writer and Mac tools</b></td><td>4.25 (Worker build cron and release writer 3.0, publish.py 1.25)</td><td>Cron 3, G0 to G2 and G5, photo fetch, names, the mini release, staging prefix, <code>publish.py pull</code> and guards (P9).</td><td>T4 and T5 green. A staged release is published, rolled back and taken down. Opus review of the release writer.</td></tr>
+<tr><td><b>M2.4 Go live</b></td><td>1.0 (end to end 0.5, runbook and switches 0.5)</td><td>T6 on your phone against staging, then P8.</td><td>Two weeks of clean shadow runs, T1 to T7 green, the app update is in closed testing, and one real new mug (or a forced known one) went through unattended: raw photo on R2, row live, phone cut it out, scan finds it.</td></tr>
+<tr><td><s>M2.5 If blocked</s></td><td>0</td><td>Deleted 21 Dec. A block means <code>IMAGES = manual</code>, a one-line config change.</td><td>-</td></tr>
+</table>
+<p><b>Total:</b> 1.0 + 2.25 + 7.75 + 4.25 + 1.0 = <b>16.25 agent-days</b>. The v1 cluster plan was 8.5 for the core. The extra days are the app work that v1 did on a server (cut-out, vectors, twin check) and the Mac tool changes that a second writer needs. Builders: Sonnet. Reviews one tier up (Opus) for the matcher change (A4), the release writer and the <code>publish.py</code> changes, because they decide what reaches phones.</p>
+
+<h2>10. Failure modes</h2>
+<table>
+<tr><th>What breaks</th><th>What happens</th></tr>
+<tr><td>Shop answers 429, 403 or a challenge</td><td>That host stops, waits, doubles the wait up to 14 days. Digest. We do not evade. If photos stay blocked, <code>IMAGES = manual</code> (decision 8).</td></tr>
+<tr><td>Worker over its CPU or subrequest limit</td><td>The run is cut off before any manifest write; the next day retries. The watchdog sees a stale heartbeat only after 10 days, so the CPU numbers are asserted in T4 and measured in M2.0.</td></tr>
+<tr><td>Worker and Mac publish at the same time</td><td>The manifest write is conditional on the ETag; the loser stops. <code>publish.py</code> refuses to publish while live has rows it lacks.</td></tr>
+<tr><td>Shop restructures handles or the sitemap</td><td>Parsed fresh each day. The budget (3 new rows) trips if 90 products suddenly look new; everything is held.</td></tr>
+<tr><td>Wrong or messy photo (lifestyle shot, two mugs, box)</td><td>The Worker checks bytes only. The phone's mask check refuses it and uses the plain crop; the vectors of a bad crop are poor, so that mug is simply hard to scan until you add a curated photo. The Worker cannot see this, so the digest does not list it; the replay test (T1) reports the expected failure rate instead.</td></tr>
+<tr><td>A device-made mug steals matches from a curated one</td><td>Ask-only rule: it never auto-adds. T1 (c) measures the steal rate once; a twin (0.92 and up) is recorded on the phone and shown in the top 5.</td></tr>
+<tr><td>Phone or model differences</td><td>Vectors are made by the phone's own model file, so they match that phone's queries. The SHA-8 check remakes them after a model change.</td></tr>
+<tr><td>Raw photo removed after a notice</td><td>Takedown (4.6). Phones that already cached it drop it at the next catalog refresh; until then it sits in the app's private folder only.</td></tr>
+<tr><td>Cloudflare or workers.dev trouble</td><td>Nothing is lost, only late. The watchdog is a separate Worker, but it too is on Cloudflare; a full Cloudflare outage silences both. Accepted: the catalog and the app are also on Cloudflare then.</td></tr>
+<tr><td>Prompt injection from shop text</td><td>No model reads shop text in the cloud any more. Names are plain strings, length-limited and checked by a pattern.</td></tr>
+</table>
+
+<h2>11. Cost</h2>
+<table>
+<tr><th>Item</th><th>Cost</th></tr>
+<tr><td>Workers, R2, cron</td><td>Free plan: a few hundred requests a day at most; R2 adds a few hundred KB per new mug (about 35 MB live today, no egress fee). Workers Paid (5 USD a month) only if the M2.0 spike says CPU does not fit; optional, and it comes back to you.</td></tr>
+<tr><td>Claude</td><td>None at run time. Only the build work of the plan above.</td></tr>
+<tr><td>Phones</td><td>100 to 500 KB per new mug, plus the small catalog file (a few KB changed each time) and the cut-out time in the background.</td></tr>
+<tr><td>Servers at home</td><td>None.</td></tr>
+</table>
+
+<h2>12. Not verified</h2>
+<ul>
+<li>That moominarabia.com answers a Cloudflare Worker at all (M2.0).</li>
+<li>That each stage fits in 10 ms of CPU on the free plan. The Python regex timing (0.5 ms for 362 KB) is the only number I have.</li>
+<li>That R2 conditional writes (<code>onlyIf</code> in the binding, <code>If-Match</code> in the S3 API for the Mac) behave as the documentation says (M2.0).</li>
+<li>That the per-market product JSON works for coming-soon mugs (the earlier fetch used <code>/no-no/products.json</code> and it worked on 17 Dec; the per-product form is untested).</li>
+<li>That the on-device vectors are as good as the curated ones: the whole point of T1. Not known yet. The MagicTouch spike showed top-1 78 percent (90 without a hand) against 95 for a perfect mask on synthetic scenes; ML Kit was never measured on the same set. Shop packshots on a white background are the easy case, but that is a guess until T1 and T2.</li>
+<li>That Email Routing can be enabled on a domain you have on Cloudflare (P5), and that the Play Data safety form needs no change for the extra download (A8 checks).</li>
+<li>Terms of the retailers and shop.moomin.com beyond robots.txt and <code>agents.md</code>: not read, not used.</li>
+</ul>
+<p class="note">Sources read for this version: v1 of this plan, the handover, <code>tools/publish/publish.py</code> and its README, <code>lib/models</code>, <code>lib/data/catalog_refresh.dart</code>, <code>personal_refs.dart</code>, <code>vector_file.dart</code>, <code>lib/logic/mug_index.dart</code>, <code>tools/recognition</code>, the on-device segmentation report, Cloudflare's Workers limits page (free plan: 10 ms CPU per cron run, 50 subrequests including R2 calls, 5 crons per account, 15 minutes wall time), and ADR-0024 for the ntfy server (no longer used: alerts go by email). The cluster side (a CronJob in k8s-temp-prod with a sealed secret and a Cilium FQDN rule) was researched and dropped; the notes are not needed.</p>
+
+</main>
+</body>
+</html>

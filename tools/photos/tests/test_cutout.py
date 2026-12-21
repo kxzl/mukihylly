@@ -432,6 +432,28 @@ def test_close_cut_by_hand_leaves_the_paper_look_alone(tmp_path, monkeypatch):
         cutout.bake_close(path, "hand")
 
 
+def test_a_note_or_a_scale_is_no_edit_of_the_photo(tmp_path, monkeypatch):
+    path = tmp_path / "mug.png"
+    synthetic().save(path)
+    edits = tmp_path / "masks"
+    edits.mkdir()
+    (edits / "big.json").write_text(json.dumps({"note": "for people", "close": {"scale": 1.0}}))
+    monkeypatch.setattr(cutout, "EDITS_DIR", edits)
+    seen = []
+    load = cutout.load_rgb_mask
+
+    def spy(src, st, *args):
+        seen.append(st.isolate)
+        return load(src, st, *args)
+
+    monkeypatch.setattr(cutout, "load_rgb_mask", spy)
+    noted, _ = cutout.bake_close(path, "big")
+    (edits / "big.json").unlink()
+    plain, _ = cutout.bake_close(path, "big")
+    assert seen == [False, False]
+    assert (noted == plain).all()
+
+
 def test_mend_mirrored_gives_a_whole_body_and_an_arm_that_reaches_it():
     h, w = 400, 500
     yy, xx = np.mgrid[0:h, 0:w]

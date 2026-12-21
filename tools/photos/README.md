@@ -56,7 +56,7 @@ side. No shadow is baked: the pack entry carries `"foot": [left, right, row]` an
 before it compares, so `catalog.vec` must come from paper masters. `tools/recognition` refuses a pack with `foot`. A new
 look of the pack alone needs no new vectors: publish it with the `catalog.vec` that is live.
 
-An edits file may also hold `thresh` (the background limit for this photo's close cut).
+Its `close` object may also hold `thresh` (the background limit for this photo's close cut).
 
 ## Mug only
 

@@ -934,6 +934,7 @@ def bake_close(src: Path | str, name: str, cc: CloseCut = CLOSE, thresh: int | N
     st, ss = STYLE, CLOSE_SS
     side = OUT * ss
     edits = load_edits(name) or {}
+    edits.pop("note", None)  # words for people, not an edit
     own = edits.pop("close", {})
     size = edits.pop("size", None) if own else None
     thresh = own.get("thresh", thresh) or st.white_thresh

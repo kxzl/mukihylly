@@ -8,6 +8,7 @@ import 'screens/about_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mug_detail_screen.dart';
 import 'screens/new_phone_screen.dart';
+import 'screens/scanner_page.dart';
 import 'screens/scenery_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sponsors_screen.dart';
@@ -26,6 +27,9 @@ abstract final class AppRoutes {
   static const String about = '/settings/about';
   static const String sponsors = '/settings/sponsors';
   static const String newPhone = '/settings/new-phone';
+
+  /// What the camera still needs, when it cannot open yet.
+  static const String scanner = '/scanner';
 
   /// The screen the app opens with and goes back to: the tab of the "Opens
   /// with" setting.
@@ -110,6 +114,7 @@ abstract final class AppRoutes {
         wishlistOnly: uri.queryParameters['wishlist'] == '1',
       ),
       ['overview'] => const HomeScreen(tab: HomeTab.overview),
+      ['scanner'] => const ScannerPage(),
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['settings'] => const SettingsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),

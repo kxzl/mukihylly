@@ -1,52 +1,51 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/theme/app_theme.dart';
-import 'package:mukihylly/ui/widgets/add_mug.dart';
+import 'package:mukihylly/ui/book/book.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
-/// A ghost mug that opens the Add choice, the way the shelf wires it.
-Future<void> pumpGhost(
-  WidgetTester tester, {
-  VoidCallback? onCamera,
-  required VoidCallback onList,
-}) => tester.pumpWidget(
-  MaterialApp(
-    theme: AppTheme.light,
-    home: Scaffold(
-      body: Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 110,
-          child: Builder(
-            builder: (context) => GhostMug(
-              size: 100,
-              onTap: () => onCamera == null
-                  ? onList()
-                  : showAddMugChoice(
-                      context,
-                      onCamera: onCamera,
-                      onList: onList,
-                    ),
-            ),
+import '../../helpers/fake_catalog.dart';
+
+/// A ghost mug that opens the Add choice, the way the shelf wires it, inside
+/// the app: the choice reads what the app knows about the scanner.
+Future<void> pumpGhost(WidgetTester tester, {VoidCallback? onTap}) async {
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: sampleCatalog()),
+      collection: fakeCollection(
+        entries: {
+          sampleCatalog().mugs.first.id: CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026),
           ),
-        ),
+        },
       ),
     ),
-  ),
-);
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   final add = find.byType(GhostMug);
   final camera = find.byKey(const ValueKey('add-camera'));
   final list = find.byKey(const ValueKey('add-list'));
 
+  Future<void> openChoice(WidgetTester tester) async {
+    await pumpGhost(tester);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('says "Add a mug" to a screen reader as one button', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await pumpGhost(tester, onList: () {});
+    await pumpGhost(tester);
     expect(find.bySemanticsLabel(Strings.addLabel), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel(Strings.addLabel)),
@@ -60,76 +59,59 @@ void main() {
         isEnabled: true,
       ),
     );
-    // The whole cell takes the tap: as wide as the parent and as high as a
-    // shelf mug.
-    expect(tester.getSize(add), const Size(110, 100));
     handle.dispose();
   });
 
-  testWidgets('without a camera a tap goes straight to the list', (
-    tester,
-  ) async {
-    var lists = 0;
-    await pumpGhost(tester, onList: () => lists++);
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    expect(lists, 1);
-    expect(find.text(Strings.addChoiceTitle), findsNothing);
-  });
-
-  testWidgets('with a camera a tap offers both doors', (tester) async {
-    var cameras = 0;
-    var lists = 0;
-    await pumpGhost(tester, onCamera: () => cameras++, onList: () => lists++);
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    expect(find.text(Strings.addChoiceTitle), findsOneWidget);
+  testWidgets('without the scanner a tap still offers both doors, and says '
+      'what the camera needs', (tester) async {
+    await openChoice(tester);
+    expect(camera, findsOneWidget);
+    expect(list, findsOneWidget);
     expect(find.text(Strings.addCameraTitle), findsOneWidget);
     expect(find.text(Strings.addListTitle), findsOneWidget);
-    // Nothing ran yet.
-    expect(cameras + lists, 0);
-
-    await tester.tap(camera);
-    await tester.pumpAndSettle();
-    expect(cameras, 1);
-    expect(lists, 0);
-    expect(find.text(Strings.addChoiceTitle), findsNothing);
+    expect(
+      find.text(Strings.addCameraNeeds(Strings.megabytes(25000000))),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('the list door runs the list', (tester) async {
-    var cameras = 0;
-    var lists = 0;
-    await pumpGhost(tester, onCamera: () => cameras++, onList: () => lists++);
-    await tester.tap(add);
+  testWidgets('the camera door opens the page that gets the scanner', (
+    tester,
+  ) async {
+    await openChoice(tester);
+    await tester.tap(camera);
     await tester.pumpAndSettle();
+    expect(find.byType(ScannerPage), findsOneWidget);
+    expect(find.text(Strings.scanGetTitle), findsOneWidget);
+  });
+
+  testWidgets('the name door runs the list', (tester) async {
+    await openChoice(tester);
     await tester.tap(list);
     await tester.pumpAndSettle();
-    expect(lists, 1);
-    expect(cameras, 0);
+    expect(camera, findsNothing);
+    final tabs = tester.widget<BookTabs>(find.byType(BookTabs));
+    expect(tabs.selected, HomeTab.missing.index);
   });
 
   testWidgets('Cancel closes the choice and runs nothing', (tester) async {
-    var ran = 0;
-    await pumpGhost(tester, onCamera: () => ran++, onList: () => ran++);
-    await tester.tap(add);
-    await tester.pumpAndSettle();
+    await openChoice(tester);
     await tester.tap(find.text(Strings.dialogCancel));
     await tester.pumpAndSettle();
-    expect(ran, 0);
-    expect(find.text(Strings.addChoiceTitle), findsNothing);
+    expect(camera, findsNothing);
+    expect(find.byType(ScannerPage), findsNothing);
+    expect(add, findsOneWidget);
   });
 
   testWidgets('both doors are big, labelled buttons', (tester) async {
     final handle = tester.ensureSemantics();
-    await pumpGhost(tester, onCamera: () {}, onList: () {});
-    await tester.tap(add);
-    await tester.pumpAndSettle();
+    await openChoice(tester);
     for (final door in [camera, list]) {
-      expect(tester.getSize(door).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(door).height, greaterThanOrEqualTo(56));
     }
     expect(
       find.bySemanticsLabel(
-        '${Strings.addCameraTitle}. ${Strings.addCameraLine}',
+        '${Strings.addListTitle}. ${Strings.addListLine}',
       ),
       findsOneWidget,
     );
@@ -139,7 +121,7 @@ void main() {
   testWidgets('the drawing stays inside its box and is not a tap target', (
     tester,
   ) async {
-    await pumpGhost(tester, onList: () {});
+    await pumpGhost(tester);
     final drawing = find.byType(GhostMugDrawing);
     expect(drawing, findsOneWidget);
     final box = tester.getRect(drawing);

@@ -71,7 +71,7 @@ void main() {
         await open(tester, route);
 
         expect(signTitle(title), findsOneWidget, reason: route);
-        expect(find.text(Strings.emptyShelfTitle), findsNothing, reason: route);
+        expect(find.text(Strings.addFirstTitle), findsNothing, reason: route);
 
         await tester.tap(backButton);
         await tester.pumpAndSettle();
@@ -95,16 +95,16 @@ void main() {
 
     testWidgets('both home tabs open', (tester) async {
       await pumpApp(tester, tall: true);
-      expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+      expect(find.text(Strings.addFirstTitle), findsOneWidget);
 
       await tester.tap(find.text(Strings.tabMissing));
       await tester.pumpAndSettle();
       expect(find.text(firstMug.name), findsOneWidget);
-      expect(find.text(Strings.emptyShelfTitle), findsNothing);
+      expect(find.text(Strings.addFirstTitle), findsNothing);
 
       await tester.tap(find.text(Strings.tabShelf));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+      expect(find.text(Strings.addFirstTitle), findsOneWidget);
     });
 
     testWidgets('an unknown name opens the home screen', (tester) async {
@@ -192,10 +192,10 @@ void main() {
       expect(find.text(Strings.overviewOwned), findsOneWidget);
     });
 
-    testWidgets('empty shelf button goes to Not yet owned', (tester) async {
+    testWidgets('the empty shelf\'s Find by name goes to the list', (tester) async {
       await pumpApp(tester, tall: true);
 
-      await tester.tap(find.text(Strings.emptyShelfButton));
+      await tester.tap(find.text(Strings.addListTitle));
       await tester.pumpAndSettle();
 
       expect(find.text(firstMug.name), findsOneWidget);

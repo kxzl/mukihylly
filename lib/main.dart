@@ -144,7 +144,10 @@ Future<void> main() async {
       recognitionFiles: recognitionFiles,
       random: Random(sceneSeed),
       capture: _captureServices(documents, photoStore, migrator),
-      matcher: await _matcher(documents, repository),
+      matcher: _fakeMatcher ? _fake(repository) : null,
+      loadMatcher: _fakeMatcher || !(Platform.isAndroid || Platform.isIOS)
+          ? null
+          : () => TfliteMugMatcher.ifInstalled(documents),
     ),
   );
   // Moves the PNG photos of earlier versions to WebP, one at a time, once the
@@ -220,18 +223,8 @@ CaptureServices _captureServices(
   );
 }
 
-/// The mug recogniser when its model and vectors were put on the phone, else
-/// null. Only looks at the files: the model loads at the first match. A debug
-/// build started with `--dart-define=MATCHER=fake` gets the fake one instead.
-Future<MugMatcher?> _matcher(
-  Directory documents,
-  CatalogRepository repository,
-) async {
-  if (_fakeMatcher) {
-    return FakeMugMatcher(
-      () => [for (final m in repository.value.catalog?.mugs ?? const []) m.id],
-    );
-  }
-  if (!Platform.isAndroid && !Platform.isIOS) return null;
-  return TfliteMugMatcher.ifInstalled(documents);
-}
+/// The matcher of a debug build started with `--dart-define=MATCHER=fake`.
+/// The real one is made, and made again after a download, by the app.
+MugMatcher _fake(CatalogRepository repository) => FakeMugMatcher(
+  () => [for (final m in repository.value.catalog?.mugs ?? const []) m.id],
+);

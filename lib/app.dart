@@ -19,6 +19,7 @@ import 'data/image_pack_repository.dart';
 import 'data/scene_pack_repository.dart';
 import 'data/recognition_repository.dart';
 import 'data/collection_store.dart';
+import 'data/matcher_host.dart';
 import 'l10n/l10n.dart';
 import 'data/treat_store.dart';
 import 'logic/mug_matcher.dart';
@@ -66,6 +67,7 @@ class MukihyllyApp extends StatefulWidget {
     this.treat,
     this.capture,
     this.matcher,
+    this.loadMatcher,
   });
 
   /// The catalog the screens read.
@@ -128,6 +130,10 @@ class MukihyllyApp extends StatefulWidget {
   /// vectors are on the phone (and in tests): the feature is then absent.
   final MugMatcher? matcher;
 
+  /// Makes a matcher for the quick scan files on the phone. The app calls it
+  /// at start and whenever the files change. Used in place of [matcher].
+  final Future<MugMatcher?> Function()? loadMatcher;
+
   @override
   State<MukihyllyApp> createState() => _MukihyllyAppState();
 }
@@ -171,9 +177,15 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   late final CatalogImages _images =
       widget.images ?? CatalogImages(pack: _pack, refresh: _refresh);
 
+  late final MatcherHost? _scanner = switch (widget.loadMatcher) {
+    null => null,
+    final load => MatcherHost(load: load, files: _recognition),
+  };
+
   @override
   void initState() {
     super.initState();
+    unawaited(_scanner?.reload());
     // Counts the changes for the backup reminder.
     _backupStatus.watch(widget.collection);
     // The treat and the rating request wait for the first frame.
@@ -184,6 +196,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
 
   @override
   void dispose() {
+    unawaited(_scanner?.dispose());
     if (widget.backupStatus == null) _backupStatus.dispose();
     _treat.dispose();
     if (widget.images == null) _images.dispose();
@@ -208,6 +221,8 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
             services: widget.capture,
             child: RecognitionScope(
               matcher: widget.matcher,
+              live: _scanner?.current,
+              reload: _scanner?.reload,
               child: SceneScope(
                 session: _scenes,
                 child: TreatScope(
@@ -260,7 +275,7 @@ class _AppShell extends StatefulWidget {
   State<_AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<_AppShell> {
+class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
   String? _language;
 
   /// The settings the last build of the shell used. The shell rebuilds only
@@ -274,8 +289,19 @@ class _AppShellState extends State<_AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.store.addListener(_onCollection);
   }
+
+  /// The phone's language list changed while the app runs.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final chosen = widget.store.value.settings.language;
+    if (_languageFor(chosen) != _language) setState(() {});
+  }
+
+  static String _languageFor(String chosen) =>
+      L10n.resolve(chosen, WidgetsBinding.instance.platformDispatcher.locales);
 
   @override
   void didUpdateWidget(_AppShell oldWidget) {
@@ -293,6 +319,7 @@ class _AppShellState extends State<_AppShell> {
   @override
   void dispose() {
     widget.store.removeListener(_onCollection);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -300,7 +327,7 @@ class _AppShellState extends State<_AppShell> {
   /// the first frame, rebuilds every widget: most of them read `Strings` and
   /// do not depend on anything that tells them the language changed.
   void _applyLanguage(String code) {
-    L10n.setLanguage(code);
+    L10n.setLanguage(_languageFor(code));
     final previous = _language;
     _language = L10n.language;
     if (previous != null && previous != _language) {

@@ -205,6 +205,25 @@ void main() {
     );
   });
 
+  test('a download cut off by closing the app leaves nothing behind, and the '
+      'next one gets both files', () async {
+    publish(m: model, v: vectors);
+    await start();
+    folder().createSync(recursive: true);
+    file('model.tflite.tmp').writeAsBytesSync(model.sublist(0, 100));
+    await files.restore();
+    expect(file('model.tflite.tmp').existsSync(), isFalse);
+    expect(files.value.installed, isFalse);
+
+    // The app was closed between the two renames: the model alone.
+    file('model.tflite').writeAsBytesSync(model);
+    await files.restore();
+    expect(files.value.installed, isFalse);
+    await files.download();
+    expect(files.value.installed, isTrue);
+    expect(files.value.failure, isNull);
+  });
+
   group('a bad download keeps the old files and shows an error:', () {
     Future<void> expectUntouched(Uint8List oldModel, Uint8List oldVec) async {
       expect(files.value.error, Strings.quickScanDownloadFailed);

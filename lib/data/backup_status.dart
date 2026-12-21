@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -18,12 +19,12 @@ enum CopyProblem {
 
 /// What the app remembers about backups: when the last backup file and the
 /// last automatic copy were made, how many changes came since, the folder of
-/// the automatic copy, and which files this install wrote into each folder.
+/// the automatic copy, and the tag in this install's file names.
 ///
 /// It lives in `<documents>/backup_state.json`, which no backup rule includes.
 /// That is on purpose: a phone that was restored starts at "never", a folder
-/// permission does not move to another phone, and a second phone must not
-/// believe it wrote the first one's copies.
+/// permission does not move to another phone, and a second phone must not get
+/// the first one's tag.
 class BackupStatus extends ChangeNotifier {
   /// [file] is the state file, or null for a status that is not saved (tests,
   /// preview).
@@ -47,7 +48,10 @@ class BackupStatus extends ChangeNotifier {
   int _uncopied = 0;
   DateTime? _remindAfter;
   bool _remindersOff = false;
-  final Map<String, Set<String>> _written = {};
+  String? _tag;
+  String? _savedTag;
+  DateTime? _failingSince;
+  DateTime? _copyWarnedAt;
   bool _loaded = false;
   bool _dirty = false;
   Future<void> _writing = Future.value();
@@ -86,9 +90,12 @@ class BackupStatus extends ChangeNotifier {
   /// True when the user turned the reminders off.
   bool get remindersOff => _remindersOff;
 
-  /// The names of the files this install wrote into [folder]. Only these may
-  /// be replaced or deleted. Empty when the state file is lost.
-  Set<String> writtenIn(String folder) => {...?_written[folder]};
+  /// Since when every automatic copy has failed, or null when the last one
+  /// worked.
+  DateTime? get failingSince => _failingSince;
+
+  /// When the user was last told that the automatic copy stopped working.
+  DateTime? get copyWarnedAt => _copyWarnedAt;
 
   /// True when the automatic copy has a folder.
   bool get copyOn => _folder != null;
@@ -145,14 +152,10 @@ class BackupStatus extends ChangeNotifier {
     _unsaved += count('unsaved');
     _uncopied += count('uncopied');
     _remindersOff = json['remindersOff'] == true;
-    final written = json['written'];
-    if (written is Map) {
-      for (final MapEntry(:key, :value) in written.entries) {
-        if (key is String && value is List) {
-          _written[key] = value.whereType<String>().toSet();
-        }
-      }
-    }
+    final tag = text('tag');
+    if (tag != null && _tagShape.hasMatch(tag)) _tag = _savedTag = tag;
+    _failingSince = time('failingSince');
+    _copyWarnedAt = time('copyWarnedAt');
   }
 
   /// Starts counting the changes in [store]. Call once, after the store has
@@ -197,6 +200,7 @@ class BackupStatus extends ChangeNotifier {
     final now = _now();
     _lastTryAt = now;
     _problem = problem;
+    _failingSince = problem == null ? null : _failingSince ?? now;
     if (problem == null) {
       _lastCopyAt = now;
       // [covered] is the count when the copy took its document: changes made
@@ -214,19 +218,32 @@ class BackupStatus extends ChangeNotifier {
     _folder = folder;
     _folderName = name;
     _problem = null;
+    _failingSince = null;
     _lastTryAt = null;
     _change();
   }
 
-  /// Records [names] as the files this install has in [folder]. Kept when the
-  /// folder is changed or the copy turned off, for when it is picked again.
-  void setWritten(String folder, Set<String> names) {
-    if (setEquals(writtenIn(folder), names)) return;
-    if (names.isEmpty) {
-      _written.remove(folder);
-    } else {
-      _written[folder] = {...names};
+  /// The short random tag in the name of every automatic copy of this install,
+  /// made on the first call and saved before it is returned. Null when it
+  /// cannot be saved: then nothing may be written under it.
+  Future<String?> installTag() async {
+    if (_tag == null) {
+      final random = Random.secure();
+      _tag = [for (var i = 0; i < 6; i++) random.nextInt(36).toRadixString(36)]
+          .join();
+      _dirty = true;
     }
+    if (file == null) return _tag;
+    if (_savedTag != _tag) {
+      _dirty = true;
+      await save();
+    }
+    return _savedTag == _tag ? _tag : null;
+  }
+
+  /// The user was told that the automatic copy stopped working.
+  void noteCopyWarned() {
+    _copyWarnedAt = _now();
     _change();
   }
 
@@ -235,6 +252,7 @@ class BackupStatus extends ChangeNotifier {
     _folder = null;
     _folderName = null;
     _problem = null;
+    _failingSince = null;
     _lastTryAt = null;
     _change();
   }
@@ -274,8 +292,10 @@ class BackupStatus extends ChangeNotifier {
     try {
       await file.parent.create(recursive: true);
       final part = File('${file.path}.part');
-      await part.writeAsString(jsonEncode(_toJson()), flush: true);
+      final json = _toJson();
+      await part.writeAsString(jsonEncode(json), flush: true);
       await part.rename(file.path);
+      _savedTag = json['tag'] as String?;
     } catch (_) {
       _dirty = true;
     }
@@ -292,13 +312,15 @@ class BackupStatus extends ChangeNotifier {
     'unsaved': _unsaved,
     'uncopied': _uncopied,
     'remindersOff': _remindersOff,
-    'written': {
-      for (final e in _written.entries) e.key: e.value.toList()..sort(),
-    },
+    'tag': _tag,
+    'failingSince': _failingSince?.toIso8601String(),
+    'copyWarnedAt': _copyWarnedAt?.toIso8601String(),
   };
 
   /// True once [load] has finished.
   bool get loaded => _loaded;
+
+  static final RegExp _tagShape = RegExp(r'^[a-z0-9]{6}$');
 }
 
 /// Why a reminder is due. The screen picks the words.
@@ -311,6 +333,9 @@ enum ReminderKind {
 
   /// The collection has reached ten mugs and was never backed up.
   never,
+
+  /// The automatic copy has not worked for a week.
+  copyStopped,
 }
 
 /// The answer of [BackupReminder.evaluate].
@@ -345,6 +370,10 @@ abstract final class BackupReminder {
   /// unnecessary.
   static const int copyFreshDays = 7;
 
+  /// Days of a failing automatic copy before the user is told, and the least
+  /// days between two such notes.
+  static const int copyStoppedDays = 7;
+
   /// The reminder due now, or null. [mugs] is the number of marked mugs.
   static ReminderDue? evaluate({
     required BackupStatus status,
@@ -352,6 +381,15 @@ abstract final class BackupReminder {
     required DateTime now,
   }) {
     if (!status.loaded || status.remindersOff) return null;
+    // Not held back by [wait]: this one has its own, shorter pause.
+    final failing = status.failingSince;
+    final warned = status.copyWarnedAt;
+    if (status.copyOn &&
+        failing != null &&
+        now.difference(failing).inDays >= copyStoppedDays &&
+        (warned == null || now.difference(warned).inDays >= copyStoppedDays)) {
+      return const ReminderDue(ReminderKind.copyStopped);
+    }
     final after = status.remindAfter;
     if (after != null && now.isBefore(after)) return null;
     final copy = status.lastCopyAt;

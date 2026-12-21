@@ -296,4 +296,30 @@ void main() {
       expect((await due(failed))!.kind, ReminderKind.changes);
     });
   });
+
+  test('a copy that failed for a week is told, at most weekly', () async {
+    var now = DateTime(2026, 12, 1);
+    final status = BackupStatus(now: () => now);
+    addTearDown(status.dispose);
+    await status.load();
+    status.setFolder('content://tree/mk', 'Mk');
+    status.noteCopyTried(problem: CopyProblem.failed);
+    status.remindLater(BackupReminder.wait);
+    ReminderKind? due() =>
+        BackupReminder.evaluate(status: status, mugs: 1, now: now)?.kind;
+
+    now = DateTime(2026, 12, 7);
+    status.noteCopyTried(problem: CopyProblem.lost);
+    expect(due(), isNull, reason: 'six days');
+    now = DateTime(2026, 12, 8);
+    expect(due(), ReminderKind.copyStopped);
+    status.noteCopyWarned();
+    now = DateTime(2026, 12, 14);
+    expect(due(), isNull);
+    now = DateTime(2026, 12, 15);
+    expect(due(), ReminderKind.copyStopped);
+    status.noteCopyTried();
+    expect(status.failingSince, isNull);
+    expect(due(), isNull);
+  });
 }

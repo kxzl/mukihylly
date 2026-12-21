@@ -6,6 +6,7 @@ import '../../../data/backup_status.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
+import '../../collection_scope.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 import 'backup_actions.dart';
@@ -89,11 +90,19 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
     if (!announce || !mounted || written == null) return;
     final status = BackupScope.statusOf(context);
     final problem = written == true ? null : status.problem;
-    // Skipped (another copy or export runs): no claim either way.
-    if (written == false && problem == null) return;
+    var message = Strings.copySaved;
+    if (problem != null) {
+      message = _problemText(problem);
+    } else if (written == false) {
+      // Nothing was copied: say why in one line, never "saved".
+      final store = CollectionScope.storeOf(context);
+      message = store.value.entries.isEmpty && !store.readOnly
+          ? Strings.copyNothingYet
+          : Strings.copyNotNow;
+    }
     StickyNoteToast.show(
       context,
-      message: problem == null ? Strings.copySaved : _problemText(problem),
+      message: message,
       tint: problem == null ? StickyTint.lamp : StickyTint.heart,
       isError: problem != null,
     );

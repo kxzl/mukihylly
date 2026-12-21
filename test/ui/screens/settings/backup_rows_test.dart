@@ -51,12 +51,7 @@ class _Picker extends FolderCopyPlatform {
   Future<List<String>> list(String uri) async => const [];
 
   @override
-  Future<String?> write(
-    String uri,
-    String name,
-    String path, {
-    required bool replace,
-  }) async => name;
+  Future<void> write(String uri, String name, String path) async {}
 
   @override
   Future<void> delete(String uri, String name) async {}
@@ -359,6 +354,21 @@ void main() {
 
       expect(rig.copy.copies, 1);
       expect(find.text(Strings.copySaved), findsNothing);
+      expect(find.text(Strings.copyNotNow), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('an empty shelf is said in one line', (tester) async {
+      final rig = await pump(tester, entries: {});
+      rig.copy.skip = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copyNothingYet), findsOneWidget);
+      expect(find.text(Strings.copySaved), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('a lost folder is said calmly, with a way to pick again', (
@@ -423,6 +433,23 @@ void main() {
       expect(status.remindAfter, isNull);
     });
 
+    testWidgets('says when the automatic copy stopped, once', (tester) async {
+      final status = await statusWith(
+        tester,
+        '{"folder":"content://tree/x","problem":"failed",'
+        '"lastTryAt":"${DateTime.now().toIso8601String()}",'
+        '"failingSince":"2026-10-01T10:00:00.000"}',
+      );
+      await pump(tester, status: status, route: AppRoutes.shelf);
+
+      await tester.pump(BackupReminderHost.defaultDelay);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(Strings.remindCopyStopped), findsOneWidget);
+      expect(status.copyWarnedAt, isNotNull);
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
     testWidgets('does not come when nothing is due', (tester) async {
       final status = await statusWith(tester, '{}');
       await pump(tester, status: status, route: AppRoutes.shelf);
@@ -478,6 +505,9 @@ void main() {
           Strings.copyNow,
           Strings.copyTurnOff,
           Strings.copySaved,
+          Strings.copyNothingYet,
+          Strings.copyNotNow,
+          Strings.remindCopyStopped,
           Strings.copyWorking,
           Strings.sizeTitle,
           Strings.sizeState('4.2 MB'),

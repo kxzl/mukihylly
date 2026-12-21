@@ -1,13 +1,18 @@
-"""Bakes real mug photos into the style C paper cut-out of the image pack.
+"""Bakes real mug photos into the pictures of the image pack. One photo in, one 512 px WebP with alpha out.
 
-One photo in, one 512 px WebP with alpha out: the mug cut free of its background, a loose scissor cut round it
-with a paper-toned margin, a lighter fibre rim, a thin pencil edge line and a flat hard-edged shadow. The app draws
-the result bare (no print card). See README.md and docs/SPEC.md section 6 (the pack entry flag `cutout`).
+Two looks:
+- `close` (the pack, class [CloseCut], `bake_close`): the china itself, cut at its edge, the handle opening open, a thin
+  graphite line, no paper and no shadow. The app draws the shadow where the mug stands (pack entry key `foot`).
+- `paper` (style C, class [StyleC], `bake`): a loose scissor cut with a paper margin and a baked shadow. The user's own
+  photos look like this, and so do the recognition masters: the phone turns a scan into this very look before it is
+  compared, so `catalog.vec` must be built from it whatever the pack shows.
 
-    uv run python -I cutout.py bake SRC_DIR OUT_DIR [--pack FILE] [--thresh N] [--jobs N]
-    uv run python -I cutout.py one SRC OUT.webp [--name ID]
+See README.md and docs/SPEC.md section 6 (the pack entry keys `cutout` and `foot`).
 
-Every number of the look is in [STYLE] (class [StyleC]). The Dart port (a later pull request) reads the same table;
+    uv run python -I cutout.py bake SRC_DIR OUT_DIR [--pack FILE] [--thresh N] [--jobs N] [--style close|paper]
+    uv run python -I cutout.py one SRC OUT.webp [--name ID] [--style close|paper]
+
+Every number of the paper look is in [STYLE] (class [StyleC]). The Dart port (a later pull request) reads the same table;
 change a number there, in the README table and in the Dart constants together.
 """
 
@@ -23,7 +28,7 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -293,6 +298,8 @@ def apply_edits(rgb, mask, hole, raw, edits: dict):
     - `side: "left"`: the handle is on the left (default right).
     - `handle: "mirror"`: the handle is rebuilt from its upper half (`mirror_handle`); `paint` then repaints the
       upper half before it is mirrored.
+    - `close`: read by the close cut only (`bake_close`), so it never changes the paper look or the masters: `thresh`
+      (background limit), `scale` (times the common size), `erase`, `hole`, or the whole outline by hand, `body` + `handle` + `hole`.
     - `size`: [w, h] of the photo the polygons were drawn on; another photo under the same name is refused, so stale
       edits never land on a new picture."""
     h, w = mask.shape
@@ -799,6 +806,158 @@ def bake(src: Path | str, name: str, st: StyleC = STYLE, thresh: int | None = No
     return to_rgba(out_rgb, out_a)
 
 
+# ---------------------------------------------------------------- the close cut (the pack pictures)
+@dataclass(frozen=True)
+class CloseCut:
+    """The look of the pack pictures the app shows: the china itself, cut at its edge, the handle opening open, no
+    paper and no shadow (the app draws the shadow where the mug stands). Lengths are in OUT (512 px) units."""
+
+    body_height: float = 384.0
+    """Height of the mug body on the canvas: every mug has the same, so they look the same size side by side."""
+    max_width: float = 496.0
+    """A wide piece (a bowl) is made smaller until body and handle fit this."""
+    foot_y: float = 504.0
+    """The row the foot stands on, the same for every mug."""
+    smooth_px: float = 1.5
+    """Gaussian sigma that takes the pixel steps out of the outline."""
+    inset_px: float = 0.7
+    """The outline moves in by this much, off the mixed pixels of the old background."""
+    clean_px: float = 1.6
+    """Colours this close to the outline are replaced by the nearest colour further in: no halo."""
+    line_px: float = 2.6
+    """Width of the graphite line just inside the outline."""
+    line_colour: tuple[int, int, int] = (74, 68, 82)
+    line_shade: float = 0.72
+    """Strength of that line on the shadow side (right and below) ..."""
+    line_light: float = 0.26
+    """... and on the lit side. White china on cream paper needs it to be seen."""
+    body_open: float = 0.3
+    """The body is the silhouette opened with a disk of this share of its inscribed radius: the handle vanishes."""
+    dent: float = 0.03
+    """Dents in the body's edge up to this deep (share of its height) are lost white glaze and are filled."""
+    foot_band: float = 0.05
+    """The share of the body height, from the foot up, that says where the mug touches the shelf."""
+
+
+CLOSE = CloseCut()
+CLOSE_SS = 2
+"""Supersample factor of the close cut (its edge has a soft alpha of its own, so 2 is enough)."""
+
+
+def _body(solid: np.ndarray, open_frac: float) -> np.ndarray:
+    """The mug without its handle: the silhouette opened with a disk wider than the handle, the biggest piece. By
+    distances, so a big disk costs nothing."""
+    m = np.pad(solid.astype(np.uint8), 1)
+    d = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+    r = open_frac * float(d.max())
+    core = d > r
+    out = cv2.distanceTransform((~core).astype(np.uint8), cv2.DIST_L2, 5) <= r
+    lab, n = ndi.label(out)
+    if n > 1:
+        out = lab == 1 + int(np.argmax(ndi.sum(out, lab, range(1, n + 1))))
+    return out[1:-1, 1:-1] & solid
+
+
+def open_handle(rgb: np.ndarray, mask: np.ndarray, hole: np.ndarray, cc: "CloseCut", thresh: int):
+    """(mug mask with the handle opening cut out and the body's edge mended, body). The opening is every near-white
+    piece that touches the `hole` of the automatic cut, less what lies on the body (a white print is no opening)."""
+    solid = mask & ~hole
+    hull = _hull(_body(solid, cc.body_open))
+    if hole.any():
+        lab, _ = ndi.label(((rgb.min(2) >= thresh) & mask) | hole)
+        inside = np.bincount(lab[hull & (lab > 0)], minlength=lab.max() + 1)
+        area = np.maximum(np.bincount(lab.ravel()), 1)
+        ids = np.unique(lab[hole])
+        ids = [k for k in ids if k > 0 and inside[k] < 0.5 * area[k]]
+        solid = mask & ~np.isin(lab, ids)
+    # white glaze that melted into a white background leaves dents in the rim and the foot. A mug body is convex: fill
+    # the shallow dents, leave a deep one (the waist over a foot ring) as it is.
+    body = _body(solid, cc.body_open)
+    hull = _hull(body)
+    rows = np.where(body.any(1))[0]
+    dents = hull & ~solid
+    lab, n = ndi.label(dents)
+    if n:
+        # how far each dent reaches in from the hull's edge
+        deep = ndi.maximum(cv2.distanceTransform(np.pad(hull.astype(np.uint8), 1), cv2.DIST_L2, 5)[1:-1, 1:-1], lab, range(1, n + 1))
+        ok = [k for k, v in enumerate(deep, 1) if v <= cc.dent * (rows.max() - rows.min())]
+        solid = solid | np.isin(lab, ok)
+    return solid, hull
+
+
+def _round(poly: list) -> np.ndarray:
+    """A closed polygon with its corners cut twice (Chaikin): a hand-drawn handle without corners."""
+    p = np.array(poly, np.float32)
+    for _ in range(2):
+        q = np.roll(p, -1, axis=0)
+        p = np.stack([0.75 * p + 0.25 * q, 0.25 * p + 0.75 * q], 1).reshape(-1, 2)
+    return p
+
+
+def bake_close(src: Path | str, name: str, cc: CloseCut = CLOSE, thresh: int | None = None):
+    """The close cut of the photo at `src`: (512*512*4 uint8 array, foot). `foot` is [left, right, row], where the
+    mug touches the shelf, in px of the picture; the pack entry carries it and the app puts the shadow there."""
+    st, ss = STYLE, CLOSE_SS
+    side = OUT * ss
+    edits = load_edits(name) or {}
+    own = edits.pop("close", {})
+    size = edits.pop("size", None) if own else None
+    thresh = own.get("thresh", thresh) or st.white_thresh
+    # isolation rounds the corners of the rim: only for the photos with hand edits, which have a ribbon to lose
+    rgb, mask, hole = load_rgb_mask(src, st if edits else replace(st, isolate=False), thresh, edits or None)
+    rgb = normalise_colour(rgb, mask & ~hole, st)
+    if size and list(size) != [mask.shape[1], mask.shape[0]]:
+        raise CutoutError(f"hand edits were drawn on a {size} photo, this one is {[mask.shape[1], mask.shape[0]]}")
+    if "body" in own:
+        body = _poly_mask(mask.shape, [own["body"]])
+        solid = body | (_poly_mask(mask.shape, [_round(own["handle"])]) & ~_poly_mask(mask.shape, [_round(own["hole"])]))
+    else:
+        if "erase" in own:
+            mask, hole = (m & ~_poly_mask(mask.shape, own["erase"]) for m in (mask, hole))
+        solid, body = open_handle(rgb, mask, hole, cc, thresh)
+        if "hole" in own:
+            solid = solid & ~_poly_mask(mask.shape, [_round(own["hole"])])
+    ys, xs = np.where(solid)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    by = np.where((body & solid).any(1))[0]
+    bh = by.max() + 1 - by.min() if len(by) else y1 - y0
+    pad = 8
+    cut = np.s_[max(0, y0 - pad) : y1 + pad, max(0, x0 - pad) : x1 + pad]
+    x0, x1, y1, y0 = x0 - cut[1].start, x1 - cut[1].start, y1 - cut[0].start, y0 - cut[0].start
+    rgb, solid = np.ascontiguousarray(rgb[cut]), solid[cut]
+    scale = min(own.get("scale", 1) * cc.body_height / bh, cc.max_width / (x1 - x0), (cc.foot_y - 4) / (y1 - y0)) * ss
+    # source px to working px: the piece centred across, its foot on foot_y
+    m = np.float32([[scale, 0, side / 2 - (x0 + x1) / 2 * scale], [0, scale, cc.foot_y * ss - y1 * scale]])
+    flags = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
+    cr = cv2.warpAffine(rgb, m, (side, side), flags=flags, borderValue=(255, 255, 255)).astype(np.float32)
+    ca = cv2.warpAffine(solid.astype(np.float32), m, (side, side), flags=cv2.INTER_LINEAR)
+    src_px = max(1.0, scale)  # one source px in working px: a small photo needs a wider clean-up
+    piece = cv2.GaussianBlur(ca, (0, 0), max(cc.smooth_px * ss, 0.9 * src_px)) > 0.5
+    depth = cv2.distanceTransform(piece.astype(np.uint8), cv2.DIST_L2, 5)
+    inset = max(cc.inset_px * ss, 0.8 * src_px)
+    alpha = np.clip(depth - inset + 0.5, 0, 1).astype(np.float32)
+    piece = alpha > 0.5
+    # colours near the outline (and outside it) come from further in
+    deep = depth > inset + max(cc.clean_px * ss, 1.6 * src_px)
+    idx = ndi.distance_transform_edt(~deep, return_distances=False, return_indices=True)
+    cr = np.where(deep[..., None], cr, cv2.GaussianBlur(cr[idx[0], idx[1]], (0, 0), 1.2))
+    # the graphite line, heavier where the light does not reach
+    soft = cv2.GaussianBlur(piece.astype(np.float32), (0, 0), 3 * ss)
+    gy, gx = np.gradient(soft)
+    away = (-gx * 0.6 - gy * 0.8) / (np.hypot(gx, gy) + 1e-6)  # 1 on an edge that looks down and right
+    shade = np.clip(0.5 + 0.9 * away, 0, 1)
+    rng = np.random.default_rng(seed_of(name + "L"))
+    press = 0.86 + 0.14 * noise_field(rng, side, 9 * ss)
+    d_in = cv2.distanceTransform(piece.astype(np.uint8), cv2.DIST_L2, 5) / ss
+    width = cc.line_px * (0.7 + 0.3 * shade)
+    line = np.clip((width - d_in) * ss, 0, 1) * (cc.line_light + (cc.line_shade - cc.line_light) * shade) * press
+    cr = cr * (1 - line[..., None]) + np.array(cc.line_colour, np.float32) * line[..., None]
+    rgba = to_rgba(cr, alpha)
+    ys, xs = np.where(rgba[..., 3] > 127)
+    low = xs[ys >= ys.max() - cc.foot_band * cc.body_height]
+    return rgba, [int(low.min()), int(low.max()) + 1, int(ys.max()) + 1]
+
+
 def save_webp(rgba: np.ndarray, out: Path | str, st: StyleC = STYLE) -> int:
     """Writes the lossy WebP of the pack (colour `webp_quality`, alpha `webp_alpha_quality`, `-sharp_yuv` when
     cwebp is installed) and returns its size in bytes."""
@@ -830,40 +989,43 @@ def save_master(rgba: np.ndarray, out: Path | str) -> int:
 
 
 # ---------------------------------------------------------------- pack file
-def write_pack(out: Path | str, entries: list[tuple[str, bytes, bool]]) -> None:
+def write_pack(out: Path | str, entries: list[tuple]) -> None:
     """Writes a pack file (docs/SPEC.md section 6): `MKHP`, header length, JSON header, then the entry bytes.
 
-    `entries` is (name, bytes, cutout). The header entry carries `"cutout": true` only for a cut-out, so a pack
+    `entries` is (name, bytes, cutout) or (name, bytes, cutout, foot), `foot` as `bake_close` returns it. The header entry carries `"cutout": true` only for a cut-out, so a pack
     of plain photos is byte for byte what it was before the flag existed.
     """
     header, offset = [], 0
-    for name, data, cutout in entries:
+    for name, data, cutout, *rest in entries:
         item: dict[str, object] = {"name": name, "offset": offset, "length": len(data)}
         if cutout:
             item["cutout"] = True
+        if rest and rest[0]:
+            item["foot"] = rest[0]
         header.append(item)
         offset += len(data)
     blob = json.dumps({"entries": header}, separators=(",", ":")).encode()
     with open(out, "wb") as f:
         f.write(b"MKHP" + struct.pack(">I", len(blob)) + blob)
-        for _, data, _ in entries:
-            f.write(data)
+        for entry in entries:
+            f.write(entry[1])
 
 
 SOURCE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def _bake_one(job: tuple[Path, Path, int | None, Path | None]) -> tuple[str, int | str]:
-    """One photo for a worker process: (file name, size in bytes or the reason it was refused). With a master
-    path the lossless master is written too."""
-    src, out, thresh, master = job
+def _bake_one(job: tuple[Path, Path, int | None, Path | None, str]) -> tuple[str, int | str, list[int] | None]:
+    """One photo for a worker process: (file name, size in bytes or the reason it was refused, foot). With a master
+    path the lossless master is written too, always in the paper look (what the recognition vectors are made of)."""
+    src, out, thresh, master, look = job
     try:
-        rgba = bake(src, src.stem, STYLE, thresh)
+        paper = bake(src, src.stem, STYLE, thresh) if look == "paper" or master is not None else None
         if master is not None:
-            save_master(rgba, master)
-        return src.name, save_webp(rgba, out)
+            save_master(paper, master)
+        rgba, foot = (paper, None) if look == "paper" else bake_close(src, src.stem, CLOSE, thresh)
+        return src.name, save_webp(rgba, out), foot
     except Exception as e:  # any one bad photo must not lose the batch
-        return src.name, f"{type(e).__name__}: {e}" if not isinstance(e, CutoutError) else str(e)
+        return src.name, f"{type(e).__name__}: {e}" if not isinstance(e, CutoutError) else str(e), None
 
 
 def bake_folder(
@@ -874,12 +1036,14 @@ def bake_folder(
     jobs: int = 1,
     st: StyleC = STYLE,
     master_pack: Path | None = None,
+    look: str = "close",
 ) -> int:
     """Bakes every photo of `src_dir` to `out_dir/<stem>.webp`, `jobs` at a time. Writes `out_dir/index.json` (the
     pack entries) and, with `pack`, the pack file, whatever went wrong with single photos. A photo that cannot be
     cut out, or has the same stem as an earlier one (the pack names must be unique), is reported and left out. A file
     with an unknown suffix is named and ignored. With `master_pack` the lossless masters go to
-    `out_dir/master/<stem>.webp` and into a second pack file (same names and order, for `tools/recognition`).
+    `out_dir/master/<stem>.webp` and into a second pack file (same names and order, for `tools/recognition`), in the
+    paper look whatever `look` the pack has.
     Returns how many were left out."""
     failed, work, stems = 0, [], {}
     for f in sorted(src_dir.iterdir()):
@@ -895,7 +1059,7 @@ def bake_folder(
             continue
         stems[key] = f.name
         master = out_dir / "master" / f"{f.stem}.webp" if master_pack else None
-        work.append((f, out_dir / f"{f.stem}.webp", thresh, master))
+        work.append((f, out_dir / f"{f.stem}.webp", thresh, master, look))
     results = []
     if jobs > 1 and len(work) > 1:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
@@ -904,21 +1068,21 @@ def bake_folder(
                 try:
                     results.append(fut.result())
                 except Exception as e:  # a worker killed (memory) breaks the pool
-                    results.append((w[0].name, f"worker failed: {type(e).__name__}"))
+                    results.append((w[0].name, f"worker failed: {type(e).__name__}", None))
     else:
         results = [_bake_one(w) for w in work]
     entries = []
     masters = []
-    for (_, out, _, master), (name, outcome) in zip(work, results):
+    for (_, out, _, master, _), (name, outcome, foot) in zip(work, results):
         if isinstance(outcome, str):
             print(f"skip {name}: {outcome}", file=sys.stderr)
             failed += 1
             continue
         print(f"{out.name} {outcome // 1024} KiB", flush=True)
-        entries.append((out.name, out.read_bytes(), True))
+        entries.append((out.name, out.read_bytes(), True, foot))
         if master is not None:
             masters.append((out.name, master.read_bytes(), True))
-    index = [{"name": n, "length": len(b), "cutout": c} for n, b, c in entries]
+    index = [{"name": n, "length": len(b), "cutout": c} | ({"foot": f} if f else {}) for n, b, c, f in entries]
     (out_dir / "index.json").write_text(json.dumps({"entries": index}, indent=1) + "\n")
     if pack is not None:
         write_pack(pack, entries)
@@ -938,17 +1102,26 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--master-pack", type=Path, help="also write a pack of lossless 512 px masters (for tools/recognition)")
     b.add_argument("--thresh", type=int, help=f"background brightness threshold (default {STYLE.white_thresh})")
     b.add_argument("--jobs", type=int, default=1, help="photos baked at a time (one process each)")
+    b.add_argument("--style", choices=("close", "paper"), default="close", help="the look of the pack (see the top)")
     o = sub.add_parser("one", help="bake one photo")
+    o.add_argument("--style", choices=("close", "paper"), default="close")
     o.add_argument("src", type=Path)
     o.add_argument("out", type=Path)
     o.add_argument("--name", help="seed name (default: the file stem)")
     o.add_argument("--thresh", type=int)
     args = ap.parse_args(argv)
     if args.cmd == "bake":
-        failed = bake_folder(args.src_dir, args.out_dir, args.pack, args.thresh, args.jobs, master_pack=args.master_pack)
+        failed = bake_folder(args.src_dir, args.out_dir, args.pack, args.thresh, args.jobs, master_pack=args.master_pack,
+                             look=args.style)
         return 1 if failed else 0
     try:
-        save_webp(bake(args.src, args.name or args.src.stem, STYLE, args.thresh), args.out)
+        name = args.name or args.src.stem
+        if args.style == "paper":
+            rgba = bake(args.src, name, STYLE, args.thresh)
+        else:
+            rgba, foot = bake_close(args.src, name, CLOSE, args.thresh)
+            print(f"foot {foot}")
+        save_webp(rgba, args.out)
     except Exception as e:
         print(f"{args.src}: {e}" if isinstance(e, CutoutError) else f"{args.src}: {type(e).__name__}: {e}", file=sys.stderr)
         return 1

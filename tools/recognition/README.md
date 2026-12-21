@@ -27,7 +27,8 @@ pictures x 4 copies with that very model file, finds the twin pairs, fits T and 
 The vector file records the model's size and SHA-256 start, so the app only uses the model it was built with. The
 export is kept as `out/model-<precision>.tflite`; delete it after changing `--hf`.
 
-- `--pack`: the image pack (`MKHP`). Entries are style C cut-outs. Use the lossless master pack
+- `--pack`: the image pack (`MKHP`). Entries are style C (paper) cut-outs; the close cuts the app shows
+  are refused. Use the lossless master pack
   (`tools/photos/cutout.py bake ... --master-pack`), not the lossy pack the app shows.
 - `--catalog`: names the pack entries by catalog mug id. Without it the file stem is the id.
 - `--queries NAME=DIR,JSON` (repeat): query cut-outs for the fit. `DIR` holds `<qid>.png` (512 px RGBA style C

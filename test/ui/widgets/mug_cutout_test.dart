@@ -97,6 +97,64 @@ void main() {
       expect(drawn(tester).fit, BoxFit.contain);
     });
 
+    testWidgets('a close cut has its shadow under the foot, a paper one none', (
+      tester,
+    ) async {
+      final image = await picture(tester);
+      const foot = (left: 0.2, right: 0.6, row: 0.98);
+      final shadow = inImage(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is FootShadowPainter,
+        ),
+      );
+
+      await tester.pumpWidget(
+        host(MugImage(image: image, size: size, print: true, cutout: true)),
+      );
+      expect(shadow, findsNothing);
+
+      await tester.pumpWidget(
+        host(
+          MugImage(
+            image: image,
+            size: size,
+            print: true,
+            cutout: true,
+            foot: foot,
+          ),
+        ),
+      );
+      expect(shadow, findsOneWidget);
+      expect(find.byType(PencilMugPrint), findsNothing);
+      // The picture is not moved or resized by it.
+      expect(
+        tester.getSize(cutBox),
+        const Size.square(size - PencilPopUp.mugSlotRoom),
+      );
+      expect(tester.getSize(shadow), tester.getSize(cutBox));
+    });
+
+    testWidgets('a close cut is lit by the lamp at night, lighter than paper', (
+      tester,
+    ) async {
+      final image = await picture(tester);
+      await tester.pumpWidget(
+        host(
+          MugImage(
+            image: image,
+            size: size,
+            cutout: true,
+            foot: (left: 0.2, right: 0.6, row: 0.98),
+          ),
+          theme: AppTheme.dark,
+        ),
+      );
+      final china = cutoutFilter(owned: true, dark: true, china: true);
+      expect(drawn(tester).colorFilter, china);
+      expect(china, isNot(cutoutFilter(owned: true, dark: true)));
+      expect(cutoutFilter(owned: true, dark: false, china: true), isNull);
+    });
+
     testWidgets('without print it fills the whole square', (tester) async {
       final image = await picture(tester);
 

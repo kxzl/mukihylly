@@ -1568,6 +1568,10 @@ abstract final class BookTokens {
   /// image paint (`cutoutFilter`).
   static const Color cutoutNightTint = Color(0xFFCFCBC6);
 
+  /// The same for a mug cut close to the china (no paper round it): lamplight,
+  /// a little dimmer and warmer than by day.
+  static const Color chinaNightTint = Color(0xFFEBE0CF);
+
   /// A cut-out of a mug the user does not own: this share of its colour is
   /// taken out (0 = untouched, 1 = grey) and this share is faded toward the
   /// paper tone [cutoutFadeTone] (`cutoutFilter`).

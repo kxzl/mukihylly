@@ -225,14 +225,14 @@ def test_one_bad_photo_does_not_lose_the_batch(tmp_path, monkeypatch, capsys):
     (src / "b-garbage.jpg").write_bytes(b"not an image at all")
     synthetic().convert("RGB").save(src / "c-good.jpg")
     (src / "notes.txt").write_text("hello")
-    real = cutout.bake
+    real = cutout.bake_close
 
     def flaky(path, name, *args, **kw):
         if name == "c-good":
             raise ValueError("odd colour mode")
         return real(path, name, *args, **kw)
 
-    monkeypatch.setattr(cutout, "bake", flaky)
+    monkeypatch.setattr(cutout, "bake_close", flaky)
     failed = cutout.bake_folder(src, out, tmp_path / "p.pack", None, jobs=1)
     index = json.loads((out / "index.json").read_text())
     assert [e["name"] for e in index["entries"]] == ["a-good.webp"]
@@ -370,3 +370,63 @@ def test_mirror_rebuilds_a_hidden_lower_handle(tmp_path):
     red = rgb[410:440, 420:520][arm]
     assert (red[:, 0] > red[:, 2] + 80).mean() > 0.9, "in the handle's colour, not the ribbon's"
     assert not mask[440:470, 560:600].any(), "the ribbon end is gone"
+
+
+# ---------------------------------------------------------------- the close cut (what the app shows)
+@pytest.mark.parametrize("alpha", [False, True])
+def test_close_cut_is_only_the_mug(tmp_path, alpha):
+    path = tmp_path / "mug.png"
+    synthetic(alpha=alpha).save(path)
+    out, foot = cutout.bake_close(path, "test-mug")
+    solid = out[..., 3] > 127
+    ys, xs = np.where(solid)
+    # as high as all mugs, or as wide as the canvas allows (this one is 421x301), and standing on the one row
+    height = min(cutout.CLOSE.body_height, cutout.CLOSE.max_width * 301 / 421)
+    assert abs((ys.max() + 1) - cutout.CLOSE.foot_y) <= 2
+    assert abs((ys.max() + 1 - ys.min()) - height) <= 6
+    assert abs((xs.min() + xs.max()) / 2 - 256) < 3
+    # the handle opening is open, and nothing white or paper-coloured is left anywhere
+    assert (ndi.binary_fill_holes(solid) & ~solid).sum() > 3000
+    r, g, b = (out[..., i].astype(int)[solid] for i in range(3))
+    assert (g > 150).mean() < 0.001 and (b > 150).mean() < 0.001
+    # the foot is the body, not the handle
+    assert foot[2] == ys.max() + 1 and foot[0] >= xs.min() and foot[1] < xs.max() - 60
+
+
+def test_bake_folder_close_pack_carries_the_foot_and_paper_masters(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    synthetic().convert("RGB").save(src / "good-mug.jpg")
+    cutout.bake_folder(src, tmp_path / "out", tmp_path / "p.pack", None, master_pack=tmp_path / "m.pack")
+
+    def entry(path):
+        raw = path.read_bytes()
+        return json.loads(raw[8 : 8 + struct.unpack(">I", raw[4:8])[0]])["entries"][0]
+
+    assert len(entry(tmp_path / "p.pack")["foot"]) == 3 and entry(tmp_path / "p.pack")["cutout"] is True
+    # recognition compares the paper look: the masters keep it, to the pixel
+    assert "foot" not in entry(tmp_path / "m.pack")
+    master = np.array(Image.open(tmp_path / "out" / "master" / "good-mug.webp").convert("RGBA"))
+    want = cutout.bake(src / "good-mug.jpg", "good-mug")
+    assert (master[..., 3] == want[..., 3]).all()
+    seen = want[..., 3] > 0
+    assert (master[seen] == want[seen]).all()
+
+
+def test_close_cut_by_hand_leaves_the_paper_look_alone(tmp_path, monkeypatch):
+    path = tmp_path / "mug.png"
+    synthetic().save(path)
+    before = cutout.bake(path, "hand")
+    edits = tmp_path / "masks"
+    edits.mkdir()
+    own = {"body": [[120, 200], [400, 200], [400, 500], [120, 500]], "handle": [[380, 250], [540, 250], [540, 450], [380, 450]],
+           "hole": [[410, 300], [490, 300], [490, 400], [410, 400]]}
+    (edits / "hand.json").write_text(json.dumps({"size": [640, 640], "close": own}))
+    monkeypatch.setattr(cutout, "EDITS_DIR", edits)
+    out, _ = cutout.bake_close(path, "hand")
+    solid = out[..., 3] > 127
+    assert (ndi.binary_fill_holes(solid) & ~solid).sum() > 3000
+    assert (cutout.bake(path, "hand") == before).all()
+    (edits / "hand.json").write_text(json.dumps({"size": [9, 9], "close": own}))
+    with pytest.raises(cutout.CutoutError, match="hand edits"):
+        cutout.bake_close(path, "hand")

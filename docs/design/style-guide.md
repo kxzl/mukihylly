@@ -427,6 +427,11 @@ No doodle borders, corners or dividers.
   11 dp, pencil wood with plank-coloured hatching, two nails, a flat shadow on the floor. Drawn by the painter.
 - Three die-cut mugs stand on each step on a phone, each in a slot line: the mug cut out along its outline with a
   3 dp white margin (D7). A photo mug sits on a small white print with a 3 dp border until a cut-out mask exists.
+- Catalog pictures are cut at the china itself (owner, 2026-12-21; this replaces the beige paper margin for them): no
+  paper round the mug, the handle opening open, a thin graphite line, stronger on the shadow side, so white china shows
+  on cream paper. Every mug body has the same height and stands on the same row. The app draws the small hatched shadow
+  under the foot (`paintFootShadow`), the same one under a placeholder mug. At night the china is only a little
+  dimmer and warmer (`BookTokens.chinaNightTint`). The user's own photos keep the paper margin.
 - The mug name is printed under the step, two lines at most, an ellipsis after. No hanging name tags. Extra copies:
   the lamp badge. The newest mug's steam curls once.
 - The placeholder mug is a pencil mug drawn in the series colour (owner decision P). Its look comes from its place in

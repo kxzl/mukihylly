@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../models/catalog.dart';
+import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../catalog_scope.dart';
@@ -40,7 +41,7 @@ class SeriesRow extends StatelessWidget {
   final int index;
 
   /// The mini mug and the room it takes on the step.
-  static const double mugSize = DetailBookTokens.tinyMug;
+  static const double mugSize = 76;
   static const double _gap = AppSpacing.xs;
 
   /// How far the foot of a mug stands above the bottom of its step.
@@ -179,6 +180,14 @@ class _Planks extends StatelessWidget {
                   start,
                   math.min(start + perRow, have.length),
                 ),
+                mugs: [
+                  for (
+                    var i = start;
+                    i < math.min(start + perRow, have.length);
+                    i++
+                  )
+                    i < progress.mugs.length ? progress.mugs[i].mug : null,
+                ],
                 looks: [
                   for (
                     var i = start;
@@ -201,13 +210,26 @@ class _PlankRow extends StatelessWidget {
     required this.color,
     required this.have,
     required this.looks,
+    required this.mugs,
   });
+
+  /// The mug of each place, or null when only the counts are known.
+  final List<Mug?> mugs;
 
   final Color color;
   final List<bool> have;
 
   /// The shape and pattern of each mug, as on the shelf.
   final List<(PencilMugShape, PencilMugPattern)> looks;
+
+  /// The pencil mug of place [i]: filled when owned, the outline when not.
+  Widget _pencilMug(int i) => PencilMug(
+    dieCut: true,
+    color: have[i] ? color : color.withValues(alpha: 0),
+    patternColor: have[i] ? null : color.withValues(alpha: 0),
+    shape: looks[i].$1,
+    pattern: looks[i].$2,
+  );
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -223,14 +245,17 @@ class _PlankRow extends StatelessWidget {
             for (var i = 0; i < have.length; i++)
               SizedBox.square(
                 dimension: SeriesRow.mugSize,
-                child: PencilMug(
-                  dieCut: true,
-                  // A missing mug is the outline only: no paper.
-                  color: have[i] ? color : color.withValues(alpha: 0),
-                  patternColor: have[i] ? null : color.withValues(alpha: 0),
-                  shape: looks[i].$1,
-                  pattern: looks[i].$2,
-                ),
+                // The mug's own picture (the user's photo or the pack's),
+                // greyed while it is not owned; a mug with no picture keeps
+                // the pencil mug.
+                child: mugs[i] == null
+                    ? _pencilMug(i)
+                    : MugPicture(
+                        mug: mugs[i]!,
+                        size: SeriesRow.mugSize,
+                        pencilPlaceholder: true,
+                        placeholder: (_) => _pencilMug(i),
+                      ),
               ),
           ],
         ),

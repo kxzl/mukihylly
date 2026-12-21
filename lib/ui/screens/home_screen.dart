@@ -21,6 +21,13 @@ import 'overview_screen.dart';
 import 'shelf/home_gags.dart';
 import 'shelf/shelf_view.dart';
 
+/// True when this phone can scan: it has the camera services and a matcher
+/// (a recognition model). Without either, the scan button is not there and
+/// the shelf's ghost mug goes straight to the list.
+bool canScan(BuildContext context) =>
+    CaptureScope.of(context) != null &&
+    RecognitionScope.maybeOf(context) != null;
+
 /// The three pages of the home screen, in the order of the index tabs.
 enum HomeTab { shelf, missing, overview }
 
@@ -165,25 +172,6 @@ class _HomeScreenState extends State<HomeScreen> {
               signSize: AppTextSizes.headline,
               // The strings of the sign stay short: they only need to reach the top.
               stringLength: 6,
-              // The scan button needs the camera services and a matcher: without
-              // either (no recognition model on the phone) it is not there.
-              leading:
-                  CaptureScope.of(context) != null &&
-                      RecognitionScope.maybeOf(context) != null
-                  ? Padding(
-                      padding: const EdgeInsets.only(left: AppSpacing.s),
-                      child: Tooltip(
-                        message: Strings.scanOpen,
-                        excludeFromSemantics: true,
-                        child: PencilStickerButton(
-                          key: const ValueKey('scan-open'),
-                          glyph: PencilGlyph.camera,
-                          label: Strings.scanOpen,
-                          onPressed: () => ScanScreen.open(context),
-                        ),
-                      ),
-                    )
-                  : null,
               ribbon: RibbonBookmark(
                 label: Strings.navSettings,
                 onPressed: () =>
@@ -195,8 +183,15 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
+    // The scan button floats over the bottom left: the last row scrolls clear
+    // of it.
+    final foot = canScan(context) ? HomeBookTokens.scanButton : 0.0;
     return switch (tab) {
-      HomeTab.overview => OverviewBody(header: header, tabs: tabs),
+      HomeTab.overview => OverviewBody(
+        header: header,
+        tabs: tabs,
+        footExtra: foot,
+      ),
       HomeTab.shelf => BookPage(
         pageKey: tab.name,
         crease: BookCrease.tall,
@@ -209,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bookplate: const ShelfBookplate(),
         sky: true,
+        footExtra: foot,
         slivers: [ShelfView(series: widget.series)],
       ),
       HomeTab.missing => BookPage(
@@ -217,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.missingHeart],
+        footExtra: foot,
         slivers: [MissingBody(wishlistOnly: widget.wishlistOnly)],
       ),
     };
@@ -251,6 +248,26 @@ class _HomeScreenState extends State<HomeScreen> {
               bottom: 0,
               child: KeyedSubtree(key: _tabsKey, child: _tabs()),
             ),
+            // The scan button: bottom left, over the tabs, where a thumb
+            // reaches on a big phone. It needs the camera services and a
+            // matcher: without either (no recognition model on the phone) it
+            // is not there, and Add on the shelf goes to the list.
+            if (canScan(context))
+              Positioned(
+                left: BookGutter.width + AppSpacing.s,
+                bottom: _roomHeight(context) + AppSpacing.s,
+                child: Tooltip(
+                  message: Strings.scanOpen,
+                  excludeFromSemantics: true,
+                  child: PencilStickerButton(
+                    key: const ValueKey('scan-open'),
+                    glyph: PencilGlyph.camera,
+                    label: Strings.scanOpen,
+                    size: HomeBookTokens.scanButton,
+                    onPressed: () => ScanScreen.open(context),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

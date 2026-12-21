@@ -15,6 +15,7 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
@@ -193,6 +194,103 @@ void main() {
       expect(gallery, findsOneWidget);
       expect(find.text(Strings.scanHint), findsOneWidget);
       expect(count, findsNothing);
+    });
+  });
+
+  group('the scan button is bottom left', () {
+    testWidgets('stands over the tabs, big and labelled, in thumb reach', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        openIt: false,
+      );
+      final button = tester.getRect(open);
+      final screen = tester.getRect(find.byType(MaterialApp));
+      expect(button.shortestSide, greaterThanOrEqualTo(48));
+      // In the left third and the lower half: where a thumb reaches.
+      expect(button.center.dx, lessThan(screen.width / 3));
+      expect(button.center.dy, greaterThan(screen.height / 2));
+      // Clear of the tabs and the safe area at the foot.
+      expect(
+        button.bottom,
+        lessThanOrEqualTo(tester.getRect(find.text(Strings.tabShelf)).top),
+      );
+      expect(find.bySemanticsLabel(Strings.scanOpen), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('is on every tab and goes straight to the camera', (
+      tester,
+    ) async {
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        openIt: false,
+      );
+      for (final tab in [Strings.tabMissing, Strings.navOverview]) {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+        expect(open, findsOneWidget, reason: tab);
+      }
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      // No choice in between.
+      expect(find.text(Strings.addChoiceTitle), findsNothing);
+      expect(shutter, findsOneWidget);
+    });
+  });
+
+  group('the ghost mug', () {
+    final choice = find.text(Strings.addChoiceTitle);
+    final cameraDoor = find.byKey(const ValueKey('add-camera'));
+    final listDoor = find.byKey(const ValueKey('add-list'));
+
+    testWidgets('offers the camera or the list, and the camera opens', (
+      tester,
+    ) async {
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        openIt: false,
+      );
+      await tester.tap(find.byType(GhostMug));
+      await tester.pumpAndSettle();
+      expect(choice, findsOneWidget);
+      expect(cameraDoor, findsOneWidget);
+      expect(listDoor, findsOneWidget);
+      await tester.tap(cameraDoor);
+      await tester.pumpAndSettle();
+      expect(shutter, findsOneWidget);
+    });
+
+    testWidgets('the list door goes to the mugs not yet owned', (tester) async {
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        openIt: false,
+      );
+      await tester.tap(find.byType(GhostMug));
+      await tester.pumpAndSettle();
+      await tester.tap(listDoor);
+      await tester.pumpAndSettle();
+      expect(shutter, findsNothing);
+      expect(find.byType(GhostMug), findsNothing);
+      expect(find.text('Alpha Mug'), findsOneWidget);
+    });
+
+    testWidgets('without a matcher it goes straight to the list', (
+      tester,
+    ) async {
+      await pumpScan(tester, openIt: false);
+      expect(open, findsNothing);
+      await tester.tap(find.byType(GhostMug));
+      await tester.pumpAndSettle();
+      expect(choice, findsNothing);
+      expect(find.byType(GhostMug), findsNothing);
+      expect(find.text('Alpha Mug'), findsOneWidget);
     });
   });
 

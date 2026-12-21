@@ -496,6 +496,14 @@ abstract final class HomeBookTokens {
   /// Air under a step and its printed names, before the next step.
   static const double shelfRowGap = 14;
 
+  /// The scan button over the tabs, bottom left: one big thumb target.
+  static const double scanButton = 56;
+
+  /// The ghost mug of the shelf (room for one more): its faint dotted
+  /// outline, and the share of the cell it fills.
+  static const double ghostAlpha = 0.55;
+  static const double ghostScale = 0.82;
+
   /// The picture of a Not yet owned row, and the room its row needs round it.
   static const double missingMug = 72;
   static const double missingRowPad = 8;

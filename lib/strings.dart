@@ -66,8 +66,10 @@ abstract final class Strings {
   static String get tabMissing => _t('tabMissing', 'Not yet owned');
 
   /// The shelf has no mug on it.
-  static String get emptyShelfTitle =>
-      _t('emptyShelfTitle', 'Your shelf is waiting for its first mug.');
+  static String get emptyShelfTitle => _t(
+    'emptyShelfTitle',
+    'Your shelf is waiting for its first mug. Tap the dotted mug to scan one or pick it from the list.',
+  );
 
   /// Button under the empty shelf text.
   static String get emptyShelfButton => _t('emptyShelfButton', 'Browse mugs');
@@ -1479,6 +1481,26 @@ abstract final class Strings {
 
   /// Label of the button on Home that opens the scan screen.
   static String get scanOpen => _t('scanOpen', 'Scan mugs');
+
+  /// The ghost mug at the end of the shelf: the word under it, and what a
+  /// screen reader says.
+  static String get addLabel => _t('addLabel', 'Add a mug');
+
+  /// Title of the choice that opens from the ghost mug on the shelf.
+  static String get addChoiceTitle => _t('addChoiceTitle', 'Add a mug');
+
+  /// The Add choice: scan with the camera. Title of the first big button.
+  static String get addCameraTitle =>
+      _t('addCameraTitle', 'Scan with the camera');
+
+  /// The Add choice: the line under [addCameraTitle].
+  static String get addCameraLine => _t('addCameraLine', 'Point at your mug.');
+
+  /// The Add choice: pick from the catalog list. Title of the second button.
+  static String get addListTitle => _t('addListTitle', 'Pick from the list');
+
+  /// The Add choice: the line under [addListTitle].
+  static String get addListLine => _t('addListLine', 'Find it, then tap it.');
 
   /// Pill on the scan screen while the outline is empty.
   static String get scanHint => _t('scanHint', 'Fit a mug in the outline');

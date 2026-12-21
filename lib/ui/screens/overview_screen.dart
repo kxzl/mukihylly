@@ -38,13 +38,16 @@ class OverviewScreen extends StatelessWidget {
 // TODO(design): "N of M from the rough guide": M is the owned mugs, not the
 // catalog (README "Not decided" 4). The issue text does not say.
 class OverviewBody extends StatefulWidget {
-  const OverviewBody({super.key, this.header, this.tabs});
+  const OverviewBody({super.key, this.header, this.tabs, this.footExtra = 0});
 
   /// Pinned on the wall: a [BookHeader], or null.
   final Widget? header;
 
   /// The index tabs when the page is on Home, else null.
   final BookTabs? tabs;
+
+  /// Room at the end of the page for a floating button, as on [BookPage].
+  final double footExtra;
 
   /// The page's id: seeds its gags and its print.
   static const String pageKey = 'overview';
@@ -135,6 +138,7 @@ class _OverviewBodyState extends State<OverviewBody> {
       crease: BookCrease.short,
       header: widget.header,
       tabs: widget.tabs,
+      footExtra: widget.footExtra,
       gagSpots: const [SeriesRow.seriesStepSpot, SeriesRow.seriesDogSpot],
       slivers: slivers,
     );

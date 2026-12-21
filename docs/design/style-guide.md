@@ -198,11 +198,11 @@ Book map:
 |---|---|---|---|
 | Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
 | Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
-| Overview | Short wall | Worth on a price tag, series as mini steps of tiny mugs | Counts in hand lettering, a ruled table |
+| Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
 | Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
-| Empty shelf | Tall wall | One step, a sleepy cat and a sleepy dog curled on it | The warm line, a printed arrow to the tab |
+| Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The warm line (it points to the ghost mug) |
 | Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
 | Toasts | A paper slip that rises out of the page stack | The slip, Undo as a small tab | The message |
 
@@ -359,6 +359,19 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
   bare icons with `inkSoft` labels. Each slot is at least 48 dp; a label wraps to two lines and the strip grows. Day
   and evening have their own set of colours. The strip is the only torn edge in the app; cards keep their scissor
   cut (`BookTabs`, `TornStripPainter`, `StickerDiscPainter`).
+- **Scan button and ghost mug** (owner, 2026-12-21). The scan button is a round sticker disc (`PencilStickerButton`,
+  56 dp, the camera glyph) at the bottom left of Home, over the tabs and clear of the safe area, where a thumb reaches
+  on a big phone. It floats over all three tabs, goes straight to scanning, and has the label "Scan mugs" for a screen
+  reader. Each page keeps room at its end for it (`BookPage.footExtra`), so the last row scrolls clear. It is not there
+  on a phone with no matcher. The header has no button on the left.
+  The **ghost mug** (`GhostMug`) is the last spot of the shelf, after the last mug (a new step of its own when the
+  last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
+  "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
+  buttons, "Scan with the camera" and "Pick from the list" (each an icon, a title of 19 dp and a line of 18 dp), and
+  Cancel; the list opens Not yet owned. On a phone that cannot scan the tap goes straight to the list. A shelf
+  filtered to one series has no ghost mug. On the empty shelf it is the only mug, between the cat and the dog.
+  There are no first-run tips: the empty shelf explains itself with its printed line and the ghost mug (owner: tips
+  are a sign of a design that is not clear).
 - **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp
   hit area (`RibbonBookmark`).
 - **Dog-ear.** Back on every pushed page: the top-left corner folded over, 48 dp, with the back glyph (`DogEarBack`).
@@ -420,8 +433,10 @@ No doodle borders, corners or dividers.
   therefore differ in any subset and sort order, as long as the series has twelve mugs or fewer between them. A
   catalog update that adds a mug earlier in the name order moves the later ones on by one look. Nothing about a
   mug's look depends on its neighbours once the shelf and lists stop passing the old colour step (R5-B follow-up).
-- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either), the warm line printed on the page and a printed arrow towards the
-  Not yet owned tab.
+- Overview series rows: one picture per mug of the series on a plank, 76 dp (three to a row on a phone), the mug's own
+  picture (the user's photo of an owned mug, else the pack picture, drawn like a shelf cut-out), greyed while the mug is
+  not owned. A mug with no picture keeps the pencil mug (filled when owned, the outline when not).
+- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and the warm line printed on the page that points to the ghost mug.
 
 ## 10. Motion
 
@@ -478,7 +493,7 @@ Warm and cosy, short, no puns. Buttons stay plain verbs.
 
 | Moment | Text |
 |---|---|
-| Empty shelf | Your shelf is waiting for its first mug. |
+| Empty shelf | Your shelf is waiting for its first mug. Tap the dotted mug to scan one or pick it from the list. |
 | Marked owned | On the shelf! |
 | Added to wishlist | Added to your wishlist. |
 | Backup done | Tucked away safely. |

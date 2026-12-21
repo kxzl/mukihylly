@@ -166,8 +166,8 @@ shows its no-picture state. Then the pack is rebuilt without the file. For a qui
 
 Do you own an Arabia mug? A good photo of it helps everyone. The catalog pictures come from shops, and a shop can take
 a picture down at any time. A clear photo from a collector is a safety net: it can stand in for a missing picture, or
-replace a weak one, with your name on it ("Photo: your name" on the mug page, on the Thanks page and in the list
-below). Nothing goes in automatically: the maintainer looks at every photo first.
+replace a weak one, with your name on it: in the list below and in the catalog data now, and as "Photo: your
+name" on the mug page and the Thanks page from a coming app version. Nothing goes in automatically: the maintainer looks at every photo first.
 
 How to shoot it (the full guide is in [`docs/contributing/photos.md`](docs/contributing/photos.md)):
 

@@ -178,7 +178,7 @@ the scenes.
   masks; never blur, never `BoxShadow` (D4). The shadow folds with its piece: it shrinks onto the hinge and its
   offset goes to zero as the piece lies down, so a flat piece casts none.
 - **Coloured pencil.** Lines are graphite, wobbly, with small overshoots at corners. Colour is hatched, like the scenes.
-- **Whimsy in moments.** A sleepy cat or a bird pops in on about one page change in three (D8). The spec's "few taps,
+- **Whimsy in moments.** A sleepy cat, a dog or a bird pops in on about one page change in three (D8), and each answers a tap (see Pets in section 10). The spec's "few taps,
   no clutter" rule wins over decoration.
 
 ### Storybook feel (owner, 2026-12-07)
@@ -202,7 +202,7 @@ Book map:
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
 | Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
-| Empty shelf | Tall wall | One step, a sleepy cat curled on it | The warm line, a printed arrow to the tab |
+| Empty shelf | Tall wall | One step, a sleepy cat and a sleepy dog curled on it | The warm line, a printed arrow to the tab |
 | Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
 | Toasts | A paper slip that rises out of the page stack | The slip, Undo as a small tab | The message |
 
@@ -420,14 +420,14 @@ No doodle borders, corners or dividers.
   therefore differ in any subset and sort order, as long as the series has twelve mugs or fewer between them. A
   catalog update that adds a mug earlier in the name order moves the later ones on by one look. Nothing about a
   mug's look depends on its neighbours once the shelf and lists stop passing the old colour step (R5-B follow-up).
-- Empty shelf: one step, a sleepy cat curled on it, the warm line printed on the page and a printed arrow towards the
+- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either), the warm line printed on the page and a printed arrow towards the
   Not yet owned tab.
 
 ## 10. Motion
 
 Motion never blocks input: the user can tap the moment a transition starts, and a moving piece takes taps at its
 resting place. Transform and paint alpha only. Respect the system's reduced-motion setting: then a page change is a
-150 ms fade of the page, with no fold, no rise, no lean and no parallax; critters are drawn still and chosen options
+150 ms fade of the page, with no fold, no rise, no lean and no parallax; critters are drawn still (a tap dips one in a 150 ms fade) and chosen options
 still stand (shadow, no motion).
 
 **Page change** (D3, within the rule "turn under 300 ms, the pop-up settled within 300 ms after"; `BookMotion`):
@@ -466,6 +466,8 @@ still stand (shadow, no motion).
 | Sign swing (easter egg) | tap the title sign: it swings once about its strings (rotation only); five taps in a row (each within 2 s) squash it over to its back "Back soon, gone for coffee" for 2.5 s; reduced motion: no swing, a 150 ms fade | 290 ms swing, 220 ms turn |
 | Rubber stamp (easter egg) | at 25, 50, 75, 100, 150, ... owned mugs the "Owned" slip gets a red stamp ("No. 50") that thumps down once the slip is up (scale 1.4 to 1, tilt 8 degrees to rest); once per milestone (`AppSettings.stampedMilestone`); reduced motion: stamp shown with the slip, no thump | 180 ms |
 | Bookplate (easter egg) | pulled down at the top of the Shelf (64 dp; bouncing or clamping physics, neither is changed) a card slides out from under the title sign and back when the finger lets go; reduced motion: fades in, stays 1.5 s | 220 ms in, 180 ms out |
+| Pet reaction | a tap on a critter (cat, bird, dog; `PetCritter`) plays its small move once, in key frames of a pose of the same cut-paper picture (`PetMove`, `CritterPainter.pose`): the cat opens an eye, flicks its tail and an ear; the bird tilts its head, leans to peck and hops; the sleeping dog twitches an ear and lifts its tail; the sitting dog wags and twitches an ear; the sitting cat hops 6 dp. The same move plays once when the page turn that popped the critter in (the gag) has finished. Never loops, no idle moves. Each critter is a labelled button of at least 48 dp ("Cat. Double tap to wake it."), clear of the title sign, the sky and the tabs. Reduced motion: no move on a page turn; a tap dips the critter in opacity and back | 700 to 900 ms, key frames 150 ms apart; 150 ms dip |
+| Bird flyby (easter egg) | five taps on the perched bird on the Shelf, each within 2 s of the one before: it crouches, flies on one arc over the page (in the root overlay, with its own flat shadow) and lands on the handle of a mug of the shelf that is on screen (`FlybyTarget`), sits 3 s with a tilt of the head, and hops back. With no mug on screen it hops on the spot. Taps in the sky stay with the sparkle sky. Reduced motion: it fades out on the perch, fades in on the handle, sits, fades back (`FlybyPlan`) | 4.8 s in all; 150 ms fades, 3.6 s |
 | Sticker peel (easter egg) | a tap on the tab that is already chosen wobbles its sticker disc about a corner (about 18 degrees, nothing else moves); five taps within 1.2 s each lift it off for 0.4 s and press it back; reduced motion: the disc dims for 150 ms | 220 ms wobble; 250 ms off, 200 ms back |
 | Sparkle sky (easter egg) | a tap on the sky of the Shelf sends up a small paper star burst at the finger (one at a time); five taps within 6 s glide a star across the sky; never on the front strip; reduced motion: the star appears and fades in place, no glide | 260 ms burst; 290 ms glide |
 | Sponsor name (easter egg) | a tap on a name on the Sponsors page sends up a small star burst from the name; reduced motion: fades in place | 260 ms |

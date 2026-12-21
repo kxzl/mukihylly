@@ -6,10 +6,11 @@ import '../../../theme/app_theme.dart';
 import '../../book/book.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
+import '../../widgets/pet_critter.dart';
 import '../home_screen.dart';
 
-/// The shelf with no mug on it: one empty step with a sleeping cat on it
-/// (the page's one doodle), a warm line printed on the page, the way to the
+/// The shelf with no mug on it: one empty step with a sleeping cat and dog on
+/// it (the page's one doodle), a warm line printed on the page, the way to the
 /// mugs the user does not own yet and a printed pencil arrow down to its tab.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
@@ -18,7 +19,7 @@ class ShelfEmpty extends StatelessWidget {
 
   /// The step is this wide at most, and the message wraps in
   /// [_messageWidth].
-  static const double _stepWidth = 200;
+  static const double _stepWidth = 270;
   static const double _messageWidth = 260;
 
   @override
@@ -35,18 +36,31 @@ class ShelfEmpty extends StatelessWidget {
             child: SizedBox(
               width: _stepWidth,
               height: 80,
-              child: const Stack(
+              child: Stack(
                 alignment: Alignment.bottomCenter,
                 children: [
-                  Positioned(
+                  const Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
                     child: PencilPlank(step: true),
                   ),
+                  // The cat and the dog share the step; a tap wakes either.
                   Positioned(
+                    left: 14,
                     bottom: HomeBookTokens.stepFoot + 4,
-                    child: PencilCritter(PencilCritterKind.catSleeping),
+                    child: PetCritter(
+                      PencilCritterKind.catSleeping,
+                      label: Strings.petCatLabel,
+                    ),
+                  ),
+                  Positioned(
+                    right: 10,
+                    bottom: HomeBookTokens.stepFoot + 4,
+                    child: PetCritter(
+                      PencilCritterKind.dogSleeping,
+                      label: Strings.petDogLabel,
+                    ),
                   ),
                 ],
               ),

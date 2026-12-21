@@ -8,6 +8,7 @@ import '../../../theme/app_theme.dart';
 import '../../motion/mug_flight.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
+import '../../widgets/flyby_target.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 
@@ -72,7 +73,9 @@ class ShelfMug extends StatelessWidget {
                       child: MugHero(
                         mugId: mug.id,
                         spot: MugHeroSpot.list,
-                        child: MugPicture(mug: mug, size: size, dieCut: true),
+                        child: FlybyTarget(
+                          child: MugPicture(mug: mug, size: size, dieCut: true),
+                        ),
                       ),
                     ),
                     if (steam)

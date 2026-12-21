@@ -107,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  const shelfSpots = [HomeGags.shelfBird, HomeGags.shelfCat];
+  const shelfSpots = [HomeGags.shelfBird, HomeGags.shelfCat, HomeGags.shelfDog];
 
   testWidgets('Shelf: the bird perches on a step of its own, over no mug', (
     tester,
@@ -170,6 +170,44 @@ void main() {
       findsNothing,
       reason: 'the step stands in a piece of its own',
     );
+  });
+
+  testWidgets('Shelf: the dog sleeps on its own step and wakes on a tap', (
+    tester,
+  ) async {
+    BookGag.turns = turnFor('shelf', shelfSpots, HomeGags.shelfDog);
+    await pumpHome(tester, fourOwned());
+
+    final dog = find.byType(PencilCritter);
+    expect(dog, findsOneWidget);
+    expect(
+      tester.widget<PencilCritter>(dog).kind,
+      PencilCritterKind.dogSleeping,
+    );
+    final steps = find.byType(PencilPlank);
+    final perch = tester.getRect(steps.last);
+    final rect = tester.getRect(dog);
+    expect(perch.top, greaterThan(tester.getRect(steps.at(1)).bottom));
+    expect(rect.bottom, lessThanOrEqualTo(perch.bottom));
+    expect(rect.left, greaterThanOrEqualTo(perch.left));
+    expect(rect.right, lessThanOrEqualTo(perch.right));
+    expectClearOfText(tester, dog);
+    // The gag takes taps: the dog twitches an ear.
+    await tester.tap(dog);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<PencilCritter>(dog).pose, 1);
+    await tester.pumpAndSettle();
+    expect(tester.widget<PencilCritter>(dog).pose, 0);
+  });
+
+  testWidgets('Shelf: a tap on the bird perch opens no mug', (tester) async {
+    BookGag.turns = turnFor('shelf', shelfSpots, HomeGags.shelfBird);
+    await pumpHome(tester, fourOwned());
+    await tester.tap(find.byType(PencilCritter));
+    await tester.pumpAndSettle();
+    expect(find.byType(PencilCritter), findsOneWidget);
+    expect(find.text(Strings.tabShelf), findsWidgets, reason: 'still Home');
   });
 
   for (final (width, scale) in [

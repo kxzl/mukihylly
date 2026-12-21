@@ -72,6 +72,18 @@ abstract final class Strings {
   /// Button under the empty shelf text.
   static String get emptyShelfButton => _t('emptyShelfButton', 'Browse mugs');
 
+  /// Screen reader label of the cat that lies on a step (a tap wakes it).
+  static String get petCatLabel =>
+      _t('petCatLabel', 'Cat. Double tap to wake it.');
+
+  /// Screen reader label of the bird on a step (a tap makes it hop).
+  static String get petBirdLabel =>
+      _t('petBirdLabel', 'Bird. Double tap to say hello.');
+
+  /// Screen reader label of the dog (a tap makes it wag or twitch).
+  static String get petDogLabel =>
+      _t('petDogLabel', 'Dog. Double tap to say hello.');
+
   /// The whole catalog is owned.
   static String get allOwned =>
       _t('allOwned', 'You own every mug in the catalog.');

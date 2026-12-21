@@ -13,6 +13,7 @@ import '../../collection_scope.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/long_press_hint.dart';
+import '../../widgets/pet_critter.dart';
 import 'home_gags.dart';
 import 'shelf_colophon.dart';
 import 'shelf_empty.dart';
@@ -227,24 +228,37 @@ class ShelfPerch extends StatelessWidget {
   const ShelfPerch({super.key});
 
   @override
-  Widget build(BuildContext context) => const Align(
+  Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: Padding(
-      padding: EdgeInsets.only(left: AppSpacing.m),
+      padding: const EdgeInsets.only(left: AppSpacing.m),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           _Perch(
             spot: HomeGags.shelfCat,
             width: 150,
-            critter: PencilCritter(PencilCritterKind.catSleeping),
+            critter: PetCritter(
+              PencilCritterKind.catSleeping,
+              label: Strings.petCatLabel,
+            ),
+          ),
+          _Perch(
+            spot: HomeGags.shelfDog,
+            width: 150,
+            critter: PetCritter(
+              PencilCritterKind.dogSleeping,
+              label: Strings.petDogLabel,
+            ),
           ),
           _Perch(
             spot: HomeGags.shelfBird,
             width: 100,
-            critter: PencilCritter(
+            critter: PetCritter(
               PencilCritterKind.bird,
+              label: Strings.petBirdLabel,
               size: ShelfPerch.birdSize,
+              flyby: true,
             ),
           ),
         ],
@@ -265,17 +279,18 @@ class _Perch extends StatelessWidget {
 
   final BookGagSpot spot;
   final double width;
-  final PencilCritter critter;
+  final PetCritter critter;
 
   @override
   Widget build(BuildContext context) {
     const shadow = StepContactShadow.height;
-    final box = critter.size ?? PencilCritter.defaultSize(critter.kind);
+    final box = critter.boxSize;
     // Room over the step for the critter and the "z z" of a sleeping cat.
     final height =
         shadow + HomeBookTokens.stepFoot + 4 + box.height + AppSpacing.s;
     return BookGag(
       spot: spot,
+      interactive: true,
       child: SizedBox(
         width: width,
         height: height,

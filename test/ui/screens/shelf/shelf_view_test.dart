@@ -485,26 +485,31 @@ void main() {
       );
     });
 
-    testWidgets('the empty shelf has one step with a sleeping cat on it', (
+    testWidgets('the empty shelf has one step with a sleeping cat and dog', (
       tester,
     ) async {
       await pumpShelf(tester, fakeCollection());
-      final cat = find.byType(PencilCritter);
-      expect(cat, findsOneWidget);
+      final critters = find.byType(PencilCritter);
+      expect(critters, findsNWidgets(2));
       expect(
-        tester.widget<PencilCritter>(cat).kind,
-        PencilCritterKind.catSleeping,
+        [for (final c in tester.widgetList<PencilCritter>(critters)) c.kind],
+        [PencilCritterKind.catSleeping, PencilCritterKind.dogSleeping],
       );
       expect(find.byType(PencilPlank), findsOneWidget);
       expect(tester.widget<PencilPlank>(find.byType(PencilPlank)).step, isTrue);
-      // On the step, clear of every text.
+      // On the step, side by side, clear of every text.
       final step = tester.getRect(find.byType(PencilPlank));
-      expect(tester.getRect(cat).bottom, lessThanOrEqualTo(step.bottom));
+      final title = tester.getRect(find.text(Strings.emptyShelfTitle));
+      for (final c in critters.evaluate()) {
+        final box = tester.getRect(find.byWidget(c.widget));
+        expect(box.bottom, lessThanOrEqualTo(step.bottom));
+        expect(box.bottom, lessThanOrEqualTo(title.top));
+        expect(box.left, greaterThanOrEqualTo(step.left));
+        expect(box.right, lessThanOrEqualTo(step.right));
+      }
       expect(
-        tester.getRect(cat).bottom,
-        lessThanOrEqualTo(
-          tester.getRect(find.text(Strings.emptyShelfTitle)).top,
-        ),
+        tester.getRect(critters.first).overlaps(tester.getRect(critters.last)),
+        isFalse,
       );
     });
 

@@ -885,6 +885,40 @@ def open_handle(rgb: np.ndarray, mask: np.ndarray, hole: np.ndarray, cc: "CloseC
     return solid, hull
 
 
+def mend_mirrored(rgb: np.ndarray, solid: np.ndarray, body: np.ndarray, ring: dict, left: bool):
+    """For a mug whose handle was rebuilt by `mirror_handle` (`ring`: its MEASURED numbers): the paper margin hid that the
+    lower arm stops short of the body and that the ribbon bit into the body's edge. The body becomes the convex hull of
+    itself and its mirror image, the lower arm runs on to it, and what is new is painted from the china next to it.
+    Returns (rgb, solid, body)."""
+    if left:
+        out = mend_mirrored(rgb[:, ::-1], solid[:, ::-1], body[:, ::-1], ring, False)
+        return tuple(np.ascontiguousarray(a[:, ::-1]) for a in out)
+    h, w = solid.shape
+    core = body & solid
+    rows = np.where(core.any(1))[0]
+    ends = np.array([(np.argmax(core[y]), w - 1 - np.argmax(core[y][::-1])) for y in rows], np.float32)
+    axis = float(np.median(ends.mean(1)))
+    turn = np.float32([[-1, 0, 2 * axis], [0, 1, 0]])
+    body = _hull(core | (cv2.warpAffine(core.astype(np.uint8), turn, (w, h), flags=cv2.INTER_NEAREST) > 0))
+    yy, xx = np.mgrid[0:h, 0:w]
+    dx = np.maximum(xx - ring["xb"], 0)  # left of the ring's middle the arm runs straight on into the body
+    a, b = ring["x_in"] - ring["xb"], ring["y_eq"] - ring["y_top_in"]
+    dy = yy - ring["y_eq"]
+    arm = (dx / (a + ring["t_side"])) ** 2 + (dy / (b + ring["t_top"])) ** 2 <= 1
+    arm &= ((dx / a) ** 2 + (dy / b) ** 2 > 1) & (dy > 0.5 * b) & (xx > axis) & (xx < ring["xb"] + 0.45 * a)
+    whole = solid | body | arm
+    # paint: pixels that were not mug, and the mixed ones at the old edge inside the mended piece
+    e = max(2, round(0.008 * h))
+    sure = cv2.erode(solid.astype(np.uint8), _disk(e)) > 0
+    new = whole & ~solid
+    bad = whole & ~sure & (cv2.dilate(new.astype(np.uint8), _disk(2 * e)) > 0)
+    if bad.any():
+        idx = ndi.distance_transform_edt(~sure, return_distances=False, return_indices=True)
+        fill = cv2.GaussianBlur(rgb[idx[0], idx[1]], (0, 0), e / 2)
+        rgb = np.where(bad[..., None], fill, rgb)
+    return rgb, whole, body
+
+
 def _round(poly: list) -> np.ndarray:
     """A closed polygon with its corners cut twice (Chaikin): a hand-drawn handle without corners."""
     p = np.array(poly, np.float32)
@@ -915,6 +949,8 @@ def bake_close(src: Path | str, name: str, cc: CloseCut = CLOSE, thresh: int | N
         if "erase" in own:
             mask, hole = (m & ~_poly_mask(mask.shape, own["erase"]) for m in (mask, hole))
         solid, body = open_handle(rgb, mask, hole, cc, thresh)
+        if edits.get("handle") == "mirror":
+            rgb, solid, body = mend_mirrored(rgb, solid, body, dict(MEASURED), edits.get("side") == "left")
         if "hole" in own:
             solid = solid & ~_poly_mask(mask.shape, [_round(own["hole"])])
     ys, xs = np.where(solid)

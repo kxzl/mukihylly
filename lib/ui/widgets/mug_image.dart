@@ -76,10 +76,13 @@ class MugImage extends StatelessWidget {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final pixels = (size * dpr).ceil();
     if (cutout && source != null) {
-      // The pencil mug's footprint: everything above the slot room.
-      final side = print ? size - PencilPopUp.mugSlotRoom : size;
-      final px = (side * dpr).ceil();
       final foot = this.foot;
+      // The pencil mug's footprint: everything above the slot room. A close cut
+      // always leaves that room, for the shadow under its foot.
+      final side = print || foot != null
+          ? size - PencilPopUp.mugSlotRoom
+          : size;
+      final px = (side * dpr).ceil();
       return SizedBox.square(
         dimension: size,
         child: Align(

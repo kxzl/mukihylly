@@ -149,6 +149,11 @@ void main() {
           theme: AppTheme.dark,
         ),
       );
+      // Also without `print` it leaves the room for its shadow.
+      expect(
+        tester.getSize(cutBox),
+        const Size.square(size - PencilPopUp.mugSlotRoom),
+      );
       final china = cutoutFilter(owned: true, dark: true, china: true);
       expect(drawn(tester).colorFilter, china);
       expect(china, isNot(cutoutFilter(owned: true, dark: true)));

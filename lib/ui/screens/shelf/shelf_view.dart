@@ -403,9 +403,10 @@ class ShelfRow extends StatelessWidget {
     this.ghost = false,
   });
 
-  /// How much higher than the token the mugs' feet stand: the slot line
-  /// sits in the middle of the step's top face, not on its crease.
-  static const double footLift = 6;
+  /// How much higher than the token the mugs' boxes stand. The foot of a mug is
+  /// about 9 dp above the bottom of its box (the room for its shadow), so this
+  /// puts foot and shadow in the middle of the step's top face, on the wood.
+  static const double footLift = -2;
 
   final int columns;
   final double mugSize;

@@ -86,11 +86,7 @@ class _BookGalleryState extends State<BookGallery> {
       onSelected: (i) => setState(() => _index = i),
       items: const [
         BookTabItem(PencilGlyph.mug, 'Shelf', PencilTint.lamp),
-        BookTabItem(
-          PencilGlyph.wishlistOutline,
-          'Not yet owned',
-          PencilTint.heart,
-        ),
+        BookTabItem(PencilGlyph.missing, 'Not yet owned', PencilTint.heart),
         BookTabItem(PencilGlyph.overview, 'Overview', PencilTint.spruce),
       ],
     );

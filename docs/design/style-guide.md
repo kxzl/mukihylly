@@ -392,12 +392,17 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 
 ## 7. Icons
 
-Our own set of pencil icons, drawn with the recipe in section 3 (24 dp grid, about 2 dp lines, two passes, small
-overshoots). Coloured icons (heart-filled, star) use the fill recipe. No Material icons in the finished app.
+Our own set of pencil icons (Set B3, `tools/icons/gen_icons.py`, which writes `lib/ui/icons/pencil_icon_data.dart`; never
+edit that file by hand). No Material icons in the finished app.
 
-List: shelf, overview, settings, search, heart, heart-filled, star, star-filled, back, close, plus, minus, check,
-camera, scenery, backup, export, import, picture, thanks, about, catalog, theme, motion, sort, currency, language,
-chevron, shuffle, filter, trash.
+- One ink outline carries the shape. Colour is a flat tint. Stripes (20 degrees) only in the mug and the full heart.
+- Three sizes only, `AppIconSizes`: small 24 dp (beside text in a chip, button or row), medium 32 dp (an icon tapped by
+  itself), large 48 dp (dialogs and pictures). The line lands at 1.6, 2.1 and 2.4 dp. Two drawings, switched at 40 dp.
+- One meaning per picture: heart = wishlist; the dashed mug = not yet owned; the green disc with a tick = owned.
+- Disabled: all strokes in `inkDisabled`, the tints at half of it.
+
+The set: overview, settings, wishlistOutline, wishlistFilled, owned, back, forward, search, mug, missing, lock,
+shuffle, plus, minus, close (camera screens), touch, camera.
 
 ## 8. Doodles
 

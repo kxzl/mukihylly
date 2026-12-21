@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_motion.dart';
 
@@ -261,36 +262,39 @@ class AppColors extends ThemeExtension<AppColors> {
     paperEdge: Color(0xFFE2D8C3),
   );
 
-  /// Night paper. Accents are lifted about 10 percent.
+  /// The warm evening (owner, 2026-12-21): plum paper under a lamp
+  /// (`LampTokens`), cream text, accents lifted so each one is at least 3:1
+  /// on every step of the paper.
   static const AppColors dark = AppColors(
-    paper: Color(0xFF232838),
-    card: Color(0xFF2E3448),
-    card2: Color(0xFF3A4160),
-    cover: Color(0xFF1B1F2D),
-    sceneFallback: Color(0xFF343A55),
-    ink: Color(0xFFF1EAD8),
-    inkSoft: Color(0xFFBDB7AA),
-    inkDisabled: Color(0xFF6E7090),
-    line: Color(0xFF4A5170),
-    pencil: Color(0xFF8E96B5),
-    inkFixed: Color(0xFF2E2A3A),
+    paper: Color(0xFF2A2732),
+    card: Color(0xFF3B343B),
+    card2: Color(0xFF4A4149),
+    cover: Color(0xFF221F29),
+    sceneFallback: Color(0xFF3A3448),
+    ink: Color(0xFFF3E7CF),
+    inkSoft: Color(0xFFCDBEAB),
+    inkDisabled: Color(0xFF81747F),
+    line: Color(0xFF5A505A),
+    pencil: Color(0xFFA8979F),
+    inkFixed: Color(0xFF2E2A33),
     inkFixedSoft: Color(0xFF5E586E),
     pencilFixed: Color(0xFF6F6985),
     cream: Color(0xFFFBF8F1),
-    cottage: Color(0xFFC95446),
-    spruce: Color(0xFF477B5B),
-    lavender: Color(0xFF9C98C2),
-    lamp: Color(0xFFECBB5F),
-    heart: Color(0xFFE2858D),
+    cottage: Color(0xFFD06556),
+    spruce: Color(0xFF8BA57D),
+    lavender: Color(0xFFA49ABB),
+    lamp: Color(0xFFE8B45C),
+    heart: Color(0xFFDF8A85),
     // About 25 percent darker than the day wood: at full day strength the
     // plank was the brightest thing on the night page (art pass, finding 13).
     plank: Color(0xFF8A6445),
     plankEdge: Color(0xFF694A31),
     plankLine: Color(0xFF735233),
-    primary: Color(0xFFB8473A),
+    // Rowan: "do this". Cream on it is 5.4:1.
+    primary: Color(0xFFA64A40),
     onPrimary: Color(0xFFFBF8F1),
-    tape: Color(0xFF8A86AE),
-    outline: Color(0xFFF1EAD8),
+    tape: Color(0xFF8F86AE),
+    outline: Color(0xFFF3E7CF),
     tintLamp: Color(0xFFF7E3A8),
     tintLavender: Color(0xFFDEDCEE),
     tintSpruce: Color(0xFFD5E4D6),
@@ -299,22 +303,19 @@ class AppColors extends ThemeExtension<AppColors> {
     ruleLavender: Color(0xFFB8B5D4),
     ruleSpruce: Color(0xFFA6C0A9),
     ruleHeart: Color(0xFFE3A9AD),
-    danger: Color(0xFFE07A6C),
-    onDanger: Color(0xFF2E2A3A),
-    dangerTint: Color(0xFF5A2D33),
-    // A warm amber, not a dull brown (art pass 3, finding 6): saturation
-    // 0.60, cream text 7.6:1, soft text 5.7:1, the pencil 3.8:1 as flat
-    // colours. The drawn note's grain costs soft text about a sixth, so it
-    // is this deep: 4.7:1 on real pixels (`contrast_test.dart`, page 2).
+    danger: Color(0xFFF29C8C),
+    onDanger: Color(0xFF2E2A33),
+    dangerTint: Color(0xFF5C2E31),
+    // Settings notes: warm dimmed tints that sit on the plum paper.
     noteLamp: Color(0xFF5E4417),
-    noteLavender: Color(0xFF46446A),
-    noteSpruce: Color(0xFF365541),
-    noteHeart: Color(0xFF62424A),
-    noteInk: Color(0xFFF1EAD8),
-    noteInkSoft: Color(0xFFD3CCBC),
-    notePencil: Color(0xFFA9A5C4),
-    sceneDim: Color(0x66101420),
-    paperEdge: Color(0xFF1B1F2B),
+    noteLavender: Color(0xFF484060),
+    noteSpruce: Color(0xFF3B503F),
+    noteHeart: Color(0xFF61404A),
+    noteInk: Color(0xFFF3E7CF),
+    noteInkSoft: Color(0xFFD8CBB8),
+    notePencil: Color(0xFFB5A8BC),
+    sceneDim: Color(0x661C1420),
+    paperEdge: Color(0xFF1D1A23),
   );
 
   @override
@@ -843,7 +844,7 @@ class AppSticker extends ThemeExtension<AppSticker> {
 
   /// Cream outline, 2 dp.
   static const AppSticker dark = AppSticker(
-    outlineColor: Color(0xFFF1EAD8),
+    outlineColor: Color(0xFFF3E7CF),
     outlineWidth: 2,
   );
 
@@ -1495,6 +1496,53 @@ abstract final class PencilTokens {
   static const double glyphRise = 0.8;
 }
 
+/// The pool of lamplight on the evening paper (dark mode only): flat steps
+/// from the paper up, each inside the one before. The last one is the
+/// lightest paper any text stands on, so contrast is measured against all of
+/// them (`app_theme_test.dart`).
+abstract final class LampTokens {
+  /// The widest step first.
+  static const List<Color> steps = [
+    Color(0xFF302B33),
+    Color(0xFF383037),
+    Color(0xFF41373A),
+  ];
+
+  /// The size of each step, as a share of the widest.
+  static const List<double> scales = [1, 0.74, 0.47];
+
+  /// The centre's height, and the widest step's radii, as shares of the
+  /// page. It ends above the low front lip of a page, which is plain paper.
+  static const double centreY = 0.62;
+  static const double radiusX = 0.76;
+  static const double radiusY = 0.32;
+
+  /// How far an edge strays from the ellipse: cut by hand.
+  static const double wobble = 0.018;
+}
+
+/// The status and navigation bar in the evening, and what a window has
+/// before any evening: Android's own defaults for the light theme, set again
+/// only after an evening so the day looks as it did.
+abstract final class AppBars {
+  static const SystemUiOverlayStyle evening = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Color(0xFF2A2732),
+    systemNavigationBarDividerColor: Color(0xFF2A2732),
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
+  static const SystemUiOverlayStyle day = SystemUiOverlayStyle(
+    statusBarColor: Color(0x40000000),
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Color(0xFF000000),
+    systemNavigationBarDividerColor: Color(0xFF000000),
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
+}
+
 /// The pop-up book (style guide sections 1, 2 and 10; plan of 2026-12-09):
 /// page geometry, depth, flat shadows and the die-cut edge. Times of a page
 /// change are in `BookMotion` (`app_motion.dart`).
@@ -1566,7 +1614,7 @@ abstract final class BookTokens {
   /// Multiplied over a baked photo cut-out at night, so its pale paper margin
   /// does not glow on the night page. Part of the one colour filter on the
   /// image paint (`cutoutFilter`).
-  static const Color cutoutNightTint = Color(0xFFCFCBC6);
+  static const Color cutoutNightTint = Color(0xFFD6C9B8);
 
   /// The same for a mug cut close to the china (no paper round it): lamplight,
   /// a little dimmer and warmer than by day.
@@ -1608,7 +1656,7 @@ abstract final class BookTokens {
   /// The flat ink of the crease bands and the sheet edge at night: darker
   /// than the night paper, since the shared shadow ink (a mid dark) cannot be
   /// seen on it.
-  static const Color creaseBandNight = Color(0xBF0F121B);
+  static const Color creaseBandNight = Color(0xBF17121A);
 
   /// On a page without index tabs the scene's front strip is a low lip of
   /// this height: no prop taller than it, so it never covers printed text.
@@ -1876,7 +1924,7 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     smallSliver: null,
     primaryWash: 0.50,
     chipWash: 0.45,
-    tagWash: 0.85,
+    tagWash: 0.92,
     badgeWash: 0.92,
     switchWash: 0.70,
   );

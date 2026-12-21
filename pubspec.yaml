@@ -81,11 +81,12 @@ flutter:
     - assets/scenes/pencil-kitchen-table/strip-4.webp
     - assets/scenes/pencil-kitchen-table/strip-5-dark.webp
     - assets/scenes/pencil-kitchen-table/strip-5.webp
-    - assets/scenes/pencil-harbour-morning/shadow-1-dark.webp
     - assets/scenes/pencil-harbour-morning/shadow-1.webp
-    - assets/scenes/pencil-harbour-morning/shadow-2-dark.webp
     - assets/scenes/pencil-harbour-morning/shadow-2.webp
+    - assets/scenes/pencil-harbour-morning/shadow-3-dark.webp
     - assets/scenes/pencil-harbour-morning/shadow-3.webp
+    - assets/scenes/pencil-harbour-morning/shadow-4-dark.webp
+    - assets/scenes/pencil-harbour-morning/shadow-4.webp
     - assets/scenes/pencil-harbour-morning/sky-tall-dark.webp
     - assets/scenes/pencil-harbour-morning/sky-tall.webp
     - assets/scenes/pencil-harbour-morning/strip-1-dark.webp
@@ -94,6 +95,8 @@ flutter:
     - assets/scenes/pencil-harbour-morning/strip-2.webp
     - assets/scenes/pencil-harbour-morning/strip-3-dark.webp
     - assets/scenes/pencil-harbour-morning/strip-3.webp
+    - assets/scenes/pencil-harbour-morning/strip-4-dark.webp
+    - assets/scenes/pencil-harbour-morning/strip-4.webp
     - assets/scenes/ink-aurora-curtains/shadow-1.webp
     - assets/scenes/ink-aurora-curtains/shadow-2-dark.webp
     - assets/scenes/ink-aurora-curtains/shadow-2.webp

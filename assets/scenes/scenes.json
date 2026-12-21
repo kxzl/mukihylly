@@ -822,7 +822,6 @@
     "id": "ink-northern-lights",
     "title": "Northern Lights",
     "style": "ink",
-    "unlock": "tip",
     "header": "ink-northern-lights/header.webp",
     "splash": "ink-northern-lights/splash.webp",
     "layers": [
@@ -914,7 +913,6 @@
     "id": "ink-aurora-curtains",
     "title": "Aurora Curtains",
     "style": "ink",
-    "unlock": "tip",
     "header": "ink-aurora-curtains/header.webp",
     "splash": "ink-aurora-curtains/splash.webp",
     "layers": [
@@ -1006,7 +1004,6 @@
     "id": "ink-paper-aurora",
     "title": "Paper Aurora",
     "style": "ink",
-    "unlock": "tip",
     "header": "ink-paper-aurora/header.webp",
     "splash": "ink-paper-aurora/splash.webp",
     "layers": [

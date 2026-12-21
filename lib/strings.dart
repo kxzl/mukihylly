@@ -913,13 +913,6 @@ abstract final class Strings {
       : '${(bytes / 1000000).toStringAsFixed(1)} MB';
 
   /// Settings row and screen title.
-  static String get thanksTitle => _t('thanksTitle', 'Say thanks');
-
-  /// Settings row state.
-  static String get thanksState =>
-      _t('thanksState', 'Optional tips, every feature is free');
-
-  /// Settings row and screen title.
   static String get aboutTitle => _t('aboutTitle', 'About Mukihylly');
 
   /// Settings row state.
@@ -981,113 +974,6 @@ abstract final class Strings {
   /// Scenery screen: line under an ink scene.
   static String get sceneryInkNote => _t('sceneryInkNote', 'Ink print');
 
-  /// Scenery screen: hint on a scene that a tip unlocks.
-  static String get sceneryLockedHint =>
-      _t('sceneryLockedHint', 'A tip on the Thanks screen unlocks this scene.');
-
-  // Thanks.
-
-  /// First paragraph of the Thanks screen.
-  static String get thanksText1 => _t(
-    'thanksText1',
-    'Mukihylly is free. It has no limit on mugs and no account.',
-  );
-
-  /// Second paragraph of the Thanks screen.
-  static String get thanksText2 => _t(
-    'thanksText2',
-    'If you like it, you can leave a small tip. A tip unlocks one extra '
-        'scene. No feature is ever locked, with or without a tip.',
-  );
-
-  /// Tip button.
-  static String get tipSmall => _t('tipSmall', 'Small tip');
-
-  /// Tip button.
-  static String get tipMedium => _t('tipMedium', 'Medium tip');
-
-  /// Tip button.
-  static String get tipBig => _t('tipBig', 'Large tip');
-
-  /// Thanks: a tip button. [tier] is the tip name, [price] the store's price.
-  static String tipButton(String tier, String price) =>
-      _f('tipButton', '{tier}, {price}', {'tier': tier, 'price': price});
-
-  /// Thanks: a tip that has been paid for. [tier] is the tip name.
-  static String tipOwned(String tier) =>
-      _f('tipOwned', '{tier}, thank you', {'tier': tier});
-
-  /// Thanks: a tip that the store is still confirming. [tier] is the tip name.
-  static String tipWaiting(String tier) =>
-      _f('tipWaiting', '{tier}, waiting for the store', {'tier': tier});
-
-  /// Thanks: while the store is asked for the tips.
-  static String get tipsLoading =>
-      _t('tipsLoading', 'Asking the store for the tips...');
-
-  /// Thanks: no store, no network or no tip products. One line, no buttons.
-  static String get tipsUnavailable => _t(
-    'tipsUnavailable',
-    'Tips are not available right now. Everything else works as usual.',
-  );
-
-  /// Thanks: a purchase is waiting for the store.
-  static String get tipNoticePending => _t(
-    'tipNoticePending',
-    'The store is still confirming your tip. The scene arrives when it does.',
-  );
-
-  /// Thanks: the user closed the store dialog.
-  static String get tipNoticeCancelled =>
-      _t('tipNoticeCancelled', 'No tip made.');
-
-  /// Thanks: the store reported an error.
-  static String get tipNoticeFailed => _t(
-    'tipNoticeFailed',
-    'The tip did not go through. Please try again later.',
-  );
-
-  /// Thanks: line once at least one tip is paid for.
-  static String get tipsThankYou =>
-      _t('tipsThankYou', 'Thank you for your tip!');
-
-  /// Thanks: button that gets earlier tips back from the store.
-  static String get tipRestore => _t('tipRestore', 'Restore earlier tips');
-
-  /// Thanks: button that opens the scene picker.
-  static String get tipChooseScene => _t('tipChooseScene', 'Choose your scene');
-
-  /// Thanks: every tip scene is already unlocked.
-  static String get tipsAllScenes =>
-      _t('tipsAllScenes', 'Every tip scene is unlocked. More may come later.');
-
-  /// Thanks: every tip scene is unlocked and a tip is still unused.
-  static String get tipsCreditKept => _t(
-    'tipsCreditKept',
-    'Every tip scene is unlocked. Your unused tip counts for the next one.',
-  );
-
-  /// Scene picker: title.
-  static String get tipPickerTitle => _t('tipPickerTitle', 'Pick a scene');
-
-  /// Scene picker: line under the title.
-  static String get tipPickerNote => _t(
-    'tipPickerNote',
-    'Your tip unlocks one scene. Pick the one you like best.',
-  );
-
-  /// What a screen reader says for a scene card in the picker: the scene name
-  /// and its style note.
-  static String tipSceneLabel(String title, String note) =>
-      _f('tipSceneLabel', '{title}, {note}', {'title': title, 'note': note});
-
-  /// Note after a scene is unlocked. [title] is the scene name.
-  static String tipSceneUnlocked(String title) => _f(
-    'tipSceneUnlocked',
-    '{title} is unlocked. Find it in Scenery.',
-    {'title': title},
-  );
-
   /// Note shown once when the everyone's scenes unlock. [title] is the scene
   /// names, joined. It says nothing about ratings.
   static String treatReady(String title) => _f(
@@ -1141,13 +1027,6 @@ abstract final class Strings {
     'Mukihylly is free. It has no ads, no purchases and no paid features.',
   );
 
-  /// About: tips.
-  static String get aboutTips => _t(
-    'aboutTips',
-    'Tips are optional. Every feature is free; a tip only adds a small '
-        'extra scene as a thank-you.',
-  );
-
   /// About: the bundled fonts and their licence.
   static String get aboutFonts => _t(
     'aboutFonts',
@@ -1166,27 +1045,28 @@ abstract final class Strings {
   static String get aboutReport =>
       _t('aboutReport', 'Contact / report a picture');
 
-  /// The About paragraphs, in reading order. The v1 app has no tips, so the
-  /// "no money" line stands where the tips line would be.
-  static List<String> get aboutParagraphs => aboutParagraphsFor(tips: false);
-
-  /// The About paragraphs; [tips] swaps the "no money" line for the tips line.
-  static List<String> aboutParagraphsFor({required bool tips}) => [
+  /// The About paragraphs, in reading order.
+  static List<String> get aboutParagraphs => [
     aboutWhat,
     aboutRights,
     aboutPictures,
     aboutAi,
     aboutPrivacy,
     aboutNoData,
-    tips ? aboutTips : aboutFree,
+    aboutFree,
     aboutNoGuarantee,
     aboutFonts,
   ];
 
   // Thank you, sponsors.
 
-  /// The title of the sponsors page, and the About button that opens it.
+  /// The title of the sponsors page, and the Settings row and About button
+  /// that open it.
   static String get sponsorsTitle => _t('sponsorsTitle', 'Thank you, sponsors');
+
+  /// Settings row state of the sponsors page.
+  static String get sponsorsState =>
+      _t('sponsorsState', 'Optional sponsoring, every feature is free');
 
   /// Sponsors page: what sponsors pay for.
   static String get sponsorsIntro => _t(

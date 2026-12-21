@@ -23,13 +23,11 @@ by an availability check and older phones get "use the photo as it is".
 | `share_plus` | `backup_platform.dart` | Works. iPad would need a share origin rectangle. | None for iPhone only. If iPad is ever added: pass `sharePositionOrigin` (XS). |
 | `url_launcher` | About screen | Works for https links. | None. |
 | `in_app_review` | `review_gateway.dart` | Works (StoreKit prompt). Already enabled for iOS. | None. Apple shows the prompt at most 3 times a year and never in a debug build. |
-| `in_app_purchase` (+ `_storekit`) | `store_purchase_gateway.dart`, `purchase_gateway.dart` | Linked, but `AppConfig.tipsEnabled` is false, so `UnavailablePurchaseGateway` is used and StoreKit is never touched. Code already has iOS branches. | Billing stays off. If tips come back: App Store rules (3.1.1) require In-App Purchase for tips, product ids in App Store Connect, paid apps agreement (M). |
-| `in_app_purchase_android` | pubspec | Android only, pub resolves it, iOS ignores it. | None. |
 | `flutter_litert` (TFLite / LiteRT) | `tflite_mug_matcher.dart` | Plugin supports iOS (min 15.0). `pod install` downloads about 85 MB of frameworks (SHA-256 checked) and links them into the app, so the IPA grows a lot. | Test the matcher on a real phone; measure IPA size (S). Delivery of `model.tflite` and `catalog.vec` into `<documents>/recognition/`: Android pushes them with adb, iOS has no such path. Needs an in-app download behind the existing "large download needs go-ahead" rule (M). |
 | `google_mlkit_subject_segmentation` | `mlkit_subject_segmenter.dart` | The iOS side of the package is an empty stub (`FlutterMethodNotImplemented`). `main.dart` already uses `NoSegmenter` off Android, so cut-out says "unavailable" and the photo is kept as it is. | Apple Vision implementation, see order below (M). |
 | Kotlin channel `dev.example.mukihylly/photo_encoder` | `MainActivity.kt`, `photo_encoder.dart` | Not registered on iOS. `main.dart` passes no encoder off Android, so photos stay PNG (about 215 KB, not 20 KB). Backups hold `.webp` or `.png`, so Android and iPhone backups restore on each other. | iOS has no WebP encoder in ImageIO (it decodes, never encodes). Options: keep PNG (0 effort, 10x disk), or a Swift channel with libwebp from Swift Package Manager (about 0.5 MB, M). Decide when the first real iPhone photo set exists. |
 | New Kotlin ML Kit channel (camera agent, `feat/scan-screen`) | not on main yet | Branch `feat/scan-screen` at 481d730 has no new MethodChannel: live frames go to the existing `google_mlkit_subject_segmentation` plugin as BMP. | Same fix as the cut-out: one `SubjectSegmenter` for iOS covers it (live frames need BGRA or JPEG in, mask out, with the Vision request on a background queue). Re-check when scan-screen merges. |
-| Play Billing manifest edits, Play Services model download meta-data | `AndroidManifest.xml` | Android only. | None. |
+| Play Services model download meta-data | `AndroidManifest.xml` | Android only. | None. |
 | Android Auto Backup rules | `backup_rules.xml`, `data_extraction_rules.xml` | No iOS equivalent file. | See iCloud notes. |
 | Page transitions, scroll physics | `paper_lift.dart` | `PaperLiftScrollBehavior` already follows iOS bounce. | Look at it on a phone (XS). |
 | `SystemChrome.setPreferredOrientations` | capture screen | Works. | None. |
@@ -68,8 +66,6 @@ Finder/iTunes backup. Today that includes `catalog/`, `image_pack/`, `recognitio
    dark mode, Dynamic Type at the largest size.
 7. **Identity and release** (owner): real bundle id, Apple Developer account, App Store Connect record, privacy
    answers ("Data not collected"), age rating, screenshots, icon.
-
-Billing stays off in all of this.
 
 ## Facts checked in plugin sources (pub cache)
 

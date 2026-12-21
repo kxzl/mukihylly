@@ -19,8 +19,6 @@ import 'data/image_pack_repository.dart';
 import 'data/recognition_repository.dart';
 import 'data/collection_store.dart';
 import 'l10n/l10n.dart';
-import 'data/purchase_gateway.dart';
-import 'data/support_store.dart';
 import 'data/treat_store.dart';
 import 'logic/mug_matcher.dart';
 import 'logic/scene_pick.dart';
@@ -42,7 +40,6 @@ import 'ui/glyph_warm_up.dart';
 import 'ui/book/paper_lift.dart';
 import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
-import 'ui/support_scope.dart';
 import 'ui/ui_scale.dart';
 import 'ui/treat_scope.dart';
 
@@ -63,8 +60,6 @@ class MukihyllyApp extends StatefulWidget {
     this.backupStatus,
     this.autoCopy,
     this.measureBackupSize,
-    this.support,
-    this.tipsEnabled = true,
     this.treat,
     this.capture,
     this.matcher,
@@ -112,14 +107,6 @@ class MukihyllyApp extends StatefulWidget {
   /// the real measure of the documents folder.
   final Future<BackupSize> Function()? measureBackupSize;
 
-  /// The tips. The app passes one with the real store; without it the app has
-  /// no store (tests, desktop) and the Thanks screen says tips are off.
-  final SupportStore? support;
-
-  /// False in the first release: no Say thanks row, no tips line in About.
-  /// The default is true so tests and the preview keep the tip screens.
-  final bool tipsEnabled;
-
   /// The everyone's treat and the rating request. The app passes one; without
   /// it (tests) nothing is unlocked or asked for by itself, and the Scenery
   /// screen still shows the progress.
@@ -146,12 +133,6 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   late final AutoCopyService _autoCopy =
       widget.autoCopy ??
       AutoCopyService(backup: _backup, status: _backupStatus);
-  late final SupportStore _support =
-      widget.support ??
-      SupportStore(
-        gateway: const UnavailablePurchaseGateway(),
-        collection: widget.collection,
-      );
   late final TreatStore _treat =
       widget.treat ?? TreatStore(collection: widget.collection);
 
@@ -181,11 +162,8 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
     super.initState();
     // Counts the changes for the backup reminder.
     _backupStatus.watch(widget.collection);
-    // The store may hold a purchase from an earlier run. Listen to it only
-    // after the first frame, so tips never delay the start.
+    // The treat and the rating request wait for the first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _support.start();
-      // The treat and the rating request also wait for the first frame.
       if (widget.treat != null) unawaited(_treat.start());
     });
   }
@@ -193,7 +171,6 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   @override
   void dispose() {
     if (widget.backupStatus == null) _backupStatus.dispose();
-    if (widget.support == null) _support.dispose();
     _treat.dispose();
     if (widget.images == null) _images.dispose();
     if (widget.refresh == null) _refresh.dispose();
@@ -218,29 +195,25 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
               matcher: widget.matcher,
               child: SceneScope(
                 session: _scenes,
-                child: SupportScope(
-                  store: _support,
-                  tipsEnabled: widget.tipsEnabled,
-                  child: TreatScope(
-                    store: _treat,
-                    child: CatalogScope(
-                      repository: widget.repository,
-                      child: BackupScope(
-                        service: _backup,
-                        status: _backupStatus,
-                        autoCopy: _autoCopy,
-                        measure:
-                            widget.measureBackupSize ?? BackupSize.measureApp,
-                        child: CatalogRefreshScope(
-                          refresh: _refresh,
-                          child: ImagePackScope(
-                            pack: _pack,
-                            child: RecognitionFilesScope(
-                              files: _recognition,
-                              child: CatalogImagesScope(
-                                images: _images,
-                                child: _AppShell(store: widget.collection),
-                              ),
+                child: TreatScope(
+                  store: _treat,
+                  child: CatalogScope(
+                    repository: widget.repository,
+                    child: BackupScope(
+                      service: _backup,
+                      status: _backupStatus,
+                      autoCopy: _autoCopy,
+                      measure:
+                          widget.measureBackupSize ?? BackupSize.measureApp,
+                      child: CatalogRefreshScope(
+                        refresh: _refresh,
+                        child: ImagePackScope(
+                          pack: _pack,
+                          child: RecognitionFilesScope(
+                            files: _recognition,
+                            child: CatalogImagesScope(
+                              images: _images,
+                              child: _AppShell(store: widget.collection),
                             ),
                           ),
                         ),

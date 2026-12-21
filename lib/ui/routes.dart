@@ -10,7 +10,6 @@ import 'screens/new_phone_screen.dart';
 import 'screens/scenery_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sponsors_screen.dart';
-import 'screens/thanks_screen.dart';
 
 /// The one route table of the app. Every screen is reached by a name from
 /// here, and every route is built by [pageRoute], so a transition can be
@@ -23,7 +22,6 @@ abstract final class AppRoutes {
   static const String overview = '/overview';
   static const String settings = '/settings';
   static const String scenery = '/settings/scenery';
-  static const String thanks = '/settings/thanks';
   static const String about = '/settings/about';
   static const String sponsors = '/settings/sponsors';
   static const String newPhone = '/settings/new-phone';
@@ -107,7 +105,6 @@ abstract final class AppRoutes {
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['settings'] => const SettingsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
-      ['settings', 'thanks'] => const ThanksScreen(),
       ['settings', 'about'] => const AboutScreen(),
       ['settings', 'sponsors'] => const SponsorsScreen(),
       ['settings', 'new-phone'] => const NewPhoneScreen(),

@@ -176,7 +176,7 @@ void main() {
     });
 
     test('the new scenes have a sky, a ground and an accent that differ', () {
-      for (final scene in [...treatScenes, ...tipScenes]) {
+      for (final scene in [...treatScenes, ...scenes.skip(7)]) {
         final p = ScenePalettes.byId[scene.id]!;
         expect(contrast(p.sky, p.ground), greaterThanOrEqualTo(1.2));
         expect(contrast(p.accent, p.sky), greaterThanOrEqualTo(1.2));

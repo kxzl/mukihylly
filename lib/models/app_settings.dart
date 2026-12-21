@@ -58,7 +58,6 @@ class AppSettings {
     this.sceneStyle = SceneStyleSet.pencil,
     this.language = 'en',
     this.unlockedScenes = const [],
-    this.ownedTips = const [],
     this.firstRun,
     this.treatUnlocked = false,
     this.treatMessageShown = false,
@@ -80,7 +79,6 @@ class AppSettings {
     final scenery = json['scenery'];
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
-    final tips = json['ownedTips'];
     final firstRun = json['firstRun'];
     final hintViews = json['longPressHintViews'];
     final stamped = json['stampedMilestone'];
@@ -108,12 +106,6 @@ class AppSettings {
               for (final id in unlocked)
                 if (id is String && id.isNotEmpty) id,
             ]
-          : const [],
-      ownedTips: tips is List
-          ? {
-              for (final id in tips)
-                if (id is String && id.isNotEmpty) id,
-            }.toList()
           : const [],
       firstRun: firstRun is String ? DateTime.tryParse(firstRun) : null,
       treatUnlocked: json['treatUnlocked'] == true,
@@ -144,13 +136,8 @@ class AppSettings {
   // TODO(design): the Language row is English only until more languages exist.
   final String language;
 
-  /// Ids of the scenes a tip has unlocked.
+  /// Ids of the scenes that use has unlocked (the treat).
   final List<String> unlockedScenes;
-
-  /// Ids of the tip products the store has confirmed (`tip_small` and so on).
-  /// Each one is a credit for one scene; [unlockedScenes] says which scenes
-  /// have been picked. Only the Thanks screen reads this.
-  final List<String> ownedTips;
 
   /// The day of the first run, set once. The treat counts its days from here.
   final DateTime? firstRun;
@@ -190,7 +177,6 @@ class AppSettings {
     SceneStyleSet? sceneStyle,
     String? language,
     List<String>? unlockedScenes,
-    List<String>? ownedTips,
     DateTime? firstRun,
     bool? treatUnlocked,
     bool? treatMessageShown,
@@ -209,7 +195,6 @@ class AppSettings {
     sceneStyle: sceneStyle ?? this.sceneStyle,
     language: language ?? this.language,
     unlockedScenes: unlockedScenes ?? this.unlockedScenes,
-    ownedTips: ownedTips ?? this.ownedTips,
     firstRun: firstRun ?? this.firstRun,
     treatUnlocked: treatUnlocked ?? this.treatUnlocked,
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
@@ -230,7 +215,6 @@ class AppSettings {
     'sceneStyle': sceneStyle.name,
     'language': language,
     'unlockedScenes': unlockedScenes,
-    'ownedTips': ownedTips,
     'firstRun': firstRun == null ? null : _day(firstRun!),
     'treatUnlocked': treatUnlocked,
     'treatMessageShown': treatMessageShown,
@@ -253,7 +237,6 @@ class AppSettings {
       other.sceneStyle == sceneStyle &&
       other.language == language &&
       _sameIds(other.unlockedScenes, unlockedScenes) &&
-      _sameIds(other.ownedTips, ownedTips) &&
       other.firstRun == firstRun &&
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
@@ -274,7 +257,6 @@ class AppSettings {
     sceneStyle,
     language,
     Object.hashAll(unlockedScenes),
-    Object.hashAll(ownedTips),
     firstRun,
     treatUnlocked,
     treatMessageShown,

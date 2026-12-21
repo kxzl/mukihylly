@@ -19,7 +19,6 @@ import 'package:mukihylly/ui/screens/scenery/tipped_print.dart';
 import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
-import 'package:mukihylly/ui/screens/thanks_screen.dart';
 import 'package:mukihylly/ui/widgets/scene_dim.dart';
 import 'package:mukihylly/ui/screens/scenery/scene_plate.dart';
 
@@ -300,7 +299,7 @@ void main() {
       expect(at.dx, greaterThan(plate.center.dx));
       expect(at.dy, lessThan(plate.center.dy));
 
-      final locked = find.byKey(ValueKey(tipScenes.first.id));
+      final locked = find.byKey(ValueKey(treatScenes.first.id));
       expect(
         find.descendant(of: locked, matching: find.byType(PencilRadioMark)),
         findsNothing,
@@ -462,65 +461,6 @@ void main() {
         ),
         findsOneWidget,
       );
-    });
-  });
-
-  group('scenes that a tip unlocks', () {
-    final locked = tipScenes.first;
-
-    testWidgets('are listed greyed with a hint', (tester) async {
-      await pumpScenery(tester);
-
-      final tile = find.byKey(ValueKey(locked.id));
-      expect(
-        find.descendant(of: tile, matching: find.text(locked.title)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: tile,
-          matching: find.text(Strings.sceneryLockedHint),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: tile, matching: pencil(PencilGlyph.lock)),
-        findsOneWidget,
-      );
-      // Free scenes carry no hint; every locked tip scene has one.
-      expect(
-        find.text(Strings.sceneryLockedHint),
-        findsNWidgets(tipScenes.length),
-      );
-    });
-
-    testWidgets('open Thanks on a tap and do not change the scene', (
-      tester,
-    ) async {
-      final store = await pumpScenery(tester);
-
-      await tester.tap(find.byKey(ValueKey(locked.id)));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ThanksScreen), findsOneWidget);
-      expect(store.value.settings.scenery, AppSettings.randomScenery);
-    });
-
-    testWidgets('are picked like any scene once unlocked', (tester) async {
-      final store = await pumpScenery(
-        tester,
-        settings: AppSettings(unlockedScenes: [locked.id]),
-      );
-
-      expect(
-        find.text(Strings.sceneryLockedHint),
-        findsNWidgets(tipScenes.length - 1),
-      );
-      await tester.tap(find.byKey(ValueKey(locked.id)));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ThanksScreen), findsNothing);
-      expect(store.value.settings.scenery, locked.id);
     });
   });
 

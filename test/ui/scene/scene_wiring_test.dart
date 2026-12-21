@@ -334,7 +334,7 @@ void main() {
   for (final route in [
     AppRoutes.settings,
     AppRoutes.scenery,
-    AppRoutes.thanks,
+    AppRoutes.sponsors,
     AppRoutes.about,
   ]) {
     testWidgets('$route stands on the same scene as the back wall of a book '

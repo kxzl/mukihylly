@@ -39,7 +39,7 @@ Suggested waves, each after the previous one is merged:
 6. Issues 14, 15, 19 (not-yet-owned view, collection fields, capture screen).
 7. Issues 16, 18, 20, 21, 22 (overview, backup, auto shutter, cutout, normalized canvas).
 8. Issues 23, 24 (my photo, image pack download), then 25 (catalog images and kill switch).
-9. Issues 12, 10, 27 (scenery themes, tips, everyone's treat) as the maintainer adds the scene images. They start as `blocked`.
+9. Issues 12, 27 (scenery themes, everyone's treat) as the maintainer adds the scene images. They start as `blocked`.
 10. Issue 28 (About screen) any time after 26. Do it before the first store release.
 11. Issues 30 to 36 (base scanning, its OCR spike, bulk scan, flip-card capture, Google Lens handoff) are dropped (owner, 2026-12-18): base scanning is out; side scan only (quick scan, `docs/SPEC.md` section 4). Do not start them.
 12. Issue 29 (own-collection photo-match spike, `needs-owner`) after 23 is merged, when the owner has about 50 mugs and a phone. Issue 37 ("Is this mine?") is dropped (owner, 2026-12-18): quick scan already says owned and copies.
@@ -60,7 +60,7 @@ the same files.
 | 7 | Save marks | 6 |
 | 8 | Flat theme | 1 |
 | 9 | Same-frame image widget | 1, 8 |
-| 10 | Support: tips that unlock a cosmetic (file `10-donation-link.md`) | 1, 8, 11, 12, 26, and a scene with `"unlock": "tip"` |
+| 10 | Dropped: in-app tips (owner, 2026-12-21). Support is GitHub Sponsors only | none |
 | 11 | Strings file | 1 |
 | 12 | Scenery themes | 26, and the scene images |
 | 13 | Catalog manifest, hash, background refresh | 3, 26 |

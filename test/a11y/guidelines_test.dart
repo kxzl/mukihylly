@@ -22,7 +22,6 @@ void main() {
     'mug': AppRoutes.mug('vd-1991-lantern'),
     'settings': AppRoutes.settings,
     'scenery': AppRoutes.scenery,
-    'thanks': AppRoutes.thanks,
     'about': AppRoutes.about,
     'sponsors': AppRoutes.sponsors,
     'new phone': AppRoutes.newPhone,

@@ -40,7 +40,7 @@ if [ ${#routes[@]} -eq 0 ]; then
     /mug/sb-2003-tidepool
     /settings
     /settings/scenery
-    /settings/thanks
+    /settings/sponsors
     /settings/about
     /does-not-exist
   )

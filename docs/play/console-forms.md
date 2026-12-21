@@ -29,7 +29,7 @@ Category: "Utility, Productivity, Communication, or Other" (a catalog tool; not 
 | Gambling or simulated gambling | No |
 | User-generated content or user-to-user interaction (chat, sharing with other users) | No. The backup file goes where the user sends it with the phone's share sheet; the app has no user-to-user feature. |
 | Shares the user's location | No |
-| Digital purchases | No (Play Billing is switched off and its permission is removed) |
+| Digital purchases | No (the app has no billing code and no billing permission) |
 | Web browsing or an unrestricted internet browser | No (links open in the phone's own browser) |
 
 Expected result: IARC 3+ / PEGI 3 / Everyone. Save the questionnaire, then check the certificate shows no surprise.

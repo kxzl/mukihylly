@@ -264,6 +264,11 @@ The existing layers are header-sized (720x440, layer 0 opaque, the rest transpar
   straight) and writes `shadow-<n>.webp`, the dilated alpha in one ink colour at half resolution. Each strip in
   `scenes.json` may name its `shadow` (same anchor and box); a missing one means no shadow. Masks stay under 40 KB per
   scene; the strip budget below still holds.
+- Scenes in one hand (owner, 2026-12-21, "yes looks much better, redraw"): `tools/pencil/hand/` draws a whole scene from
+  strokes, day and evening from one drawing. Its blocks say `"open": true`: the sky ends in loose strokes, so the app
+  stands it up with the strips and draws no frame round it. All strips stand on the crease (`y` 0), only the nearest
+  ones have a paper rim (day only, about 1.4 dp), and the evening has one light source. Older scenes keep their rims and
+  frame.
 - Composed art is a stopgap. The owner may replace the best scenes with drawn tall layers later; the `diorama` block
   stays the same.
 - Each scene's entry has two blocks of the same shape: `diorama` (day) and `diorama_dark` (evening). Files of the

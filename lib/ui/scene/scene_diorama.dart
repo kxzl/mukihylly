@@ -27,7 +27,8 @@ enum SceneLayers {
   /// part a `SceneFront` draws in front of the page body.
   front,
 
-  /// Only the sky: a book page's back wall (`BookPage`).
+  /// Only the sky: a book page's back wall (`BookPage`). Nothing for an
+  /// open sky ([SceneArt.open]): that one stands with the strips.
   wall,
 
   /// The strips before [SceneArt.front], without the sky, each standing up
@@ -84,11 +85,18 @@ class SceneDiorama extends StatelessWidget {
     SceneLayers.wall => false,
   };
 
-  /// True when this diorama draws the sky.
+  /// True when this diorama draws the sky as the page's back or its wall.
   bool get drawsSky =>
       layers == SceneLayers.all ||
       layers == SceneLayers.back ||
-      layers == SceneLayers.wall;
+      (layers == SceneLayers.wall && !art.open);
+
+  /// True when this diorama stands an open sky ([SceneArt.open]) on the stage
+  /// behind the strips. It covers the wall panel and its frame, and moves as
+  /// the wall does.
+  bool get drawsOpenSky =>
+      art.open &&
+      (layers == SceneLayers.strips || layers == SceneLayers.allStrips);
 
   /// The layers to draw, from [SceneArtSet.forBrightness].
   final SceneArt art;
@@ -297,6 +305,11 @@ class SceneDiorama extends StatelessWidget {
                       BoxFit.cover,
                     ),
                   ),
+                if (drawsOpenSky)
+                  Positioned.fill(
+                    key: const ValueKey('diorama-sky'),
+                    child: _openSky(context, width, ratio, listenable),
+                  ),
                 for (var i = 0; i < art.strips.length; i++)
                   if (drawsStrip(i))
                     _strip(context, i, width, height, ratio, listenable),
@@ -396,6 +409,34 @@ class SceneDiorama extends StatelessWidget {
 /// it), sliding at its depth's parallax and leaning back as the floor covers
 /// the stage.
 extension on SceneDiorama {
+  Widget _openSky(
+    BuildContext context,
+    double width,
+    double ratio,
+    ValueListenable<double>? listenable,
+  ) {
+    final piece = StandUp(
+      depth: BookDepth.wall,
+      shadow: const PaperShadow.none(),
+      child: _Picture(
+        image: SceneDiorama.skyImage(art, width, ratio),
+        fit: BoxFit.cover,
+      ),
+    );
+    if (listenable == null) return piece;
+    return ValueListenableBuilder<double>(
+      valueListenable: listenable,
+      child: piece,
+      builder: (context, offset, child) => Transform.translate(
+        offset: Offset(
+          0,
+          -SceneDiorama.clampScroll(offset) * BookTokens.parallaxWall,
+        ),
+        child: child,
+      ),
+    );
+  }
+
   Widget _bookStrip(
     BuildContext context,
     int index,

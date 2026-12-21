@@ -229,6 +229,31 @@ void main() {
       expect(log, isEmpty);
     });
 
+    testWidgets('its time runs in the background, also mid-rise', (
+      WidgetTester tester,
+    ) async {
+      await pumpHost(tester);
+      final StickyNoteToastHandle handle = StickyNoteToast.show(
+        hostContext(tester),
+        message: text,
+        actionLabel: 'Undo',
+        onAction: () {},
+      );
+      await tester.pump();
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 40));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(ms(181));
+      await tester.pump(ms(1));
+      expect(handle.isGone, isTrue);
+    });
+
     test('a label needs an action and the other way round', () {
       expect(
         () => StickyNoteToast(message: text, actionLabel: 'Undo'),

@@ -259,4 +259,36 @@ void main() {
     expect(dir('photos.import').existsSync(), isFalse);
     expect(files('photos'), {'a.webp': 'mine'});
   });
+
+  test('kept copies equal to the photo in use are cleaned up', () async {
+    put('photos', 'a.webp', 'same');
+    put('photos.kept', 'a.webp', 'same');
+    put('photos.kept', 'b.webp', 'only copy');
+
+    await BackupService.recoverImport(documents);
+
+    expect(files('photos.kept'), {'b.webp': 'only copy'});
+  });
+
+  test('a kept folder with only twins goes away', () async {
+    put('photos', 'a.webp', 'same');
+    put('photos.kept', 'a.webp', 'same');
+
+    await BackupService.recoverImport(documents);
+
+    expect(dir('photos.kept').existsSync(), isFalse);
+  });
+
+  test('a subfolder in the old photos is kept aside, not deleted', () async {
+    put('photos', 'b.webp', 'new');
+    put('photos.old/sub', 'x.webp', 'nested');
+
+    await BackupService.recoverImport(documents);
+
+    expect(dir('photos.old').existsSync(), isFalse);
+    expect(
+      File('${dir('photos.kept').path}/sub/x.webp').readAsStringSync(),
+      'nested',
+    );
+  });
 }

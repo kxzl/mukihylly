@@ -120,7 +120,10 @@ class ScanAdder {
         mugId,
         png,
         current: () =>
-            !added._undone && (allowed?.call() ?? true) && _canAttach(mugId),
+            !added._undone &&
+            (allowed?.call() ?? true) &&
+            _canAttach(mugId) &&
+            store.mayWritePhoto(mugId),
         record: (path) {
           // Undone while the file was written: nothing is attached, and the
           // store removes the file no entry points at.

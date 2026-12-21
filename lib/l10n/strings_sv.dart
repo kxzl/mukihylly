@@ -174,7 +174,11 @@ const Map<String, String> stringsSv = {
   'importYouHave': 'Den här telefonen har {mugs} nu.',
   'restoreAsideTitle': 'Återställ undanlagd samling',
   'restoreAsideState': 'Undanlagd {date}, {mugs}',
-  'restoreAsideBody': 'Detta tar tillbaka samlingen med {mugs} som lades undan eftersom den inte gick att läsa. Din nuvarande samling läggs undan, så du kan byta tillbaka.',
+  'collectionReadOnly':
+      'Din samling kunde inte läsas. Inget ändras förrän detta är åtgärdat.',
+  'collectionSetAside': 'Din sparade samling kunde inte läsas. Den har lagts undan på den här telefonen, och hyllan börjar tom.',
+  'collectionNoticeAction': 'Öppna Inställningar',
+  'restoreAsideBody': 'Detta tar tillbaka samlingen med {mugs} som lades undan på den här telefonen. Din nuvarande samling läggs också undan, så du kan byta tillbaka.',
   'restoreAsideDone': 'Den undanlagda samlingen är tillbaka.',
   'restoreAsideFailed':
       'Den kunde inte återställas. Din samling är oförändrad.',

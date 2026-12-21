@@ -496,6 +496,22 @@ abstract final class Strings {
     {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
   );
 
+  /// Notice when the collection file could not be read this session.
+  static String get collectionReadOnly => _t(
+    'collectionReadOnly',
+    'Your collection could not be read. Nothing is changed until this is fixed.',
+  );
+
+  /// Notice when the collection file was damaged and set aside.
+  static String get collectionSetAside => _t(
+    'collectionSetAside',
+    'Your saved collection could not be read. It is kept aside on this phone, and the shelf starts empty.',
+  );
+
+  /// Button on those notices that opens Settings, where the restore row is.
+  static String get collectionNoticeAction =>
+      _t('collectionNoticeAction', 'Open Settings');
+
   /// Settings, Backup: row to put back a collection the app set aside.
   static String get restoreAsideTitle =>
       _t('restoreAsideTitle', 'Restore set-aside collection');
@@ -510,7 +526,7 @@ abstract final class Strings {
   /// Confirm dialog of the restore: what happens.
   static String restoreAsideBody(int mugs) => _f(
     'restoreAsideBody',
-    'This puts back the collection of {mugs} that was set aside because it could not be read. Your current collection is kept aside, so you can switch back.',
+    'This puts back the collection of {mugs} that was kept aside on this phone. Your current collection is kept aside too, so you can switch back.',
     {'mugs': mugCount(mugs)},
   );
 

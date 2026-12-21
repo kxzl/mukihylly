@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../../../data/collection_store.dart';
 import '../../../strings.dart';
+import '../../backup_scope.dart';
 import '../../collection_scope.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 import 'note_row.dart';
 import 'printed_panel.dart';
+import 'setting_text.dart';
 
 /// Shows [child], and below it, only when the phone holds a collection that
 /// was set aside because it could not be read (`set_aside/`), a "Restore
@@ -45,9 +47,8 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
   }
 
   Future<void> _restore() async {
-    final store = _store;
     final aside = _aside;
-    if (store == null || aside == null || _working) return;
+    if (aside == null || _working) return;
     final mugs = aside.state.entries.length;
     final ok = await showPencilConfirm(
       context,
@@ -59,7 +60,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
     if (!ok || !mounted) return;
     _working = true;
     try {
-      await store.restoreSetAside(aside);
+      await BackupScope.of(context).restoreSetAside(aside);
       if (mounted) {
         StickyNoteToast.show(context, message: Strings.restoreAsideDone);
       }
@@ -81,22 +82,38 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
   @override
   Widget build(BuildContext context) {
     final aside = _aside;
-    if (aside == null) return widget.child;
+    final store = CollectionScope.storeOf(context);
+    final notice = store.readOnly
+        ? Strings.collectionReadOnly
+        : store.keptBadFile
+        ? Strings.collectionSetAside
+        : null;
+    if (aside == null && notice == null) return widget.child;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         widget.child,
-        const PrintedRule(),
-        NoteRow(
-          key: const ValueKey('restore-aside'),
-          title: Strings.restoreAsideTitle,
-          state: Strings.restoreAsideState(
-            aside.at,
-            aside.state.entries.length,
+        if (notice != null) ...[
+          const PrintedRule(),
+          Text(
+            notice,
+            key: const ValueKey('collection-notice'),
+            style: settingState(context),
           ),
-          arrow: true,
-          onTap: _restore,
-        ),
+        ],
+        if (aside != null) ...[
+          const PrintedRule(),
+          NoteRow(
+            key: const ValueKey('restore-aside'),
+            title: Strings.restoreAsideTitle,
+            state: Strings.restoreAsideState(
+              aside.at,
+              aside.state.entries.length,
+            ),
+            arrow: true,
+            onTap: _restore,
+          ),
+        ],
       ],
     );
   }

@@ -83,8 +83,10 @@ void main() {
     await store.load();
     expect(store.readOnly, isTrue);
     expect(store.keptBadFile, isFalse);
+    // A read-only session takes no change at all, so nothing is ever written.
     store.mark('b', Mark.owned);
-    expect(await store.flushChecked(), isFalse);
+    expect(store.value.entries, isEmpty);
+    await store.flush();
     // The file was not moved and not replaced: the next start reads it.
     expect(Directory('${temp.path}/set_aside').existsSync(), isFalse);
     final again = newStore();

@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../models/collection_entry.dart';
 import 'backup_platform.dart';
 import 'backup_status.dart';
 import 'collection_store.dart';
@@ -136,10 +137,13 @@ class BackupService {
         }
       }
       String? current;
-      try {
-        current = await File('$root/user_data.json').readAsString();
-      } catch (_) {
-        current = null;
+      // Without a journal the collection file says nothing: not read.
+      if (hasJournal) {
+        try {
+          current = await File('$root/user_data.json').readAsString();
+        } catch (_) {
+          current = null;
+        }
       }
       if (await old.exists()) {
         if (!await photos.exists()) {
@@ -162,6 +166,7 @@ class BackupService {
         }
       }
       if (hasJournal) await journal.delete();
+      await _tidyKept(photos, kept);
     } catch (_) {
       // Best effort: the side folders stay and nothing is deleted.
     }
@@ -176,7 +181,21 @@ class BackupService {
     required bool preferInto,
   }) async {
     await for (final f in from.list()) {
-      if (f is! File) continue;
+      if (f is! File) {
+        // Not a photo file, but not ours to delete either: kept aside.
+        await kept.create(recursive: true);
+        final name = f.uri.pathSegments.where((p) => p.isNotEmpty).last;
+        var target = '${kept.path}/$name';
+        for (
+          var n = 2;
+          await FileSystemEntity.type(target) != FileSystemEntityType.notFound;
+          n++
+        ) {
+          target = '${kept.path}/$n-$name';
+        }
+        await f.rename(target);
+        continue;
+      }
       final name = f.uri.pathSegments.last;
       final to = File('${into.path}/$name');
       if (!await to.exists()) {
@@ -190,7 +209,31 @@ class BackupService {
       }
       await f.rename(target);
     }
-    await from.delete(recursive: true);
+    await from.delete();
+  }
+
+  /// Removes from [kept] every file that is the same, byte for byte, as the
+  /// one of that name in [photos], and the folder once it is empty. A file
+  /// that differs stays: it may be the only copy of a photo.
+  static Future<void> _tidyKept(Directory photos, Directory kept) async {
+    if (!await kept.exists()) return;
+    await for (final f in kept.list()) {
+      if (f is! File) continue;
+      final twin = File('${photos.path}/${f.uri.pathSegments.last}');
+      if (await twin.exists() &&
+          _sameBytes(await f.readAsBytes(), await twin.readAsBytes())) {
+        await f.delete();
+      }
+    }
+    if (await kept.list().isEmpty) await kept.delete();
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// The service the app uses: the real documents and temp folders, the system
@@ -276,6 +319,8 @@ class BackupService {
   Future<File> export() => _exclusive(_export);
 
   Future<File> _export() async {
+    // The collection could not be read: a file of it would be empty.
+    if (store.readOnly) throw const BackupException(BackupProblem.unreadable);
     try {
       final document = await store.document();
       final tempDir = await temp();
@@ -335,6 +380,65 @@ class BackupService {
     }
   }
 
+  /// Puts the set-aside collection [aside] back (see
+  /// [CollectionStore.restoreSetAside]), one job at a time with an import or
+  /// an export, then repairs photo links as an import does. Throws if it
+  /// cannot be done; then nothing changed.
+  Future<void> restoreSetAside(SetAsideCollection aside) async {
+    if (busy) throw const BackupException(BackupProblem.unreadable);
+    busy = true;
+    try {
+      await _exclusive(() => store.restoreSetAside(aside));
+    } finally {
+      busy = false;
+    }
+    final m = migrator;
+    if (m != null) {
+      await m.heal();
+      unawaited(m.run());
+    }
+  }
+
+  /// Moves back from `photos.old` the photo files that a set-aside collection
+  /// uses and the imported folder lacks; one it has too goes to
+  /// `photos.kept/`. Never throws.
+  Future<void> _keepAsidePhotos(String root) async {
+    try {
+      final old = Directory('$root/$_photosFolder.old');
+      if (!await old.exists()) return;
+      final paths = <String>{};
+      for (final f in await store.file.setAside()) {
+        try {
+          final state = store.decode(await f.readAsString());
+          for (final e in state?.entries.values ?? const <CollectionEntry>[]) {
+            final photo = e.photo;
+            if (photo != null) paths.add(photo.substring('photos/'.length));
+          }
+        } catch (_) {
+          // Not readable: nothing to keep for it.
+        }
+      }
+      for (final name in paths) {
+        final from = File('${old.path}/$name');
+        if (!await from.exists()) continue;
+        final to = File('$root/$_photosFolder/$name');
+        if (!await to.exists()) {
+          await from.rename(to.path);
+          continue;
+        }
+        final kept = Directory('$root/$_photosFolder.kept');
+        await kept.create(recursive: true);
+        var target = '${kept.path}/$name';
+        for (var n = 2; await File(target).exists(); n++) {
+          target = '${kept.path}/$n-$name';
+        }
+        await from.rename(target);
+      }
+    } catch (_) {
+      // Best effort: what was not moved goes with the old folder.
+    }
+  }
+
   Future<void> _apply(BackupPreview preview) async {
     final root = (await documents()).path;
     final photosPath = '$root/$_photosFolder';
@@ -380,8 +484,10 @@ class BackupService {
         await _deleteFile(journal);
         rethrow;
       }
-      // The import is on disk: from here the old photos are only waste.
+      // The import is on disk: from here the old photos are waste, except
+      // those a set-aside collection still uses.
       await _deleteFile(journal);
+      await _keepAsidePhotos(root);
       await _delete(oldPath);
     } on BackupException {
       await _delete(stagePath);

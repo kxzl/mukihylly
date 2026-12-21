@@ -1,0 +1,178 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/collection_file.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/pack_file.dart';
+import 'package:mukihylly/data/photo_migrator.dart';
+import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+
+/// A session whose collection could not be read, or was set aside, must not
+/// change or overwrite what the set-aside collection still needs (review of
+/// PR 168, round 3).
+void main() {
+  late Directory documents;
+
+  setUp(() {
+    documents = Directory.systemTemp.createTempSync('set_aside_safety');
+  });
+  tearDown(() => documents.deleteSync(recursive: true));
+
+  File userData() => File('${documents.path}/user_data.json');
+  File photo(String name) => File('${documents.path}/photos/$name');
+  void putPhoto(String name, String text) {
+    photo(name)
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(text);
+  }
+
+  void putAside(String json, {String name = 'user_data.json.bad'}) {
+    final f = File('${documents.path}/set_aside/$name')
+      ..parent.createSync(recursive: true);
+    f.writeAsStringSync(json);
+  }
+
+  CollectionStore newStore({CollectionFile? file}) {
+    final store = CollectionStore(
+      file: file ?? CollectionFile(() async => documents),
+      saveDelay: const Duration(days: 1),
+    );
+    addTearDown(store.dispose);
+    return store;
+  }
+
+  BackupService service(CollectionStore store, {PhotoMigrator? migrator}) =>
+      BackupService(
+        store: store,
+        documents: () async => documents,
+        temp: () async =>
+            Directory('${documents.path}/../tmp-${documents.hashCode}'),
+        run: <T>(job) async => job(),
+        migrator: migrator,
+      );
+
+  test('a read-only session takes no marks', () async {
+    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+    final store = newStore(file: _Unreadable(documents));
+    await store.load();
+    expect(store.readOnly, isTrue);
+
+    store.mark('a', Mark.owned);
+
+    expect(store.value.entries, isEmpty);
+    expect(store.canSetPhoto('a', 'photos/a.webp'), isFalse);
+    expect(store.mayWritePhoto('a'), isFalse);
+  });
+
+  test('a read-only session makes no backup file', () async {
+    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+    final store = newStore(file: _Unreadable(documents));
+    await store.load();
+
+    await expectLater(service(store).export(), throwsA(isA<BackupException>()));
+  });
+
+  test(
+    'after a set-aside start, an existing photo file is protected',
+    () async {
+      // The damaged file referenced photos/a.webp; the shelf starts empty.
+      putPhoto('a.webp', 'the only photo of a');
+      userData().writeAsStringSync('{"schema":2,"entries":{"a":');
+      final store = newStore();
+      await store.load();
+      expect(store.keptBadFile, isTrue);
+      store.mark('a', Mark.owned);
+      store.mark('b', Mark.owned);
+
+      expect(store.mayWritePhoto('a'), isFalse);
+      expect(store.mayWritePhoto('b'), isTrue);
+
+      // The photo flow asks before writing: the old file stays.
+      final path = await PhotoStore(documents).keep(
+        'a',
+        Uint8List.fromList([1, 2, 3]),
+        current: () => store.mayWritePhoto('a'),
+        record: (p) => store.setPhoto('a', p, at: 1),
+        flush: store.flushChecked,
+      );
+      expect(path, isNull);
+      expect(photo('a.webp').readAsStringSync(), 'the only photo of a');
+    },
+  );
+
+  test('a normal session may replace an unused photo file', () async {
+    putPhoto('a.webp', 'orphan');
+    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+    final store = newStore();
+    await store.load();
+    expect(store.mayWritePhoto('a'), isTrue);
+  });
+
+  test('an import keeps the photos a set-aside collection uses', () async {
+    putAside(
+      '{"schema":2,"entries":{"a":{"mark":"owned","added":"2026-12-01",'
+      '"photo":"photos/a.webp"}}}',
+    );
+    putPhoto('a.webp', 'aside a');
+    putPhoto('z.webp', 'nobody');
+    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+    final store = newStore();
+    await store.load();
+    final pack = File('${documents.path}/in.mkh');
+    await (PackWriter()
+          ..addBytes(
+            'collection.json',
+            '{"schema":2,"entries":{"b":{"mark":"owned"}}}'.codeUnits,
+          )
+          ..addBytes('photos/b.webp', 'imported b'.codeUnits))
+        .writeTo(pack);
+    final s = service(store);
+
+    await s.apply(await s.inspect(pack));
+
+    expect(photo('a.webp').readAsStringSync(), 'aside a');
+    expect(photo('b.webp').readAsStringSync(), 'imported b');
+    expect(photo('z.webp').existsSync(), isFalse);
+  });
+
+  test('restore runs one job at a time and repairs photo links', () async {
+    // The aside entry points at a PNG that was converted to WebP since.
+    putAside(
+      '{"schema":2,"entries":{"a":{"mark":"owned","added":"2026-12-01",'
+      '"photo":"photos/a.png","photoAt":5}}}',
+    );
+    putPhoto('a.webp', 'converted a');
+    final store = newStore();
+    await store.load();
+    final migrator = PhotoMigrator(
+      collection: store,
+      photos: PhotoStore(documents),
+    );
+    final s = service(store, migrator: migrator);
+    final aside = (await store.newestSetAside())!;
+
+    s.busy = true;
+    await expectLater(
+      s.restoreSetAside(aside),
+      throwsA(isA<BackupException>()),
+    );
+    expect(store.value.entries, isEmpty);
+    s.busy = false;
+
+    await s.restoreSetAside(aside);
+
+    expect(store.value.entries['a']!.photo, 'photos/a.webp');
+    expect(s.busy, isFalse);
+  });
+}
+
+/// A collection file that always fails to read with an I/O error.
+class _Unreadable extends CollectionFile {
+  _Unreadable(Directory dir) : super(() async => dir);
+
+  @override
+  Future<String?> read() async => throw const FileSystemException('I/O error');
+}

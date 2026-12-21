@@ -435,19 +435,13 @@ class _BookTurnSwitcherState extends State<BookTurnSwitcher>
       widget.onTurned?.call(to);
       return;
     }
-    final int to;
-    if (_under == null) {
-      to = _index;
-    } else if (held == null) {
-      to = turns ? _incoming! : _index;
-    } else if (cancelled) {
-      to = _index;
-    } else {
-      // Caught on its way: a swipe sends it to that side, less lets it fall
-      // to the nearer one.
-      final away = turns ? _way > 0 : _fold.value > 0.5;
-      to = away ? _under! : _leaf!;
-    }
+    // Less than a turn leaves the page the user chose, also when the finger
+    // caught it early on its way.
+    final to = !turns || _under == null
+        ? _index
+        : _way > 0
+        ? _under!
+        : _leaf!;
     _picture.allowSnapshotting = true;
     if (to != _index) {
       setState(() => _index = to);

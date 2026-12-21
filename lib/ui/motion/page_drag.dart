@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/gestures.dart';
 
 import '../../theme/app_theme.dart';
@@ -10,9 +8,8 @@ import '../../theme/app_theme.dart';
 /// finger is recognised first. A finger that rested, or that first went up or
 /// down, never starts it. One finger only.
 ///
-/// A finger that stopped a turning page and stays on it ([holding]) holds that
-/// page: after `PageDrag.hold` it is no tap or long press of what lies under
-/// it any more.
+/// A finger that stopped a turning page ([holding]) may rest first. Until it
+/// moves far enough it is still a tap, a long press or a scroll like any other.
 class PageDragRecognizer extends HorizontalDragGestureRecognizer {
   PageDragRecognizer({super.debugOwner})
     : super(
@@ -43,7 +40,6 @@ class PageDragRecognizer extends HorizontalDragGestureRecognizer {
   Offset _moved = Offset.zero;
   Duration _at = Duration.zero;
   bool _other = false;
-  Timer? _hold;
 
   @override
   bool isPointerAllowed(PointerEvent event) =>
@@ -60,10 +56,6 @@ class PageDragRecognizer extends HorizontalDragGestureRecognizer {
     _other = false;
     cancelled = false;
     super.addAllowedPointer(event);
-    // `onDown` has run: it says whether the finger stopped a page.
-    if (holding()) {
-      _hold = Timer(PageDrag.hold, () => resolve(GestureDisposition.accepted));
-    }
   }
 
   @override
@@ -94,15 +86,8 @@ class PageDragRecognizer extends HorizontalDragGestureRecognizer {
 
   @override
   void didStopTrackingLastPointer(int pointer) {
-    _hold?.cancel();
     super.didStopTrackingLastPointer(pointer);
     _finger = null;
-  }
-
-  @override
-  void dispose() {
-    _hold?.cancel();
-    super.dispose();
   }
 
   @override

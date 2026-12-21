@@ -434,10 +434,6 @@ abstract final class PageDrag {
   /// A finger that rested this long before it moved is resting, not turning.
   static const Duration rest = Duration(milliseconds: 500);
 
-  /// A finger that stopped a turning page and stays this long holds the page,
-  /// and no longer presses what lies under it.
-  static const Duration hold = Duration(milliseconds: 300);
-
   /// Let go, the page turns when the finger went this share of the width
   /// (between [minTravel] and [maxTravel]); else it settles back.
   static const double travel = 0.28;

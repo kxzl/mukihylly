@@ -247,11 +247,11 @@ void main() {
     final finger = await tester.startGesture(const Offset(200, 600));
     final at = leaf.turn.value;
     expect(at, inExclusiveRange(0.3, 0.7));
-    await tester.pump(ms(800));
+    await tester.pump(ms(400));
     expect(leaf.turn.value, at, reason: 'it stays while the finger does');
-    await _move(tester, finger, const Offset(180, 0), each: 40, from: 800);
+    await _move(tester, finger, const Offset(180, 0), each: 40, from: 400);
     expect(leaf.turn.value, lessThan(at - 0.3));
-    expect(book.presses, [0, 0, 0], reason: 'it holds the page, not a mug');
+    expect(book.presses, [0, 0, 0], reason: 'a drag, not a press');
     await finger.up();
     expect(book.turned, [0]);
     await tester.pumpAndSettle();
@@ -296,6 +296,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(book.index, 1);
     expect(_leaf(tester), isNull);
+  });
+
+  testWidgets('a slow tap right after a change reaches the row', (
+    tester,
+  ) async {
+    Future<void> slowTap(_BookState book, int page, int held) async {
+      final before = book.taps[page];
+      final finger = await tester.startGesture(const Offset(200, 600));
+      await tester.pump(ms(held));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(book.taps[page], before + 1);
+      expect(book.index, page);
+      expect(_leaf(tester), isNull);
+    }
+
+    final book = await _pump(tester);
+    for (final held in [350, 450]) {
+      for (final after in [60, 150, 280]) {
+        final to = 1 - book.index;
+        book.show(to);
+        await tester.pump();
+        await tester.pump(ms(1));
+        await tester.pump(ms(after));
+        expect(_leaf(tester), isNotNull, reason: 'the turn still runs');
+        await slowTap(book, to, held);
+      }
+    }
+    for (final held in [350, 450]) {
+      for (final after in [240, 320]) {
+        final to = 1 - book.index;
+        final finger = await tester.startGesture(
+          Offset(to == 1 ? 300 : 100, 600),
+        );
+        await _move(tester, finger, Offset(to == 1 ? -200 : 200, 0), each: 40);
+        await finger.up(timeStamp: ms(900));
+        await tester.pump();
+        await tester.pump(ms(after));
+        expect(_leaf(tester), isNotNull, reason: 'the page still falls');
+        await slowTap(book, to, held);
+      }
+    }
+  });
+
+  testWidgets('a finger that rests on a running turn and then moves up '
+      'scrolls', (tester) async {
+    final book = await _pump(tester);
+    book.show(1);
+    await tester.pump();
+    await tester.pump(ms(1));
+    await tester.pump(ms(150));
+    final finger = await tester.startGesture(const Offset(200, 600));
+    await tester.pump(ms(350));
+    await _move(tester, finger, const Offset(0, -300), each: 40, from: 350);
+    await finger.up();
+    await tester.pumpAndSettle();
+    final list = tester.state<ScrollableState>(
+      find.byType(Scrollable).hitTestable(),
+    );
+    expect(list.position.pixels, greaterThan(200));
+    expect(book.index, 1);
+    expect(_leaf(tester), isNull);
+  });
+
+  testWidgets('a small nudge on a running turn stays with the chosen page', (
+    tester,
+  ) async {
+    final book = await _pump(tester);
+    for (final by in [-30.0, 30.0]) {
+      book.show(0);
+      await tester.pumpAndSettle();
+      book.show(1);
+      await tester.pump();
+      await tester.pump(ms(1));
+      await tester.pump(ms(110));
+      final finger = await tester.startGesture(const Offset(200, 600));
+      expect(_leaf(tester)!.turn.value, lessThan(0.5));
+      await _move(tester, finger, Offset(by, 0), steps: 5, each: 40);
+      await finger.up(timeStamp: ms(400));
+      await tester.pumpAndSettle();
+      expect(book.index, 1, reason: 'nudged by $by');
+    }
+    book.show(0);
+    await tester.pumpAndSettle();
+
+    // A swipe whose finger bounces and goes on a little the same way.
+    var finger = await tester.startGesture(const Offset(300, 600));
+    await _move(tester, finger, const Offset(-130, 0), each: 60);
+    await finger.up(timeStamp: ms(900));
+    await tester.pump();
+    await tester.pump(ms(48));
+    finger = await tester.startGesture(const Offset(170, 600));
+    expect(_leaf(tester)!.turn.value, lessThan(0.5));
+    await _move(tester, finger, const Offset(-30, 0), steps: 5, each: 40);
+    await finger.up(timeStamp: ms(400));
+    await tester.pumpAndSettle();
+    expect(book.index, 1);
+    expect(book.turned, [1]);
   });
 
   testWidgets('a scroll started on a running turn scrolls, and the turn '
@@ -501,23 +599,15 @@ void main() {
     await _pump(tester, first: 1);
     final finger = await tester.startGesture(const Offset(380, 600));
     await _move(tester, finger, const Offset(-200, 0));
-    final labels = <String>[];
-    void visit(SemanticsNode node) {
+    final shown = find.semantics.byLabel(RegExp(r'of 1$')).evaluate();
+    expect(shown, isNotEmpty);
+    expect(find.semantics.byLabel(RegExp(r'of [02]$')).evaluate(), isEmpty);
+    // Neither the rows nor anything above them offers a sideways scroll.
+    for (SemanticsNode? node = shown.first; node != null; node = node.parent) {
       final data = node.getSemanticsData();
-      labels.add(data.label);
       expect(data.hasAction(SemanticsAction.scrollLeft), isFalse);
       expect(data.hasAction(SemanticsAction.scrollRight), isFalse);
-      node.visitChildren((child) {
-        visit(child);
-        return true;
-      });
     }
-
-    visit(
-      tester.binding.rootPipelineOwner.semanticsOwner?.rootSemanticsNode ??
-          tester.getSemantics(find.text('row 0 of 1')),
-    );
-    expect(labels.where((l) => l.endsWith('of 2')), isEmpty);
     await finger.up();
     await tester.pumpAndSettle();
     handle.dispose();

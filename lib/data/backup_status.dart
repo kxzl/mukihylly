@@ -382,11 +382,15 @@ abstract final class BackupReminder {
   }) {
     if (!status.loaded || status.remindersOff) return null;
     // Not held back by [wait]: this one has its own, shorter pause.
+    // Measured to the last try, not to now: one failure before a long break is
+    // no week of failing.
     final failing = status.failingSince;
+    final tried = status.lastTryAt;
     final warned = status.copyWarnedAt;
     if (status.copyOn &&
         failing != null &&
-        now.difference(failing).inDays >= copyStoppedDays &&
+        tried != null &&
+        tried.difference(failing).inDays >= copyStoppedDays &&
         (warned == null || now.difference(warned).inDays >= copyStoppedDays)) {
       return const ReminderDue(ReminderKind.copyStopped);
     }

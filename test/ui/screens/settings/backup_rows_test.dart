@@ -447,7 +447,10 @@ void main() {
 
       expect(find.text(Strings.remindCopyStopped), findsOneWidget);
       expect(status.copyWarnedAt, isNotNull);
+      expect(find.text(Strings.remindAction), findsNothing);
+      await tester.tap(find.text(Strings.collectionNoticeAction));
       await tester.pumpAndSettle(const Duration(seconds: 12));
+      expect(find.text(Strings.copyTitle), findsWidgets);
     });
 
     testWidgets('does not come when nothing is due', (tester) async {

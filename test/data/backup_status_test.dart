@@ -311,7 +311,10 @@ void main() {
     now = DateTime(2026, 12, 7);
     status.noteCopyTried(problem: CopyProblem.lost);
     expect(due(), isNull, reason: 'six days');
+    now = DateTime(2026, 12, 20);
+    expect(due(), isNull, reason: 'the app was closed, nothing was tried');
     now = DateTime(2026, 12, 8);
+    status.noteCopyTried(problem: CopyProblem.failed);
     expect(due(), ReminderKind.copyStopped);
     status.noteCopyWarned();
     now = DateTime(2026, 12, 14);

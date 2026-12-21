@@ -70,14 +70,14 @@ class PhotoJanitor {
     final kept = _paths(now);
     // The mug is back (undo, import, a new mark), or an entry holds its path.
     _waiting.removeWhere((mugId, w) {
-      final back = now.entries.containsKey(mugId) || kept.contains(w.key);
+      final back = _has(now, mugId) || kept.contains(w.key);
       if (back) w.timer.cancel();
       return back;
     });
     for (final e in before.entries.entries) {
       final path = e.value.photo;
       final mugId = e.key;
-      if (path == null || now.entries.containsKey(mugId)) continue;
+      if (path == null || _has(now, mugId)) continue;
       if (!PhotoStore.isCanonicalPath(path) || _waiting.containsKey(mugId)) {
         continue;
       }
@@ -88,6 +88,11 @@ class PhotoJanitor {
       );
     }
   }
+
+  /// Whether [mugId] is in the collection, also as an entry of a newer app that
+  /// this one cannot read: its photo must be there when that app comes back.
+  static bool _has(CollectionState state, String mugId) =>
+      state.entries.containsKey(mugId) || state.unknown.containsKey(mugId);
 
   /// The lowercased photo paths in use: a file system that ignores case treats
   /// `photos/Alpha.png` and `photos/alpha.png` as one file.
@@ -102,7 +107,7 @@ class PhotoJanitor {
     // collection's by now.
     if (collection.readOnly) return;
     final now = collection.value;
-    if (now.entries.containsKey(mugId)) return;
+    if (_has(now, mugId)) return;
     // The collection on disk still has the mug: after a restart it is back,
     // and must find its photo.
     if (collection.saveFailed.value) return;
@@ -113,7 +118,7 @@ class PhotoJanitor {
       // still absent: an import may have brought it back with either format.
       bool absent(String p) =>
           !collection.readOnly &&
-          !collection.value.entries.containsKey(mugId) &&
+          !_has(collection.value, mugId) &&
           !_paths(collection.value).contains(p.toLowerCase());
       await photos.deleteAtIf(path, () => absent(path));
       final other = PhotoStore.otherFormat(path);

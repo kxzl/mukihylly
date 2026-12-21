@@ -131,6 +131,30 @@ void main() {
     store.dispose();
   });
 
+  test('the photo of an entry this app cannot read stays', () async {
+    final aside = File('${docs.path}/set_aside/user_data.json.bad');
+    final json = jsonDecode(aside.readAsStringSync()) as Map;
+    ((json['entries'] as Map)['s'] as Map)['mark'] = 'lent';
+    aside.writeAsStringSync(jsonEncode(json));
+    final store = await open();
+    final janitor = PhotoJanitor(
+      collection: store,
+      photos: PhotoStore(docs),
+      grace: const Duration(milliseconds: 20),
+    )..start();
+
+    await restore(store);
+    expect(store.value.unknown.keys, ['s']);
+    // Only c is gone for good.
+    expect(janitor.pendingMugs, {'c'});
+    await waitFor(() => janitor.pendingMugs.isEmpty);
+    await letItNotHappen();
+
+    expect(read('photos/s.webp'), 's of a');
+    janitor.dispose();
+    store.dispose();
+  });
+
   test('a restore that cannot begin leaves a session that saves', () async {
     late final _FailingOnce file;
     final store = await open(file: (_) => file = _FailingOnce(docs));

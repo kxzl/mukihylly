@@ -497,13 +497,25 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     if (_readOnly) {
       throw const FileSystemException('The collection file cannot be read');
     }
-    // In the queue of the saves, like [replaceAll].
+    // In the queue of the saves, like [replaceAll]. While the files swap, the
+    // session is read-only: no save, mark or photo delete may work on a
+    // collection that is on its way out.
     final done = _writing.then((_) async {
-      await file.write(encode(value));
-      if (!await file.restore(aside.file)) {
-        _readOnly = true;
+      _readOnly = true;
+      final bool finished;
+      try {
+        await file.write(encode(value));
+        finished = await file.restore(aside.file);
+      } catch (_) {
+        // Nothing changed: the session goes on, with any change not saved yet.
+        _readOnly = false;
+        if (_dirty) unawaited(flush());
+        rethrow;
+      }
+      if (!finished) {
         throw const FileSystemException('The restore is not finished');
       }
+      _readOnly = false;
       _published(aside.state);
       _keptBadFile = false;
     });
@@ -556,7 +568,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       final replaced = _replaced;
       final done = _writing.then((_) async {
         // An import replaced the file after this text was made: it is stale.
-        if (replaced != _replaced) return false;
+        // So it is when a restore broke off half way.
+        if (replaced != _replaced || _readOnly) return false;
         try {
           await file.write(text);
           if (!_disposed) _saveFailed.value = false;

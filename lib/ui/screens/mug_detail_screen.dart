@@ -701,7 +701,8 @@ class _PhotoButtons extends StatelessWidget {
     if (await store.flushChecked()) {
       await photos?.delete(
         mugId,
-        safe: () => store.value.entryOf(mugId)?.photo == null,
+        safe: () =>
+            !store.readOnly && store.value.entryOf(mugId)?.photo == null,
       );
     }
   }

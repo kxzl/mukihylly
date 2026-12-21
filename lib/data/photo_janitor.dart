@@ -98,6 +98,9 @@ class PhotoJanitor {
 
   Future<void> _delete(String mugId, String path) async {
     _waiting.remove(mugId);
+    // A restore is swapping the files, or broke off: `photos/` may be the other
+    // collection's by now.
+    if (collection.readOnly) return;
     final now = collection.value;
     if (now.entries.containsKey(mugId)) return;
     // The collection on disk still has the mug: after a restart it is back,
@@ -109,6 +112,7 @@ class PhotoJanitor {
       // delete asks again, inside the lock of the mug, whether the mug is
       // still absent: an import may have brought it back with either format.
       bool absent(String p) =>
+          !collection.readOnly &&
           !collection.value.entries.containsKey(mugId) &&
           !_paths(collection.value).contains(p.toLowerCase());
       await photos.deleteAtIf(path, () => absent(path));

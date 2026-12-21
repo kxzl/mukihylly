@@ -10,6 +10,10 @@ dependencies = [
     "opencv-python-headless>=4.9",
 ]
 
+[project.optional-dependencies]
+# check_contribution.py: the DINOv2 similarity check runs the phone's model file (TFLite) on the Mac
+check = ["ai-edge-litert"]
+
 [dependency-groups]
 dev = [
     "pytest>=8.0",

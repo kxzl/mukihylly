@@ -109,3 +109,32 @@ The pack entry flag `cutout` (see `docs/SPEC.md` section 6). In the app, `MugIma
 bare in the footprint of a pencil mug. Not owned mugs (wishlist included) are drawn greyed out; in the night theme
 the picture is also multiplied by `BookTokens.cutoutNightTint` so the pale paper does not glow. The web preview loads a
 baked folder with `?pack=local` (`docs/preview.md`).
+
+## Checking a contributed photo
+
+`check_contribution.py` is the first gate for photos that collectors send in (`docs/contributing/photos.md`). It
+changes nothing and uploads nothing. It reuses `cutout.py` (`load_rgb_mask`, `check_mask`, `isolate_mug`, `bake`) and
+`tools/recognition/recog` (`Embedder`, `preprocess`, `vectors`).
+
+    uv run --python 3.12 --extra check python -I check_contribution.py PHOTO MUG_ID \
+        --recognition-dir DIR     # folder with catalog.vec and model.tflite, default $MUKI_RECOGNITION_DIR
+    uv run --python 3.12 --extra check python -I check_contribution.py PHOTO MUG_ID --json --seen seen.txt
+
+It prints PASS, FAIL, SKIP or INFO per check and a result. Exit code 0 pass, 1 fail, 2 unreadable photo, 3 nothing
+failed but a check was skipped (no recognition folder). `uv run --extra check` brings `ai-edge-litert`, which only has
+wheels up to Python 3.14: the folder pins 3.12 (`.python-version`).
+
+| Check | Rule | Number |
+|---|---|---|
+| resolution | short side after the camera rotation tag | at least 1500 px (`--min-side`) |
+| background | a plane is fitted to a 4 % band along the edge; share of band pixels within 28 of it; light and nearly colourless | 90 % plain, darkest channel at least 150, channel spread at most 40 |
+| mug only | background flattened to white, then `load_rgb_mask`; one mug piece (no second piece over 10 % of it); `isolate_mug` drops at most 10 % | see the constants at the top of the script |
+| similarity | `bake` under the name `contrib-<id>`, 576-d vector, best cosine to the vectors of that id; another mug (not a twin) matching better fails | at least 0.85 (`--min-similarity`) |
+| duplicate | SHA-256 and 64-bit dHash; `--seen FILE` lines `sha256-or-dhash label` | Hamming distance 6 or less |
+
+The similarity number is provisional. 18 collector scans against the shop picture of the same mug scored 0.914 to
+0.995 (median 0.980); 54 random other mugs scored at most 0.819. Those are clean scans: hand-held phone photos will
+score lower, so refit the number on the first real contributions. A person still has to look for watermarks, text,
+retouching and who took the photo.
+
+    uv run --python 3.12 --extra check --group dev python -I -m pytest

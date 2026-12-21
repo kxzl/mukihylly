@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { buildMime } from "../src/mail";
-import { runWatchdog, type Cfg, type Io } from "../src/run";
+import { describe, expect, it, vi } from "vitest";
+import { runWatchdog, type Cfg, type Io, type Mail } from "../src/run";
 import type { WatchState } from "../src/checks";
 
 const DAY = 86400000;
@@ -42,7 +41,8 @@ function good(pub: Pub, version = 9004) {
 
 function rig(over: Partial<Cfg> = {}, withSend = true) {
   const pub = new Pub();
-  const mails: { from: string; to: string; raw: string }[] = [];
+  const mails: Mail[] = [];
+  const broken = { code: "" }; // set to make every send fail with this code
   const digest: string[] = [];
   let state: WatchState | null = null;
   let now = T0;
@@ -51,11 +51,16 @@ function rig(over: Partial<Cfg> = {}, withSend = true) {
     getState: async () => (state ? { st: structuredClone(state) } : null),
     putState: async (s) => void (state = structuredClone(s)),
     appendDigest: async (l) => void digest.push(...l),
-    send: withSend ? async (from, to, raw) => void mails.push({ from, to, raw }) : undefined,
+    send: withSend
+      ? async (mail) => {
+          if (broken.code) throw Object.assign(new Error("send failed"), { code: broken.code });
+          mails.push(mail);
+        }
+      : undefined,
     now: () => now,
   };
-  const cfg: Cfg = { staleDays: 10, testId: "", to: "owner@example.invalid", from: "dog@example.invalid", ...over };
-  return { pub, mails, digest, cfg, io, run: () => runWatchdog(cfg, io), advance: (ms: number) => (now += ms), get state() { return state; } };
+  const cfg: Cfg = { staleDays: 10, goodDays: 4, testId: "", to: "owner@example.invalid", from: "dog@example.invalid", ...over };
+  return { pub, mails, broken, digest, cfg, io, run: () => runWatchdog(cfg, io), advance: (ms: number) => (now += ms), get state() { return state; } };
 }
 
 const fresh = (pub: Pub, ms: number) => pub.files.set("status.json", JSON.stringify({ schema: 1, updated: new Date(ms).toISOString() }));
@@ -65,7 +70,7 @@ describe("watchdog", () => {
     const r = rig();
     good(r.pub);
     fresh(r.pub, T0 - DAY);
-    expect(await r.run()).toEqual({ alerts: [], sent: [] });
+    expect(await r.run()).toEqual({ alerts: [], sent: [], failed: [] });
     expect(r.mails).toEqual([]);
   });
 
@@ -104,10 +109,10 @@ describe("watchdog", () => {
     fresh(r.pub, T0);
     break_(r.pub);
     expect((await r.run()).sent).toEqual(["manifest"]);
-    expect(r.mails[0].raw).toMatch(/Subject: Mukihylly catalog: live manifest is broken/);
+    expect(r.mails[0].subject).toBe("Mukihylly catalog: live manifest is broken");
   });
 
-  it("alerts when the version goes down, and resends after a day", async () => {
+  it("reports a lower version once, then takes it as normal but still checks the files", async () => {
     const r = rig();
     good(r.pub, 9010);
     fresh(r.pub, T0);
@@ -116,10 +121,10 @@ describe("watchdog", () => {
     fresh(r.pub, T0 + DAY);
     good(r.pub, 9004);
     expect((await r.run()).sent).toEqual(["manifest"]);
-    r.advance(3600_000);
-    expect((await r.run()).sent).toEqual([]);
     r.advance(DAY);
     fresh(r.pub, T0 + 2 * DAY);
+    expect((await r.run()).sent).toEqual([]);
+    r.pub.files.delete("pack.bin");
     expect((await r.run()).sent).toEqual(["manifest"]);
   });
 
@@ -153,25 +158,81 @@ describe("watchdog", () => {
     expect((await r.run()).sent).toEqual([]);
     r.cfg.testId = "t2";
     expect((await r.run()).sent).toEqual(["test"]);
-    expect(r.mails.map((m) => /Subject: (.*)\r/.exec(m.raw)![1])).toEqual(["watchdog test", "watchdog test"]);
+    expect(r.mails.map((m) => m.subject)).toEqual(["watchdog test", "watchdog test"]);
+  });
+
+  it("keeps state and digest when a mail fails, logs the code, and tries again next run", async () => {
+    const r = rig({ testId: "t1" });
+    good(r.pub, 9010);
+    fresh(r.pub, T0);
+    await r.run();
+    good(r.pub, 9004);
+    r.cfg.testId = "t2";
+    r.broken.code = "E_EMAIL_SENDING_NOT_READY";
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    r.advance(DAY);
+    expect(await r.run()).toEqual({ alerts: ["manifest"], sent: [], failed: ["manifest", "test"] });
+    expect(log.mock.calls.join("\n")).toMatch(/E_EMAIL_SENDING_NOT_READY/);
+    log.mockRestore();
+    expect(r.digest.join("\n")).toMatch(/MAIL FAILED \(E_EMAIL_SENDING_NOT_READY\)/);
+    expect(r.state).toMatchObject({ lastVersion: 9010, testId: "t1" });
+    r.broken.code = "";
+    r.advance(DAY);
+    expect((await r.run()).sent).toEqual(["manifest", "test"]);
+    expect(r.state).toMatchObject({ lastVersion: 9004, testId: "t2" });
+    expect(r.mails.every((m) => m.to === "owner@example.invalid" && m.from === "dog@example.invalid")).toBe(true);
   });
 });
 
-describe("mail", () => {
-  it("builds a CRLF mime message and strips header injection", () => {
-    const raw = buildMime("a@x.invalid", "b@y.invalid", "Hi\r\nBcc: z@z.invalid", "line1\nline2", new Date("2026-12-22T00:00:00Z"));
-    expect(raw).toContain("Subject: Hi Bcc: z@z.invalid\r\n");
-    expect(raw).not.toMatch(/\r\nBcc:/);
-    expect(raw).toMatch(/\r\n\r\nline1\r\nline2$/);
-    expect(raw).toMatch(/^From: a@x\.invalid\r\nTo: b@y\.invalid\r\n/);
+describe("jobs behind the heartbeat", () => {
+  const status = (pub: Pub, extra: Record<string, unknown>) =>
+    pub.files.set("status.json", JSON.stringify({ schema: 1, updated: new Date(T0).toISOString(), jobs: {}, breaker: {}, ...extra }));
+  const ago = (days: number) => new Date(T0 - days * DAY).toISOString();
+
+  it("alerts when a job has had no good run for 4 days, then at most weekly", async () => {
+    const r = rig();
+    good(r.pub);
+    status(r.pub, { health: { since: ago(20), detect: ago(5), confirm: ago(1) }, jobs: { detect: { note: "answered 429" } } });
+    expect((await r.run()).sent).toEqual(["detect"]);
+    expect(r.mails[0].text).toContain("answered 429");
+    expect(r.mails[0].text).toMatch(/What to do/);
+    r.advance(DAY);
+    expect((await r.run()).sent).toEqual([]);
+  });
+
+  it("counts a job that was never good from the day the record began", async () => {
+    const r = rig();
+    good(r.pub);
+    status(r.pub, { health: { since: ago(3) } });
+    expect((await r.run()).alerts).toEqual([]);
+    status(r.pub, { health: { since: ago(5), detect: ago(1) } });
+    expect((await r.run()).sent).toEqual(["confirm"]);
+  });
+
+  it("alerts on held mugs, with the way out", async () => {
+    const r = rig();
+    good(r.pub);
+    status(r.pub, { health: { since: ago(20), detect: ago(9), confirm: ago(0) }, jobs: { detect: { ok: true, held: 30 } } });
+    expect((await r.run()).sent).toEqual(["held"]);
+    expect(r.mails[0].text).toContain("ledger.json");
+  });
+
+  it("reads a status.json of the older Worker, which has no health", async () => {
+    const r = rig();
+    good(r.pub);
+    status(r.pub, { jobs: { detect: { ok: true, at: ago(0) } } });
+    expect((await r.run()).alerts).toEqual([]);
+    status(r.pub, { jobs: { detect: { ok: true, held: 26 } } });
+    expect((await r.run()).sent).toEqual(["held"]);
   });
 });
 
 describe("repository hygiene", () => {
   const dir = join(import.meta.dirname, "..");
   it("has no email address in the config or the source", () => {
-    for (const f of ["wrangler.toml", "src/index.ts", "src/run.ts", "src/checks.ts", "src/mail.ts"]) {
-      expect(readFileSync(join(dir, f), "utf8")).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+    for (const f of ["wrangler.toml", "src/index.ts", "src/run.ts", "src/checks.ts"]) {
+      // The one address allowed is our own sender.
+      expect(readFileSync(join(dir, f), "utf8").replaceAll("alerts@alerts.slob.no", "")).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
     }
   });
   it("declares the send binding without a destination", () => {

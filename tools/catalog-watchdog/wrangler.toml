@@ -1,6 +1,6 @@
 # Mukihylly catalog watchdog: a separate Worker so a bug in the catalog Worker cannot silence the alarm.
 # It only reads the public bucket. Its only write is its own note in STATE (watchdog.json).
-# Alerts stay OFF until the owner sets the secrets ALERT_TO and ALERT_FROM (see README.md). No address in this file.
+# Alerts stay OFF until the owner sets the secret ALERT_TO (see README.md). No personal address in this file.
 name = "mukihylly-watchdog"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -19,8 +19,11 @@ bucket_name = "mukihylly-catalog-state"
 
 [[send_email]]
 name = "ALERT_MAIL"      # no destination_address: the address comes from the ALERT_TO secret
+remote = true            # `wrangler dev` then sends real mail
 
 [vars]
 STALE_DAYS = "10"        # no heartbeat for this long: alert
+GOOD_DAYS = "4"          # no good detect or confirm run for this long: alert
+MAIL_FROM = "alerts@alerts.slob.no"   # on the Email Sending domain alerts.slob.no
 TEST_MAIL_ID = ""        # set to any new text to send one "watchdog test" mail at the next run
-# Secrets (owner, hidden prompt, never in this repo): ALERT_TO, ALERT_FROM
+# Secret (owner, hidden prompt, never in this repo): ALERT_TO

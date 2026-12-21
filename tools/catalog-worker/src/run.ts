@@ -22,7 +22,7 @@ export function jobFor(cron: string, env: Pick<Env, "CRON_DETECT" | "CRON_CONFIR
 
 /** One cron run: lock, work, heartbeat, digest. Errors are caught and recorded; nothing here writes outside status.json and STATE. */
 export async function runJob(job: Job, env: Env, deps: Deps): Promise<JobStatus> {
-  const budget = new Budget(45);
+  const budget = new Budget(44);
   const state = new Store(env.STATE, budget);
   const pub = new Store(env.PUBLIC, budget);
   const notes: string[] = [];
@@ -31,32 +31,34 @@ export async function runJob(job: Job, env: Env, deps: Deps): Promise<JobStatus>
   if (env.PUBLISH !== "off") note(`PUBLISH=${env.PUBLISH} ignored: M2.1 never publishes`);
   const t0 = deps.now();
   let js: JobStatus;
-  let openHosts: Record<string, string> = {};
-  const shop = new Shop({ fetch: deps.fetch, now: deps.now, sleep: deps.sleep, ua: env.UA, state, note });
+  let good = false;
+  const shop = new Shop({ fetch: deps.fetch, now: deps.now, sleep: deps.sleep, ua: env.UA, state, budget, note });
   let release: (() => Promise<void>) | null = null;
   try {
     release = await takeLock(state, job, t0);
     if (!release) {
       js = { at: new Date(t0).toISOString(), ok: true, note: "skipped: another run holds the lock" };
     } else if (job === "detect") {
-      const r = await runDetect({ shop, state, now: deps.now, note });
+      const { good: g, ...r } = await runDetect({ shop, state, now: deps.now, note });
+      good = g === true;
       js = { at: new Date(t0).toISOString(), ...r };
     } else if (job === "confirm") {
-      const r = await runConfirm({ shop, state, now: deps.now, sleep: deps.sleep, note, pauseMs: deps.pauseMs });
+      const { good: g, ...r } = await runConfirm({ shop, state, now: deps.now, sleep: deps.sleep, note, pauseMs: deps.pauseMs });
+      good = g === true;
       js = { at: new Date(t0).toISOString(), ...r };
     } else {
       js = { at: new Date(t0).toISOString(), ok: true, note: "build is not active in M2.1" };
     }
-    await shop.flush();
-    openHosts = await shop.openHosts();
   } catch (e) {
     js = { at: new Date(t0).toISOString(), ok: false, note: `error: ${String(e).slice(0, 200)}` };
     note(js.note!);
   }
   js.requests = shop.requests;
   js.subrequests = budget.used;
+  budget.limit = 50; // the job stops at 44; the rest is kept for the bookkeeping below
   try {
-    await writeStatus(pub, deps.now(), mode, job, js, openHosts);
+    const openHosts = await shop.openHosts().catch(() => ({}));
+    await writeStatus(pub, deps.now(), mode, job, js, openHosts, good);
     await appendDigest(state, deps.now(), notes);
     if (release) await release();
   } catch (e) {

@@ -27,9 +27,15 @@ Localized sitemaps translate the handle, so a mug is matched across markets by t
 User-Agent `mukihylly-catalog-tool/0.1 (+https://github.com/kxzl/mukihylly)`, never changed. Allow list `www.moominarabia.com`,
 `cdn.shopify.com`; denied hosts (finn.no, tori.fi, muumimukitrahaksi.fi, mukify.com, rightsandbrands.com) are refused in code.
 robots.txt is obeyed (fails closed if it cannot be read, stops if it names our User-Agent). Circuit breaker per host: 403,
-429, 503 or a challenge page stops the host for at least 24 h (or Retry-After), doubling to 14 days; no retry loop, no proxy,
-no User-Agent change. A run lock in STATE expires after 30 minutes. A run counts its R2 and shop calls and stops before 45
-of the free plan's 50 subrequests. More than 25 mugs looking new at once holds everything.
+429, 503 or a challenge page stops the host for at least 24 h (longer if Retry-After says so), doubling to 14 days. It is saved
+at once and checked before every request, robots.txt included; no retry loop, no proxy, no User-Agent change. A run lock in STATE expires after 30 minutes. A run counts its R2 and shop calls; the job stops at 44 of
+the free plan's 50 subrequests and the rest is for status, digest and lock. More than 25 mugs looking new at once holds
+everything; the watchdog mails the owner about it.
+
+Open candidates get the photo, article number and title the shop shows now, so a mug first listed without a photo is not lost.
+
+`status.json` has `health`: when detect and confirm last did their real work (`since` is when the record began). Skipped,
+blocked, held and failed runs do not move it. The watchdog alerts on it.
 
 ## Commands
 

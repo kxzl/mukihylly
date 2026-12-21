@@ -60,7 +60,9 @@ class _OpeningHomeState extends State<OpeningHome> {
 ///
 /// A [BookTurnSwitcher] changes the page in place: every page is kept once
 /// built, so its scroll position, search and filters survive a change. A tap
-/// during a change is never blocked.
+/// during a change is never blocked. A finger can turn the page too; that is
+/// an extra, and the tabs do all of it. The tabs show the new page as soon as
+/// the finger lets go.
 ///
 /// The index tabs are built once, over the switcher: they belong to the page
 /// stack under every page, so they stay put while a leaf turns, and only the
@@ -182,10 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
     return switch (tab) {
-      HomeTab.overview => OverviewBody(
-        header: header,
-        tabs: tabs,
-      ),
+      HomeTab.overview => OverviewBody(header: header, tabs: tabs),
       HomeTab.shelf => BookPage(
         pageKey: tab.name,
         crease: BookCrease.tall,
@@ -230,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
             BookTurnSwitcher(
               index: _tab.index,
               count: HomeTab.values.length,
+              onTurned: (i) => _select(HomeTab.values[i]),
               builder: _page,
             ),
             // Where `BookPage` puts its tabs: between the gutter and the page

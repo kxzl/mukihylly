@@ -448,7 +448,7 @@ never loops. Paper only moves flat or turns on an edge; shadows are flat ink at 
 
 | Transition | Where | Length | What |
 |---|---|---|---|
-| Corner curl | Home tab change (`BookTurnSwitcher`, `PageCurl`) | 300 ms | the old page (one snapshot) folds back from its bottom right corner along a moving line; the back is cut-out paper (`AppColors.card`) with a faint hatch and a pencil edge, rolled to at most 22 % of the page width, with a flat shadow on the page |
+| Page turn | Home tab change (`BookTurnSwitcher`, `PageCurl`) | 300 ms by a tap; by a finger as long as it likes, then about a third of a second | the page turns over the spine on the left. Forward, the page being left folds over from its loose corner; back, the earlier page comes back from the left and lies down. The back of the sheet is cut-out paper (`AppColors.card`) with the page's own print faint and mirrored (13 %), two flat bands at the bend, a pencil edge and flat shadows. No stripes |
 | Paper slide | every pushed page but the mug (`BookTurnRoute`) | 240 ms | the new page slides in from the right over the old one, which drifts 22 % left; a 7 dp flat shadow band and a pencil line on the new page's leading edge; pop runs it backwards |
 | Flipbook flick | special moments only: a scene picked on Scenery, a milestone stamp (`FlipbookFlick`) | 320 ms | the old page and two loose sheets (the new page faint on them at 30 and 40 %) turn on the spine 70 ms apart |
 | Mug flight | mug detail (`MugFlightRoute`) | 280 ms in, 240 ms back | unchanged, see below |
@@ -458,15 +458,35 @@ never loops. Paper only moves flat or turns on an edge; shadows are flat ink at 
 | Phase | Start to end (ms) | What | Curve |
 |---|---|---|---|
 | Tab spring | 0 to 180 | the tapped tab rises 8 dp, one overshoot | `Cubic(0.22, 1.2, 0.36, 1)` |
-| Corner curl | 0 to 300 | the old page curls away whole (it no longer folds flat first) | ease in and out, cubic |
-| Stand up | 80 to 300 | under the curl: wall, strips, then floor pieces by row, back to front, each 160 ms; the step between starts shrinks so all fit | pop curve, one overshoot |
+| Page turn | 0 to 300 | the page turns whole (it does not fold flat first) | ease in and out, sine |
+| Stand up | 80 to 300 | forward only, under the turning page: wall, strips, then floor pieces by row, back to front, each 160 ms; the step between starts shrinks so all fit. Going back, and by a finger, the page comes in standing | pop curve, one overshoot |
 | Gag | 200 to 300 | a critter pops and hops once, steam curls once; at most one per change | spring, one bounce |
 
-- The new page takes taps from 0 ms, on its resting rect, under the curl. A tap anywhere during a change jumps it to
-  its end; a tab tap then starts the next one.
-- Backward (to a lower tab): the old page curls away from its bottom left corner instead, so the motion reads back
-  towards the earlier tab. (The other option, the curl running backwards over the new page, would put the new page
-  on top under a clip and needs a hit test of its own; the mirrored curl keeps one mechanism.)
+- The shown page takes taps from 0 ms, at its resting place, also while it is still turning. A touch on a running
+  turn stops the page under the finger. Lifted again, it was a tap: it does its work and the turn runs on. A tab tap
+  starts the next change at once.
+- The spine never lets go: of the two pages the earlier one is always the leaf that turns, forward and back.
+
+**Turning by finger** (`PageDrag`, `PageDragRecognizer`; owner, 2026-12-21). An extra, never needed: the tabs do all
+of it and stay as visible as ever. No hint, tip or text about it anywhere, and no page moves by itself to show it.
+
+- The loose corner comes to the finger within 48 dp of travel and stays under it (the top corner when the finger
+  starts in the top 36 % of the page). Going back, the fold moves as far as the finger. Stop, push back, flick or
+  catch it at any time.
+- It must not happen by accident, so scroll, tap and long press go first: a turn starts after 24 dp sideways (a
+  scroll starts and a tap ends at 18), at least twice as far sideways as up or down, and not from a finger that
+  rested 0.5 s or went up or down first. One finger. Never from the strips at the sides that belong to the
+  phone's Back gesture, nor from the tabs.
+- Let go, it turns when the finger went 28 % of the width (90 to 140 dp), or flicked (500 dp/s over at least 56 dp).
+  Less, or moving back at the end, and it settles back on a critical spring, no bounce.
+- The tabs show the new page the moment the finger lets go, not when the page lands. Then one light tick
+  (`HapticFeedback.selectionClick`); a tab tap has none.
+- Before the first and after the last page the corner gives a little (at most 9 % of a turn) and drops. No empty page.
+- Paint: no page is built or laid out while it moves. The page below is live; the leaf is one picture of the screen,
+  let go when it lands. While a finger holds it and something still moves (a pressed mug, a pet), it is drawn live.
+- The bird that is out flying goes home when its page is turned away.
+- Reduced motion: nothing follows the finger; the same swipe changes the page with the 150 ms fade.
+- Screen readers get no swipe action: the tabs are the way.
 - Only pieces on screen when the change starts move, at most 16 (`BookTokens.maxMovingPieces`); the rest stand at
   once, and pieces scrolled in later never animate.
 - Pushed pages (`BookTurnRoute`): the paper slide. The new page is live (moved, never scaled, no snapshot) and

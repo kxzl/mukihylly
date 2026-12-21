@@ -58,7 +58,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
   is not the target. Record the arm64 split APK and the universal APK sizes in each release as information. Decided
   2026-12-07 after the Android spike (`docs/research/android-ocr-spike.md`): arm64 APK 16.7 MB, download about 7 MB.
 - Animations only in response to a user action, and built on transform and opacity only. A screen is usable at once:
-  a page change takes at most about 350 ms with its pop-up content settled inside it (corner curl 300 ms, paper
+  a page change takes at most about 350 ms with its pop-up content settled inside it (page turn 300 ms, paper
   slide 240 ms, flipbook flick 320 ms; owner, 2026-12-21); other motions stay under 300 ms (timing table in
   `docs/design/style-guide.md`, section 10). No
   animated layout, no blur, no shadows, no looping animations, no animated gradients.

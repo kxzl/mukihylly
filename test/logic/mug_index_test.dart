@@ -276,6 +276,25 @@ void main() {
       expect(look(0.865, cutout: false).top.first.mugId, 'm-17');
     });
 
+    test('a learned mug is asked about on the first look when the catalog '
+        'alone would (box, catalog 0.84, own photo 0.90)', () {
+      final index = MugIndex(
+        _file([
+          ('a', 0.84, math.sqrt(1 - 0.84 * 0.84)),
+          ('b', 0.74, math.sqrt(1 - 0.74 * 0.74)),
+          ('far', -1.0, 0.0),
+        ]),
+      );
+      final r = index.search(
+        v(1.0, 0.0),
+        cutout: false,
+        personal: index.personalSet([('a', v(0.9, math.sqrt(1 - 0.81)))]),
+      );
+      expect(r.top.first.personal, isTrue);
+      expect(r.top.first.catalogScore, closeTo(0.84, 1e-6));
+      expect(ScanDecider().matched(0, r).sureId, 'a');
+    });
+
     test('a learned mug that the catalog is sure of by itself may still be '
         'added automatically (review M8)', () {
       final index = MugIndex(_file([('a', 0.95, 0.3122), ('b', 0.0, 1.0)]));

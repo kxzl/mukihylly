@@ -606,12 +606,13 @@ class _IsolateWorker implements MatcherWorker {
         _gone.then((_) => 'The matcher stopped.'),
       ]).timeout(_matchTimeout, onTimeout: () => 'The match took too long.');
       if (r is String) throw MatcherException(r);
-      final (ids, scores, mine, auto, why, vector) =
+      final (ids, scores, mine, catalog, auto, why, vector) =
           r
               as (
                 List<String>,
                 List<double>,
                 List<bool>,
+                List<double?>,
                 bool,
                 String?,
                 Float32List,
@@ -619,7 +620,12 @@ class _IsolateWorker implements MatcherWorker {
       return MatchResult(
         top: [
           for (var i = 0; i < ids.length; i++)
-            MatchCandidate(ids[i], scores[i], personal: mine[i]),
+            MatchCandidate(
+              ids[i],
+              scores[i],
+              personal: mine[i],
+              catalogScore: catalog[i],
+            ),
         ],
         autoAdd: auto,
         why: why,
@@ -740,6 +746,7 @@ void _main(_Init init) {
         [for (final c in r.top) c.mugId],
         [for (final c in r.top) c.score],
         [for (final c in r.top) c.personal],
+        [for (final c in r.top) c.catalogScore],
         r.autoAdd,
         r.why,
         vector,

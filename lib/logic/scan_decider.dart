@@ -42,8 +42,9 @@ class ScanDecision {
 ///   top mug passes the run rule ([askScore], [askMargin]) on [needed] looks
 ///   in a row, or one look passes the matcher's strict auto-add rule. A look
 ///   lifted by the user's own reference ([MatchCandidate.personal]) asks on
-///   one look at [personalAskScore] and [personalAskMargin], and never counts
-///   toward the run. A moving or blurry frame starts no look but does not
+///   one look at [personalAskScore] and [personalAskMargin]; its catalog score
+///   ([MatchCandidate.catalogScore]) still asks by the catalog's own rules. A
+///   moving or blurry frame starts no look but does not
 ///   break the run; an empty outline does. "No" on the question shows the
 ///   strip without that mug, and later looks go on without it ([refuse]); an
 ///   automatic add (setting) happens only for a
@@ -174,7 +175,10 @@ class ScanDecider {
   /// every photo of another, look-alike mug (catalog top 5): the taught mug
   /// took first place in 17.6% (cut-out) and 31.2% (box) of looks with any
   /// lift, 10.3% and 10.0% with this rule (9.9% and 9.6% are the catalog's
-  /// own mistakes). The right mug stays in the strip as often as before.
+  /// own mistakes). The right mug stays in the strip as often as before when
+  /// it is the next mug. The price: the taught mug itself, seen from another
+  /// side, is in the strip less often, 78.3% instead of 89.1% (cut-out) and
+  /// 87.0% instead of 89.1% (box), of only 46 pairs of 9 mugs.
   static double holdScore({required bool cutout}) =>
       (cutout ? personalAskScoreCutout : defaultPersonalAskScore) - nearSlack;
   static double holdMargin({required bool cutout}) => math.max(
@@ -233,15 +237,27 @@ class ScanDecider {
   bool asksOnOneLook(MatchResult result) {
     if (result.top.isEmpty) return false;
     final top = result.top.first;
-    return _oneLook(top, top.score - _best(result.top.skip(1))) ||
+    return _oneLook(top, _best(result.top.skip(1))) ||
         (result.autoAdd && top.score >= askScore);
   }
 
-  // A look lifted by the user's own reference asks on its own rule only: the
-  // reference lifts its mug's score, so the catalog bars do not hold.
-  bool _oneLook(MatchCandidate top, double margin) => top.personal
-      ? top.score >= personalAskScore && margin >= personalAskMargin
-      : top.score >= oneLookScore && margin >= oneLookMargin;
+  // The score of a look lifted by the user's own reference has its own rule:
+  // the catalog bars do not hold for it. They do for its catalog score.
+  bool _oneLook(MatchCandidate top, double second) =>
+      (top.personal &&
+          top.score >= personalAskScore &&
+          top.score - second >= personalAskMargin) ||
+      _catalog(top, second, oneLookScore, oneLookMargin);
+
+  static bool _catalog(
+    MatchCandidate top,
+    double second,
+    double score,
+    double margin,
+  ) {
+    final s = top.personal ? top.catalogScore : top.score;
+    return s != null && s >= score && s - second >= margin;
+  }
 
   /// The mug that is blocked now, or null.
   String? get blocked => _blocked;
@@ -340,8 +356,8 @@ class ScanDecider {
     final top = list.first.score;
     final margin = top - second;
     final mine = list.first.personal;
-    final oneLook = _oneLook(list.first, margin);
-    final counts = oneLook || (!mine && top >= askScore && margin >= askMargin);
+    final oneLook = _oneLook(list.first, second);
+    final counts = oneLook || _catalog(list.first, second, askScore, askMargin);
     if (counts && !unclear && others.isNotEmpty) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
@@ -439,8 +455,10 @@ class ScanDecider {
   }
 
   /// A pause (a card or sheet was open, the app went away): the run and the
-  /// steady clock start over; the cool-down stays.
+  /// steady clock start over; the cool-down stays. The time of the pause does
+  /// not count as time away: nothing was looked at.
   void pause() {
+    _awaySince = null;
     _unsureId = null;
     _unsurePair = const {};
     _unsureRun = 0;

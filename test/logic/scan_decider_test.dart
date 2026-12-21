@@ -628,6 +628,29 @@ void main() {
       expect(d.blocked, 'm-17');
     });
 
+    test('a learned mug keeps the question its catalog score alone asks', () {
+      MatchResult lifted(double catalog, {bool auto = false}) => MatchResult(
+        top: [
+          MatchCandidate('a', 0.9, personal: true, catalogScore: catalog),
+          const MatchCandidate('b', 0.7),
+        ],
+        autoAdd: auto,
+      );
+      expect(ScanDecider().matched(0, lifted(0.79)).sureId, 'a');
+      expect(ScanDecider().asksOnOneLook(lifted(0.79)), isTrue);
+      // The run rule: two looks.
+      final d = ScanDecider();
+      expect(d.matched(0, lifted(0.75)).sureId, isNull);
+      expect(d.matched(400, lifted(0.75)).sureId, 'a');
+      // The strict rule: one.
+      expect(ScanDecider().matched(0, lifted(0.75, auto: true)).sureId, 'a');
+      // Not sure on either score: no question.
+      final e = ScanDecider();
+      for (var t = 0; t < 4000; t += 400) {
+        expect(e.matched(t, lifted(0.72)).sureId, isNull);
+      }
+    });
+
     test('a mug with no reference (a shutter photo, an automatic add) stays '
         'dealt with, however small the lead', () {
       final d = ScanDecider()..dealtWith('m-17');
@@ -701,6 +724,19 @@ void main() {
       for (var t = 800; t < 9000; t += 400) {
         expect(d.matched(t, both).sureId, isNull, reason: 'at $t');
       }
+    });
+
+    test('the time a strip stood frozen is not time away', () {
+      final d = ScanDecider();
+      final a = look('a', 0.9, 'b', 0.7);
+      expect(d.matched(0, a).sureId, 'a');
+      d.refuse('a');
+      d.pause();
+      // One look has the other on top and the strip comes; the user reads it.
+      d.matched(1000, a);
+      expect(d.matched(2000, look('b', 0.7, 'a', 0.69)).strip, isNotEmpty);
+      d.pause();
+      expect(d.matched(7000, a).sureId, isNull);
     });
 
     test('is free again after an empty outline of 1.5 s', () {

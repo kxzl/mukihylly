@@ -102,7 +102,12 @@ class MugIndex {
     return MatchResult(
       top: [
         for (final i in top)
-          MatchCandidate(file.ids[i], shown[i], personal: mine[i]),
+          MatchCandidate(
+            file.ids[i],
+            shown[i],
+            personal: mine[i],
+            catalogScore: mine[i] ? best[i] : null,
+          ),
       ],
       autoAdd: auto.autoAdd && agrees,
       why: agrees

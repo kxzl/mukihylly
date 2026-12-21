@@ -269,11 +269,12 @@ Made by the owner on 2026-12-03 unless noted.
   mistakes. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
   question on one look at 0.82 or more and 0.15 ahead of every other mug (fitted per pair on the real-photo
   benchmark: no twin, other-mug or non-catalog pair passes; build 2019 re-scans scored 0.85 to 0.99, 0.17 to 0.26
-  ahead); box looks need 0.92 and 0.03. Such a look never counts toward the two-look catalog rule. A look lifted by one that misses the rule
+  ahead); box looks need 0.92 and 0.03. A look lifted by one that misses the rule
   by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
-  run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
+  run that would ask is not cut off. The catalog score of a lifted look still asks by the
+  catalog's own rules, so a learned mug never needs a better look than an unlearned one. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
   of that look, so a wrong add leads straight to the right mug. After a mug was dealt with (a card, a pick in the strip, the list
-  or the search, or a photo), the same mug is not
+  or the search, or a shutter photo; not a gallery photo), the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
   another copy?". A mug the phone was taught counts as "still the same" only when it is 0.03 or more ahead; else the
   look goes on without it, so the next mug is not hidden (look-alike next mug taken for the last one: 17.6% and 31.2%

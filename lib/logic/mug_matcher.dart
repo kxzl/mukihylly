@@ -5,7 +5,12 @@ import 'rgba_image.dart';
 /// One catalog mug that looks like the scanned one, and how much (cosine of
 /// the match vectors, 1.0 is identical).
 class MatchCandidate {
-  const MatchCandidate(this.mugId, this.score, {this.personal = false});
+  const MatchCandidate(
+    this.mugId,
+    this.score, {
+    this.personal = false,
+    this.catalogScore,
+  });
 
   final String mugId;
   final double score;
@@ -13,8 +18,13 @@ class MatchCandidate {
   /// True when [score] comes from one of the user's own references of this
   /// mug, strong enough to take first place ([ScanDecider.holdScore],
   /// [ScanDecider.holdMargin]). The question then needs a higher score
-  /// ([ScanDecider.personalAskScore]).
+  /// ([ScanDecider.personalAskScore]), or the catalog alone must be sure
+  /// enough ([catalogScore]).
   final bool personal;
+
+  /// When [personal]: what the catalog pictures alone give this mug. A learned
+  /// mug must not lose a question it would get without the reference.
+  final double? catalogScore;
 }
 
 /// What a scan found (`docs/SPEC.md`, section 4, Quick scan).

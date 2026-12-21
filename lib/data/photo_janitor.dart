@@ -100,6 +100,9 @@ class PhotoJanitor {
     _waiting.remove(mugId);
     final now = collection.value;
     if (now.entries.containsKey(mugId)) return;
+    // The collection on disk still has the mug: after a restart it is back,
+    // and must find its photo.
+    if (collection.saveFailed.value) return;
     if (_paths(now).contains(path.toLowerCase())) return;
     try {
       // Both formats: a leftover of the other one would stay for ever. Each

@@ -71,6 +71,7 @@ Notes for the owner:
 - The "Photos and videos" type stays "not collected": the camera feeds an on-device matcher and the photos are stored
   only in the app's own folder (and in Android Auto Backup to the user's own Google account if the user has backup on;
   Google's own backup of the user's data is not collection by the developer).
+- The app uses the Google Play in-app review API for the one-time rating prompt (see `docs/privacy.md`, "Google Play rating prompt"). Google says this does not by itself add collected data types for the developer, so the answers above stay as they are.
 - The Data safety form can be changed later without a new app release, but it is checked against the app in review.
 
 ## App content > Government apps, Financial features, Health, News

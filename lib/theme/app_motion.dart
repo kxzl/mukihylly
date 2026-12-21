@@ -314,11 +314,11 @@ class SpringCurve extends Curve {
 
 /// The page change of the pop-up book (owner decision D3, retimed by the
 /// owner on 2026-12-21: a transition takes at most about 350 ms, calm). The
-/// old page curls away from a bottom corner in 300 ms while the new page
-/// stands up under it. Each phase is a window from the tap, in milliseconds.
-/// Input is never blocked: the new page takes taps from 0 ms, and a second
-/// tap jumps the running change to its end. Reduced motion is one
-/// [reducedFade] of the page, nothing else.
+/// page turns over the spine in 300 ms ([PageDrag] is the same turn by hand).
+/// Each phase is a window from the tap, in milliseconds. Input is never
+/// blocked: the new page takes taps from 0 ms, and a touch takes over the
+/// running turn. Reduced motion is one [reducedFade] of the page, nothing
+/// else.
 abstract final class BookMotion {
   /// The tapped index tab rises `BookTokens.tabSpring` with one overshoot.
   static const int tabSpringStart = 0, tabSpringEnd = 180;
@@ -327,21 +327,22 @@ abstract final class BookMotion {
   /// A page under a pushed page folds its pieces flat, front first, each
   /// [foldStagger] after the one in front of it ([coverFold] of the push).
   /// The span [foldStart] .. [foldEnd] is the scale the stagger is laid out
-  /// on. A tab change does not fold the old page: it curls away whole.
+  /// on. A tab change does not fold the old page: it turns whole.
   static const int foldStart = 0, foldEnd = 140, foldStagger = 20;
 
   /// How long one piece takes to fold flat, at most.
   static const int foldPiece = 80;
   static const Curve foldCurve = Curves.easeIn;
 
-  /// The old page (one snapshot) curls away from its bottom corner along a
-  /// moving fold line (`PageCurl`, [CurlTokens]).
-  static const int curlStart = 0, curlEnd = 300;
-  static const Curve curlCurve = Curves.easeInOutCubic;
+  /// The page turns over the spine (`PageCurl`, [CurlTokens]). The curve is
+  /// gentle, so the paper is seen on its way and does not flash past.
+  static const int curlEnd = 300;
+  static const Curve curlCurve = Curves.easeInOutSine;
 
-  /// The new page stands up under the curl: wall, strips, then floor pieces
-  /// by row, back to front, each piece [standPiece] long; the step between
-  /// starts shrinks so the last piece is done by [standEnd].
+  /// Going forward, the new page stands up under the turning one: wall,
+  /// strips, then floor pieces by row, back to front, each piece [standPiece]
+  /// long; the step between starts shrinks so the last piece is done by
+  /// [standEnd].
   static const int standStart = 80, standEnd = 300, standPiece = 160;
 
   /// The step between two pieces' starts when the room allows it.
@@ -393,26 +394,91 @@ abstract final class BookMotion {
   }
 }
 
-/// The corner curl of a tab change (`PageCurl`): where the fold line runs and
-/// how the paper's back is drawn. Lengths in logical pixels.
+/// The page turn of Home (`PageCurl`): how the lifted sheet is drawn. Lengths
+/// in logical pixels.
 abstract final class CurlTokens {
-  /// The fold line's slope: it moves from the corner towards the far top
-  /// corner along `(1, curlSlope)`, so it leans like a hand lifting a corner.
-  static const double slope = 0.62;
+  /// How high the corner arches when no finger holds it, and the most a
+  /// finger can lift it.
+  static const double lift = 130, maxLift = 230;
 
-  /// The folded-back paper shows at most this share of the page width: the
-  /// paper rolls, it never lies flat over the page.
-  static const double roll = 0.22;
+  /// The page's print shows through its back this strongly.
+  static const double showThrough = 0.13;
 
-  /// The flat shadow of the folded-back paper falls this far on the page.
-  static const Offset shadowOffset = Offset(3, 4);
+  /// The sheet's flat shadow on the page below: a band along the fold, wider
+  /// by [shadowRise] when the sheet stands highest.
+  static const double shadowBand = 10, shadowRise = 14;
 
-  /// The faint hatch on the paper's back: gap between strokes, their width,
-  /// and their slope (they rise to the right).
-  static const double hatchGap = 11, hatchWidth = 1.5, hatchSlope = 0.36;
+  /// The flat shadow of the folded-over back falls this far on the page.
+  static const Offset shadowOffset = Offset(-6, 7);
 
-  /// The pencil edge round the folded-back paper.
+  /// The bend: two flat bands of ink on the back, along the fold.
+  static const List<double> bend = [26, 10];
+  static const double bendAlpha = 0.07;
+
+  /// The pencil edge round the folded-over paper.
   static const double edgeWidth = 1.4;
+}
+
+/// Turning Home's pages with a finger (`PageDragRecognizer`,
+/// `BookTurnSwitcher`). It is an extra beside the tabs, so every number here
+/// leans to the side of not turning. Lengths in logical pixels.
+abstract final class PageDrag {
+  /// A drag starts after this much sideways travel. More than the 18 at which
+  /// a scroll starts and a tap is called off, so both always go first.
+  static const double slop = 24;
+
+  /// ... that is at least this many times the travel up or down (within about
+  /// 27 degrees of level): a slanted scroll never turns a page.
+  static const double level = 2;
+
+  /// A finger that rested this long before it moved is resting, not turning.
+  static const Duration rest = Duration(milliseconds: 500);
+
+  /// Let go, the page turns when the finger went this share of the width
+  /// (between [minTravel] and [maxTravel]); else it settles back.
+  static const double travel = 0.28;
+  static const double minTravel = 90, maxTravel = 140;
+
+  /// A flick turns the page sooner: at least this fast (per second), and at
+  /// least this far.
+  static const double flick = 500, flickTravel = 56;
+
+  /// Moving back this fast (per second) at the end calls the turn off.
+  static const double changedMind = 200;
+
+  /// The corner comes to the finger within this much travel.
+  static const double reach = 48;
+
+  /// A finger that starts above this share of the height holds the top corner.
+  static const double topShare = 0.36;
+
+  /// The page never turns all the way under a finger.
+  static const double most = 0.98;
+
+  /// How far the corner gives at the end of the book: after the last page,
+  /// and before the first (the spine holds that side, so less).
+  static const double giveAfter = 0.09, giveBefore = 0.045;
+  static const double giveLift = 200;
+
+  /// The page falls to its side on a critical spring: no bounce, at rest in
+  /// about a third of a second.
+  static const SpringDescription spring = SpringDescription(
+    mass: 1,
+    stiffness: 500,
+    damping: 44.72,
+  );
+
+  /// Whether a finger that went [travelled] in the direction of the turn, on
+  /// a page of [width], and leaves with [speed] in that direction turns it.
+  static bool turns({
+    required double travelled,
+    required double speed,
+    required double width,
+  }) {
+    if (speed <= -changedMind) return false;
+    if (speed >= flick && travelled >= flickTravel) return true;
+    return travelled >= (width * travel).clamp(minTravel, maxTravel);
+  }
 }
 
 /// A pushed page slides in over the old one like a sheet of paper (owner

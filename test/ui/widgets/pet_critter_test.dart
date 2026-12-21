@@ -155,6 +155,31 @@ void main() {
       expect(t.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('the page is turned away under it: it goes home, and does not '
+        'hang in the air', (t) async {
+      Widget page({required bool shown}) =>
+          TickerMode(enabled: shown, child: scene());
+      await t.pumpWidget(app(page(shown: true)));
+      await tapFive(t);
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pumpWidget(app(page(shown: false)));
+      await t.pump();
+      expect(find.byType(PencilCritter), findsOneWidget);
+      expect(t.getTopLeft(find.byType(PencilCritter)).dx, closeTo(20, 1));
+      await t.pumpWidget(app(page(shown: true)));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byType(PencilCritter), findsOneWidget);
+      expect(t.takeException(), isNull);
+      // And it can fly again.
+      await tapFive(t);
+      await t.pump(const Duration(milliseconds: 1400));
+      expect(
+        t.getTopLeft(find.byType(PencilCritter).last).dx,
+        greaterThan(200),
+      );
+      await t.pumpAndSettle();
+    });
+
     testWidgets('four taps and a pause start nothing', (t) async {
       await t.pumpWidget(scene());
       for (var i = 0; i < 4; i++) {

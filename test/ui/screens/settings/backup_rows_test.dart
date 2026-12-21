@@ -71,18 +71,30 @@ class StubCopy extends AutoCopyService {
   int offs = 0;
   CopyProblem? fail;
 
+  /// The picker is cancelled.
+  bool cancel = false;
+
+  /// The copy is skipped: another one or an export runs.
+  bool skip = false;
+
   @override
-  Future<bool> choose() async {
+  Future<bool?> choose() async {
     chooses++;
+    if (cancel) return null;
     status.setFolder('content://tree/x', 'Mukihylly copies');
-    status.noteCopyTried(problem: fail);
-    return true;
+    return _copy();
   }
 
   @override
-  Future<void> copyNow() async {
+  Future<bool> copyNow() async {
     copies++;
+    return _copy();
+  }
+
+  bool _copy() {
+    if (skip) return false;
     status.noteCopyTried(problem: fail);
+    return fail == null;
   }
 
   @override
@@ -317,6 +329,48 @@ void main() {
       expect(find.text(Strings.copyBody), findsOneWidget);
     });
 
+    testWidgets('a cancelled picker says nothing', (tester) async {
+      final rig = await pump(tester);
+      rig.copy.cancel = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copySaved), findsNothing);
+      expect(find.text(Strings.copyProblemFailed), findsNothing);
+    });
+
+    testWidgets('a skipped copy is not called saved', (tester) async {
+      final rig = await pump(tester);
+      rig.copy.skip = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text(Strings.copyNow));
+      await tester.pump();
+      await tester.pump();
+
+      expect(rig.copy.copies, 1);
+      expect(find.text(Strings.copySaved), findsNothing);
+      expect(find.text(Strings.copyNotNow), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('an empty shelf is said in one line', (tester) async {
+      final rig = await pump(tester, entries: {});
+      rig.copy.skip = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copyNothingYet), findsOneWidget);
+      expect(find.text(Strings.copySaved), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
     testWidgets('a lost folder is said calmly, with a way to pick again', (
       tester,
     ) async {
@@ -379,6 +433,26 @@ void main() {
       expect(status.remindAfter, isNull);
     });
 
+    testWidgets('says when the automatic copy stopped, once', (tester) async {
+      final status = await statusWith(
+        tester,
+        '{"folder":"content://tree/x","problem":"failed",'
+        '"lastTryAt":"${DateTime.now().toIso8601String()}",'
+        '"failingSince":"2026-10-01T10:00:00.000"}',
+      );
+      await pump(tester, status: status, route: AppRoutes.shelf);
+
+      await tester.pump(BackupReminderHost.defaultDelay);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(Strings.remindCopyStopped), findsOneWidget);
+      expect(status.copyWarnedAt, isNotNull);
+      expect(find.text(Strings.remindAction), findsNothing);
+      await tester.tap(find.text(Strings.collectionNoticeAction));
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+      expect(find.text(Strings.copyTitle), findsWidgets);
+    });
+
     testWidgets('does not come when nothing is due', (tester) async {
       final status = await statusWith(tester, '{}');
       await pump(tester, status: status, route: AppRoutes.shelf);
@@ -434,6 +508,9 @@ void main() {
           Strings.copyNow,
           Strings.copyTurnOff,
           Strings.copySaved,
+          Strings.copyNothingYet,
+          Strings.copyNotNow,
+          Strings.remindCopyStopped,
           Strings.copyWorking,
           Strings.sizeTitle,
           Strings.sizeState('4.2 MB'),

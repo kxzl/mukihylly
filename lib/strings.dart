@@ -621,6 +621,20 @@ abstract final class Strings {
   /// Sticky note: a copy was saved.
   static String get copySaved => _t('copySaved', 'Copy saved.');
 
+  /// Automatic copy row: the collection is empty, so nothing was copied.
+  static String get copyNothingYet =>
+      _t('copyNothingYet', 'Nothing to copy yet. Add a mug first.');
+
+  /// Automatic copy row: another job runs, or the collection cannot be read.
+  static String get copyNotNow =>
+      _t('copyNotNow', 'No copy was made just now.');
+
+  /// Backup reminder: the automatic copy has failed for a week.
+  static String get remindCopyStopped => _t(
+    'remindCopyStopped',
+    'The automatic copy has not worked for a week. Check the folder in Settings.',
+  );
+
   /// Automatic copy row while a copy is written.
   static String get copyWorking => _t('copyWorking', 'Saving...');
 

@@ -34,7 +34,7 @@ throwaway Worker (no shop request), in-memory buckets.
 | detect, normal day, 3 new mugs | 2 to 3 ms | 6 to 10 ms |
 | confirm, 3 candidates, 4 sitemaps of 270 to 360 KB | 3 to 4 ms | 7 to 8 ms |
 
-Live cron runs (cold, real network): build no-op 3 ms; detect ending at the 429 7.5 ms (8 as reported).
+Live cron runs (cold, real network): build no-op 3 ms; detect ending at the 429 8 ms.
 The throwaway spike (10 requests, all sitemaps decoded and scanned) used 19 ms and ended "ok", so the 10 ms limit was not
 enforced as a hard stop in that case. It fits with little margin when cold. Nothing was switched to the paid plan.
 Options if a run is ever cut off: nothing is lost (no partial write, retry next day); or skip parsing when the sitemap

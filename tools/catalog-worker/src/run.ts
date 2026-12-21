@@ -1,0 +1,67 @@
+import { runConfirm } from "./confirm";
+import { runDetect } from "./detect";
+import { appendDigest } from "./digest";
+import { Shop } from "./shop";
+import { Budget, Store, takeLock } from "./store";
+import { writeStatus, type JobStatus } from "./status";
+import type { Env, Job } from "./types";
+
+export interface Deps {
+  fetch: typeof fetch;
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+  pauseMs?: () => number;
+}
+
+export function jobFor(cron: string, env: Pick<Env, "CRON_DETECT" | "CRON_CONFIRM" | "CRON_BUILD">): Job | null {
+  if (cron === env.CRON_DETECT) return "detect";
+  if (cron === env.CRON_CONFIRM) return "confirm";
+  if (cron === env.CRON_BUILD) return "build";
+  return null;
+}
+
+/** One cron run: lock, work, heartbeat, digest. Errors are caught and recorded; nothing here writes outside status.json and STATE. */
+export async function runJob(job: Job, env: Env, deps: Deps): Promise<JobStatus> {
+  const budget = new Budget(45);
+  const state = new Store(env.STATE, budget);
+  const pub = new Store(env.PUBLIC, budget);
+  const notes: string[] = [];
+  const note = (l: string) => notes.push(`${job}: ${l}`);
+  const mode = { publish: env.PUBLISH === "off" ? "off" : "off", images: env.IMAGES };
+  if (env.PUBLISH !== "off") note(`PUBLISH=${env.PUBLISH} ignored: M2.1 never publishes`);
+  const t0 = deps.now();
+  let js: JobStatus;
+  let openHosts: Record<string, string> = {};
+  const shop = new Shop({ fetch: deps.fetch, now: deps.now, sleep: deps.sleep, ua: env.UA, state, note });
+  let release: (() => Promise<void>) | null = null;
+  try {
+    release = await takeLock(state, job, t0);
+    if (!release) {
+      js = { at: new Date(t0).toISOString(), ok: true, note: "skipped: another run holds the lock" };
+    } else if (job === "detect") {
+      const r = await runDetect({ shop, state, now: deps.now, note });
+      js = { at: new Date(t0).toISOString(), ...r };
+    } else if (job === "confirm") {
+      const r = await runConfirm({ shop, state, now: deps.now, sleep: deps.sleep, note, pauseMs: deps.pauseMs });
+      js = { at: new Date(t0).toISOString(), ...r };
+    } else {
+      js = { at: new Date(t0).toISOString(), ok: true, note: "build is not active in M2.1" };
+    }
+    await shop.flush();
+    openHosts = await shop.openHosts();
+  } catch (e) {
+    js = { at: new Date(t0).toISOString(), ok: false, note: `error: ${String(e).slice(0, 200)}` };
+    note(js.note!);
+  }
+  js.requests = shop.requests;
+  js.subrequests = budget.used;
+  try {
+    await writeStatus(pub, deps.now(), mode, job, js, openHosts);
+    await appendDigest(state, deps.now(), notes);
+    if (release) await release();
+  } catch (e) {
+    console.log(`bookkeeping failed: ${String(e).slice(0, 200)}`);
+  }
+  console.log(JSON.stringify({ job, ...js }));
+  return js;
+}

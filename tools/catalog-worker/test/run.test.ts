@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+import { ANOMALY_NEW } from "../src/detect";
+import { jobFor, runJob } from "../src/run";
+import type { Ledger, Candidates } from "../src/types";
+import { Clock, deps, fixture, makeEnv, makeShop, MARKET_URL, normalRoutes, UA } from "./helpers";
+
+const B = "https://www.moominarabia.com";
+const DAY = 24 * 3600 * 1000;
+
+function setup(routes = normalRoutes()) {
+  const e = makeEnv();
+  const shop = makeShop(routes);
+  const clock = new Clock();
+  const run = (job: "detect" | "confirm" | "build") => runJob(job, e.env, deps(shop, clock));
+  return { ...e, shop, clock, run };
+}
+
+describe("detect", () => {
+  it("seeds the ledger on the first run and reports no candidate", async () => {
+    const s = setup();
+    const r = await s.run("detect");
+    expect(r).toMatchObject({ ok: true, seeded: true, new: 0, candidates: 0 });
+    const ledger = s.STATE.json("ledger.json") as Ledger;
+    expect(Object.keys(ledger.entries).length).toBe(r.mugs);
+    expect(s.STATE.json("candidates.json")).toBeUndefined();
+    expect(Object.keys(ledger.entries)).toContain("1006331");
+  });
+
+  it("finds exactly the last dozen mugs after they are removed from the ledger (replay)", async () => {
+    const s = setup();
+    await s.run("detect");
+    const ledger = s.STATE.json("ledger.json") as Ledger;
+    const keys = Object.keys(ledger.entries);
+    const dozen = keys.slice(-12);
+    for (const k of dozen) delete ledger.entries[k];
+    s.STATE.objects.get("ledger.json")!.body = JSON.stringify(ledger);
+    s.clock.advance(DAY);
+    const r = await s.run("detect");
+    expect(r).toMatchObject({ ok: true, seeded: false, new: 12, candidates: 12 });
+    const cands = s.STATE.json("candidates.json") as Candidates;
+    expect(Object.keys(cands.items).sort()).toEqual([...dozen].sort());
+    // and a third run finds nothing new
+    s.clock.advance(DAY);
+    expect(await s.run("detect")).toMatchObject({ new: 0 });
+  });
+
+  it("does not call a renamed handle with a known article number a new mug", async () => {
+    const s = setup();
+    await s.run("detect");
+    const xml = fixture("products-default.xml").replace("moomin-mug-0-3l-adventure-move<", "moomin-mug-0-3l-adventure-move-renamed<");
+    s.shop.routes[MARKET_URL[""]] = { body: xml };
+    s.clock.advance(DAY);
+    expect(await s.run("detect")).toMatchObject({ ok: true, new: 0 });
+  });
+
+  it("holds everything when too many mugs look new at once", async () => {
+    const s = setup();
+    await s.run("detect");
+    const ledger = s.STATE.json("ledger.json") as Ledger;
+    for (const k of Object.keys(ledger.entries).slice(0, ANOMALY_NEW + 1)) delete ledger.entries[k];
+    s.STATE.objects.get("ledger.json")!.body = JSON.stringify(ledger);
+    const before = s.STATE.objects.get("ledger.json")!.body;
+    s.clock.advance(DAY);
+    const r = await s.run("detect");
+    expect(r).toMatchObject({ ok: true, new: 0, held: ANOMALY_NEW + 1 });
+    expect(s.STATE.objects.get("ledger.json")!.body).toBe(before);
+    expect(s.STATE.json("candidates.json")).toBeUndefined();
+    expect([...s.STATE.objects.keys()].some((k) => k.startsWith("digest/"))).toBe(true);
+  });
+
+  it("does not trust a sitemap with far too few products", async () => {
+    const s = setup();
+    s.shop.routes[MARKET_URL[""]] = { body: fixture("products-no-no.xml") };
+    const r = await s.run("detect");
+    expect(r.ok).toBe(false);
+    expect(s.STATE.objects.has("ledger.json")).toBe(false);
+  });
+
+  it("sends our User-Agent on every request and never asks for a disallowed path", async () => {
+    const s = setup();
+    await s.run("detect");
+    expect(s.shop.calls.length).toBe(3); // robots.txt, index, default sitemap
+    for (const c of s.shop.calls) expect(c.headers["User-Agent"]).toBe(UA);
+    expect(s.shop.calls.map((c) => c.url)).toEqual([`${B}/robots.txt`, `${B}/sitemap.xml`, MARKET_URL[""]]);
+  });
+
+  it("reads robots.txt from the cache on the second day, and again after 24 h", async () => {
+    const s = setup();
+    await s.run("detect");
+    s.clock.advance(60_000);
+    await s.run("detect");
+    expect(s.shop.calls.filter((c) => c.url.endsWith("robots.txt")).length).toBe(1);
+    s.clock.advance(DAY);
+    await s.run("detect");
+    expect(s.shop.calls.filter((c) => c.url.endsWith("robots.txt")).length).toBe(2);
+  });
+});
+
+describe("run bookkeeping", () => {
+  it("writes only status.json to the public bucket, with a heartbeat per job", async () => {
+    const s = setup();
+    await s.run("detect");
+    await s.run("confirm");
+    await s.run("build");
+    expect([...new Set(s.PUBLIC.writes)]).toEqual(["status.json"]);
+    const st = s.PUBLIC.json("status.json");
+    expect(st).toMatchObject({ schema: 1, publish: "off", images: "auto" });
+    expect(Object.keys(st.jobs).sort()).toEqual(["build", "confirm", "detect"]);
+    expect(st.jobs.detect.ok).toBe(true);
+    expect(JSON.stringify(st)).not.toMatch(/@/);
+  });
+
+  it("stays off whatever PUBLISH says", async () => {
+    const e = makeEnv({ PUBLISH: "live" });
+    const shop = makeShop(normalRoutes());
+    await runJob("detect", e.env, deps(shop, new Clock()));
+    expect([...new Set(e.PUBLIC.writes)]).toEqual(["status.json"]);
+    expect(e.PUBLIC.json("status.json").publish).toBe("off");
+  });
+
+  it("skips a run while another holds the lock, and takes it after 30 minutes", async () => {
+    const s = setup();
+    s.STATE.objects.set("lock.json", { body: JSON.stringify({ holder: "x", expires: s.clock.t + 10 * 60_000 }), etag: "l1" });
+    const r = await s.run("detect");
+    expect(r.note).toMatch(/lock/);
+    expect(s.shop.calls.length).toBe(0);
+    s.clock.advance(31 * 60_000);
+    expect(await s.run("detect")).toMatchObject({ seeded: true });
+    expect(s.STATE.objects.has("lock.json")).toBe(false);
+  });
+
+  it("records an error in status.json instead of throwing, and frees the lock", async () => {
+    const s = setup();
+    s.shop.routes[`${B}/robots.txt`] = () => {
+      throw new Error("boom");
+    };
+    const r = await s.run("detect");
+    expect(r.ok).toBe(false);
+    expect(s.PUBLIC.json("status.json").jobs.detect.ok).toBe(false);
+    expect(s.STATE.objects.has("lock.json")).toBe(false);
+  });
+
+  it("maps a cron string to its job", () => {
+    const env = { CRON_DETECT: "a", CRON_CONFIRM: "b", CRON_BUILD: "c" };
+    expect([jobFor("a", env), jobFor("b", env), jobFor("c", env), jobFor("d", env)]).toEqual(["detect", "confirm", "build", null]);
+  });
+
+  it("stays far under the subrequest limit", async () => {
+    const s = setup();
+    const a = await s.run("detect");
+    const ledger = s.STATE.json("ledger.json") as Ledger;
+    for (const k of Object.keys(ledger.entries).slice(-3)) delete ledger.entries[k];
+    s.STATE.objects.get("ledger.json")!.body = JSON.stringify(ledger);
+    s.clock.advance(DAY);
+    const b = await s.run("detect");
+    const c = await s.run("confirm");
+    for (const r of [a, b, c]) expect(r.subrequests as number).toBeLessThan(25);
+  });
+});

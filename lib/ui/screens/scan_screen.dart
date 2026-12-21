@@ -1185,8 +1185,9 @@ class _ScanScreenState extends State<ScanScreen>
       ),
     };
     // The readout covers the view: on only when asked for with
-    // `--dart-define=MUKI_DIAGNOSTICS=true`, not by a debug build alone.
-    final diagnosticsReadout = const bool.fromEnvironment('MUKI_DIAGNOSTICS')
+    // `--dart-define=MUKI_DIAG_OVERLAY=true`. MUKI_DIAGNOSTICS alone only
+    // logs, so a test build can be read from logcat with a clean camera.
+    final diagnosticsReadout = const bool.fromEnvironment('MUKI_DIAG_OVERLAY')
         ? widget.services.diagnostics
         : null;
     final undoable = _undoable;

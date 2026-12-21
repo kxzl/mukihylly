@@ -10,9 +10,6 @@ class Cutout {
   const Cutout(this.image);
 
   final RgbaImage image;
-
-  int get maskWidth => image.width;
-  int get maskHeight => image.height;
 }
 
 /// This phone cannot cut out a subject: no Google Play services, the model is

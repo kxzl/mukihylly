@@ -78,18 +78,6 @@ class PaperShadow {
   static Color colorOf(Color ink, {required bool dark}) =>
       ink.withValues(alpha: BookTokens.shadowAlpha(dark: dark));
 
-  /// Fills [shape] moved by [offset] in [color] on [canvas]: the whole
-  /// shadow, one path fill with a hard edge.
-  static void paintPath(Canvas canvas, Path shape, Offset offset, Color color) {
-    if (offset == Offset.zero) return;
-    canvas.drawPath(
-      shape.shift(offset),
-      Paint()
-        ..color = color
-        ..isAntiAlias = true,
-    );
-  }
-
   @override
   bool operator ==(Object other) =>
       other is PaperShadow &&

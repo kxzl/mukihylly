@@ -1,0 +1,26 @@
+# Mukihylly catalog watchdog: a separate Worker so a bug in the catalog Worker cannot silence the alarm.
+# It only reads the public bucket. Its only write is its own note in STATE (watchdog.json).
+# Alerts stay OFF until the owner sets the secrets ALERT_TO and ALERT_FROM (see README.md). No address in this file.
+name = "mukihylly-watchdog"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["20 7 * * *"]   # UTC, daily
+
+[[r2_buckets]]
+binding = "PUBLIC"
+bucket_name = "mukihylly-catalog-public"
+
+[[r2_buckets]]
+binding = "STATE"
+bucket_name = "mukihylly-catalog-state"
+
+[[send_email]]
+name = "ALERT_MAIL"      # no destination_address: the address comes from the ALERT_TO secret
+
+[vars]
+STALE_DAYS = "10"        # no heartbeat for this long: alert
+TEST_MAIL_ID = ""        # set to any new text to send one "watchdog test" mail at the next run
+# Secrets (owner, hidden prompt, never in this repo): ALERT_TO, ALERT_FROM

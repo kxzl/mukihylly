@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import { runJob } from "../src/run";
+import { Shop, isHostAllowed } from "../src/shop";
+import { Budget, Store } from "../src/store";
+import { Clock, FakeBucket, deps, fixture, makeEnv, makeShop, MARKET_URL, normalRoutes, UA } from "./helpers";
+
+const B = "https://www.moominarabia.com";
+const DAY = 24 * 3600 * 1000;
+
+function mk(routes = normalRoutes()) {
+  const state = new FakeBucket();
+  const fake = makeShop(routes);
+  const clock = new Clock();
+  const notes: string[] = [];
+  const shop = new Shop({
+    fetch: fake.fetch,
+    now: clock.now,
+    sleep: clock.sleep,
+    ua: UA,
+    state: new Store(state as unknown as R2Bucket, new Budget(100)),
+    note: (l) => notes.push(l),
+  });
+  return { state, fake, clock, notes, shop };
+}
+
+describe("shop", () => {
+  it("refuses hosts that are not on the allow list, and the denied sources", async () => {
+    const m = mk();
+    for (const u of ["https://finn.no/x", "https://www.tori.fi/x", "https://mukify.com/", "https://example.com/", "https://rightsandbrands.com/a"]) {
+      expect(await m.shop.get(u, false)).toMatchObject({ ok: false, kind: "refused" });
+    }
+    expect(m.fake.calls.length).toBe(0);
+    expect(isHostAllowed("cdn.shopify.com")).toBe(true);
+    expect(isHostAllowed("finn.no")).toBe(false);
+  });
+
+  it("obeys robots.txt for the shop", async () => {
+    const m = mk();
+    expect(await m.shop.get(`${B}/cart/add`, false)).toMatchObject({ ok: false, kind: "robots" });
+    expect(m.fake.calls.map((c) => c.url)).toEqual([`${B}/robots.txt`]);
+  });
+
+  it("fails closed when robots.txt cannot be read and there is no cached copy", async () => {
+    const m = mk({ ...normalRoutes(), [`${B}/robots.txt`]: { status: 500 } });
+    expect(await m.shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: false });
+    expect(m.fake.calls.map((c) => c.url)).toEqual([`${B}/robots.txt`]);
+  });
+
+  it("uses an old cached robots.txt for up to 7 days when a refresh fails", async () => {
+    const m = mk({ ...normalRoutes(), [`${B}/robots.txt`]: { status: 500 } });
+    m.state.objects.set("robots.json", { body: JSON.stringify({ at: m.clock.t - 3 * DAY, text: fixture("robots.txt") }), etag: "r" });
+    expect(await m.shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: true });
+    m.state.objects.set("robots.json", { body: JSON.stringify({ at: m.clock.t - 9 * DAY, text: fixture("robots.txt") }), etag: "r" });
+    const m2 = mk({ ...normalRoutes(), [`${B}/robots.txt`]: { status: 500 } });
+    m2.state.objects.set("robots.json", { body: JSON.stringify({ at: m2.clock.t - 9 * DAY, text: "x" }), etag: "r" });
+    expect(await m2.shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: false });
+  });
+
+  it("stops the host when robots.txt names our user-agent", async () => {
+    const m = mk({ ...normalRoutes(), [`${B}/robots.txt`]: { body: "User-agent: mukihylly-catalog-tool\nDisallow: /\n" } });
+    expect(await m.shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: false, kind: "robots" });
+    await m.shop.flush();
+    expect(Object.keys(m.state.json("breaker.json").hosts)).toEqual(["www.moominarabia.com"]);
+  });
+
+  it.each([
+    ["403", { status: 403, body: "forbidden" }],
+    ["429", { status: 429, body: "slow down", headers: { "retry-after": "7200" } }],
+    ["503", { status: 503, body: "busy" }],
+    ["challenge page with 200", { status: 200, body: "<!DOCTYPE html><html><title>Just a moment...</title>" }],
+    ["cf-mitigated header", { status: 200, body: "<?xml version='1.0'?><urlset/>", headers: { "cf-mitigated": "challenge" } }],
+  ])("opens the breaker on %s and makes no second request", async (_n, reply) => {
+    const m = mk({ ...normalRoutes(), [`${B}/sitemap.xml`]: reply });
+    const r1 = await m.shop.get(`${B}/sitemap.xml`, true);
+    expect(r1).toMatchObject({ ok: false, kind: "blocked" });
+    const n = m.fake.calls.length;
+    const r2 = await m.shop.get(`${B}/sitemap.xml`, true);
+    expect(r2).toMatchObject({ ok: false, kind: "breaker" });
+    expect(m.fake.calls.length).toBe(n);
+    await m.shop.flush();
+    expect(m.state.json("breaker.json").hosts["www.moominarabia.com"].level).toBe(1);
+  });
+
+  it("waits at least 24 h, then doubles each time it trips again, up to 14 days, and closes on success", async () => {
+    const routes = { ...normalRoutes(), [`${B}/sitemap.xml`]: { status: 403 } as { status: number } };
+    const m = mk(routes);
+    const waits: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      await m.shop.get(`${B}/sitemap.xml`, true);
+      await m.shop.flush();
+      const h = m.state.json("breaker.json").hosts["www.moominarabia.com"];
+      waits.push((h.until - m.clock.t) / DAY);
+      m.clock.advance(h.until - m.clock.t + 1000);
+    }
+    expect(waits).toEqual([1, 2, 4, 8, 14, 14, 14]);
+    routes[`${B}/sitemap.xml`] = { status: 200, body: fixture("index.xml") } as never;
+    expect(await m.shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: true });
+    await m.shop.flush();
+    expect(m.state.json("breaker.json").hosts).toEqual({});
+  });
+
+  it("honours a Retry-After longer than the breaker step", async () => {
+    const m = mk({ ...normalRoutes(), [`${B}/sitemap.xml`]: { status: 429, headers: { "retry-after": String(5 * 86400) } } });
+    await m.shop.get(`${B}/sitemap.xml`, true);
+    await m.shop.flush();
+    const h = m.state.json("breaker.json").hosts["www.moominarabia.com"];
+    expect((h.until - m.clock.t) / DAY).toBe(5);
+  });
+
+  it("does not trip the breaker on a plain 404 or a network error", async () => {
+    const m = mk();
+    expect(await m.shop.get(`${B}/products/nothing`, false)).toMatchObject({ ok: false, kind: "error" });
+    await m.shop.flush();
+    expect(m.state.objects.has("breaker.json")).toBe(false);
+  });
+});
+
+describe("a blocked shop, end to end", () => {
+  it("keeps the heartbeat, writes no ledger, and reports the breaker in status.json", async () => {
+    const e = makeEnv();
+    const shop = makeShop({ ...normalRoutes(), [`${B}/sitemap.xml`]: { status: 403 } });
+    const clock = new Clock();
+    const r = await runJob("detect", e.env, deps(shop, clock));
+    expect(r).toMatchObject({ ok: false, note: "answered 403" });
+    expect(e.STATE.objects.has("ledger.json")).toBe(false);
+    expect(Object.keys(e.PUBLIC.json("status.json").breaker)).toEqual(["www.moominarabia.com"]);
+    // next day: still inside the 24 h wait (4:30 + 24 h - the run took no time), no request, run counts as ok
+    clock.advance(DAY - 1000);
+    const n = shop.calls.length;
+    const r2 = await runJob("detect", e.env, deps(shop, clock));
+    expect(r2.ok).toBe(true);
+    expect(shop.calls.length).toBe(n);
+    expect(e.STATE.objects.has("lock.json")).toBe(false);
+    expect(MARKET_URL[""]).toBeTruthy();
+  });
+});

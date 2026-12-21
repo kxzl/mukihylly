@@ -1,0 +1,31 @@
+# Mukihylly catalog Worker. M2.1: shadow mode. It finds new mugs and records them; it publishes nothing.
+# Plan: docs/plans/catalog-m2.html (section 4). Deploy: npx wrangler deploy --config <abs path>/wrangler.toml
+name = "mukihylly-catalog"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false   # no public address: the Worker only runs on its crons
+
+[triggers]
+# UTC. 05:30 or 06:30 in Oslo. Keep in sync with CRON_* below (a test checks it).
+crons = ["30 4 * * *",   # detect
+         "40 4 * * *",   # confirm
+         "50 4 * * *"]   # build (M2.3; a no-op until then)
+
+[[r2_buckets]]
+binding = "PUBLIC"
+bucket_name = "mukihylly-catalog-public"   # live bucket. M2.1 writes only status.json here.
+
+[[r2_buckets]]
+binding = "STATE"
+bucket_name = "mukihylly-catalog-state"    # private: ledger, candidates, breaker, robots cache, lock, digest
+
+[vars]
+IMAGES = "auto"          # auto | manual (used from M2.3)
+PUBLISH = "off"          # off | staging | live. M2.1 only knows "off": any other value is treated as off.
+UA = "mukihylly-catalog-tool/0.1 (+https://github.com/kxzl/mukihylly)"
+PUBLIC_URL = "https://pub-994b1d3903304ab98c3edb280b77effa.r2.dev"
+MAX_NEW_PER_RUN = "3"
+CRON_DETECT = "30 4 * * *"
+CRON_CONFIRM = "40 4 * * *"
+CRON_BUILD = "50 4 * * *"
+# Secrets: none for this Worker. The alert address lives on the watchdog (tools/catalog-watchdog).

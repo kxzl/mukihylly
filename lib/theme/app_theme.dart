@@ -604,6 +604,76 @@ abstract final class ScenePalettes {
       Color(0xFFB8BDD9),
       Color(0xFF8FD9B5),
     ),
+    'pencil-harbour-morning': ScenePalette(
+      Color(0xFFF1E7D0),
+      Color(0xFFD5CAB7),
+      Color(0xFFB8473A),
+    ),
+    'pencil-autumn-lake': ScenePalette(
+      Color(0xFFEFDFCC),
+      Color(0xFFCDBEA7),
+      Color(0xFFE1A93F),
+    ),
+    'pencil-snowy-yard': ScenePalette(
+      Color(0xFFE5DEE1),
+      Color(0xFFC0BEBA),
+      Color(0xFFB8473A),
+    ),
+    'pencil-blueberry-forest': ScenePalette(
+      Color(0xFFEBE8D4),
+      Color(0xFFB9C79F),
+      Color(0xFF3E4A7A),
+    ),
+    'pencil-rainy-window': ScenePalette(
+      Color(0xFFDBD9C5),
+      Color(0xFFC7AA89),
+      Color(0xFFD9707A),
+    ),
+    'pencil-kitchen-table': ScenePalette(
+      Color(0xFFEEE3CB),
+      Color(0xFFAFB1B6),
+      Color(0xFFB8473A),
+    ),
+    'pencil-summer-verandah': ScenePalette(
+      Color(0xFFE4E8E1),
+      Color(0xFFBECCA5),
+      Color(0xFFC8443A),
+    ),
+    'pencil-bookshop-window': ScenePalette(
+      Color(0xFFD8D3D8),
+      Color(0xFFECE9E4),
+      Color(0xFFB8473A),
+    ),
+    'pencil-foggy-skerries': ScenePalette(
+      Color(0xFFEBE6DF),
+      Color(0xFFCBC6BE),
+      Color(0xFFB8473A),
+    ),
+    'pencil-wood-anemones': ScenePalette(
+      Color(0xFFE8EBDF),
+      Color(0xFFC4D1A7),
+      Color(0xFFE8C94A),
+    ),
+    'pencil-apple-harvest': ScenePalette(
+      Color(0xFFE8E5D7),
+      Color(0xFFC8CCA8),
+      Color(0xFFC8443A),
+    ),
+    'pencil-blue-hour-ski': ScenePalette(
+      Color(0xFFB6B6D2),
+      Color(0xFFEEEAE9),
+      Color(0xFFC8443A),
+    ),
+    'pencil-sauna-jetty': ScenePalette(
+      Color(0xFFF0D3C0),
+      Color(0xFFABA193),
+      Color(0xFFF2A65A),
+    ),
+    'pencil-advent-window': ScenePalette(
+      Color(0xFFE9DCCC),
+      Color(0xFFC7AA89),
+      Color(0xFFE8B04A),
+    ),
   };
 
   /// The palette of scene [id], or [fallback].

@@ -29,7 +29,7 @@ Future<CollectionStore> pumpScenery(
   AppSettings settings = const AppSettings(),
   Random? random,
 }) async {
-  tester.view.physicalSize = const Size(800, 4000);
+  tester.view.physicalSize = const Size(800, 8000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final store = fakeCollection(settings: settings);
@@ -322,7 +322,7 @@ void main() {
     testWidgets('the style group and the cards do not overflow at 2.0', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(360, 4000);
+      tester.view.physicalSize = const Size(360, 8000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final store = fakeCollection();
@@ -572,7 +572,7 @@ void main() {
     });
 
     testWidgets('stays inside the page at text scale 2.0', (tester) async {
-      tester.view.physicalSize = const Size(360, 4000);
+      tester.view.physicalSize = const Size(360, 8000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final store = fakeCollection();

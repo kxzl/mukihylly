@@ -132,4 +132,79 @@ void main() {
       );
     });
   });
+
+  group('seasons', () {
+    test('months map to the four seasons', () {
+      expect(Season.of(DateTime(2026, 1, 10)), Season.winter);
+      expect(Season.of(DateTime(2026, 4, 10)), Season.spring);
+      expect(Season.of(DateTime(2026, 7, 10)), Season.summer);
+      expect(Season.of(DateTime(2026, 10, 10)), Season.autumn);
+      expect(Season.of(DateTime(2026, 12, 1)), Season.winter);
+    });
+
+    test('change each time picks only from the season and all-year scenes', () {
+      for (final date in [
+        DateTime(2026, 1, 15),
+        DateTime(2026, 4, 15),
+        DateTime(2026, 7, 15),
+        DateTime(2026, 10, 15),
+      ]) {
+        final list = randomCandidates(SceneStyleSet.both, const [], date: date);
+        expect(list, isNotEmpty);
+        expect(list.every((s) => s.inSeason(date)), isTrue, reason: '$date');
+        // Every season has scenes of both styles to pick from.
+        expect(
+          randomCandidates(SceneStyleSet.pencil, const [], date: date),
+          isNotEmpty,
+        );
+      }
+      final summer = ids(
+        randomCandidates(
+          SceneStyleSet.both,
+          const [],
+          date: DateTime(2026, 7, 1),
+        ),
+      );
+      expect(summer, contains('pencil-harbour-morning'));
+      expect(summer, isNot(contains('pencil-snowy-yard')));
+      expect(summer, contains('pencil-kitchen-table'), reason: 'all year');
+    });
+
+    test('the Advent scene shows only from 1 to 24 December', () {
+      bool advent(DateTime d) =>
+          ids(randomCandidates(SceneStyleSet.both, const [], date: d))
+              .contains('pencil-advent-window');
+      expect(advent(DateTime(2026, 11, 30)), isFalse);
+      expect(advent(DateTime(2026, 12, 1)), isTrue);
+      expect(advent(DateTime(2026, 12, 24)), isTrue);
+      expect(advent(DateTime(2026, 12, 25)), isFalse);
+      expect(advent(DateTime(2026, 7, 1)), isFalse);
+    });
+
+    test('the session picks a scene of the season', () {
+      final date = DateTime(2026, 1, 20);
+      for (var seed = 0; seed < 20; seed++) {
+        final scene = SceneSession(
+          random: Random(seed),
+          clock: () => date,
+        ).current(const AppSettings(sceneStyle: SceneStyleSet.both));
+        expect(scene.inSeason(date), isTrue, reason: scene.id);
+      }
+    });
+
+    test('a locked scene wins whatever the season', () {
+      final session = SceneSession(
+        random: Random(1),
+        clock: () => DateTime(2026, 7, 1),
+      );
+      expect(
+        session.current(const AppSettings(scenery: 'pencil-snowy-yard')).id,
+        'pencil-snowy-yard',
+      );
+    });
+
+    test('no date means no season narrowing', () {
+      expect(ids(randomCandidates(SceneStyleSet.both, const [])), ids(scenes));
+    });
+  });
 }

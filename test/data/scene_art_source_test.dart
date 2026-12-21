@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,14 +13,15 @@ class _FlakyBundle extends CachingAssetBundle {
   int loads = 0;
 
   @override
-  Future<ByteData> load(String key) async => throw UnimplementedError();
-
-  @override
-  Future<String> loadString(String key, {bool cache = true}) async {
+  Future<ByteData> load(String key) async {
     loads++;
     if (failures-- > 0) throw FlutterError('No asset $key');
-    return '[{"id":"a","diorama":{"sky":"a/s.webp","strips":[]},'
-        '"diorama_dark":{"sky":"a/d.webp","strips":[]}}]';
+    return ByteData.sublistView(
+      utf8.encode(
+        '[{"id":"a","diorama":{"sky":"a/s.webp","strips":[]},'
+        '"diorama_dark":{"sky":"a/d.webp","strips":[]}}]',
+      ),
+    );
   }
 }
 

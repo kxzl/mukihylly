@@ -4,8 +4,47 @@ import '../../../strings.dart';
 /// A scene the user can pick: its id, title and style, as in
 /// `assets/scenes/scenes.json`. The pictures are read from the json by the
 /// scene art loader.
+/// The four seasons of the northern year, by month: December to February is
+/// winter, March to May spring, June to August summer, September to November
+/// autumn.
+enum Season {
+  winter,
+  spring,
+  summer,
+  autumn;
+
+  /// The season of [date].
+  static Season of(DateTime date) => switch (date.month) {
+    12 || 1 || 2 => Season.winter,
+    3 || 4 || 5 => Season.spring,
+    6 || 7 || 8 => Season.summer,
+    _ => Season.autumn,
+  };
+}
+
+/// A window of days in every year, from one month and day to another, both
+/// included. It may not run over the new year.
+class DateWindow {
+  const DateWindow(this.fromMonth, this.fromDay, this.toMonth, this.toDay);
+
+  final int fromMonth, fromDay, toMonth, toDay;
+
+  /// Whether [date] falls in the window.
+  bool contains(DateTime date) {
+    final day = date.month * 100 + date.day;
+    return day >= fromMonth * 100 + fromDay && day <= toMonth * 100 + toDay;
+  }
+}
+
 class SceneInfo {
-  const SceneInfo(this.id, this.title, this.style, {this.treatUnlocks = false});
+  const SceneInfo(
+    this.id,
+    this.title,
+    this.style, {
+    this.treatUnlocks = false,
+    this.seasons = const [],
+    this.window,
+  });
 
   final String id;
 
@@ -26,6 +65,20 @@ class SceneInfo {
     _ => Strings.sceneryPencilNote,
   };
 
+  /// The seasons this scene belongs to; empty means all year.
+  final List<Season> seasons;
+
+  /// A scene with a window shows only inside it (for example Advent), whatever
+  /// [seasons] says.
+  final DateWindow? window;
+
+  /// Whether "change each time" may pick this scene on [date].
+  bool inSeason(DateTime date) {
+    final w = window;
+    if (w != null) return w.contains(date);
+    return seasons.isEmpty || seasons.contains(Season.of(date));
+  }
+
   /// Whether the user can pick this scene, given the [unlocked] ids.
   bool isAvailable(Iterable<String> unlocked) =>
       !treatUnlocks || unlocked.contains(id);
@@ -34,16 +87,125 @@ class SceneInfo {
 /// The scenes that are free to pick. A test checks this list against
 /// `assets/scenes/scenes.json`.
 const List<SceneInfo> scenes = [
-  SceneInfo('pencil-snowy-pond', 'Snowy Pond', SceneStyleSet.pencil),
-  SceneInfo('pencil-meadow-day', 'Meadow Day', SceneStyleSet.pencil),
+  SceneInfo(
+    'pencil-snowy-pond',
+    'Snowy Pond',
+    SceneStyleSet.pencil,
+    seasons: [Season.winter],
+  ),
+  SceneInfo(
+    'pencil-meadow-day',
+    'Meadow Day',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring, Season.summer],
+  ),
   SceneInfo('pencil-sea-rocks', 'Sea Rocks', SceneStyleSet.pencil),
   SceneInfo('ink-spruce-wood', 'Spruce Wood', SceneStyleSet.ink),
   SceneInfo('ink-sea-rocks', 'Sea Rocks', SceneStyleSet.ink),
-  SceneInfo('ink-meadow-day', 'Meadow Day', SceneStyleSet.ink),
+  SceneInfo(
+    'ink-meadow-day',
+    'Meadow Day',
+    SceneStyleSet.ink,
+    seasons: [Season.spring, Season.summer],
+  ),
   SceneInfo('ink-starry-verandah', 'Starry Verandah', SceneStyleSet.ink),
-  SceneInfo('ink-northern-lights', 'Northern Lights', SceneStyleSet.ink),
-  SceneInfo('ink-aurora-curtains', 'Aurora Curtains', SceneStyleSet.ink),
-  SceneInfo('ink-paper-aurora', 'Paper Aurora', SceneStyleSet.ink),
+  SceneInfo(
+    'ink-northern-lights',
+    'Northern Lights',
+    SceneStyleSet.ink,
+    seasons: [Season.autumn, Season.winter],
+  ),
+  SceneInfo(
+    'ink-aurora-curtains',
+    'Aurora Curtains',
+    SceneStyleSet.ink,
+    seasons: [Season.autumn, Season.winter],
+  ),
+  SceneInfo(
+    'ink-paper-aurora',
+    'Paper Aurora',
+    SceneStyleSet.ink,
+    seasons: [Season.autumn, Season.winter],
+  ),
+  SceneInfo(
+    'pencil-harbour-morning',
+    'Harbour Morning',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer],
+  ),
+  SceneInfo(
+    'pencil-autumn-lake',
+    'Autumn Lake',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn],
+  ),
+  SceneInfo(
+    'pencil-snowy-yard',
+    'Snowy Yard',
+    SceneStyleSet.pencil,
+    seasons: [Season.winter],
+  ),
+  SceneInfo(
+    'pencil-blueberry-forest',
+    'Blueberry Forest',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer, Season.autumn],
+  ),
+  SceneInfo(
+    'pencil-rainy-window',
+    'Rainy Window',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring, Season.autumn],
+  ),
+  SceneInfo('pencil-kitchen-table', 'Kitchen Table', SceneStyleSet.pencil),
+  SceneInfo(
+    'pencil-summer-verandah',
+    'Summer Verandah',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer],
+  ),
+  SceneInfo(
+    'pencil-bookshop-window',
+    'Bookshop Window',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn, Season.winter],
+  ),
+  SceneInfo(
+    'pencil-foggy-skerries',
+    'Foggy Skerries',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring, Season.autumn],
+  ),
+  SceneInfo(
+    'pencil-wood-anemones',
+    'Wood Anemones',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring],
+  ),
+  SceneInfo(
+    'pencil-apple-harvest',
+    'Apple Harvest',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn],
+  ),
+  SceneInfo(
+    'pencil-blue-hour-ski',
+    'Blue Hour Ski Track',
+    SceneStyleSet.pencil,
+    seasons: [Season.winter],
+  ),
+  SceneInfo(
+    'pencil-sauna-jetty',
+    'Sauna Jetty',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer],
+  ),
+  SceneInfo(
+    'pencil-advent-window',
+    'Advent Window',
+    SceneStyleSet.pencil,
+    window: DateWindow(12, 1, 12, 24),
+  ),
 ];
 
 /// The scenes everyone unlocks with use, all together (`"unlock": "treat"` in

@@ -1090,5 +1090,915 @@
       ],
       "front": 3
     }
+  },
+  {
+    "id": "pencil-harbour-morning",
+    "title": "Harbour Morning",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-harbour-morning/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-harbour-morning/strip-1.webp",
+          "shadow": "pencil-harbour-morning/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.27756,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-harbour-morning/strip-2.webp",
+          "shadow": "pencil-harbour-morning/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.06026,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-harbour-morning/strip-3.webp",
+          "shadow": "pencil-harbour-morning/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-harbour-morning/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-harbour-morning/strip-1-dark.webp",
+          "shadow": "pencil-harbour-morning/shadow-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.27756,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-harbour-morning/strip-2-dark.webp",
+          "shadow": "pencil-harbour-morning/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.06026,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-harbour-morning/strip-3-dark.webp",
+          "shadow": "pencil-harbour-morning/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-autumn-lake",
+    "title": "Autumn Lake",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-autumn-lake/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-autumn-lake/strip-1.webp",
+          "shadow": "pencil-autumn-lake/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.26795,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-autumn-lake/strip-2.webp",
+          "shadow": "pencil-autumn-lake/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.04551,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-autumn-lake/strip-3.webp",
+          "shadow": "pencil-autumn-lake/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-autumn-lake/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-autumn-lake/strip-1-dark.webp",
+          "shadow": "pencil-autumn-lake/shadow-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.26795,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-autumn-lake/strip-2-dark.webp",
+          "shadow": "pencil-autumn-lake/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.04551,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-autumn-lake/strip-3-dark.webp",
+          "shadow": "pencil-autumn-lake/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-snowy-yard",
+    "title": "Snowy Yard",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-snowy-yard/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-snowy-yard/strip-1.webp",
+          "shadow": "pencil-snowy-yard/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.18333,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-snowy-yard/strip-2.webp",
+          "shadow": "pencil-snowy-yard/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.00385,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-snowy-yard/strip-3.webp",
+          "shadow": "pencil-snowy-yard/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-snowy-yard/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-snowy-yard/strip-1-dark.webp",
+          "shadow": "pencil-snowy-yard/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.18333,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-snowy-yard/strip-2-dark.webp",
+          "shadow": "pencil-snowy-yard/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.00385,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-snowy-yard/strip-3-dark.webp",
+          "shadow": "pencil-snowy-yard/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-blueberry-forest",
+    "title": "Blueberry Forest",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-blueberry-forest/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-blueberry-forest/strip-1.webp",
+          "shadow": "pencil-blueberry-forest/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.10641,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blueberry-forest/strip-2.webp",
+          "shadow": "pencil-blueberry-forest/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blueberry-forest/strip-3.webp",
+          "shadow": "pencil-blueberry-forest/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-blueberry-forest/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-blueberry-forest/strip-1-dark.webp",
+          "shadow": "pencil-blueberry-forest/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.10641,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blueberry-forest/strip-2-dark.webp",
+          "shadow": "pencil-blueberry-forest/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blueberry-forest/strip-3-dark.webp",
+          "shadow": "pencil-blueberry-forest/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-rainy-window",
+    "title": "Rainy Window",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-rainy-window/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-rainy-window/strip-1.webp",
+          "shadow": "pencil-rainy-window/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.11282,
+          "x": 0.04306,
+          "w": 0.91389
+        },
+        {
+          "file": "pencil-rainy-window/strip-2.webp",
+          "shadow": "pencil-rainy-window/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.12244,
+          "x": 0.09445,
+          "w": 0.80972
+        },
+        {
+          "file": "pencil-rainy-window/strip-3.webp",
+          "shadow": "pencil-rainy-window/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-rainy-window/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-rainy-window/strip-1-dark.webp",
+          "shadow": "pencil-rainy-window/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.11282,
+          "x": 0.04306,
+          "w": 0.91389
+        },
+        {
+          "file": "pencil-rainy-window/strip-2-dark.webp",
+          "shadow": "pencil-rainy-window/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.12244,
+          "x": 0.09445,
+          "w": 0.80972
+        },
+        {
+          "file": "pencil-rainy-window/strip-3-dark.webp",
+          "shadow": "pencil-rainy-window/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-kitchen-table",
+    "title": "Kitchen Table",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-kitchen-table/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-kitchen-table/strip-1.webp",
+          "shadow": "pencil-kitchen-table/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.23141,
+          "x": 0.01528,
+          "w": 0.89583
+        },
+        {
+          "file": "pencil-kitchen-table/strip-2.webp",
+          "shadow": "pencil-kitchen-table/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.04295,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-kitchen-table/strip-3.webp",
+          "shadow": "pencil-kitchen-table/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-kitchen-table/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-kitchen-table/strip-1-dark.webp",
+          "shadow": "pencil-kitchen-table/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.23141,
+          "x": 0.01528,
+          "w": 0.89583
+        },
+        {
+          "file": "pencil-kitchen-table/strip-2-dark.webp",
+          "shadow": "pencil-kitchen-table/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.04295,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-kitchen-table/strip-3-dark.webp",
+          "shadow": "pencil-kitchen-table/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-summer-verandah",
+    "title": "Summer Verandah",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-summer-verandah/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-summer-verandah/strip-1.webp",
+          "shadow": "pencil-summer-verandah/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.08077,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-summer-verandah/strip-2.webp",
+          "shadow": "pencil-summer-verandah/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.075,
+          "x": 0.04028,
+          "w": 0.89166
+        },
+        {
+          "file": "pencil-summer-verandah/strip-3.webp",
+          "shadow": "pencil-summer-verandah/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-summer-verandah/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-summer-verandah/strip-1-dark.webp",
+          "shadow": "pencil-summer-verandah/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.08077,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-summer-verandah/strip-2-dark.webp",
+          "shadow": "pencil-summer-verandah/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.075,
+          "x": 0.04028,
+          "w": 0.89166
+        },
+        {
+          "file": "pencil-summer-verandah/strip-3-dark.webp",
+          "shadow": "pencil-summer-verandah/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-bookshop-window",
+    "title": "Bookshop Window",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-bookshop-window/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-bookshop-window/strip-1.webp",
+          "shadow": "pencil-bookshop-window/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.09679,
+          "x": 0.10556,
+          "w": 0.83611
+        },
+        {
+          "file": "pencil-bookshop-window/strip-2.webp",
+          "shadow": "pencil-bookshop-window/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.09423,
+          "x": 0.15,
+          "w": 0.69861
+        },
+        {
+          "file": "pencil-bookshop-window/strip-3.webp",
+          "shadow": "pencil-bookshop-window/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-bookshop-window/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-bookshop-window/strip-1-dark.webp",
+          "shadow": "pencil-bookshop-window/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.09679,
+          "x": 0.10556,
+          "w": 0.83611
+        },
+        {
+          "file": "pencil-bookshop-window/strip-2-dark.webp",
+          "shadow": "pencil-bookshop-window/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.09423,
+          "x": 0.15,
+          "w": 0.69861
+        },
+        {
+          "file": "pencil-bookshop-window/strip-3-dark.webp",
+          "shadow": "pencil-bookshop-window/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-foggy-skerries",
+    "title": "Foggy Skerries",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-foggy-skerries/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-foggy-skerries/strip-1.webp",
+          "shadow": "pencil-foggy-skerries/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.25192,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-foggy-skerries/strip-2.webp",
+          "shadow": "pencil-foggy-skerries/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.06987,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-foggy-skerries/strip-3.webp",
+          "shadow": "pencil-foggy-skerries/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-foggy-skerries/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-foggy-skerries/strip-1-dark.webp",
+          "shadow": "pencil-foggy-skerries/shadow-1-dark.webp",
+          "anchor": "bottom",
+          "y": 0.25192,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-foggy-skerries/strip-2-dark.webp",
+          "shadow": "pencil-foggy-skerries/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.06987,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-foggy-skerries/strip-3-dark.webp",
+          "shadow": "pencil-foggy-skerries/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-wood-anemones",
+    "title": "Wood Anemones",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-wood-anemones/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-wood-anemones/strip-1.webp",
+          "shadow": "pencil-wood-anemones/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.1,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-wood-anemones/strip-2.webp",
+          "shadow": "pencil-wood-anemones/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-wood-anemones/strip-3.webp",
+          "shadow": "pencil-wood-anemones/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-wood-anemones/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-wood-anemones/strip-1-dark.webp",
+          "shadow": "pencil-wood-anemones/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.1,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-wood-anemones/strip-2-dark.webp",
+          "shadow": "pencil-wood-anemones/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-wood-anemones/strip-3-dark.webp",
+          "shadow": "pencil-wood-anemones/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-apple-harvest",
+    "title": "Apple Harvest",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-apple-harvest/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-apple-harvest/strip-1.webp",
+          "shadow": "pencil-apple-harvest/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.06795,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-apple-harvest/strip-2.webp",
+          "shadow": "pencil-apple-harvest/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.07179,
+          "x": 0.1,
+          "w": 0.74166
+        },
+        {
+          "file": "pencil-apple-harvest/strip-3.webp",
+          "shadow": "pencil-apple-harvest/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-apple-harvest/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-apple-harvest/strip-1-dark.webp",
+          "shadow": "pencil-apple-harvest/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.06795,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-apple-harvest/strip-2-dark.webp",
+          "shadow": "pencil-apple-harvest/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.07179,
+          "x": 0.1,
+          "w": 0.74166
+        },
+        {
+          "file": "pencil-apple-harvest/strip-3-dark.webp",
+          "shadow": "pencil-apple-harvest/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-blue-hour-ski",
+    "title": "Blue Hour Ski Track",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-blue-hour-ski/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-blue-hour-ski/strip-1.webp",
+          "shadow": "pencil-blue-hour-ski/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.10641,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blue-hour-ski/strip-2.webp",
+          "shadow": "pencil-blue-hour-ski/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blue-hour-ski/strip-3.webp",
+          "shadow": "pencil-blue-hour-ski/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-blue-hour-ski/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-blue-hour-ski/strip-1-dark.webp",
+          "shadow": "pencil-blue-hour-ski/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.10641,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blue-hour-ski/strip-2-dark.webp",
+          "shadow": "pencil-blue-hour-ski/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-blue-hour-ski/strip-3-dark.webp",
+          "shadow": "pencil-blue-hour-ski/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-sauna-jetty",
+    "title": "Sauna Jetty",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-sauna-jetty/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-sauna-jetty/strip-1.webp",
+          "shadow": "pencil-sauna-jetty/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.25833,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-sauna-jetty/strip-2.webp",
+          "shadow": "pencil-sauna-jetty/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.06795,
+          "x": 0.15,
+          "w": 0.85
+        },
+        {
+          "file": "pencil-sauna-jetty/strip-3.webp",
+          "shadow": "pencil-sauna-jetty/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-sauna-jetty/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-sauna-jetty/strip-1-dark.webp",
+          "shadow": "pencil-sauna-jetty/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.25833,
+          "x": 0.0,
+          "w": 1.0
+        },
+        {
+          "file": "pencil-sauna-jetty/strip-2-dark.webp",
+          "shadow": "pencil-sauna-jetty/shadow-2-dark.webp",
+          "anchor": "bottom",
+          "y": 0.06795,
+          "x": 0.15,
+          "w": 0.85
+        },
+        {
+          "file": "pencil-sauna-jetty/strip-3-dark.webp",
+          "shadow": "pencil-sauna-jetty/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
+  },
+  {
+    "id": "pencil-advent-window",
+    "title": "Advent Window",
+    "style": "pencil",
+    "diorama": {
+      "sky": "pencil-advent-window/sky-tall.webp",
+      "strips": [
+        {
+          "file": "pencil-advent-window/strip-1.webp",
+          "shadow": "pencil-advent-window/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.13397,
+          "x": 0.16667,
+          "w": 0.66528
+        },
+        {
+          "file": "pencil-advent-window/strip-2.webp",
+          "shadow": "pencil-advent-window/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.11731,
+          "x": 0.12222,
+          "w": 0.75416
+        },
+        {
+          "file": "pencil-advent-window/strip-3.webp",
+          "shadow": "pencil-advent-window/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    },
+    "diorama_dark": {
+      "sky": "pencil-advent-window/sky-tall-dark.webp",
+      "strips": [
+        {
+          "file": "pencil-advent-window/strip-1-dark.webp",
+          "shadow": "pencil-advent-window/shadow-1.webp",
+          "anchor": "bottom",
+          "y": 0.13397,
+          "x": 0.16667,
+          "w": 0.66528
+        },
+        {
+          "file": "pencil-advent-window/strip-2-dark.webp",
+          "shadow": "pencil-advent-window/shadow-2.webp",
+          "anchor": "bottom",
+          "y": 0.11731,
+          "x": 0.12222,
+          "w": 0.75416
+        },
+        {
+          "file": "pencil-advent-window/strip-3-dark.webp",
+          "shadow": "pencil-advent-window/shadow-3.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
+        }
+      ],
+      "front": 2
+    }
   }
 ]

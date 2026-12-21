@@ -92,6 +92,13 @@ void main() {
       if (BookGag.pick(page, t, spots) == spot) t,
   ].first;
 
+  const shelfSpots = [
+    HomeGags.shelfBird,
+    HomeGags.shelfCat,
+    HomeGags.shelfDog,
+    HomeGags.shelfHedgehog,
+  ];
+
   const four = {
     'vd-1998-kettle',
     'sb-2005-lighthouse',
@@ -133,13 +140,12 @@ void main() {
   testWidgets('the bird flyby, frame by frame', skip: skip != null, (
     tester,
   ) async {
-    const spots = [HomeGags.shelfBird, HomeGags.shelfCat, HomeGags.shelfDog];
     final key = await start(
       tester,
       AppRoutes.shelf,
       owned: four,
       until: find.byType(PetCritter),
-      turn: turnFor('shelf', spots, HomeGags.shelfBird),
+      turn: turnFor('shelf', shelfSpots, HomeGags.shelfBird),
     );
     await shot(tester, key, 'pr2-flyby-0-perched');
     for (var i = 0; i < 5; i++) {
@@ -164,4 +170,55 @@ void main() {
     await shot(tester, key, 'pr2-flyby-8-home');
     expect(find.byType(PencilCritter), findsOneWidget);
   });
+
+  testWidgets(
+    'the hedgehog on the shelf, still and curled',
+    skip: skip != null,
+    (tester) async {
+      final key = await start(
+        tester,
+        AppRoutes.shelf,
+        owned: four,
+        until: find.byType(PetCritter),
+        turn: turnFor('shelf', shelfSpots, HomeGags.shelfHedgehog),
+      );
+      // The step is the last on the page: scroll it clear of the tabs.
+      await tester.ensureVisible(find.byType(PetCritter));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -140));
+      await tester.pumpAndSettle();
+      await shot(tester, key, 'pets-hedgehog-1-still');
+      await tester.tap(find.byType(PetCritter));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 180));
+      await shot(tester, key, 'pets-hedgehog-2-curled');
+      await tester.pump(const Duration(milliseconds: 300));
+      await shot(tester, key, 'pets-hedgehog-3-sniff');
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'the fox on Not yet owned, peeking and ducked',
+    skip: skip != null,
+    (tester) async {
+      const spots = [HomeGags.missingHeart, HomeGags.missingFox];
+      final key = await start(
+        tester,
+        AppRoutes.missing,
+        owned: {},
+        until: find.byType(PetCritter),
+        turn: turnFor('missing', spots, HomeGags.missingFox),
+      );
+      await shot(tester, key, 'pets-fox-1-peeking');
+      await tester.tap(find.byType(PetCritter));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 180));
+      await shot(tester, key, 'pets-fox-2-smile');
+      await tester.pump(const Duration(milliseconds: 250));
+      await shot(tester, key, 'pets-fox-3-ducking');
+      await tester.pumpAndSettle();
+      await shot(tester, key, 'pets-fox-4-ducked');
+    },
+  );
 }

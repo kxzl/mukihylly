@@ -13,6 +13,7 @@ import 'pencil_line.dart';
 import 'pencil_painters.dart';
 
 part 'pencil_whimsy.dart';
+part 'pencil_whimsy_pets.dart';
 
 typedef _T = PencilTokens;
 
@@ -192,6 +193,12 @@ enum PencilCritterKind {
 
   /// A dog sitting up, two floppy ears, tail on the ground.
   dogSitting,
+
+  /// A hedgehog walking left, quills on its back.
+  hedgehog,
+
+  /// A fox head that peeks over an edge: the paper stops at the chin.
+  fox,
 }
 
 /// A critter in cut paper: plates of coloured paper with a white die-cut
@@ -211,7 +218,8 @@ class CritterPainter extends _CutArtPainter {
   /// picture. Cat sleeping: 1 eyes open, 2 tail flick, 3 ear flick. Bird: 1
   /// head tilt, 2 lean to peck, 3 low peck. Dog sleeping: 1 ear twitch, 2
   /// tail up right, 3 tail up left. Dog sitting: 1 tail out, 2 ear twitch,
-  /// 3 tail out the other way.
+  /// 3 tail out the other way. Hedgehog: 1 curled in a ball, 2 nose up. Fox:
+  /// 1 eyes shut, ears tipped (a smile).
   final int pose;
 
   @override
@@ -225,6 +233,8 @@ class CritterPainter extends _CutArtPainter {
     PencilCritterKind.birdHop => const Rect.fromLTRB(-4.5, -0.5, 49, 48),
     PencilCritterKind.dogSleeping => const Rect.fromLTRB(4, 4, 98, 59),
     PencilCritterKind.dogSitting => const Rect.fromLTRB(2, 2, 78, 80),
+    PencilCritterKind.hedgehog => const Rect.fromLTRB(0, 4, 86, 52),
+    PencilCritterKind.fox => const Rect.fromLTRB(0, -2, 70, 46),
   };
 
   @override
@@ -232,6 +242,8 @@ class CritterPainter extends _CutArtPainter {
     PencilCritterKind.catSleeping ||
     PencilCritterKind.dogSleeping ||
     PencilCritterKind.dogSitting ||
+    PencilCritterKind.hedgehog ||
+    PencilCritterKind.fox ||
     PencilCritterKind.catSitting => PencilPopUp.dieCutMargin,
     PencilCritterKind.bird ||
     PencilCritterKind.birdHop => PencilPopUp.dieCutMargin - 1,
@@ -265,6 +277,8 @@ class CritterPainter extends _CutArtPainter {
     PencilCritterKind.birdHop => _bird(canvas, size, hop: true),
     PencilCritterKind.dogSleeping => _dogSleeping(canvas, size),
     PencilCritterKind.dogSitting => _dogSitting(canvas, size),
+    PencilCritterKind.hedgehog => _hedgehog(canvas, size),
+    PencilCritterKind.fox => _fox(canvas, size),
   };
 
   /// A quadratic curve through [a], [b] and [c] as a function of 0 to 1.
@@ -933,6 +947,8 @@ class PencilCritter extends StatelessWidget implements PaperSilhouette {
     PencilCritterKind.birdHop => const Size(52, 52),
     PencilCritterKind.dogSleeping => const Size(92, 60),
     PencilCritterKind.dogSitting => const Size(62, 78),
+    PencilCritterKind.hedgehog => const Size(84, 52),
+    PencilCritterKind.fox => const Size(84, 56),
   };
 
   @override

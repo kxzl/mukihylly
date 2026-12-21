@@ -15,6 +15,7 @@ import 'package:mukihylly/ui/screens/shelf/home_gags.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/screens/thanks/text_card.dart';
+import 'package:mukihylly/ui/widgets/pet_critter.dart';
 
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fixture_catalog.dart';
@@ -107,7 +108,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  const shelfSpots = [HomeGags.shelfBird, HomeGags.shelfCat, HomeGags.shelfDog];
+  const shelfSpots = [
+    HomeGags.shelfBird,
+    HomeGags.shelfCat,
+    HomeGags.shelfDog,
+    HomeGags.shelfHedgehog,
+  ];
+  const missingSpots = [HomeGags.missingHeart, HomeGags.missingFox];
 
   testWidgets('Shelf: the bird perches on a step of its own, over no mug', (
     tester,
@@ -201,6 +208,44 @@ void main() {
     expect(tester.widget<PencilCritter>(dog).pose, 0);
   });
 
+  testWidgets('Shelf: the hedgehog stands on its own step and curls on a tap', (
+    tester,
+  ) async {
+    BookGag.turns = turnFor('shelf', shelfSpots, HomeGags.shelfHedgehog);
+    await pumpHome(tester, fourOwned());
+
+    final pet = find.byType(PencilCritter);
+    expect(pet, findsOneWidget);
+    expect(tester.widget<PencilCritter>(pet).kind, PencilCritterKind.hedgehog);
+    final steps = find.byType(PencilPlank);
+    expect(steps, findsNWidgets(3));
+    final perch = tester.getRect(steps.last);
+    final rect = tester.getRect(pet);
+    expect(perch.top, greaterThan(tester.getRect(steps.at(1)).bottom));
+    expect(rect.bottom, lessThanOrEqualTo(perch.bottom));
+    expect(rect.bottom, greaterThan(perch.top));
+    expect(rect.left, greaterThanOrEqualTo(perch.left));
+    expect(rect.right, lessThanOrEqualTo(perch.right));
+    for (final mug in find.byType(ShelfMug).evaluate()) {
+      expect(tester.getRect(find.byWidget(mug.widget)).overlaps(rect), isFalse);
+    }
+    expectClearOfText(tester, pet);
+    // A tap curls it into a ball, once; it walks again and does not loop.
+    final start = tester.getTopLeft(pet);
+    await tester.tap(pet);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<PencilCritter>(pet).pose, 1, reason: 'a ball');
+    await tester.pump(const Duration(milliseconds: 350));
+    expect((tester.getTopLeft(pet) - start).dx.abs(), closeTo(4, 0.5));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.widget<PencilCritter>(pet).pose, 2, reason: 'sniffs');
+    await tester.pumpAndSettle();
+    expect(tester.widget<PencilCritter>(pet).pose, 0);
+    expect(tester.getTopLeft(pet), start);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('Shelf: a tap on the bird perch opens no mug', (tester) async {
     BookGag.turns = turnFor('shelf', shelfSpots, HomeGags.shelfBird);
     await pumpHome(tester, fourOwned());
@@ -230,9 +275,7 @@ void main() {
         addTearDown(store.dispose);
         // The page change count rises by the route that opens the tab: try
         // the turn that picks the spot, as it is and one lower.
-        final turn = turnFor('missing', const [
-          HomeGags.missingHeart,
-        ], HomeGags.missingHeart);
+        final turn = turnFor('missing', missingSpots, HomeGags.missingHeart);
         for (final start in [turn, turn - 1]) {
           BookGag.turns = start;
           await tester.pumpWidget(const SizedBox());
@@ -262,6 +305,115 @@ void main() {
       },
     );
   }
+
+  Future<void> pumpMissing(
+    WidgetTester tester, {
+    double width = 360,
+    double scale = 1,
+    BookGagSpot? spot,
+    bool reduced = false,
+  }) async {
+    tester.view.physicalSize = Size(width, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    if (reduced) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+    }
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final store = fakeCollection();
+    addTearDown(store.dispose);
+    final turn = turnFor('missing', missingSpots, spot ?? HomeGags.missingFox);
+    for (final start in [turn, turn - 1]) {
+      BookGag.turns = start;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: fixtureCatalog()),
+          collection: store,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.missing);
+      await tester.pumpAndSettle();
+      if (find.byType(PencilCritter).evaluate().isNotEmpty) break;
+    }
+  }
+
+  testWidgets('Not yet owned: the fox peeks over the edge of the scene, at '
+      'the right, clear of the search field', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpMissing(tester);
+
+    final fox = find.byType(PencilCritter);
+    expect(fox, findsOneWidget);
+    expect(tester.widget<PencilCritter>(fox).kind, PencilCritterKind.fox);
+    final rect = tester.getRect(find.byType(PetCritter));
+    final search = tester.getRect(find.byKey(const ValueKey('missing-search')));
+    // Its chin is hidden behind the edge: the head stands on the crease, just
+    // above the search field, at the right of the page.
+    expect(rect.bottom, lessThanOrEqualTo(search.top));
+    expect(rect.top, greaterThan(70), reason: 'below the sign and ribbon');
+    expect(rect.center.dx, greaterThan(360 / 2));
+    expect(rect.right, lessThanOrEqualTo(360));
+    expectClearOfText(tester, fox);
+    // A labelled button of at least 48 dp.
+    final label = find.bySemanticsLabel(Strings.petFoxLabel);
+    expect(label, findsOneWidget);
+    final box = tester.getSemantics(label).rect;
+    expect(box.width, greaterThanOrEqualTo(48));
+    expect(box.height, greaterThanOrEqualTo(48));
+    handle.dispose();
+  });
+
+  testWidgets('Not yet owned: a tap makes the fox smile and duck, for good', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
+    final fox = find.byType(PencilCritter);
+    expect(find.byType(PencilCritter), findsOneWidget);
+    await tester.tap(fox);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.widget<PencilCritter>(fox).pose, 1, reason: 'a smile');
+    await tester.pumpAndSettle();
+    expect(find.byType(PencilCritter), findsNothing, reason: 'ducked');
+    expect(find.bySemanticsLabel(Strings.petFoxLabel), findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('Not yet owned: reduced motion shows the fox still and a tap '
+      'fades it out', (tester) async {
+    await pumpMissing(tester, reduced: true);
+    final fox = find.byType(PencilCritter);
+    expect(fox, findsOneWidget);
+    expect(tester.widget<PencilCritter>(fox).pose, 0);
+    final before = tester.getRect(fox);
+    await tester.tap(fox);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(tester.getRect(fox), before, reason: 'it does not move');
+    expect(tester.widget<PencilCritter>(fox).pose, 0);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(PencilCritter), findsNothing);
+  });
+
+  testWidgets('Not yet owned: the other pick still shows the heart bird and '
+      'no fox', (tester) async {
+    await pumpMissing(tester, spot: HomeGags.missingHeart);
+    final critters = find.byType(PencilCritter);
+    expect(critters, findsOneWidget);
+    expect(tester.widget<PencilCritter>(critters).kind, PencilCritterKind.bird);
+  });
+
+  testWidgets('Not yet owned: with large text the scene is too short for the '
+      'fox and it stays away', (tester) async {
+    await pumpMissing(tester, scale: 1.6);
+    expect(find.byType(PetCritter), findsNothing);
+  });
 
   testWidgets('About: the bird perches on the doodle', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);

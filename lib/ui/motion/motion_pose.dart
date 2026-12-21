@@ -319,6 +319,24 @@ class GagPose extends MotionPose {
   }
 }
 
+/// A critter rising from behind an edge (the fox on Not yet owned): it comes
+/// up from a whole box below its place with a slow end, and the caller clips it
+/// at the edge. At 0 it is not drawn; at 1 it stands at rest.
+class RisePose extends MotionPose {
+  const RisePose();
+
+  @override
+  double opacityAt(double t) => t <= 0 ? 0 : 1;
+
+  @override
+  bool writeTransform(Matrix4 out, double t, Size size) {
+    if (t >= 1) return false;
+    final double e = Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
+    out.translateByDouble(0, (1 - e) * size.height, 0, 1);
+    return true;
+  }
+}
+
 /// The old page of a page change turning away on the spine (its left edge):
 /// at 0 it lies flat, at 1 it has turned `AppMotion.pageTurnDegrees` towards
 /// the eye and over. Past 90 degrees its back would show, so it is hidden

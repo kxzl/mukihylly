@@ -326,6 +326,14 @@ class ShelfPerch extends StatelessWidget {
             ),
           ),
           _Perch(
+            spot: HomeGags.shelfHedgehog,
+            width: 120,
+            critter: PetCritter(
+              PencilCritterKind.hedgehog,
+              label: Strings.petHedgehogLabel,
+            ),
+          ),
+          _Perch(
             spot: HomeGags.shelfBird,
             width: 100,
             critter: PetCritter(

@@ -113,6 +113,7 @@ class BookPage extends StatefulWidget {
     this.bookplate,
     this.sky = false,
     this.footExtra = 0,
+    this.peek,
   });
 
   /// Stable id of the page: seeds its gags and its print.
@@ -158,6 +159,12 @@ class BookPage extends StatefulWidget {
   /// stretch of the page between the header and the crease. Five taps within
   /// 6 s send a shooting star across.
   final bool sky;
+
+  /// A piece that peeks over the crease at the right (the fox on Not yet
+  /// owned): it stands on the bottom edge of the scene, in the room above the
+  /// first sliver, and is left out when that room is shorter than
+  /// `BookTokens.peekRoom` (large text). It takes its own touches.
+  final Widget? peek;
 
   /// The page around [context]. Needs a [BookPage] above it.
   static BookPageState of(BuildContext context) {
@@ -631,6 +638,15 @@ class _BookPageState extends State<BookPage>
 
   Widget _list(BuildContext context, double gap) {
     final motion = AppMotion.of(context);
+    // The sky: a tap here (nothing else is under it) lights a star.
+    final room = widget.sky
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapUp: (d) => _sky.tap(d.globalPosition),
+            child: SizedBox(height: gap),
+          )
+        : SizedBox(height: gap);
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         if (widget.bookplate != null) _pull.handle(n);
@@ -644,15 +660,18 @@ class _BookPageState extends State<BookPage>
         scrollBehavior: const PaperLiftScrollBehavior(),
         slivers: [
           SliverToBoxAdapter(
-            // The sky: a tap here (nothing else is under it) lights a star.
-            child: widget.sky
-                ? GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    excludeFromSemantics: true,
-                    onTapUp: (d) => _sky.tap(d.globalPosition),
-                    child: SizedBox(height: gap),
+            child: widget.peek != null && gap >= BookTokens.peekRoom
+                ? Stack(
+                    children: [
+                      room,
+                      Positioned(
+                        right: AppSpacing.l,
+                        bottom: 0,
+                        child: widget.peek!,
+                      ),
+                    ],
                   )
-                : SizedBox(height: gap),
+                : room,
           ),
           ...widget.slivers,
           SliverToBoxAdapter(

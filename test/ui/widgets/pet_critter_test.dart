@@ -95,6 +95,125 @@ void main() {
     expect(t.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('the hedgehog curls into a ball on a tap and walks again', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      app(
+        const Center(
+          child: PetCritter(PencilCritterKind.hedgehog, label: 'Hedgehog'),
+        ),
+      ),
+    );
+    expect(critter(t).pose, 0);
+    final rest = t.getTopLeft(find.byType(PencilCritter));
+    await t.tap(find.byType(PetCritter));
+    await t.pump(const Duration(milliseconds: 50));
+    expect(critter(t).pose, 1, reason: 'a ball');
+    await t.pump(const Duration(milliseconds: 350));
+    expect(
+      (t.getTopLeft(find.byType(PencilCritter)) - rest).dx.abs(),
+      closeTo(4, 0.5),
+      reason: 'it rolls about 4 dp',
+    );
+    await t.pump(const Duration(milliseconds: 150));
+    expect(critter(t).pose, 2, reason: 'nose up: it sniffs');
+    await t.pump(const Duration(milliseconds: 400));
+    expect(critter(t).pose, 0);
+    expect(t.getTopLeft(find.byType(PencilCritter)), rest);
+    expect(t.hasRunningAnimations, isFalse, reason: 'it does not loop');
+  });
+
+  testWidgets('the fox smiles, ducks out of sight and ignores a second tap', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(
+      app(const Center(child: PetCritter(PencilCritterKind.fox, label: 'Fox'))),
+    );
+    expect(find.bySemanticsLabel('Fox'), findsOneWidget);
+    await t.tap(find.byType(PetCritter));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(critter(t).pose, 1, reason: 'eyes shut');
+    final high = t.getTopLeft(find.byType(PencilCritter)).dy;
+    await t.pump(const Duration(milliseconds: 400));
+    expect(t.getTopLeft(find.byType(PencilCritter)).dy, greaterThan(high));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PencilCritter), findsNothing, reason: 'gone');
+    expect(find.bySemanticsLabel('Fox'), findsNothing);
+    expect(t.hasRunningAnimations, isFalse);
+    handle.dispose();
+  });
+
+  testWidgets('reduced motion: the fox fades out in 150 ms and stays out', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      app(
+        const Center(child: PetCritter(PencilCritterKind.fox, label: 'Fox')),
+        reduced: true,
+      ),
+    );
+    expect(critter(t).pose, 0);
+    await t.tap(find.byType(PetCritter));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 75));
+    expect(critter(t).pose, 0, reason: 'no smile, no move');
+    final fade = t.widgetList<FadeTransition>(find.byType(FadeTransition));
+    expect(fade.any((f) => f.opacity.value < 0.7), isTrue);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byType(PencilCritter), findsNothing);
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('reduced motion: the hedgehog stays drawn and dips on a tap', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      app(
+        const Center(
+          child: PetCritter(PencilCritterKind.hedgehog, label: 'Hedgehog'),
+        ),
+        reduced: true,
+      ),
+    );
+    await t.tap(find.byType(PetCritter));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 75));
+    expect(critter(t).pose, 0);
+    final fade = t.widgetList<FadeTransition>(find.byType(FadeTransition));
+    expect(fade.any((f) => f.opacity.value < 0.7), isTrue);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(find.byType(PencilCritter), findsOneWidget);
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('the hedgehog and the fox are labelled buttons of 48 dp', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    for (final kind in [PencilCritterKind.hedgehog, PencilCritterKind.fox]) {
+      await t.pumpWidget(
+        app(Center(child: PetCritter(kind, label: 'Label of $kind'))),
+      );
+      expect(
+        t.getSemantics(find.byType(PetCritter)),
+        matchesSemantics(
+          label: 'Label of $kind',
+          isButton: true,
+          hasTapAction: true,
+          hasEnabledState: false,
+        ),
+      );
+      final size = t.getSize(find.byType(PetCritter));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+      // The drawing itself is not in the semantics tree.
+      expect(find.bySemanticsLabel(RegExp('Label of')), findsOneWidget);
+    }
+    handle.dispose();
+  });
+
   group('the bird flyby', () {
     Widget scene({bool reduced = false, bool withMug = true}) => app(
       Stack(

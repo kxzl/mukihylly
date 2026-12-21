@@ -132,7 +132,7 @@ def test_rollback_republishes_old_bytes_as_higher_version(host, local):
     run(host, "publish", "--src", str(local))
     old = manifest(host)
     write_local(local, tag="b", ids=("m-1", "m-2"))
-    run(host, "publish", "--src", str(local))
+    run(host, "publish", "--src", str(local), "--allow-removals")
     bad = manifest(host)
     assert bad["version"] == 9004
     rc, _ = run(host, "rollback")
@@ -190,23 +190,11 @@ def test_takedown_drops_picture_denylists_and_purges(host, local):
 def test_rollback_refuses_denylisted_picture(host, local):
     run(host, "publish", "--src", str(local))
     first = manifest(host)
-    # Denylist m-2 on the host without touching the old release.
-    host.store.put("denylist.json", P.dumps({"entries": [{"id": "m-2", "image": "m-2.webp"}]}))
     write_local(local, tag="b")
-    d = json.loads(P.dumps({"entries": [{"id": "m-2", "image": "m-2.webp"}]}))
-    cat = json.loads((local / "catalog.json").read_text())
-    for x in cat["mugs"]:
-        x.pop("image") if x["id"] == "m-2" else None
-    cb = json.dumps(cat).encode()
-    (local / "catalog.json").write_bytes(cb)
-    (local / "images.pack").write_bytes(P.pack_without((local / "images.pack").read_bytes(), {"m-2.webp"}))
-    man = json.loads((local / "manifest.json").read_text())
-    man["files"]["catalog"]["sha256"] = P.sha256(cb)
-    man["files"]["images"]["sha256"] = P.sha256((local / "images.pack").read_bytes())
-    (local / "manifest.json").write_text(json.dumps(man))
-    (local / "denylist.json").write_text(json.dumps(d))
     run(host, "publish", "--src", str(local))
     assert first["version"] < manifest(host)["version"]
+    # Denylist m-2 on the host without touching the old release.
+    host.store.put("denylist.json", P.dumps({"entries": [{"id": "m-2", "image": "m-2.webp"}]}))
     with pytest.raises(P.PublishError, match="denylisted"):
         run(host, "rollback", "--to", str(first["version"]))
 

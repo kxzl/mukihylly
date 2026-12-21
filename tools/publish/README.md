@@ -3,7 +3,7 @@
 One script, `publish.py`, Python 3.12, standard library only (boto3 only to talk to R2). It takes the built local catalog
 folder (`catalog.json`, `images.pack`, `manifest.json`, `recognition/catalog.vec`, `recognition/model.tflite`), bumps the
 version, uploads content-named objects first, reads each back, writes `manifest.json` last, then keeps the last 10
-releases. The app adopts a catalog only when its version is higher than the one it shows, so a rollback republishes old
+releases. How that folder is built: `tools/catalog/live/README.md`. The app adopts a catalog only when its version is higher than the one it shows, so a rollback republishes old
 bytes as the next version.
 
 ## Host and secrets
@@ -31,22 +31,38 @@ Run from `tools/publish`. `uv run --extra r2` brings boto3; with `--store dir:` 
     uv run --extra r2 python -I publish.py publish --src $SRC --dry-run   # lists what goes up, writes nothing
     uv run --extra r2 python -I publish.py publish --src $SRC
     uv run --extra r2 python -I publish.py status                         # live version, kept releases, denylist
-    uv run --extra r2 python -I publish.py rollback --dry-run             # to the newest older release with other content
+    uv run --extra r2 python -I publish.py rollback --dry-run             # newest older release, other content, not rolled back
     uv run --extra r2 python -I publish.py rollback [--to 9004]           # as version live+1
+    uv run --extra r2 python -I publish.py takedown m-12 --src $SRC --reason "notice 2026-12-20" --dry-run
     uv run --extra r2 python -I publish.py takedown m-12 --src $SRC --reason "notice 2026-12-20"
     uv run --extra r2 python -I publish.py images off                     # kill switch, same version; `on` to undo
 
 What `publish` refuses: a folder whose `manifest.json` hashes do not match `catalog.json` and `images.pack` (a rebake is
 mid-way), files changed in the last 60 s (`--min-age`), a catalog image missing from the pack or a pack entry no mug
-uses, vectors made with another model than `recognition/model.tflite`, vector ids the catalog does not have, and a
-denylisted mug that still has a picture. Unchanged content publishes nothing (`--force` overrides).
+uses, vectors made with another model than `recognition/model.tflite`, vector ids the catalog does not have, a
+denylisted picture (local or host denylist; matched by mug id, file name or the picture's bytes), and an empty catalog
+or one that lacks a live mug. The last two print what would go and need `--allow-removals`. Unchanged content
+publishes nothing (`--force` overrides).
 
-`takedown MUG` drops the mug's `image` from `catalog.json` and the picture from `images.pack` (both rewritten in `SRC`),
-records the mug in `SRC/denylist.json` (also uploaded as `denylist.json`; later publishes and rollbacks refuse to bring a
-picture back), publishes a new release, deletes every older pack object that still holds the picture and the release
-records that point at them (so they cannot be rolled back to). Left for the maintainer: purge the CDN cache for the
-deleted URLs (custom domain), delete the source photo and master (the command warns about other `*.pack` files in `SRC`
-that still hold the name), answer the notice. The vector file is kept (embeddings, not the picture).
+`--dry-run` on `publish`, `rollback`, `takedown` and `images` writes nothing; it lists every upload and every `DELETE`.
+
+`rollback` remembers what it undid (`rolled_back` in the release record): a second `rollback` goes further back or
+stops, it never returns to a rolled-back release. `--to N` still picks any kept release. A version number is never
+used twice: the next one is above every version seen on the host, also a failed publish.
+
+`takedown MUG` takes the picture out of the **live release**, not out of your folder's build: nothing else in `SRC`
+goes live. In order it:
+
+1. records the mug in `SRC/denylist.json` and in `denylist.json` on the host (from here on no publish and no rollback
+   can bring the picture back),
+2. publishes the live catalog, pack and vectors minus that picture as a new version,
+3. deletes every image pack on the host that holds it, and the release records that point at one,
+4. drops it from `catalog.json` and `images.pack` in `SRC` and fixes their hashes in `manifest.json`.
+
+If it fails or is interrupted, run the same command again. With `--no-publish` only `SRC` is changed; the next
+`publish` removes the old packs too. Left for the maintainer: purge the CDN cache for the deleted URLs (custom domain),
+delete the source photo and master (the command warns about other `*.pack` files in `SRC` that still hold the picture),
+answer the notice. The vector file is kept (embeddings, not the picture).
 
 ## Exchange rates (before a publish)
 

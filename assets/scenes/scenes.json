@@ -1245,22 +1245,23 @@
     "style": "pencil",
     "diorama": {
       "sky": "pencil-kitchen-table/sky-tall.webp",
+      "open": true,
       "strips": [
         {
           "file": "pencil-kitchen-table/strip-1.webp",
           "shadow": "pencil-kitchen-table/shadow-1.webp",
           "anchor": "bottom",
-          "y": 0.23141,
-          "x": 0.01528,
-          "w": 0.89583
+          "y": 0.0,
+          "x": 0.06389,
+          "w": 0.9
         },
         {
           "file": "pencil-kitchen-table/strip-2.webp",
           "shadow": "pencil-kitchen-table/shadow-2.webp",
           "anchor": "bottom",
-          "y": 0.04295,
-          "x": 0.0,
-          "w": 1.0
+          "y": 0.0,
+          "x": 0.67778,
+          "w": 0.18889
         },
         {
           "file": "pencil-kitchen-table/strip-3.webp",
@@ -1269,28 +1270,45 @@
           "y": 0.0,
           "x": 0.0,
           "w": 1.0
+        },
+        {
+          "file": "pencil-kitchen-table/strip-4.webp",
+          "shadow": "pencil-kitchen-table/shadow-4.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 0.27222
+        },
+        {
+          "file": "pencil-kitchen-table/strip-5.webp",
+          "shadow": "pencil-kitchen-table/shadow-5.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
         }
       ],
-      "front": 2
+      "front": 4
     },
     "diorama_dark": {
       "sky": "pencil-kitchen-table/sky-tall-dark.webp",
+      "open": true,
       "strips": [
         {
           "file": "pencil-kitchen-table/strip-1-dark.webp",
           "shadow": "pencil-kitchen-table/shadow-1.webp",
           "anchor": "bottom",
-          "y": 0.23141,
-          "x": 0.01528,
-          "w": 0.89583
+          "y": 0.0,
+          "x": 0.06389,
+          "w": 0.9
         },
         {
           "file": "pencil-kitchen-table/strip-2-dark.webp",
-          "shadow": "pencil-kitchen-table/shadow-2-dark.webp",
+          "shadow": "pencil-kitchen-table/shadow-2.webp",
           "anchor": "bottom",
-          "y": 0.04295,
-          "x": 0.0,
-          "w": 1.0
+          "y": 0.0,
+          "x": 0.67778,
+          "w": 0.18889
         },
         {
           "file": "pencil-kitchen-table/strip-3-dark.webp",
@@ -1299,9 +1317,25 @@
           "y": 0.0,
           "x": 0.0,
           "w": 1.0
+        },
+        {
+          "file": "pencil-kitchen-table/strip-4-dark.webp",
+          "shadow": "pencil-kitchen-table/shadow-4-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 0.27222
+        },
+        {
+          "file": "pencil-kitchen-table/strip-5-dark.webp",
+          "shadow": "pencil-kitchen-table/shadow-5-dark.webp",
+          "anchor": "bottom",
+          "y": 0.0,
+          "x": 0.0,
+          "w": 1.0
         }
       ],
-      "front": 2
+      "front": 4
     }
   }
 ]

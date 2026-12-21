@@ -63,9 +63,12 @@ flutter:
     - assets/scenes/pencil-snowy-yard/strip-4-dark.webp
     - assets/scenes/pencil-snowy-yard/strip-4.webp
     - assets/scenes/pencil-kitchen-table/shadow-1.webp
-    - assets/scenes/pencil-kitchen-table/shadow-2-dark.webp
     - assets/scenes/pencil-kitchen-table/shadow-2.webp
     - assets/scenes/pencil-kitchen-table/shadow-3.webp
+    - assets/scenes/pencil-kitchen-table/shadow-4-dark.webp
+    - assets/scenes/pencil-kitchen-table/shadow-4.webp
+    - assets/scenes/pencil-kitchen-table/shadow-5-dark.webp
+    - assets/scenes/pencil-kitchen-table/shadow-5.webp
     - assets/scenes/pencil-kitchen-table/sky-tall-dark.webp
     - assets/scenes/pencil-kitchen-table/sky-tall.webp
     - assets/scenes/pencil-kitchen-table/strip-1-dark.webp
@@ -74,6 +77,10 @@ flutter:
     - assets/scenes/pencil-kitchen-table/strip-2.webp
     - assets/scenes/pencil-kitchen-table/strip-3-dark.webp
     - assets/scenes/pencil-kitchen-table/strip-3.webp
+    - assets/scenes/pencil-kitchen-table/strip-4-dark.webp
+    - assets/scenes/pencil-kitchen-table/strip-4.webp
+    - assets/scenes/pencil-kitchen-table/strip-5-dark.webp
+    - assets/scenes/pencil-kitchen-table/strip-5.webp
     - assets/scenes/pencil-harbour-morning/shadow-1-dark.webp
     - assets/scenes/pencil-harbour-morning/shadow-1.webp
     - assets/scenes/pencil-harbour-morning/shadow-2-dark.webp

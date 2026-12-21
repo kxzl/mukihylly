@@ -13,6 +13,7 @@ import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
 
 import '../../../helpers/fake_catalog.dart';
+import '../../../helpers/wait_for.dart';
 
 /// A store with a scripted set-aside collection and no disk work.
 class _AsideStore extends CollectionStore {
@@ -38,6 +39,15 @@ class _AsideStore extends CollectionStore {
     value = CollectionState(entries: a.state.entries, loaded: true);
     aside = null;
   }
+}
+
+/// A collection file on a phone with no space left.
+class _FullPhone extends CollectionFile {
+  _FullPhone() : super(() async => Directory.systemTemp);
+
+  @override
+  Future<void> write(String text) async =>
+      throw const FileSystemException('disk full');
 }
 
 SetAsideCollection _aside() => SetAsideCollection(
@@ -114,12 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.importReplace));
     // The service looks at real files before it asks the store.
-    for (var i = 0; i < 200 && store.restores == 0; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      await tester.pump();
-    }
+    await pumpUntil(tester, () => store.restores == 1);
     await tester.pumpAndSettle();
 
     expect(store.restores, 1);
@@ -137,6 +142,45 @@ void main() {
     tester,
   ) async {
     expect(Strings.restoreAsideBody(3), isNot(contains('could not be read')));
+  });
+
+  testWidgets('home says once that a change was not saved', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = CollectionStore(
+      file: _FullPhone(),
+      saveDelay: const Duration(milliseconds: 500),
+    )..value = const CollectionState(loaded: true);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store,
+      ),
+    );
+    await tester.pump();
+    // It fails as the app goes away: the note waits until the user is back.
+    store.mark('a', Mark.owned);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(store.saveFailed.value, isTrue);
+    expect(find.text(Strings.saveFailed), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(Strings.saveFailed), findsOneWidget);
+
+    await tester.pump(BackupReminderHost.noticeHold);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.saveFailed), findsNothing);
+
+    // The next failures in this session are silent.
+    store.mark('b', Mark.owned);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(Strings.saveFailed), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    store.dispose();
   });
 
   testWidgets('home shows the read-only notice after the start', (

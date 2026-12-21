@@ -522,6 +522,10 @@ abstract final class Strings {
     'Your saved collection could not be read. It is kept aside on this phone, and the shelf starts empty.',
   );
 
+  /// Notice when a change could not be saved.
+  static String get saveFailed =>
+      _t('saveFailed', 'Not saved. The phone may be full.');
+
   /// Button on those notices that opens Settings, where the restore row is.
   static String get collectionNoticeAction =>
       _t('collectionNoticeAction', 'Open Settings');

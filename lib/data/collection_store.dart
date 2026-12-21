@@ -64,6 +64,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   CollectionStore({
     required this.file,
     this.saveDelay = const Duration(milliseconds: 500),
+    this.retryDelay = const Duration(seconds: 30),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        super(const CollectionState());
@@ -83,6 +84,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   /// How long after the last change the file is written.
   final Duration saveDelay;
+
+  /// How long after a failed save it is tried again.
+  final Duration retryDelay;
   final DateTime Function() _now;
 
   Timer? _timer;
@@ -98,6 +102,11 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// values, notes, photos, an import). Settings and the quiet PNG to WebP
   /// move of a photo do not count. The backup reminder reads it.
   int get dataRevision => _dataRevision;
+
+  /// True while the last save failed (the phone is full, or similar): what is
+  /// on screen is not on disk. The app tells the user.
+  ValueListenable<bool> get saveFailed => _saveFailed;
+  final ValueNotifier<bool> _saveFailed = ValueNotifier(false);
 
   /// True when [load] found a file it could not read and moved it aside
   /// (`user_data.json.bad`), so the collection started empty. The automatic
@@ -115,6 +124,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     if (_disposed) return;
     _disposed = true;
     _timer?.cancel();
+    _saveFailed.dispose();
     super.dispose();
   }
 
@@ -507,7 +517,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     _timer = null;
     _dirty = false;
     _dataRevision++;
-    if (!_disposed) value = state;
+    if (_disposed) return;
+    _saveFailed.value = false;
+    value = state;
   }
 
   /// Publishes [state] and saves it soon. Every change waits [saveDelay] after
@@ -526,8 +538,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   /// Like [flush], but says whether everything is on disk: true when the file
   /// holds the collection as it was when this was called, false when a write
-  /// failed (disk full or similar; the change stays and is tried again at the
-  /// next one). Code that deletes a file because of a change in the collection
+  /// failed (disk full or similar; the change stays and is tried again after
+  /// [retryDelay], at the next change or at the next flush). Code that deletes a file because of a change in the collection
   /// (the old format of a photo) deletes only after a true answer.
   Future<bool> flushChecked() => _flush();
 
@@ -544,10 +556,15 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         if (replaced != _replaced) return false;
         try {
           await file.write(text);
+          if (!_disposed) _saveFailed.value = false;
           return true;
         } catch (_) {
-          // Disk full or similar: keep the change and try again at the next one.
+          // Disk full or similar: keep the change and try again.
           _dirty = true;
+          if (!_disposed) {
+            _timer ??= Timer(retryDelay, () => unawaited(flush()));
+            _saveFailed.value = true;
+          }
           return false;
         }
       });

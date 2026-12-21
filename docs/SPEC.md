@@ -494,6 +494,8 @@ Collection (local, one JSON document, `collection.json` in a backup):
   with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
   `collection_file.dart`); if a move fails, the app saves nothing until the next start. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
+- A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told
+  once per session ("Not saved. The phone may be full.").
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.

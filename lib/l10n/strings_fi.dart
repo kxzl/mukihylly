@@ -172,6 +172,7 @@ const Map<String, String> stringsFi = {
   'restoreAsideState': 'Siirretty sivuun {date}, {mugs}',
   'collectionReadOnly': 'Kokoelmaasi ei voitu lukea. Mitään ei muuteta, ennen kuin tämä on korjattu.',
   'collectionSetAside': 'Tallennettua kokoelmaasi ei voitu lukea. Se on siirretty sivuun tällä puhelimella, ja hylly alkaa tyhjänä.',
+  'saveFailed': 'Ei tallennettu. Puhelimen muisti voi olla täynnä.',
   'collectionNoticeAction': 'Avaa asetukset',
   'restoreAsideBody': 'Tämä palauttaa tälle puhelimelle sivuun siirretyn kokoelman ({mugs}). Nykyinen kokoelmasi siirretään myös sivuun, joten voit vaihtaa takaisin.',
   'restoreAsideDone': 'Sivuun siirretty kokoelma on palautettu.',

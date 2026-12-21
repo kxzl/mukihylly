@@ -172,6 +172,7 @@ const Map<String, String> stringsNb = {
   'collectionReadOnly':
       'Samlingen din kunne ikke leses. Ingenting endres før dette er fikset.',
   'collectionSetAside': 'Den lagrede samlingen din kunne ikke leses. Den er lagt til side på denne telefonen, og hylla starter tom.',
+  'saveFailed': 'Ikke lagret. Telefonen kan være full.',
   'collectionNoticeAction': 'Åpne Innstillinger',
   'restoreAsideBody': 'Dette henter tilbake samlingen med {mugs} som ble lagt til side på denne telefonen. Samlingen du har nå, legges også til side, så du kan bytte tilbake.',
   'restoreAsideDone': 'Samlingen som var lagt til side, er tilbake.',

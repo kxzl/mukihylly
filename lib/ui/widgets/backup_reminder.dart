@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -16,6 +17,8 @@ import '../screens/settings/backup_actions.dart';
 /// away by itself and nothing else changes. After it was shown, no other one
 /// comes for [BackupReminder.wait]; "Back up now" opens the share sheet, and
 /// the reminders can be switched off in Settings.
+///
+/// It also says, once per session, that a change could not be saved.
 class BackupReminderHost extends StatefulWidget {
   const BackupReminderHost({super.key, required this.child, this.delay});
 
@@ -38,13 +41,31 @@ class BackupReminderHost extends StatefulWidget {
   State<BackupReminderHost> createState() => _BackupReminderHostState();
 }
 
-class _BackupReminderHostState extends State<BackupReminderHost> {
+class _BackupReminderHostState extends State<BackupReminderHost>
+    with WidgetsBindingObserver {
   Timer? _timer;
   bool _checked = false;
+  bool _toldNotSaved = false;
+  ValueListenable<bool>? _saveFailed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // A save that fails as the app goes to the background is told on return.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _notSaved();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final saveFailed = CollectionScope.storeOf(context).saveFailed;
+    if (!identical(saveFailed, _saveFailed)) {
+      _saveFailed?.removeListener(_notSaved);
+      _saveFailed = saveFailed..addListener(_notSaved);
+    }
     if (_checked) return;
     _checked = true;
     _timer = Timer(widget.delay ?? BackupReminderHost.defaultDelay, _show);
@@ -53,7 +74,23 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
   @override
   void dispose() {
     _timer?.cancel();
+    _saveFailed?.removeListener(_notSaved);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _notSaved() {
+    if (!mounted || _toldNotSaved || !(_saveFailed?.value ?? false)) return;
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return;
+    _toldNotSaved = true;
+    StickyNoteToast.show(
+      context,
+      message: Strings.saveFailed,
+      tint: StickyTint.heart,
+      isError: true,
+      hold: BackupReminderHost.noticeHold,
+    );
   }
 
   Future<void> _show() async {

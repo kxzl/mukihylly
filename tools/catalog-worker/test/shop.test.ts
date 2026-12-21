@@ -7,10 +7,8 @@ import { Clock, FakeBucket, deps, fixture, makeEnv, makeShop, MARKET_URL, normal
 const B = "https://www.moominarabia.com";
 const DAY = 24 * 3600 * 1000;
 
-function mk(routes = normalRoutes()) {
-  const state = new FakeBucket();
+function mk(routes = normalRoutes(), state = new FakeBucket(), clock = new Clock()) {
   const fake = makeShop(routes);
-  const clock = new Clock();
   const notes: string[] = [];
   const budget = new Budget(100);
   const shop = new Shop({
@@ -83,18 +81,43 @@ describe("shop", () => {
 
   it("waits at least 24 h, then doubles each time it trips again, up to 14 days, and closes on success", async () => {
     const routes = { ...normalRoutes(), [`${B}/sitemap.xml`]: { status: 403 } as { status: number } };
-    const m = mk(routes);
+    const state = new FakeBucket();
+    const clock = new Clock();
+    // A new Shop per round, as in production: robots.txt is stale after each wait and answers 200.
+    const round = async () => {
+      const { shop } = mk(routes, state, clock);
+      const r = await shop.get(`${B}/sitemap.xml`, true);
+      await shop.settle();
+      return r;
+    };
     const waits: number[] = [];
     for (let i = 0; i < 7; i++) {
-      await m.shop.get(`${B}/sitemap.xml`, true);
-      const h = m.state.json("breaker.json").hosts["www.moominarabia.com"];
-      waits.push((h.until - m.clock.t) / DAY);
-      m.clock.advance(h.until - m.clock.t + 1000);
+      await round();
+      const h = state.json("breaker.json").hosts["www.moominarabia.com"];
+      waits.push((h.until - clock.t) / DAY);
+      clock.advance(h.until - clock.t + 1000);
     }
     expect(waits).toEqual([1, 2, 4, 8, 14, 14, 14]);
     routes[`${B}/sitemap.xml`] = { status: 200, body: fixture("index.xml") } as never;
-    expect(await m.shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: true });
-    expect(m.state.json("breaker.json").hosts).toEqual({});
+    expect(await round()).toMatchObject({ ok: true });
+    expect(state.json("breaker.json").hosts).toEqual({});
+  });
+
+  it("trips the breaker on a refusal whose body cannot be read", async () => {
+    const m = mk();
+    const real = m.fake.fetch;
+    const broken = new ReadableStream({ pull: (c) => c.error(new Error("body timeout")) });
+    const shop = new Shop({
+      fetch: (async (u: string, i?: RequestInit) => (u.endsWith("sitemap.xml") ? new Response(broken, { status: 429 }) : real(u, i))) as typeof fetch,
+      now: m.clock.now,
+      sleep: m.clock.sleep,
+      ua: UA,
+      state: new Store(m.state as unknown as R2Bucket, m.budget),
+      budget: m.budget,
+      note: () => {},
+    });
+    expect(await shop.get(`${B}/sitemap.xml`, true)).toMatchObject({ ok: false, kind: "blocked" });
+    expect(Object.keys(m.state.json("breaker.json").hosts)).toEqual(["www.moominarabia.com"]);
   });
 
   it("honours a Retry-After longer than the breaker step", async () => {

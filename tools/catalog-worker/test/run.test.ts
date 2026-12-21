@@ -244,6 +244,62 @@ describe("run bookkeeping", () => {
     expect(Object.keys(s.PUBLIC.json("status.json").breaker)).toEqual(["www.moominarabia.com"]);
   });
 
+  /** A breaker whose wait has just ended, with `level` trips behind it. */
+  const expired = (s: ReturnType<typeof setup>, level: number) =>
+    s.STATE.objects.set("breaker.json", {
+      body: JSON.stringify({ hosts: { "www.moominarabia.com": { until: s.clock.t - 1000, level, reason: "x", at: 0 } } }),
+      etag: "b",
+    });
+
+  it("backs off across runs although robots.txt answers 200", async () => {
+    const s = setup(normalRoutes({ [`${B}/sitemap.xml`]: { status: 429 } }));
+    const start = s.clock.t;
+    for (let d = 0; d < 30; d++) {
+      s.clock.t = start + d * DAY + (d % 2) * 2000;
+      await s.run("detect");
+    }
+    expect(s.STATE.json("breaker.json").hosts["www.moominarabia.com"].level).toBeGreaterThanOrEqual(5);
+    expect(s.shop.calls.length).toBeLessThanOrEqual(12);
+  });
+
+  it("closes an ended breaker only after a page was served", async () => {
+    const s = setup();
+    expired(s, 2);
+    await s.run("detect");
+    expect(s.STATE.json("breaker.json").hosts).toEqual({});
+  });
+
+  it("does not lose the breaker when R2 refuses a second write within a second", async () => {
+    const s = setup(normalRoutes({ [`${B}/sitemap.xml`]: { status: 429, headers: { "retry-after": "432000" } } }));
+    expired(s, 2);
+    const put = s.STATE.put.bind(s.STATE);
+    const last: Record<string, number> = {};
+    s.STATE.put = async (key, ...rest) => {
+      if (last[key] !== undefined && s.clock.t - last[key] < 1000) throw new Error("put: 429");
+      last[key] = s.clock.t;
+      return put(key, ...rest);
+    };
+    last["breaker.json"] = s.clock.t; // the key was written just now
+    await s.run("detect");
+    expect(s.STATE.json("breaker.json").hosts["www.moominarabia.com"].level).toBe(3);
+    const n = s.shop.calls.length;
+    s.clock.advance(600_000);
+    await s.run("detect");
+    expect(s.shop.calls.length).toBe(n);
+  });
+
+  it("writes the digest and frees the lock when the status write fails", async () => {
+    const s = setup();
+    s.PUBLIC.put = async () => {
+      throw new Error("R2 down");
+    };
+    await s.run("detect");
+    expect(s.STATE.objects.has("lock.json")).toBe(false);
+    const digest = [...s.STATE.objects.entries()].find(([k]) => k.startsWith("digest/"))![1].body;
+    expect(digest).toMatch(/status write failed/);
+    expect(digest).toMatch(/ledger seeded/);
+  });
+
   it("maps a cron string to its job", () => {
     const env = { CRON_DETECT: "a", CRON_CONFIRM: "b", CRON_BUILD: "c" };
     expect([jobFor("a", env), jobFor("b", env), jobFor("c", env), jobFor("d", env)]).toEqual(["detect", "confirm", "build", null]);

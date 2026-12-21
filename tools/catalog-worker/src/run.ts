@@ -56,14 +56,20 @@ export async function runJob(job: Job, env: Env, deps: Deps): Promise<JobStatus>
   js.requests = shop.requests;
   js.subrequests = budget.used;
   budget.limit = 50; // the job stops at 44; the rest is kept for the bookkeeping below
-  try {
-    const openHosts = await shop.openHosts().catch(() => ({}));
-    await writeStatus(pub, deps.now(), mode, job, js, openHosts, good);
-    await appendDigest(state, deps.now(), notes);
-    if (release) await release();
-  } catch (e) {
-    console.log(`bookkeeping failed: ${String(e).slice(0, 200)}`);
-  }
+  // Each step on its own: a failed one must not cost the digest or leave the lock.
+  const step = async (name: string, run: () => Promise<unknown>) => {
+    try {
+      await run();
+    } catch (e) {
+      const line = `${name} failed: ${String(e).slice(0, 200)}`;
+      console.log(line);
+      note(line);
+    }
+  };
+  await step("breaker save", () => shop.settle());
+  await step("status write", async () => writeStatus(pub, deps.now(), mode, job, js, await shop.openHosts().catch(() => ({})), good));
+  await step("digest write", () => appendDigest(state, deps.now(), notes));
+  await step("lock release", async () => release?.());
   console.log(JSON.stringify({ job, ...js }));
   return js;
 }

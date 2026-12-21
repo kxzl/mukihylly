@@ -60,6 +60,9 @@ function looksLikeChallenge(r: Response, body: string, wantXml: boolean): boolea
 export class Shop {
   private breaker: BreakerState | null = null;
   private robots: Robots | null = null;
+  private unsaved = false;
+  /** Hosts that served a page through get(). robots.txt does not count. */
+  private served = new Set<string>();
   requests = 0;
 
   constructor(private d: ShopDeps) {}
@@ -80,7 +83,14 @@ export class Shop {
 
   /** Saved at once, so a job that throws or is killed later cannot lose it. */
   private async saveBreaker(): Promise<void> {
-    await this.d.state.putJson("breaker.json", this.breaker);
+    this.unsaved = true;
+    const put = () => this.d.state.putJson("breaker.json", this.breaker);
+    // R2 refuses a second write to one key within a second.
+    await put().catch(async () => {
+      await this.d.sleep(1100);
+      await put();
+    });
+    this.unsaved = false;
   }
 
   private async trip(host: string, reason: string, retryAfterMs: number): Promise<void> {
@@ -93,13 +103,17 @@ export class Shop {
     this.d.note(`breaker open for ${host}: ${reason}; no requests until ${new Date(now + wait).toISOString()}`);
   }
 
-  private async close(host: string): Promise<void> {
+  /**
+   * End of the job: closes the breaker of hosts that served a page and did not refuse later, and retries a failed save.
+   * Closing on the first 200 (robots.txt) would forget the level, so the wait would never grow.
+   */
+  async settle(): Promise<void> {
+    if (!this.unsaved && !this.served.size) return;
     const b = await this.loadBreaker();
-    if (b.hosts[host]) {
-      delete b.hosts[host];
-      await this.saveBreaker();
-      this.d.note(`breaker closed for ${host}`);
-    }
+    const closed = [...this.served].filter((h) => b.hosts[h] && b.hosts[h].until <= this.d.now());
+    for (const h of closed) delete b.hosts[h];
+    if (closed.length || this.unsaved) await this.saveBreaker();
+    for (const h of closed) this.d.note(`breaker closed for ${h}`);
   }
 
   /** robots.txt, cached 24 h in STATE. Fails closed: no robots.txt (and no cache under 7 days) means no requests. */
@@ -140,7 +154,9 @@ export class Shop {
     if (u.hostname === SHOP && !rb.allowed(u.pathname + u.search)) {
       return { ok: false, kind: "robots", reason: `robots.txt disallows ${u.pathname}` };
     }
-    return this.request(url, xml);
+    const r = await this.request(url, xml);
+    if (r.ok) this.served.add(u.hostname);
+    return r;
   }
 
   /** The refusal for a host whose breaker is open, else null. */
@@ -167,7 +183,11 @@ export class Shop {
     } catch (e) {
       return { ok: false, kind: "error", reason: `fetch failed: ${String(e).slice(0, 120)}` };
     }
-    const body = await r.text();
+    // A refusal must trip the breaker even when its body cannot be read.
+    const body = await r.text().catch((e) => {
+      if (r.status === 200 && !r.headers.get("cf-mitigated")) throw e;
+      return "";
+    });
     // Retry-After is either seconds or an HTTP date.
     const retry = r.headers.get("retry-after") ?? "";
     const asked = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - this.d.now();
@@ -178,7 +198,6 @@ export class Shop {
       return { ok: false, kind: "blocked", reason: `answered ${why}` };
     }
     if (r.status !== 200) return { ok: false, kind: "error", reason: `status ${r.status}` };
-    await this.close(u.hostname);
     return { ok: true, status: r.status, text: body };
   }
 }

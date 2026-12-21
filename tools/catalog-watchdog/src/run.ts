@@ -69,7 +69,8 @@ export async function runWatchdog(cfg: Cfg, io: Io): Promise<{ alerts: string[];
   for (const a of found) {
     const key = on ? a.key : `off:${a.key}`;
     const lastAt = st.sent[key];
-    if (lastAt && now - lastAt < a.resendHours * 3600 * 1000) continue;
+    // One hour of slack: cron starts jitter, and an exact 24 h would skip every second day.
+    if (lastAt && now - lastAt < (a.resendHours - 1) * 3600 * 1000) continue;
     if (on) {
       if (!(await mail(a.key, a.subject, a.body))) continue;
       // Told once: take the lower version as the new normal (a rollback lowers it on purpose).

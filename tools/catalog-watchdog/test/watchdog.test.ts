@@ -112,6 +112,26 @@ describe("watchdog", () => {
     expect(r.mails[0].subject).toBe("Mukihylly catalog: live manifest is broken");
   });
 
+  it.each(["null", '{"schema":1,"version":1,"files":{"catalog":null}}'])("calls the manifest %s broken and still sends the other alerts", async (m) => {
+    const r = rig();
+    r.pub.files.set("manifest.json", m);
+    fresh(r.pub, T0 - 20 * DAY);
+    expect((await r.run()).sent).toEqual(["heartbeat", "manifest"]);
+  });
+
+  it("resends the daily alert every day although the cron start jitters", async () => {
+    const r = rig();
+    fresh(r.pub, T0);
+    const sent: number[] = [];
+    let jitter = 0;
+    for (const next of [9000, 4000, 7000, 2000, 8000, 3000]) {
+      sent.push((await r.run()).sent.length);
+      r.advance(DAY + next - jitter);
+      jitter = next;
+    }
+    expect(sent).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
   it("reports a lower version once, then takes it as normal but still checks the files", async () => {
     const r = rig();
     good(r.pub, 9010);

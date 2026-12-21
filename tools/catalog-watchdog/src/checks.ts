@@ -114,16 +114,28 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string> {
   return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+type ManifestResult = { alert: Alert | null; version?: number };
+
+const bad = (why: string): ManifestResult => ({
+  alert: {
+    key: "manifest",
+    subject: "Mukihylly catalog: live manifest is broken",
+    body: `Phones may not be able to update the catalog: ${why}.\nWhat to do: run publish.py status. If it confirms the problem, run publish.py rollback once (a second rollback can bring the bad catalog back).\n`,
+    resendHours: 24,
+  },
+});
+
 /** Does the live manifest hold together: schema, version not going down, every file there with its size, catalog hash right. */
-export async function checkManifest(pub: Bucketish, st: WatchState): Promise<{ alert: Alert | null; version?: number }> {
-  const bad = (why: string): { alert: Alert } => ({
-    alert: {
-      key: "manifest",
-      subject: "Mukihylly catalog: live manifest is broken",
-      body: `Phones may not be able to update the catalog: ${why}.\nWhat to do: run publish.py status. If it confirms the problem, run publish.py rollback once (a second rollback can bring the bad catalog back).\n`,
-      resendHours: 24,
-    },
-  });
+export async function checkManifest(pub: Bucketish, st: WatchState): Promise<ManifestResult> {
+  // A check that throws (a null where an object belongs) must not stop the other alerts.
+  try {
+    return await inspectManifest(pub, st);
+  } catch (e) {
+    return bad(`the manifest check itself failed (${String(e).slice(0, 120)})`);
+  }
+}
+
+async function inspectManifest(pub: Bucketish, st: WatchState): Promise<ManifestResult> {
   const o = await pub.get("manifest.json");
   if (!o) return bad("manifest.json is missing");
   let m: { schema?: number; version?: number; files?: Record<string, { url?: string; bytes?: number; sha256?: string }> };

@@ -124,7 +124,6 @@ const Map<String, String> stringsSv = {
   'filterSeasonal': 'Säsong',
   'filterLimited': 'Limiterad',
   'filterWishlist': 'Önskelista',
-  'longPressHint': 'Tips: tryck och håll på en mugg för att få snabbval.',
   'menuAction': 'Snabbval',
   'menuMarkOwned': 'Markera som ägd',
   'menuMoveToWishlist': 'Flytta till önskelistan',

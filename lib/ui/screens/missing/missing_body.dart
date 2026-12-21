@@ -17,7 +17,6 @@ import '../../routes.dart';
 import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
-import '../../widgets/long_press_hint.dart';
 import '../../widgets/pet_critter.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
@@ -123,12 +122,6 @@ class _MissingBodyState extends State<MissingBody> {
                     ),
                   ),
                 ),
-              ),
-              // The bird's corner stays free of the hint, a line that is
-              // shown on the first visits.
-              const Padding(
-                padding: EdgeInsets.only(right: _birdSize),
-                child: LongPressHint(),
               ),
             ],
           ),

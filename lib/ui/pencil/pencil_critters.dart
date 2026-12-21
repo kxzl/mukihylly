@@ -12,6 +12,8 @@ import 'pencil_grain.dart';
 import 'pencil_line.dart';
 import 'pencil_painters.dart';
 
+part 'pencil_whimsy.dart';
+
 typedef _T = PencilTokens;
 
 /// Cut-paper pieces of the pop-up book drawn from several plates: the

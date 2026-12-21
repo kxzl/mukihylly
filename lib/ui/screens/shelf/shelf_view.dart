@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../data/collection_store.dart';
+import '../../../logic/shelf_whimsy.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
@@ -13,14 +14,16 @@ import '../../collection_scope.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/ghost_mug.dart';
-import '../../widgets/long_press_hint.dart';
 import '../../widgets/pet_critter.dart';
 import 'home_gags.dart';
 import 'shelf_add.dart';
 import 'shelf_colophon.dart';
+import 'shelf_dress.dart';
 import 'shelf_empty.dart';
 import 'shelf_mug.dart';
 import 'shelf_order.dart';
+import 'shelf_plant.dart';
+import 'shelf_squirrel.dart';
 
 /// The Shelf tab, as the slivers of its book page: the owned mugs standing
 /// on steps, three to a step on a phone, in the order of the Sort setting,
@@ -79,6 +82,29 @@ class _ShelfViewState extends State<ShelfView> {
   /// size did not change is the same widget again, so Flutter skips it.
   final Map<int, ({int signature, Widget row})> _rows = {};
 
+  /// The mug the squirrel is greeting right now, or null. Kept while the
+  /// visit runs, so the visit being written down does not take it away.
+  String? _greet;
+
+  /// Writes the visit down (once a day) and keeps the mug until it is over.
+  void _greetStart(String mugId) {
+    if (!mounted) return;
+    setState(() => _greet = mugId);
+    CollectionScope.storeOf(context)
+        .updateSettings((s) => s.copyWith(squirrelVisit: ShelfSeason.now()));
+  }
+
+  void _greetDone() {
+    if (mounted) setState(() => _greet = null);
+  }
+
+  /// Remembers the leaves the plant has shown.
+  void _plantShown(int leaves) {
+    if (!mounted) return;
+    CollectionScope.storeOf(context)
+        .updateSettings((s) => s.copyWith(plantLeaves: leaves));
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
@@ -127,7 +153,6 @@ class _ShelfViewState extends State<ShelfView> {
             ),
           )
         else ...[
-          const SliverToBoxAdapter(child: LongPressHint()),
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.m)),
           SliverLayoutBuilder(
             builder: (context, constraints) => SliverMainAxisGroup(
@@ -139,8 +164,15 @@ class _ShelfViewState extends State<ShelfView> {
                   ghost: series == null,
                 ),
                 // Where the cat may lie or the bird perch: a short step of
-                // its own under the last one.
-                const SliverToBoxAdapter(child: ShelfPerch()),
+                // its own under the last one, and the plant on another.
+                SliverToBoxAdapter(
+                  child: ShelfEnd(
+                    leaves: plantLeavesFor(collection.ownedCount),
+                    shown: collection.settings.plantLeaves,
+                    onShown: _plantShown,
+                    season: ShelfSeason.of(ShelfSeason.now()),
+                  ),
+                ),
                 // The last page, only when the shelf is longer than a screen.
                 if (_longerThanScreen(
                   mugs.length,
@@ -171,6 +203,20 @@ class _ShelfViewState extends State<ShelfView> {
     return newest;
   }
 
+  /// The mug the squirrel comes to greet, or null: the newest one when it
+  /// was added after the last visit ([squirrelDue]).
+  String? _squirrelFor(String? newestId, CollectionState collection) {
+    final added = newestId == null ? null : collection.entryOf(newestId)?.added;
+    if (added == null) return null;
+    return squirrelDue(
+          added: added,
+          lastVisit: collection.settings.squirrelVisit,
+          today: ShelfSeason.now(),
+        )
+        ? newestId
+        : null;
+  }
+
   /// True when [count] mugs on a page [width] wide stand taller than the
   /// [viewport] (the room the list scrolls in). A rough measure: a step, its
   /// mugs and their names, each row.
@@ -197,6 +243,8 @@ class _ShelfViewState extends State<ShelfView> {
     final slots = mugs.length + (ghost ? 1 : 0);
     final rows = (slots + columns - 1) ~/ columns;
     final steamId = _newest(mugs, collection);
+    final greetId = _greet ?? _squirrelFor(steamId, collection);
+    final season = ShelfSeason.of(ShelfSeason.now());
     Widget row(int index) {
       final from = index * columns;
       final to = math.min(from + columns, mugs.length);
@@ -213,6 +261,8 @@ class _ShelfViewState extends State<ShelfView> {
         Object.hashAll(copies),
         steamId != null && here.any((m) => m.id == steamId),
         hasGhost,
+        season,
+        greetId != null && here.any((m) => m.id == greetId),
       );
       final cached = _rows[index];
       if (cached != null && cached.signature == signature) return cached.row;
@@ -225,6 +275,10 @@ class _ShelfViewState extends State<ShelfView> {
         steamId: steamId,
         copies: copies,
         ghost: hasGhost,
+        season: season,
+        greetId: greetId,
+        onGreetStart: _greetStart,
+        onGreetDone: _greetDone,
       );
       _rows[index] = (signature: signature, row: built);
       return built;
@@ -401,6 +455,10 @@ class ShelfRow extends StatelessWidget {
     required this.copies,
     required this.steamId,
     this.ghost = false,
+    this.season,
+    this.greetId,
+    this.onGreetStart,
+    this.onGreetDone,
   });
 
   /// How much higher than the token the mugs' feet stand: the slot line
@@ -420,6 +478,14 @@ class ShelfRow extends StatelessWidget {
 
   /// True when the ghost mug takes the spot after the last mug of this row.
   final bool ghost;
+
+  /// The dressing of the season on the step, or null (summer).
+  final ShelfSeason? season;
+
+  /// The mug the squirrel greets, if it is one of this row's.
+  final String? greetId;
+  final ValueChanged<String>? onGreetStart;
+  final VoidCallback? onGreetDone;
 
   @override
   Widget build(BuildContext context) {
@@ -457,6 +523,15 @@ class ShelfRow extends StatelessWidget {
                   height: step,
                   child: PencilPlank(step: true, seed: 5 + row % 3),
                 ),
+                // The season lies on the step, under the mugs' feet.
+                if (season != null)
+                  ShelfDress.onStep(
+                    season: season!,
+                    left: 6 - AppSpacing.m,
+                    right: 6 - AppSpacing.m,
+                    stepBottom: stepShadow,
+                    seed: 57 + row % 3,
+                  ),
                 Padding(
                   padding: const EdgeInsets.only(
                     bottom:
@@ -488,6 +563,36 @@ class ShelfRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                // The squirrel stands in front, by the mug it greets.
+                if (greetId != null && mugs.any((m) => m.id == greetId))
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom:
+                        HomeBookTokens.stepFoot +
+                        stepShadow +
+                        ShelfRow.footLift,
+                    height: mugSize,
+                    child: Row(
+                      spacing: HomeBookTokens.shelfGap,
+                      children: [
+                        for (var i = 0; i < columns; i++)
+                          Expanded(
+                            child: i < mugs.length && mugs[i].id == greetId
+                                ? Align(
+                                    alignment: Alignment.bottomLeft,
+                                    child: ShelfSquirrel(
+                                      key: const ValueKey('squirrel'),
+                                      onStart: () =>
+                                          onGreetStart?.call(greetId!),
+                                      onDone: () => onGreetDone?.call(),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

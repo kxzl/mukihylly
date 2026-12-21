@@ -179,11 +179,8 @@ void main() {
       );
       await drain(tester);
       expect(store.value.entries, entries);
-      // Only the long-press hint counts its views; the slip writes nothing.
-      expect(
-        store.value.settings.copyWith(longPressHintViews: 0),
-        const AppSettings(),
-      );
+      // The slip writes no setting.
+      expect(store.value.settings, const AppSettings());
     });
 
     testWidgets('reduced motion: the same slip, faded in', (tester) async {

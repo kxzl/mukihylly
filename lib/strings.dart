@@ -1143,10 +1143,6 @@ abstract final class Strings {
   /// Filter chip: only the mugs on the wishlist.
   static String get filterWishlist => _t('filterWishlist', 'Wishlist');
 
-  /// A quiet hint above a mug list, shown the first few times.
-  static String get longPressHint =>
-      _t('longPressHint', 'Tip: press and hold a mug for quick actions.');
-
   /// Screen reader action on a mug that opens the quick actions menu.
   static String get menuAction => _t('menuAction', 'Quick actions');
 

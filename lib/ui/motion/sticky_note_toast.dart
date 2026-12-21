@@ -70,6 +70,7 @@ class StickyNoteToast extends StatefulWidget {
     this.actionLabel,
     this.onAction,
     this.stamp,
+    this.onGone,
   }) : assert((actionLabel == null) == (onAction == null));
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
@@ -96,6 +97,10 @@ class StickyNoteToast extends StatefulWidget {
   /// fade and does not thump.
   final String? stamp;
 
+  /// Called when the slip has left the tree for good, however it left (its
+  /// time, its button, a newer slip). It can be called more than once.
+  final VoidCallback? onGone;
+
   /// True while a slip is on the nearest [Overlay] of [context], so a quiet
   /// slip can wait instead of replacing it.
   static bool isShowing(BuildContext context) {
@@ -112,10 +117,12 @@ class StickyNoteToast extends StatefulWidget {
   /// replaced. The slip takes no touches, except that a slip with an
   /// [actionLabel] and an [onAction] has one button that does.
   ///
+  /// A slip with a button has no time limit while a screen reader is on.
+  ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
-  /// stays `MotionSpecs.noteHold` (1.8 s), an [isError] slip
+  /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
   /// `MotionSpecs.noteHoldError` (4 s) and a slip with a button
-  /// `MotionSpecs.noteHoldUndo` (4 s).
+  /// `MotionSpecs.noteHoldUndo` (10 s).
   static StickyNoteToastHandle show(
     BuildContext context, {
     required String message,
@@ -125,6 +132,7 @@ class StickyNoteToast extends StatefulWidget {
     String? actionLabel,
     VoidCallback? onAction,
     String? stamp,
+    VoidCallback? onGone,
   }) {
     final Duration holdFor =
         hold ??
@@ -166,13 +174,14 @@ class StickyNoteToast extends StatefulWidget {
                 actionLabel: actionLabel,
                 onAction: onAction,
                 stamp: stamp,
+                onGone: onGone,
               ),
             ),
           ),
         );
       },
     );
-    handle = StickyNoteToastHandle._(overlay, entry, key);
+    handle = StickyNoteToastHandle._(overlay, entry, key, onGone);
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
@@ -187,7 +196,9 @@ class StickyNoteToast extends StatefulWidget {
 
 /// Lets the caller peel a shown note off early, or find out it is gone.
 class StickyNoteToastHandle {
-  StickyNoteToastHandle._(this._overlay, this._entry, this._key);
+  StickyNoteToastHandle._(this._overlay, this._entry, this._key, this._onGone);
+
+  final VoidCallback? _onGone;
 
   final OverlayState _overlay;
   final OverlayEntry _entry;
@@ -215,6 +226,8 @@ class StickyNoteToastHandle {
     }
     _entry.remove();
     _entry.dispose();
+    // Also here: a slip replaced before its first frame has no state.
+    _onGone?.call();
   }
 }
 
@@ -237,9 +250,29 @@ class StickyNoteToastState extends State<StickyNoteToast>
   bool _started = false;
   bool _leaving = false;
 
+  /// True once the slip has risen.
+  bool _up = false;
+
+  /// True while a screen reader is on and the slip has a button: no clock.
+  bool _untimed = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final untimed =
+        widget.onAction != null &&
+        (MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
+    if (_started && untimed != _untimed && !_leaving) {
+      // The screen reader was switched while the slip was up.
+      _holdTimer?.cancel();
+      _holdTimer = untimed
+          ? null
+          : Timer(
+              (_up ? Duration.zero : _motion.noteIn) + widget.hold,
+              dismiss,
+            );
+    }
+    _untimed = untimed;
     _motion = AppMotion.of(context);
     _pose = _motion.reduced
         ? _reducedPose
@@ -249,9 +282,8 @@ class StickyNoteToastState extends State<StickyNoteToast>
     _stampIn = _stamp;
     // A note with a button counts its time from now, not from the end of the
     // rise: the rise needs frames, so a note that is left in the background
-    // mid-rise would otherwise offer its Undo again long after, when the
-    // photo janitor has deleted the file.
-    if (widget.onAction != null) {
+    // mid-rise would otherwise still be there long after.
+    if (widget.onAction != null && !_untimed) {
       _holdTimer = Timer(_motion.noteIn + widget.hold, dismiss);
     }
     _controller
@@ -261,9 +293,10 @@ class StickyNoteToastState extends State<StickyNoteToast>
 
   void _afterIn() {
     if (!mounted || _leaving) return;
+    _up = true;
     // The stamp comes down once the slip is up.
     if (widget.stamp != null && !_motion.reduced) _stamp.forward();
-    _holdTimer ??= Timer(widget.hold, dismiss);
+    if (!_untimed) _holdTimer ??= Timer(widget.hold, dismiss);
   }
 
   void _action() {
@@ -289,6 +322,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
     _holdTimer?.cancel();
     _controller.dispose();
     _stamp.dispose();
+    widget.onGone?.call();
     super.dispose();
   }
 
@@ -300,6 +334,8 @@ class StickyNoteToastState extends State<StickyNoteToast>
       liveRegion: true,
       container: true,
       label: widget.message,
+      // A slip with no clock can still be put away by a screen reader.
+      onDismiss: _untimed ? dismiss : null,
       child: MotionPoseBox(
         animation: _controller,
         pose: _pose,

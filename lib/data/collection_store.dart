@@ -9,6 +9,7 @@ import '../models/app_settings.dart';
 import '../models/collection_entry.dart';
 import '../models/owned_since.dart';
 import 'collection_file.dart';
+import 'undo_holds.dart';
 
 /// What the user owns and has chosen, right now.
 @immutable
@@ -115,6 +116,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// that leave belong to the collection kept aside, so their photo files
   /// stay (the photo janitor reads it).
   bool get keepingFiles => _keepingFiles;
+
+  /// The mugs with an Undo on offer: their photo files stay.
+  final UndoHolds undoHolds = UndoHolds();
 
   @override
   void dispose() {

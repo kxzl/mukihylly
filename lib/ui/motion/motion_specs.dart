@@ -8,14 +8,14 @@ import 'package:flutter/animation.dart';
 abstract final class MotionSpecs {
   /// How long an info toast stays before it peels off (owner decision,
   /// 2026-12-08).
-  static const Duration noteHold = Duration(milliseconds: 1800);
+  static const Duration noteHold = Duration(milliseconds: 4000);
 
   /// How long an error toast stays: longer, so the text can be read.
   static const Duration noteHoldError = Duration(milliseconds: 4000);
 
   /// How long a toast with an Undo button stays: long enough to notice it and
   /// reach for it.
-  static const Duration noteHoldUndo = Duration(milliseconds: 4000);
+  static const Duration noteHoldUndo = Duration(milliseconds: 10000);
 
   /// How long a slip with a rubber stamp stays: the stamp lands after the slip
   /// is up, so the slip keeps its 1.8 s after that.

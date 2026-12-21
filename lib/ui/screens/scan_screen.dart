@@ -898,6 +898,8 @@ class _ScanScreenState extends State<ScanScreen>
   /// Starts the Undo chip's whole countdown over.
   void _armUndo() {
     _undoTimer?.cancel();
+    // No clock while a screen reader is on.
+    if (MediaQuery.maybeAccessibleNavigationOf(context) ?? false) return;
     _undoTimer = Timer(MotionSpecs.noteHoldUndo, _forgetUndo);
   }
 

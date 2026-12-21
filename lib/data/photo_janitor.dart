@@ -8,8 +8,9 @@ import 'photo_store.dart';
 /// Deletes the photo file of a mug whose mark was removed, so no orphan stays
 /// in `<documents>/photos/`.
 ///
-/// The delete waits [grace], so the Undo on the "removed" note can still put
-/// the entry back with its photo. When the grace ends, the file is deleted only
+/// The delete waits [grace], and longer while an Undo for the mug is on offer
+/// ([CollectionStore.undoHolds]), so Undo can still put the entry back with its
+/// photo. When both are over, the file is deleted only
 /// if its mug has not come back and no entry points to it. A mug is scheduled
 /// once. The wait is keyed by mug id, because a photo path is always
 /// `photos/<mug id>.png` or `.webp`: a mug that is marked again (undo, import,
@@ -23,15 +24,15 @@ class PhotoJanitor {
     this.grace = defaultGrace,
   });
 
-  /// The Undo note leaves `MotionSpecs.noteHoldUndo` (4 s) after its flip-in,
-  /// by the clock, also in the background. The default is far longer, so the
-  /// file is there for as long as the button is.
-  static const Duration defaultGrace = Duration(seconds: 30);
+  /// The shortest wait. An Undo that lasts longer holds the file itself; this
+  /// stays far longer than the Undo note (`MotionSpecs.noteHoldUndo`, 10 s) as
+  /// a second safety.
+  static const Duration defaultGrace = Duration(seconds: 45);
 
   final CollectionStore collection;
   final PhotoStore photos;
 
-  /// How long after the removal the file is deleted. Longer than the Undo note.
+  /// The least time after the removal before the file is deleted.
   final Duration grace;
 
   /// Mug id to its waiting delete.
@@ -49,6 +50,7 @@ class PhotoJanitor {
     _started = true;
     _last = collection.value;
     collection.addListener(_changed);
+    collection.undoHolds.addListener(_released);
   }
 
   /// Stops watching and cancels the waiting deletes.
@@ -56,6 +58,7 @@ class PhotoJanitor {
     if (!_started) return;
     _started = false;
     collection.removeListener(_changed);
+    collection.undoHolds.removeListener(_released);
     for (final w in _waiting.values) {
       w.timer.cancel();
     }
@@ -86,9 +89,16 @@ class PhotoJanitor {
       }
       if (kept.contains(path.toLowerCase())) continue;
       _waiting[mugId] = _Waiting(
-        path.toLowerCase(),
+        path,
         Timer(grace, () => _delete(mugId, path)),
       );
+    }
+  }
+
+  /// An Undo ended: deletes what had already waited its [grace].
+  void _released() {
+    for (final e in _waiting.entries.toList()) {
+      if (!e.value.timer.isActive) _delete(e.key, e.value.path);
     }
   }
 
@@ -100,6 +110,8 @@ class PhotoJanitor {
   };
 
   Future<void> _delete(String mugId, String path) async {
+    // Still on offer: it stays in the list, and [_released] comes back to it.
+    if (collection.undoHolds.holds(mugId)) return;
     _waiting.remove(mugId);
     final now = collection.value;
     if (now.entries.containsKey(mugId)) return;
@@ -109,6 +121,7 @@ class PhotoJanitor {
       // delete asks again, inside the lock of the mug, whether the mug is
       // still absent: an import may have brought it back with either format.
       bool absent(String p) =>
+          !collection.undoHolds.holds(mugId) &&
           !collection.value.entries.containsKey(mugId) &&
           !_paths(collection.value).contains(p.toLowerCase());
       await photos.deleteAtIf(path, () => absent(path));
@@ -121,7 +134,10 @@ class PhotoJanitor {
 }
 
 class _Waiting {
-  const _Waiting(this.key, this.timer);
+  _Waiting(this.path, this.timer) : key = path.toLowerCase();
+
+  /// The path as the removed entry had it.
+  final String path;
 
   /// The lowercased path, for the "still in use" check.
   final String key;

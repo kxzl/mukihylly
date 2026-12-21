@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import '../ui_scale.dart';
 import 'tab_strip_painters.dart';
 
 /// One index tab: its glyph, its label and the note tint of its paper.
@@ -26,8 +27,8 @@ class BookTabItem {
 /// `StickerDiscPainter`: cached pictures, no blur, no layer).
 ///
 /// Every slot is at least `BookTokens.tabMinHeight` tall and the strip's
-/// full width share; a label wraps to two lines and the strip grows for it,
-/// so nothing clips at text scale 2.0.
+/// full width share; a label stays on one line and shrinks to fit,
+/// so no word breaks or clips at text scale 2.0.
 ///
 /// A newly chosen item rises into its disc with one overshoot
 /// (`BookMotion.tabSpringCurve`, `tabSpringEnd`); the one it replaces sinks
@@ -55,7 +56,7 @@ class BookTabs extends StatelessWidget {
           ?.value ??
       0;
 
-  /// The height of the bar at rest with one-line labels, safe area
+  /// The height of the bar at rest safe area
   /// excluded: the disc's pop, the strip and its float.
   static const double restHeight =
       BookTokens.stripPop + BookTokens.stripBody + BookTokens.stripFloat;
@@ -126,7 +127,7 @@ class _TabSlot extends StatefulWidget {
   final VoidCallback onTap;
 
   /// Height of the icon zone, and the icon's size at rest.
-  static const double zone = 32, icon = 30, inDisc = 26;
+  static const double zone = 36, icon = AppIconSizes.medium;
 
   @override
   State<_TabSlot> createState() => _TabSlotState();
@@ -247,7 +248,7 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final item = widget.item;
     final selected = widget.selected;
-    const zone = _TabSlot.zone, icon = _TabSlot.icon, inDisc = _TabSlot.inDisc;
+    const zone = _TabSlot.zone, icon = _TabSlot.icon;
     final style = context.pencil;
     final c = style.colors;
     return PencilPressable(
@@ -297,7 +298,7 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
                                   ),
                                 PencilIcon(
                                   item.glyph,
-                                  size: rise > 0.5 ? inDisc : icon,
+                                  size: icon,
                                   ink: rise > 0.5 ? c.noteInk : c.ink,
                                 ),
                               ],
@@ -309,18 +310,22 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  item.label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: pencilLabelStyle(
-                    context,
-                    AppTextSizes.caption,
-                    selected ? c.ink : c.inkSoft,
-                    weight: selected
-                        ? AppFontWeights.title
-                        : AppFontWeights.label,
+                // One line that shrinks: a word never breaks or is cut.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    textScaler: cappedTextScaler(context, AppTextSizes.word),
+                    style: pencilLabelStyle(
+                      context,
+                      AppTextSizes.word,
+                      selected ? c.ink : c.inkSoft,
+                      weight: selected
+                          ? AppFontWeights.title
+                          : AppFontWeights.label,
+                    ),
                   ),
                 ),
               ],

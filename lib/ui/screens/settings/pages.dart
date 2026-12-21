@@ -1,0 +1,230 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../../data/scene_pack_library.dart';
+import '../../../models/app_settings.dart';
+import '../../../strings.dart';
+import '../../../theme/app_theme.dart';
+import '../../backup_scope.dart';
+import '../../collection_scope.dart';
+import '../../motion/sticky_note_toast.dart';
+import '../../routes.dart';
+import '../../widgets/sub_page.dart';
+import 'backup_actions.dart';
+import 'backup_rows.dart';
+import 'catalog_row.dart';
+import 'note_row.dart';
+import 'pictures_row.dart';
+import 'printed_panel.dart';
+import 'quick_scan_row.dart';
+import 'restore_aside_row.dart';
+import 'scene_pack_row.dart';
+import 'scenes.dart';
+import 'setting_row.dart';
+import 'setting_segments.dart';
+
+/// A short page under Settings: its rows, split by pencil rules.
+class _RowsPage extends StatelessWidget {
+  const _RowsPage({required this.title, required this.rows});
+
+  final String title;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => SubPage.slivers(
+    title: title,
+    slivers: [
+      SliverList.separated(
+        itemCount: rows.length,
+        itemBuilder: (context, index) => rows[index],
+        separatorBuilder: (context, index) => const PrintedRule(),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.l)),
+    ],
+  );
+}
+
+/// Keep my mugs safe: what is true now, one button, then the automatic copy,
+/// bringing a copy back and moving to a new phone.
+class SafeScreen extends StatelessWidget {
+  const SafeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => _RowsPage(
+    title: Strings.safeTitle,
+    rows: [
+      const CopyNowRow(),
+      if (BackupScope.autoCopyOf(context).supported) const AutoCopyRow(),
+      RestoreAsideRow(
+        child: NoteRow(
+          title: Strings.importTitle,
+          state: Strings.importState,
+          arrow: true,
+          onTap: () => importBackup(context),
+        ),
+      ),
+      NoteRow(
+        title: Strings.newPhoneTitle,
+        state: Strings.newPhoneState,
+        arrow: true,
+        onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
+      ),
+      const RemindRow(),
+      const BackupSizeRow(),
+      const DataStaysRow(),
+    ],
+  );
+}
+
+/// Pictures and camera: the downloads.
+class PicturesScreen extends StatelessWidget {
+  const PicturesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => _RowsPage(
+    title: Strings.picturesPageTitle,
+    rows: const [PicturesRow(), ScenePackRow(), QuickScanRow(), CatalogRow()],
+  );
+}
+
+/// Look: scenery, light or dark, motion.
+class LookScreen extends StatelessWidget {
+  const LookScreen({super.key});
+
+  // The Scenery row names the chosen scene, which may come from the scene
+  // pack: it rebuilds when the pack comes or goes.
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: ScenePackLibrary.installed,
+    builder: (context, _, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
+    final settings = CollectionScope.of(context).settings;
+    final store = CollectionScope.storeOf(context);
+    final scene = sceneById(
+      settings.scenery,
+      unlocked: settings.unlockedScenes,
+    );
+    return _RowsPage(
+      title: Strings.groupLook,
+      rows: [
+        NoteRow(
+          title: Strings.sceneryTitle,
+          state: scene == null
+              ? Strings.sceneryRandomState
+              : Strings.sceneryFixedState(scene.title),
+          arrow: true,
+          onTap: () => Navigator.of(context).pushNamed(AppRoutes.scenery),
+        ),
+        SettingRow<ThemeSetting>(
+          title: Strings.themeTitle,
+          state: switch (settings.theme) {
+            ThemeSetting.system => Strings.themeSystemState,
+            ThemeSetting.light => Strings.themeLightState,
+            ThemeSetting.dark => Strings.themeDarkState,
+          },
+          options: [
+            SegmentOption(ThemeSetting.system, Strings.themeSystem),
+            SegmentOption(ThemeSetting.light, Strings.themeLight),
+            SegmentOption(ThemeSetting.dark, Strings.themeDark),
+          ],
+          value: settings.theme,
+          onChanged: (v) => store.updateSettings((s) => s.copyWith(theme: v)),
+        ),
+        SettingRow<MotionSetting>(
+          title: Strings.motionTitle,
+          state: switch (settings.motion) {
+            MotionSetting.system => Strings.motionSystemState,
+            MotionSetting.full => Strings.motionFullState,
+            MotionSetting.reduced => Strings.motionReducedState,
+          },
+          options: [
+            SegmentOption(MotionSetting.system, Strings.motionSystem),
+            SegmentOption(MotionSetting.full, Strings.motionFull),
+            SegmentOption(MotionSetting.reduced, Strings.motionReduced),
+          ],
+          value: settings.motion,
+          onChanged: (v) {
+            store.updateSettings((s) => s.copyWith(motion: v));
+            // A small answer to a choice that can feel like a confession.
+            if (v == MotionSetting.reduced && settings.motion != v) {
+              StickyNoteToast.show(context, message: Strings.answerStill);
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// My mugs: what the app opens with, the order, the money and the camera's
+/// own adding.
+class MyMugsScreen extends StatelessWidget {
+  const MyMugsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = CollectionScope.of(context).settings;
+    final store = CollectionScope.storeOf(context);
+    void change(AppSettings Function(AppSettings) edit) =>
+        store.updateSettings(edit);
+    return _RowsPage(
+      title: Strings.tabShelf,
+      rows: [
+        SettingRow<HomeView>(
+          title: Strings.defaultViewTitle,
+          state: switch (settings.homeView) {
+            HomeView.shelf => Strings.defaultViewShelfState,
+            HomeView.missing => Strings.defaultViewMissingState,
+          },
+          options: [
+            SegmentOption(HomeView.shelf, Strings.tabShelf),
+            SegmentOption(HomeView.missing, Strings.tabMissing),
+          ],
+          value: settings.homeView,
+          onChanged: (v) => change((s) => s.copyWith(homeView: v)),
+        ),
+        SettingRow<SortOrder>(
+          title: Strings.sortTitle,
+          state: switch (settings.sort) {
+            SortOrder.name => Strings.sortNameState,
+            SortOrder.year => Strings.sortYearState,
+            SortOrder.series => Strings.sortSeriesState,
+            SortOrder.owned => Strings.sortOwnedState,
+          },
+          options: [
+            SegmentOption(SortOrder.name, Strings.sortName),
+            SegmentOption(SortOrder.year, Strings.sortYear),
+            SegmentOption(SortOrder.series, Strings.sortSeries),
+            SegmentOption(SortOrder.owned, Strings.sortOwned),
+          ],
+          value: settings.sort,
+          onChanged: (v) => change((s) => s.copyWith(sort: v)),
+        ),
+        SettingRow<DisplayCurrency>(
+          title: Strings.currencyTitle,
+          state: Strings.currencyState(settings.currency.code),
+          note: Strings.currencyNote,
+          options: [
+            for (final c in DisplayCurrency.values) SegmentOption(c, c.code),
+          ],
+          value: settings.currency,
+          onChanged: (v) => change((s) => s.copyWith(currency: v)),
+        ),
+        SettingRow<bool>(
+          title: Strings.scanAutoTitle,
+          state: settings.autoAddScans
+              ? Strings.scanAutoOnState
+              : Strings.scanAutoOffState,
+          options: [
+            SegmentOption(false, Strings.settingOff),
+            SegmentOption(true, Strings.settingOn),
+          ],
+          value: settings.autoAddScans,
+          onChanged: (v) => change((s) => s.copyWith(autoAddScans: v)),
+        ),
+      ],
+    );
+  }
+}

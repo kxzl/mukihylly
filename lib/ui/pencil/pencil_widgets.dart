@@ -259,6 +259,8 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
             lift: lift,
             child: Padding(
               padding: EdgeInsets.symmetric(
+                // Room for a second line inside the pill.
+                vertical: AppSpacing.s,
                 horizontal:
                     _T.buttonBand +
                     _T.calmSide +
@@ -275,9 +277,12 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                     _T.buttonGlyph,
                     color,
                     disabled: onPressed == null,
+                    // Two lines before it is cut: large text must not hide
+                    // what the button does.
                     Text(
                       label,
-                      maxLines: 1,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: pencilLabelStyle(
                         context,

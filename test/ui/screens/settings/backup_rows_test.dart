@@ -12,6 +12,7 @@ import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/backup_rows.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
@@ -29,9 +30,10 @@ class CountingBackup extends BackupService {
   int exports = 0;
 
   @override
-  Future<void> exportAndShare() async {
+  Future<bool> exportAndShare() async {
     exports++;
     status?.noteFileMade();
+    return true;
   }
 }
 
@@ -118,7 +120,7 @@ Future<Rig> pump(
   BackupStatus? status,
   BackupSize size = BackupSize.empty,
   bool supported = true,
-  String route = AppRoutes.settings,
+  String route = AppRoutes.safe,
   Map<String, CollectionEntry>? entries,
 }) async {
   tester.view.physicalSize = const Size(800, 6000);
@@ -167,31 +169,34 @@ void main() {
   tearDown(() => L10n.setLanguage('en'));
 
   group('Settings, Backup', () {
-    testWidgets('says the data stays on the phone, and who cannot help', (
-      tester,
-    ) async {
+    testWidgets('says who has the mugs, and who cannot help', (tester) async {
       await pump(tester);
 
-      expect(find.text(Strings.backupStaysTitle), findsOneWidget);
       expect(find.text(Strings.backupStaysBody), findsOneWidget);
       expect(find.text(Strings.backupAndroidNote), findsOneWidget);
-      expect(Strings.backupStaysBody, contains('We collect nothing'));
     });
 
-    testWidgets('the export row says when the last file was made', (
-      tester,
-    ) async {
+    testWidgets('says the last copy: never, then its date', (tester) async {
       final rig = await pump(tester);
-      expect(find.text(Strings.exportState), findsOneWidget);
+      expect(find.text(Strings.onlyOnPhone), findsOneWidget);
+      expect(find.text(Strings.lastCopyNever), findsOneWidget);
 
-      rig.status.noteFileMade();
+      await tester.tap(find.widgetWithText(PencilButton, Strings.copyNow));
+      await tester.pump();
       await tester.pump();
 
-      expect(find.text(Strings.exportState), findsNothing);
+      expect(rig.backup.exports, 1);
+      expect(find.text(Strings.onlyOnPhone), findsNothing);
       expect(
-        find.text(Strings.exportLast(rig.status.lastFileAt!)),
+        find.text(Strings.lastCopyOn(rig.status.lastFileAt!)),
         findsOneWidget,
       );
+      expect(find.text(Strings.changesSinceCopy), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+
+      rig.store.toggle('b', Mark.owned);
+      await tester.pump();
+      expect(find.text(Strings.changesSinceCopy), findsOneWidget);
     });
 
     testWidgets('the size row shows the size and no warning when small', (
@@ -239,38 +244,31 @@ void main() {
       expect(rig.status.remindersOff, isFalse);
     });
 
-    testWidgets('"Getting a new phone?" opens the five steps', (tester) async {
-      await pump(tester);
+    testWidgets('the new phone page has three steps and two buttons', (
+      tester,
+    ) async {
+      final rig = await pump(tester);
 
       await tester.tap(find.text(Strings.newPhoneTitle));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.newPhoneHeading), findsOneWidget);
       for (final (i, step) in [
         Strings.newPhoneStep1,
         Strings.newPhoneStep2,
         Strings.newPhoneStep3,
-        Strings.newPhoneStep4,
-        Strings.newPhoneStep5,
       ].indexed) {
         expect(find.text('${i + 1}. $step'), findsOneWidget);
       }
-      expect(find.text(Strings.newPhoneSwitch), findsOneWidget);
-      // The steps name the real rows, in the language in use.
-      expect(Strings.newPhoneStep1, contains(Strings.exportTitle));
-      expect(Strings.newPhoneStep4, contains(Strings.importTitle));
-      expect(Strings.newPhoneStep5, contains(Strings.copyTitle));
-    });
-
-    testWidgets('the new phone page reads in every language', (tester) async {
-      for (final code in L10n.supported) {
-        L10n.setLanguage(code);
-        expect(Strings.newPhoneStep1, contains(Strings.groupBackup));
-        expect(Strings.newPhoneStep4, contains(Strings.importReplace));
-        expect(Strings.newPhoneStep1, isNot(contains('{')), reason: code);
-        expect(Strings.newPhoneStep4, isNot(contains('{')), reason: code);
-        expect(Strings.newPhoneStep5, isNot(contains('{')), reason: code);
-      }
+      expect(find.text(Strings.newPhoneKeep), findsOneWidget);
+      expect(
+        find.widgetWithText(PencilButton, Strings.newPhoneGet),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(PencilButton, Strings.newPhoneSend));
+      await tester.pump();
+      await tester.pump();
+      expect(rig.backup.exports, 1);
+      await tester.pump(const Duration(seconds: 6));
     });
   });
 
@@ -286,7 +284,7 @@ void main() {
 
       expect(find.text(Strings.copyTitle), findsOneWidget);
       expect(find.text(Strings.copyBody), findsOneWidget);
-      expect(find.text(Strings.copyNow), findsNothing);
+      expect(find.text(Strings.copyFolderNow), findsNothing);
 
       await tester.tap(find.text(Strings.copyPick));
       await tester.pump();
@@ -298,7 +296,7 @@ void main() {
         find.textContaining(Strings.copyFolder('Mukihylly copies')),
         findsOneWidget,
       );
-      expect(find.textContaining('Last copy:'), findsOneWidget);
+      expect(find.textContaining('Last copy:'), findsWidgets);
       expect(find.text(Strings.copySaved), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
     });
@@ -310,7 +308,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 6));
 
-      await tester.tap(find.text(Strings.copyNow));
+      await tester.tap(find.text(Strings.copyFolderNow));
       await tester.pump();
       await tester.pump();
       expect(rig.copy.copies, 1);
@@ -492,10 +490,10 @@ void main() {
       for (final code in L10n.supported) {
         L10n.setLanguage(code);
         final texts = [
-          Strings.backupStaysTitle,
+          Strings.safeTitle,
           Strings.backupStaysBody,
           Strings.backupAndroidNote,
-          Strings.exportLast(DateTime(2026, 12, 19)),
+          Strings.lastCopyOn(DateTime(2026, 12, 19)),
           Strings.copyTitle,
           Strings.copyBody,
           Strings.copyLast(DateTime(2026, 12, 19)),
@@ -527,13 +525,18 @@ void main() {
           Strings.remindAction,
           Strings.newPhoneTitle,
           Strings.newPhoneState,
-          Strings.newPhoneHeading,
           Strings.newPhoneStep1,
           Strings.newPhoneStep2,
           Strings.newPhoneStep3,
-          Strings.newPhoneStep4,
-          Strings.newPhoneStep5,
-          Strings.newPhoneSwitch,
+          Strings.newPhoneSend,
+          Strings.newPhoneGet,
+          Strings.newPhoneKeep,
+          Strings.onlyOnPhone,
+          Strings.lastCopyNever,
+          Strings.changesSinceCopy,
+          Strings.copyMade,
+          Strings.copyNotSent,
+          Strings.copyFolderNow,
           Strings.aboutNoData,
           Strings.aboutNoGuarantee,
         ];
@@ -552,14 +555,14 @@ void main() {
           // Not left in English: a translation exists for every new text.
           L10n.setLanguage('en');
           final en = [
-            Strings.backupStaysTitle,
+            Strings.safeTitle,
             Strings.copyBody,
             Strings.remindAction,
             Strings.aboutNoGuarantee,
           ];
           L10n.setLanguage(code);
           for (final (i, t) in [
-            Strings.backupStaysTitle,
+            Strings.safeTitle,
             Strings.copyBody,
             Strings.remindAction,
             Strings.aboutNoGuarantee,

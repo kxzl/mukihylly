@@ -2,41 +2,58 @@
 import 'package:flutter/material.dart';
 
 import '../../strings.dart';
+import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
 import '../widgets/sub_page.dart';
-import 'thanks/text_card.dart';
+import 'settings/backup_actions.dart';
+import 'settings/printed_panel.dart';
+import 'settings/setting_text.dart';
 
-/// "Getting a new phone?": five steps to bring the collection along, and a
-/// line for a switch between Android and iPhone.
+/// Moving to a new phone: three steps, with the button for each phone in its
+/// step.
 class NewPhoneScreen extends StatelessWidget {
   const NewPhoneScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final steps = [
-      Strings.newPhoneStep1,
-      Strings.newPhoneStep2,
-      Strings.newPhoneStep3,
-      Strings.newPhoneStep4,
-      Strings.newPhoneStep5,
+    String line(int number, String text) => '$number. $text';
+    Widget step(int number, String text, [Widget? button]) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(line(number, text), style: settingTitle(context)),
+        if (button != null) ...[const SizedBox(height: AppSpacing.sm), button],
+      ],
+    );
+    final rows = [
+      step(
+        1,
+        Strings.newPhoneStep1,
+        PencilButton(
+          label: Strings.newPhoneSend,
+          onPressed: () => exportBackup(context),
+        ),
+      ),
+      step(2, Strings.newPhoneStep2),
+      step(
+        3,
+        Strings.newPhoneStep3,
+        PencilButton(
+          label: Strings.newPhoneGet,
+          index: 1,
+          onPressed: () => importBackup(context),
+        ),
+      ),
+      Text(Strings.newPhoneKeep, style: settingState(context)),
     ];
     return SubPage.slivers(
       title: Strings.newPhoneTitle,
-      gagSpots: const [TextGags.doodle],
       slivers: [
-        SliverList.list(
-          children: [
-            TextSections(
-              [
-                Strings.newPhoneHeading,
-                for (var i = 0; i < steps.length; i++) '${i + 1}. ${steps[i]}',
-                Strings.newPhoneSwitch,
-              ],
-              strongFirst: true,
-              doodle: PencilDoodleKind.box,
-            ),
-          ],
+        SliverList.separated(
+          itemCount: rows.length,
+          itemBuilder: (context, index) => rows[index],
+          separatorBuilder: (context, index) => const PrintedRule(),
         ),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.l)),
       ],
     );
   }

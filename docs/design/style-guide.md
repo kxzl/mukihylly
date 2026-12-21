@@ -200,7 +200,7 @@ Book map:
 | Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
-| Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
+| Settings and its pages, About, Say thanks, My photo | Low wall (21 %), endpaper print | A small doodle per contents line, chosen options | Lines and rows split by rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
 | Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The warm line (it points to the ghost mug) |
 | Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
@@ -369,9 +369,12 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
   filtered to one series has no ghost mug. On the empty shelf it is the only mug, between the cat and the dog.
   There are no first-run tips: the empty shelf explains itself with its printed line and the ghost mug (owner: tips
   are a sign of a design that is not clear).
-- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp
-  hit area (`RibbonBookmark`).
-- **Dog-ear.** Back on every pushed page: the top-left corner folded over, 48 dp, with the back glyph (`DogEarBack`).
+- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 32 dp gear
+  with the word "Settings" under it, at least 60 x 96 dp and wider for a longer word (`RibbonBookmark`).
+- **Dog-ear.** Back on every pushed page: the top-left corner folded over, at least 80 x 64 dp, active to the very edge
+  of the screen, a 32 dp arrow with the word "Back" (`DogEarBack`).
+- **Words on pieces.** Tabs, ribbon and Back use 16 sp, grow to about 21 dp on screen, stay on one line and shrink
+  rather than break (`cappedTextScaler`). Tab icons are 32 dp; the strip uses the page width (at most 480 dp).
 - **Sticky note.** Near-square note in a tint, radius 2 dp, a strip of drawn tape or a pin on top, fixed tilt between
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
@@ -545,12 +548,12 @@ Warm and cosy, short, no puns. Buttons stay plain verbs.
 | Catalog updated | New mugs have arrived. |
 | Something failed | That did not work. Your mugs are safe. |
 
-## 12. Settings: the note pad
+## 12. Settings: the contents page
 
-The inside cover: the scene under a paper wash, one pinned sticky note per group in the note tints. Each note has a
-hand-lettered title, a tiny doodle, and its rows as pencil-ruled lines. Choices with 2 or 3 options are inline pill
-chips; longer lists (scenes) open their own note. On a lavender note a selected chip takes the spruce wash
-(`PencilChip(selectedTint:)`), so the state shows by more than the tick; lamp is too light for cream text at night.
+The inside cover. Text size and language are chip groups on the first page; every other group is one line with a small
+doodle, its name, its state in words and a forward mark, and opens a short page of rows split by pencil rules. The
+doodle gives its room away at large text. Choices with 2 or 4 options are inline chips; longer lists (scenes) open
+their own page.
 
 ## 13. Performance
 

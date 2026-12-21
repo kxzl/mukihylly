@@ -16,7 +16,11 @@ Finder _pill(String row, String label) => find.descendant(
   matching: find.widgetWithText(SettingSegment, label),
 );
 
-Future<void> _open(WidgetTester tester, AppSettings settings) async {
+Future<void> _open(
+  WidgetTester tester,
+  AppSettings settings, [
+  String route = AppRoutes.settings,
+]) async {
   tester.view
     ..physicalSize = const Size(800, 4000)
     ..devicePixelRatio = 1;
@@ -27,9 +31,7 @@ Future<void> _open(WidgetTester tester, AppSettings settings) async {
       collection: fakeCollection(settings: settings),
     ),
   );
-  tester
-      .state<NavigatorState>(find.byType(Navigator))
-      .pushNamed(AppRoutes.settings);
+  tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route);
   await tester.pumpAndSettle();
 }
 
@@ -72,7 +74,7 @@ void main() {
   testWidgets('reduced motion is answered with "We will sit still."', (
     tester,
   ) async {
-    await _open(tester, const AppSettings());
+    await _open(tester, const AppSettings(), AppRoutes.look);
     await _pick(tester, Strings.motionTitle, Strings.motionReduced);
     expect(find.text(Strings.answerStill), findsOneWidget);
     await _drain(tester);
@@ -83,7 +85,7 @@ void main() {
   });
 
   testWidgets('other settings are not answered', (tester) async {
-    await _open(tester, const AppSettings());
+    await _open(tester, const AppSettings(), AppRoutes.look);
     await _pick(tester, Strings.themeTitle, Strings.themeDark);
     expect(find.text(Strings.answerBigText), findsNothing);
     expect(find.text(Strings.answerStill), findsNothing);

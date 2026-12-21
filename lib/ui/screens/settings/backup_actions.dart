@@ -27,14 +27,21 @@ void _error(BuildContext context, String message) {
   );
 }
 
-/// The "Export my collection" row: writes the backup file and opens the share
-/// sheet. A second tap while the file is being made does nothing.
+/// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
+/// sheet. A second tap while the file is being made does nothing. After the
+/// sheet closes it says only what is known.
 Future<void> exportBackup(BuildContext context) async {
   final service = BackupScope.of(context);
   if (service.busy) return;
   service.busy = true;
   try {
-    await service.exportAndShare();
+    final sent = await service.exportAndShare();
+    if (context.mounted) {
+      StickyNoteToast.show(
+        context,
+        message: sent ? Strings.copyMade : Strings.copyNotSent,
+      );
+    }
   } on BackupException catch (e) {
     if (context.mounted) _error(context, backupProblemText(e.problem));
   } catch (_) {
@@ -44,7 +51,7 @@ Future<void> exportBackup(BuildContext context) async {
   }
 }
 
-/// The "Import a backup" row: picks a file, checks it, asks before it replaces
+/// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
 /// anything, then restores it. Any problem leaves the collection as it was
 /// and shows a message.
 Future<void> importBackup(BuildContext context) async {
@@ -70,7 +77,7 @@ Future<void> importBackup(BuildContext context) async {
     } else {
       StickyNoteToast.show(
         context,
-        message: Strings.importDone(preview.mugs, preview.photos),
+        message: Strings.importDone(preview.owned, preview.photos),
       );
     }
   } on BackupException catch (e) {
@@ -122,7 +129,7 @@ class _ImportDialogState extends State<_ImportDialog> {
   @override
   Widget build(BuildContext context) {
     final preview = widget.preview;
-    final now = widget.service.store.value.entries.length;
+    final now = widget.service.store.value;
     return PopScope(
       // Back does not close the note while it restores: the restore pops it.
       canPop: !_working,
@@ -134,8 +141,14 @@ class _ImportDialogState extends State<_ImportDialog> {
           children: [
             Text(Strings.importConfirmBody),
             const SizedBox(height: AppSpacing.s),
-            Text(Strings.importFileHas(preview.mugs, preview.photos)),
-            Text(Strings.importYouHave(now)),
+            Text(Strings.importYouHave(now.ownedCount, now.wishlistIds.length)),
+            Text(
+              Strings.importFileHas(
+                preview.owned,
+                preview.wanted,
+                preview.photos,
+              ),
+            ),
             if (_working) Text(Strings.importWorking),
           ],
         ),

@@ -147,16 +147,26 @@ Future<void> main() async {
       );
     }
   }
+  final app = MukihyllyApp(
+    repository: repository,
+    collection: collection,
+    refresh: refresh,
+    imagePack: imagePack,
+    scenePack: scenePack,
+    images: images,
+    random: Random(sceneSeed),
+  );
+  // `text=1.54` stands for a phone set to large text.
   runApp(
-    MukihyllyApp(
-      repository: repository,
-      collection: collection,
-      refresh: refresh,
-      imagePack: imagePack,
-      scenePack: scenePack,
-      images: images,
-      random: Random(sceneSeed),
-    ),
+    config.phoneText == 1
+        ? app
+        : Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQueryData.fromView(View.of(context))
+                  .copyWith(textScaler: TextScaler.linear(config.phoneText)),
+              child: app,
+            ),
+          ),
   );
 }
 

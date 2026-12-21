@@ -146,11 +146,15 @@ void main() {
 
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);
+    // Wide enough that both sides of the header take the same room (the test
+    // font makes the ribbon's word far wider than the real one does).
+    tester.view.physicalSize = const Size(600, 800);
+    await tester.pumpAndSettle();
 
     // Centred on the page between the gutter and the page stack.
     expect(
       tester.getCenter(find.byType(PencilSignTitle)).dx,
-      closeTo((BookGutter.width + 360 - BookTokens.stackEdge) / 2, 1),
+      closeTo((BookGutter.width + 600 - BookTokens.stackEdge) / 2, 1),
     );
   });
 
@@ -424,11 +428,16 @@ void main() {
     walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
     int at(String label) => order.indexWhere((l) => l.contains(label));
     final reason = order.join(' | ');
-    expect(at(Strings.appName), greaterThanOrEqualTo(0), reason: reason);
-    expect(at(Strings.navSettings), greaterThan(at(Strings.appName)));
+    final sign = order.indexOf(Strings.tabMissing);
+    expect(sign, greaterThanOrEqualTo(0), reason: reason);
+    expect(at(Strings.navSettings), greaterThan(sign));
     // The tabs are the last of the page.
-    expect(at(Strings.tabShelf), greaterThan(at('Alpha Mug')), reason: reason);
-    expect(at(Strings.navOverview), greaterThan(at(Strings.tabMissing)));
+    expect(
+      order.lastIndexOf(Strings.tabShelf),
+      greaterThan(at('Alpha Mug')),
+      reason: reason,
+    );
+    expect(order.lastIndexOf(Strings.tabMissing), order.length - 2);
     expect(order.last, Strings.navOverview, reason: reason);
     // TODO(A): the page puts its header after the content (the sign and the
     // ribbon should come first, page plan section 2); a change in BookPage.

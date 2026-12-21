@@ -3,12 +3,9 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../book/book.dart';
-import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
-import '../routes.dart';
 import '../scene/scene_backdrop.dart';
 import '../scene/scene_diorama.dart';
 import '../scene/scene_front.dart';
@@ -32,7 +29,7 @@ enum SubPageBackdrop {
 
 /// The old form of [SubPage], kept for Mug detail, Overview and My photo until
 /// package D moves them to a `BookPage`, then it goes with the wash token.
-/// A screen with a pencil sticker back button and a hanging sign title:
+/// A screen with the Back corner and a hanging sign title:
 /// everything but Home. The session's scene (the one Home shows) stands
 /// behind it, washed or not as [backdrop] says; the body sits under the
 /// sign. The title wraps at word breaks, so a long one or a large text size
@@ -61,10 +58,6 @@ class _LegacySubPage extends StatefulWidget {
   /// diorama page.
   final SubPageBackdrop backdrop;
 
-  /// The room the back button takes on the left, and the same on the right so
-  /// the sign stays centred.
-  static const double _side = AppSizes.tap + AppSpacing.sm;
-
   /// The sub-page sign is the small one: the smallest size that still has the
   /// word-by-word tilt, on a short string, so it takes about 68 dp, not 88.
   static const double _signSize = PencilTokens.handJitterFrom;
@@ -87,7 +80,6 @@ class _LegacySubPageState extends State<_LegacySubPage> {
   @override
   Widget build(BuildContext context) {
     final _LegacySubPage(:title, :body, :backdrop) = widget;
-    const side = _LegacySubPage._side;
     final page = SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,23 +87,7 @@ class _LegacySubPageState extends State<_LegacySubPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  AppSpacing.s,
-                  0,
-                  0,
-                ),
-                child: Tooltip(
-                  message: Strings.back,
-                  excludeFromSemantics: true,
-                  child: PencilStickerButton(
-                    glyph: PencilGlyph.back,
-                    label: Strings.back,
-                    onPressed: () => AppRoutes.back(context),
-                  ),
-                ),
-              ),
+              const DogEarBack(),
               Expanded(
                 child: Center(
                   child: PencilSignTitle(
@@ -121,7 +97,7 @@ class _LegacySubPageState extends State<_LegacySubPage> {
                   ),
                 ),
               ),
-              const SizedBox(width: side),
+              const SizedBox(width: AppSpacing.s),
             ],
           ),
           Expanded(child: body),

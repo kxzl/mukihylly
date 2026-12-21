@@ -113,8 +113,13 @@ Made by the owner on 2026-12-03 unless noted.
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
      `FolderCopyPlatform` until the iOS build exists (security-scoped bookmark).
-  Texts (en, nb, fi, sv): "Your data stays on your phone" (Settings and About), the reminder, the checklist
-  "Getting a new phone? Five steps" and the "no guarantees, no promised uptime" note in About, worded "made by a small
+  The page "Keep my mugs safe" says when the last copy was made ("Last copy: never.") and has one main button,
+  "Save a copy now"; the automatic copy to a folder is the second choice. After the share sheet closes the app says
+  only what it knows: "The copy was made. Check that you can find it." or that it was not sent anywhere. Bringing a
+  copy back asks first with the numbers on the phone and in the copy, and says it cannot be undone: an import keeps no
+  set-aside copy of what it replaces.
+  Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
+  steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
   app was rejected: it adds an account and Play Services, does not work on iPhone and would likely break "no data
   collected".
@@ -221,8 +226,12 @@ Made by the owner on 2026-12-03 unless noted.
   functionality is ever locked. A second set of scenes unlocks for everyone after 14 days of use or 10 owned mugs,
   together with a gentle store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because
   store policy forbids it. There are no in-app purchases and no external donation link in the app.
-- **Settings:** one small, cute screen: scenery, catalog refresh, backup export and import, image pack download and
-  remove, about.
+- **Settings:** a contents page. Text size and language are set on it; then one line each, with its state in words:
+  Keep my mugs safe, Pictures and camera (downloads and the mug list), Look (scenery, light or dark, motion), My mugs
+  (opens with, sort, currency, automatic add), Say thanks and About.
+- **Page names:** the tabs are "My mugs", "Missing" and "Overview" and the sign says the page you are on (an empty
+  shelf keeps the app name; "My mugs" has the number of mugs under it). Every icon that does something has a word:
+  "Settings" on the ribbon, "Back" on the folded corner.
 - **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
   trademark line, the mug picture line and the contact / report link (see Fan app safeguards), non-profit, free of ads,
   purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the

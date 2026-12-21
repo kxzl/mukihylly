@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -6,16 +8,22 @@ import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../ui_scale.dart';
 import 'swing_sign.dart';
 
 /// The top of a book page, pinned on the back wall: the title on its paper
 /// sign in the middle, the [DogEarBack] on the left when [back] is true, and
-/// [ribbon] (a [RibbonBookmark]) on the right. Both sides take the same room,
-/// so the sign stays centred.
+/// [ribbon] (a [RibbonBookmark]) on the right.
+///
+/// It spans the page from its left edge, so the Back corner is the very corner
+/// of the screen; everything else starts after the gutter. Both sides take the
+/// same room while the sign has enough left, so it stays centred; on a narrow
+/// phone with large text the empty side gives its room to the sign.
 class BookHeader extends StatelessWidget {
   const BookHeader({
     super.key,
     required this.title,
+    this.subtitle,
     this.back = false,
     this.leading,
     this.ribbon,
@@ -25,6 +33,9 @@ class BookHeader extends StatelessWidget {
 
   final String title;
 
+  /// A line on a slip under the sign (the number of mugs), or null.
+  final String? subtitle;
+
   /// Show the dog-ear corner (Back) on the left.
   final bool back;
 
@@ -33,56 +44,173 @@ class BookHeader extends StatelessWidget {
   final Widget? leading;
 
   /// The bookmark on the right, or null.
-  final Widget? ribbon;
+  final RibbonBookmark? ribbon;
 
   /// Size of the sign's hand lettering, and the length of its strings.
   final double signSize;
   final double stringLength;
 
-  /// The room each side takes.
+  /// About the room each side takes at normal text.
   static const double side = BookTokens.ribbonWidth + AppSpacing.s;
+
+  /// The least room the sign keeps before the sides stop matching.
+  static const double _signRoom = 150;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: side,
-          child: leading != null
-              ? Align(alignment: Alignment.topLeft, child: leading)
-              : back
-              ? const Align(alignment: Alignment.topLeft, child: DogEarBack())
-              : null,
-        ),
-        Expanded(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Semantics(
-                header: true,
-                child: SwingSign(
-                  title: title,
-                  size: signSize,
-                  stringLength: stringLength,
-                ),
+    final gutter = BookGutter.width;
+    // Both sides without the gutter: the sign is centred on the page between
+    // the gutter and the page stack.
+    final left = leading != null
+        ? side
+        : back
+        ? DogEarBack.sizeOf(context).width - gutter
+        : 0.0;
+    final right = ribbon?.sizeOf(context).width ?? 0;
+    final sign = Semantics(
+      header: true,
+      child: SwingSign(
+        title: title,
+        size: signSize,
+        stringLength: stringLength,
+      ),
+    );
+    final subtitle = this.subtitle;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = math.max(left, right);
+        final centred = constraints.maxWidth - gutter - 2 * wide >= _signRoom;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: gutter + (centred ? wide : left),
+              child: leading != null
+                  ? Padding(
+                      padding: EdgeInsets.only(left: gutter),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: leading,
+                      ),
+                    )
+                  : back
+                  ? const Align(
+                      alignment: Alignment.topLeft,
+                      child: DogEarBack(),
+                    )
+                  : null,
+            ),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // A title of several words wraps at its spaces; one long
+                  // word shrinks, so no word ever breaks.
+                  title.contains(' ')
+                      ? sign
+                      : FittedBox(fit: BoxFit.scaleDown, child: sign),
+                  if (subtitle != null) _SignSlip(subtitle),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: centred ? wide : right,
+              child: Align(alignment: Alignment.topRight, child: ribbon),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The small slip of paper under the sign. Words only: no frame that looks
+/// like a button.
+class _SignSlip extends StatelessWidget {
+  const _SignSlip(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pencil.colors;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: ColoredBox(
+        color: colors.card,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              text,
+              maxLines: 1,
+              style: pencilLabelStyle(
+                context,
+                AppTextSizes.word,
+                colors.ink,
+                weight: AppFontWeights.title,
               ),
             ),
           ),
         ),
-        SizedBox(
-          width: side,
-          child: Align(alignment: Alignment.topRight, child: ribbon),
-        ),
-      ],
+      ),
+    );
+  }
+}
+
+/// The size [word] takes on a corner or a ribbon.
+Size _wordSize(BuildContext context, String word) {
+  final painter = TextPainter(
+    text: TextSpan(text: word, style: _wordStyle(context)),
+    textDirection: TextDirection.ltr,
+    textScaler: cappedTextScaler(context, AppTextSizes.word),
+    maxLines: 1,
+  )..layout();
+  final size = painter.size;
+  painter.dispose();
+  return size;
+}
+
+TextStyle _wordStyle(BuildContext context) => pencilLabelStyle(
+  context,
+  AppTextSizes.word,
+  context.pencil.colors.noteInk,
+  weight: AppFontWeights.title,
+);
+
+/// An icon with its word under it, on the ribbon and the Back corner.
+class _IconWord extends StatelessWidget {
+  const _IconWord(this.glyph, this.word, {required this.ink});
+
+  final PencilGlyph glyph;
+  final String word;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PencilIcon(glyph, size: AppIconSizes.medium, ink: ink),
+          Text(
+            word,
+            maxLines: 1,
+            softWrap: false,
+            textScaler: cappedTextScaler(context, AppTextSizes.word),
+            style: _wordStyle(context).copyWith(color: ink),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// The ribbon bookmark that hangs from the top edge of the page: it opens
-/// Settings on Home (owner decision D2). A 48 x 96 dp hit area, a flat
-/// ribbon with a notched end and the [glyph] on it, labelled [label] for
-/// screen readers and as a tooltip.
+/// Settings on Home (owner decision D2). A flat ribbon with a notched end, the
+/// [glyph] on it and [label] in words under the icon; at least 60 x 96 dp,
+/// and wider for a longer word.
 class RibbonBookmark extends StatelessWidget {
   const RibbonBookmark({
     super.key,
@@ -97,6 +225,21 @@ class RibbonBookmark extends StatelessWidget {
   final PencilGlyph glyph;
   final PencilTint tint;
 
+  /// The hit box under [context].
+  Size sizeOf(BuildContext context) {
+    final word = _wordSize(context, label);
+    return Size(
+      math.max(BookTokens.ribbonWidth, word.width + 2 * AppSpacing.sm),
+      math.max(
+        BookTokens.ribbonHit.height,
+        AppIconSizes.medium +
+            word.height +
+            RibbonPainter.notch +
+            2 * AppSpacing.s,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.pencil.colors;
@@ -107,15 +250,17 @@ class RibbonBookmark extends StatelessWidget {
         onTap: onPressed,
         semanticLabel: label,
         builder: (context, press, lift, focused) => SizedBox.fromSize(
-          size: BookTokens.ribbonHit,
+          size: sizeOf(context),
           child: CustomPaint(
             painter: RibbonPainter(
               fill: colors.noteFill(tint),
               line: colors.pencil,
             ),
-            child: Align(
-              alignment: const Alignment(0, 0.35),
-              child: PencilIcon(glyph, size: 28, ink: colors.noteInk),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: RibbonPainter.notch),
+              child: Center(
+                child: _IconWord(glyph, label, ink: colors.noteInk),
+              ),
             ),
           ),
         ),
@@ -132,13 +277,13 @@ class RibbonPainter extends CustomPainter {
   final Color fill;
   final Color line;
 
-  /// The ribbon is this wide inside its hit box, and the notch this deep.
-  static const double width = 32, notch = 10;
+  /// The paper stops this far inside its hit box, and the notch is this deep.
+  static const double margin = 4, notch = 10;
 
   /// The ribbon's outline in a box of [size].
   static Path shape(Size size) {
-    final l = (size.width - width) / 2;
-    final r = l + width;
+    const l = margin;
+    final r = size.width - margin;
     return Path()
       ..moveTo(l, 0)
       ..lineTo(r, 0)
@@ -165,11 +310,23 @@ class RibbonPainter extends CustomPainter {
   bool shouldRepaint(RibbonPainter old) => old.fill != fill || old.line != line;
 }
 
-/// Back as the page's top-left corner folded over (owner decision D2): a
-/// 48 dp corner with the back glyph, labelled [Strings.back]. Goes back with
-/// `AppRoutes.back`.
+/// Back as the page's top-left corner folded over (owner decision D2): the
+/// back glyph and the word, on a corner of at least 80 x 64 dp that is active
+/// to the very edge of the screen. Goes back with `AppRoutes.back`.
 class DogEarBack extends StatelessWidget {
   const DogEarBack({super.key});
+
+  /// The size of the corner under [context]: it grows with the word.
+  static Size sizeOf(BuildContext context) {
+    final word = _wordSize(context, Strings.back);
+    return Size(
+      math.max(BookTokens.dogEarWidth, word.width + 3 * AppSpacing.sm),
+      math.max(
+        BookTokens.dogEarHeight,
+        AppIconSizes.medium + word.height + AppSpacing.sm,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,17 +337,16 @@ class DogEarBack extends StatelessWidget {
       child: PencilPressable(
         onTap: () => AppRoutes.back(context),
         semanticLabel: Strings.back,
-        builder: (context, press, lift, focused) => SizedBox.square(
-          dimension: BookTokens.dogEar,
+        builder: (context, press, lift, focused) => SizedBox.fromSize(
+          size: sizeOf(context),
           child: CustomPaint(
             painter: DogEarPainter(
               fold: colors.card,
               under: colors.paperEdge,
               line: colors.pencil,
             ),
-            child: const Align(
-              alignment: Alignment(-0.45, -0.45),
-              child: PencilIcon(PencilGlyph.back, size: 24),
+            child: Center(
+              child: _IconWord(PencilGlyph.back, Strings.back, ink: colors.ink),
             ),
           ),
         ),
@@ -199,8 +355,8 @@ class DogEarBack extends StatelessWidget {
   }
 }
 
-/// The folded corner: a triangle of the page's back over the corner, with
-/// a flat band of the page under it along the fold.
+/// The folded corner: the page's corner turned over, its far tip folded once
+/// more so it still reads as paper.
 class DogEarPainter extends CustomPainter {
   DogEarPainter({required this.fold, required this.under, required this.line});
 
@@ -208,28 +364,32 @@ class DogEarPainter extends CustomPainter {
   final Color under;
   final Color line;
 
+  /// The side of the folded tip.
+  static const double tip = 16;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    final corner = Path()
+    final flap = Path()
       ..moveTo(0, 0)
       ..lineTo(w, 0)
+      ..lineTo(w, h - tip)
+      ..lineTo(w - tip, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(corner, Paint()..color = under);
-    final flap = Path()
-      ..moveTo(w, 0)
-      ..lineTo(w * 0.86, h * 0.86)
-      ..lineTo(0, h)
+    final turned = Path()
+      ..moveTo(w, h - tip)
+      ..lineTo(w - tip, h - tip)
+      ..lineTo(w - tip, h)
       ..close();
+    final pencil = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = PencilTokens.lineWidth
+      ..color = line;
     canvas.drawPath(flap, Paint()..color = fold);
-    canvas.drawPath(
-      flap,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = PencilTokens.lineWidth
-        ..color = line,
-    );
+    canvas.drawPath(flap, pencil);
+    canvas.drawPath(turned, Paint()..color = under);
+    canvas.drawPath(turned, pencil);
   }
 
   @override

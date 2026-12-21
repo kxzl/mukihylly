@@ -136,8 +136,8 @@ void main() {
       L10n.setLanguage('nb');
 
       expect(
-        Strings.importFileHas(3, 1),
-        'Filen inneholder 3 krus og 1 bilde.',
+        Strings.importFileHas(3, 0, 1),
+        'I kopien: 3 krus, 0 på ønskelisten, 1 bilde.',
       );
       expect(Strings.retiredIn(2019), 'Utgått 2019');
       expect(Strings.shelfSeriesFilter('Natt'), 'Serie: Natt');

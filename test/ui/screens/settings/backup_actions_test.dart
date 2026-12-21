@@ -30,6 +30,7 @@ class FakeBackup extends BackupService {
     this.inspectError,
     this.applyError,
     this.exportError,
+    this.sent = true,
   }) : super(
          documents: () async => Directory.systemTemp,
          temp: () async => Directory.systemTemp,
@@ -40,6 +41,7 @@ class FakeBackup extends BackupService {
   final Object? inspectError;
   final Object? applyError;
   final Object? exportError;
+  final bool sent;
   int picks = 0;
   int inspects = 0;
   int applies = 0;
@@ -52,9 +54,10 @@ class FakeBackup extends BackupService {
   };
 
   @override
-  Future<void> exportAndShare() async {
+  Future<bool> exportAndShare() async {
     exports++;
     if (exportError != null) throw exportError!;
+    return sent;
   }
 
   @override
@@ -77,6 +80,7 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   Object? inspectError,
   Object? applyError,
   Object? exportError,
+  bool sent = true,
 }) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
@@ -93,6 +97,7 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
     inspectError: inspectError,
     applyError: applyError,
     exportError: exportError,
+    sent: sent,
   );
   await tester.pumpWidget(
     MukihyllyApp(
@@ -103,7 +108,7 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   );
   tester
       .state<NavigatorState>(find.byType(Navigator))
-      .pushNamed(AppRoutes.settings);
+      .pushNamed(AppRoutes.safe);
   await tester.pumpAndSettle();
   return (store, backup);
 }
@@ -124,12 +129,27 @@ void main() {
     testWidgets('writes the backup and shares it', (tester) async {
       final (_, backup) = await pumpSettings(tester);
 
-      await tester.tap(find.text(Strings.exportTitle));
+      await tester.tap(find.text(Strings.copyNow));
       await tester.pump();
 
       expect(backup.exports, 1);
       expect(find.text(Strings.comingLater), findsNothing);
       expect(find.text(Strings.exportFailed), findsNothing);
+      await tester.pump();
+      expect(find.text(Strings.copyMade), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('a closed share sheet is not called a copy', (tester) async {
+      await pumpSettings(tester, sent: false);
+
+      await tester.tap(find.text(Strings.copyNow));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copyNotSent), findsOneWidget);
+      expect(find.text(Strings.copyMade), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('says so when the file cannot be made', (tester) async {
@@ -138,7 +158,7 @@ void main() {
         exportError: const FileSystemException('disk full'),
       );
 
-      await tester.tap(find.text(Strings.exportTitle));
+      await tester.tap(find.text(Strings.copyNow));
       await tester.pump();
       await tester.pump();
 
@@ -154,7 +174,7 @@ void main() {
         tester,
         exportError: const BackupException(BackupProblem.unreadable),
       );
-      await tester.tap(find.text(Strings.exportTitle));
+      await tester.tap(find.text(Strings.copyNow));
       await tester.pump();
       await tester.pump();
       expect(find.text(Strings.importUnreadable), findsOneWidget);
@@ -178,8 +198,8 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(PencilButton), findsAtLeastNWidgets(2));
       expect(find.text(Strings.importConfirmBody), findsOneWidget);
-      expect(find.text(Strings.importFileHas(12, 3)), findsOneWidget);
-      expect(find.text(Strings.importYouHave(2)), findsOneWidget);
+      expect(find.text(Strings.importFileHas(9, 0, 3)), findsOneWidget);
+      expect(find.text(Strings.importYouHave(1, 1)), findsOneWidget);
       // Nothing is replaced while the dialog is up.
       expect(backup.applies, 0);
 
@@ -229,7 +249,7 @@ void main() {
 
       expect(backup.applies, 1);
       expect(find.text(Strings.importConfirmTitle), findsNothing);
-      expect(find.text(Strings.importDone(12, 3)), findsOneWidget);
+      expect(find.text(Strings.importDone(9, 3)), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
     });
 
@@ -355,7 +375,7 @@ void main() {
       );
       tester
           .state<NavigatorState>(find.byType(Navigator))
-          .pushNamed(AppRoutes.settings);
+          .pushNamed(AppRoutes.safe);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(Strings.importTitle));
@@ -371,7 +391,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text(Strings.importConfirmTitle), findsOneWidget);
-      expect(find.text(Strings.importFileHas(0, 1)), findsOneWidget);
+      expect(find.text(Strings.importFileHas(0, 0, 1)), findsOneWidget);
 
       await tester.tap(find.text(Strings.importCancel));
       await tester.pumpAndSettle();

@@ -269,6 +269,10 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
       _changeRefs((r) => r.remove(mugId, vector));
 
   @override
+  Future<void> forget(String mugId, Float32List look) =>
+      _changeRefs((r) => r.removeNearest(mugId, look));
+
+  @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;

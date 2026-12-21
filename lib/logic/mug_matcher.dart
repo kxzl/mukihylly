@@ -52,6 +52,10 @@ abstract class LearningMatcher {
 
   /// Drops that reference again (an Undo). Never throws.
   Future<void> unlearn(String mugId, Float32List vector);
+
+  /// The user said that [look] is not [mugId], though a reference of that mug
+  /// said so: drops the reference nearest to it. Never throws.
+  Future<void> forget(String mugId, Float32List look);
 }
 
 /// Recognises a catalog mug from a picture of it, on the phone.

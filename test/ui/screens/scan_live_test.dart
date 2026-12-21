@@ -170,6 +170,10 @@ class Learner extends base.ScriptedMatcher implements LearningMatcher {
   @override
   Future<void> unlearn(String mugId, Float32List vector) async =>
       log.add('unlearn $mugId');
+
+  @override
+  Future<void> forget(String mugId, Float32List look) async =>
+      log.add('forget $mugId');
 }
 
 class Rig {
@@ -1165,6 +1169,74 @@ void main() {
       );
       expect(learner.log, ['learn alpha']);
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    MatchResult own(double score) => withLook(
+      MatchResult(
+        top: [
+          MatchCandidate('alpha', score, personal: true),
+          const MatchCandidate('beta', 0.6),
+        ],
+        autoAdd: false,
+      ),
+    );
+
+    testWidgets('No on a question that came from an own reference drops that '
+        'reference (review M2)', (tester) async {
+      final learner = Learner();
+      final rig = await openLive(tester, [
+        always(matched(own(0.97))),
+      ], matcher: learner);
+      await rig.feed(tester, 1200);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(learner.log, ['forget alpha']);
+    });
+
+    testWidgets('No on a catalog question forgets nothing', (tester) async {
+      final learner = Learner();
+      final rig = await openLive(tester, [
+        always(matched(withLook(run('alpha')))),
+      ], matcher: learner);
+      await rig.feed(tester, 1600);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(learner.log, isEmpty);
+    });
+
+    for (final (score, log) in [
+      (0.96, <String>[]),
+      (0.93, ['learn alpha']),
+    ]) {
+      testWidgets('Yes on a look at $score of an own reference keeps '
+          '${log.isEmpty ? 'no near-copy' : 'the new angle'} (review M3)', (
+        tester,
+      ) async {
+        final learner = Learner();
+        final rig = await openLive(tester, [
+          always(matched(own(score))),
+        ], matcher: learner);
+        await rig.feed(tester, 1200);
+        await tester.tap(yes);
+        await tester.pump();
+        await pumpUntil(
+          tester,
+          () => rig.store.value.isOwned('alpha'),
+          reason: 'the add',
+        );
+        expect(learner.log, log);
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
+
+    testWidgets('a photo of a mug the phone knows gets the question, not the '
+        'list (review M8)', (tester) async {
+      await openLive(tester, [
+        always(const FrameEmpty(FrameTimings(), 'x')),
+      ], matcher: base.ScriptedMatcher([own(0.9)]));
+      await base.shoot(tester);
+      expect(confirm, findsOneWidget);
+      expect(base.sheet, findsNothing);
     });
 
     testWidgets('a pick in the strip after No keeps the look for the pick', (

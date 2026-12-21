@@ -225,6 +225,13 @@ class _ScanScreenState extends State<ScanScreen>
         : ScanDecider.stripScoreBox,
   );
 
+  /// The ask rule for a shutter or gallery photo: the live loop's, with the
+  /// own-reference bar of a cut-out (a photo is always cut out).
+  static final ScanDecider _photoRule = ScanDecider(
+    personalAskScore: ScanDecider.personalAskScoreCutout,
+    personalAskMargin: ScanDecider.personalAskMarginCutout,
+  );
+
   /// When the mug now in the outline was first looked at (wall clock), for
   /// the "first card at" diagnostic. Cleared by an empty outline.
   DateTime? _seenAt;
@@ -764,8 +771,9 @@ class _ScanScreenState extends State<ScanScreen>
     ];
     if (mugs.isEmpty) {
       _say(Strings.scanNoMatch);
-    } else if (result.autoAdd && result.top.first.mugId == mugs.first.id) {
-      if (CollectionScope.of(context).settings.autoAddScans) {
+    } else if (_photoRule.asksOnOneLook(result) &&
+        result.top.first.mugId == mugs.first.id) {
+      if (result.autoAdd && CollectionScope.of(context).settings.autoAddScans) {
         await _addMug(mugs.first);
       } else {
         _holdUndo(true);
@@ -786,13 +794,16 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// Adds [mug] with [png] as its photo; or, from the live loop, with [cutout]
   /// whose style C photo is baked in the background. For an owned mug asks
-  /// first whether it is another copy.
+  /// first whether it is another copy. [learn] is the look to keep as the
+  /// mug's own reference, unless the phone already knows it that well
+  /// ([known], see [_knows]).
   Future<void> _addMug(
     Mug mug, {
     Uint8List? png,
     RgbaImage? cutout,
     FrameMatched? live,
     Float32List? learn,
+    bool known = false,
   }) async {
     final adder = _adder!;
     // Whatever way it was picked, and also when the user keeps the one they
@@ -834,7 +845,7 @@ class _ScanScreenState extends State<ScanScreen>
     // The user said which mug this live look shows: the phone keeps the look
     // as that mug's own reference, so its next scan can reach the card.
     final m = widget.matcher;
-    if (learn != null && m is LearningMatcher) {
+    if (learn != null && m is LearningMatcher && !known) {
       _learned[added] = (mug.id, learn);
       unawaited((m as LearningMatcher).learn(mug.id, learn));
       diagnostics?.event('own reference kept: ${mug.id}');
@@ -953,6 +964,15 @@ class _ScanScreenState extends State<ScanScreen>
   static Float32List? _lookVector(_Confirm c) =>
       c.live != null ? c.result.vector : null;
 
+  /// How near a look must be to one of [mug]'s own references to teach the
+  /// phone nothing new: a near-copy would push out an older, more useful one
+  /// (a mug keeps three).
+  static const double knownScore = 0.95;
+
+  static bool _knows(MatchResult result, Mug mug) => result.top.any(
+    (c) => c.mugId == mug.id && c.personal && c.score >= knownScore,
+  );
+
   /// "Yes, add" on the card.
   Future<void> _confirmYes() async {
     final c = _confirm;
@@ -965,7 +985,12 @@ class _ScanScreenState extends State<ScanScreen>
     });
     _holdUndo(false);
     try {
-      await _addMug(c.mug, live: c.live, learn: _lookVector(c));
+      await _addMug(
+        c.mug,
+        live: c.live,
+        learn: _lookVector(c),
+        known: _knows(c.result, c.mug),
+      );
     } finally {
       if (mounted) _update(() => _working = false);
     }
@@ -997,6 +1022,7 @@ class _ScanScreenState extends State<ScanScreen>
         cutout: cutout,
         live: live,
         learn: _lookVector(c),
+        known: _knows(c.result, c.mug),
       );
     } finally {
       if (mounted) _update(() => _working = false);
@@ -1010,6 +1036,14 @@ class _ScanScreenState extends State<ScanScreen>
     final c = _confirm;
     if (c == null) return;
     _decider.refuse(c.mug.id);
+    // The question came from what the phone was taught: that was wrong, or it
+    // would ask the same wrong question each time.
+    final m = widget.matcher;
+    final look = c.result.vector;
+    if (look != null && c.result.top.first.personal && m is LearningMatcher) {
+      unawaited((m as LearningMatcher).forget(c.mug.id, look));
+      diagnostics?.event('own reference dropped: ${c.mug.id}');
+    }
     final live = c.live;
     if (live == null) {
       _openChoices(c.result, cutout: c.cutout, png: c.png, except: {c.mug.id});

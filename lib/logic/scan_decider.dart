@@ -228,6 +228,21 @@ class ScanDecider {
   List<String> _strip = const [];
   ScanPill _pill = ScanPill.fit;
 
+  /// True when one look is enough to ask about its top mug: the one-look
+  /// rule, the own-reference rule, or the matcher's strict rule.
+  bool asksOnOneLook(MatchResult result) {
+    if (result.top.isEmpty) return false;
+    final top = result.top.first;
+    return _oneLook(top, top.score - _best(result.top.skip(1))) ||
+        (result.autoAdd && top.score >= askScore);
+  }
+
+  // A look lifted by the user's own reference asks on its own rule only: the
+  // reference lifts its mug's score, so the catalog bars do not hold.
+  bool _oneLook(MatchCandidate top, double margin) => top.personal
+      ? top.score >= personalAskScore && margin >= personalAskMargin
+      : top.score >= oneLookScore && margin >= oneLookMargin;
+
   /// The mug that is blocked now, or null.
   String? get blocked => _blocked;
 
@@ -325,11 +340,7 @@ class ScanDecider {
     final top = list.first.score;
     final margin = top - second;
     final mine = list.first.personal;
-    // A look lifted by the user's own reference asks on its own rule only:
-    // the reference lifts its mug's score, so the catalog bars do not hold.
-    final oneLook = mine
-        ? top >= personalAskScore && margin >= personalAskMargin
-        : top >= oneLookScore && margin >= oneLookMargin;
+    final oneLook = _oneLook(list.first, margin);
     final counts = oneLook || (!mine && top >= askScore && margin >= askMargin);
     if (counts && !unclear && others.isNotEmpty) {
       _streak = _streakId == id ? _streak + 1 : 1;

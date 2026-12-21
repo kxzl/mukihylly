@@ -255,6 +255,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a swipe turns the page, also from a mug, and the tabs show it '
+      'as soon as the finger lets go', (tester) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    await tester.flingFrom(const Offset(300, 400), const Offset(-150, 6), 900);
+    await tester.pump();
+    expect(selectedTab(tester), HomeTab.missing.index);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget, reason: 'no mug opened');
+    // Back leaves by the opening tab, as after a tap.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), HomeTab.shelf.index);
+  });
+
+  testWidgets('a swipe in the search field, or on the tabs, turns nothing', (
+    tester,
+  ) async {
+    await pumpHome(tester, AppRoutes.missing);
+    for (final at in [
+      tester.getCenter(find.byType(TextField)),
+      tester.getCenter(tabLabel(Strings.tabMissing)),
+    ]) {
+      await tester.flingFrom(at, const Offset(-150, 0), 900);
+      await tester.pumpAndSettle();
+      expect(selectedTab(tester), HomeTab.missing.index);
+    }
+  });
+
   testWidgets('the tabs are built once over the pages: they stay put while '
       'a leaf turns, and every page keeps their room (art pass F9)', (
     tester,

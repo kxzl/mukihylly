@@ -89,6 +89,8 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
     if (due == null) return;
     // Marked first, so the note cannot come twice.
     status.remindLater(BackupReminder.wait);
+    final stopped = due.kind == ReminderKind.copyStopped;
+    if (stopped) status.noteCopyWarned();
     StickyNoteToast.show(
       context,
       message: switch (due.kind) {
@@ -97,10 +99,15 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
         ReminderKind.never => Strings.remindNever(
           CollectionScope.of(context).entries.length,
         ),
+        ReminderKind.copyStopped => Strings.remindCopyStopped,
       },
       hold: BackupReminderHost.hold,
-      actionLabel: Strings.remindAction,
-      onAction: () => exportBackup(context),
+      actionLabel: stopped
+          ? Strings.collectionNoticeAction
+          : Strings.remindAction,
+      onAction: () => stopped
+          ? Navigator.of(context).pushNamed(AppRoutes.settings)
+          : exportBackup(context),
     );
   }
 

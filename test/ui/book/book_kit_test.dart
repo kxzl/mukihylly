@@ -281,13 +281,11 @@ void main() {
         .stand;
     expect(stand.value, 0, reason: 'the new page still lies flat');
     final curl = tester
-        .renderObjectList<RenderPageCurl>(
-          find.byType(PageCurl, skipOffstage: false),
-        )
+        .widgetList<PageCurl>(find.byType(PageCurl, skipOffstage: false))
         .where((b) => b.active)
         .toList();
     expect(curl, hasLength(1));
-    expect(curl.single.animation.value, 0, reason: 'the curl has not begun');
+    expect(curl.single.turn.value, 0, reason: 'the curl has not begun');
     // From here the whole change plays: the page is seen standing up.
     var between = false;
     for (var i = 0; i < 40; i++) {

@@ -430,3 +430,22 @@ def test_close_cut_by_hand_leaves_the_paper_look_alone(tmp_path, monkeypatch):
     (edits / "hand.json").write_text(json.dumps({"size": [9, 9], "close": own}))
     with pytest.raises(cutout.CutoutError, match="hand edits"):
         cutout.bake_close(path, "hand")
+
+
+def test_mend_mirrored_gives_a_whole_body_and_an_arm_that_reaches_it():
+    h, w = 400, 500
+    yy, xx = np.mgrid[0:h, 0:w]
+    body = (xx >= 60) & (xx < 300) & (yy >= 40) & (yy < 360)
+    body[250:300, 285:300] = False  # the ribbon bit into the edge
+    ring = {"xb": 320, "x_in": 400, "y_eq": 200, "y_top_in": 130, "t_side": 24, "t_top": 24}
+    dx, dy = xx - 320, yy - 200
+    arc = ((dx / 104) ** 2 + (dy / 94) ** 2 <= 1) & ((dx / 80) ** 2 + (dy / 70) ** 2 > 1) & (dx >= 0)
+    solid = body | arc
+    rgb = np.where(solid[..., None], np.float32([40, 90, 160]), np.float32([255, 255, 255]))
+    for left in (False, True):
+        f = (lambda a: a[:, ::-1].copy()) if left else (lambda a: a)
+        out, whole, mended = (f(a) for a in cutout.mend_mirrored(f(rgb), f(solid), f(body), ring, left))
+        assert mended[250:300, 285:300].all()
+        assert whole[281, 300:330].all()  # the lower arm has no gap to the body
+        assert not whole[200, 330:390].any()  # the handle stays open
+        assert np.abs(out[whole] - [40, 90, 160]).max() < 30  # no white left in the new pieces

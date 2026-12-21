@@ -224,6 +224,21 @@ void main() {
       expect(cached.readAsStringSync(), old);
     });
 
+    test('an unknown catalog schema is downloaded once a day only', () async {
+      final catalog = catalogBytes(2, schema: 3);
+      host.publish(manifestBytes(catalog: catalog), catalog: catalog);
+      final repo = repository();
+      await repo.load();
+      await refreshFor(repo).checkDaily();
+
+      await refreshFor(repo).checkDaily();
+      expect(host.count('catalog.v2.json'), 1);
+
+      clock = clock.add(const Duration(hours: 25));
+      await refreshFor(repo).checkDaily();
+      expect(host.count('catalog.v2.json'), 2, reason: 'not hidden by a 304');
+    });
+
     test('a client that throws', () async {
       putCache(old);
       final repo = repository();

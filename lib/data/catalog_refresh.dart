@@ -179,6 +179,9 @@ class CatalogRefresh extends ChangeNotifier {
     } on UnsupportedManifestSchema {
       _fail(Strings.catalogNeedsNewApp);
     } on UnsupportedCatalogSchema {
+      // Checked, and the same answer comes until the app is updated: not the
+      // whole catalog again at every start. The old ETag stays.
+      await _stamp(etag: stamp.etag);
       _fail(Strings.catalogNeedsNewApp);
     } catch (_) {
       _fail(Strings.catalogLoadFailed);

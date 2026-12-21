@@ -118,4 +118,22 @@ class CollectionFile {
     }
     return times;
   }
+
+  /// The mug ids that have a photo file in `<documents>/photos/` (either
+  /// format). Empty when the folder is missing or cannot be read.
+  Future<Set<String>> photoIds() async {
+    try {
+      final dir = Directory('${(await documents()).path}/photos');
+      if (!await dir.exists()) return const {};
+      final ids = <String>{};
+      await for (final f in dir.list()) {
+        final m = RegExp(r'^([a-z0-9-]+)\.(png|webp)$')
+            .firstMatch(f.uri.pathSegments.last);
+        if (f is File && m != null) ids.add(m.group(1)!);
+      }
+      return ids;
+    } catch (_) {
+      return const {};
+    }
+  }
 }

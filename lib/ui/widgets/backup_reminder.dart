@@ -8,6 +8,7 @@ import '../../strings.dart';
 import '../backup_scope.dart';
 import '../collection_scope.dart';
 import '../motion/sticky_note_toast.dart';
+import '../routes.dart';
 import '../screens/settings/backup_actions.dart';
 
 /// Wraps the home screen and, when a backup is overdue, shows one sticky note
@@ -29,6 +30,9 @@ class BackupReminderHost extends StatefulWidget {
 
   /// How long the note stays.
   static const Duration hold = Duration(seconds: 9);
+
+  /// How long the "could not be read" notice stays.
+  static const Duration noticeHold = Duration(seconds: 15);
 
   @override
   State<BackupReminderHost> createState() => _BackupReminderHostState();
@@ -52,8 +56,29 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
     super.dispose();
   }
 
-  void _show() {
+  Future<void> _show() async {
     if (!mounted) return;
+    // A collection that could not be read comes first: say so, plainly.
+    final store = CollectionScope.storeOf(context);
+    if (store.readOnly || store.keptBadFile) {
+      final restorable =
+          !store.readOnly && await store.newestSetAside() != null;
+      if (!mounted) return;
+      StickyNoteToast.show(
+        context,
+        message: store.readOnly
+            ? Strings.collectionReadOnly
+            : Strings.collectionSetAside,
+        tint: StickyTint.heart,
+        isError: true,
+        hold: BackupReminderHost.noticeHold,
+        actionLabel: restorable ? Strings.collectionNoticeAction : null,
+        onAction: restorable
+            ? () => Navigator.of(context).pushNamed(AppRoutes.settings)
+            : null,
+      );
+      return;
+    }
     final status = BackupScope.statusOf(context);
     final now = DateTime.now();
     final due = BackupReminder.evaluate(

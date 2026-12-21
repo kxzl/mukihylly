@@ -223,6 +223,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       final path = await services.photos.keep(
         widget.mugId,
         png,
+        // A file that may belong to a set-aside collection is never replaced.
+        current: () => store.mayWritePhoto(widget.mugId),
         record: (path) => store.setPhoto(
           widget.mugId,
           path,

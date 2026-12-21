@@ -9,6 +9,7 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/widgets/backup_reminder.dart';
 
 import '../../../helpers/fake_catalog.dart';
 
@@ -22,6 +23,10 @@ class _AsideStore extends CollectionStore {
 
   SetAsideCollection? aside;
   int restores = 0;
+  bool unreadable = false;
+
+  @override
+  bool get readOnly => unreadable;
 
   @override
   Future<SetAsideCollection?> newestSetAside() async => aside;
@@ -49,12 +54,15 @@ SetAsideCollection _aside() => SetAsideCollection(
 
 Future<_AsideStore> _pump(
   WidgetTester tester,
-  SetAsideCollection? aside,
-) async {
+  SetAsideCollection? aside, {
+  bool readOnly = false,
+}) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final store = _AsideStore(aside)..value = const CollectionState(loaded: true);
+  final store = _AsideStore(aside)
+    ..value = const CollectionState(loaded: true)
+    ..unreadable = readOnly;
   addTearDown(store.dispose);
   await tester.pumpWidget(
     MukihyllyApp(
@@ -103,5 +111,39 @@ void main() {
     expect(store.value.entries.length, 3);
     expect(find.text(Strings.restoreAsideTitle), findsNothing);
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('a read-only session says so in Settings', (tester) async {
+    await _pump(tester, null, readOnly: true);
+    expect(find.text(Strings.collectionReadOnly), findsOneWidget);
+  });
+
+  testWidgets('the restore text does not promise to repair damage', (
+    tester,
+  ) async {
+    expect(Strings.restoreAsideBody(3), isNot(contains('could not be read')));
+  });
+
+  testWidgets('home shows the read-only notice after the start', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = _AsideStore(null)
+      ..value = const CollectionState(loaded: true)
+      ..unreadable = true;
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store,
+      ),
+    );
+    await tester.pump(BackupReminderHost.defaultDelay);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text(Strings.collectionReadOnly), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 20));
   });
 }

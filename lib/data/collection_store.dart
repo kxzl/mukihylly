@@ -91,6 +91,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   int _dataRevision = 0;
   int _replaced = 0;
   bool _keptBadFile = false;
+  Set<String> _protectedPhotos = const {};
   bool _readOnly = false;
   bool _keepingFiles = false;
   Future<void> _writing = Future.value();
@@ -166,6 +167,33 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       }
     }
     if (!_disposed) value = state;
+    await _protectPhotos();
+  }
+
+  /// Mug ids whose photo file is on disk but not used by the collection,
+  /// while a collection is set aside (or this one could not be read): those
+  /// files may belong to the set-aside collection, so a new photo must not
+  /// overwrite them. Empty in a normal session.
+  Future<void> _protectPhotos() async {
+    if (!_readOnly && !_keptBadFile && (await file.setAside()).isEmpty) {
+      _protectedPhotos = const {};
+      return;
+    }
+    final onDisk = await file.photoIds();
+    final used = {
+      for (final e in value.entries.entries)
+        if (e.value.photo != null) e.key,
+    };
+    _protectedPhotos = onDisk.difference(used);
+  }
+
+  /// Whether a new photo of [mugId] may be written to `photos/<mugId>.*`.
+  /// False in a read-only session, and for a mug whose file on disk may
+  /// belong to a set-aside collection (see [CollectionFile.setAside]).
+  bool mayWritePhoto(String mugId) {
+    if (_readOnly) return false;
+    if (value.entries[mugId]?.photo != null) return true;
+    return !_protectedPhotos.contains(mugId);
   }
 
   /// Null if [text] is not a readable file of a schema this app knows. The
@@ -329,7 +357,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// photo path).
   bool canSetPhoto(String mugId, String path) {
     final old = value.entries[mugId];
-    return old != null &&
+    return !_readOnly &&
+        old != null &&
         old.mark == Mark.owned &&
         CollectionEntry.isPhotoPath(path);
   }
@@ -375,6 +404,8 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   }
 
   void _setEntry(String mugId, CollectionEntry? entry, {bool counts = true}) {
+    // Nothing is saved in a read-only session: a change would only look kept.
+    if (_readOnly) return;
     final entries = Map<String, CollectionEntry>.of(value.entries);
     var unknown = value.unknown;
     if (entry == null) {
@@ -463,6 +494,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     });
     _writing = done.then<void>((_) {}, onError: (_) {});
     await done;
+    await _protectPhotos();
   }
 
   /// The newest set-aside collection (see [CollectionFile.setAside]) that this
@@ -495,6 +527,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       _keepingFiles = false;
     }
     _keptBadFile = false;
+    await _protectPhotos();
     try {
       await aside.file.delete();
     } catch (_) {

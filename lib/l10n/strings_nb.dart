@@ -174,7 +174,11 @@ const Map<String, String> stringsNb = {
   'importYouHave': 'Denne telefonen har {mugs} nå.',
   'restoreAsideTitle': 'Gjenopprett lagt til side-samling',
   'restoreAsideState': 'Lagt til side {date}, {mugs}',
-  'restoreAsideBody': 'Dette henter tilbake samlingen med {mugs} som ble lagt til side fordi den ikke kunne leses. Den samlingen du har nå, legges til side, så du kan bytte tilbake.',
+  'collectionReadOnly':
+      'Samlingen din kunne ikke leses. Ingenting endres før dette er fikset.',
+  'collectionSetAside': 'Den lagrede samlingen din kunne ikke leses. Den er lagt til side på denne telefonen, og hylla starter tom.',
+  'collectionNoticeAction': 'Åpne Innstillinger',
+  'restoreAsideBody': 'Dette henter tilbake samlingen med {mugs} som ble lagt til side på denne telefonen. Samlingen du har nå, legges også til side, så du kan bytte tilbake.',
   'restoreAsideDone': 'Samlingen som var lagt til side, er tilbake.',
   'restoreAsideFailed':
       'Den kunne ikke gjenopprettes. Samlingen din er uendret.',

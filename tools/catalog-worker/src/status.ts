@@ -14,6 +14,8 @@ export interface Status {
   publish: string;
   images: string;
   jobs: Partial<Record<Job, JobStatus>>;
+  /** When each job last did its real work; `since` is when this record began. Read by the watchdog. */
+  health?: { since: string; detect?: string; confirm?: string };
   /** Hosts whose circuit breaker is open, with the time it ends. */
   breaker: Record<string, string>;
 }
@@ -26,6 +28,7 @@ export async function writeStatus(
   job: Job,
   js: JobStatus,
   breaker: Record<string, string>,
+  good: boolean,
 ): Promise<Status> {
   const cur = (await pub.getJson<Status>("status.json"))?.value;
   const st: Status = {
@@ -34,6 +37,7 @@ export async function writeStatus(
     publish: mode.publish,
     images: mode.images,
     jobs: { ...(cur?.jobs ?? {}), [job]: js },
+    health: { since: new Date(now).toISOString(), ...cur?.health, ...(good ? { [job]: js.at } : {}) },
     breaker,
   };
   await pub.putJson("status.json", st, "public, max-age=60");

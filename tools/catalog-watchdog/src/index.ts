@@ -1,4 +1,3 @@
-import { EmailMessage } from "cloudflare:email";
 import { runWatchdog, type Io } from "./run";
 
 interface Env {
@@ -6,8 +5,9 @@ interface Env {
   STATE: R2Bucket;
   ALERT_MAIL?: SendEmail;
   ALERT_TO?: string;
-  ALERT_FROM?: string;
+  MAIL_FROM?: string;
   STALE_DAYS: string;
+  GOOD_DAYS: string;
   TEST_MAIL_ID: string;
 }
 
@@ -42,8 +42,8 @@ export default {
         await env.STATE.put(key, body, { httpMetadata: { contentType: "text/markdown" } });
       },
       send: env.ALERT_MAIL
-        ? async (from, to, raw) => {
-            await env.ALERT_MAIL!.send(new EmailMessage(from, to, raw));
+        ? async (mail) => {
+            await env.ALERT_MAIL!.send(mail);
           }
         : undefined,
       now: () => Date.now(),
@@ -52,9 +52,10 @@ export default {
       runWatchdog(
         {
           staleDays: Number(env.STALE_DAYS) || 10,
+          goodDays: Number(env.GOOD_DAYS) || 4,
           testId: env.TEST_MAIL_ID ?? "",
           to: env.ALERT_TO,
-          from: env.ALERT_FROM,
+          from: env.MAIL_FROM,
         },
         io,
       ).then((r) => console.log(JSON.stringify({ watchdog: r }))),

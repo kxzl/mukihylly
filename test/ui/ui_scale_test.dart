@@ -198,10 +198,15 @@ void main() {
       expect(AppTextSizes.tag, greaterThanOrEqualTo(14));
     });
 
-    test('icons are about 28 dp, tap targets 48 dp, big buttons 56 dp', () {
-      expect(AppTheme.light.iconTheme.size, 28);
-      expect(AppIconSizes.icon, 28);
-      expect(PencilTokens.iconSize, 28);
+    test('icons are 24, 32 or 48 dp, tap targets 48 dp, big buttons 56 dp', () {
+      expect(AppTheme.light.iconTheme.size, 32);
+      expect(
+        [AppIconSizes.small, AppIconSizes.medium, AppIconSizes.large],
+        [24, 32, 48],
+      );
+      expect(PencilTokens.buttonGlyph, AppIconSizes.small);
+      expect(PencilTokens.chipGlyph, AppIconSizes.small);
+      expect(PencilTokens.tickSize, AppIconSizes.small);
       expect(AppSizes.tap, greaterThanOrEqualTo(48));
       expect(BookTokens.tabMinHeight, greaterThanOrEqualTo(48));
       expect(PencilTokens.buttonHeight, 56);

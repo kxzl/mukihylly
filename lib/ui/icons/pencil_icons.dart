@@ -78,22 +78,23 @@ abstract final class PencilPaths {
   }
 }
 
-/// A hand-drawn coloured-pencil icon: a dark outline with bold hatch strokes,
-/// painted from cached paths. No images, no filters, flat colour.
+/// A hand-drawn coloured-pencil icon: a dark outline over a flat tint (hatch
+/// only in the mug and the full heart), painted from cached paths. No images,
+/// no filters.
 ///
-/// The outline is the theme ink and the hatch colours come from the Cottage
+/// The outline is the theme ink and the tints come from the Cottage
 /// palette, so the icon follows light and dark. On paper that stays light in
 /// both themes (stickers, notes) pass [ink] as `inkFixed`.
 ///
-/// Below [richFrom] logical pixels it draws the bold small drawing, from
-/// [richFrom] up the finer one with a second hue; [rich] forces either.
+/// Below [richFrom] logical pixels it draws the bolder small drawing, from
+/// [richFrom] up the finer one; [rich] forces either.
 /// A [semanticLabel] makes it an image for screen readers; without one the
 /// icon is decoration.
 class PencilIcon extends StatelessWidget {
   const PencilIcon(
     this.glyph, {
     super.key,
-    this.size = AppIconSizes.icon,
+    this.size = AppIconSizes.medium,
     this.semanticLabel,
     this.ink,
     this.rich,
@@ -112,7 +113,7 @@ class PencilIcon extends StatelessWidget {
   /// Force the rich (`true`) or the small (`false`) drawing.
   final bool? rich;
 
-  /// Draws every stroke in the theme's disabled ink, whatever its hue.
+  /// Draws every stroke in the theme's disabled ink, the tints at half of it.
   final bool disabled;
 
   /// From this size the rich drawing is used.
@@ -133,6 +134,7 @@ class PencilIcon extends StatelessWidget {
           lamp: colors.lamp,
           heart: colors.heart,
           cream: colors.cream,
+          spruce: colors.spruce,
           solid: disabled ? colors.inkDisabled : null,
         ),
       ),
@@ -151,6 +153,7 @@ class _PencilPainter extends CustomPainter {
     required this.lamp,
     required this.heart,
     required this.cream,
+    required this.spruce,
     this.solid,
   });
 
@@ -162,6 +165,7 @@ class _PencilPainter extends CustomPainter {
   final Color lamp;
   final Color heart;
   final Color cream;
+  final Color spruce;
 
   /// When set, every stroke uses this colour instead of its hue.
   final Color? solid;
@@ -178,6 +182,7 @@ class _PencilPainter extends CustomPainter {
         PencilHue.lamp => lamp,
         PencilHue.heart => heart,
         PencilHue.cream => cream,
+        PencilHue.spruce => spruce,
       };
 
   @override
@@ -189,10 +194,12 @@ class _PencilPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     for (final layer in layers) {
       final color = _color(layer.hue);
+      // Disabled: a tint in the outline's colour would fill the shape solid.
+      final alpha = solid != null && layer.hue != PencilHue.ink
+          ? layer.alpha / 2
+          : layer.alpha;
       paint
-        ..color = layer.alpha == 1
-            ? color
-            : color.withValues(alpha: color.a * layer.alpha)
+        ..color = alpha == 1 ? color : color.withValues(alpha: color.a * alpha)
         ..strokeWidth = layer.width;
       canvas.drawPath(layer.path, paint);
     }
@@ -207,5 +214,6 @@ class _PencilPainter extends CustomPainter {
       old.lamp != lamp ||
       old.heart != heart ||
       old.cream != cream ||
+      old.spruce != spruce ||
       old.solid != solid;
 }

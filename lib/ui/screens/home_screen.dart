@@ -146,11 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
     onSelected: (i) => _select(HomeTab.values[i]),
     items: [
       BookTabItem(PencilGlyph.mug, Strings.tabShelf, PencilTint.lamp),
-      BookTabItem(
-        PencilGlyph.wishlistOutline,
-        Strings.tabMissing,
-        PencilTint.heart,
-      ),
+      BookTabItem(PencilGlyph.missing, Strings.tabMissing, PencilTint.heart),
       BookTabItem(PencilGlyph.overview, Strings.navOverview, PencilTint.spruce),
     ],
   );
@@ -182,10 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
     return switch (tab) {
-      HomeTab.overview => OverviewBody(
-        header: header,
-        tabs: tabs,
-      ),
+      HomeTab.overview => OverviewBody(header: header, tabs: tabs),
       HomeTab.shelf => BookPage(
         pageKey: tab.name,
         crease: BookCrease.tall,

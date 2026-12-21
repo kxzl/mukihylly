@@ -29,7 +29,7 @@ class CameraPreviewFill extends StatelessWidget {
   }
 }
 
-/// The back sticker in the top left corner of a camera screen.
+/// The close (cross) sticker in the top left corner of a camera screen.
 class CameraCloseButton extends StatelessWidget {
   const CameraCloseButton({super.key, required this.onClose});
 
@@ -41,7 +41,7 @@ class CameraCloseButton extends StatelessWidget {
       message: Strings.captureClose,
       excludeFromSemantics: true,
       child: PencilStickerButton(
-        glyph: PencilGlyph.back,
+        glyph: PencilGlyph.close,
         label: Strings.captureClose,
         onPressed: onClose,
       ),

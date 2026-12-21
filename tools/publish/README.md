@@ -47,8 +47,30 @@ publishes nothing (`--force` overrides).
 `--dry-run` on `publish`, `rollback`, `takedown` and `images` writes nothing; it lists every upload and every `DELETE`.
 
 `rollback` remembers what it undid (`rolled_back` in the release record): a second `rollback` goes further back or
-stops, it never returns to a rolled-back release. `--to N` still picks any kept release. A version number is never
-used twice: the next one is above every version seen on the host, also a failed publish.
+stops, it never returns to a rolled-back release or to one that never went live. `--to N` still picks any kept release
+that went live. A version number is never used twice: the next one is above every version seen on the host, also a
+failed publish.
+
+After a `rollback` that failed or was interrupted, run `status` first: if the version already went up, running it
+again goes back one release further. "version N IS live, only the clean-up failed" means just that.
+
+Run one command at a time. A run stops if the manifest changed after it planned (`images off` meanwhile is kept off),
+but that is a check, not a lock.
+
+## First real dry run: check
+
+1. `status`: `releases/vN.json` exists for the live version N, and no record is above N.
+2. Was N itself a rollback made by an older version of this script? Its record lists nothing as rolled back, so the
+   first `rollback` could return to the bad release. Use `--to`.
+3. `publish --dry-run`: `N -> M`, M above every version on the host and in the local catalog. More than one step up
+   means leftovers.
+4. Every `DELETE` line: none may name a file from the `status` list. With under 10 records and an empty denylist, only
+   orphans should be listed.
+5. `scenes.*`, `sponsors.*`, `model.*` say `have` if unchanged; `images_enabled` is what you expect; the denylist count
+   matches.
+6. No other publish, takedown or `images` command is running.
+7. The real run: set `MUKI_PUBLIC_URL` (or `--public-url`). Without it the read-back goes to the bucket, not to the
+   address phones use.
 
 `takedown MUG` takes the picture out of the **live release**, not out of your folder's build: nothing else in `SRC`
 goes live. In order it:
@@ -56,10 +78,12 @@ goes live. In order it:
 1. records the mug in `SRC/denylist.json` and in `denylist.json` on the host (from here on no publish and no rollback
    can bring the picture back),
 2. publishes the live catalog, pack and vectors minus that picture as a new version,
-3. deletes every image pack on the host that holds it, and the release records that point at one,
+3. deletes every image pack on the host that holds it, and the release records that point at one. That is normally
+   every older release, so **there is no rollback after a takedown**,
 4. drops it from `catalog.json` and `images.pack` in `SRC` and fixes their hashes in `manifest.json`.
 
-If it fails or is interrupted, run the same command again. With `--no-publish` only `SRC` is changed; the next
+If it fails or is interrupted, run the same command again. A mug merged into this one (`replaced` in the catalog) is
+taken down with it. `--reason` stays in `SRC/denylist.json`; the public copy leaves it out. With `--no-publish` only `SRC` is changed; the next
 `publish` removes the old packs too. Left for the maintainer: purge the CDN cache for the deleted URLs (custom domain),
 delete the source photo and master (the command warns about other `*.pack` files in `SRC` that still hold the picture),
 answer the notice. The vector file is kept (embeddings, not the picture).

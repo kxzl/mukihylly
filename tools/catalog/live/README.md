@@ -1,7 +1,7 @@
 # Building the live catalog
 
 The catalog that `tools/publish` puts on the public host is built in one local folder (`SRC` below). The folder and the
-source photos are **not in git**: the pictures are not ours to share. Back them up; these scripts cannot make them.
+source photos are **not in git**. Back them up; these scripts cannot make them.
 
     SRC/catalog.json        the mugs, hand-kept (ids, names, years, prices)
     SRC/mapping.json        meta.stage: which photo each mug id is cut from, {"<id>": "<source>/<file>"}
@@ -38,7 +38,7 @@ Run from the repository root. `PHOTOS` is the folder with the source photos, `ST
 7. Optional: exchange rates, sponsors list, scene pack (`tools/publish/README.md`).
 8. `publish.py publish --src SRC --dry-run`, then without `--dry-run` (`tools/publish/README.md`).
 
-The first `catalog.json` and `mapping.json` were put together once from collector lists by scripts that need data which
-no longer exists. Those are not here: the two files are now the source of truth and are edited by hand.
+`catalog.json` and `mapping.json` are the source of truth and are edited by hand. The one-off scripts that first made
+them are not here.
 
 Tests: `cd tools/catalog && uv run pytest`.

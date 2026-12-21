@@ -24,6 +24,7 @@ before the manifest write leaves the live manifest untouched. A failed read-back
 
 Prune also removes every old image pack that holds a denylisted picture, and the release records that point at it.
 A version number is never used twice: the next one is above every version seen on the host, published or not.
+A run stops when another one changed the manifest after it planned. That is no lock: do not run two on purpose.
 
 Credentials: the standard secret folder `~/.config/mukihylly-r2/` (files `account_id`, `access_key_id`,
 `secret_access_key`), or the environment variables MUKI_R2_ACCOUNT_ID, MUKI_R2_ACCESS_KEY_ID,
@@ -285,6 +286,11 @@ def check_denied(catalog: dict, pack: bytes, deny: list[dict]) -> None:
 
 def read_deny(path: Path) -> list[dict]:
     return json.loads(path.read_text())["entries"] if path.is_file() else []
+
+
+def public_deny(deny: list[dict]) -> list[dict]:
+    """The denylist as the public host gets it: `reason` may name a person and stays in SRC."""
+    return [{k: v for k, v in e.items() if k != "reason"} for e in deny]
 
 
 def write_file(path: Path, data: bytes) -> None:
@@ -673,10 +679,34 @@ def verify_roundtrip(host: Host, rel: Release) -> None:
                     raise PublishError(f"catalog images missing in the pack: {miss[:5]}")
 
 
-def release(host: Host, rel: Release, *, keep: int = KEEP, log=print) -> None:
-    """Uploads, verifies, flips the manifest last, prunes."""
+def urls(manifest: dict | None) -> set[str]:
+    return {f["url"] for f in manifest["files"].values()} if manifest else set()
+
+
+def carry(rel: Release, records: dict[int, dict], live: dict | None) -> None:
+    """Writes into the new record every version `rollback` must never pick: what the live record already lists, and
+    every record above the live version, which never went live. The newest record thus holds the whole list."""
+    top = live["version"] if live else 0
+    gone = set(records.get(top, {}).get("rolled_back", [])) | set(rel.record.get("rolled_back", []))
+    gone |= {v for v in records if v > top and v != rel.version}
+    if gone:
+        rel.record["rolled_back"] = sorted(gone)
+
+
+def release(host: Host, rel: Release, live: dict | None, *, keep: int = KEEP, log=print) -> None:
+    """Uploads, verifies, flips the manifest last, prunes. `live` is the manifest the release was planned from."""
     store = host.store
-    old_manifest_b = store.get("manifest.json")
+
+    def check_unchanged() -> None:
+        now = host.manifest()
+        if now and live and {**now, "images_enabled": live["images_enabled"]} == live:
+            rel.manifest["images_enabled"] = now["images_enabled"]  # `images off` meanwhile stays off
+        elif now != live:
+            raise PublishError("another run changed manifest.json meanwhile; nothing went live, run it again")
+
+    check_unchanged()
+    if store.size(rel.manifest["files"]["catalog"]["url"]) is not None:
+        raise PublishError(f"version {rel.version} is taken by another run; nothing went live, run it again")
     for key, data in rel.objects.items():
         immutable_content = not key.startswith("catalog.v")
         if immutable_content and store.size(key) == len(data):
@@ -688,21 +718,31 @@ def release(host: Host, rel: Release, *, keep: int = KEEP, log=print) -> None:
     for key, data in rel.objects.items():
         got = host.fetch(key)
         if got is None or sha256(got) != sha256(data):
+            check_unchanged()  # another run's clean-up takes uploads that no release names yet
             raise PublishError(f"{key} does not read back as uploaded; the manifest was not changed")
-    # The newest record carries every rolled-back version: older records may be pruned or taken down.
-    gone = rolled_back(host.releases()) | set(rel.record.get("rolled_back", []))
-    if gone:
-        rel.record["rolled_back"] = sorted(gone)
+    # Uploads take time: look again, and at the denylist too, which a takedown writes before its manifest.
+    check_unchanged()
+    old_manifest_b = store.get("manifest.json")
+    rel.deny = merge_deny(rel.deny, host.denylist())
+    files = rel.manifest["files"]
+    check_denied(json.loads(rel.objects[files["catalog"]["url"]]), rel.objects[files["images"]["url"]], rel.deny)
+    carry(rel, host.releases(), live)
     record_key = f"releases/v{rel.version}.json"
     store.put(record_key, dumps(rel.record), *kind_of(record_key))
-    store.put("denylist.json", dumps({"entries": rel.deny}), *kind_of("denylist.json"))
+    store.put("denylist.json", dumps({"entries": public_deny(rel.deny)}), *kind_of("denylist.json"))
     try:
         store.put("manifest.json", dumps(rel.manifest), *kind_of("manifest.json"))
         log(f"  put    manifest.json (version {rel.version})")
         verify_roundtrip(host, rel)
     except Exception as e:
+        now = host.manifest()
+        if now and {**now, "images_enabled": None} != {**rel.manifest, "images_enabled": None} and now != live:
+            raise PublishError(f"round trip failed ({e}); another run has written manifest.json, left as it is") from e
         if old_manifest_b is not None:
-            store.put("manifest.json", old_manifest_b, *kind_of("manifest.json"))
+            old = json.loads(old_manifest_b)
+            if now and now["images_enabled"] != rel.manifest["images_enabled"]:
+                old["images_enabled"] = now["images_enabled"]
+            store.put("manifest.json", dumps(old), *kind_of("manifest.json"))
             done = "the previous manifest.json was restored"
         else:
             store.delete("manifest.json")
@@ -710,20 +750,25 @@ def release(host: Host, rel: Release, *, keep: int = KEEP, log=print) -> None:
         # Kept, so that its version numbers are not used again and rollback never picks it.
         store.put(record_key, dumps({**rel.record, "failed": True}), *kind_of(record_key))
         raise PublishError(f"round trip failed ({e}); {done}") from e
-    prune(host, keep=keep, log=log)
-
-
-def rolled_back(records: dict[int, dict]) -> set[int]:
-    return {v for r in records.values() for v in r.get("rolled_back", [])}
+    try:
+        # Phones hold the replaced manifest for up to a day: its files stay, with or without a record.
+        prune(host, keep=keep, log=log, spare=urls(live))
+    except Exception as e:
+        raise PublishError(
+            f"version {rel.version} IS live, only the clean-up failed ({e}). Run `publish` (or the same `takedown`) "
+            "again to finish it. Do not run `rollback` again."
+        ) from e
 
 
 def prune_plan(
-    host: Host, records: dict[int, dict], live: dict | None, deny: list[dict], keep: int
+    host: Host, records: dict[int, dict], live: dict | None, deny: list[dict], keep: int, spare: set[str] = frozenset()
 ) -> tuple[list[str], list[str]]:
-    """What to delete: release records beyond the last `keep` or holding a denylisted picture, then objects no kept
-    release uses and every image pack that holds such a picture. The live manifest's files are never deleted."""
+    """What to delete: release records beyond the last `keep` good ones or holding a denylisted picture, then objects
+    no kept release uses and every image pack that holds such a picture. Never deleted: the live manifest's files and
+    record, and anything numbered above the live version (its numbers must stay taken)."""
     store = host.store
-    current = {f["url"] for f in live["files"].values()} if live else set()
+    current = urls(live)
+    top = live["version"] if live else 0
     keys = store.list("")
     bad: set[str] = set()
     if deny:
@@ -735,22 +780,32 @@ def prune_plan(
                 except (PublishError, ValueError, KeyError, TypeError, struct.error):
                     bad.add(k)  # a pack nothing can read may hold anything
     names = {d.get("image") for d in deny} | {f"{d['id']}.webp" for d in deny}
-    kept = dict(sorted(records.items())[-keep:] if keep else records.items())
+    unused = set(records.get(top, {}).get("rolled_back", [])) | {v for v, r in records.items() if r.get("failed")}
+    good = sorted(v for v in records if v == top or (v < top and v not in unused))
+    first = good[-keep] if keep and len(good) > keep else 0
+    kept = {v: r for v, r in records.items() if v >= first or v >= top}
     for v, r in list(kept.items()):
         pack = r["manifest"]["files"]["images"]["url"]
-        if (not live or v != live["version"]) and (pack in bad or names & set(r["image_names"])):
+        if v < top and (pack in bad or names & set(r["image_names"])):
             del kept[v]
-    used = current | {f["url"] for r in kept.values() for f in r["manifest"]["files"].values()}
+    used = current | spare | {f["url"] for r in kept.values() for f in r["manifest"]["files"].values()}
+    used |= {k for k in keys if (n := catalog_number(k)) is not None and n > top}
     dead_records = [f"releases/v{v}.json" for v in sorted(records) if v not in kept]
     dead = [k for k in keys if is_release_object(k) and k not in current and (k not in used or k in bad)]
     return dead_records, dead
 
 
-def prune(host: Host, *, keep: int = KEEP, log=print) -> None:
-    records, objects = prune_plan(host, host.releases(), host.manifest(), host.denylist(), keep)
+def prune(host: Host, *, keep: int = KEEP, log=print, spare: set[str] = frozenset()) -> None:
+    records, objects = prune_plan(host, host.releases(), host.manifest(), host.denylist(), keep, spare)
     for k in records + objects:
         host.store.delete(k)
         log(f"  prune  {k}")
+
+
+def catalog_number(key: str) -> int | None:
+    """N of `catalog.vN.json`."""
+    n = key[len("catalog.v") : -len(".json")]
+    return int(n) if key.startswith("catalog.v") and key.endswith(".json") and n.isdigit() else None
 
 
 def live_sponsors(host: Host, live: dict | None) -> bytes | None:
@@ -799,13 +854,15 @@ def next_images_version(host: Host, pack_sha: str, live: dict | None, floor: int
 
 
 def plan_text(host: Host, rel: Release, live: dict | None, keep: int = KEEP) -> str:
+    carry(rel, host.releases(), live)
     lines = [f"version {live['version'] if live else '-'} -> {rel.version}", "objects:"]
     for k, d in rel.objects.items():
         have = host.store.size(k) == len(d) and not k.startswith("catalog.v")
         lines.append(f"  {'have' if have else 'UPLOAD':6} {k}  {len(d):>10} bytes")
     lines.append(f"  UPLOAD releases/v{rel.version}.json, denylist.json ({len(rel.deny)} entries)")
     lines.append(f"  UPLOAD manifest.json (last), images_enabled={rel.manifest['images_enabled']}")
-    records, objects = prune_plan(host, {**host.releases(), rel.version: rel.record}, rel.manifest, rel.deny, keep)
+    after = {**host.releases(), rel.version: rel.record}
+    records, objects = prune_plan(host, after, rel.manifest, rel.deny, keep, urls(live))
     lines += [f"  DELETE {k}" for k in records + objects]
     return "\n".join(lines)
 
@@ -813,7 +870,7 @@ def plan_text(host: Host, rel: Release, live: dict | None, keep: int = KEEP) -> 
 def next_version(host: Host, live: dict | None, floor: int = 0) -> int:
     """Above every version the host has seen, so that no number ever names two different catalogs."""
     used = [floor, live["version"] if live else 0, *host.releases()]
-    used += [int(v) for k in host.store.list("catalog.v") if (v := k[len("catalog.v") : -len(".json")]).isdigit()]
+    used += [n for k in host.store.list("catalog.v") if (n := catalog_number(k)) is not None]
     return max(used) + 1
 
 
@@ -827,9 +884,19 @@ def live_object(host: Host, live: dict, name: str) -> bytes | None:
     return b
 
 
+def merged_into(replaced: dict, mug: str) -> list[str]:
+    """`mug` and every id it was merged on to, per the catalog's `replaced` map."""
+    seen = [mug]
+    while (nxt := replaced.get(seen[-1])) and nxt not in seen:
+        seen.append(nxt)
+    return seen
+
+
 def mugs_gone(old: dict, new: dict) -> list[str]:
-    """Ids in `old` that `new` neither has nor lists as merged into another mug."""
-    return sorted({m["id"] for m in old["mugs"]} - {m["id"] for m in new["mugs"]} - set(new.get("replaced") or {}))
+    """Ids in `old` that `new` neither has nor merges into a mug it has."""
+    have = {m["id"] for m in new["mugs"]}
+    replaced = new.get("replaced") or {}
+    return sorted(m["id"] for m in old["mugs"] if not have & set(merged_into(replaced, m["id"])))
 
 
 # ---------------------------------------------------------------- commands
@@ -870,7 +937,7 @@ def cmd_publish(host: Host, a, log=print) -> int:
     if live and not a.force:
         recs = host.releases()
         last = recs.get(live["version"])
-        if last and content_of(last) == rel.record["content"] and deny == host.denylist():
+        if last and content_of(last) == rel.record["content"] and public_deny(deny) == host.denylist():
             log(f"nothing changed since version {live['version']}; not publishing (use --force)")
             if a.dry_run:
                 records, objects = prune_plan(host, recs, live, deny, a.keep)
@@ -883,7 +950,7 @@ def cmd_publish(host: Host, a, log=print) -> int:
     if a.dry_run:
         log("dry run: nothing was written")
         return 0
-    release(host, rel, keep=a.keep, log=log)
+    release(host, rel, live, keep=a.keep, log=log)
     log(f"published version {rel.version}")
     return 0
 
@@ -900,11 +967,13 @@ def cmd_rollback(host: Host, a, log=print) -> int:
         target = recs.get(a.to)
         if not target:
             raise PublishError(f"version {a.to} is not kept; kept: {sorted(recs)}")
+        if target.get("failed") or a.to > live["version"]:
+            raise PublishError(f"version {a.to} never went live")
     else:
         def core(r):  # the sponsors list and the scene pack are not rolled back: not a "different" release
             return {k: v for k, v in r["content"].items() if k not in ("sponsors", "scenes")}
 
-        skip = rolled_back(recs) | {v for v, r in recs.items() if r.get("failed")}
+        skip = set(cur.get("rolled_back", [])) | {v for v, r in recs.items() if r.get("failed")}
         older = [
             r for v, r in sorted(recs.items(), reverse=True)
             if v < live["version"] and v not in skip and core(r) != core(cur)
@@ -947,7 +1016,7 @@ def cmd_rollback(host: Host, a, log=print) -> int:
     if a.dry_run:
         log("dry run: nothing was written")
         return 0
-    release(host, rel, keep=a.keep, log=log)
+    release(host, rel, live, keep=a.keep, log=log)
     log(f"published version {version}")
     return 0
 
@@ -984,32 +1053,41 @@ def cmd_takedown(host: Host, a, log=print) -> int:
     # Where the picture is: the live release, the local folder and every pack still on the host.
     found: list[dict] = []
     packs: list[bytes] = []
+    replaced: dict = {}
     live_cat = live_pack = None
-    if live:
-        live_cat = json.loads(live_object(host, live, "catalog"))
-        live_pack = live_object(host, live, "images")
-        found += [m for m in live_cat["mugs"] if m["id"] == a.mug_id]
-        packs.append(live_pack)
     try:
-        found += [m for m in json.loads((src / "catalog.json").read_bytes())["mugs"] if m["id"] == a.mug_id]
+        local_cat = json.loads((src / "catalog.json").read_bytes())
+        found += [m for m in local_cat["mugs"] if m["id"] == a.mug_id]
+        replaced.update(local_cat.get("replaced") or {})
         packs.append((src / "images.pack").read_bytes())
     except (OSError, ValueError, KeyError) as e:
         log(f"WARNING: cannot read the local catalog or pack: {e}")
-    if not found and not listed:
+    if live:
+        live_cat = json.loads(live_object(host, live, "catalog"))
+        live_pack = live_object(host, live, "images")
+        found = [m for m in live_cat["mugs"] if m["id"] == a.mug_id] + found  # the live name first
+        replaced.update(live_cat.get("replaced") or {})
+        packs.append(live_pack)
+    if not found and not listed and a.mug_id not in replaced:
         raise PublishError(f"no mug {a.mug_id}, neither live nor in {src}")
-    known = [m["image"] for m in found if m.get("image")]  # live first
-    images = set(known) | {(listed or {}).get("image") or f"{a.mug_id}.webp"}
     packs += [host.store.get(k) for k in host.store.list("images.") if k.endswith(".pack")]
-    hashes = set()
+    hashed: list[dict[str, str]] = []
     for pack in packs:
         try:
-            hashes |= {h for n, h in pack_hashes(pack).items() if n in images}
+            hashed.append(pack_hashes(pack))
         except (PublishError, ValueError, KeyError, TypeError, struct.error) as e:
             log(f"WARNING: a pack cannot be read: {e}")
-    entry = {"id": a.mug_id, "image": (known or sorted(images))[0], "date": today(), "reason": a.reason or ""}
-    if hashes:
-        entry["pictures"] = sorted(hashes)
-    deny = merge_deny(deny, [entry])
+    # A mug merged into this one is the same mug: older packs hold its picture under the old id.
+    for mug in [a.mug_id, *sorted(o for o in replaced if o != a.mug_id and a.mug_id in merged_into(replaced, o))]:
+        known = [m["image"] for m in found if m.get("image")] if mug == a.mug_id else []
+        old = next((d.get("image") for d in deny if d["id"] == mug), None)
+        images = set(known) | {old or f"{mug}.webp"}
+        entry = {"id": mug, "image": (known or sorted(images))[0], "date": today(), "reason": a.reason or ""}
+        hashes = {h for by_name in hashed for n, h in by_name.items() if n in images}
+        if hashes:
+            entry["pictures"] = sorted(hashes)
+        deny = merge_deny(deny, [entry])
+    image = next(d["image"] for d in deny if d["id"] == a.mug_id)
 
     if a.dry_run:
         log(f"would write {dp}" + ("" if a.no_publish else " and UPLOAD denylist.json") + f" ({len(deny)} entries)")
@@ -1018,7 +1096,8 @@ def cmd_takedown(host: Host, a, log=print) -> int:
         log(f"local: {dp} now lists {len(deny)} mugs")
         if not a.no_publish:
             # On the host before the release: from here on nothing can publish or roll back to the picture.
-            host.store.put("denylist.json", dumps({"entries": deny}), *kind_of("denylist.json"))
+            public = dumps({"entries": public_deny(deny)})
+            host.store.put("denylist.json", public, *kind_of("denylist.json"))
 
     if not a.no_publish:
         rel = None
@@ -1043,14 +1122,14 @@ def cmd_takedown(host: Host, a, log=print) -> int:
                 for k in records + objects:
                     log(f"  DELETE {k}")
         elif rel:
-            release(host, rel, keep=a.keep, log=log)
+            release(host, rel, live, keep=a.keep, log=log)
             log(f"published version {rel.version}")
         else:
             prune(host, keep=a.keep, log=log)
 
     clean_local(src, deny, dry_run=a.dry_run, log=log)
     if a.dry_run:
-        log(f"dry run: nothing was written; would denylist {a.mug_id} ({entry['image']})")
+        log(f"dry run: nothing was written; would denylist {a.mug_id} ({image})")
     elif a.no_publish:
         log("NOT published: the picture is still live until the next `publish` or `takedown` without --no-publish")
     else:
@@ -1066,28 +1145,26 @@ def clean_local(src: Path, deny: list[dict], *, dry_run: bool, log=print) -> Non
         pack = (src / "images.pack").read_bytes()
         man = json.loads((src / "manifest.json").read_bytes())
         cat, new_pack, dropped = strip_banned(catalog, pack, deny)
-        cat_b = (src / "catalog.json").read_bytes()
-        if cat != catalog:
-            cat_b = json.dumps(cat, indent=1, ensure_ascii=False).encode()
-        files = man["files"]
-        stale = files["catalog"]["sha256"] != sha256(cat_b) or files["images"]["sha256"] != sha256(new_pack)
         if dry_run:
             if dropped:
                 log(f"local: would drop {dropped} from catalog.json and images.pack")
-            return
-        if cat != catalog:
-            write_file(src / "catalog.json", cat_b)
-        if new_pack != pack:
-            write_file(src / "images.pack", new_pack)
-        if dropped:
-            log(f"local: dropped {dropped} from catalog.json and images.pack")
-        # Only a folder that agrees with itself gets its hashes written; a rebake that is mid-way stays refused.
-        if stale and {m["image"] for m in cat["mugs"] if m.get("image")} == set(pack_hashes(new_pack)):
-            files["catalog"]["sha256"] = sha256(cat_b)
+        elif dropped:
+            old_cat_b = (src / "catalog.json").read_bytes()
+            cat_b = old_cat_b if cat == catalog else json.dumps(cat, indent=1, ensure_ascii=False).encode()
+            files = man["files"]
             im = files["images"]
-            if im["sha256"] != sha256(new_pack):
-                im.update(sha256=sha256(new_pack), bytes=len(new_pack), version=im.get("version", 0) + 1)
-            write_file(src / "manifest.json", json.dumps(man).encode())
+            # The manifest is rewritten only for a folder that agreed with it, so a rebake that is mid-way stays
+            # refused. It is written first: a run cut short here leaves files that the next run turns into a match.
+            if files["catalog"]["sha256"] == sha256(old_cat_b) and im["sha256"] == sha256(pack):
+                files["catalog"]["sha256"] = sha256(cat_b)
+                if new_pack != pack:
+                    im.update(sha256=sha256(new_pack), bytes=len(new_pack), version=im.get("version", 0) + 1)
+                write_file(src / "manifest.json", json.dumps(man).encode())
+            if cat != catalog:
+                write_file(src / "catalog.json", cat_b)
+            if new_pack != pack:
+                write_file(src / "images.pack", new_pack)
+            log(f"local: dropped {dropped} from catalog.json and images.pack")
     except (PublishError, OSError, ValueError, KeyError, TypeError, struct.error) as e:
         log(f"WARNING: the local folder was not cleaned ({e}); rebuild it before the next publish")
     others = []
@@ -1112,9 +1189,10 @@ def cmd_status(host: Host, a, log=print) -> int:
     for name, f in live["files"].items():
         log(f"  {name:8} {f['url']}  {f.get('bytes', '?')} bytes")
     records = host.releases()
-    gone = rolled_back(records)
+    gone = set(records.get(live["version"], {}).get("rolled_back", []))
     for v, r in sorted(records.items(), reverse=True):
-        mark = " (failed)" if r.get("failed") else " (rolled back)" if v in gone else ""
+        mark = (" (failed)" if r.get("failed") else " (never live)" if v > live["version"]
+                else " (rollback skips it)" if v in gone else "")
         pv = r["manifest"]["files"]["images"]["version"]
         log(f"  release v{v}: {r['published']}, {r['mugs']} mugs, pack v{pv}{mark}")
     log(f"denylist: {[d['id'] for d in host.denylist()]}")

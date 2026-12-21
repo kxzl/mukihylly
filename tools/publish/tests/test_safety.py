@@ -262,10 +262,10 @@ def test_dry_run_names_every_write_and_delete_and_does_none(host, local, cmd):
 
     before, keys = snapshot(), set(host.store.list())
     argv = [*cmd, "--src", str(local)] if cmd[0] != "rollback" else list(cmd)
-    _, lines = run(host, *argv, "--keep", "2", "--dry-run")
+    _, lines = run(host, *argv, "--keep", "1", "--dry-run")
     assert snapshot() == before
     said = "\n".join(lines)
-    run(host, *argv, "--keep", "2")
+    run(host, *argv, "--keep", "1")
     for k in set(host.store.list()) - keys:
         assert k in said, f"{k} was written but not announced"
     deleted = keys - set(host.store.list())

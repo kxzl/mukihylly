@@ -86,12 +86,13 @@ change, so it publishes a new version (phones fetch the unchanged catalog again 
 
 ## Scene pack
 
-Extra scenes that are not bundled in the app ship as one free pack. `tools/scenes/build_pack.py` builds it from scene
-folders laid out like `assets/scenes` (a `scenes.json` plus one folder per scene) into `SRC/scenes.pack`, and
+Extra scenes that are not bundled in the app ship as one free pack. Their sources live in `tools/scenes/pack-src`
+(listed as `packScenes` in `lib/ui/screens/settings/scenes.dart`; `tools/pencil/scenes14/install.py --pack` puts a new
+one there). `tools/scenes/build_pack.py` builds the pack from scene folders laid out like `assets/scenes` (a `scenes.json` plus one folder per scene) into `SRC/scenes.pack`, and
 `publish` uploads it as the `scenes` entry of the manifest: `scenes.<sha12>.pack` with sha256, size and a `version`
 that goes up only when the bytes change (the app offers an update on a higher version). Run from the repository root:
 
-    python3 -I tools/scenes/build_pack.py --assets <scene folders> --ids <id,id,...> --out $SRC
+    python3 -I tools/scenes/build_pack.py --assets tools/scenes/pack-src --all --out $SRC
     cd tools/publish && uv run --extra r2 python -I publish.py publish --src $SRC --dry-run
 
 A bad pack (no `scenes-pack.json` index, a scene without a title, style or both blocks, a file the index names that the

@@ -70,4 +70,33 @@ void main() {
     }
     expect({for (final s in packScenes) s.id}, hasLength(packScenes.length));
   });
+
+  test('the pack sources hold exactly the pack scenes, with every file', () {
+    final src = (jsonDecode(
+      File('tools/scenes/pack-src/scenes.json').readAsStringSync(),
+    ) as List).cast<Map<String, dynamic>>();
+    expect(
+      [for (final s in src) (s['id'], s['title'], s['style'])],
+      [for (final s in packScenes) (s.id, s.title, s.style.name)],
+    );
+    for (final s in src) {
+      for (final block in ['diorama', 'diorama_dark']) {
+        final art = s[block] as Map<String, dynamic>;
+        final files = [
+          art['sky'] as String,
+          for (final strip in art['strips'] as List) ...[
+            strip['file'] as String,
+            if (strip['shadow'] != null) strip['shadow'] as String,
+          ],
+        ];
+        for (final f in files) {
+          expect(
+            File('tools/scenes/pack-src/$f').existsSync(),
+            isTrue,
+            reason: f,
+          );
+        }
+      }
+    }
+  });
 }

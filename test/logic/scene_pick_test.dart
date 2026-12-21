@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/scene_pack_library.dart';
 import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
+
+import '../helpers/fake_scene_pack.dart';
 
 Set<String> ids(Iterable<SceneInfo> list) => {for (final s in list) s.id};
 
@@ -170,7 +175,18 @@ void main() {
       expect(summer, contains('pencil-kitchen-table'), reason: 'all year');
     });
 
-    test('the Advent scene shows only from 1 to 24 December', () {
+    test('the Advent scene (scene pack) shows only from 1 to 24 December', () {
+      // Not bundled: it is a candidate only with the pack on the phone.
+      ScenePackLibrary.installed.value = InstalledScenes(
+        parseScenePackIndex(
+          jsonEncode({
+            'schema': 1,
+            'scenes': [sceneEntry('pencil-advent-window')],
+          }),
+          folder: '/nowhere',
+        ),
+      );
+      addTearDown(ScenePackLibrary.reset);
       bool advent(DateTime d) =>
           ids(randomCandidates(SceneStyleSet.both, const [], date: d))
               .contains('pencil-advent-window');
@@ -179,6 +195,8 @@ void main() {
       expect(advent(DateTime(2026, 12, 24)), isTrue);
       expect(advent(DateTime(2026, 12, 25)), isFalse);
       expect(advent(DateTime(2026, 7, 1)), isFalse);
+      ScenePackLibrary.reset();
+      expect(advent(DateTime(2026, 12, 1)), isFalse, reason: 'pack removed');
     });
 
     test('the session picks a scene of the season', () {

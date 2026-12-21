@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Put scenes built by new_scenes.py into the app.
 
-usage: install.py SCENES_DIR id [id ...]
-Runs tools/pencil/popup_edges.py on each folder (die-cut rims, shadow masks), copies the WebP files to
+usage: install.py [--pack] SCENES_DIR id [id ...]
+With --pack the scene goes to the free scene pack instead: the files to tools/scenes/pack-src/<id>/ and the entry to
+tools/scenes/pack-src/scenes.json, nothing bundled (add it to `packScenes` in scenes.dart by hand). Then
+tools/scenes/build_pack.py --assets tools/scenes/pack-src --all --out SRC builds the pack. Without --pack it runs tools/pencil/popup_edges.py on each folder (die-cut rims, shadow masks), copies the WebP files to
 assets/scenes/<id>/, adds or replaces the entry in assets/scenes/scenes.json, lists the files in pubspec.yaml and adds
 the scene to the free list in lib/ui/screens/settings/scenes.dart (unless it is there already).
 """
@@ -14,20 +16,28 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-src, ids = Path(sys.argv[1]), sys.argv[2:]
+args = sys.argv[1:]
+pack = args[:1] == ['--pack']
+if pack:
+    args = args[1:]
+src, ids = Path(args[0]), args[1:]
+home = ROOT / ('tools/scenes/pack-src' if pack else 'assets/scenes')
 for sid in ids:
     d = src / sid
     entry = json.loads((d / 'entry.json').read_text())
     if not any('shadow' in s for s in entry['diorama']['strips']):
         subprocess.run([sys.executable, str(ROOT / 'tools/pencil/popup_edges.py'), '--scene-dir', str(d)], check=True)
         entry = json.loads((d / 'entry.json').read_text())
-    dst = ROOT / 'assets/scenes' / sid
+    dst = home / sid
     dst.mkdir(parents=True, exist_ok=True)
     for f in d.glob('*.webp'):
         shutil.copy2(f, dst / f.name)
-    sj = ROOT / 'assets/scenes/scenes.json'
+    sj = home / 'scenes.json'
     scenes = [s for s in json.loads(sj.read_text()) if s['id'] != sid] + [entry]
     sj.write_text(json.dumps(scenes, indent=2, ensure_ascii=False) + '\n')
+    if pack:
+        print('installed in the pack sources', sid)
+        continue
     pub = ROOT / 'pubspec.yaml'
     text = pub.read_text()
     files = sorted({s['file'] for b in ('diorama', 'diorama_dark') for s in entry[b]['strips']} |

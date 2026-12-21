@@ -148,78 +148,12 @@ const List<SceneInfo> scenes = [
     seasons: [Season.summer],
   ),
   SceneInfo(
-    'pencil-autumn-lake',
-    'Autumn Lake',
-    SceneStyleSet.pencil,
-    seasons: [Season.autumn],
-  ),
-  SceneInfo(
     'pencil-snowy-yard',
     'Snowy Yard',
     SceneStyleSet.pencil,
     seasons: [Season.winter],
   ),
-  SceneInfo(
-    'pencil-blueberry-forest',
-    'Blueberry Forest',
-    SceneStyleSet.pencil,
-    seasons: [Season.summer, Season.autumn],
-  ),
-  SceneInfo(
-    'pencil-rainy-window',
-    'Rainy Window',
-    SceneStyleSet.pencil,
-    seasons: [Season.spring, Season.autumn],
-  ),
   SceneInfo('pencil-kitchen-table', 'Kitchen Table', SceneStyleSet.pencil),
-  SceneInfo(
-    'pencil-summer-verandah',
-    'Summer Verandah',
-    SceneStyleSet.pencil,
-    seasons: [Season.summer],
-  ),
-  SceneInfo(
-    'pencil-bookshop-window',
-    'Bookshop Window',
-    SceneStyleSet.pencil,
-    seasons: [Season.autumn, Season.winter],
-  ),
-  SceneInfo(
-    'pencil-foggy-skerries',
-    'Foggy Skerries',
-    SceneStyleSet.pencil,
-    seasons: [Season.spring, Season.autumn],
-  ),
-  SceneInfo(
-    'pencil-wood-anemones',
-    'Wood Anemones',
-    SceneStyleSet.pencil,
-    seasons: [Season.spring],
-  ),
-  SceneInfo(
-    'pencil-apple-harvest',
-    'Apple Harvest',
-    SceneStyleSet.pencil,
-    seasons: [Season.autumn],
-  ),
-  SceneInfo(
-    'pencil-blue-hour-ski',
-    'Blue Hour Ski Track',
-    SceneStyleSet.pencil,
-    seasons: [Season.winter],
-  ),
-  SceneInfo(
-    'pencil-sauna-jetty',
-    'Sauna Jetty',
-    SceneStyleSet.pencil,
-    seasons: [Season.summer],
-  ),
-  SceneInfo(
-    'pencil-advent-window',
-    'Advent Window',
-    SceneStyleSet.pencil,
-    window: DateWindow(12, 1, 12, 24),
-  ),
 ];
 
 /// The scenes everyone unlocks with use, all together (`"unlock": "treat"` in
@@ -252,7 +186,85 @@ const List<SceneInfo> treatScenes = [
 /// this list lacks (a newer pack) is listed after these, with the title and
 /// style of the pack and no season. A test checks that none of them is in
 /// `assets/scenes/scenes.json`.
-const List<SceneInfo> packScenes = [];
+const List<SceneInfo> packScenes = [
+  SceneInfo(
+    'pencil-autumn-lake',
+    'Autumn Lake',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-blueberry-forest',
+    'Blueberry Forest',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer, Season.autumn],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-rainy-window',
+    'Rainy Window',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring, Season.autumn],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-summer-verandah',
+    'Summer Verandah',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-bookshop-window',
+    'Bookshop Window',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn, Season.winter],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-foggy-skerries',
+    'Foggy Skerries',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring, Season.autumn],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-wood-anemones',
+    'Wood Anemones',
+    SceneStyleSet.pencil,
+    seasons: [Season.spring],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-apple-harvest',
+    'Apple Harvest',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-blue-hour-ski',
+    'Blue Hour Ski Track',
+    SceneStyleSet.pencil,
+    seasons: [Season.winter],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-sauna-jetty',
+    'Sauna Jetty',
+    SceneStyleSet.pencil,
+    seasons: [Season.summer],
+    fromPack: true,
+  ),
+  SceneInfo(
+    'pencil-advent-window',
+    'Advent Window',
+    SceneStyleSet.pencil,
+    window: DateWindow(12, 1, 12, 24),
+    fromPack: true,
+  ),
+];
 
 /// Every scene the Scenery screen lists: the free ones, the treat ones, then
 /// the ones of the scene pack on the phone. It changes when the pack comes or

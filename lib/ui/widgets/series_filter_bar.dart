@@ -44,6 +44,8 @@ class SeriesFilterBar extends StatelessWidget {
             key: const ValueKey('series-filter'),
             label: Strings.shelfSeriesFilter(local),
             selected: true,
+            // The series is the point of the list: all of its name.
+            maxLines: 3,
             onSelected: (_) => onClear(),
           ),
         ),

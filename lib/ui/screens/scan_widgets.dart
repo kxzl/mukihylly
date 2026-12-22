@@ -212,6 +212,8 @@ class _Controls extends StatelessWidget {
       key: const ValueKey('scan-gallery'),
       index: 1,
       primary: false,
+      // Beside the shutter and its word there is little width.
+      tight: true,
       onPressed: onGallery,
       label: Strings.scanGallery,
     );
@@ -516,11 +518,14 @@ class _ConfirmCard extends StatelessWidget {
       key: const ValueKey('scan-confirm-no'),
       index: 1,
       primary: false,
+      // Narrow sides, as [_buttonWidth] counts them.
+      tight: large,
       onPressed: onNo,
       label: Strings.scanConfirmNo,
     );
     final yes = PencilButton(
       key: const ValueKey('scan-confirm-yes'),
+      tight: large,
       onPressed: onYes,
       label: Strings.scanConfirmYes,
       maxLines: 3,

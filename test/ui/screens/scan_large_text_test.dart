@@ -293,6 +293,41 @@ void main() {
           _expectWhole(tester, _key('scan-confirm-$key'));
         }
         _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
+        // Side by side, and then each word on one line.
+        expect(
+          tester.getTopLeft(_key('scan-confirm-yes')).dy,
+          tester.getTopLeft(_key('scan-confirm-no')).dy,
+        );
+        for (final answer in [Strings.scanConfirmYes, Strings.scanConfirmNo]) {
+          expect(
+            tester.getSize(find.text(answer)).height,
+            lessThan(tester.getSize(name).height / 2),
+            reason: '$answer wraps',
+          );
+        }
+      },
+    );
+  }
+
+  for (final language in ['en', 'nb', 'fi', 'sv']) {
+    testWidgets(
+      'Normal, $language: Gallery stays one word beside "Take photo"',
+      (tester) async {
+        addTearDown(() => L10n.setLanguage('en'));
+        _script(live.always(live.matched(live.strict('alpha'))));
+        await _open(tester, size: UiSize.normal, language: language);
+        final words = find.descendant(
+          of: base.gallery,
+          matching: find.byType(RichText),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(words);
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(
+            baseOffset: 0,
+            extentOffset: paragraph.text.toPlainText().length,
+          ),
+        );
+        expect(boxes.map((box) => box.top).toSet(), hasLength(1));
       },
     );
   }

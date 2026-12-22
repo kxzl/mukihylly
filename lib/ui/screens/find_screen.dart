@@ -1,4 +1,6 @@
 // ignore: deprecated_member_use
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -309,6 +311,34 @@ class _Spot {
 class _FindRowState extends State<_FindRow> {
   static const double _glyph = AppIconSizes.medium;
 
+  /// Whether [label] takes at most two lines, with no word broken, in a
+  /// button [width] wide with its glyph beside it.
+  bool _fitsBeside(BuildContext context, String label, double width) {
+    final room =
+        width -
+        2 * (PencilTokens.buttonBand + AppSpacing.xs) -
+        _glyph -
+        AppSpacing.s;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: pencilLabelStyle(
+          context,
+          AppTextSizes.button,
+          context.pencil.colors.ink,
+          weight: AppFontWeights.title,
+        ),
+      ),
+      maxLines: 2,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: math.max(0, room));
+    final fits =
+        !painter.didExceedMaxLines && painter.minIntrinsicWidth <= room;
+    painter.dispose();
+    return fits;
+  }
+
   final _Spot _have = _Spot(), _want = _Spot(), _back = _Spot();
 
   @override
@@ -482,12 +512,30 @@ class _FindRowState extends State<_FindRow> {
             if (roomy)
               ...buttons
             else
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.sm,
-                  children: [for (final b in buttons) Expanded(child: b)],
-                ),
+              // Side by side only where both labels fit: else one above the
+              // other, so that no word is cut off.
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final half = (constraints.maxWidth - AppSpacing.sm) / 2;
+                  final fit = [
+                    Strings.iHaveIt,
+                    Strings.iWantIt,
+                  ].every((label) => _fitsBeside(context, label, half));
+                  if (!fit) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.s,
+                      children: buttons,
+                    );
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.sm,
+                      children: [for (final b in buttons) Expanded(child: b)],
+                    ),
+                  );
+                },
               ),
           // Under the buttons, where none was: a second tap never lands on it.
           if (touched)

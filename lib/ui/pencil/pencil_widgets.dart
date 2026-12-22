@@ -393,6 +393,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
     required this.onSelected,
     this.index = 0,
     this.glyph,
+    this.maxLines = 1,
     this.selectedTint,
   });
 
@@ -401,6 +402,9 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
   /// (checked in `contrast_test.dart`); lamp is too light for the cream
   /// label at night.
   final Color? selectedTint;
+
+  /// How many lines the label may wrap to before it is cut off.
+  final int maxLines;
 
   final String label;
   final bool selected;
@@ -490,7 +494,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
                   Flexible(
                     child: Text(
                       label,
-                      maxLines: 1,
+                      maxLines: maxLines,
                       overflow: TextOverflow.ellipsis,
                       style: pencilLabelStyle(
                         context,

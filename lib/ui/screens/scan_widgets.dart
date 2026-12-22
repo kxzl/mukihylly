@@ -83,38 +83,67 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final close = CameraCloseButton(onClose: onClose);
+    final done = PencilButton(
+      key: const ValueKey('scan-done'),
+      onPressed: onDone,
+      label: Strings.scanDone,
+    );
+    final tag = count == 0
+        ? null
+        : Semantics(
+            liveRegion: true,
+            // Smaller rather than cut between X and Done.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PencilTag(
+                key: const ValueKey('scan-count'),
+                label: Strings.scanCount(count),
+                hanging: false,
+              ),
+            ),
+          );
+    // Large text on a narrow phone: X and Done may not fit side by side, so
+    // what does not fit takes a second line.
+    // The width of the phone itself: the size setting shrinks the layout's.
+    final phone = MediaQuery.sizeOf(context).width * UiScale.factorOf(context);
+    final narrow = _isLarge(context) && phone < 359;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.s),
-      child: Row(
-        spacing: AppSpacing.s,
-        children: [
-          CameraCloseButton(onClose: onClose),
-          Expanded(
-            child: count == 0
-                ? const SizedBox.shrink()
-                : Center(
-                    heightFactor: 1,
-                    child: Semantics(
-                      liveRegion: true,
-                      // Smaller rather than cut between X and Done.
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: PencilTag(
-                          key: const ValueKey('scan-count'),
-                          label: Strings.scanCount(count),
-                          hanging: false,
-                        ),
-                      ),
-                    ),
+      child: narrow
+          ? SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.s,
+                runSpacing: AppSpacing.s,
+                children: [
+                  close,
+                  // Together, so the bar is never more than two lines.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppSpacing.s,
+                    children: [
+                      if (tag != null) Flexible(child: tag),
+                      done,
+                    ],
                   ),
-          ),
-          PencilButton(
-            key: const ValueKey('scan-done'),
-            onPressed: onDone,
-            label: Strings.scanDone,
-          ),
-        ],
-      ),
+                ],
+              ),
+            )
+          : Row(
+              spacing: AppSpacing.s,
+              children: [
+                close,
+                Expanded(
+                  child: tag == null
+                      ? const SizedBox.shrink()
+                      : Center(heightFactor: 1, child: tag),
+                ),
+                done,
+              ],
+            ),
     );
   }
 }
@@ -176,6 +205,7 @@ class _Controls extends StatelessWidget {
     required this.busy,
     required this.status,
     required this.strip,
+    required this.undo,
     required this.fake,
     required this.onShoot,
     required this.onGallery,
@@ -192,6 +222,10 @@ class _Controls extends StatelessWidget {
 
   /// The likely mugs to tap, best first, or none.
   final List<Mug> strip;
+
+  /// The Undo chip while the likely mugs show: over them, in the same scroll,
+  /// so it covers none of them. Else null.
+  final Widget? undo;
 
   /// A fake matcher is on (a debug build): say so on screen.
   final bool fake;
@@ -246,6 +280,7 @@ class _Controls extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSpacing.s,
                   children: [
+                    ?undo,
                     if (status case (final String text, final bool working))
                       _Pill(text: text, working: working),
                     if (strip.isNotEmpty)

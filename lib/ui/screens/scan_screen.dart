@@ -1349,7 +1349,28 @@ class _ScanScreenState extends State<ScanScreen>
     // Reading the catalog here rebuilds the screen when it loads.
     CatalogScope.of(context);
     final busy = _busy;
-    final status = _status;
+    final undoable = _undoable;
+    final undoMug = undoable == null ? null : _mug(undoable.mugId);
+    final confirm = _confirm;
+    // The Undo chip is away while a question or a list is open, which it
+    // would cover; its clock is held meanwhile ([_holdUndo]).
+    final showUndo =
+        undoMug != null && confirm == null && _choices == null && !_searching;
+    var status = _status;
+    final chip = showUndo
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            child: _UndoChip(mug: undoMug, copy: undoable!.copy, onUndo: _undo),
+          )
+        : null;
+    // With the likely mugs on screen the chip scrolls with them, and the hint
+    // gives its room away: nothing is looked for while they show.
+    final chipInList =
+        chip != null &&
+        !busy &&
+        _strip.isNotEmpty &&
+        phase == CameraPhase.ready;
+    if (chipInList && _notice == null && _pill == ScanPill.fit) status = null;
     final base = switch (phase) {
       CameraPhase.failed => const SizedBox.shrink(),
       CameraPhase.opening => const CameraOpening(),
@@ -1394,6 +1415,7 @@ class _ScanScreenState extends State<ScanScreen>
         busy: busy,
         status: status,
         strip: busy ? const [] : _strip,
+        undo: chipInList ? chip : null,
         fake: widget.matcher is FakeMugMatcher,
         onShoot: _shoot,
         onGallery: busy ? null : _pickFromGallery,
@@ -1409,9 +1431,6 @@ class _ScanScreenState extends State<ScanScreen>
     final diagnosticsReadout = const bool.fromEnvironment('MUKI_DIAG_OVERLAY')
         ? widget.services.diagnostics
         : null;
-    final undoable = _undoable;
-    final undoMug = undoable == null ? null : _mug(undoable.mugId);
-    final confirm = _confirm;
     // The back gesture does what the close button does: it waits for the
     // photo bake of the last add, so the mug keeps its own picture.
     return PopScope(
@@ -1495,22 +1514,10 @@ class _ScanScreenState extends State<ScanScreen>
                   onDone: busy ? null : _done,
                 ),
               ),
-              if (undoable != null && undoMug != null)
+              if (chip != null && !chipInList)
                 LayoutId(
                   id: _Slot.undo,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.m,
-                      ),
-                      child: _UndoChip(
-                        mug: undoMug,
-                        copy: undoable.copy,
-                        onUndo: _undo,
-                      ),
-                    ),
-                  ),
+                  child: Align(alignment: Alignment.topCenter, child: chip),
                 ),
             ],
           ),

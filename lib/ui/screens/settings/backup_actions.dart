@@ -83,13 +83,14 @@ Future<void> askBringBack(
   );
 }
 
-/// Puts [aside] back and says so with [done], or says what went wrong.
-Future<void> bringBack(
+/// Puts [aside] back and says so with [done], or says what went wrong. True
+/// when it is back.
+Future<bool> bringBack(
   BuildContext context,
   SetAsideCollection aside, {
   required String done,
 }) async {
-  if (_cannotSwap(context)) return;
+  if (_cannotSwap(context)) return false;
   final service = BackupScope.of(context);
   final status = BackupScope.statusOf(context);
   final store = service.store;
@@ -98,8 +99,9 @@ Future<void> bringBack(
     // The mugs kept aside are back; an Undo of a copy is not that.
     if (aside.until == null) status.setUnreadNotice(false);
     if (context.mounted) StickyNoteToast.show(context, message: done);
+    return true;
   } catch (e) {
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     _error(
       context,
       // Broken off half way: the next start finishes it.
@@ -109,6 +111,7 @@ Future<void> bringBack(
           ? Strings.phoneFull
           : Strings.restoreAsideFailed,
     );
+    return false;
   }
 }
 
@@ -199,18 +202,21 @@ Future<void> importBackup(BuildContext context) async {
   } finally {
     service.busy = false;
   }
-  if (preview == null || replaced == null || !context.mounted) return;
+  if (preview == null || replaced == null) return;
+  // Cleared before the note: the app may be killed while it is open.
+  final unread = status.unreadNotice;
+  status.setUnreadNotice(false);
+  if (!context.mounted) return;
   if (replaced.state.entries.isEmpty) {
     // There was no mug to go back to.
-    status.setUnreadNotice(false);
     StickyNoteToast.show(
       context,
       message: Strings.importDone(preview.owned, preview.photos),
     );
-  } else if (!await _askUndo(context, preview, replaced)) {
-    status.setUnreadNotice(false);
-  } else if (context.mounted) {
-    await bringBack(context, replaced, done: Strings.undoRestoreDone);
+  } else if (await _askUndo(context, preview, replaced) && context.mounted) {
+    if (await bringBack(context, replaced, done: Strings.undoRestoreDone)) {
+      if (unread) status.setUnreadNotice(true);
+    }
   }
 }
 

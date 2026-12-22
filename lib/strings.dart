@@ -932,11 +932,16 @@ abstract final class Strings {
   /// Button that closes a dialog without doing anything.
   static String get dialogCancel => _t('dialogCancel', 'Cancel');
 
-  /// A file size for the user: kilobytes under one megabyte, else megabytes
-  /// with one decimal.
-  static String fileSize(int bytes) => bytes < 1000000
-      ? '${(bytes / 1000).ceil()} KB'
-      : '${(bytes / 1000000).toStringAsFixed(1)} MB';
+  /// A file size for the user in the app language: whole kilobytes under one
+  /// megabyte, else megabytes with one decimal.
+  static String fileSize(int bytes) {
+    final kb = (bytes / 1000).ceil();
+    if (kb < 1000) return _f('kilobytes', '{kb} KB', {'kb': kb});
+    final mb = (bytes / 1000000).toStringAsFixed(1);
+    return _f('megabytes', '{mb} MB', {
+      'mb': L10n.language == 'en' ? mb : mb.replaceFirst('.', ','),
+    });
+  }
 
   /// Settings row and screen title.
   static String get aboutTitle => _t('aboutTitle', 'About Mukihylly');

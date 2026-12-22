@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -67,6 +68,19 @@ Future<void> openScreen(
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+}
+
+/// A camera whose shot ends when the test says so.
+class _SlowShot extends FakeCameraGateway {
+  _SlowShot(String path) : super(photoPath: path);
+
+  final gate = Completer<void>();
+
+  @override
+  Future<String> takePicture() async {
+    await gate.future;
+    return super.takePicture();
+  }
 }
 
 final Finder shutter = find.byKey(const ValueKey('shutter'));
@@ -192,6 +206,49 @@ void main() {
     expect(camera.shots, 1);
   });
 
+  testWidgets('closing during the shot closes one page only and deletes the '
+      'photo (review M6)', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('capture');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/shot.jpg')..writeAsBytesSync([1]);
+    final camera = _SlowShot(file.path);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        theme: AppTheme.light,
+        home: const Text('home'),
+      ),
+    );
+    unawaited(
+      nav.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('mug page')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    unawaited(
+      nav.currentState!.push(
+        MaterialPageRoute<String>(
+          builder: (_) => CaptureScreen(gateway: camera),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(shutter);
+    await tester.pump();
+    await tester.tap(find.byTooltip(Strings.captureClose));
+    await tester.pump(const Duration(milliseconds: 50));
+    camera.gate.complete();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+
+    expect(find.text('mug page'), findsOneWidget);
+    expect(file.existsSync(), isFalse);
+  });
+
   group('problems show a message and a way out', () {
     for (final (failure, message) in [
       (CameraFailure.permissionDenied, Strings.capturePermissionDenied),
@@ -289,6 +346,20 @@ void main() {
 
     expect(problem, findsNothing);
     expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('saying no in the permission dialog does not ask again at once '
+      '(review M7)', (tester) async {
+    final camera = FakeCameraGateway(
+      openFailure: const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    await openScreen(tester, camera);
+    // The dialog only takes the focus: inactive, never paused.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
   });
 
   testWidgets('locks to portrait while open and lets go on close', (

@@ -103,6 +103,8 @@ class MainActivity : FlutterActivity() {
             segWorker.execute {
                 val t0 = SystemClock.elapsedRealtimeNanos()
                 var bitmap: Bitmap? = null
+                // False while ML Kit may still read the bitmap.
+                var ended = true
                 try {
                     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bitmap = bmp
@@ -115,11 +117,13 @@ class MainActivity : FlutterActivity() {
                     // A cut that never ends (a Play services module install that hangs)
                     // must not hold the live loop and the queue behind it for good: after
                     // CUT_TIMEOUT_S it is a failed cut, and Dart goes on without it.
+                    ended = false
                     val found = Tasks.await(
                         client.process(InputImage.fromBitmap(bmp, 0)),
                         CUT_TIMEOUT_S,
                         TimeUnit.SECONDS,
                     )
+                    ended = true
                     val t2 = SystemClock.elapsedRealtimeNanos()
                     val conf = found.foregroundConfidenceMask
                     if (conf == null) {
@@ -142,11 +146,15 @@ class MainActivity : FlutterActivity() {
                 } catch (e: TimeoutException) {
                     main.post { result.error("segmenter", "TimeoutException: no cut in $CUT_TIMEOUT_S s", null) }
                 } catch (e: Throwable) {
+                    // The task itself failed: ML Kit is done with the bitmap.
+                    if (e is ExecutionException) ended = true
                     val cause = if (e is ExecutionException) e.cause ?: e else e
                     val text = "${cause.javaClass.simpleName}: ${cause.message}"
                     main.post { result.error("segmenter", text, null) }
                 } finally {
-                    bitmap?.recycle()
+                    // A cut that timed out is not cancelled, and reading a recycled bitmap crashes in
+                    // native code: then the garbage collector takes it.
+                    if (ended) bitmap?.recycle()
                 }
             }
         } catch (e: RejectedExecutionException) {

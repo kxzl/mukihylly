@@ -1,10 +1,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
@@ -170,6 +173,26 @@ void main() {
       }
     });
   }
+
+  // Seen on an Android emulator: "Legg til et …" at the largest settings.
+  testWidgets('the shelf buttons keep every word at the largest text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    addTearDown(() => L10n.setLanguage('en'));
+    final collection = fakeCollection(
+      settings: const AppSettings(uiSize: UiSize.extraLarge, language: 'nb'),
+      entries: {'alpha': CollectionEntry(mark: Mark.owned)},
+    );
+    await pumpHome(tester, AppRoutes.shelf, collection: collection);
+    for (final label in [Strings.addChoiceTitle, Strings.findMug]) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text(label).first,
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+    }
+  });
 
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);

@@ -69,12 +69,8 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 - `PencilRadioMark`: an empty paper disc, or selected the lavender wash disc with an ink tick. Never red.
 - `PencilDoodle.steam`, `.stars` and `.sleepyMug`: cached pictures, at most 3 per screen (section 8).
 - `PencilSectionTitle` and `PencilStyle.sectionTitle`: Patrick Hand 22 in ink, 24 above and 8 below, a header.
-- `SubPage(backdrop:)`: the session's scene behind every sub-page. `scene` (Mug, Overview) shows the full diorama;
-  `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 45 % plus the
-  grain over it; `paper` is plain paper. Going: under the pop-up book (owner decision D6, 2026-12-09) every page is
-  a `BookPage` and the wash is removed (section 2). Without a scene session (widget tests) it is plain paper. The scene of a
-  sub-page stands still where Home's scene stood when the page opened (`SceneSession.scroll`), so a fade or a page
-  turn shows each strip in one place and nothing jumps when the page lands or leaves.
+- `SubPage.slivers`: every page but Home is a `BookPage` with the dog-ear and the title sign (owner decision D6,
+  2026-12-09). No wash lies over the scene. Without a scene session (widget tests) the wall is a flat panel.
 - The sign title follows the system text size only up to 1.3. A long title is set smaller until it takes at most two
   lines and its widest word fits on one line (no break inside a word), but never smaller than the same title at text
   size 1.0, which itself stops at 20.
@@ -83,8 +79,8 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 
 **Round 4 pieces** (art pass 2, 2026-12-09, `#/kit2`):
 
-- `PencilSectionTitle(text, onScene: true)`: the title on a non-hanging paper tag, for a title over the scene or the
-  scene (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
+- `PencilSectionTitle(text, onScene: true)`: the title on a non-hanging paper tag, for a title over the scene
+  (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
 - `PencilStarBurst(filled: on, child: heart)`: three lamp stars pop round a heart once when a tap fills it, in 260 ms
   (scale, rise and fade: transform and opacity only). Never on the first build, never when the heart fills from
   elsewhere (an undo or a sync right after a tap), never under reduced motion. The stars are drawn in the overlay,
@@ -599,4 +595,4 @@ following section 3; it does not ship an SVG renderer.
 - `docs/SPEC.md` section 3: the timing rule in section 10 stands (page turn under 300 ms, pop-up settled within 300 ms after).
 - Issue 8 (theme): tokens from sections 3 to 6.
 - Issue 12 (scenery): add the `diorama` block, tall sky and strips; the header becomes the full-page scene.
-- Issue 26 (settings): the note pad over the paper wash, pencil icons.
+- Issue 26 (settings): the note pad, pencil icons.

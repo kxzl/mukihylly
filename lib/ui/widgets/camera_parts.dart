@@ -1,11 +1,14 @@
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../data/camera_gateway.dart';
+import '../../data/phone_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import '../ui_scale.dart';
 
 /// The live preview filling the whole screen, cropped, not stretched. It is a
 /// texture: it repaints without rebuilding this tree.
@@ -139,19 +142,23 @@ class CameraOpening extends StatelessWidget {
   }
 }
 
-/// One plain message and a close button, and any [extra] buttons below them.
-/// Never an exception on screen.
+/// One plain message and a close button, and any [extra] buttons above it.
+/// The message scrolls; the buttons always show. Never an exception on screen.
 class CameraProblem extends StatelessWidget {
   const CameraProblem({
     super.key,
     required this.failure,
     required this.onClose,
     this.extra = const [],
+    this.note,
   });
 
   final CameraFailure failure;
   final VoidCallback onClose;
   final List<Widget> extra;
+
+  /// Shown under the message, or null.
+  final Widget? note;
 
   @override
   Widget build(BuildContext context) {
@@ -160,22 +167,40 @@ class CameraProblem extends StatelessWidget {
       CameraFailure.noCamera => Strings.captureNoCamera,
       CameraFailure.error => Strings.captureError,
     };
+    final large = UiScale.textFactorOf(context) >= UiScale.roomyTextFactor;
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Padding(
+        padding: EdgeInsets.all(large ? AppSpacing.s : AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.l,
+          spacing: large ? AppSpacing.s : AppSpacing.l,
           children: [
-            PencilCard(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: Text(
-                message,
-                key: const ValueKey('capture-problem'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
+            Flexible(
+              child: ScrollsIfTall(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s,
+                  children: [
+                    PencilCard(
+                      padding: EdgeInsets.all(
+                        large ? AppSpacing.m : AppSpacing.l,
+                      ),
+                      child: Text(
+                        message,
+                        key: const ValueKey('capture-problem'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
+                    ?note,
+                  ],
+                ),
               ),
             ),
+            // Only Android can open its settings page for the app.
+            if (failure == CameraFailure.permissionDenied &&
+                defaultTargetPlatform == TargetPlatform.android)
+              const _SettingsButton(),
             ...extra,
             PencilButton(
               key: const ValueKey('capture-close'),
@@ -185,6 +210,71 @@ class CameraProblem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Opens the phone's settings page of this app, where the camera is switched
+/// on. Goes away if the phone cannot do that: the message still says how.
+class _SettingsButton extends StatefulWidget {
+  const _SettingsButton();
+
+  @override
+  State<_SettingsButton> createState() => _SettingsButtonState();
+}
+
+class _SettingsButtonState extends State<_SettingsButton> {
+  bool _missing = false;
+
+  Future<void> _open() async {
+    if (await openPhoneSettings() || !mounted) return;
+    setState(() => _missing = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => _missing
+      ? const SizedBox.shrink()
+      : PencilButton(
+          key: const ValueKey('camera-settings'),
+          index: 3,
+          onPressed: _open,
+          label: Strings.captureOpenSettings,
+          maxLines: 3,
+        );
+}
+
+/// Scrolls [child] when it does not fit, with the bar at the side showing
+/// that there is more.
+class ScrollsIfTall extends StatefulWidget {
+  const ScrollsIfTall({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ScrollsIfTall> createState() => _ScrollsIfTallState();
+}
+
+class _ScrollsIfTallState extends State<ScrollsIfTall> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scroll = SingleChildScrollView(
+      controller: _controller,
+      child: widget.child,
+    );
+    // With normal text it looks as it always did.
+    if (UiScale.textFactorOf(context) < UiScale.roomyTextFactor) return scroll;
+    return Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      child: scroll,
     );
   }
 }

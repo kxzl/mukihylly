@@ -1,6 +1,74 @@
 // The widgets of the scan screen. They hold no state of the live loop.
 part of 'scan_screen.dart';
 
+/// True when text is large: rows give way to columns.
+bool _isLarge(BuildContext context) =>
+    UiScale.textFactorOf(context) >= UiScale.roomyTextFactor;
+
+enum _Slot {
+  view,
+  readout,
+  controls,
+  scrim,
+  choices,
+  search,
+  confirm,
+  bar,
+  undo,
+}
+
+/// The top bar at the top, the view and the scrim over the whole screen, and
+/// everything else in what is left under the bar, so nothing lies under Close
+/// or Done however tall the bar grows.
+class _UnderBar extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final bar = layoutChild(
+      _Slot.bar,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: size.height,
+      ),
+    );
+    positionChild(_Slot.bar, Offset.zero);
+    for (final slot in _Slot.values) {
+      if (slot == _Slot.bar || !hasChild(slot)) continue;
+      final full = slot == _Slot.view || slot == _Slot.scrim;
+      final top = full ? 0.0 : bar.height;
+      layoutChild(
+        slot,
+        BoxConstraints.tight(Size(size.width, size.height - top)),
+      );
+      positionChild(slot, Offset(0, top));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_UnderBar old) => false;
+}
+
+/// The dimmed screen behind a list or the question.
+class _Scrim extends StatelessWidget {
+  const _Scrim({this.onTap, this.scrimKey});
+
+  final VoidCallback? onTap;
+  final Key? scrimKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return GestureDetector(
+      key: scrimKey,
+      behavior: HitTestBehavior.opaque,
+      // A touch shortcut; the list's own button is the way for a screen reader.
+      excludeFromSemantics: true,
+      onTap: onTap,
+      child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
+    );
+  }
+}
+
 /// The close button, the running count and Done.
 class _TopBar extends StatelessWidget {
   const _TopBar({
@@ -15,21 +83,22 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s),
-        child: Row(
-          spacing: AppSpacing.s,
-          children: [
-            CameraCloseButton(onClose: onClose),
-            Expanded(
-              child: count == 0
-                  ? const SizedBox.shrink()
-                  : Center(
-                      heightFactor: 1,
-                      child: Semantics(
-                        liveRegion: true,
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.s),
+      child: Row(
+        spacing: AppSpacing.s,
+        children: [
+          CameraCloseButton(onClose: onClose),
+          Expanded(
+            child: count == 0
+                ? const SizedBox.shrink()
+                : Center(
+                    heightFactor: 1,
+                    child: Semantics(
+                      liveRegion: true,
+                      // Smaller rather than cut between X and Done.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: PencilTag(
                           key: const ValueKey('scan-count'),
                           label: Strings.scanCount(count),
@@ -37,65 +106,35 @@ class _TopBar extends StatelessWidget {
                         ),
                       ),
                     ),
-            ),
-            PencilButton(
-              key: const ValueKey('scan-done'),
-              onPressed: onDone,
-              label: Strings.scanDone,
-            ),
-          ],
-        ),
+                  ),
+          ),
+          PencilButton(
+            key: const ValueKey('scan-done'),
+            onPressed: onDone,
+            label: Strings.scanDone,
+          ),
+        ],
       ),
     );
   }
 }
 
-/// The preview with the outline, the status pill, the strip of likely mugs and
-/// the controls: a small gallery button, a small shutter, the fake badge.
+/// The preview with the outline.
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
     required this.gateway,
-    required this.busy,
-    required this.status,
-    required this.strip,
     required this.locked,
-    required this.fake,
     required this.onSize,
-    required this.onShoot,
-    required this.onGallery,
-    required this.onStrip,
-    required this.onScanAgain,
-    required this.onMore,
-    required this.onSearch,
   });
 
   final CameraGateway gateway;
-  final bool busy;
-
-  /// The pill's text and whether it is the "working" one, or null for none.
-  final (String, bool)? status;
-
-  /// The likely mugs to tap, best first, or none.
-  final List<Mug> strip;
 
   /// True while a mug is in the outline and being dealt with: the outline
   /// takes the lamp colour.
   final bool locked;
 
-  /// A fake matcher is on (a debug build): say so on screen.
-  final bool fake;
-
   /// Told the size of the view, which the live loop maps the outline with.
   final ValueChanged<Size> onSize;
-  final VoidCallback onShoot;
-  final VoidCallback? onGallery;
-  final ValueChanged<Mug> onStrip;
-  final VoidCallback onScanAgain;
-  final VoidCallback onMore;
-  final VoidCallback onSearch;
-
-  /// The small shutter: a fallback, not the main way in.
-  static const double _shutter = 48;
 
   @override
   Widget build(BuildContext context) {
@@ -124,73 +163,132 @@ class _Viewfinder extends StatelessWidget {
             );
           },
         ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.l),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.s,
+      ],
+    );
+  }
+}
+
+/// The status pill, the strip of likely mugs and the controls: a small gallery
+/// button, the shutter, the fake badge. The pill and the strip scroll when
+/// they do not fit; the shutter and Gallery always show.
+class _Controls extends StatelessWidget {
+  const _Controls({
+    required this.busy,
+    required this.status,
+    required this.strip,
+    required this.fake,
+    required this.onShoot,
+    required this.onGallery,
+    required this.onStrip,
+    required this.onScanAgain,
+    required this.onMore,
+    required this.onSearch,
+  });
+
+  final bool busy;
+
+  /// The pill's text and whether it is the "working" one, or null for none.
+  final (String, bool)? status;
+
+  /// The likely mugs to tap, best first, or none.
+  final List<Mug> strip;
+
+  /// A fake matcher is on (a debug build): say so on screen.
+  final bool fake;
+
+  final VoidCallback onShoot;
+  final VoidCallback? onGallery;
+  final ValueChanged<Mug> onStrip;
+  final VoidCallback onScanAgain;
+  final VoidCallback onMore;
+  final VoidCallback onSearch;
+
+  /// The small shutter: a fallback, not the main way in.
+  static const double _shutter = 64;
+
+  @override
+  Widget build(BuildContext context) {
+    final gallery = PencilButton(
+      key: const ValueKey('scan-gallery'),
+      index: 1,
+      primary: false,
+      onPressed: onGallery,
+      label: Strings.scanGallery,
+    );
+    final shutter = CaptureShutter(
+      enabled: !busy,
+      onPressed: onShoot,
+      size: _shutter,
+    );
+    final badge = fake
+        // Developer text, English only: a debug build with a fake matcher
+        // adds random mugs.
+        ? const PencilTag(
+            key: ValueKey('scan-fake-badge'),
+            label: 'FAKE MATCHER',
+            hanging: false,
+          )
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.l),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        spacing: AppSpacing.s,
+        children: [
+          if (status != null || strip.isNotEmpty)
+            Flexible(
+              child: ScrollsIfTall(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s,
+                  children: [
+                    if (status case (final String text, final bool working))
+                      _Pill(text: text, working: working),
+                    if (strip.isNotEmpty)
+                      _Strip(
+                        mugs: strip,
+                        onPick: onStrip,
+                        onMore: onMore,
+                        onSearch: onSearch,
+                        onAgain: onScanAgain,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          // Large text: Gallery gets a line of its own, so its word is whole.
+          if (_isLarge(context)) ...[
+            ?badge,
+            shutter,
+            gallery,
+          ] else
+            Row(
               children: [
-                if (status case (final String text, final bool working))
-                  _Pill(text: text, working: working),
-                if (strip.isNotEmpty)
-                  _Strip(
-                    mugs: strip,
-                    onPick: onStrip,
-                    onMore: onMore,
-                    onSearch: onSearch,
-                    onAgain: onScanAgain,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: AppSpacing.s),
+                      child: gallery,
+                    ),
                   ),
-                SizedBox(
-                  height: _shutter,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: AppSpacing.s),
-                            child: PencilButton(
-                              key: const ValueKey('scan-gallery'),
-                              index: 1,
-                              primary: false,
-                              onPressed: onGallery,
-                              label: Strings.scanGallery,
-                            ),
+                ),
+                shutter,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: badge == null
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.s),
+                            child: badge,
                           ),
-                        ),
-                      ),
-                      CaptureShutter(
-                        enabled: !busy,
-                        onPressed: onShoot,
-                        size: _shutter,
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: fake
-                              ? const Padding(
-                                  padding: EdgeInsets.only(right: AppSpacing.s),
-                                  // Developer text, English only: a debug
-                                  // build with a fake matcher adds random mugs.
-                                  child: PencilTag(
-                                    key: ValueKey('scan-fake-badge'),
-                                    label: 'FAKE MATCHER',
-                                    hanging: false,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -253,6 +351,40 @@ class _Strip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final large = _isLarge(context);
+    final colors = context.appColors;
+    final nameStyle = text.bodySmall?.copyWith(
+      color: colors.ink,
+      fontWeight: AppFontWeights.label,
+    );
+    Widget tile(Mug mug, Widget child) => PencilCard(
+      key: ValueKey('scan-strip-${mug.id}'),
+      onTap: () => onPick(mug),
+      semanticLabel: mug.localName,
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      // The card says the name already.
+      child: ExcludeSemantics(child: child),
+    );
+    final buttons = [
+      PencilButton(
+        key: const ValueKey('scan-more'),
+        primary: false,
+        onPressed: onMore,
+        label: Strings.scanMore,
+      ),
+      PencilButton(
+        key: const ValueKey('scan-again'),
+        primary: false,
+        onPressed: onAgain,
+        label: Strings.scanAgain,
+      ),
+      PencilButton(
+        key: const ValueKey('scan-search'),
+        primary: false,
+        onPressed: onSearch,
+        label: Strings.scanSearch,
+      ),
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
       child: PencilCard(
@@ -261,68 +393,68 @@ class _Strip extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.s),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
+          crossAxisAlignment: large
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.center,
+          spacing: large ? AppSpacing.s : AppSpacing.xs,
           children: [
             Semantics(
               liveRegion: true,
-              child: Text(Strings.scanMaybe, style: text.labelLarge),
+              child: Text(
+                Strings.scanMaybe,
+                textAlign: TextAlign.center,
+                style: text.labelLarge,
+              ),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.s,
-              children: [
-                for (final mug in mugs)
-                  Flexible(
-                    child: PencilCard(
-                      key: ValueKey('scan-strip-${mug.id}'),
-                      onTap: () => onPick(mug),
-                      semanticLabel: mug.localName,
-                      padding: const EdgeInsets.all(AppSpacing.xs),
-                      child: SizedBox(
-                        width: _picture + AppSpacing.m,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CatalogMugImage(mug: mug, size: _picture),
-                            Text(
-                              mug.localName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: text.labelSmall,
-                            ),
-                          ],
+            if (large) ...[
+              for (final mug in mugs)
+                tile(
+                  mug,
+                  Row(
+                    spacing: AppSpacing.s,
+                    children: [
+                      CatalogMugImage(mug: mug, size: _picture),
+                      Expanded(child: Text(mug.localName, style: nameStyle)),
+                    ],
+                  ),
+                ),
+              ...buttons,
+            ] else ...[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.s,
+                children: [
+                  for (final mug in mugs)
+                    Flexible(
+                      child: tile(
+                        mug,
+                        SizedBox(
+                          width: _picture + AppSpacing.xl,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CatalogMugImage(mug: mug, size: _picture),
+                              Text(
+                                mug.localName,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: nameStyle,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.s,
-              runSpacing: AppSpacing.xs,
-              children: [
-                PencilButton(
-                  key: const ValueKey('scan-more'),
-                  primary: false,
-                  onPressed: onMore,
-                  label: Strings.scanMore,
-                ),
-                PencilButton(
-                  key: const ValueKey('scan-again'),
-                  primary: false,
-                  onPressed: onAgain,
-                  label: Strings.scanAgain,
-                ),
-                PencilButton(
-                  key: const ValueKey('scan-search'),
-                  primary: false,
-                  onPressed: onSearch,
-                  label: Strings.scanSearch,
-                ),
-              ],
-            ),
+                ],
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.s,
+                runSpacing: AppSpacing.xs,
+                children: buttons,
+              ),
+            ],
           ],
         ),
       ),
@@ -350,124 +482,149 @@ class _ConfirmCard extends StatelessWidget {
   final VoidCallback onOwn;
 
   static const double _picture = 132;
+  static const double _largePicture = 100;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final text = Theme.of(context).textTheme;
     final mug = data.mug;
     final meta = Strings.mugMeta(mug.year, mug.localSeries);
-    Widget side(String label, Widget picture) => Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.xs,
-      children: [
-        SizedBox(width: _picture, height: _picture, child: picture),
-        Text(label, style: text.labelMedium),
-      ],
+    final large = _isLarge(context);
+    // The two pictures share the width, at most [_picture] each; less with
+    // large text, so that the name shows under them.
+    final most = large ? _largePicture : _picture;
+    Widget side(String label, Widget picture) => Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: most, maxHeight: most),
+            child: AspectRatio(aspectRatio: 1, child: picture),
+          ),
+          // One line under its picture: smaller rather than broken in two.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: text.labelLarge),
+          ),
+        ],
+      ),
     );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s),
-            child: PencilCard(
-              key: const ValueKey('scan-confirm'),
-              carriesText: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s,
-                children: [
-                  // Read out when the card opens: the question with the name,
-                  // so a screen reader user hears which mug it is about.
-                  Semantics(
-                    key: const ValueKey('scan-confirm-question'),
-                    header: true,
-                    liveRegion: true,
-                    label: Strings.scanConfirmSpoken(mug.localName),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        Strings.scanConfirmTitle,
+    final no = PencilButton(
+      key: const ValueKey('scan-confirm-no'),
+      index: 1,
+      primary: false,
+      onPressed: onNo,
+      label: Strings.scanConfirmNo,
+    );
+    final yes = PencilButton(
+      key: const ValueKey('scan-confirm-yes'),
+      onPressed: onYes,
+      label: Strings.scanConfirmYes,
+      maxLines: 3,
+    );
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s),
+        child: PencilCard(
+          key: const ValueKey('scan-confirm'),
+          carriesText: false,
+          padding: EdgeInsets.all(large ? AppSpacing.s : AppSpacing.m),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s,
+            children: [
+              // What the question is about scrolls; the answers always show.
+              Flexible(
+                child: ScrollsIfTall(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.s,
+                    children: [
+                      // Read out when the card opens: the question with the
+                      // name, so a screen reader user hears which mug it is
+                      // about.
+                      Semantics(
+                        key: const ValueKey('scan-confirm-question'),
+                        header: true,
+                        liveRegion: true,
+                        label: Strings.scanConfirmSpoken(mug.localName),
+                        child: ExcludeSemantics(
+                          child: Text(
+                            Strings.scanConfirmTitle,
+                            textAlign: TextAlign.center,
+                            style: text.titleMedium,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          side(
+                            Strings.scanConfirmYours,
+                            _CutoutView(
+                              key: const ValueKey('scan-confirm-yours'),
+                              image: data.cutout,
+                              png: data.png,
+                            ),
+                          ),
+                          side(
+                            Strings.scanConfirmCatalog,
+                            CatalogMugImage(
+                              key: const ValueKey('scan-confirm-catalog'),
+                              mug: mug,
+                              size: _picture,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        mug.localName,
                         textAlign: TextAlign.center,
                         style: text.titleMedium,
                       ),
-                    ),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      side(
-                        Strings.scanConfirmYours,
-                        _CutoutView(
-                          key: const ValueKey('scan-confirm-yours'),
-                          image: data.cutout,
-                          png: data.png,
+                      if (meta != null)
+                        Text(
+                          meta,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall,
                         ),
-                      ),
-                      side(
-                        Strings.scanConfirmCatalog,
-                        CatalogMugImage(
-                          key: const ValueKey('scan-confirm-catalog'),
-                          mug: mug,
-                          size: _picture,
-                        ),
+                      SuggestedPrice(
+                        key: const ValueKey('scan-confirm-price'),
+                        mug: mug,
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium,
                       ),
                     ],
                   ),
-                  Text(
-                    mug.localName,
-                    textAlign: TextAlign.center,
-                    style: text.titleSmall,
-                  ),
-                  if (meta != null)
-                    Text(
-                      meta,
-                      textAlign: TextAlign.center,
-                      style: text.bodySmall,
-                    ),
-                  SuggestedPrice(
-                    key: const ValueKey('scan-confirm-price'),
-                    mug: mug,
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium,
-                  ),
-                  Row(
-                    spacing: AppSpacing.s,
-                    children: [
-                      Expanded(
-                        child: PencilButton(
-                          key: const ValueKey('scan-confirm-no'),
-                          index: 1,
-                          primary: false,
-                          onPressed: onNo,
-                          label: Strings.scanConfirmNo,
-                        ),
-                      ),
-                      Expanded(
-                        child: PencilButton(
-                          key: const ValueKey('scan-confirm-yes'),
-                          onPressed: onYes,
-                          label: Strings.scanConfirmYes,
-                        ),
-                      ),
-                    ],
-                  ),
-                  PencilButton(
-                    key: const ValueKey('scan-confirm-own'),
-                    index: 2,
-                    primary: false,
-                    onPressed: onOwn,
-                    label: Strings.scanConfirmOwn,
-                  ),
-                ],
+                ),
               ),
-            ),
+              if (large) ...[
+                yes,
+                no,
+              ] else
+                Row(
+                  spacing: AppSpacing.s,
+                  children: [
+                    Expanded(child: no),
+                    Expanded(child: yes),
+                  ],
+                ),
+              PencilButton(
+                key: const ValueKey('scan-confirm-own'),
+                index: 2,
+                primary: false,
+                onPressed: onOwn,
+                label: Strings.scanConfirmOwn,
+                maxLines: 3,
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -569,28 +726,38 @@ class _StatusPill extends StatelessWidget {
           right: AppSpacing.m,
           bottom: AppSizes.shutter + AppSpacing.l * 2,
         ),
-        child: Semantics(
-          liveRegion: true,
-          child: PencilCard(
-            key: working
-                ? const ValueKey('scan-working')
-                : const ValueKey('scan-notice'),
-            carriesText: false,
-            tint: working ? null : PencilTint.heart,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.m,
-              vertical: AppSpacing.s,
-            ),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-        ),
+        child: _StatusCard(text: text, working: working),
       ),
     );
   }
+}
+
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.text, required this.working});
+
+  final String text;
+  final bool working;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: PencilCard(
+      key: working
+          ? const ValueKey('scan-working')
+          : const ValueKey('scan-notice'),
+      carriesText: false,
+      tint: working ? null : PencilTint.heart,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.m,
+        vertical: AppSpacing.s,
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+    ),
+  );
 }
 
 /// "Added X" with a small picture and the Undo tab. It stays a few seconds
@@ -611,6 +778,31 @@ class _UndoChip extends StatelessWidget {
     final message = copy
         ? Strings.scanCopyAdded(mug.localName)
         : Strings.scanAdded(mug.localName);
+    final large = _isLarge(context);
+    final added = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.s,
+      children: [
+        // Large text: the name needs the whole width.
+        if (!large) ExcludeSemantics(child: MugPicture(mug: mug, size: 48)),
+        Flexible(
+          child: ExcludeSemantics(
+            child: Text(
+              message,
+              maxLines: large ? null : 2,
+              overflow: large ? null : TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+        ),
+      ],
+    );
+    final undo = PencilButton(
+      key: const ValueKey('scan-undo'),
+      pullTab: true,
+      label: Strings.undo,
+      onPressed: onUndo,
+    );
     return Semantics(
       liveRegion: true,
       container: true,
@@ -620,29 +812,21 @@ class _UndoChip extends StatelessWidget {
         tint: PencilTint.lamp,
         carriesText: false,
         padding: const EdgeInsets.all(AppSpacing.s),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.s,
-          children: [
-            ExcludeSemantics(child: MugPicture(mug: mug, size: 48)),
-            Flexible(
-              child: ExcludeSemantics(
-                child: Text(
-                  message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
+        // Large text: Undo under the words, so neither is cut.
+        child: large
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.s,
+                children: [added, undo],
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.s,
+                children: [
+                  Flexible(child: added),
+                  undo,
+                ],
               ),
-            ),
-            PencilButton(
-              key: const ValueKey('scan-undo'),
-              pullTab: true,
-              label: Strings.undo,
-              onPressed: onUndo,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -665,97 +849,99 @@ class _ChoiceSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final text = Theme.of(context).textTheme;
     final height = MediaQuery.sizeOf(context).height;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          key: const ValueKey('scan-scrim'),
-          behavior: HitTestBehavior.opaque,
-          // A touch shortcut for "None of these"; that button is the way
-          // for a screen reader.
-          excludeFromSemantics: true,
-          onTap: onNone,
-          child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: height * 0.8),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s),
-              child: PencilCard(
-                key: const ValueKey('scan-sheet'),
-                carriesText: false,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.s,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          Strings.scanWhich,
-                          textAlign: TextAlign.center,
-                          style: text.titleMedium,
-                        ),
-                      ),
-                      for (var i = 0; i < mugs.length; i++)
-                        PencilCard(
-                          key: ValueKey('scan-choice-${mugs[i].id}'),
-                          index: i,
-                          onTap: () => onPick(mugs[i]),
-                          semanticLabel: mugs[i].localName,
-                          padding: const EdgeInsets.all(AppSpacing.s),
-                          child: Row(
-                            spacing: AppSpacing.m,
-                            children: [
-                              CatalogMugImage(mug: mugs[i], size: _picture),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      mugs[i].localName,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: text.bodyLarge,
-                                    ),
-                                    if (Strings.mugMeta(
-                                          mugs[i].year,
-                                          mugs[i].localSeries,
-                                        )
-                                        case final String meta)
-                                      Text(meta, style: text.bodySmall),
-                                    SuggestedPrice(
-                                      key: ValueKey('scan-price-${mugs[i].id}'),
-                                      mug: mugs[i],
-                                      style: text.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+    final large = _isLarge(context);
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: height * 0.8),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s),
+          child: PencilCard(
+            key: const ValueKey('scan-sheet'),
+            carriesText: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.s,
+              children: [
+                Flexible(
+                  child: ScrollsIfTall(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.s,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            Strings.scanWhich,
+                            textAlign: TextAlign.center,
+                            style: text.titleMedium,
                           ),
                         ),
-                      PencilButton(
-                        key: const ValueKey('scan-none'),
-                        index: 1,
-                        primary: false,
-                        onPressed: onNone,
-                        label: Strings.scanNone,
-                      ),
-                    ],
+                        for (var i = 0; i < mugs.length; i++)
+                          PencilCard(
+                            key: ValueKey('scan-choice-${mugs[i].id}'),
+                            index: i,
+                            onTap: () => onPick(mugs[i]),
+                            semanticLabel: mugs[i].localName,
+                            padding: const EdgeInsets.all(AppSpacing.s),
+                            child: Row(
+                              spacing: large ? AppSpacing.s : AppSpacing.m,
+                              children: [
+                                CatalogMugImage(mug: mugs[i], size: _picture),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      ExcludeSemantics(
+                                        child: Text(
+                                          mugs[i].localName,
+                                          maxLines: large ? null : 2,
+                                          overflow: large
+                                              ? null
+                                              : TextOverflow.ellipsis,
+                                          style: text.bodyLarge,
+                                        ),
+                                      ),
+                                      if (Strings.mugMeta(
+                                            mugs[i].year,
+                                            mugs[i].localSeries,
+                                          )
+                                          case final String meta)
+                                        Text(meta, style: text.bodySmall),
+                                      SuggestedPrice(
+                                        key: ValueKey(
+                                          'scan-price-${mugs[i].id}',
+                                        ),
+                                        mug: mugs[i],
+                                        style: text.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+                PencilButton(
+                  key: const ValueKey('scan-none'),
+                  index: 1,
+                  primary: false,
+                  onPressed: onNone,
+                  label: Strings.scanNone,
+                ),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -776,13 +962,18 @@ class _SearchSheet extends StatefulWidget {
 class _SearchSheetState extends State<_SearchSheet> {
   String _query = '';
 
+  /// Keeps the field, with its focus, when the sheet changes shape as the
+  /// keyboard opens.
+  final GlobalKey _field = GlobalKey();
+
   static const double _picture = 48;
+  static const double _roomForTitle = 200;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final text = Theme.of(context).textTheme;
     final height = MediaQuery.sizeOf(context).height;
+    final large = _isLarge(context);
     final lower = _query.trim().toLowerCase();
     final all = CatalogScope.of(context).catalog?.mugs ?? const <Mug>[];
     final shown = lower.isEmpty
@@ -791,105 +982,134 @@ class _SearchSheetState extends State<_SearchSheet> {
             for (final m in all)
               if (m.nameContains(lower)) m,
           ];
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // A touch shortcut for "Back"; that button is the way for a screen
-          // reader.
-          excludeFromSemantics: true,
-          onTap: widget.onClose,
-          child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
+    final title = Semantics(
+      header: true,
+      child: Text(
+        Strings.scanSearchTitle,
+        textAlign: TextAlign.center,
+        style: text.titleMedium,
+      ),
+    );
+    final field = KeyedSubtree(
+      key: _field,
+      child: PencilTextField(
+        key: const ValueKey('scan-search-field'),
+        hint: Strings.searchHint,
+        textInputAction: TextInputAction.search,
+        onChanged: (q) => setState(() => _query = q),
+      ),
+    );
+    final empty = Center(
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          Strings.scanSearchEmpty,
+          textAlign: TextAlign.center,
+          style: text.bodyMedium,
         ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s),
-            child: PencilCard(
-              key: const ValueKey('scan-search-sheet'),
-              carriesText: false,
-              child: SizedBox(
-                height: height * 0.7,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        Strings.scanSearchTitle,
-                        textAlign: TextAlign.center,
-                        style: text.titleMedium,
-                      ),
-                    ),
-                    PencilTextField(
-                      key: const ValueKey('scan-search-field'),
-                      hint: Strings.searchHint,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (q) => setState(() => _query = q),
-                    ),
-                    Expanded(
-                      child: shown.isEmpty
-                          ? Center(
-                              child: Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  Strings.scanSearchEmpty,
-                                  style: text.bodyMedium,
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: shown.length,
-                              itemBuilder: (context, i) {
-                                final mug = shown[i];
-                                return Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpacing.xs,
-                                  ),
-                                  child: PencilCard(
-                                    key: ValueKey('scan-search-${mug.id}'),
-                                    onTap: () => widget.onPick(mug),
-                                    semanticLabel: mug.localName,
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.xs,
-                                    ),
-                                    child: Row(
-                                      spacing: AppSpacing.s,
-                                      children: [
-                                        CatalogMugImage(
-                                          mug: mug,
-                                          size: _picture,
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            mug.localName,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: text.bodyLarge,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                    PencilButton(
-                      key: const ValueKey('scan-search-back'),
-                      primary: false,
-                      onPressed: widget.onClose,
-                      label: Strings.back,
-                    ),
-                  ],
+      ),
+    );
+    Widget row(BuildContext context, int i) {
+      final mug = shown[i];
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+        child: PencilCard(
+          key: ValueKey('scan-search-${mug.id}'),
+          onTap: () => widget.onPick(mug),
+          semanticLabel: mug.localName,
+          padding: const EdgeInsets.all(AppSpacing.xs),
+          child: ExcludeSemantics(
+            child: Row(
+              spacing: AppSpacing.s,
+              children: [
+                CatalogMugImage(mug: mug, size: _picture),
+                Expanded(
+                  child: Text(
+                    mug.localName,
+                    maxLines: large ? null : 2,
+                    overflow: large ? null : TextOverflow.ellipsis,
+                    style: text.bodyLarge,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
-      ],
+      );
+    }
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s),
+        child: PencilCard(
+          key: const ValueKey('scan-search-sheet'),
+          carriesText: false,
+          child: SizedBox(
+            height: height * 0.7,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.s,
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      // Large text or the keyboard up: the title and the field
+                      // scroll with the list, so all of it can be reached.
+                      if (large || box.maxHeight < 260) {
+                        return CustomScrollView(
+                          slivers: [
+                            SliverList.list(
+                              children: [
+                                // With the keyboard up there is no room for
+                                // the title and a result; the field's own
+                                // words say what it is for.
+                                if (box.maxHeight >= _roomForTitle) ...[
+                                  title,
+                                  const SizedBox(height: AppSpacing.s),
+                                ],
+                                field,
+                                const SizedBox(height: AppSpacing.s),
+                                if (shown.isEmpty) empty,
+                              ],
+                            ),
+                            SliverList.builder(
+                              itemCount: shown.length,
+                              itemBuilder: row,
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.s,
+                        children: [
+                          title,
+                          field,
+                          Expanded(
+                            child: shown.isEmpty
+                                ? empty
+                                : ListView.builder(
+                                    itemCount: shown.length,
+                                    itemBuilder: row,
+                                  ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                PencilButton(
+                  key: const ValueKey('scan-search-back'),
+                  primary: false,
+                  onPressed: widget.onClose,
+                  label: Strings.back,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -339,6 +339,7 @@ class _Choice extends StatelessWidget {
               key: const ValueKey('photo-retake'),
               onPressed: onRetake,
               label: Strings.photoRetake,
+              maxLines: 3,
             ),
             if (onUseAsIs != null)
               PencilButton(
@@ -347,6 +348,7 @@ class _Choice extends StatelessWidget {
                 primary: false,
                 onPressed: onUseAsIs,
                 label: Strings.photoUseAsIs,
+                maxLines: 3,
               ),
           ],
         ),
@@ -380,12 +382,15 @@ class _Preview extends StatelessWidget {
     final retake = PencilButton(
       key: const ValueKey('photo-retake'),
       primary: false,
+      // Two buttons share the line: less room at the sides keeps words whole.
+      tight: true,
       onPressed: onRetake,
       label: Strings.photoRetake,
     );
     final keep = PencilButton(
       key: const ValueKey('photo-keep'),
       index: 1,
+      tight: true,
       onPressed: onKeep,
       label: Strings.photoKeep,
     );

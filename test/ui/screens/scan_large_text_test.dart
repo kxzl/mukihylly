@@ -1,0 +1,292 @@
+import 'dart:async';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/data/frame_analyzer.dart';
+import 'package:mukihylly/data/phone_settings.dart';
+import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
+import 'package:mukihylly/ui/screens/scan_screen.dart';
+
+import '../../helpers/bundled_fonts.dart';
+import '../../helpers/fake_camera_gateway.dart';
+import '../../helpers/fake_catalog.dart';
+import '../../helpers/fake_pipeline.dart';
+import '../../helpers/fixture_catalog.dart';
+import '../../helpers/wait_for.dart';
+import 'scan_live_test.dart' as live;
+import 'scan_screen_test.dart' as base;
+
+const Size _phone = Size(360, 740);
+
+Finder _key(String key) => find.byKey(ValueKey(key));
+
+/// The scan screen on a small phone with "Extra large" (or [size]) and the
+/// phone's own font at [font].
+Future<FakeCameraGateway> _open(
+  WidgetTester tester, {
+  UiSize size = UiSize.extraLarge,
+  double font = 1,
+  FakeCameraGateway? camera,
+}) async {
+  tester.view
+    ..physicalSize = _phone * 2
+    ..devicePixelRatio = 2
+    ..padding = const FakeViewPadding(top: 48, bottom: 96)
+    ..viewPadding = const FakeViewPadding(top: 48, bottom: 96);
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = font;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  final world = base.World(null);
+  addTearDown(world.dispose);
+  final gateway = camera ?? FakeCameraGateway();
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: fixtureCatalog()),
+      collection: fakeCollection(
+        entries: {},
+        settings: AppSettings(uiSize: size, autoAddScans: false),
+      ),
+      capture: CaptureServices(
+        photos: PhotoStore(world.docs),
+        pipeline: FakePipeline(result: PhotoReady(tinyPng(), cutout: true)),
+        camera: () => gateway,
+        pickPhoto: () async => null,
+        frameAnalyzer: (_) => _analyzer,
+      ),
+      matcher: base.ScriptedMatcher([base.sure('alpha')]),
+    ),
+  );
+  await tester.pumpAndSettle();
+  ScanScreen.open(tester.element(find.byType(Scaffold).first));
+  await tester.pumpAndSettle();
+  return gateway;
+}
+
+late live.ScriptedAnalyzer _analyzer;
+
+void _script(FutureOr<FrameOutcome> Function() answer) =>
+    _analyzer = live.ScriptedAnalyzer([answer]);
+
+Future<void> _feed(
+  WidgetTester tester,
+  FakeCameraGateway camera,
+  int ms,
+) async {
+  for (var at = 400; at <= ms; at += 400) {
+    camera.emit(live.frame(at));
+    await tester.pump();
+    await tester.pump();
+  }
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+/// The whole of [finder] is on the screen and a tap in its middle reaches it.
+void _expectReachable(WidgetTester tester, Finder finder) {
+  final rect = tester.getRect(finder);
+  expect(
+    (Offset.zero & _phone).expandToInclude(rect),
+    Offset.zero & _phone,
+    reason: '$finder is off the screen: $rect',
+  );
+  expect(finder.hitTestable(), findsOneWidget, reason: '$finder is covered');
+}
+
+/// The whole of [finder] shows without scrolling the card. (A picture that is
+/// still being decoded takes no taps, so its place is checked.)
+void _expectInView(WidgetTester tester, Finder finder) {
+  final view = tester.getRect(
+    find.ancestor(of: finder, matching: find.byType(SingleChildScrollView)),
+  );
+  final rect = tester.getRect(finder);
+  expect(rect.height, greaterThan(60), reason: '$finder is squeezed');
+  expect(
+    view.expandToInclude(rect),
+    view,
+    reason: '$finder needs scrolling: $rect in $view',
+  );
+}
+
+/// No word of [finder] is cut off.
+void _expectWhole(WidgetTester tester, Finder finder) {
+  for (final element
+      in find
+          .descendant(of: finder, matching: find.byType(RichText))
+          .evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    expect(
+      paragraph.didExceedMaxLines,
+      isFalse,
+      reason: '"${paragraph.text.toPlainText()}" is cut',
+    );
+  }
+}
+
+void _expectClearOfBar(WidgetTester tester, Finder finder) {
+  for (final button in [base.done, find.byTooltip(Strings.captureClose)]) {
+    expect(
+      tester.getRect(button).overlaps(tester.getRect(finder)),
+      isFalse,
+      reason: 'the top bar covers $finder',
+    );
+  }
+}
+
+void main() {
+  setUpAll(loadBundledFonts);
+
+  for (final (name, size, font) in [
+    ('Normal', UiSize.normal, 1.0),
+    ('Normal, font 2.0', UiSize.normal, 2.0),
+    ('Extra large', UiSize.extraLarge, 1.0),
+    ('Extra large, font 2.0', UiSize.extraLarge, 2.0),
+  ]) {
+    testWidgets('$name: the question fits, the answers always show', (
+      tester,
+    ) async {
+      _script(live.always(live.matched(live.strict('alpha'))));
+      final camera = await _open(tester, size: size, font: font);
+      await _feed(tester, camera, 2000);
+      for (final key in ['yes', 'no', 'own']) {
+        _expectReachable(tester, _key('scan-confirm-$key'));
+        _expectWhole(tester, _key('scan-confirm-$key'));
+      }
+      _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
+      if (font == 1) {
+        _expectInView(tester, _key('scan-confirm-yours'));
+        _expectInView(tester, _key('scan-confirm-catalog'));
+      }
+    });
+
+    testWidgets('$name: the likely mugs and the search fit', (tester) async {
+      _script(live.always(live.matched(base.unsure(['alpha', 'beta']))));
+      final camera = await _open(tester, size: size, font: font);
+      await _feed(tester, camera, 3200);
+      expect(_key('scan-strip'), findsOneWidget);
+      _expectReachable(tester, base.shutter);
+      _expectReachable(tester, base.gallery);
+      expect(tester.getSize(base.shutter), const Size.square(64));
+      await tester.ensureVisible(_key('scan-search'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('scan-search'));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pumpAndSettle();
+      final title = find.text(Strings.scanSearchTitle);
+      if (title.evaluate().isNotEmpty) _expectClearOfBar(tester, title);
+      _expectClearOfBar(tester, _key('scan-search-field'));
+      _expectReachable(tester, _key('scan-search-back'));
+    });
+
+    testWidgets('$name: the camera switched off has ways on', (tester) async {
+      _script(live.always(live.matched(live.run('alpha'))));
+      await _open(
+        tester,
+        size: size,
+        font: font,
+        camera: FakeCameraGateway()
+          ..openFailure = const CameraGatewayException(
+            CameraFailure.permissionDenied,
+            'no',
+          ),
+      );
+      for (final key in ['camera-settings', 'scan-find', 'scan-gallery']) {
+        _expectReachable(tester, _key(key));
+      }
+      _expectReachable(tester, _key('capture-close'));
+    });
+  }
+
+  testWidgets('large text: Undo and the whole name after an add', (
+    tester,
+  ) async {
+    _script(live.always(live.matched(live.strict('alpha'))));
+    final camera = await _open(tester, font: 2);
+    await _feed(tester, camera, 2000);
+    await tester.tap(_key('scan-confirm-yes'));
+    await tester.pump();
+    await pumpUntil(
+      tester,
+      () => _key('scan-undo-chip').evaluate().isNotEmpty,
+      reason: 'the Undo chip',
+    );
+    _expectReachable(tester, base.undo);
+    _expectWhole(tester, _key('scan-undo-chip'));
+    _expectClearOfBar(tester, _key('scan-undo-chip'));
+    _expectWhole(tester, _key('scan-count'));
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('the small text under the pictures and names is 16', (
+    tester,
+  ) async {
+    _script(live.always(live.matched(live.strict('alpha'))));
+    final camera = await _open(tester, size: UiSize.normal);
+    await _feed(tester, camera, 2000);
+    for (final text in [Strings.scanConfirmYours, Strings.scanConfirmCatalog]) {
+      expect(
+        tester.widget<Text>(find.text(text)).style!.fontSize,
+        greaterThanOrEqualTo(AppTextSizes.word),
+      );
+    }
+  });
+
+  testWidgets('camera off: "Find by name" opens Find a mug', (tester) async {
+    _script(live.always(live.matched(live.run('alpha'))));
+    await _open(
+      tester,
+      camera: FakeCameraGateway()
+        ..openFailure = const CameraGatewayException(
+          CameraFailure.permissionDenied,
+          'no',
+        ),
+    );
+    await tester.tap(_key('scan-find'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FindScreen), findsOneWidget);
+    expect(find.byType(ScanScreen), findsNothing);
+  });
+
+  testWidgets('the settings button asks the phone, and goes if it cannot', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    var works = true;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(phoneSettingsChannel, (call) async {
+      calls.add(call.method);
+      if (!works) throw MissingPluginException();
+      return true;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(phoneSettingsChannel, null),
+    );
+    _script(live.always(live.matched(live.run('alpha'))));
+    await _open(
+      tester,
+      camera: FakeCameraGateway()
+        ..openFailure = const CameraGatewayException(
+          CameraFailure.permissionDenied,
+          'no',
+        ),
+    );
+    await tester.tap(_key('camera-settings'));
+    await tester.pumpAndSettle();
+    expect(calls, ['openAppSettings']);
+    expect(_key('camera-settings'), findsOneWidget);
+    works = false;
+    await tester.tap(_key('camera-settings'));
+    await tester.pumpAndSettle();
+    expect(_key('camera-settings'), findsNothing);
+  });
+}

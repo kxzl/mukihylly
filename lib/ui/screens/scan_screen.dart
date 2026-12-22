@@ -30,6 +30,7 @@ import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion_specs.dart';
 import '../motion/page_turn.dart';
+import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../recognition_scope.dart';
 import '../widgets/camera_parts.dart';
@@ -37,6 +38,8 @@ import '../widgets/camera_session.dart';
 import '../widgets/catalog_mug_image.dart';
 import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_outline.dart';
+import '../routes.dart';
+import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
 import 'scan_summary_screen.dart';
@@ -72,7 +75,12 @@ class ScanScreen extends StatefulWidget {
     required this.services,
     required this.matcher,
     this.analyzer,
+    this.fromFind = false,
   });
+
+  /// The camera was asked for on the Find page, so "Find by name" on the
+  /// camera-off page goes back there instead of opening a second one.
+  final bool fromFind;
 
   final CaptureServices services;
   final MugMatcher matcher;
@@ -98,13 +106,18 @@ class ScanScreen extends StatefulWidget {
   }
 
   /// The route [open] pushes, or null when this phone cannot scan now.
-  static Route<void>? route(BuildContext context) {
+  static Route<void>? route(BuildContext context, {bool? fromFind}) {
     final services = CaptureScope.of(context);
     final matcher = RecognitionScope.maybeOf(context);
     if (services == null || matcher == null) return null;
     return PageTurnRoute<void>(
       settings: const RouteSettings(name: '/scan'),
-      builder: (_) => ScanScreen(services: services, matcher: matcher),
+      builder: (_) => ScanScreen(
+        services: services,
+        matcher: matcher,
+        fromFind:
+            fromFind ?? ModalRoute.of(context)?.settings.name == AppRoutes.find,
+      ),
     );
   }
 
@@ -1350,6 +1363,17 @@ class _ScanScreenState extends State<ScanScreen>
 
   void _close() => unawaited(_afterBakes(() => Navigator.of(context).pop()));
 
+  /// The other way to add a mug, from the camera-off page. Find takes this
+  /// page's place; mugs added from gallery photos are saved already.
+  void _findByName() => unawaited(
+    _afterBakes(() {
+      final navigator = Navigator.of(context);
+      widget.fromFind
+          ? navigator.pop()
+          : navigator.pushReplacementNamed(AppRoutes.find);
+    }),
+  );
+
   void _done() {
     if (_added.isEmpty) return _close();
     unawaited(
@@ -1393,10 +1417,32 @@ class _ScanScreenState extends State<ScanScreen>
     final busy = _busy;
     final status = _status;
     final base = switch (phase) {
+      CameraPhase.failed => const SizedBox.shrink(),
+      CameraPhase.opening => const CameraOpening(),
+      _ => _Viewfinder(
+        gateway: _camera,
+        locked: _pill == ScanPill.looking || _pill == ScanPill.done,
+        onSize: (size) => _view = size,
+      ),
+    };
+    // Below the top bar: the live controls, or why there is no camera.
+    final controls = switch (phase) {
+      // The status shows here too, so the gallery path has feedback.
       CameraPhase.failed => CameraProblem(
         failure: failure,
         onClose: _close,
+        note: status == null
+            ? null
+            : _StatusCard(text: status.$1, working: status.$2 && !_asking),
         extra: [
+          PencilButton(
+            key: const ValueKey('scan-find'),
+            glyph: PencilGlyph.search,
+            index: 2,
+            primary: false,
+            onPressed: _findByName,
+            label: Strings.addListTitle,
+          ),
           PencilButton(
             key: const ValueKey('scan-gallery'),
             index: 1,
@@ -1406,15 +1452,15 @@ class _ScanScreenState extends State<ScanScreen>
           ),
         ],
       ),
-      CameraPhase.opening => const CameraOpening(),
-      _ => _Viewfinder(
-        gateway: _camera,
+      CameraPhase.opening =>
+        status == null
+            ? null
+            : _StatusPill(text: status.$1, working: status.$2 && !_asking),
+      _ => _Controls(
         busy: busy,
         status: status,
         strip: busy ? const [] : _strip,
-        locked: _pill == ScanPill.looking || _pill == ScanPill.done,
         fake: widget.matcher is FakeMugMatcher,
-        onSize: (size) => _view = size,
         onShoot: _shoot,
         onGallery: busy ? null : _pickFromGallery,
         onStrip: _pickFromStrip,
@@ -1442,58 +1488,93 @@ class _ScanScreenState extends State<ScanScreen>
       child: Scaffold(
         backgroundColor: colors.inkFixed,
         body: SafeArea(
-          child: Stack(
-            fit: StackFit.expand,
+          child: CustomMultiChildLayout(
+            delegate: _UnderBar(),
             children: [
-              base,
+              LayoutId(id: _Slot.view, child: base),
               // Only in a phone test build; below the buttons and the undo chip.
               if (diagnosticsReadout != null)
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSizes.tap + AppSpacing.m + 80,
-                    ),
-                    child: FractionallySizedBox(
-                      widthFactor: 0.6,
-                      child: DiagnosticsPanel(diagnostics: diagnosticsReadout),
+                LayoutId(
+                  id: _Slot.readout,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 80),
+                      child: FractionallySizedBox(
+                        widthFactor: 0.6,
+                        child: DiagnosticsPanel(
+                          diagnostics: diagnosticsReadout,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              // Without the live view (the camera is off or opening) the status
-              // still shows, so the gallery path has feedback.
-              if (status != null &&
-                  (phase == CameraPhase.opening || phase == CameraPhase.failed))
-                _StatusPill(text: status.$1, working: status.$2 && !_asking),
-              if (_choices case final List<Mug> mugs)
-                _ChoiceSheet(mugs: mugs, onPick: _choose, onNone: _noneOfThese),
-              if (_searching)
-                _SearchSheet(onPick: _pickFromSearch, onClose: _closeSearch),
-              if (confirm != null)
-                _ConfirmCard(
-                  data: confirm,
-                  onYes: _confirmYes,
-                  onNo: _confirmNo,
-                  onOwn: _confirmOwn,
+              if (controls != null)
+                LayoutId(id: _Slot.controls, child: controls),
+              if (_choices != null || _searching || confirm != null)
+                LayoutId(
+                  id: _Slot.scrim,
+                  child: _Scrim(
+                    // A touch beside a list closes it; the question stays.
+                    onTap: confirm != null
+                        ? null
+                        : _searching
+                        ? _closeSearch
+                        : _noneOfThese,
+                    scrimKey: _searching || confirm != null
+                        ? null
+                        : const ValueKey('scan-scrim'),
+                  ),
                 ),
-              _TopBar(
-                count: _added.length,
-                onClose: _close,
-                onDone: busy ? null : _done,
+              if (_choices case final List<Mug> mugs)
+                LayoutId(
+                  id: _Slot.choices,
+                  child: _ChoiceSheet(
+                    mugs: mugs,
+                    onPick: _choose,
+                    onNone: _noneOfThese,
+                  ),
+                ),
+              if (_searching)
+                LayoutId(
+                  id: _Slot.search,
+                  child: _SearchSheet(
+                    onPick: _pickFromSearch,
+                    onClose: _closeSearch,
+                  ),
+                ),
+              if (confirm != null)
+                LayoutId(
+                  id: _Slot.confirm,
+                  child: _ConfirmCard(
+                    data: confirm,
+                    onYes: _confirmYes,
+                    onNo: _confirmNo,
+                    onOwn: _confirmOwn,
+                  ),
+                ),
+              LayoutId(
+                id: _Slot.bar,
+                child: _TopBar(
+                  count: _added.length,
+                  onClose: _close,
+                  onDone: busy ? null : _done,
+                ),
               ),
               if (undoable != null && undoMug != null)
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSizes.tap + AppSpacing.m,
-                      left: AppSpacing.m,
-                      right: AppSpacing.m,
-                    ),
-                    child: _UndoChip(
-                      mug: undoMug,
-                      copy: undoable.copy,
-                      onUndo: _undo,
+                LayoutId(
+                  id: _Slot.undo,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.m,
+                      ),
+                      child: _UndoChip(
+                        mug: undoMug,
+                        copy: undoable.copy,
+                        onUndo: _undo,
+                      ),
                     ),
                   ),
                 ),

@@ -61,6 +61,14 @@ class _SafeScreenState extends State<SafeScreen> {
     return store.readOnly || store.keptBadFile;
   }();
 
+  /// Counts the kept collections deleted here: the size is measured again.
+  int _deleted = 0;
+
+  Widget _aside(Widget child) => RestoreAsideRow(
+    onDeleted: () => setState(() => _deleted++),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final bringCopy = NoteRow(
@@ -72,10 +80,10 @@ class _SafeScreenState extends State<SafeScreen> {
     return _RowsPage(
       title: Strings.safeTitle,
       rows: [
-        if (_unread) const RestoreAsideRow(child: SizedBox.shrink()),
+        if (_unread) _aside(const SizedBox.shrink()),
         const CopyNowRow(),
         if (BackupScope.autoCopyOf(context).supported) const AutoCopyRow(),
-        if (_unread) bringCopy else RestoreAsideRow(child: bringCopy),
+        if (_unread) bringCopy else _aside(bringCopy),
         NoteRow(
           title: Strings.newPhoneTitle,
           state: Strings.newPhoneState,
@@ -83,7 +91,7 @@ class _SafeScreenState extends State<SafeScreen> {
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
         ),
         const RemindRow(),
-        const BackupSizeRow(),
+        BackupSizeRow(key: ValueKey(_deleted)),
         const DataStaysRow(),
       ],
     );

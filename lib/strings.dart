@@ -571,6 +571,40 @@ abstract final class Strings {
     },
   );
 
+  /// Undo row state when the promised day is over: they stay until the user
+  /// deletes them (or the app no longer needs them).
+  static String keptPastState(DateTime day, int mugs, {int wanted = 0}) => _f(
+    'keptPastState',
+    'The mugs from before: what you had on {date} ({mugs}). You can delete them if you do not need them.',
+    {'date': dateAndTime(day), 'mugs': mugsHeld(mugs, wanted)},
+  );
+
+  /// Button in that row, and in its question.
+  static String get deleteKept => _t('deleteKept', 'Delete these');
+
+  /// Title of the question.
+  static String get deleteKeptTitle =>
+      _t('deleteKeptTitle', 'Delete these mugs?');
+
+  /// What the delete takes away, and what stays.
+  static String deleteKeptBody(DateTime day, int mugs, {int wanted = 0}) => _f(
+    'deleteKeptBody',
+    'What you had on {date} ({mugs}) is deleted from this phone, with the photos. The mugs you have now stay. This cannot be undone.',
+    {'date': dateAndTime(day), 'mugs': mugsHeld(mugs, wanted)},
+  );
+
+  /// Sticky note after the delete.
+  static String get deleteKeptDone =>
+      _t('deleteKeptDone', 'The mugs from before are deleted.');
+
+  /// Sticky note when the delete failed.
+  static String get deleteKeptFailed =>
+      _t('deleteKeptFailed', 'They could not be deleted. Nothing is changed.');
+
+  /// Sticky note: mugs are being swapped or a copy is being made.
+  static String get mugsBusy =>
+      _t('mugsBusy', 'The app is busy with your mugs. Try again in a moment.');
+
   /// Sticky note after the undo.
   static String get undoRestoreDone =>
       _t('undoRestoreDone', 'You have the mugs from before again.');

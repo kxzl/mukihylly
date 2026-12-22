@@ -32,6 +32,9 @@ enum BackupProblem {
   /// The file could not be read or written.
   unreadable,
 
+  /// The file is fine, but the phone could not put it in place.
+  notReplaced,
+
   /// The phone has no space left.
   phoneFull,
 }
@@ -446,6 +449,19 @@ class BackupService {
     }
   }
 
+  /// Deletes the kept collection [aside] for good (see
+  /// [CollectionStore.deleteKept]), one job at a time with an import or an
+  /// export. Throws if it cannot be done; then nothing changed.
+  Future<void> deleteKept(SetAsideCollection aside) async {
+    if (busy) throw const BackupException(BackupProblem.unreadable);
+    busy = true;
+    try {
+      await _exclusive(() => store.deleteKept(aside));
+    } finally {
+      busy = false;
+    }
+  }
+
   /// [recoverImport] while the app runs: no photo is saved meanwhile. Throws
   /// when the side folder is still there: after a swap its photos would go to
   /// the wrong collection.
@@ -466,14 +482,18 @@ class BackupService {
     final photosPath = CollectionFile.photosOf(staged).path;
     final newRefsPath = CollectionFile.refsOf(staged).path;
     final refsPath = PersonalRefs.fileIn(documents.path).path;
+    // Only while the copy is read can an error be about its file.
+    var reading = false;
     try {
       // What is left of another copy would end up in this one.
       if (!await store.file.clearStaged()) {
         throw const FileSystemException('An unpacked copy cannot be removed');
       }
+      reading = true;
       final document = await _run(() => _stagePhotos(path, photosPath));
       final state = _decodeChecked(document);
       await _run(() => _stageRefs(path, refsPath, newRefsPath));
+      reading = false;
       // A side folder left by an import of an earlier version that was cut off
       // belongs to the current collection: it goes back first.
       await _recoverNow(documents);
@@ -485,7 +505,11 @@ class BackupService {
       // When the swap began and broke off, the next start needs the copy.
       if (!store.readOnly) await store.file.clearStaged();
       throw BackupException(
-        isPhoneFull(e) ? BackupProblem.phoneFull : BackupProblem.unreadable,
+        isPhoneFull(e)
+            ? BackupProblem.phoneFull
+            : reading
+            ? BackupProblem.unreadable
+            : BackupProblem.notReplaced,
       );
     }
   }

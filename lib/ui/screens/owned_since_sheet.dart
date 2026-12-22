@@ -92,20 +92,39 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
     _ => const OwnedSince.unknown(),
   };
 
+  /// The calendar is drawn at its own size, not zoomed by the size step, and
+  /// its text grows less: its cells cannot grow, so more cuts the days and
+  /// the month.
+  Widget _calendar(BuildContext context, Widget child) {
+    final zoom = UiScale.factorOf(context);
+    final media = MediaQuery.of(context);
+    final size = media.size * zoom;
+    return FittedBox(
+      child: SizedBox.fromSize(
+        size: size,
+        child: MediaQuery(
+          data: media.copyWith(
+            size: size,
+            padding: media.padding * zoom,
+            viewPadding: media.viewPadding * zoom,
+            viewInsets: media.viewInsets * zoom,
+            textScaler: TextScaler.linear(
+              math.min(_calendarText, UiScale.textFactorOf(context)),
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickDay() async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: _first,
       lastDate: widget.today,
-      // The calendar's cells cannot grow: past this the days are cut.
-      builder: (context, child) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: math.max(
-          1,
-          _calendarText / UiScale.factorOf(context),
-        ),
-        child: child!,
-      ),
+      builder: (context, child) => _calendar(context, child!),
     );
     if (picked != null && mounted) {
       setState(() {

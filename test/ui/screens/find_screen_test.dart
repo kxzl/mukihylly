@@ -11,6 +11,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../../helpers/fake_catalog.dart';
@@ -376,12 +377,14 @@ void main() {
     expect(tester.testTextInput.isVisible, isTrue);
   });
 
-  group('without a scanner', () {
+  group('"Find by name" of the add choice', () {
     for (final (name, door) in [
       ('"Add a mug"', key('shelf-add')),
       ('the ghost mug', find.byType(GhostMug)),
     ]) {
-      testWidgets('$name opens Find', (tester) async {
+      testWidgets('after $name opens Find, and Back returns to the shelf', (
+        tester,
+      ) async {
         await pumpFind(
           tester,
           route: AppRoutes.shelf,
@@ -389,10 +392,50 @@ void main() {
         );
         await tester.tap(door.last);
         await tester.pumpAndSettle();
+        await press(tester, 'add-list');
         expect(find.byType(FindScreen), findsOneWidget);
         expect(key('have-delta'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(FindScreen), findsNothing);
+        expect(key('shelf-find').hitTestable(), findsOneWidget);
       });
     }
+  });
+
+  testWidgets('with no camera services Find offers no camera', (tester) async {
+    await pumpFind(tester);
+    await type(tester, 'zzzzzz');
+    expect(key('find-all'), findsOneWidget);
+    expect(key('find-camera'), findsNothing);
+  });
+
+  testWidgets('a small phone with the largest size keeps the shelf buttons '
+      'at the top, with room for a mug', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = fakeCollection(
+      entries: {for (var i = 0; i < 30; i++) 'extra-$i': entry(Mark.owned)},
+      settings: const AppSettings(uiSize: UiSize.extraLarge),
+    );
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: fixtureCatalog(extra: 30)),
+        collection: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PinnedHeaderSliver), findsOneWidget);
+    expect(find.byType(ShelfMug).hitTestable(), findsWidgets);
+    final list = find.byType(CustomScrollView).last;
+    await tester.drag(list, const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(key('shelf-add').hitTestable(), findsOneWidget);
+    expect(key('shelf-find').hitTestable(), findsOneWidget);
+    expect(find.byType(ShelfMug).hitTestable(), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('in landscape the shelf buttons scroll away', (tester) async {

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../data/recognition_repository.dart';
 import '../../../data/recognition_state.dart';
-import '../../../models/manifest.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
 import '../../pencil/pencil.dart';
@@ -22,7 +21,7 @@ class QuickScanRow extends StatelessWidget {
     final manifest = CatalogRefreshScope.of(context).manifest;
     final state = files.value;
     final view = quickScanView(state, manifest);
-    final size = _size(state, manifest);
+    final size = quickScanBytes(state, manifest);
     final sized = size == null ? null : Strings.fileSize(size);
 
     return NoteRow(
@@ -77,19 +76,6 @@ class QuickScanRow extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  /// The bytes a download would fetch now, or null when not known.
-  static int? _size(RecognitionState state, Manifest? manifest) {
-    final vectors = manifest?.vectors;
-    final model = manifest?.model;
-    if (vectors == null || model == null) return null;
-    final sizes = [
-      if (state.modelStale(model)) model.bytes,
-      if (state.vectorsStale(vectors)) vectors.bytes,
-    ];
-    if (sizes.isEmpty || sizes.contains(null)) return null;
-    return sizes.fold<int>(0, (a, b) => a + b!);
   }
 
   Future<void> _askDownload(

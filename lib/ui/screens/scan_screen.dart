@@ -12,9 +12,9 @@ import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../data/fake_mug_matcher.dart';
 import '../../data/frame_analyzer.dart';
+import '../../data/matcher_host.dart';
 import '../../data/photo_pipeline.dart';
 import '../../data/scan_adder.dart';
-import '../../data/tflite_mug_matcher.dart';
 import '../../logic/camera_frame.dart';
 import '../../logic/frame_gate.dart';
 import '../../logic/mug_matcher.dart';
@@ -90,14 +90,19 @@ class ScanScreen extends StatefulWidget {
   /// Opens the scan screen, if the phone has the photo services and a matcher
   /// ([RecognitionScope]); else nothing happens.
   static Future<void> open(BuildContext context) {
+    final page = route(context);
+    if (page == null) return Future.value();
+    return Navigator.of(context).push<void>(page);
+  }
+
+  /// The route [open] pushes, or null when this phone cannot scan now.
+  static Route<void>? route(BuildContext context) {
     final services = CaptureScope.of(context);
     final matcher = RecognitionScope.maybeOf(context);
-    if (services == null || matcher == null) return Future.value();
-    return Navigator.of(context).push<void>(
-      PageTurnRoute<void>(
-        settings: const RouteSettings(name: '/scan'),
-        builder: (_) => ScanScreen(services: services, matcher: matcher),
-      ),
+    if (services == null || matcher == null) return null;
+    return PageTurnRoute<void>(
+      settings: const RouteSettings(name: '/scan'),
+      builder: (_) => ScanScreen(services: services, matcher: matcher),
     );
   }
 
@@ -348,7 +353,7 @@ class _ScanScreenState extends State<ScanScreen>
   /// Loads the on-device model before the first real look.
   Future<void> _warmMatcher() async {
     final m = widget.matcher;
-    if (m is TfliteMugMatcher) await m.warmUp();
+    if (m is MatcherHost) await m.warmUp();
   }
 
   @override

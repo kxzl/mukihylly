@@ -56,7 +56,7 @@ class AppSettings {
     this.currency = DisplayCurrency.eur,
     this.scenery = randomScenery,
     this.sceneStyle = SceneStyleSet.pencil,
-    this.language = 'en',
+    this.language = phoneLanguage,
     this.unlockedScenes = const [],
     this.firstRun,
     this.treatUnlocked = false,
@@ -68,6 +68,10 @@ class AppSettings {
 
   /// [scenery] value for "a new scene each time".
   static const String randomScenery = 'random';
+
+  /// [language] while the user has not chosen one: the phone's. Settings saved
+  /// by earlier versions always name a language (`en` by default), and keep it.
+  static const String phoneLanguage = 'system';
 
   /// Reads settings. Each field that is missing or not a known value gets its
   /// default, so one bad field never costs the others.
@@ -98,7 +102,9 @@ class AppSettings {
         'sceneStyle',
         SceneStyleSet.pencil,
       ),
-      language: language is String && language.isNotEmpty ? language : 'en',
+      language: language is String && language.isNotEmpty
+          ? language
+          : phoneLanguage,
       unlockedScenes: unlocked is List
           ? [
               for (final id in unlocked)
@@ -129,8 +135,7 @@ class AppSettings {
   final String scenery;
   final SceneStyleSet sceneStyle;
 
-  /// A language code. Only `en` is built so far.
-  // TODO(design): the Language row is English only until more languages exist.
+  /// A language code the user chose, or [phoneLanguage].
   final String language;
 
   /// Ids of the scenes that use has unlocked (the treat).

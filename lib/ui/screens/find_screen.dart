@@ -10,20 +10,20 @@ import '../../models/collection_entry.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../capture_scope.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
+import '../widgets/add_mug.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
-import 'home_screen.dart';
 import 'missing/dotted_rule.dart';
 import 'missing/missing_filters.dart';
-import 'scan_screen.dart';
 
 /// Find a mug: one search over the whole catalog that answers "do I have
 /// it?" on every row, and takes "I have it" and "I want it" on the spot. What
@@ -212,14 +212,16 @@ class _FindScreenState extends State<FindScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.sm,
       children: [
-        if (canScan(context))
+        // Also before the camera's download; not on a phone with no camera
+        // services, which can never scan.
+        if (CaptureScope.of(context) != null)
           PencilButton(
             key: const ValueKey('find-camera'),
             label: Strings.addWithCamera,
             glyph: PencilGlyph.camera,
             primary: false,
             maxLines: 2,
-            onPressed: () => ScanScreen.open(context),
+            onPressed: () => openCamera(context),
           ),
         PencilButton(
           key: const ValueKey('find-all'),

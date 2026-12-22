@@ -147,7 +147,7 @@ class MugPicture extends StatefulWidget {
   final WidgetBuilder? placeholder;
 
   /// True to draw the picture in full colour also for a mug not owned (Not yet
-  /// owned and Find: people look for a mug by its colour).
+  /// owned, Find and the mug page: people look for a mug by its colour).
   final bool colour;
 
   /// Width and height of the frame, in logical pixels.

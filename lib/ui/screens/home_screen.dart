@@ -21,8 +21,8 @@ import 'shelf/home_gags.dart';
 import 'shelf/shelf_view.dart';
 
 /// True when this phone can scan: it has the camera services and a matcher
-/// (a recognition model). Without either, the shelf's ghost mug goes straight
-/// to the list.
+/// (a recognition model). Without either, the camera choice first opens the
+/// page that says what it needs.
 bool canScan(BuildContext context) =>
     CaptureScope.of(context) != null &&
     RecognitionScope.maybeOf(context) != null;

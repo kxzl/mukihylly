@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
@@ -11,6 +12,7 @@ import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
@@ -228,7 +230,7 @@ void main() {
       ]);
       expect(find.byType(ShelfMug), findsNWidgets(4));
       expect(find.text(byId('sb-2003-tidepool').name), findsNothing);
-      expect(find.text(Strings.emptyShelfTitle), findsNothing);
+      expect(find.text(Strings.addFirstTitle), findsNothing);
     });
 
     testWidgets('sorts by year, newest first', (tester) async {
@@ -519,25 +521,46 @@ void main() {
 
     testWidgets('no owned mug shows the empty shelf', (tester) async {
       await pumpShelf(tester, fakeCollection());
-      expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+      expect(find.text(Strings.addFirstTitle), findsOneWidget);
       expect(find.byType(PencilPlank), findsOneWidget);
       expect(find.byType(ShelfMug), findsNothing);
-      await tester.tap(find.text(Strings.emptyShelfButton));
+      expect(find.byKey(const ValueKey('shelf-add')), findsNothing);
+      expect(find.byKey(const ValueKey('shelf-find')), findsNothing);
+      await tester.tap(find.text(Strings.addListTitle));
       await tester.pumpAndSettle();
+      expect(find.byType(FindScreen), findsOneWidget);
       expect(find.text(Strings.mugCount(mugs.length)), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.addFirstTitle), findsOneWidget);
     });
 
-    testWidgets('the empty message is printed on the page, not on a card', (
+    testWidgets('the empty shelf offers the camera and the name in words', (
       tester,
     ) async {
       await pumpShelf(tester, fakeCollection());
 
-      final message = find.text(Strings.emptyShelfTitle);
+      final title = tester.getRect(find.text(Strings.addFirstTitle));
+      final camera = tester.getRect(find.byKey(const ValueKey('empty-camera')));
+      final name = tester.getRect(find.byKey(const ValueKey('empty-name')));
+      expect(find.text(Strings.addCameraTitle), findsOneWidget);
+      expect(find.text(Strings.addListTitle), findsOneWidget);
+      expect(title.bottom, lessThanOrEqualTo(camera.top));
+      expect(camera.bottom, lessThanOrEqualTo(name.top));
+      expect(camera.height, greaterThanOrEqualTo(56));
+      expect(name.height, greaterThanOrEqualTo(56));
       expect(find.byType(PencilCard), findsNothing);
-      expect(tester.getSize(message).width, lessThanOrEqualTo(260));
-      // The line points to the ghost mug; no arrow points at nothing.
-      expect(find.byType(PencilPrintedArrow), findsNothing);
       expect(find.byType(GhostMug), findsOneWidget);
+    });
+
+    testWidgets('the add buttons wrap their words instead of cutting them', (
+      tester,
+    ) async {
+      await pumpShelf(tester, fakeCollection());
+      for (final label in [Strings.addCameraTitle, Strings.addListTitle]) {
+        final text = tester.renderObject<RenderParagraph>(find.text(label));
+        expect(text.didExceedMaxLines, isFalse, reason: label);
+      }
     });
 
     testWidgets('the empty shelf has one step with a sleeping cat and dog', (
@@ -554,11 +577,11 @@ void main() {
       expect(tester.widget<PencilPlank>(find.byType(PencilPlank)).step, isTrue);
       // On the step, side by side, clear of every text.
       final step = tester.getRect(find.byType(PencilPlank));
-      final title = tester.getRect(find.text(Strings.emptyShelfTitle));
+      final buttons = tester.getRect(find.byKey(const ValueKey('empty-name')));
       for (final c in critters.evaluate()) {
         final box = tester.getRect(find.byWidget(c.widget));
         expect(box.bottom, lessThanOrEqualTo(step.bottom));
-        expect(box.bottom, lessThanOrEqualTo(title.top));
+        expect(box.top, greaterThanOrEqualTo(buttons.bottom));
         expect(box.left, greaterThanOrEqualTo(step.left));
         expect(box.right, lessThanOrEqualTo(step.right));
       }
@@ -622,7 +645,7 @@ void main() {
       tester,
     ) async {
       await pumpShelf(tester, store(ownedIds: ['gone-from-catalog']));
-      expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+      expect(find.text(Strings.addFirstTitle), findsOneWidget);
     });
 
     testWidgets('each step is one piece that stands up with the page', (
@@ -749,7 +772,7 @@ void main() {
         expect(find.byType(ShelfMug), findsNothing);
         expect(find.text(Strings.shelfSeriesEmpty), findsOneWidget);
         expect(find.byKey(const ValueKey('series-filter')), findsOneWidget);
-        expect(find.text(Strings.emptyShelfTitle), findsNothing);
+        expect(find.text(Strings.addFirstTitle), findsNothing);
 
         await tester.tap(find.byKey(const ValueKey('series-filter')));
         await tester.pumpAndSettle();

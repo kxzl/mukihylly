@@ -44,8 +44,9 @@ class ShelfView extends StatefulWidget {
   final String? series;
 
   /// On a lower screen (landscape) the buttons scroll away with the shelf:
-  /// pinned, they would leave no room for the mugs.
-  static const double pinActionsFrom = 500;
+  /// pinned, they would leave no room for the mugs. A 360 x 640 phone with
+  /// the largest "Text and button size" lays out 492 high and keeps them.
+  static const double pinActionsFrom = 480;
 
   /// Mugs per step on a phone.
   static const int phoneColumns = HomeBookTokens.shelfPhoneColumns;

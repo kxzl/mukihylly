@@ -65,15 +65,6 @@ abstract final class Strings {
   /// Home tab for the mugs the user does not own yet.
   static String get tabMissing => _t('tabMissing', 'Not yet owned');
 
-  /// The shelf has no mug on it.
-  static String get emptyShelfTitle => _t(
-    'emptyShelfTitle',
-    'Your shelf is waiting for its first mug. Tap the dotted mug to scan one or pick it from the list.',
-  );
-
-  /// Button under the empty shelf text.
-  static String get emptyShelfButton => _t('emptyShelfButton', 'Browse mugs');
-
   /// Screen reader label of the cat that lies on a step (a tap wakes it).
   static String get petCatLabel =>
       _t('petCatLabel', 'Cat. Double tap to wake it.');
@@ -986,7 +977,7 @@ abstract final class Strings {
   /// Body of the dialog that asks before a download. [size] is like "25.3 MB".
   static String quickScanDownloadAsk(String size) => _f(
     'quickScanDownloadAsk',
-    'This is {size}. Use Wi-Fi if you can. Close and open the app when it is done.',
+    'This is {size}. Use Wi-Fi if you can.',
     {'size': size},
   );
 
@@ -1615,13 +1606,13 @@ abstract final class Strings {
 
   /// The Add choice: scan with the camera. Title of the first big button.
   static String get addCameraTitle =>
-      _t('addCameraTitle', 'Scan with the camera');
+      _t('addCameraTitle', 'Show a mug to the camera');
 
   /// The Add choice: the line under [addCameraTitle].
   static String get addCameraLine => _t('addCameraLine', 'Point at your mug.');
 
   /// The Add choice: pick from the catalog list. Title of the second button.
-  static String get addListTitle => _t('addListTitle', 'Pick from the list');
+  static String get addListTitle => _t('addListTitle', 'Find by name');
 
   /// The Add choice: the line under [addListTitle].
   static String get addListLine => _t('addListLine', 'Find it, then tap it.');
@@ -1850,4 +1841,80 @@ abstract final class Strings {
       _f('showOnlyChosen', 'Show only: {chosen}', {'chosen': chosen});
   static String get showOnlyDone => _t('showOnlyDone', 'Done');
   static String get showAll => _t('showAll', 'Show all');
+
+  // First start: the add choice, the empty shelf and the camera's download.
+
+  /// Heading of the empty shelf.
+  static String get addFirstTitle => _t('addFirstTitle', 'Add your first mug');
+
+  /// The Add choice: the line under the camera before its download.
+  static String addCameraNeeds(String size) => _f(
+    'addCameraNeeds',
+    'The camera must learn the mugs first ({size}).',
+    {'size': size},
+  );
+
+  /// A download size in whole megabytes.
+  static String megabytes(int bytes) =>
+      _f('megabytes', '{mb} MB', {'mb': (bytes / 1000000).ceil()});
+
+  /// Sign of the page that gets what the camera needs.
+  static String get scanSign => _t('scanSign', 'Camera');
+
+  static String get scanGetTitle =>
+      _t('scanGetTitle', 'The camera must learn the mugs first');
+
+  static String scanGetBody(String size) => _f(
+    'scanGetBody',
+    'About {size}, fetched once. After that the camera knows your mugs.',
+    {'size': size},
+  );
+
+  static String get scanGet => _t('scanGet', 'Get it now');
+
+  static String scanGetting(int percent) =>
+      _f('scanGetting', 'Getting it: {percent}%', {'percent': percent});
+
+  static String get scanGettingNoSize => _t('scanGettingNoSize', 'Getting it');
+
+  static String get scanStayNote =>
+      _t('scanStayNote', 'Stay on this page and the camera opens by itself.');
+
+  static String get scanOffline =>
+      _t('scanOffline', 'No internet. Check your connection, then try again.');
+
+  static String get scanNoSpace =>
+      _t('scanNoSpace', 'The phone is full. Make some room, then try again.');
+
+  static String get scanFailed =>
+      _t('scanFailed', 'That did not work. Try again in a while.');
+
+  static String get scanRetry => _t('scanRetry', 'Try again');
+
+  static String get scanReady => _t('scanReady', 'The camera is ready.');
+
+  static String get scanOpen => _t('scanOpen', 'Open the camera');
+
+  static String get picturesOfferTitle =>
+      _t('picturesOfferTitle', 'Mug pictures too?');
+
+  static String picturesOfferBody(String size, String total) => _f(
+    'picturesOfferBody',
+    'They are {size}. With the camera it is {total} in all.',
+    {'size': size, 'total': total},
+  );
+
+  static String get picturesOfferButton =>
+      _t('picturesOfferButton', 'Get the pictures');
+
+  static String picturesGetting(int percent) => _f(
+    'picturesGetting',
+    'Getting the pictures: {percent}%',
+    {'percent': percent},
+  );
+
+  static String get picturesStop => _t('picturesStop', 'Stop the pictures');
+
+  static String get picturesHere =>
+      _t('picturesHere', 'The pictures are on your phone.');
 }

@@ -7,10 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
-import 'package:mukihylly/ui/widgets/cutout_tone.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 
 import '../../helpers/fake_catalog.dart';
@@ -70,10 +70,8 @@ void main() {
     return store;
   }
 
-  final grey = cutoutFilter(owned: false, dark: false);
-
-  testWidgets('a mug flies as it looked where it took off, is grey on its '
-      'page, and turns to colour when marked owned', (tester) async {
+  testWidgets('a mug not owned flies in colour and stays in colour on its '
+      'page and back', (tester) async {
     final store = await open(tester, AppRoutes.missing);
     // Not yet owned shows its mugs in full colour.
     expect(
@@ -94,14 +92,14 @@ void main() {
 
     // In the air: the shuttle is the picture that took off, and the flight
     // opens no filter layer for it.
-    Future<void> checkFlight({required bool greyed}) async {
+    Future<void> checkFlight() async {
       await tester.pump();
       await tester.pump();
       await tester.pump(ms(20));
       expect(find.byType(MugFlightShuttle), findsOneWidget);
-      expect(tester.widget<MugImage>(flying).greyed, greyed);
+      expect(tester.widget<MugImage>(flying).greyed, isFalse);
       expect(tester.widget<MugImage>(flying).cutout, isTrue);
-      expect(filterUnder(tester, flying), greyed ? grey : isNull);
+      expect(filterUnder(tester, flying), isNull);
       for (var i = 0; i < 12; i++) {
         await tester.pump(ms(20));
         expect(
@@ -115,24 +113,23 @@ void main() {
     }
 
     await tester.tap(find.byType(MugHero).first);
-    await checkFlight(greyed: false);
+    await checkFlight();
     expect(find.byType(MugDetailScreen), findsOneWidget);
-    expect(tester.widget<MugImage>(page).greyed, isTrue);
-    expect(filterUnder(tester, page), grey);
+    expect(find.text(Strings.notHaveMug), findsOneWidget);
+    expect(tester.widget<MugImage>(page).greyed, isFalse);
+    expect(filterUnder(tester, page), isNull);
 
-    // Back: the page's grey mug flies grey.
+    // Back: still in colour.
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await checkFlight(greyed: true);
+    await checkFlight();
     await tester.tap(find.byType(MugHero).first);
     await tester.pumpAndSettle();
 
-    // Owned: colour in the very next frame, while the hop plays.
+    // Owned: the picture stays in colour while the hop plays.
     store.mark(id, Mark.owned);
     await tester.pump();
     expect(tester.widget<MugImage>(page).greyed, isFalse);
-    expect(filterUnder(tester, page), isNull);
     await tester.pump(ms(60));
-    expect(tester.widget<MugImage>(page).greyed, isFalse);
     expect(tester.layers.whereType<ColorFilterLayer>(), isEmpty);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

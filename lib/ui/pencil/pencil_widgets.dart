@@ -199,11 +199,12 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   /// What a screen reader says instead of [label].
   final String? semanticLabel;
   final FocusNode? focusNode;
+
+  /// How many lines the label may wrap to before it is cut off. A button that
+  /// says a whole sentence takes more than one, so large text is never cut.
+  final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
-
-  /// How many lines the label may take before it is cut.
-  final int maxLines;
 
   /// The size of [glyph].
   final double glyphSize;

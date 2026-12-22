@@ -407,6 +407,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   void _armModuleTimer() {
     _moduleTimer?.cancel();
+    // Nothing is asked in the background: the return to the app asks.
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return;
     _moduleTimer = Timer(moduleCheckEvery, () {
       _moduleChecks++;
       _checkModule();
@@ -504,6 +507,7 @@ class _ScanScreenState extends State<ScanScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    if (state != AppLifecycleState.resumed) _moduleTimer?.cancel();
     if (state == AppLifecycleState.resumed && _gettingReady) {
       unawaited(_checkModule());
     } else if (state == AppLifecycleState.resumed && _unavailable) {

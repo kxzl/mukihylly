@@ -92,6 +92,32 @@ void main() {
     expect(find.text(Strings.scanHint), findsOneWidget);
   });
 
+  Future<void> leaveAndReturn(WidgetTester tester, _Checkable segmenter) async {
+    void to(AppLifecycleState state) =>
+        tester.binding.handleAppLifecycleStateChanged(state);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.hidden);
+    to(AppLifecycleState.paused);
+    final checks = segmenter.checks;
+    await tester.pump(const Duration(seconds: 30));
+    expect(segmenter.checks, checks, reason: 'asked in the background');
+    to(AppLifecycleState.hidden);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 4));
+    expect(segmenter.checks, greaterThan(checks + 1));
+  }
+
+  testWidgets('no checks in the background, and again on return', (
+    tester,
+  ) async {
+    final segmenter = _Checkable(SegmenterState.downloading);
+    await live.openLive(tester, [
+      live.always(const FrameUnavailable(FrameTimings())),
+    ], segmenter: segmenter);
+    await leaveAndReturn(tester, segmenter);
+  });
+
   testWidgets('a model that can never come keeps the old text', (tester) async {
     final segmenter = _Checkable(SegmenterState.downloading);
     await live.openLive(tester, [
@@ -160,6 +186,14 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(photo.keep, findsOneWidget);
+    });
+
+    testWidgets('no checks in the background, and again on return', (
+      tester,
+    ) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      await open(tester, segmenter);
+      await leaveAndReturn(tester, segmenter);
     });
 
     testWidgets('the photo as it is stops the waiting', (tester) async {

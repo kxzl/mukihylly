@@ -49,6 +49,9 @@ class _UnreadStore extends CollectionStore {
     ),
     DateTime(2026, 12, 15),
   );
+
+  @override
+  Future<List<SetAsideCollection>> undoable() async => const [];
 }
 
 /// A 360 dp phone with the phone's own font at [font].

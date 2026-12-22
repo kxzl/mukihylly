@@ -287,6 +287,12 @@ void main() {
     }
   });
 
+  testWidgets('an empty wishlist says so and how to fill it', (tester) async {
+    await _app(tester, route: AppRoutes.missingWishlist);
+    expect(find.text(Strings.wishlistEmpty), findsOneWidget);
+    expect(find.text(Strings.showAll), findsOneWidget);
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

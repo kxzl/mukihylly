@@ -167,7 +167,13 @@ class _MissingBodyState extends State<MissingBody> {
               child: Column(
                 spacing: AppSpacing.m,
                 children: [
-                  Text(Strings.noMatchFilters, textAlign: TextAlign.center),
+                  Text(
+                    _filters.wishlistOnly &&
+                            !base.any((m) => collection.isWishlisted(m.id))
+                        ? Strings.wishlistEmpty
+                        : Strings.noMatchFilters,
+                    textAlign: TextAlign.center,
+                  ),
                   PencilButton(
                     label: Strings.showAll,
                     primary: false,

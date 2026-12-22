@@ -1157,6 +1157,12 @@ abstract final class Strings {
   static String get noMatchFilters =>
       _t('noMatchFilters', 'No mugs match these filters.');
 
+  /// The wishlist filter with nothing on the wishlist.
+  static String get wishlistEmpty => _t(
+    'wishlistEmpty',
+    'Your wishlist is empty. Tap the heart on a mug to add it.',
+  );
+
   /// Filter chip: no availability filter.
   static String get filterAll => _t('filterAll', 'All');
 

@@ -255,14 +255,14 @@ void main() {
     expect(find.text('Delta Mug'), findsOneWidget);
   });
 
-  testWidgets('an empty list under the Wishlist chip names the filters', (
+  testWidgets('the Wishlist chip with nothing wished says it is empty', (
     tester,
   ) async {
     await pumpMissing(tester);
     await tester.tap(find.widgetWithText(PencilChip, Strings.filterWishlist));
     await tester.pump();
     expect(find.text(Strings.mugCount(0)), findsOneWidget);
-    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.wishlistEmpty), findsOneWidget);
   });
 
   testWidgets('the heart marks the mug, hops, shows a note, and unmarks', (

@@ -264,28 +264,6 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
         ('seed', TreePainter(style, kind: PencilTreeKind.birch, seed: 42)),
       ],
     ),
-    'switch': (
-      SwitchTrackPainter(style, on: false, accent: c.spruce),
-      [
-        ('on', SwitchTrackPainter(style, on: true, accent: c.spruce)),
-        ('accent', SwitchTrackPainter(style, on: false, accent: c.lavender)),
-        (
-          'seed',
-          SwitchTrackPainter(style, on: false, accent: c.spruce, seed: 5),
-        ),
-        (
-          'focused',
-          SwitchTrackPainter(style, on: false, accent: c.spruce, focused: true),
-        ),
-      ],
-    ),
-    'thumb': (
-      ThumbPainter(style, accent: c.spruce),
-      [
-        ('accent', ThumbPainter(style, accent: c.lavender)),
-        ('seed', ThumbPainter(style, accent: c.spruce, seed: 7)),
-      ],
-    ),
     'tick': (TickPainter(style), const []),
     'note': (
       NotePainter(style, paper: c.noteFill(PencilTint.lamp)),

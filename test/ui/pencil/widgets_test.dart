@@ -72,19 +72,6 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.byType(PencilSwitch).first),
-      matchesSemantics(
-        label: 'Sound',
-        hasToggledState: true,
-        isToggled: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        hasTapAction: true,
-        isFocusable: true,
-        hasFocusAction: true,
-      ),
-    );
-    expect(
       tester.getSemantics(
         find.byWidgetPredicate(
           (w) => w is PencilStickerButton && w.label == 'Settings',
@@ -176,9 +163,8 @@ void main() {
     await g.up();
   });
 
-  testWidgets('chip and switch report the new value', (tester) async {
+  testWidgets('a chip reports the new value', (tester) async {
     bool? chip;
-    bool? sw;
     await _pump(
       tester,
       Column(
@@ -189,19 +175,12 @@ void main() {
             selected: false,
             onSelected: (v) => chip = v,
           ),
-          PencilSwitch(
-            value: true,
-            semanticLabel: 'Sound',
-            onChanged: (v) => sw = v,
-          ),
         ],
       ),
     );
     await tester.tap(find.byType(PencilChip));
-    await tester.tap(find.byType(PencilSwitch));
     await tester.pumpAndSettle();
     expect(chip, isTrue);
-    expect(sw, isFalse);
   });
 
   testWidgets('the text field hint goes away with text and is a real field', (

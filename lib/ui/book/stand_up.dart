@@ -748,22 +748,17 @@ class StandUpShadow extends StatelessWidget {
 }
 
 /// A page change that drives the stand-up of the page under it: the
-/// `BookTurnSwitcher` gives the incoming page its stand phase and the page
-/// being left its fold, so the page does not run its own. `BookPage` reads
-/// it.
+/// `BookTurnSwitcher` gives the incoming page its stand phase, so the page
+/// does not run its own. `BookPage` reads it.
 class BookStandDriver extends InheritedWidget {
   const BookStandDriver({
     super.key,
     required this.stand,
-    this.folding = false,
     this.gag,
     required super.child,
   });
 
   final Animation<double> stand;
-
-  /// True: [stand] runs from 1 to 0 and the pieces fold flat.
-  final bool folding;
 
   /// The gag phase of the change (0 to 1), or null for none.
   final Animation<double>? gag;
@@ -774,9 +769,7 @@ class BookStandDriver extends InheritedWidget {
 
   @override
   bool updateShouldNotify(BookStandDriver oldWidget) =>
-      !identical(stand, oldWidget.stand) ||
-      folding != oldWidget.folding ||
-      !identical(gag, oldWidget.gag);
+      !identical(stand, oldWidget.stand) || !identical(gag, oldWidget.gag);
 }
 
 /// Lets the image tier go when the system is short of memory or the

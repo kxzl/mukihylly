@@ -6,7 +6,6 @@ const Map<String, String> stringsFi = {
   'catalogNeedsNewApp': 'Päivitä sovellus saadaksesi uusimman katalogin.',
   'scanNeedsNewApp': 'Päivitä sovellus, niin voit käyttää kameraa.',
   'back': 'Takaisin',
-  'comingLater': 'Tulossa myöhemmin',
   'loading': 'Ladataan katalogia.',
   'mugNotFound': 'Tätä mukia ei löydy katalogista.',
   'navOverview': 'Yhteenveto',

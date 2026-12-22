@@ -5,7 +5,6 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/widgets/coming_later.dart';
 import 'package:mukihylly/ui/widgets/sub_page.dart';
 
 Future<void> pump(
@@ -148,13 +147,5 @@ void main() {
     expect(back.flagsCollection.isButton, isTrue);
     expect(body.rect.height, greaterThan(0));
     semantics.dispose();
-  });
-
-  testWidgets('ComingLaterBody says so in two printed lines', (tester) async {
-    await pump(tester, const Scaffold(body: ComingLaterBody(intro: 'Soon')));
-
-    expect(find.byType(PencilCard), findsNothing);
-    expect(find.text(Strings.comingLater), findsOneWidget);
-    expect(find.text('Soon'), findsOneWidget);
   });
 }

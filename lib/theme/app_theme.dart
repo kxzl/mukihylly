@@ -813,10 +813,6 @@ abstract final class DetailBookTokens {
   /// The frame trees on the Mug spread: tallest height.
   static const double treeMaxHeight = 300;
 
-  /// A tiny die-cut mug on an Overview series step (its box includes the
-  /// paper margin and the room for the slot line).
-  static const double tinyMug = 48;
-
   /// The price tag that stands beside the worth on the Overview.
   static const Size priceTag = Size(52, 68);
 
@@ -871,9 +867,6 @@ class AppSticker extends ThemeExtension<AppSticker> {
 
   // TODO(design): round paper stickers sit behind the app bar icons so they
   // stay readable over scene art. Check them on the ink scenes and in dark mode.
-  /// Diameter of a round icon sticker.
-  static const double iconStickerSize = AppSizes.tap;
-
   static const BorderRadius cardRadius = BorderRadius.all(
     Radius.circular(AppRadii.card),
   );
@@ -1321,9 +1314,6 @@ abstract final class PencilTokens {
   static const double plankGrainAmp = 0.3;
   static const double plankGrainSpacing = 4.6;
 
-  /// An on switch gets this share of the knock-out specks.
-  static const double switchToothShare = 0.7;
-
   /// Height of the darker front band of a plank.
   static const double plankFront = 10;
 
@@ -1377,9 +1367,6 @@ abstract final class PencilTokens {
   static const double buttonHeight = 56;
   static const double chipHeight = 48;
   static const double fieldHeight = 56;
-  static const double switchWidth = 64;
-  static const double switchHeight = 40;
-  static const double switchThumb = 32;
   static const double badgeSize = 44;
   static const double tagString = 5;
   static const double signString = 30;
@@ -1440,9 +1427,6 @@ abstract final class PencilTokens {
 
   /// Corner radius of the scissor cut round a photo.
   static const double photoRadius = 10;
-
-  /// A photo inside a card sits this far in from the card edge.
-  static const double photoInset = 8;
 
   // The radio mark (`PencilRadioMark`).
   static const double radioSize = 28;
@@ -1649,9 +1633,8 @@ abstract final class BookTokens {
   static const double parallaxFloor = 1;
 
   /// Strips lean back up to this many degrees as the floor covers them.
-  /// [lean] switches it off for the perf gate; reduced motion never leans.
+  /// Reduced motion never leans.
   static const double leanDegrees = 25;
-  static const bool lean = true;
 
   /// The valley fold under the crease, flat bands on the floor sheet at the
   /// shadow alpha: [creaseBand] dp, then a stepped second band of
@@ -1673,18 +1656,6 @@ abstract final class BookTokens {
   /// On a page without index tabs the scene's front strip is a low lip of
   /// this height: no prop taller than it, so it never covers printed text.
   static const double frontLip = 28;
-
-  /// A resting lean (owner decision O1, for the owner to try on a phone):
-  /// with [restLean] on, the wall and the strips stay tipped back
-  /// [restLeanDegrees] on their base at rest, so the stage is a slight
-  /// trapezoid. It keeps a transform layer on at rest, so it is OFF until it
-  /// passes the perf gate. The scroll lean ([leanDegrees]) then runs from
-  /// this angle. The wall props (the mug, the frame trees) stay upright.
-  /// Off unless the build says `--dart-define=MUKI_REST_LEAN=true` (the
-  /// owner's one-day trial). Not `const`, so a test can flip it; the app
-  /// never does.
-  static bool restLean = const bool.fromEnvironment('MUKI_REST_LEAN');
-  static const double restLeanDegrees = 8;
 
   /// The paper lift at the end of a scroll (`PaperLift`, timing in
   /// `AppMotion.liftSettle`): the floor sheet, hinged at the spine, lifts its
@@ -1767,7 +1738,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     required this.chipWash,
     required this.tagWash,
     required this.badgeWash,
-    required this.switchWash,
   });
 
   /// True for the night set.
@@ -1811,7 +1781,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   /// Wash of a coloured tag, of the "x2" badge and of an on switch.
   final double tagWash;
   final double badgeWash;
-  final double switchWash;
 
   /// The flat paper-edge colour (style guide: `#E2D8C3`, `#1B1F2B` at night).
   Color get edge => colors.paperEdge;
@@ -1918,7 +1887,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: 0.40,
     tagWash: 0.60,
     badgeWash: 0.75,
-    switchWash: 0.50,
   );
 
   static const PencilStyle dark = PencilStyle(
@@ -1938,7 +1906,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: 0.45,
     tagWash: 0.92,
     badgeWash: 0.92,
-    switchWash: 0.70,
   );
 
   @override
@@ -1957,7 +1924,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: chipWash,
     tagWash: tagWash,
     badgeWash: badgeWash,
-    switchWash: switchWash,
   );
 
   /// Pencil drawings do not blend: the nearer set wins.

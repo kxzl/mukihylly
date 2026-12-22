@@ -164,7 +164,6 @@ void main() {
       await tester.pump();
 
       expect(backup.exports, 1);
-      expect(find.text(Strings.comingLater), findsNothing);
       expect(find.text(Strings.exportFailed), findsNothing);
       await tester.pump();
       expect(find.text(Strings.copyMade), findsOneWidget);

@@ -90,11 +90,17 @@ void main() {
     );
     tester
         .state<NavigatorState>(find.byType(Navigator))
-        .push(MaterialPageRoute<void>(builder: (_) => const OverviewScreen()));
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => OverviewBody(
+              header: BookHeader(title: Strings.overviewTitle, back: true),
+            ),
+          ),
+        );
     await tester.pumpAndSettle();
     final page = tester.widget<BookPage>(
       find.descendant(
-        of: find.byType(OverviewScreen),
+        of: find.byType(OverviewBody),
         matching: find.byType(BookPage),
       ),
     );
@@ -335,7 +341,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text(Strings.comingLater), findsNothing);
     expect(
       tester
           .widget<PencilChip>(
@@ -362,7 +367,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text(Strings.comingLater), findsNothing);
     expect(find.text(Strings.shelfSeriesFilter('Valley Days')), findsOneWidget);
     expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
     expect(find.byKey(const ValueKey('sb-2005-lighthouse')), findsNothing);

@@ -1,6 +1,7 @@
 // Seen on an Android emulator: "Legg til et …" on My mugs at the largest
 // settings (Extra large, phone font 2.0, largest display size). Its own file:
 // it needs the real fonts, which stay loaded for the rest of a file.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

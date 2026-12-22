@@ -64,7 +64,11 @@ class NoteRow extends StatelessWidget {
           ),
           if (arrow) ...[
             const SizedBox(width: AppSpacing.s),
-            PencilIcon(PencilGlyph.forward, ink: c.ink),
+            PencilIcon(
+              PencilGlyph.forward,
+              size: AppIconSizes.small,
+              ink: c.ink,
+            ),
           ],
         ],
       ),

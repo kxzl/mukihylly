@@ -604,17 +604,33 @@ class _ConfirmCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (large) ...[
-                yes,
-                no,
-              ] else
-                Row(
-                  spacing: AppSpacing.s,
-                  children: [
-                    Expanded(child: no),
-                    Expanded(child: yes),
-                  ],
-                ),
+              // Side by side wherever both words fit on one line: the name
+              // above needs the height.
+              LayoutBuilder(
+                builder: (context, box) {
+                  final noNeeds = _buttonWidth(context, Strings.scanConfirmNo);
+                  final yesNeeds = _buttonWidth(
+                    context,
+                    Strings.scanConfirmYes,
+                  );
+                  if (large &&
+                      noNeeds + yesNeeds + AppSpacing.s > box.maxWidth) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.s,
+                      children: [yes, no],
+                    );
+                  }
+                  return Row(
+                    spacing: AppSpacing.s,
+                    children: [
+                      // With large text each gets its share of the words.
+                      Expanded(flex: large ? noNeeds.ceil() : 1, child: no),
+                      Expanded(flex: large ? yesNeeds.ceil() : 1, child: yes),
+                    ],
+                  );
+                },
+              ),
               PencilButton(
                 key: const ValueKey('scan-confirm-own'),
                 index: 2,
@@ -629,6 +645,30 @@ class _ConfirmCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The least width at which a large-text [PencilButton] keeps [label] on one
+/// line.
+double _buttonWidth(BuildContext context, String label) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: label,
+      style: pencilLabelStyle(
+        context,
+        AppTextSizes.button,
+        context.pencil.colors.ink,
+        weight: AppFontWeights.title,
+      ),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return math.max(
+    AppSizes.tap * 2,
+    width + 2 * (PencilTokens.buttonBand + AppSpacing.xs),
+  );
 }
 
 /// A cut-out picture from plain pixels, drawn fitted in its box. It turns the

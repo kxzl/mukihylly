@@ -49,6 +49,8 @@ class CameraCloseButton extends StatelessWidget {
         label: Strings.captureClose,
         primary: false,
         tight: true,
+        // The bar stays low: the camera's cards need the height.
+        stackGlyph: false,
         onPressed: onClose,
       ),
     );

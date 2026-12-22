@@ -191,6 +191,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.maxLines = 2,
     this.glyphSize = _T.buttonGlyph,
     this.tight = false,
+    this.stackGlyph = true,
     this.semanticLabel,
     this.focusNode,
   });
@@ -210,6 +211,10 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 
   /// The size of [glyph].
   final double glyphSize;
+
+  /// False keeps [glyph] beside the label with large text too, where height
+  /// is what is short.
+  final bool stackGlyph;
 
   /// Less room at the sides, for two buttons side by side.
   final bool tight;
@@ -308,7 +313,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                       glyphSize,
                       color,
                       disabled: onPressed == null,
-                      above: large,
+                      above: large && stackGlyph,
                       Text(
                         label,
                         maxLines: large ? null : maxLines,

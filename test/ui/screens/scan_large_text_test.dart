@@ -11,7 +11,9 @@ import 'package:mukihylly/data/frame_analyzer.dart';
 import 'package:mukihylly/data/phone_settings.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
@@ -38,6 +40,8 @@ Future<FakeCameraGateway> _open(
   UiSize size = UiSize.extraLarge,
   double font = 1,
   FakeCameraGateway? camera,
+  String language = 'en',
+  String? name,
 }) async {
   tester.view
     ..physicalSize = _phone * 2
@@ -52,10 +56,10 @@ Future<FakeCameraGateway> _open(
   final gateway = camera ?? FakeCameraGateway();
   await tester.pumpWidget(
     MukihyllyApp(
-      repository: fakeRepository(catalog: fixtureCatalog()),
+      repository: fakeRepository(catalog: _catalog(name)),
       collection: fakeCollection(
         entries: {},
-        settings: AppSettings(uiSize: size, autoAddScans: false),
+        settings: AppSettings(uiSize: size, language: language),
       ),
       capture: CaptureServices(
         photos: PhotoStore(world.docs),
@@ -71,6 +75,17 @@ Future<FakeCameraGateway> _open(
   ScanScreen.open(tester.element(find.byType(Scaffold).first));
   await tester.pumpAndSettle();
   return gateway;
+}
+
+/// The fixture catalog, the first mug renamed to [name] when given.
+Catalog _catalog(String? name) {
+  final catalog = fixtureCatalog();
+  if (name == null) return catalog;
+  final json = catalog.toJson();
+  final mug = (json['mugs'] as List).first as Map<String, dynamic>;
+  mug['name'] = name;
+  mug.removeWhere((key, _) => key.startsWith('name_'));
+  return Catalog.fromJson(json);
 }
 
 late live.ScriptedAnalyzer _analyzer;
@@ -237,6 +252,49 @@ void main() {
       }
       _expectReachable(tester, _key('capture-close'));
     });
+  }
+
+  // The answer depends on the name, so all of it shows at once.
+  for (final language in ['en', 'nb', 'fi', 'sv']) {
+    testWidgets(
+      'Extra large, $language: a three-line name needs no scrolling',
+      (tester) async {
+        addTearDown(() => L10n.setLanguage('en'));
+        _script(live.always(live.matched(live.strict('alpha'))));
+        final camera = await _open(
+          tester,
+          language: language,
+          name: 'Sunny Midsummer Preparations on the Frozen Lighthouse Shore',
+        );
+        await _feed(tester, camera, 2000);
+        final name = find.text(
+          'Sunny Midsummer Preparations on the Frozen Lighthouse Shore',
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: name, matching: find.byType(RichText)),
+        );
+        final lines = paragraph
+            .getBoxesForSelection(
+              TextSelection(
+                baseOffset: 0,
+                extentOffset: paragraph.text.toPlainText().length,
+              ),
+            )
+            .map((box) => box.top)
+            .toSet()
+            .length;
+        expect(lines, 3);
+        final view = tester.getRect(
+          find.ancestor(of: name, matching: find.byType(SingleChildScrollView)),
+        );
+        expect(view.expandToInclude(tester.getRect(name)), view);
+        for (final key in ['yes', 'no', 'own']) {
+          _expectReachable(tester, _key('scan-confirm-$key'));
+          _expectWhole(tester, _key('scan-confirm-$key'));
+        }
+        _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
+      },
+    );
   }
 
   testWidgets('large text: Undo and the whole name after an add', (

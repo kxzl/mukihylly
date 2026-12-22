@@ -1,14 +1,23 @@
 // The page of one series: every mug in its own place, owned or missing.
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/catalog_images.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/image_pack_repository.dart';
+import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/icons/pencil_icons.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
@@ -16,15 +25,18 @@ import 'package:mukihylly/ui/screens/series/series_mug.dart';
 import 'package:mukihylly/ui/screens/series_screen.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/widgets/missing_mug.dart';
-import 'package:mukihylly/ui/widgets/mug_picture.dart';
 import 'package:mukihylly/ui/widgets/unread_card.dart';
 import 'package:mukihylly/ui/widgets/whole_name.dart';
 import 'package:mukihylly/ui/widgets/yes_tick.dart';
 
 import '../../helpers/a11y.dart';
 import '../../helpers/bundled_fonts.dart';
+import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
+import '../../helpers/fake_pack.dart';
+import '../../helpers/fake_pipeline.dart' hide tinyPng;
 import '../../helpers/series_catalog.dart';
+import '../../helpers/stand_in_mug.dart';
 
 /// The saved mugs could not be read.
 class _LockedStore extends CollectionStore {
@@ -52,6 +64,9 @@ Future<CollectionStore> _open(
   double text = 1,
   String? route,
   CollectionStore? store,
+  Catalog? catalog,
+  CatalogImages? images,
+  CaptureServices? capture,
 }) async {
   tester.view
     ..physicalSize = size
@@ -69,8 +84,10 @@ Future<CollectionStore> _open(
   await tester.pumpWidget(
     MukihyllyApp(
       key: UniqueKey(),
-      repository: fakeRepository(catalog: seriesCatalog(count)),
+      repository: fakeRepository(catalog: catalog ?? seriesCatalog(count)),
       collection: collection,
+      images: images,
+      capture: capture,
     ),
   );
   tester
@@ -100,6 +117,14 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// The heart of a wished mug on the shelf.
+Finder _heart(int i) => find.descendant(
+  of: _mug(i),
+  matching: find.byWidgetPredicate(
+    (w) => w is PencilIcon && w.glyph == PencilGlyph.wishlistFilled,
+  ),
+);
+
 /// Lets the slip run out, so no timer is left.
 Future<void> _slipGone(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 30));
@@ -125,6 +150,7 @@ void main() {
       expect(_in(i, YesTick), have ? findsOneWidget : findsNothing);
       expect(_in(i, MissingMug), have ? findsNothing : findsOneWidget);
       expect(find.text('${1990 + i}'), findsOneWidget);
+      expect(_heart(i), i == 1 ? findsOneWidget : findsNothing);
     }
     expect(find.byType(WholeName), findsNWidgets(12));
     // The other series is not here.
@@ -204,6 +230,13 @@ void main() {
     await _tap(tester, _mug(1));
     await _tap(tester, _key('card-want'));
     expect(store.value.isWishlisted('h1'), isTrue);
+    expect(_heart(1), findsOneWidget);
+    await _tap(tester, find.text(Strings.undo));
+    expect(store.value.entries, isEmpty);
+    expect(_heart(1), findsNothing);
+
+    await _tap(tester, _mug(1));
+    await _tap(tester, _key('card-want'));
     await _slipGone(tester);
 
     await _tap(tester, _mug(1));
@@ -249,8 +282,17 @@ void main() {
         owned: {0, 2, 5},
         size: const Size(360, 2400),
       );
+      final handle = tester.ensureSemantics();
       await _tap(tester, _key('series-filter'));
       expect(find.text(Strings.onlyMissingShown), findsOneWidget);
+      // A screen reader is told as it appears.
+      expect(
+        tester
+            .getSemantics(find.text(Strings.onlyMissingShown))
+            .flagsCollection
+            .isLiveRegion,
+        isTrue,
+      );
       expect(_order(tester), [
         for (var i = 0; i < 14; i++)
           if (!{0, 2, 5}.contains(i)) 'h$i',
@@ -261,6 +303,7 @@ void main() {
       await _tap(tester, find.text(Strings.seeWholeSeries));
       expect(_order(tester), hasLength(14));
       expect(find.text(Strings.onlyMissingShown), findsNothing);
+      handle.dispose();
     });
 
     testWidgets('a mug marked there stays in its place', (tester) async {
@@ -324,13 +367,95 @@ void main() {
   });
 
   testWidgets('a mug with an own photo stands with that photo', (tester) async {
+    final docs = Directory.systemTemp.createTempSync('series-photo');
+    addTearDown(() => docs.deleteSync(recursive: true));
+    File('${docs.path}/photos/h0.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(tinyPng);
     await _open(
       tester,
       entries: {'h0': _entry(Mark.owned, photo: 'photos/h0.png')},
+      capture: CaptureServices(
+        photos: PhotoStore(docs),
+        pipeline: FakePipeline(),
+        camera: FakeCameraGateway.new,
+      ),
     );
-    expect(_in(0, MugPicture), findsOneWidget);
+    final image = tester.widget<Image>(_in(0, Image)).image as ResizeImage;
+    expect(image.imageProvider, isA<FileImage>());
+    expect(
+      (image.imageProvider as FileImage).file.path,
+      endsWith('photos/h0.png'),
+    );
     expect(_in(0, YesTick), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a missing mug with a picture: pale, in its place, in a dashed '
+      'line that follows the mug', (tester) async {
+    final docs = Directory.systemTemp.createTempSync('series-pack');
+    addTearDown(() => docs.deleteSync(recursive: true));
+    final refresh = FakeRefresh();
+    final picture = (await tester.runAsync(() => standInMug(0)))!;
+    await _open(
+      tester,
+      images: ShotPictures(
+        pack: ImagePackRepository(
+          documents: () async => docs,
+          refresh: refresh,
+        ),
+        refresh: refresh,
+        pics: {'h0': picture},
+      ),
+    );
+    // The decode and the outline are real work, outside the test's clock.
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final image = tester.widget<Image>(_in(0, Image));
+    expect(image.opacity!.value, inInclusiveRange(0.2, 0.6));
+    final drawn = find.descendant(of: _mug(0), matching: find.byType(RawImage));
+    expect(tester.widget<RawImage>(drawn).image, isNotNull);
+    // As big as on a mug the user has, so nothing moves when it is marked.
+    final side =
+        tester.getSize(_in(0, MissingMug)).width - PencilPopUp.mugSlotRoom;
+    expect(tester.getSize(drawn), Size.square(side));
+
+    final line = tester
+        .widgetList<CustomPaint>(_in(0, CustomPaint))
+        .map((paint) => paint.foregroundPainter)
+        .whereType<DashedRingsPainter>()
+        .single;
+    // Round the china (mask_rings), not the card of a plain photo.
+    expect(line.rings, isNotEmpty);
+    final xs = [for (final ring in line.rings) ...ring.map((p) => p.dx)];
+    final box = tester
+        .getRect(drawn)
+        .shift(-tester.getTopLeft(_in(0, MissingMug)));
+    expect(xs.reduce((a, b) => a < b ? a : b), greaterThan(box.left));
+    expect(xs.reduce((a, b) => a > b ? a : b), lessThan(box.right));
+  });
+
+  testWidgets('the card says when a retired mug was retired', (tester) async {
+    await _open(
+      tester,
+      catalog: Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          {'id': 'h0', 'name': 'Old', 'retired': 2001, 'series': harbour},
+          {'id': 'h1', 'name': 'New', 'series': harbour},
+        ],
+      }),
+    );
+    await _tap(tester, _mug(0));
+    expect(find.text(Strings.retiredIn(2001)), findsOneWidget);
+    await _tap(tester, _key('card-close'));
+    await _tap(tester, _mug(1));
+    expect(find.textContaining('Retired'), findsNothing);
   });
 
   testWidgets('a missing mug with no picture is a dashed mug', (tester) async {
@@ -390,6 +515,10 @@ void main() {
     ]) {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
     }
+    // Two of one mug: the number is on the shelf too.
+    final badges = find.byType(PencilBadge);
+    expect(find.descendant(of: _mug(1), matching: badges), findsOneWidget);
+    expect(tester.widget<PencilBadge>(badges).label, Strings.copiesBadge(2));
     // Once each: the printed name adds nothing.
     expect(find.bySemanticsLabel('Morning Ferry'), findsNothing);
     handle.dispose();

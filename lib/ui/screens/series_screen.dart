@@ -150,9 +150,12 @@ class _SeriesScreenState extends State<SeriesScreen> {
                     _mugs.length > SeriesScreen.filterFrom)
                   _filterButton(collection, missing),
                 if (only != null)
-                  Text(
-                    Strings.onlyMissingShown,
-                    style: Theme.of(context).textTheme.bodyLarge,
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      Strings.onlyMissingShown,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
                   ),
               ],
             ),

@@ -1295,12 +1295,13 @@ class _HowMany extends StatelessWidget {
           ? Align(alignment: AlignmentDirectional.centerEnd, child: stepper)
           : stepper,
     );
-    // From three mugs a small tower of paper mugs stands under it.
-    if (extra + 1 < CopiesTower.minCopies) return row;
+    // From three mugs a small tower of paper mugs stands under it. Always the
+    // column, so the buttons are not built anew (and keep the focus) when it
+    // comes.
     return Column(
       children: [
         row,
-        CopiesTower(copies: extra + 1),
+        if (extra + 1 >= CopiesTower.minCopies) CopiesTower(copies: extra + 1),
       ],
     );
   }

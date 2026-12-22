@@ -86,7 +86,12 @@ void main() {
     for (final name in sceneFiles('pencil-test-a')) {
       expect(File('${files.path}/$name').existsSync(), isTrue, reason: name);
     }
-    expect(File('${folder().path}/pack.tmp').existsSync(), isFalse);
+    expect(
+      folder().existsSync()
+          ? folder().listSync().where((f) => f.path.endsWith('.partial'))
+          : const <Object>[],
+      isEmpty,
+    );
     final art = ScenePackLibrary.installed.value.artOf('pencil-test-a')!;
     expect(art.day.folder, files.path);
     expect(art.day.sky, 'pencil-test-a/sky-tall.webp');
@@ -157,7 +162,12 @@ void main() {
       expect(installedIds(), ['pencil-test-a']);
       expect(Directory('${folder().path}/v1').existsSync(), isTrue);
       expect(Directory('${folder().path}/v2').existsSync(), isFalse);
-      expect(File('${folder().path}/pack.tmp').existsSync(), isFalse);
+      expect(
+        folder().existsSync()
+            ? folder().listSync().where((f) => f.path.endsWith('.partial'))
+            : const <Object>[],
+        isEmpty,
+      );
     }
 
     test('a wrong hash', () async {

@@ -434,7 +434,8 @@ Manifest (`manifest.json`, next to the catalog on the host):
   neither. An app without them, or an old app, ignores the entries. The app downloads a file only when its SHA-256
   differs from the one it installed (or, for a file put there by hand, its size differs), checks size and SHA-256 and
   that the vectors were made with the model (size and the first 8 bytes of its SHA-256, from the vector header), and
-  only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
+  only then replaces the old files; any failure keeps them. A download that broke off, also by closing the app, goes
+  on where it stopped (HTTP `Range`, into a part file named after the SHA-256); the same holds for the image and scene packs. A part is dropped when the user cancels, the phone is full, the manifest names other content or the hash is wrong. The first download and any model update (about 25 MB) wait
   for a tap (the camera's page, or Settings, What the camera needs); a new vector file (about 0.5 MB) is fetched by itself after a catalog
   refresh when both files are already there. The app makes its matcher again when the files change (`MatcherHost`): a match that runs finishes on the old one, the next uses the new files, with no restart. A learned reference of another model is dropped.
 - `sponsors` is the list for the "Thank you, sponsors" page (About): `{"schema":1,"updated":"...","sponsors":[{"name":

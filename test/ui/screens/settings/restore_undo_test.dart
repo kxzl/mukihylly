@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -17,8 +19,8 @@ import 'package:mukihylly/ui/routes.dart';
 import '../../../helpers/bundled_fonts.dart';
 import '../../../helpers/fake_catalog.dart';
 
-final _day = DateTime(2026, 12, 22);
-final _until = DateTime(2027, 1, 21);
+final _day = DateTime(2026, 12, 22, 10, 4);
+final _until = DateTime(2027, 1, 21, 10, 4);
 
 Map<String, CollectionEntry> _mugs(int n) => {
   for (var i = 0; i < n; i++)
@@ -42,16 +44,21 @@ class _Store extends CollectionStore {
   List<SetAsideCollection> kept = [];
   bool locked = false;
   int swaps = 0;
+  DateTime at = _day;
 
   @override
   bool get readOnly => locked;
 
-  SetAsideCollection swap(Map<String, CollectionEntry> next) {
+  SetAsideCollection swap(
+    Map<String, CollectionEntry> next, {
+    bool byUndo = false,
+  }) {
     final old = SetAsideCollection(
       File('kept${swaps++}'),
       value,
-      _day,
+      at,
       until: _until,
+      byUndo: byUndo,
     );
     value = CollectionState(
       entries: next,
@@ -96,9 +103,21 @@ class _Service extends BackupService {
   Future<void> restoreSetAside(SetAsideCollection aside) async {
     if (undoError != null) throw undoError!;
     mugs.kept = [...mugs.kept]..remove(aside);
-    mugs.swap(aside.state.entries);
+    mugs.swap(aside.state.entries, byUndo: true);
   }
 }
+
+/// An automatic copy that says when it runs.
+class _Copy extends AutoCopyService {
+  _Copy({required super.backup, required super.status});
+
+  bool busy = false;
+
+  @override
+  bool get running => busy;
+}
+
+late _Copy _copy;
 
 Future<(_Store, _Service)> _open(
   WidgetTester tester, {
@@ -115,11 +134,15 @@ Future<(_Store, _Service)> _open(
   addTearDown(store.dispose);
   before?.call(store);
   final service = _Service(store);
+  final status = BackupStatus();
+  addTearDown(status.dispose);
+  _copy = _Copy(backup: service, status: status);
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: sampleCatalog()),
       collection: store,
       backup: service,
+      autoCopy: _copy,
     ),
   );
   tester
@@ -182,13 +205,79 @@ void main() {
         120,
         scrollable: find.byType(Scrollable).last,
       );
-      await _tap(tester, Strings.undoRestoreTitle);
+      await _tap(tester, Strings.switchBackTitle);
       _onScreen(tester, Strings.importCancel);
-      await tester.tap(_onScreen(tester, Strings.undo));
+      await tester.tap(_onScreen(tester, Strings.switchBackYes));
       await tester.pumpAndSettle();
       expect(store.value.entries, hasLength(145));
       expect(tester.takeException(), isNull);
       await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+  }
+
+  for (final language in ['en', 'nb', 'fi', 'sv']) {
+    testWidgets('two kept collections of one day look different: $language', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        language: language,
+        before: (store) {
+          store.at = _day;
+          store.swap(_mugs(52));
+          store.at = _day.add(const Duration(hours: 3));
+          store.swap(_mugs(52));
+          store.at = _day.add(const Duration(hours: 5));
+          store.swap(_mugs(52), byUndo: true);
+        },
+      );
+      await tester.scrollUntilVisible(
+        find.text(Strings.switchBackTitle),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text(Strings.switchBackTitle), findsOneWidget);
+      expect(find.text(Strings.undoRestoreTitle), findsNWidgets(2));
+      final states = {
+        for (final h in [0, 3, 5])
+          Strings.undoRestoreState(_day.add(Duration(hours: h)), 52, _until),
+      };
+      expect(states, hasLength(3));
+      for (final state in states) {
+        expect(find.text(state), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Undo while a copy is saved: the note waits: $language', (
+      tester,
+    ) async {
+      final (store, _) = await _open(tester, language: language);
+      await _tap(tester, Strings.importTitle);
+      await _tap(tester, Strings.importReplace);
+      _copy.busy = true;
+      await tester.tap(find.widgetWithText(PencilButton, Strings.undo));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importDoneTitle), findsOneWidget);
+      expect(find.text(Strings.copyBusy), findsOneWidget);
+      expect(store.value.entries, hasLength(145));
+      _onScreen(tester, Strings.importKeep);
+
+      _copy.busy = false;
+      await tester.tap(_onScreen(tester, Strings.undo));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importDoneTitle), findsNothing);
+      expect(store.value.entries, hasLength(52));
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+
+    testWidgets('the question on an empty phone: $language', (tester) async {
+      await _open(tester, language: language, mugs: 0);
+      await _tap(tester, Strings.importTitle);
+      expect(find.text(Strings.importConfirmEmpty), findsOneWidget);
+      _onScreen(tester, Strings.importCancel);
+      _onScreen(tester, Strings.importReplace);
+      expect(tester.takeException(), isNull);
     });
   }
 
@@ -234,6 +323,9 @@ void main() {
   ) async {
     await _open(tester, mugs: 0);
     await _tap(tester, Strings.importTitle);
+    // The question promises none either.
+    expect(find.text(Strings.importConfirmEmpty), findsOneWidget);
+    expect(find.text(Strings.importConfirmBody), findsNothing);
     await _tap(tester, Strings.importReplace);
     expect(find.text(Strings.importDone(145, 112)), findsOneWidget);
     expect(find.text(Strings.undo), findsNothing);

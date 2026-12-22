@@ -61,9 +61,14 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
     try {
       final mugs = aside.state.entries.length;
       final undo = aside.until != null;
+      final switchBack = undo && aside.byUndo;
       final ok = await showPencilConfirm(
         context,
-        title: undo ? Strings.undoRestoreTitle : Strings.restoreAsideTitle,
+        title: switchBack
+            ? Strings.switchBackTitle
+            : undo
+            ? Strings.undoRestoreTitle
+            : Strings.restoreAsideTitle,
         message: undo
             ? Strings.undoRestoreBody(
                 aside.at,
@@ -71,7 +76,11 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
                 DateTime.now().add(CollectionFile.undoKept),
               )
             : Strings.restoreAsideBody(mugs),
-        confirmLabel: undo ? Strings.undo : Strings.importReplace,
+        confirmLabel: switchBack
+            ? Strings.switchBackYes
+            : undo
+            ? Strings.undo
+            : Strings.importReplace,
         cancelLabel: Strings.importCancel,
       );
       if (!ok || !mounted) return;
@@ -106,7 +115,9 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
           const PrintedRule(),
           NoteRow(
             key: ValueKey(a.file.path),
-            title: Strings.undoRestoreTitle,
+            title: a.byUndo
+                ? Strings.switchBackTitle
+                : Strings.undoRestoreTitle,
             state: Strings.undoRestoreState(
               a.at,
               a.state.entries.length,

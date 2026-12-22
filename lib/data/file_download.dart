@@ -83,7 +83,8 @@ Future<File> downloadFile({
 
 /// One request: asks for what is missing after the first [have] bytes of
 /// [part] and writes it there. A server that sends the whole file instead
-/// replaces the part.
+/// replaces the part, but only with a file of the right size or with one that
+/// broke off further on: a Wi-Fi sign-in page answers 200 too.
 Future<void> _append(
   http.Client client,
   Uri uri,
@@ -103,6 +104,15 @@ Future<void> _append(
   final status = response.statusCode;
   // Nothing left to send: the hash tells whether the part is the file.
   if (status == 416 && have > 0) return;
+  // Another size than the manifest names: not the file, so the part stays.
+  final length = response.contentLength;
+  if (status == 200 &&
+      have > 0 &&
+      expected != null &&
+      length != null &&
+      length != expected) {
+    throw http.ClientException('Not the file', uri);
+  }
   var received = have;
   if (status == 206 && have > 0) {
     final range = response.headers['content-range'] ?? '';
@@ -116,7 +126,15 @@ Future<void> _append(
     throw http.ClientException('HTTP $status', uri);
   }
   final start = received;
-  final sink = part.openWrite(
+  // A whole file that comes while a part waits is written beside it first: with
+  // no size named, only its end tells whether it is the file. The name makes
+  // [_dropOtherParts] remove one that the app's closing left behind.
+  final aside = start == 0 && have > 0 && expected != null;
+  final target = aside
+      ? File(part.path.replaceFirst(RegExp(r'\.partial$'), '.new.partial'))
+      : part;
+  var keep = false;
+  final sink = target.openWrite(
     mode: start == 0 ? FileMode.write : FileMode.append,
   );
   try {
@@ -124,6 +142,7 @@ Future<void> _append(
       if (cancelled()) throw const DownloadCancelled();
       received += chunk.length;
       if (expected != null && received > expected) {
+        if (aside) throw http.ClientException('Not the file', uri);
         throw const FormatException('File is larger than the manifest says');
       }
       sink.add(chunk);
@@ -131,20 +150,38 @@ Future<void> _append(
       onBytes(received);
     }
     await sink.close();
-  } catch (_) {
+    keep = received == expected;
+  } catch (e) {
     try {
       await sink.close();
     } catch (_) {
       // The download already failed; this is the error that counts.
     }
+    // It broke off further on than the part reaches: go on from there.
+    keep = received > have && received <= (expected ?? received);
     rethrow;
+  } finally {
+    if (aside) await _settle(target, part, keep: keep);
   }
   if (expected != null && received < expected) {
     // The server's whole answer arrived and it is still short: another file.
-    if (received - start == response.contentLength) {
+    if (!aside && received - start == length) {
       throw const FormatException('File is shorter than the manifest says');
     }
     throw http.ClientException('The download broke off', uri);
+  }
+}
+
+/// Moves [aside] over [part], or deletes it. Never throws.
+Future<void> _settle(File aside, File part, {required bool keep}) async {
+  try {
+    if (keep) {
+      await aside.rename(part.path);
+    } else if (await aside.exists()) {
+      await aside.delete();
+    }
+  } catch (_) {
+    // The next download drops it.
   }
 }
 

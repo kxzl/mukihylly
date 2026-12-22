@@ -266,6 +266,64 @@ void main() {
     });
   });
 
+  group('a Wi-Fi sign-in page (200) keeps the part', () {
+    final page = utf8.encode('<html>Sign in to the hotel network</html>');
+
+    http.Client Function() answers(List<int> body, {int? length}) =>
+        () => MockClient.streaming(
+          (_, _) async => http.StreamedResponse(
+            Stream.value(body),
+            200,
+            contentLength: length,
+          ),
+        );
+
+    for (final (label, have, body, named) in [
+      ('with its own length', 900, page, true),
+      ('with no length', 900, page, false),
+      ('longer than the part', 10, page, false),
+      ('longer than the file', 900, List.filled(20000, 60), false),
+    ]) {
+      test(label, () async {
+        await publish(images: pack);
+        leftover(pack.sublist(0, have));
+        final repo = await packs(
+          client: answers(body, length: named ? body.length : null),
+        );
+        await repo.download();
+
+        expect(repo.value.failure, DownloadFailure.offline);
+        expect(parts(), {partName('pack.mkh', pack): have});
+        expect(leftover(pack.sublist(0, have)).parent.listSync(), hasLength(1));
+
+        // Signed in: it goes on where it stopped.
+        final again = await packs();
+        await again.download();
+        expect(host.asked('.pack'), ['$packPath bytes=$have-']);
+        expectInstalled(again, pack);
+      });
+    }
+
+    test('but a whole file with no length takes its place', () async {
+      await publish(images: pack);
+      leftover(pack.sublist(0, 900));
+      final repo = await packs(client: answers(pack));
+      await repo.download();
+
+      expectInstalled(repo, pack);
+    });
+
+    test('and a whole file that breaks further on keeps its bytes', () async {
+      await publish(images: pack);
+      leftover(pack.sublist(0, 900));
+      host.ranges = false;
+      host.cutAfter[packPath] = 2100;
+      await (await packs()).download();
+
+      expect(parts(), {partName('pack.mkh', pack): 2100});
+    });
+  });
+
   group('a server that answers in another way', () {
     test('200 instead of 206: starts over', () async {
       await publish(images: pack);

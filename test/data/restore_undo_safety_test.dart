@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_encoder.dart';
 import 'package:mukihylly/data/photo_janitor.dart';
@@ -173,6 +174,34 @@ void main() {
       expect(await starts(), 0);
     });
 
+    test('when the clock is 25 days ahead from the next start on', () async {
+      await bring(['b', 'c']);
+      // One start adds 7 days at most, so 30 real days pass first.
+      final day = phone.now.add(const Duration(days: 25));
+      for (var real = 0; real < 30; real++) {
+        phone.now = day.add(Duration(days: real));
+        expect(await starts(), 1, reason: 'after $real real days');
+      }
+      expectMineKept();
+      phone.now = day.add(const Duration(days: 31));
+      expect(await starts(), 0);
+    });
+
+    test('for the whole of the last day the user was shown', () async {
+      // The clock was 10 days ahead, so the count is full before that day.
+      phone.now = DateTime(2027, 1, 1, 10);
+      await bring(['b', 'c']);
+      for (var d = 22; d <= 62; d++) {
+        phone.now = DateTime(2026, 12, d, 9);
+        expect(await starts(), 1, reason: '${phone.now}');
+      }
+      phone.now = DateTime(2027, 1, 31, 23, 59);
+      expect(await starts(), 1);
+      expectMineKept();
+      phone.now = DateTime(2027, 2);
+      expect(await starts(), 0);
+    });
+
     test('while the phone is too full to count the days', () async {
       await bring(['b', 'c']);
       await FailingDisk(
@@ -311,6 +340,70 @@ void main() {
       expect(phone.tree()['$folder/s.webp'], 'NEW');
     }
 
+    /// Like [open], with an Undo that has begun and waits in the middle.
+    Future<(CollectionStore, Future<void> Function())> swapping() async {
+      phone.seed(['a', 's']);
+      final documents = Directory(phone.docs.path);
+      final file = _HeldFile(() async => documents);
+      final store = CollectionStore(
+        file: file,
+        saveDelay: const Duration(days: 1),
+        now: () => phone.now,
+      );
+      addTearDown(store.dispose);
+      await store.load();
+      final service = BackupService(
+        store: store,
+        documents: () async => documents,
+        temp: () async => documents,
+        run: <T>(job) async => job(),
+      );
+      final mine = await phone.bringBack(
+        service,
+        await phone.copy('copy', ['b', 's'], photos: false),
+      );
+      file.gate = Completer<void>();
+      final undoing = service.restoreSetAside(mine);
+      await file.held.future;
+      return (
+        store,
+        () {
+          file.gate!.complete();
+          return undoing;
+        },
+      );
+    }
+
+    test('an own photo that begins during the swap is not saved', () async {
+      final (store, finish) = await swapping();
+      final saving = photosWith(_Now()).keep(
+        's',
+        Uint8List.fromList([1]),
+        current: () => store.canSetPhoto('s', 'photos/s.webp'),
+        record: (path) => store.setPhoto('s', path, at: 99),
+        flush: store.flushChecked,
+      );
+      await letItNotHappen();
+      await finish();
+      expect(await saving, isNull);
+      expectApart(store);
+    });
+
+    test('other work on a photo that begins during the swap waits', () async {
+      final (_, finish) = await swapping();
+      final before = phone.tree();
+      var ran = false;
+      final work = photosWith(_Now()).locked('s', () async => ran = true);
+      final saving = photosWith(_Now()).save('b', Uint8List.fromList([1]));
+      await letItNotHappen();
+      expect(ran, isFalse);
+      expect(phone.tree(), before);
+      await finish();
+      await work;
+      await saving;
+      expect(ran, isTrue);
+    });
+
     test('a scan', () async {
       final (store, service, mine) = await open();
       final encoder = _Gated();
@@ -436,6 +529,82 @@ void main() {
     });
   });
 
+  test('what is left of another copy stops the next one', () async {
+    phone.seed(['a', 's']);
+    final pack = await phone.copy('copy', ['b']);
+    final disk = FailingDisk(DiskFailure.error, 0);
+    await disk.run(() async {
+      final (store, service) = await phone.open();
+      addTearDown(store.dispose);
+      final preview = await service.inspect(pack);
+      // It would become the copy's: neither has any of its own.
+      Zone.root.run(
+        () => phone.put(
+          'set_aside/personal_refs.bin.new',
+          'MKPR refs of another',
+        ),
+      );
+      await expectLater(
+        service.apply(preview),
+        throwsA(
+          isA<BackupException>().having(
+            // The copy is fine: the user must not be told it cannot be read.
+            (e) => e.problem,
+            'problem',
+            BackupProblem.notReplaced,
+          ),
+        ),
+      );
+      expect(disk.where, contains('delete personal_refs.bin.new'));
+      expect(store.value.entries.keys, ['a', 's']);
+      expect(await store.undoable(), isEmpty);
+    });
+    expectMineKept();
+    // The next try works.
+    final (store, service) = await phone.open();
+    addTearDown(store.dispose);
+    await phone.bringBack(service, pack);
+    expect(phone.tree()['personal_refs.bin'], isNull);
+  });
+
+  test('an old import that cannot be put back is not blamed on the '
+      'copy', () async {
+    final pack = await phone.copy('copy', ['b']);
+    var blocked = 0;
+    for (var at = 0; ; at++) {
+      phone.docs.deleteSync(recursive: true);
+      phone.docs.createSync();
+      phone.seed(['a', 's']);
+      final (store, _) = await phone.open();
+      Directory('${phone.docs.path}/photos')
+          .renameSync('${phone.docs.path}/photos.old');
+      final disk = FailingDisk(DiskFailure.error, at);
+      Object? problem;
+      await disk.run(() async {
+        final documents = Directory(phone.docs.path);
+        final service = BackupService(
+          store: store,
+          documents: () async => documents,
+          temp: () async => documents,
+          run: <T>(job) async => job(),
+        );
+        try {
+          await phone.bringBack(service, pack);
+        } on BackupException catch (e) {
+          problem = e.problem;
+        }
+      });
+      if (disk.where?.startsWith('rename photos.old') ?? false) {
+        blocked++;
+        expect(problem, BackupProblem.notReplaced);
+        expect(store.value.entries.keys, ['a', 's']);
+      }
+      store.dispose();
+      if (!disk.hit) break;
+    }
+    expect(blocked, 1);
+  });
+
   test(
     'photos of an old import that was cut off never go to the copy',
     () async {
@@ -519,6 +688,29 @@ void main() {
       }
     }
   });
+}
+
+/// Holds a swap open, once [gate] is set, before its first change.
+class _HeldFile extends CollectionFile {
+  _HeldFile(super.documents);
+
+  Completer<void>? gate;
+  final Completer<void> held = Completer<void>();
+
+  @override
+  Future<bool> restore(
+    File aside, {
+    required File to,
+    DateTime? undoAt,
+    bool byUndo = false,
+  }) async {
+    final wait = gate;
+    if (wait != null) {
+      held.complete();
+      await wait.future;
+    }
+    return super.restore(aside, to: to, undoAt: undoAt, byUndo: byUndo);
+  }
 }
 
 /// Encodes when [gate] opens.

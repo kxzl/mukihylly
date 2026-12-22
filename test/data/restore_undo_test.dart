@@ -179,6 +179,26 @@ void main() {
     expect(photos(), {'a.png': 'a of mine', 's.webp': 's of mine'});
   });
 
+  test('the title of a row follows the button that was tapped last', () async {
+    final (first, service) = await openRich();
+    await bringBack(service, await copyOf(['b']));
+    // Undo, "Get them back", Undo: told after a restart, too.
+    for (final byUndo in [true, false, true]) {
+      await service.restoreSetAside((await first.undoable()).single);
+      expect((await first.undoable()).single.byUndo, byUndo);
+      final (later, _) = await open();
+      expect((await later.undoable()).single.byUndo, byUndo);
+    }
+    // A mark of the version before this one does not say it.
+    final mark = Directory('${docs.path}/set_aside')
+        .listSync()
+        .whereType<File>()
+        .singleWhere((f) => f.path.contains('/undo.bad'));
+    final json = jsonDecode(mark.readAsStringSync()) as Map;
+    mark.writeAsStringSync(jsonEncode({...json}..remove('byUndo')));
+    expect((await first.undoable()).single.byUndo, isTrue);
+  });
+
   test('changes made since are kept, and can be switched back to', () async {
     final (store, service) = await openRich();
     final replaced = await bringBack(service, await copyOf(['b']));

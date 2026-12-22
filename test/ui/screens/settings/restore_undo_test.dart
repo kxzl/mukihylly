@@ -108,7 +108,7 @@ class _Service extends BackupService {
   Future<void> restoreSetAside(SetAsideCollection aside) async {
     if (undoError != null) throw undoError!;
     mugs.kept = [...mugs.kept]..remove(aside);
-    mugs.swap(aside.state.entries, byUndo: true);
+    mugs.swap(aside.state.entries, byUndo: !aside.byUndo);
   }
 }
 

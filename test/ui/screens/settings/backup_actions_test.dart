@@ -328,6 +328,7 @@ void main() {
           BackupProblem.badCollection => Strings.importBadCollection,
           BackupProblem.newerVersion => Strings.importNewer,
           BackupProblem.unreadable => Strings.importUnreadable,
+          BackupProblem.notReplaced => Strings.importFailed,
           BackupProblem.phoneFull => Strings.phoneFull,
         };
         expect(find.text(message), findsOneWidget);

@@ -117,7 +117,12 @@ class BookPage extends StatefulWidget {
     this.gagSpots = const [],
     this.bookplate,
     this.sky = false,
+    this.compact = false,
   });
+
+  /// For large text: the scene is the header band only, and the list ends
+  /// above the tabs, so they never lie over a mug name.
+  final bool compact;
 
   /// Stable id of the page: seeds its gags and its print.
   final String pageKey;
@@ -456,7 +461,7 @@ class _BookPageState extends State<BookPage>
       builder: (context, constraints) {
         final size = constraints.biggest;
         final band = padding.top + _headerHeight + BookTokens.headerBandGap;
-        final crease = large
+        final crease = large || widget.compact
             ? band
             : math.max(band, widget.crease.fraction * size.height);
         _crease = crease;
@@ -567,12 +572,19 @@ class _BookPageState extends State<BookPage>
               right: 0,
               top: band,
               bottom: 0,
-              child: PaperLiftSkew(
-                lift: _lift,
-                width: size.width,
-                child: front
-                    ? SceneFrontInset(extent: _extent, child: list)
-                    : list,
+              child: ValueListenableBuilder<double>(
+                valueListenable: _tabsInset,
+                builder: (context, tabs, child) => Padding(
+                  padding: EdgeInsets.only(bottom: widget.compact ? tabs : 0),
+                  child: child,
+                ),
+                child: PaperLiftSkew(
+                  lift: _lift,
+                  width: size.width,
+                  child: front && !widget.compact
+                      ? SceneFrontInset(extent: _extent, child: list)
+                      : list,
+                ),
               ),
             ),
             // 6. The front strip: fixed, no taps.
@@ -672,11 +684,14 @@ class _BookPageState extends State<BookPage>
           SliverToBoxAdapter(
             child: Builder(
               builder: (context) => SizedBox(
+                // A compact list already ends above the tabs.
                 height:
-                    math.max(
-                      BookTabs.insetOf(context),
-                      SceneFront.insetOf(context),
-                    ) +
+                    (widget.compact
+                        ? 0
+                        : math.max(
+                            BookTabs.insetOf(context),
+                            SceneFront.insetOf(context),
+                          )) +
                     MediaQuery.viewInsetsOf(context).bottom +
                     AppSpacing.l,
               ),

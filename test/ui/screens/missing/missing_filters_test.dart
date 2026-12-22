@@ -160,10 +160,4 @@ void main() {
       expect(mixed.editions, {MugEdition.limited});
     });
   });
-
-  test('matchesQuery ignores case and an empty query matches all', () {
-    expect(matchesQuery(mugs.first, ''), isTrue);
-    expect(matchesQuery(mugs.first, 'lph'), isTrue);
-    expect(matchesQuery(mugs.first, 'beta'), isFalse);
-  });
 }

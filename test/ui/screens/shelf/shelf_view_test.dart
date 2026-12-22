@@ -12,6 +12,7 @@ import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
@@ -392,7 +393,10 @@ void main() {
       // starts: a natural gap, well under one mug.
       final gap = next.top - steps[0].bottom;
       expect(gap, greaterThan(0));
-      expect(gap, lessThan(ShelfView.rowGap + 2 * AppTextSizes.tag * 1.6 + 12));
+      expect(
+        gap,
+        lessThan(ShelfView.rowGap + 2 * AppTextSizes.bodySmall * 1.6 + 12),
+      );
     });
 
     testWidgets('lays out at text scale 2.0 and 360 dp without an overflow', (
@@ -483,8 +487,15 @@ void main() {
       final last = tester.getRect(find.byType(ShelfMug).last);
       expect(ghost.left, greaterThanOrEqualTo(last.right));
       expect(ghost.bottom, closeTo(last.bottom, 14));
-      expect(find.text(Strings.addLabel), findsOneWidget);
-      expect(find.bySemanticsLabel(Strings.addLabel), findsOneWidget);
+      // The same words as the button above the shelf.
+      expect(find.text(Strings.addLabel), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(GhostMug),
+          matching: find.bySemanticsLabel(Strings.addLabel),
+        ),
+        findsOneWidget,
+      );
       handle.dispose();
     });
 
@@ -513,9 +524,15 @@ void main() {
       expect(find.text(Strings.addFirstTitle), findsOneWidget);
       expect(find.byType(PencilPlank), findsOneWidget);
       expect(find.byType(ShelfMug), findsNothing);
+      expect(find.byKey(const ValueKey('shelf-add')), findsNothing);
+      expect(find.byKey(const ValueKey('shelf-find')), findsNothing);
       await tester.tap(find.text(Strings.addListTitle));
       await tester.pumpAndSettle();
+      expect(find.byType(FindScreen), findsOneWidget);
       expect(find.text(Strings.mugCount(mugs.length)), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.addFirstTitle), findsOneWidget);
     });
 
     testWidgets('the empty shelf offers the camera and the name in words', (

@@ -40,10 +40,11 @@ int scannerDownloadBytes(RecognitionState state, Manifest? manifest) =>
 /// The download belongs to the app, not to this page: leaving the page does
 /// not stop it.
 class ScannerPage extends StatefulWidget {
-  const ScannerPage({super.key, this.onList});
+  const ScannerPage({super.key, this.fromFind = false});
 
-  /// Finds by name, after this page has closed. Null goes to the list.
-  final VoidCallback? onList;
+  /// The camera was asked for on the Find page, so "Find by name" goes back
+  /// there instead of opening a second one.
+  final bool fromFind;
 
   @override
   State<ScannerPage> createState() => _ScannerPageState();
@@ -160,13 +161,12 @@ class _ScannerPageState extends State<ScannerPage> {
   }
 
   void _find() {
-    final onList = widget.onList;
-    if (onList == null) {
-      AppRoutes.switchHome(context, AppRoutes.missing);
-      return;
-    }
-    Navigator.of(context).pop();
-    onList();
+    final navigator = Navigator.of(context);
+    // Find takes this page's place: Back from it returns to where the camera
+    // was asked for.
+    widget.fromFind
+        ? navigator.pop()
+        : navigator.pushReplacementNamed(AppRoutes.find);
   }
 
   /// The camera takes this page's place: Back from it does not come here.

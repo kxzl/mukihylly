@@ -9,7 +9,7 @@ import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../recognition_files_scope.dart';
 import '../routes.dart';
-import '../screens/home_screen.dart';
+import '../screens/home_screen.dart' show canScan;
 import '../screens/scan_screen.dart';
 import '../screens/scanner_page.dart';
 
@@ -22,7 +22,7 @@ Future<void> openAddChoice(BuildContext context) async {
     builder: (_) => _AddChoice(cameraLine: _cameraLine(context)),
   );
   if (camera == null || !context.mounted) return;
-  camera ? await openCamera(context) : openFindByName(context);
+  camera ? await openCamera(context) : await openFindByName(context);
 }
 
 /// The camera: the scan screen, or first the page that gets what it needs.
@@ -32,21 +32,16 @@ Future<void> openCamera(BuildContext context) {
     AppRoutes.pageRoute(
       const RouteSettings(name: AppRoutes.scanner),
       ScannerPage(
-        onList: () {
-          if (context.mounted) openFindByName(context);
-        },
+        fromFind: ModalRoute.of(context)?.settings.name == AppRoutes.find,
       ),
     ),
   );
 }
 
-/// The list of the mugs not yet owned, where a mug is found by its name.
-void openFindByName(BuildContext context) {
-  final tabs = HomeTabs.maybeOf(context);
-  tabs == null
-      ? AppRoutes.switchHome(context, AppRoutes.missing)
-      : tabs.select(HomeTab.missing);
-}
+/// Find a mug: the search over the whole catalog, where a mug is found by its
+/// name. Back returns to where the user was.
+Future<void> openFindByName(BuildContext context) =>
+    Navigator.of(context).pushNamed(AppRoutes.find);
 
 /// The line under the camera: what it needs first, when it needs something.
 String _cameraLine(BuildContext context) {

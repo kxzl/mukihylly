@@ -10,6 +10,7 @@ import '../icons/pencil_icons.dart';
 import '../capture_scope.dart';
 import '../recognition_scope.dart';
 import '../routes.dart';
+import '../ui_scale.dart';
 import '../widgets/anniversary_host.dart';
 import '../widgets/backup_reminder.dart';
 import '../widgets/late_night_host.dart';
@@ -20,8 +21,8 @@ import 'shelf/home_gags.dart';
 import 'shelf/shelf_view.dart';
 
 /// True when this phone can scan: it has the camera services and a matcher
-/// (a recognition model). Without either, the shelf's ghost mug goes straight
-/// to the list.
+/// (a recognition model). Without either, the camera choice first opens the
+/// page that says what it needs.
 bool canScan(BuildContext context) =>
     CaptureScope.of(context) != null &&
     RecognitionScope.maybeOf(context) != null;
@@ -165,11 +166,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
+    final compact = UiScale.isRoomy(context);
     return switch (tab) {
       HomeTab.overview => OverviewBody(header: header, tabs: tabs),
       HomeTab.shelf => BookPage(
         pageKey: tab.name,
         crease: BookCrease.tall,
+        compact: compact,
         header: header,
         tabs: tabs,
         gagSpots: const [
@@ -183,7 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       HomeTab.missing => BookPage(
         pageKey: tab.name,
-        crease: BookCrease.short,
+        crease: BookCrease.low,
+        compact: compact,
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.missingHeart],

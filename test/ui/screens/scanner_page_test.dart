@@ -17,9 +17,8 @@ import 'package:mukihylly/data/recognition_state.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/models/manifest.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
-import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
 import 'package:mukihylly/ui/screens/scanner_page.dart';
 
@@ -217,6 +216,60 @@ void main() {
     );
     expect(rig.files.downloads, 0);
     expect(rig.pictures.downloads, 0);
+  });
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  /// Find with a search that matches nothing, so it offers the camera.
+  Future<void> noMatchOnFind(WidgetTester tester) async {
+    await tap(tester, byName);
+    await tester.enterText(find.byType(EditableText), 'zzzzzz');
+    await tester.pumpAndSettle();
+  }
+
+  final findCamera = find.byKey(const ValueKey('find-camera'));
+  final anyFind = find.byType(FindScreen, skipOffstage: false);
+
+  testWidgets('"Find by name" takes this page\'s place with Find, and Back '
+      'returns to the shelf', (tester) async {
+    await pump(tester);
+    await tap(tester, byName);
+    expect(find.byType(FindScreen), findsOneWidget);
+    expect(find.byType(ScannerPage, skipOffstage: false), findsNothing);
+    await back(tester);
+    expect(anyFind, findsNothing);
+    expect(find.byKey(const ValueKey('empty-camera')), findsOneWidget);
+  });
+
+  testWidgets('from Find the camera opens this page before the download, and '
+      '"Find by name" goes back to the same Find', (tester) async {
+    await pump(tester);
+    await noMatchOnFind(tester);
+    await tap(tester, findCamera);
+    expect(find.byType(ScannerPage), findsOneWidget);
+    await tap(tester, byName);
+    expect(anyFind, findsOneWidget);
+    expect(find.text('zzzzzz'), findsOneWidget);
+    await back(tester);
+    expect(anyFind, findsNothing);
+    expect(find.byKey(const ValueKey('empty-camera')), findsOneWidget);
+  });
+
+  testWidgets('from Find, the camera that arrives goes back to Find', (
+    tester,
+  ) async {
+    final rig = await pump(tester);
+    await noMatchOnFind(tester);
+    await tap(tester, findCamera);
+    await tap(tester, get);
+    rig.files.finish();
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanScreen), findsOneWidget);
+    await back(tester);
+    expect(find.byType(FindScreen), findsOneWidget);
   });
 
   testWidgets('progress, then the camera opens by itself', (tester) async {
@@ -475,14 +528,4 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('Find by name goes to the list', (tester) async {
-    await pump(tester);
-    await tap(tester, byName);
-    expect(find.byType(ScannerPage), findsNothing);
-    expect(
-      tester.widget<BookTabs>(find.byType(BookTabs)).selected,
-      HomeTab.missing.index,
-    );
-  });
 }

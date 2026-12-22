@@ -6,6 +6,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 
 import '../helpers/fake_catalog.dart';
@@ -192,12 +193,15 @@ void main() {
       expect(find.text(Strings.overviewOwned), findsOneWidget);
     });
 
-    testWidgets('the empty shelf\'s Find by name goes to the list', (tester) async {
+    testWidgets('the empty shelf\'s Find by name opens Find a mug', (
+      tester,
+    ) async {
       await pumpApp(tester, tall: true);
 
       await tester.tap(find.text(Strings.addListTitle));
       await tester.pumpAndSettle();
 
+      expect(find.byType(FindScreen), findsOneWidget);
       expect(find.text(firstMug.name), findsOneWidget);
     });
 

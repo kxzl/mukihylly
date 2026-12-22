@@ -6,14 +6,12 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
+import '../../ui_scale.dart';
 import 'missing_filters.dart';
 
-/// The two chip rows of Not yet owned, as kit chips. Row one is the
-/// availability: exactly one is lit, and All is lit only when no other
-/// availability is. Row two is the edition (Seasonal, Limited, any of them)
-/// and the Wishlist toggle. Each row is a single line that scrolls sideways on
-/// its own if it does not fit, so a narrow phone or a big font never wraps a
-/// row into a third.
+/// The filters of Not yet owned: a button "Show only..." that names what is
+/// chosen and opens the choices, and beside it the Wishlist chip. With large
+/// text the wishlist is one of the choices behind the button.
 class MissingFilterChips extends StatelessWidget {
   const MissingFilterChips({
     super.key,
@@ -24,81 +22,128 @@ class MissingFilterChips extends StatelessWidget {
   final MissingFilters filters;
   final ValueChanged<MissingFilters> onChanged;
 
-  static Map<Availability, String> get _availability => {
-    Availability.all: Strings.filterAll,
-    Availability.shops: Strings.filterShops,
-    Availability.retired: Strings.filterRetired,
-  };
-
-  static Map<MugEdition, String> get _editions => {
-    MugEdition.seasonal: Strings.filterSeasonal,
-    MugEdition.limited: Strings.filterLimited,
-  };
+  /// The chosen filters in words; [wishlist] counts the wishlist too.
+  static List<String> chosen(
+    MissingFilters filters, {
+    bool wishlist = true,
+  }) => [
+    if (filters.availability == Availability.shops) Strings.filterShops,
+    if (filters.availability == Availability.retired) Strings.filterRetired,
+    if (filters.editions.contains(MugEdition.seasonal)) Strings.filterSeasonal,
+    if (filters.editions.contains(MugEdition.limited)) Strings.filterLimited,
+    if (wishlist && filters.wishlistOnly) Strings.filterWishlist,
+  ];
 
   @override
   Widget build(BuildContext context) {
-    var index = 0;
-    return Column(
-      // Full width, so the rows sit at the left edge like the page title.
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _ChipRow(
-          key: const ValueKey('chips-availability'),
-          children: [
-            for (final entry in _availability.entries)
-              PencilChip(
-                index: index++,
-                label: entry.value,
-                selected: filters.availability == entry.key,
-                onSelected: (_) =>
-                    onChanged(filters.withAvailability(entry.key)),
-              ),
-          ],
-        ),
-        _ChipRow(
-          key: const ValueKey('chips-edition'),
-          children: [
-            for (final entry in _editions.entries)
-              PencilChip(
-                index: index++,
-                label: entry.value,
-                selected: filters.editions.contains(entry.key),
-                onSelected: (_) => onChanged(filters.toggleEdition(entry.key)),
-              ),
-            PencilChip(
-              index: index++,
-              label: Strings.filterWishlist,
-              selected: filters.wishlistOnly,
-              glyph: filters.wishlistOnly
-                  ? PencilGlyph.wishlistFilled
-                  : PencilGlyph.wishlistOutline,
-              onSelected: (_) => onChanged(filters.toggleWishlist()),
-            ),
-          ],
-        ),
-      ],
+    final roomy = UiScale.isRoomy(context);
+    final names = chosen(filters, wishlist: roomy);
+    final button = PencilButton(
+      key: const ValueKey('show-only'),
+      label: names.isEmpty
+          ? Strings.showOnly
+          : Strings.showOnlyChosen(names.join(', ')),
+      primary: false,
+      maxLines: 3,
+      tight: true,
+      onPressed: () => _open(context, roomy),
     );
-  }
-}
-
-/// A group of chips that wraps onto more lines when it is wider than the
-/// screen, so no chip hides off the edge at large sizes.
-class _ChipRow extends StatelessWidget {
-  const _ChipRow({super.key, required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
         vertical: AppSpacing.xs,
       ),
-      child: Wrap(
-        spacing: AppSpacing.s,
-        runSpacing: AppSpacing.s,
-        children: children,
+      child: roomy
+          ? SizedBox(width: double.infinity, child: button)
+          : Row(
+              spacing: AppSpacing.s,
+              children: [
+                Expanded(child: button),
+                _wishlistChip(filters, onChanged),
+              ],
+            ),
+    );
+  }
+
+  static Widget _wishlistChip(
+    MissingFilters filters,
+    ValueChanged<MissingFilters> onChanged,
+  ) => PencilChip(
+    index: 5,
+    label: Strings.filterWishlist,
+    selected: filters.wishlistOnly,
+    glyph: filters.wishlistOnly
+        ? PencilGlyph.wishlistFilled
+        : PencilGlyph.wishlistOutline,
+    onSelected: (_) => onChanged(filters.toggleWishlist()),
+  );
+
+  Future<void> _open(BuildContext context, bool roomy) {
+    var current = filters;
+    return showPencilDialog<void>(
+      context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) {
+          void change(MissingFilters next) {
+            setState(() => current = next);
+            onChanged(next);
+          }
+
+          // "All" is ticked only when nothing in this list narrows it.
+          final all =
+              current.availability == Availability.all &&
+              current.editions.isEmpty &&
+              !(roomy && current.wishlistOnly);
+          var index = 0;
+          PencilChip chip(String label, bool selected, MissingFilters next) =>
+              PencilChip(
+                index: index++,
+                label: label,
+                selected: selected,
+                onSelected: (_) => change(next),
+              );
+          return PencilNoteDialog(
+            title: Strings.showOnly,
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.s,
+              children: [
+                chip(
+                  Strings.filterAll,
+                  all,
+                  MissingFilters(wishlistOnly: !roomy && current.wishlistOnly),
+                ),
+                chip(
+                  Strings.filterShops,
+                  current.availability == Availability.shops,
+                  current.withAvailability(Availability.shops),
+                ),
+                chip(
+                  Strings.filterRetired,
+                  current.availability == Availability.retired,
+                  current.withAvailability(Availability.retired),
+                ),
+                chip(
+                  Strings.filterSeasonal,
+                  current.editions.contains(MugEdition.seasonal),
+                  current.toggleEdition(MugEdition.seasonal),
+                ),
+                chip(
+                  Strings.filterLimited,
+                  current.editions.contains(MugEdition.limited),
+                  current.toggleEdition(MugEdition.limited),
+                ),
+                if (roomy) _wishlistChip(current, change),
+              ],
+            ),
+            actions: [
+              PencilButton(
+                label: Strings.showOnlyDone,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

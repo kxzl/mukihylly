@@ -94,7 +94,8 @@ void main() {
   );
 
   Future<void> pumpHome(WidgetTester tester, CollectionStore store) async {
-    tester.view.physicalSize = const Size(400, 900);
+    // Tall enough for the buttons, two steps and the perch above the tabs.
+    tester.view.physicalSize = const Size(400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     addTearDown(store.dispose);
@@ -258,7 +259,6 @@ void main() {
         final rect = tester.getRect(bird);
         expect(rect.bottom, closeTo(heart.top + 6, 2));
         expect(rect.center.dx, closeTo(heart.center.dx, 2));
-        expect(find.text(Strings.longPressHint), findsOneWidget);
         expect(find.text(Strings.mugCount(4)), findsOneWidget);
         expectClearOfText(tester, bird);
       },

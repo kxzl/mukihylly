@@ -6,6 +6,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil_geometry.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
@@ -47,9 +48,14 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await pumpGhost(tester);
-    expect(find.bySemanticsLabel(Strings.addLabel), findsOneWidget);
+    // The button over the shelf says the same words.
+    final ghost = find.descendant(
+      of: add,
+      matching: find.bySemanticsLabel(Strings.addLabel),
+    );
+    expect(ghost, findsOneWidget);
     expect(
-      tester.getSemantics(find.bySemanticsLabel(Strings.addLabel)),
+      tester.getSemantics(ghost),
       matchesSemantics(
         label: Strings.addLabel,
         isButton: true,
@@ -86,13 +92,19 @@ void main() {
     expect(find.text(Strings.scanGetTitle), findsOneWidget);
   });
 
-  testWidgets('the name door runs the list', (tester) async {
+  testWidgets('the name door opens Find a mug, and Back returns to the shelf', (
+    tester,
+  ) async {
     await openChoice(tester);
     await tester.tap(list);
     await tester.pumpAndSettle();
     expect(camera, findsNothing);
+    expect(find.byType(FindScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FindScreen), findsNothing);
     final tabs = tester.widget<BookTabs>(find.byType(BookTabs));
-    expect(tabs.selected, HomeTab.missing.index);
+    expect(tabs.selected, HomeTab.shelf.index);
   });
 
   testWidgets('Cancel closes the choice and runs nothing', (tester) async {
@@ -111,9 +123,7 @@ void main() {
       expect(tester.getSize(door).height, greaterThanOrEqualTo(56));
     }
     expect(
-      find.bySemanticsLabel(
-        '${Strings.addListTitle}. ${Strings.addListLine}',
-      ),
+      find.bySemanticsLabel('${Strings.addListTitle}. ${Strings.addListLine}'),
       findsOneWidget,
     );
     handle.dispose();

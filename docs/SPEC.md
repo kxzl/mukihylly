@@ -218,7 +218,23 @@ Made by the owner on 2026-12-03 unless noted.
   5. Delete the old pack and picture from the host (Cloudflare Pages deploy or R2 object), keep pictures out of the
      public repository (no binaries, `AGENTS.md`), and answer the issue.
 - **Missing:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
-  seasonal or limited).
+  seasonal or limited). The filters are one button, "Show only...", that names what is chosen, and a Wishlist chip
+  (with large text the wishlist is behind the button too). Pictures are in full colour. A row does not say "in shops
+  now".
+- **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
+  and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
+  have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
+  opened from the shelf and from Missing, which has no search field of its own.
+- **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
+  shelf scrolls (on a screen under 480 dp high they scroll with it), also on a shelf filtered to a series. The ghost
+  mug stays. The empty shelf has its own two buttons instead of these.
+- **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug and "Add a mug", the empty shelf, the
+  camera's download page) and "Find a mug" (shelf, Missing) open the same page, and Back returns to where the
+  user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
+  services); "Find by name" on that download page then goes back to the same Find page.
+- **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
+- **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
+  a row, and the list ends above the tabs.
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
   value and the counts. Values are rough guides, not valuations.
@@ -241,7 +257,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
-- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (the list), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
   is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12

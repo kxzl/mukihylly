@@ -454,6 +454,11 @@ class _BookPageState extends State<BookPage>
     final scene = SceneBackdrop.canShow(context);
     final front = widget.front && scene;
     final gutter = BookGutter.width;
+    // The tabs are a short strip that floats above the system bar: the list
+    // ends at the strip's foot, so no mug or name shows under it.
+    final under = widget.tabs == null || widget.compact
+        ? 0.0
+        : padding.bottom + BookTokens.stripFloat;
     final scroll = reduced ? null : _scroll;
     final body = LayoutBuilder(
       builder: (context, constraints) {
@@ -475,7 +480,7 @@ class _BookPageState extends State<BookPage>
           size.width - BookTokens.stackEdge - BookTokens.wallInset,
           crease,
         );
-        final list = _list(context, crease - band);
+        final list = _list(context, crease - band, under);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -570,7 +575,9 @@ class _BookPageState extends State<BookPage>
               child: ValueListenableBuilder<double>(
                 valueListenable: _tabsInset,
                 builder: (context, tabs, child) => Padding(
-                  padding: EdgeInsets.only(bottom: widget.compact ? tabs : 0),
+                  padding: EdgeInsets.only(
+                    bottom: widget.compact ? tabs : under,
+                  ),
                   child: child,
                 ),
                 child: PaperLiftSkew(
@@ -650,7 +657,7 @@ class _BookPageState extends State<BookPage>
     );
   }
 
-  Widget _list(BuildContext context, double gap) {
+  Widget _list(BuildContext context, double gap, double under) {
     final motion = AppMotion.of(context);
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
@@ -684,8 +691,12 @@ class _BookPageState extends State<BookPage>
                     (widget.compact
                         ? 0
                         : math.max(
-                            BookTabs.insetOf(context),
-                            SceneFront.insetOf(context),
+                            0,
+                            math.max(
+                                  BookTabs.insetOf(context),
+                                  SceneFront.insetOf(context),
+                                ) -
+                                under,
                           )) +
                     MediaQuery.viewInsetsOf(context).bottom +
                     AppSpacing.l,

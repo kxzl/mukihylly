@@ -49,7 +49,8 @@ Future<void> askBringBack(
   BuildContext context,
   SetAsideCollection aside,
 ) async {
-  final mugs = aside.state.entries.length;
+  final mugs = aside.state.ownedCount;
+  final wanted = aside.state.wishlistIds.length;
   final undo = aside.until != null;
   final switchBack = undo && aside.byUndo;
   final ok = await showPencilConfirm(
@@ -64,8 +65,9 @@ Future<void> askBringBack(
             aside.at,
             mugs,
             DateTime.now().add(CollectionFile.undoKept),
+            wanted: wanted,
           )
-        : Strings.restoreAsideBody(mugs),
+        : Strings.restoreAsideBody(mugs, wanted: wanted),
     confirmLabel: switchBack
         ? Strings.switchBackYes
         : undo

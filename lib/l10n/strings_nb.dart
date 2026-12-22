@@ -156,6 +156,8 @@ const Map<String, String> stringsNb = {
   'worthHint': 'Per krus, i {currency}',
   'mugCountOne': '1 krus',
   'mugCountMany': '{n} krus',
+  'mugsOnWishlist': '{mugs} på ønskelisten',
+  'mugsAndWishlist': '{mugs}, {wanted} på ønskelisten',
   'photoCountOne': '1 bilde',
   'photoCountMany': '{n} bilder',
   'importFileHas': 'I kopien: {mugs}, {wanted} på ønskelisten, {photos}.',
@@ -166,8 +168,7 @@ const Map<String, String> stringsNb = {
       'Krusene dine kunne ikke leses. Ingenting endres før dette er fikset.',
   'collectionMoveFailed': 'Ingenting kan lagres akkurat nå. Telefonen kan være full. Frigjør litt plass, lukk appen og åpne den igjen.',
   'collectionSetAside': 'De lagrede krusene kunne ikke leses. De er lagt til side på denne telefonen, og listen Mine krus er tom til å begynne med.',
-  'unreadCardBody':
-      'De lagrede krusene kunne ikke leses. De ligger fortsatt på denne telefonen.',
+  'unreadCardBody': 'De lagrede krusene kunne ikke leses. De ligger fortsatt på denne telefonen.',
   'unreadCardHide': 'Skjul denne meldingen',
   'saveFailed': 'Ikke lagret. Telefonen kan være full.',
   'collectionNoticeAction': 'Åpne Innstillinger',
@@ -306,7 +307,7 @@ const Map<String, String> stringsNb = {
   'remindChanges':
       'Du har gjort {n} endringer siden siste kopi. Det tar ett trykk.',
   'remindMonth': 'Siste kopi er fra {date}. Krusene dine fortjener en ny.',
-  'remindNever': 'Dine {mugs} finnes bare på denne telefonen. Lagre en kopi, så er de trygge om telefonen blir borte.',
+  'remindNever': 'Bare på denne telefonen: {mugs}. Lagre en kopi, så er de trygge om telefonen blir borte.',
   'remindAction': 'Lagre en kopi nå',
   'newPhoneTitle': 'Flytte til ny telefon',
   'newPhoneState': 'Tre steg',

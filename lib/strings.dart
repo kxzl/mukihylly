@@ -125,6 +125,21 @@ abstract final class Strings {
       ? _t('mugCountOne', '1 mug')
       : _f('mugCountMany', '{n} mugs', {'n': n});
 
+  /// The mugs of a kept or current collection: the owned ones, and the
+  /// wishlist named apart, so it is never counted as owned.
+  static String mugsHeld(int owned, int wanted) {
+    if (wanted == 0) return mugCount(owned);
+    if (owned == 0) {
+      return _f('mugsOnWishlist', '{mugs} on the wishlist', {
+        'mugs': mugCount(wanted),
+      });
+    }
+    return _f('mugsAndWishlist', '{mugs}, {wanted} on the wishlist', {
+      'mugs': mugCount(owned),
+      'wanted': wanted,
+    });
+  }
+
   /// The year and series of a mug in a list, or null if it has neither.
   static String? mugMeta(int? year, String? series) => switch ((year, series)) {
     (null, null) => null,
@@ -525,17 +540,35 @@ abstract final class Strings {
 
   /// Undo row state: which mugs, and how long they are kept at least. The time
   /// of day tells two rows of one day apart.
-  static String undoRestoreState(DateTime day, int mugs, DateTime until) => _f(
+  static String undoRestoreState(
+    DateTime day,
+    int mugs,
+    DateTime until, {
+    int wanted = 0,
+  }) => _f(
     'undoRestoreState',
     'What you had on {date}: {mugs}. Kept at least until {until}.',
-    {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
+    {
+      'date': dateAndTime(day),
+      'mugs': mugsHeld(mugs, wanted),
+      'until': date(until),
+    },
   );
 
   /// What the undo does, also with changes made since.
-  static String undoRestoreBody(DateTime day, int mugs, DateTime until) => _f(
+  static String undoRestoreBody(
+    DateTime day,
+    int mugs,
+    DateTime until, {
+    int wanted = 0,
+  }) => _f(
     'undoRestoreBody',
     'You get back what you had on {date}: {mugs}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
-    {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
+    {
+      'date': dateAndTime(day),
+      'mugs': mugsHeld(mugs, wanted),
+      'until': date(until),
+    },
   );
 
   /// Sticky note after the undo.
@@ -596,17 +629,17 @@ abstract final class Strings {
       _t('restoreAsideTitle', 'Bring back the mugs kept aside');
 
   /// Restore row state: when it was set aside and how many mugs it has.
-  static String restoreAsideState(DateTime day, int mugs) => _f(
-    'restoreAsideState',
-    'Kept aside {date}, {mugs}',
-    {'date': date(day), 'mugs': mugCount(mugs)},
-  );
+  static String restoreAsideState(DateTime day, int mugs, {int wanted = 0}) =>
+      _f('restoreAsideState', 'Kept aside {date}, {mugs}', {
+        'date': date(day),
+        'mugs': mugsHeld(mugs, wanted),
+      });
 
   /// Confirm dialog of the restore: what happens.
-  static String restoreAsideBody(int mugs) => _f(
+  static String restoreAsideBody(int mugs, {int wanted = 0}) => _f(
     'restoreAsideBody',
     'This puts back what was kept aside on this phone: {mugs}. The mugs you have now are kept aside too, so you can switch back.',
-    {'mugs': mugCount(mugs)},
+    {'mugs': mugsHeld(mugs, wanted)},
   );
 
   /// Sticky note after the restore.
@@ -750,10 +783,10 @@ abstract final class Strings {
   );
 
   /// Reminder note: ten mugs and no backup yet.
-  static String remindNever(int mugs) => _f(
+  static String remindNever(int mugs, {int wanted = 0}) => _f(
     'remindNever',
-    'Your {mugs} are only on this phone. Save a copy so they survive a lost phone.',
-    {'mugs': mugCount(mugs)},
+    'Only on this phone: {mugs}. Save a copy so they survive a lost phone.',
+    {'mugs': mugsHeld(mugs, wanted)},
   );
 
   /// Reminder note button: make a backup file now.

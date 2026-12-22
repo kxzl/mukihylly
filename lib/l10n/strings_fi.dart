@@ -156,6 +156,8 @@ const Map<String, String> stringsFi = {
   'worthHint': 'Yhden mukin arvo, {currency}',
   'mugCountOne': '1 muki',
   'mugCountMany': '{n} mukia',
+  'mugsOnWishlist': 'toivelistalla {mugs}',
+  'mugsAndWishlist': '{mugs}, toivelistalla {wanted}',
   'photoCountOne': '1 kuva',
   'photoCountMany': '{n} kuvaa',
   'importFileHas': 'Kopiossa: {mugs}, toivelistalla {wanted}, {photos}.',
@@ -177,10 +179,10 @@ const Map<String, String> stringsFi = {
   'importUndoKept': 'Aiemmat mukisi säilyvät tallessa ainakin {date} asti. Ne löytyvät asetuksista kohdasta ”{page}”.',
   'importKeep': 'Pidä nämä',
   'undoRestoreTitle': 'Kumoa: palauta aiemmat mukisi',
-  'undoRestoreState':
-      'Tilanne {date}: {mugs}. Tallessa ainakin {until} asti.',
+  'undoRestoreState': 'Tilanne {date}: {mugs}. Tallessa ainakin {until} asti.',
   'undoRestoreBody': 'Saat takaisin tilanteen {date}: {mugs}. Nykyiset mukit muutoksineen säilyvät tallessa ainakin {until} asti, joten voit vaihtaa takaisin.',
-  'switchBackTitle': 'Palauta mukit, jotka sinulla oli, ennen kuin painoit ”Kumoa”',
+  'switchBackTitle':
+      'Palauta mukit, jotka sinulla oli, ennen kuin painoit ”Kumoa”',
   'switchBackYes': 'Palauta ne',
   'undoRestoreDone': 'Aiemmat mukisi ovat taas täällä.',
   'phoneFull': 'Puhelimen muisti on täynnä. Mitään ei muutettu. Vapauta tilaa ja yritä uudelleen.',
@@ -302,7 +304,7 @@ const Map<String, String> stringsFi = {
   'remindChanges':
       'Muutoksia viimeisimmän kopion jälkeen: {n}. Yksi napautus riittää.',
   'remindMonth': 'Viimeisin kopiosi on päivältä {date}. Olisi aika tehdä uusi.',
-  'remindNever': 'Mukisi ({mugs}) ovat vain tässä puhelimessa. Tallenna kopio, niin ne säilyvät, vaikka puhelin katoaisi.',
+  'remindNever': 'Vain tässä puhelimessa: {mugs}. Tallenna kopio, niin ne säilyvät, vaikka puhelin katoaisi.',
   'remindAction': 'Tallenna kopio nyt',
   'newPhoneTitle': 'Uuteen puhelimeen',
   'newPhoneState': 'Kolme vaihetta',
@@ -334,7 +336,8 @@ const Map<String, String> stringsFi = {
   'importFailed': 'Kopiota ei voitu käyttää. Mukisi ovat ennallaan.',
   'importConfirmTitle': 'Korvataanko tämän puhelimen mukit?',
   'importConfirmBody': 'Täällä olevat mukit ja kuvat korvataan kopion mukeilla ja kuvilla. Voit kumota tämän 30 päivän ajan.',
-  'importConfirmEmpty': 'Tässä puhelimessa ei ole vielä mukeja. Saat kopion mukit ja kuvat.',
+  'importConfirmEmpty':
+      'Tässä puhelimessa ei ole vielä mukeja. Saat kopion mukit ja kuvat.',
   'importReplace': 'Korvaa',
   'importCancel': 'Peruuta',
   'importWorking': 'Haetaan mukeja...',

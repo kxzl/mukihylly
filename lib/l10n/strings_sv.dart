@@ -156,6 +156,8 @@ const Map<String, String> stringsSv = {
   'worthHint': 'Per mugg, i {currency}',
   'mugCountOne': '1 mugg',
   'mugCountMany': '{n} muggar',
+  'mugsOnWishlist': '{mugs} på önskelistan',
+  'mugsAndWishlist': '{mugs}, {wanted} på önskelistan',
   'photoCountOne': '1 foto',
   'photoCountMany': '{n} foton',
   'importFileHas': 'I kopian: {mugs}, {wanted} på önskelistan, {photos}.',
@@ -307,7 +309,7 @@ const Map<String, String> stringsSv = {
       'Du har gjort {n} ändringar sedan senaste kopian. Det går med ett tryck.',
   'remindMonth':
       'Din senaste kopia är från {date}. Dina muggar förtjänar en ny.',
-  'remindNever': '{mugs} finns bara på den här telefonen. Spara en kopia, så klarar de sig om telefonen försvinner.',
+  'remindNever': 'Bara på den här telefonen: {mugs}. Spara en kopia, så klarar de sig om telefonen försvinner.',
   'remindAction': 'Spara en kopia nu',
   'newPhoneTitle': 'Byta till ny telefon',
   'newPhoneState': 'Tre steg',

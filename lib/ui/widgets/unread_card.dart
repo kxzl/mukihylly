@@ -47,7 +47,8 @@ class _UnreadCardState extends State<UnreadCard> {
         !(store.keptBadFile || BackupScope.statusOf(context).unreadNotice)) {
       return;
     }
-    final aside = await store.newestSetAside();
+    // Only the newest: an older one would not be the mugs that were just lost.
+    final aside = await store.lastSetAside();
     if (mounted) setState(() => _aside = aside);
   }
 

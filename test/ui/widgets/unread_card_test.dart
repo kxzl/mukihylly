@@ -43,6 +43,9 @@ class _Store extends CollectionStore {
   Future<SetAsideCollection?> newestSetAside() async => aside;
 
   @override
+  Future<SetAsideCollection?> lastSetAside() async => aside;
+
+  @override
   Future<List<SetAsideCollection>> undoable() async => const [];
 
   @override

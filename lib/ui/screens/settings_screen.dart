@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
@@ -35,9 +36,9 @@ class SettingsScreen extends StatelessWidget {
       SegmentOption('fi', Strings.languageFinnish),
       SegmentOption('sv', Strings.languageSwedish),
     ];
-    // A code this app does not know is shown as English, as `L10n` reads it.
+    // The chip of the language on screen, also before the user chose one.
     final language = languages.firstWhere(
-      (o) => o.value == settings.language,
+      (o) => o.value == L10n.language,
       orElse: () => languages.first,
     );
     final rows = <Widget>[
@@ -148,14 +149,18 @@ class _SafeLine extends StatelessWidget {
       builder: (context, _) {
         final last = status.lastBackupAt;
         final problem = status.problem;
+        // A failing copy is told also when the saved mugs could not be read.
+        final notices = [
+          if (store.readOnly)
+            Strings.collectionLocked(moveFailed: store.moveFailed)
+          else if (store.keptBadFile)
+            Strings.collectionSetAside,
+          if (problem != null) copyProblemText(problem),
+        ];
         return _Line(
           Strings.safeTitle,
-          store.readOnly
-              ? Strings.collectionLocked(moveFailed: store.moveFailed)
-              : store.keptBadFile
-              ? Strings.collectionSetAside
-              : problem != null
-              ? copyProblemText(problem)
+          notices.isNotEmpty
+              ? notices.join('\n')
               : last == null
               ? Strings.lastCopyNever
               : Strings.lastCopyOn(last),

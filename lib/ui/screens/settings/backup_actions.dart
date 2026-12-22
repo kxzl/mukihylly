@@ -42,7 +42,13 @@ Future<void> exportBackup(BuildContext context) async {
   final service = BackupScope.of(context);
   if (service.busy) return;
   final store = service.store;
-  if (!store.readOnly && store.value.entries.isEmpty) {
+  // A session that cannot read the mugs cannot copy them: say that, not that
+  // a file could not be read.
+  if (store.readOnly) {
+    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+    return;
+  }
+  if (store.value.entries.isEmpty) {
     StickyNoteToast.show(context, message: Strings.copyNothingYet);
     return;
   }

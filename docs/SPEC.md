@@ -24,7 +24,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Track mugs: browse a catalog, search by name |
 | MUST | Totally free, no mug limit, no account. No functionality is ever locked |
 | MUST | Owned and wishlist marks on every mug, shown on the list and the detail screen |
-| MUST | "Not yet owned" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
+| MUST | "Missing" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
 | MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
 | MUST | Catalog with name, year, series, edition and a rough value range per mug |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
@@ -38,7 +38,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | All catalog images look the same: same frame, same size, same background |
 | DONE | Support: GitHub Sponsors only, no in-app tip or purchase (owner, 2026-12-21, section 4) |
 | MUST | Settings screen and About screen (unofficial fan app notice, picture notice, contact link, source link, built with AI coding agents) |
-| MUST | English UI, all text in one place so more languages can be added |
+| MUST | All text in one place. The UI follows the phone's language list (Norwegian nb/nn/no, Finnish, Swedish, else English) until the user picks one in Settings |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
 | NICE | Norwegian, Finnish and Swedish UI |
 | NICE | Identify any catalog mug from a photo (v2): needs licensed reference images, so it stays out of v1 (section 4) |
@@ -217,7 +217,7 @@ Made by the owner on 2026-12-03 unless noted.
      image (the user's own photos stay), and the phone keeps the flag offline. Set it back to `true` after steps 1 to 3.
   5. Delete the old pack and picture from the host (Cloudflare Pages deploy or R2 object), keep pictures out of the
      public repository (no binaries, `AGENTS.md`), and answer the issue.
-- **Not yet owned:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
+- **Missing:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
   seasonal or limited).
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
@@ -241,7 +241,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
-- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it opens a choice of the camera and the list, and goes straight to the list when there is no matcher (owner, 2026-12-21). There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (the list), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
   is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
@@ -406,8 +406,8 @@ Manifest (`manifest.json`, next to the catalog on the host):
   differs from the one it installed (or, for a file put there by hand, its size differs), checks size and SHA-256 and
   that the vectors were made with the model (size and the first 8 bytes of its SHA-256, from the vector header), and
   only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
-  for the user (Settings, Quick scan data); a new vector file (about 0.5 MB) is fetched by itself after a catalog
-  refresh when both files are already there. Running scans use the new files from the next first match or start.
+  for a tap (the camera's page, or Settings, What the camera needs); a new vector file (about 0.5 MB) is fetched by itself after a catalog
+  refresh when both files are already there. The app makes its matcher again when the files change (`MatcherHost`): a match that runs finishes on the old one, the next uses the new files, with no restart. A learned reference of another model is dropped.
 - `sponsors` is the list for the "Thank you, sponsors" page (About): `{"schema":1,"updated":"...","sponsors":[{"name":
   "..."}]}`, public GitHub sponsors only, made by `tools/sponsors/fetch_sponsors.py` and published with the catalog
   (`SRC/sponsors.json`). It is optional. The app fetches it after a manifest answer when its SHA-256 differs from the
@@ -500,6 +500,17 @@ Collection (local, one JSON document, `collection.json` in a backup):
   }
 }
 ```
+
+**The mug page and Undo** (usability review, 2026-12-21). The page says the state as a sentence ("You do not have this
+mug." / a tick and "You have this mug") and buttons are verbs: "I have this mug" (64 dp), "Put on my wishlist", "Take off
+my wishlist". An owned mug has no large button. "How many" shows all copies (`duplicates` + 1) and minus stops at 1.
+"Remove from my shelf" is a text button at the bottom; after it, or after "Take off my wishlist", Undo stays in the page
+with no time limit until the page is left, and brings back the whole entry. A note with Undo (menu, lists) stays 10 s, a
+note without a button 4 s, and while a screen reader is on a note with Undo has no time limit. Moving an owned mug to the
+wishlist also offers Undo. A mug page that opens takes away a note with a button, so it never covers the page's
+buttons; the "removed" note of that same mug turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+(`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
+counts.
 
 - `mark`: `owned` or `wishlist`. No entry means no mark.
 - `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".

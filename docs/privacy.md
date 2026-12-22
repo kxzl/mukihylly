@@ -1,6 +1,6 @@
 # Mukihylly privacy policy
 
-Last updated: 2026-12-21. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
+Last updated: 2026-12-22. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
 collectors of Arabia character mugs). The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
@@ -10,7 +10,7 @@ same facts hold in every language of the app.
 - The app does not collect your data and does not send your collection, your photos or any personal data to the
   developer or to anyone else.
 - Your collection and your photos stay on your phone.
-- The app downloads public files (the catalog, the picture pack and the scan model). A web server always sees the IP
+- The app downloads public files (the catalog, the picture pack and what the camera needs to recognise mugs). A web server always sees the IP
   address of the phone that asks. That is the only network traffic the app starts itself, apart from the Google
   components described under "Google ML Kit" and "Google Play rating prompt" below.
 
@@ -22,8 +22,8 @@ unless you made a backup (see below).
 
 ## What the app downloads
 
-The app fetches the public catalog (`manifest.json`, the catalog file, the picture pack, the scan vectors and the scan
-model) from a static file host on Cloudflare R2 (`pub-994b1d3903304ab98c3edb280b77effa.r2.dev`). Cloudflare, like any
+The app fetches the public catalog (`manifest.json`, the catalog file, the picture pack, the two files the camera needs to
+recognise mugs) from a static file host on Cloudflare R2 (`pub-994b1d3903304ab98c3edb280b77effa.r2.dev`). Cloudflare, like any
 web host, sees the IP address and the time of each request and may keep ordinary server logs under its own privacy
 policy (https://www.cloudflare.com/privacypolicy/). The app sends no identifier, no account, no device information and
 no cookie with those requests, and the developer reads no logs of them. The app checks for a new catalog at most once
@@ -32,7 +32,7 @@ website you open applies its own policy.
 
 ## Camera and photos
 
-The camera is used only when you scan or photograph a mug. Camera pictures are processed on the phone: the matcher
+The camera is used only when you show a mug to it or photograph one. Camera pictures are processed on the phone: the matcher
 that suggests which mug you hold runs on the phone, and photos are never uploaded. A photo you choose to keep is
 saved in the app's private folder. You can delete it from the mug. The app asks for the camera permission only; it
 does not ask for the microphone, your location, your contacts or your files.

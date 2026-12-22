@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/manifest.dart';
+import 'download_failure.dart';
 
 /// What the phone has of the image pack, and what a download is doing.
 @immutable
@@ -11,6 +12,7 @@ class ImagePackState {
     this.received = 0,
     this.total,
     this.error,
+    this.failure,
   });
 
   /// The version of the pack on the phone, or null if there is none.
@@ -25,6 +27,9 @@ class ImagePackState {
 
   /// A message for the user if the last download or check failed.
   final String? error;
+
+  /// Why the last download failed, or null.
+  final DownloadFailure? failure;
 
   /// 0 to 100 while a download runs and its size is known, else null.
   int? get percent {
@@ -49,6 +54,7 @@ class ImagePackState {
     received: received ?? this.received,
     total: total ?? this.total,
     error: clearError ? null : error ?? this.error,
+    failure: clearError ? null : failure,
   );
 }
 

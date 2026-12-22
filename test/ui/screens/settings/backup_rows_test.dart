@@ -386,6 +386,57 @@ void main() {
         expect(find.text(Strings.lastCopyNever), findsNothing);
       });
     }
+
+    for (final problem in CopyProblem.values) {
+      testWidgets(
+        'a set-aside notice does not hide a failing copy ($problem)',
+        (tester) async {
+          final status = BackupStatus()
+            ..setFolder('content://tree/x', 'Drive')
+            ..noteCopyTried(problem: problem);
+          await pump(
+            tester,
+            status: status,
+            collection: _StateStore(aside: true),
+            route: AppRoutes.settings,
+          );
+
+          final failing = problem == CopyProblem.lost
+              ? Strings.copyProblemLost
+              : Strings.copyProblemFailed;
+          expect(
+            find.text('${Strings.collectionSetAside}\n$failing'),
+            findsOneWidget,
+          );
+        },
+      );
+    }
+  });
+
+  group('Save a copy now when the mugs could not be read', () {
+    for (final (name, full, text) in [
+      ('unreadable', false, () => Strings.collectionReadOnly),
+      ('files not moved', true, () => Strings.collectionMoveFailed),
+    ]) {
+      testWidgets('says why, not that a file is bad: $name', (tester) async {
+        final rig = await pump(
+          tester,
+          collection: _StateStore(unreadable: true, full: full),
+        );
+        final before = find.text(text()).evaluate().length;
+
+        await tester.tap(find.text(Strings.copyNow));
+        await tester.pump();
+        await tester.pump();
+
+        expect(rig.backup.exports, 0);
+        // The note says it, on top of the notice that is already there.
+        expect(find.text(text()), findsNWidgets(before + 1));
+        expect(find.text(Strings.importUnreadable), findsNothing);
+        expect(find.text(Strings.copyNothingYet), findsNothing);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
   });
 
   group('Save a copy automatically', () {

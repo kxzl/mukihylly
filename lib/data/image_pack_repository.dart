@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/manifest.dart';
 import '../strings.dart';
 import 'catalog_refresh.dart';
+import 'download_failure.dart';
 import 'image_pack_state.dart';
 import 'pack_file.dart';
 
@@ -200,7 +201,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       }
       await install(folder, tmp, entry);
       _set(ImagePackState(installedVersion: entry.version));
-    } catch (_) {
+    } catch (e) {
       try {
         await sink?.close();
       } catch (_) {
@@ -215,6 +216,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
         ImagePackState(
           installedVersion: value.installedVersion,
           error: _cancelled ? null : downloadFailedText,
+          failure: _cancelled ? null : downloadFailureOf(e),
         ),
       );
     } finally {

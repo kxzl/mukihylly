@@ -191,7 +191,7 @@ void main() {
       tester.getSemantics(tab(Strings.tabMissing)),
       isSemantics(label: Strings.tabMissing, isSelected: true),
     );
-    expect(find.text(Strings.emptyShelfTitle), findsNothing);
+    expect(find.text(Strings.addFirstTitle), findsNothing);
     handle.dispose();
   });
 

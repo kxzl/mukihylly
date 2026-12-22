@@ -51,7 +51,7 @@ abstract final class Strings {
   static String get mugNotFound =>
       _t('mugNotFound', 'That mug is not in the catalog.');
 
-  // Home: Shelf and Not yet owned.
+  // Home: My mugs and Missing.
 
   /// Label of the app bar button that opens the Overview.
   static String get navOverview => _t('navOverview', 'Overview');
@@ -64,15 +64,6 @@ abstract final class Strings {
 
   /// Home tab for the mugs the user does not own yet.
   static String get tabMissing => _t('tabMissing', 'Missing');
-
-  /// The shelf has no mug on it.
-  static String get emptyShelfTitle => _t(
-    'emptyShelfTitle',
-    'Your shelf is waiting for its first mug. Tap the dotted mug to scan one or pick it from the list.',
-  );
-
-  /// Button under the empty shelf text.
-  static String get emptyShelfButton => _t('emptyShelfButton', 'Browse mugs');
 
   /// Screen reader label of the cat that lies on a step (a tap wakes it).
   static String get petCatLabel =>
@@ -158,12 +149,6 @@ abstract final class Strings {
 
   /// Fact label.
   static String get detailSeries => _t('detailSeries', 'Series');
-
-  /// Mark button.
-  static String get markOwned => _t('markOwned', 'Owned');
-
-  /// Mark button.
-  static String get markWishlist => _t('markWishlist', 'Wishlist');
 
   /// The name of an edition.
   static String edition(MugEdition edition) => switch (edition) {
@@ -499,7 +484,7 @@ abstract final class Strings {
   /// Notice when the collection file was damaged and set aside.
   static String get collectionSetAside => _t(
     'collectionSetAside',
-    'Your saved mugs could not be read. They are kept aside on this phone, and the shelf starts empty.',
+    'Your saved mugs could not be read. They are kept aside on this phone, and My mugs starts empty.',
   );
 
   /// Notice when a change could not be saved.
@@ -872,7 +857,8 @@ abstract final class Strings {
   );
 
   /// Quick scan row.
-  static String get quickScanTitle => _t('quickScanTitle', 'Quick scan data');
+  static String get quickScanTitle =>
+      _t('quickScanTitle', 'What the camera needs');
 
   /// Quick scan row state when the host offers nothing yet.
   static String get quickScanUnavailable =>
@@ -907,36 +893,36 @@ abstract final class Strings {
   /// Quick scan row error line after a failed download.
   static String get quickScanDownloadFailed => _t(
     'quickScanDownloadFailed',
-    'Could not download the quick scan data. Nothing was changed.',
+    'Could not download what the camera needs. Nothing was changed.',
   );
 
   /// Quick scan row error line after a failed removal.
   static String get quickScanRemoveFailed =>
-      _t('quickScanRemoveFailed', 'Could not remove the quick scan data.');
+      _t('quickScanRemoveFailed', 'Could not remove what the camera needs.');
 
   /// Title of the dialog that asks before a download.
   static String get quickScanDownloadAskTitle =>
-      _t('quickScanDownloadAskTitle', 'Download quick scan data?');
+      _t('quickScanDownloadAskTitle', 'Download what the camera needs?');
 
   /// Title of the dialog that asks before an update.
   static String get quickScanUpdateAskTitle =>
-      _t('quickScanUpdateAskTitle', 'Update quick scan data?');
+      _t('quickScanUpdateAskTitle', 'Update what the camera needs?');
 
   /// Body of the dialog that asks before a download. [size] is like "25.3 MB".
   static String quickScanDownloadAsk(String size) => _f(
     'quickScanDownloadAsk',
-    'This is {size}. Use Wi-Fi if you can. Close and open the app when it is done.',
+    'This is {size}. Use Wi-Fi if you can.',
     {'size': size},
   );
 
   /// Title of the dialog that asks before the files are removed.
   static String get quickScanRemoveAskTitle =>
-      _t('quickScanRemoveAskTitle', 'Remove quick scan data?');
+      _t('quickScanRemoveAskTitle', 'Remove what the camera needs?');
 
   /// Body of the dialog that asks before the files are removed.
   static String get quickScanRemoveAsk => _t(
     'quickScanRemoveAsk',
-    'They are deleted from this phone. You can download them again later.',
+    'It is deleted from this phone. You can download it again later.',
   );
 
   /// Button that closes a dialog without doing anything.
@@ -1172,7 +1158,7 @@ abstract final class Strings {
   static String get menuAction => _t('menuAction', 'Quick actions');
 
   /// Quick actions menu: own the mug.
-  static String get menuMarkOwned => _t('menuMarkOwned', 'Mark as owned');
+  static String get menuMarkOwned => _t('menuMarkOwned', 'I have this mug');
 
   /// Quick actions menu: an owned mug goes to the wishlist instead.
   static String get menuMoveToWishlist =>
@@ -1183,10 +1169,10 @@ abstract final class Strings {
       _t('menuRemoveOwned', 'Remove from my shelf');
 
   /// Tooltip of the heart on a mug that is not on the wishlist.
-  static String get wishAdd => _t('wishAdd', 'Add to wishlist');
+  static String get wishAdd => _t('wishAdd', 'Put on my wishlist');
 
   /// Tooltip of the heart on a mug that is on the wishlist.
-  static String get wishRemove => _t('wishRemove', 'Remove from wishlist');
+  static String get wishRemove => _t('wishRemove', 'Take off my wishlist');
 
   // Mug detail: marks, value and copies.
 
@@ -1201,19 +1187,6 @@ abstract final class Strings {
   static String get guideNote =>
       _t('guideNote', 'A rough guide, not a valuation.');
 
-  /// Accessibility label of the two mark buttons.
-  static String get detailMark => _t('detailMark', 'My mark');
-
-  /// Label of the value the user types.
-  static String get detailValue => _t('detailValue', 'My value per copy');
-
-  /// Under the value label: the currency, and what an empty field means.
-  static String valueHint(String currencyCode) => _f(
-    'valueHint',
-    'In {currency}. Empty uses the rough guide.',
-    {'currency': currencyCode},
-  );
-
   /// Label of the note field on the mug detail screen.
   static String get detailNote => _t('detailNote', 'My note');
 
@@ -1221,17 +1194,8 @@ abstract final class Strings {
   static String get noteHint =>
       _t('noteHint', 'Where you found it, who gave it to you');
 
-  /// Label of the copies stepper.
-  static String get detailCopies => _t('detailCopies', 'Extra copies');
-
-  /// Under the copies label.
-  static String get copiesHint => _t('copiesHint', 'Besides the first one');
-
   /// Fact label of the day a mug was marked.
   static String get detailAdded => _t('detailAdded', 'Date added');
-
-  /// Fact label of the date a mug came into the user's hands.
-  static String get ownedLabel => _t('ownedLabel', 'Owned');
 
   /// What a screen reader says for a mug on the shelf: the name and that it
   /// is owned.
@@ -1381,6 +1345,69 @@ abstract final class Strings {
   /// The button on a sticky note that puts a removed mug back.
   static String get undo => _t('undo', 'Undo');
 
+  // The mug page in words.
+
+  /// The state of a mug that is not owned, on its page.
+  static String get notHaveMug => _t('notHaveMug', 'You do not have this mug.');
+
+  /// The state of an owned mug, after a tick.
+  static String get haveMug => _t('haveMug', 'You have this mug');
+
+  /// The button that puts the mug on the shelf.
+  static String get iHaveMug => _t('iHaveMug', 'I have this mug');
+
+  /// Under [notHaveMug] for a mug on the wishlist.
+  static String get onWishlist => _t('onWishlist', 'It is on your wishlist.');
+
+  /// Button on the mug page.
+  static String get wishPut => _t('wishPut', 'Put on my wishlist');
+
+  /// Button on the mug page.
+  static String get wishTake => _t('wishTake', 'Take off my wishlist');
+
+  /// In the mug page, after [menuRemoveOwned].
+  static String get removedHere =>
+      _t('removedHere', 'Removed from your shelf.');
+
+  /// In the mug page, after [wishTake].
+  static String get removedWishHere =>
+      _t('removedWishHere', 'Removed from your wishlist.');
+
+  /// What a screen reader hears for [removedHere] or [removedWishHere]
+  /// ([removed]).
+  static String removedSpoken(String removed) => _f(
+    'removedSpoken',
+    '{removed} You can undo this until you leave this page.',
+    {'removed': removed},
+  );
+
+  /// Under [removedHere] and [removedWishHere].
+  static String get undoUntilLeave =>
+      _t('undoUntilLeave', 'You can undo this until you leave this page.');
+
+  /// The stepper of all the copies of an owned mug.
+  static String get howMany => _t('howMany', 'How many');
+
+  /// Under [howMany].
+  static String get howManyHint => _t('howManyHint', 'In total');
+
+  /// Label of the value the user types.
+  static String get worth => _t('worth', 'Worth');
+
+  /// Label of the date a mug came into the user's hands.
+  static String get ownedWhen => _t('ownedWhen', 'When you got it');
+
+  /// Note with Undo after an owned mug went to the wishlist.
+  static String get movedToWishlist =>
+      _t('movedToWishlist', 'Moved to your wishlist.');
+
+  /// Under [worth]: whose value it is.
+  static String get forOneMug => _t('forOneMug', 'For one mug');
+
+  /// The hint of the value field for a screen reader, with the currency.
+  static String worthHint(String currencyCode) =>
+      _f('worthHint', 'For one mug, in {currency}', {'currency': currencyCode});
+
   // Guided capture.
 
   /// Short reason under the capture screen while the camera starts (and the
@@ -1515,13 +1542,13 @@ abstract final class Strings {
 
   /// The Add choice: scan with the camera. Title of the first big button.
   static String get addCameraTitle =>
-      _t('addCameraTitle', 'Scan with the camera');
+      _t('addCameraTitle', 'Show a mug to the camera');
 
   /// The Add choice: the line under [addCameraTitle].
   static String get addCameraLine => _t('addCameraLine', 'Point at your mug.');
 
   /// The Add choice: pick from the catalog list. Title of the second button.
-  static String get addListTitle => _t('addListTitle', 'Pick from the list');
+  static String get addListTitle => _t('addListTitle', 'Find by name');
 
   /// The Add choice: the line under [addListTitle].
   static String get addListLine => _t('addListLine', 'Find it, then tap it.');
@@ -1577,7 +1604,7 @@ abstract final class Strings {
   /// This phone cannot cut a mug out of a picture, so it cannot scan.
   static String get scanNoCutout => _t(
     'scanNoCutout',
-    'This phone cannot cut the mug out of the picture, so it cannot scan.',
+    'This phone cannot cut the mug out of the picture, so the camera cannot recognise it.',
   );
 
   /// The cutout failed on this photo.
@@ -1663,7 +1690,7 @@ abstract final class Strings {
 
   /// Button on that strip that opens the list of the five likeliest mugs.
   static String get scanMore => _t('scanMore', 'More');
-  static String get scanAgain => _t('scanAgain', 'Scan again');
+  static String get scanAgain => _t('scanAgain', 'Show it again');
 
   /// Button on that strip that opens a search of the whole catalog by name.
   static String get scanSearch => _t('scanSearch', 'Search');
@@ -1688,13 +1715,13 @@ abstract final class Strings {
   /// Settings row state when automatic add is on.
   static String get scanAutoOnState => _t(
     'scanAutoOnState',
-    'A mug the scan is sure of is added at once. Undo stays on screen for a few seconds.',
+    'A mug the camera is sure of is added at once. Undo stays on screen for a few seconds.',
   );
 
   /// Settings row state when automatic add is off.
   static String get scanAutoOffState => _t(
     'scanAutoOffState',
-    'The scan asks "Is this the right mug?" before it adds.',
+    'The camera asks "Is this the right mug?" before it adds.',
   );
 
   /// Chip: a setting is on.
@@ -1755,7 +1782,7 @@ abstract final class Strings {
       _t('picturesPageTitle', 'Pictures and camera');
 
   static String get picturesPageState =>
-      _t('picturesPageState', 'New mugs, pictures, scenes and quick scan');
+      _t('picturesPageState', 'New mugs, pictures, scenes and the camera');
 
   static String get lookState =>
       _t('lookState', 'Scenery, light or dark, motion');
@@ -1765,4 +1792,80 @@ abstract final class Strings {
 
   static String get myMugsState =>
       _t('myMugsState', 'Sorting, currency and first page');
+
+  // First start: the add choice, the empty shelf and the camera's download.
+
+  /// Heading of the empty shelf.
+  static String get addFirstTitle => _t('addFirstTitle', 'Add your first mug');
+
+  /// The Add choice: the line under the camera before its download.
+  static String addCameraNeeds(String size) => _f(
+    'addCameraNeeds',
+    'The camera must learn the mugs first ({size}).',
+    {'size': size},
+  );
+
+  /// A download size in whole megabytes.
+  static String megabytes(int bytes) =>
+      _f('megabytes', '{mb} MB', {'mb': (bytes / 1000000).ceil()});
+
+  /// Sign of the page that gets what the camera needs.
+  static String get scanSign => _t('scanSign', 'Camera');
+
+  static String get scanGetTitle =>
+      _t('scanGetTitle', 'The camera must learn the mugs first');
+
+  static String scanGetBody(String size) => _f(
+    'scanGetBody',
+    'About {size}, downloaded once. After that the camera knows your mugs.',
+    {'size': size},
+  );
+
+  static String get scanGet => _t('scanGet', 'Download now');
+
+  static String scanGetting(int percent) =>
+      _f('scanGetting', 'Downloading: {percent}%', {'percent': percent});
+
+  static String get scanGettingNoSize => _t('scanGettingNoSize', 'Downloading');
+
+  static String get scanStayNote =>
+      _t('scanStayNote', 'Stay on this page and the camera opens by itself.');
+
+  static String get scanOffline =>
+      _t('scanOffline', 'No internet. Check your connection, then try again.');
+
+  static String get scanNoSpace =>
+      _t('scanNoSpace', 'The phone is full. Make some room, then try again.');
+
+  static String get scanFailed =>
+      _t('scanFailed', 'That did not work. Try again in a while.');
+
+  static String get scanRetry => _t('scanRetry', 'Try again');
+
+  static String get scanReady => _t('scanReady', 'The camera is ready.');
+
+  static String get scanOpen => _t('scanOpen', 'Open the camera');
+
+  static String get picturesOfferTitle =>
+      _t('picturesOfferTitle', 'Mug pictures too?');
+
+  static String picturesOfferBody(String size, String total) => _f(
+    'picturesOfferBody',
+    'They are {size}. With the camera it is {total} in all.',
+    {'size': size, 'total': total},
+  );
+
+  static String get picturesOfferButton =>
+      _t('picturesOfferButton', 'Download the pictures');
+
+  static String picturesGetting(int percent) => _f(
+    'picturesGetting',
+    'Downloading the pictures: {percent}%',
+    {'percent': percent},
+  );
+
+  static String get picturesStop => _t('picturesStop', 'Stop the pictures');
+
+  static String get picturesHere =>
+      _t('picturesHere', 'The pictures are on your phone.');
 }

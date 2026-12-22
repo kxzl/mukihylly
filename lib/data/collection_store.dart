@@ -9,6 +9,7 @@ import '../models/app_settings.dart';
 import '../models/collection_entry.dart';
 import '../models/owned_since.dart';
 import 'collection_file.dart';
+import 'undo_holds.dart';
 
 /// What the user owns and has chosen, right now.
 @immutable
@@ -124,6 +125,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// out of the way: nothing is written this session, so no collection and no
   /// photo is replaced. The next start tries again.
   bool get readOnly => _readOnly;
+
+  /// The mugs with an Undo on offer: their photo files stay.
+  final UndoHolds undoHolds = UndoHolds();
 
   @override
   void dispose() {

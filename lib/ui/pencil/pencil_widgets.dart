@@ -187,9 +187,15 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.index = 0,
     this.glyph,
     this.pullTab = false,
+    this.maxLines = 2,
   });
 
   final String label;
+
+  /// How many lines the label may wrap to before it is cut off: two, so large
+  /// text does not hide what the button does. A button that says a whole
+  /// sentence takes more.
+  final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
 
@@ -277,11 +283,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                     _T.buttonGlyph,
                     color,
                     disabled: onPressed == null,
-                    // Two lines before it is cut: large text must not hide
-                    // what the button does.
                     Text(
                       label,
-                      maxLines: 2,
+                      maxLines: maxLines,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: pencilLabelStyle(

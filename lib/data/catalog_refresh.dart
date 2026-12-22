@@ -13,6 +13,7 @@ import '../models/sponsors.dart';
 import '../strings.dart';
 import 'catalog_cache.dart';
 import 'catalog_repository.dart';
+import 'download_failure.dart';
 
 /// Where a refresh stands.
 enum RefreshPhase { idle, running, upToDate, updated, failed }
@@ -20,7 +21,7 @@ enum RefreshPhase { idle, running, upToDate, updated, failed }
 /// The result of the last refresh, for the Settings row.
 @immutable
 class RefreshState {
-  const RefreshState(this.phase, {this.updated, this.error});
+  const RefreshState(this.phase, {this.updated, this.error, this.failure});
 
   static const RefreshState idle = RefreshState(RefreshPhase.idle);
 
@@ -31,6 +32,9 @@ class RefreshState {
 
   /// A message for the user, after [RefreshPhase.failed].
   final String? error;
+
+  /// What broke the check, after [RefreshPhase.failed] from a fetch.
+  final DownloadFailure? failure;
 }
 
 /// Checks the manifest and brings in a newer catalog (`docs/SPEC.md`, section
@@ -188,16 +192,17 @@ class CatalogRefresh extends ChangeNotifier {
       // whole catalog again at every start. The old ETag stays.
       await _stamp(etag: stamp.etag);
       _fail(Strings.catalogNeedsNewApp);
-    } catch (_) {
-      _fail(Strings.catalogLoadFailed);
+    } catch (e) {
+      _fail(Strings.catalogLoadFailed, downloadFailureOf(e));
     } finally {
       client?.close();
     }
     return _state;
   }
 
-  void _fail(String message) =>
-      _set(state: RefreshState(RefreshPhase.failed, error: message));
+  void _fail(String message, [DownloadFailure? failure]) => _set(
+    state: RefreshState(RefreshPhase.failed, error: message, failure: failure),
+  );
 
   Future<void> _run(http.Client client, RefreshStamp stamp) async {
     final uri = Uri.parse(manifestUrl);

@@ -84,6 +84,91 @@ void main() {
       );
     });
 
+    group('while an Undo is on offer', () {
+      test('the file stays for an hour, and goes when the Undo ends', () {
+        run((async) {
+          final release = store.undoHolds.hold('alpha');
+          store.unmark('alpha');
+
+          async.elapse(const Duration(hours: 1));
+          expect(photos.deleted, isEmpty);
+          release();
+          async.flushMicrotasks();
+          expect(photos.deleted, ['photos/alpha.png']);
+          expect(janitor.pendingMugs, isEmpty);
+        });
+      });
+
+      test(
+        'an Undo after an hour brings back the entry and keeps the file',
+        () {
+          run((async) {
+            final old = store.value.entryOf('alpha')!;
+            final release = store.undoHolds.hold('alpha');
+            store.unmark('alpha');
+            async.elapse(const Duration(hours: 1));
+
+            store.restore('alpha', old);
+            release();
+            async.elapse(grace * 2);
+            expect(photos.deleted, isEmpty);
+            expect(store.value.entryOf('alpha'), old);
+          });
+        },
+      );
+
+      test('an Undo that ends early leaves the usual wait', () {
+        run((async) {
+          final release = store.undoHolds.hold('alpha');
+          store.unmark('alpha');
+          async.elapse(const Duration(seconds: 2));
+          release();
+          async.flushMicrotasks();
+          expect(photos.deleted, isEmpty);
+          async.elapse(grace);
+          expect(photos.deleted, ['photos/alpha.png']);
+        });
+      });
+
+      test('two holds: the file goes only after the last one', () {
+        run((async) {
+          final note = store.undoHolds.hold('alpha');
+          final page = store.undoHolds.hold('alpha');
+          store.unmark('alpha');
+          async.elapse(grace);
+          note();
+          note();
+          async.flushMicrotasks();
+          expect(photos.deleted, isEmpty);
+          page();
+          async.flushMicrotasks();
+          expect(photos.deleted, ['photos/alpha.png']);
+        });
+      });
+
+      test('a hold on another mug keeps nothing', () {
+        run((async) {
+          store.undoHolds.hold('beta');
+          store.unmark('alpha');
+          async.elapse(grace);
+          expect(photos.deleted, ['photos/alpha.png']);
+        });
+      });
+
+      test(
+        'never released, as when the app is killed: the file only stays',
+        () {
+          run((async) {
+            store.undoHolds.hold('alpha');
+            store.unmark('alpha');
+            async.elapse(const Duration(days: 1));
+            expect(photos.deleted, isEmpty);
+            expect(store.value.entryOf('alpha'), isNull);
+          });
+        },
+      );
+    });
+
     test('removing the mark deletes the photo file after the grace time', () {
       run((async) {
         store.unmark('alpha');

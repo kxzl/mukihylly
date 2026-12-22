@@ -30,6 +30,8 @@ class NewPhoneScreen extends StatelessWidget {
         Strings.newPhoneStep1,
         PencilButton(
           label: Strings.newPhoneSend,
+          // Never cut: three lines at the largest text.
+          maxLines: 3,
           onPressed: () => exportBackup(context),
         ),
       ),
@@ -39,6 +41,8 @@ class NewPhoneScreen extends StatelessWidget {
         Strings.newPhoneStep3,
         PencilButton(
           label: Strings.newPhoneGet,
+          // Never cut: three lines at the largest text.
+          maxLines: 3,
           index: 1,
           onPressed: () => importBackup(context),
         ),

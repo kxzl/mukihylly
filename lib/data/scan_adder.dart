@@ -212,7 +212,9 @@ class ScanAdder {
         final path = PhotoStore.relativePath(id, webp: webp);
         await photos.deleteAtIf(
           path,
-          () => store.value.entryOf(id)?.photo?.toLowerCase() != path,
+          () =>
+              !store.undoHolds.holds(id) &&
+              store.value.entryOf(id)?.photo?.toLowerCase() != path,
         );
       }
     } catch (_) {

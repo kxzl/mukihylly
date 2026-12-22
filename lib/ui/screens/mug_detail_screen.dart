@@ -18,7 +18,7 @@ import '../book/book.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
-import '../pencil/pencil_painters.dart' show FieldPainter;
+import '../pencil/pencil_painters.dart' show FieldPainter, TickPainter;
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
@@ -34,22 +34,104 @@ import 'overview/printed.dart';
 /// The detail screen of one mug, found in the catalog by [mugId]: the pop-up
 /// spread of the book (owner decision D1, crease at half the page). On the
 /// stage over the crease the big mug stands between two framing trees, with a
-/// curl of steam; everything else is printed on the floor: kind and
-/// availability, the Owned and Wishlist pull-tabs (the chosen one stands),
-/// the facts between pencil rules, the value and note slips, the copies
-/// stepper. The dog-ear corner is Back.
+/// curl of steam; everything else is printed on the floor: a sentence that
+/// says whether the mug is yours, the buttons as verbs, then "How many",
+/// worth, note and the facts between pencil rules. An owned mug has no big
+/// button: "Remove from my shelf" is a plain line at the bottom. After a
+/// removal, Undo stays in the page, with no clock, until the page is left.
+/// The dog-ear corner is Back.
 ///
 /// The big mug is the [MugHero] the shelf card flies into
 /// (`MugFlightRoute`): it does not stand up with the page, so the flight
 /// lands on its resting rectangle. At large text sizes the wall is only the
 /// header band, and the mug takes the top of the floor instead.
-class MugDetailScreen extends StatelessWidget {
+class MugDetailScreen extends StatefulWidget {
   const MugDetailScreen({super.key, required this.mugId});
 
   final String mugId;
 
   /// Where a bird may land on the mug's handle.
   static const BookGagSpot handleSpot = BookGagSpot('handle');
+
+  @override
+  State<MugDetailScreen> createState() => _MugDetailScreenState();
+}
+
+/// What a removal on this page took away, with the hold that keeps its photo.
+typedef _Undo = ({CollectionEntry entry, VoidCallback release});
+
+class _MugDetailScreenState extends State<MugDetailScreen> {
+  /// The removal that can still be taken back, or null. It lives as long as
+  /// the page: no timer.
+  _Undo? _undo;
+
+  String get mugId => widget.mugId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takeOverNote());
+  }
+
+  /// No note from the page before lies over this page's buttons. When it was
+  /// the "removed" note of this mug, its Undo moves into the page.
+  void _takeOverNote() {
+    if (!mounted) return;
+    final store = CollectionScope.storeOf(context);
+    final entry = removedByNote(store, mugId);
+    if (entry != null) {
+      // Before the note lets go, so the photo is never without a holder.
+      final release = store.undoHolds.hold(mugId);
+      setState(() => _undo = (entry: entry, release: release));
+    }
+    StickyNoteToast.dismissAction(context);
+  }
+
+  @override
+  void didUpdateWidget(MugDetailScreen old) {
+    super.didUpdateWidget(old);
+    if (old.mugId != widget.mugId) _forget();
+  }
+
+  @override
+  void dispose() {
+    _forget();
+    super.dispose();
+  }
+
+  void _forget() {
+    _undo?.release();
+    _undo = null;
+  }
+
+  /// Takes the mug off the shelf or the wishlist.
+  void _remove() {
+    final store = CollectionScope.storeOf(context);
+    final old = store.value.entryOf(mugId);
+    if (old == null) return;
+    _forget();
+    // Before the removal, so the photo is never without a holder.
+    final release = store.undoHolds.hold(mugId);
+    setState(() => _undo = (entry: old, release: release));
+    store.unmark(mugId);
+  }
+
+  void _restore() {
+    final undo = _undo;
+    if (undo == null) return;
+    CollectionScope.storeOf(context).restore(mugId, undo.entry);
+    setState(_forget);
+  }
+
+  /// "I have this mug" and "Put on my wishlist". After a removal on this page
+  /// the removed entry comes back first, so nothing of it is lost.
+  void _mark(Mark mark) {
+    _restore();
+    // The page says the state itself: no note over its buttons.
+    if (CollectionScope.storeOf(context).value.markOf(mugId) != mark) {
+      toggleMark(context, mugId, mark, note: false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,13 +166,21 @@ class MugDetailScreen extends StatelessWidget {
       pageKey: 'mug:$mugId',
       crease: BookCrease.spread,
       header: header,
-      gagSpots: const [handleSpot],
+      gagSpots: const [MugDetailScreen.handleSpot],
       wallProps: [if (!large) _MugStage(mug: mug)],
       slivers: [
         SliverPadding(
           padding: printedSides(top: AppSpacing.m),
           sliver: SliverToBoxAdapter(
-            child: _MugFloor(mug: mug, mugOnFloor: large),
+            child: _MugFloor(
+              mug: mug,
+              mugOnFloor: large,
+              removed: _undo?.entry,
+              onHave: () => _mark(Mark.owned),
+              onWish: () => _mark(Mark.wishlist),
+              onRemove: _remove,
+              onUndo: _restore,
+            ),
           ),
         ),
       ],
@@ -230,18 +320,36 @@ class _MugStage extends StatelessWidget {
 
 /// Everything under the crease, printed on the floor sheet.
 class _MugFloor extends StatelessWidget {
-  const _MugFloor({required this.mug, required this.mugOnFloor});
+  const _MugFloor({
+    required this.mug,
+    required this.mugOnFloor,
+    required this.removed,
+    required this.onHave,
+    required this.onWish,
+    required this.onRemove,
+    required this.onUndo,
+  });
 
   final Mug mug;
 
   /// Large text: the stage has no room, so the mug sits on the floor.
   final bool mugOnFloor;
 
+  /// The entry a removal on this page took away, while Undo is on offer.
+  final CollectionEntry? removed;
+  final VoidCallback onHave;
+  final VoidCallback onWish;
+  final VoidCallback onRemove;
+  final VoidCallback onUndo;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final collection = CollectionScope.of(context);
     final entry = collection.entryOf(mug.id);
+    final owned = entry?.mark == Mark.owned;
+    final wished = entry?.mark == Mark.wishlist;
+    final removed = entry == null ? this.removed : null;
     final currency = collection.settings.currency;
     final year = mug.year;
     final series = mug.localSeries;
@@ -249,10 +357,12 @@ class _MugFloor extends StatelessWidget {
     final guide = mugGuideText(mug, currency, rates);
     final mid = guideMiddleEur(mug.valueHint, rates);
     final rows = <Widget>[
-      if (year != null) _Fact(Strings.detailYear, '$year'),
-      if (series != null) _Fact(Strings.detailSeries, series),
-      if (guide != null) _Fact(Strings.detailGuide, guide),
-      if (entry != null && entry.mark == Mark.owned) ...[
+      if (entry != null && owned) ...[
+        _HowMany(
+          key: ValueKey('copies-${mug.id}'),
+          mugId: mug.id,
+          extra: entry.duplicates,
+        ),
         _ValueField(
           key: ValueKey('value-${mug.id}'),
           mugId: mug.id,
@@ -262,28 +372,27 @@ class _MugFloor extends StatelessWidget {
           guideEur: mid,
           rates: rates,
         ),
-        _CopiesStepper(
-          key: ValueKey('copies-${mug.id}'),
-          mugId: mug.id,
-          count: entry.duplicates,
-        ),
       ],
-      if (entry != null) ...[
+      if (entry != null)
         _NoteField(
           key: ValueKey('note-${mug.id}'),
           mugId: mug.id,
           stored: entry.note,
         ),
-        if (entry.mark == Mark.owned)
-          _OwnedSinceRow(
-            key: ValueKey('owned-since-${mug.id}'),
-            mugId: mug.id,
-            entry: entry,
-          )
-        else
-          _Fact(Strings.detailAdded, Strings.date(entry.added)),
-      ],
+      if (year != null) _Fact(Strings.detailYear, '$year'),
+      if (series != null) _Fact(Strings.detailSeries, series),
+      if (guide != null) _Fact(Strings.detailGuide, guide),
+      if (entry != null && owned)
+        _OwnedSinceRow(
+          key: ValueKey('owned-since-${mug.id}'),
+          mugId: mug.id,
+          entry: entry,
+        ),
+      if (entry != null && wished)
+        _Fact(Strings.detailAdded, Strings.date(entry.added)),
     ];
+    // Only what is out of the ordinary: a special edition, a retired mug.
+    final kind = mug.edition != MugEdition.regular || mug.retired != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -294,23 +403,52 @@ class _MugFloor extends StatelessWidget {
               child: _BigMug(mug: mug, size: DetailBookTokens.mugSize),
             ),
           ),
-        _KindLine(mug: mug),
+        if (removed != null) ...[
+          _UndoCard(mark: removed.mark, onUndo: onUndo),
+          const SizedBox(height: AppSpacing.m),
+        ],
+        _StateLine(owned: owned, wished: wished),
+        if (!owned) ...[
+          const SizedBox(height: AppSpacing.s),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: DetailBookTokens.mainButton,
+            ),
+            child: PencilButton(
+              key: const ValueKey('mark-owned'),
+              label: Strings.iHaveMug,
+              glyph: _stack(context) ? null : PencilGlyph.plus,
+              maxLines: 3,
+              onPressed: onHave,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s),
+          // The stars play once when a tap fills the heart (decision N).
+          PencilStarBurst(
+            filled: wished,
+            child: PencilButton(
+              key: const ValueKey('mark-wishlist'),
+              index: 1,
+              primary: false,
+              label: wished ? Strings.wishTake : Strings.wishPut,
+              glyph: _stack(context)
+                  ? null
+                  : wished
+                  ? PencilGlyph.wishlistFilled
+                  : PencilGlyph.wishlistOutline,
+              maxLines: 3,
+              onPressed: wished ? onRemove : onWish,
+            ),
+          ),
+        ],
+        if (kind) ...[
+          const SizedBox(height: AppSpacing.m),
+          _KindLine(mug: mug),
+        ],
         if (mug.localDescription case final description?) ...[
           const SizedBox(height: AppSpacing.s),
           Text(description, style: text.bodyMedium),
         ],
-        const SizedBox(height: AppSpacing.m),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.m,
-          children: [
-            _MarkButtons(mugId: mug.id, mark: entry?.mark),
-            if (entry != null &&
-                entry.mark == Mark.owned &&
-                CaptureScope.of(context) != null)
-              _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
-          ],
-        ),
         if (rows.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.m),
           const PrintedRule(),
@@ -324,19 +462,188 @@ class _MugFloor extends StatelessWidget {
             const PrintedRule(),
           ],
         ],
+        if (entry != null && owned && CaptureScope.of(context) != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.m),
+            child: _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
+          ),
         if (guide != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
             child: Text(Strings.guideNote, style: text.bodySmall),
+          ),
+        if (owned)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.l),
+            child: Center(
+              child: TextButton(
+                key: const ValueKey('remove-from-shelf'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(AppSizes.tap, AppSizes.tap),
+                  foregroundColor: context.pencil.colors.ink,
+                  textStyle: text.labelLarge?.copyWith(
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+                onPressed: onRemove,
+                child: Text(
+                  Strings.menuRemoveOwned,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
           ),
       ],
     );
   }
 }
 
-/// The edition and the availability, printed under the mug on one line. A
-/// retired mug is the one state worth a mark: a lamp dot before the year, and
-/// the text in bold, so the state is not carried by colour alone.
+/// Whether the mug is yours, as a sentence; a tick for yes, so colour does not
+/// carry it. A live region: a screen reader hears the answer to its tap.
+class _StateLine extends StatelessWidget {
+  const _StateLine({required this.owned, required this.wished});
+
+  final bool owned;
+  final bool wished;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Column(
+        key: const ValueKey('mug-state'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [
+          Row(
+            spacing: AppSpacing.s,
+            children: [
+              if (owned) const _Tick(),
+              Expanded(
+                child: Text(
+                  owned ? Strings.haveMug : Strings.notHaveMug,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
+          if (wished)
+            Text(
+              Strings.onWishlist,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The green tick before "You have this mug": the sentence says the same, so a
+/// screen reader skips it.
+class _Tick extends StatelessWidget {
+  const _Tick();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pencil.colors;
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        key: const ValueKey('mug-tick'),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: c.noteSpruce,
+          border: Border.all(color: c.pencil, width: PencilTokens.lineWidth),
+        ),
+        child: SizedBox.square(
+          dimension: DetailBookTokens.tick,
+          child: Center(
+            child: SizedBox.square(
+              dimension: DetailBookTokens.tick * 0.55,
+              child: CustomPaint(painter: TickPainter(context.pencil)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Removed from your shelf" with Undo, printed in the page. It comes into
+/// view by itself and stays until the page is left.
+class _UndoCard extends StatefulWidget {
+  const _UndoCard({required this.mark, required this.onUndo});
+
+  /// The mark that was removed.
+  final Mark mark;
+  final VoidCallback onUndo;
+
+  @override
+  State<_UndoCard> createState() => _UndoCardState();
+}
+
+class _UndoCardState extends State<_UndoCard> {
+  @override
+  void initState() {
+    super.initState();
+    // The removal was at the foot of a longer page: back to the top, and then
+    // only as far down as it takes to see all of this card (large text).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.maybeOf(context)?.position.jumpTo(0);
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final removed = widget.mark == Mark.owned
+        ? Strings.removedHere
+        : Strings.removedWishHere;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: PencilCard(
+        key: const ValueKey('removed-card'),
+        tint: PencilTint.lavender,
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s,
+          children: [
+            // The live region is on the text, so it is announced, with
+            // the Undo it offers.
+            Semantics(
+              liveRegion: true,
+              label: Strings.removedSpoken(removed),
+              child: ExcludeSemantics(
+                child: Text(removed, style: text.titleMedium),
+              ),
+            ),
+            PencilButton(
+              key: const ValueKey('page-undo'),
+              index: 2,
+              primary: false,
+              label: Strings.undo,
+              onPressed: widget.onUndo,
+            ),
+            ExcludeSemantics(
+              child: Text(Strings.undoUntilLeave, style: text.bodyMedium),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What is out of the ordinary about a mug: a special edition and the year it
+/// was retired. A retired mug has a lamp dot before the year, and the text in
+/// bold, so the state is not carried by colour alone.
 class _KindLine extends StatelessWidget {
   const _KindLine({required this.mug});
 
@@ -353,12 +660,13 @@ class _KindLine extends StatelessWidget {
       spacing: AppSpacing.m,
       runSpacing: AppSpacing.xs,
       children: [
-        Text(Strings.edition(mug.edition), style: style),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs + 2,
-          children: [
-            if (retired != null)
+        if (mug.edition != MugEdition.regular)
+          Text(Strings.edition(mug.edition), style: style),
+        if (retired != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.xs + 2,
+            children: [
               ExcludeSemantics(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -371,16 +679,14 @@ class _KindLine extends StatelessWidget {
                   ),
                 ),
               ),
-            Flexible(
-              child: Text(
-                retired == null ? Strings.inShops : Strings.retiredIn(retired),
-                style: retired == null
-                    ? printedMeta(context)
-                    : style.copyWith(fontWeight: AppFontWeights.title),
+              Flexible(
+                child: Text(
+                  Strings.retiredIn(retired),
+                  style: style.copyWith(fontWeight: AppFontWeights.title),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }
@@ -526,7 +832,7 @@ class _OwnedSinceRow extends StatelessWidget {
           // The Change button below is the way for a screen reader.
           excludeFromSemantics: true,
           onTap: () => _edit(context),
-          child: _Fact(Strings.ownedLabel, value),
+          child: _Fact(Strings.ownedWhen, value),
         ),
         PencilButton(
           key: const ValueKey('owned-since-edit'),
@@ -536,140 +842,6 @@ class _OwnedSinceRow extends StatelessWidget {
           label: Strings.ownedChange,
         ),
       ],
-    );
-  }
-}
-
-/// Owned and Wishlist as two pull-tabs: a tap sets the mark, a tap on the
-/// chosen one removes it. The chosen one stands (washed, with its shadow), the
-/// other is printed on the page.
-class _MarkButtons extends StatelessWidget {
-  const _MarkButtons({required this.mugId, required this.mark});
-
-  final String mugId;
-  final Mark? mark;
-
-  @override
-  Widget build(BuildContext context) {
-    final owned = mark == Mark.owned;
-    final wished = mark == Mark.wishlist;
-    final buttons = [
-      _MarkTab(
-        key: const ValueKey('mark-owned'),
-        selected: owned,
-        order: 0,
-        label: Strings.markOwned,
-        onPressed: () => toggleMark(context, mugId, Mark.owned),
-      ),
-      // The stars play once when a tap fills the heart (decision N).
-      PencilStarBurst(
-        filled: wished,
-        child: _MarkTab(
-          key: const ValueKey('mark-wishlist'),
-          selected: wished,
-          order: 1,
-          label: Strings.markWishlist,
-          glyph: wished
-              ? PencilGlyph.wishlistFilled
-              : PencilGlyph.wishlistOutline,
-          onPressed: () => toggleMark(context, mugId, Mark.wishlist),
-        ),
-      ),
-    ];
-    return Semantics(
-      container: true,
-      label: Strings.detailMark,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final cell = (constraints.maxWidth - _markGap) / 2;
-          final fits =
-              !_stack(context) &&
-              _markWidth(context, Strings.markOwned, false) <= cell &&
-              _markWidth(context, Strings.markWishlist, true) <= cell;
-          return fits
-              ? Row(
-                  spacing: _markGap,
-                  children: [for (final b in buttons) Expanded(child: b)],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s,
-                  children: buttons,
-                );
-        },
-      ),
-    );
-  }
-
-  /// The gap between the two buttons side by side.
-  static const double _markGap = AppSpacing.m;
-
-  /// The width a button needs to show [label] whole: the text, the heart if
-  /// there is one, and the paper band and calm area at both ends. A button
-  /// never ellipsizes its label, so when this does not fit the buttons stack.
-  static double _markWidth(BuildContext context, String label, bool glyph) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: pencilLabelStyle(
-          context,
-          AppTextSizes.button,
-          context.pencil.colors.ink,
-          weight: AppFontWeights.title,
-        ),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width +
-        (glyph ? PencilTokens.buttonGlyph + AppSpacing.xs + 2 : 0) +
-        2 *
-            (PencilTokens.buttonBand +
-                PencilTokens.calmSide +
-                AppSpacing.m +
-                PencilPopUp.slotWidth);
-  }
-}
-
-/// One mark as a pull-tab (owner decision D7): the chosen one stands (washed,
-/// in a [StandUp] with its flat shadow), the other is printed on the page
-/// (dashed outline, no shadow). A tap on either flips it.
-class _MarkTab extends StatelessWidget {
-  const _MarkTab({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-    required this.order,
-    this.glyph,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
-  final int order;
-  final PencilGlyph? glyph;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      child: StandUp(
-        depth: BookDepth.floor,
-        order: order,
-        shadow: selected ? const PaperShadow.cut() : const PaperShadow.none(),
-        child: PencilButton(
-          label: label,
-          index: order,
-          primary: selected,
-          pullTab: true,
-          glyph: glyph,
-          onPressed: onPressed,
-        ),
-      ),
     );
   }
 }
@@ -813,7 +985,11 @@ class _SlipFieldState extends State<_SlipField> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.tap),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            // The number and its currency share one baseline.
+            crossAxisAlignment: suffix == null
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             spacing: AppSpacing.s,
             children: [
               Expanded(
@@ -976,8 +1152,8 @@ class _ValueFieldState extends State<_ValueField> {
         : (guide * rate).round();
     final field = _SlipField(
       fieldKey: const ValueKey('value-input'),
-      label: Strings.detailValue,
-      help: Strings.valueHint(_currency),
+      label: Strings.worth,
+      help: Strings.worthHint(_currency),
       controller: _controller,
       onChanged: _changed,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -988,8 +1164,8 @@ class _ValueFieldState extends State<_ValueField> {
       index: 4,
     );
     return _FactRow(
-      label: Strings.detailValue,
-      hint: Strings.valueHint(_currency),
+      label: Strings.worth,
+      hint: Strings.forOneMug,
       extra: amount == null
           ? null
           : valueWithConversion(
@@ -1059,12 +1235,14 @@ class _NoteFieldState extends State<_NoteField> {
   }
 }
 
-/// The extra copies of an owned mug, with minus and plus.
-class _CopiesStepper extends StatelessWidget {
-  const _CopiesStepper({super.key, required this.mugId, required this.count});
+/// How many of an owned mug there are in all, with minus and plus: 1 is one
+/// mug, the number on the shelf. The entry keeps the copies beyond the first
+/// ([extra]). Minus stops at 1: it never takes the mug off the shelf.
+class _HowMany extends StatelessWidget {
+  const _HowMany({super.key, required this.mugId, required this.extra});
 
   final String mugId;
-  final int count;
+  final int extra;
 
   @override
   Widget build(BuildContext context) {
@@ -1072,49 +1250,55 @@ class _CopiesStepper extends StatelessWidget {
     final store = CollectionScope.storeOf(context);
     final stepper = Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.xs,
+      spacing: AppSpacing.s,
       children: [
         PencilStickerButton(
           key: const ValueKey('copies-fewer'),
           glyph: PencilGlyph.minus,
           label: Strings.fewerCopies,
+          size: DetailBookTokens.stepper,
           index: 0,
-          onPressed: count > 0
-              ? () => store.setDuplicates(mugId, count - 1)
+          onPressed: extra > 0
+              ? () => store.setDuplicates(mugId, extra - 1)
               : null,
         ),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 32),
-          child: Text(
-            Strings.number(count),
-            textAlign: TextAlign.center,
-            style: text.titleMedium,
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              Strings.number(extra + 1),
+              key: const ValueKey('how-many'),
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
           ),
         ),
         PencilStickerButton(
           key: const ValueKey('copies-more'),
           glyph: PencilGlyph.plus,
           label: Strings.moreCopies,
+          size: DetailBookTokens.stepper,
           index: 1,
-          onPressed: count < CollectionEntry.maxDuplicates
-              ? () => store.setDuplicates(mugId, count + 1)
+          onPressed: extra < CollectionEntry.maxDuplicates
+              ? () => store.setDuplicates(mugId, extra + 1)
               : null,
         ),
       ],
     );
     final row = _FactRow(
-      label: Strings.detailCopies,
-      hint: Strings.copiesHint,
+      label: Strings.howMany,
+      hint: Strings.howManyHint,
       trailing: _stack(context)
           ? Align(alignment: AlignmentDirectional.centerEnd, child: stepper)
           : stepper,
     );
-    // From three extra copies a small tower of paper mugs stands under it.
-    if (count < CopiesTower.minCopies) return row;
+    // From three mugs a small tower of paper mugs stands under it.
+    if (extra + 1 < CopiesTower.minCopies) return row;
     return Column(
       children: [
         row,
-        CopiesTower(copies: count),
+        CopiesTower(copies: extra + 1),
       ],
     );
   }

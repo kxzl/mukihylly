@@ -43,14 +43,14 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Browse the catalog and search it by name.
     - Mark a mug as owned, as a wish, or both. Keep several copies of the same mug.
     - Add a note, the year you got it, and what it is worth to you.
-    - Point the camera at a mug and let the app suggest which one it is. The matching runs on your phone. Photos never leave it.
+    - Show a mug to the camera and let the app suggest which one it is. The matching runs on your phone. Photos never leave it.
     - Take a photo of your own mug and keep it with the entry.
     - See an overview of your collection and its total value in the currency you choose.
     - Save a copy, or let the app put one in a folder you pick, and get your mugs back on a new phone.
     - English, Norwegian, Finnish and Swedish.
 
     PRIVATE BY DESIGN
-    Everything you enter stays on your phone. There is no account, no sign-in, no ads, no analytics and no tracking. The app downloads the public catalog, the picture pack and the scan model from a static file host, and sends nothing about you or your collection. The Google ML Kit component used for the camera cut-out may send standard diagnostics to Google; see the privacy policy. The app is free and has no purchases or paid features.
+    Everything you enter stays on your phone. There is no account, no sign-in, no ads, no analytics and no tracking. The app downloads the public catalog, the picture pack and what the camera needs from a static file host, and sends nothing about you or your collection. The Google ML Kit component used for the camera cut-out may send standard diagnostics to Google; see the privacy policy. The app is free and has no purchases or paid features.
 
     OPEN SOURCE
     The code is open source under the GPL-3.0 licence: https://github.com/kxzl/mukihylly . Bug reports, catalog corrections and translations are welcome there.
@@ -78,14 +78,14 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Bla i katalogen og søk på navn.
     - Merk et krus som eid, som ønske eller begge deler. Ha flere eksemplarer av samme krus.
     - Legg til et notat, året du fikk det og hva det er verdt for deg.
-    - Pek kameraet på et krus, så foreslår appen hvilket det er. Gjenkjenningen skjer på telefonen din. Bildene forlater aldri telefonen.
+    - Hold et krus foran kameraet, så foreslår appen hvilket det er. Gjenkjenningen skjer på telefonen din. Bildene forlater aldri telefonen.
     - Ta bilde av ditt eget krus og ha det med på oppføringen.
     - Se en oversikt over samlingen og verdien i valutaen du velger.
     - Lagre en kopi, eller la appen legge en i en mappe du velger, og hent krusene tilbake på en ny telefon.
     - Norsk, engelsk, finsk og svensk.
 
     PERSONVERN FRA START
-    Alt du legger inn blir på telefonen din. Det er ingen konto, ingen innlogging, ingen reklame, ingen analyse og ingen sporing. Appen laster ned den offentlige katalogen, bildepakken og skannemodellen fra en vanlig filtjener, og sender ingenting om deg eller samlingen din. Google ML Kit, som brukes til å klippe ut kruset på bilder, kan sende vanlig diagnostikk til Google; se personvernerklæringen. Appen er gratis og har ingen kjøp eller betalte funksjoner.
+    Alt du legger inn blir på telefonen din. Det er ingen konto, ingen innlogging, ingen reklame, ingen analyse og ingen sporing. Appen laster ned den offentlige katalogen, bildepakken og det kameraet trenger fra en vanlig filtjener, og sender ingenting om deg eller samlingen din. Google ML Kit, som brukes til å klippe ut kruset på bilder, kan sende vanlig diagnostikk til Google; se personvernerklæringen. Appen er gratis og har ingen kjøp eller betalte funksjoner.
 
     ÅPEN KILDEKODE
     Koden er åpen kildekode med GPL-3.0-lisens: https://github.com/kxzl/mukihylly . Feilrapporter, rettelser i katalogen og oversettelser er velkomne der.
@@ -144,7 +144,7 @@ Take the English set first; the Norwegian listing may reuse it, or use the app i
 1. Home: the collection grid with some mugs marked owned and on the wishlist.
 2. A mug detail page (sample mug, owned, with the "owned since" line and a note).
 3. Search results for a typed word.
-4. The scan screen with the outline over a mug and the suggestion strip (use a plain own mug, not a licensed print).
+4. The camera screen with the outline over a mug and the suggestion strip (use a plain own mug, not a licensed print).
 5. The overview page with the total value and counts.
 6. The wishlist view.
 7. Settings > Keep my mugs safe.

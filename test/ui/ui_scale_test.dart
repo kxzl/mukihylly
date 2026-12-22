@@ -21,7 +21,6 @@ import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/ui_scale.dart';
-import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_camera_gateway.dart';
@@ -479,9 +478,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(GhostMug));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('add-camera')));
+      // The empty shelf's own button: at this size the ghost mug is below the
+      // first screen.
+      await tester.tap(find.text(Strings.addCameraTitle));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('shutter')));
       await tester.pump();

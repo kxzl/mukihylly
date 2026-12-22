@@ -1015,6 +1015,10 @@ class _SlipFieldState extends State<_SlipField> {
   /// line of field text).
   static const double _pad = 12;
 
+  /// Room kept under the typing line when the keyboard is up: the rest of
+  /// the slip and "Saved" under it come into view too.
+  static const double _underCaret = 96;
+
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
@@ -1081,6 +1085,10 @@ class _SlipFieldState extends State<_SlipField> {
                           ),
                           child: TextField(
                             key: widget.fieldKey,
+                            scrollPadding: const EdgeInsets.only(
+                              top: AppSpacing.l,
+                              bottom: _underCaret,
+                            ),
                             controller: widget.controller,
                             onChanged: widget.onChanged,
                             readOnly: locked,

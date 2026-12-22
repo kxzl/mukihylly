@@ -83,8 +83,8 @@ abstract interface class StandsUpWhileMoving {}
 /// `SliverList.builder`), the stand-up of its pieces and the front strip's
 /// extent. It pads the end of the floor itself, by the larger of the
 /// tabs' room ([BookTabs.insetOf]) and the front strip's room
-/// (`SceneFront.insetOf`), plus the keyboard: slivers add no bottom padding
-/// of their own.
+/// (`SceneFront.insetOf`): slivers add no bottom padding of their own. The
+/// list itself ends above the keyboard.
 ///
 /// Depth at rest: the crease is a valley fold (flat shadow bands on the floor
 /// under it), two paper supports hold the wall up at its sides, and the
@@ -459,6 +459,9 @@ class _BookPageState extends State<BookPage>
     final under = widget.tabs == null || widget.compact
         ? 0.0
         : padding.bottom + BookTokens.stripFloat;
+    // It also ends at the keyboard: a field is brought into view only if the
+    // list's own foot is above the keys.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final scroll = reduced ? null : _scroll;
     final body = LayoutBuilder(
       builder: (context, constraints) {
@@ -480,7 +483,7 @@ class _BookPageState extends State<BookPage>
           size.width - BookTokens.stackEdge - BookTokens.wallInset,
           crease,
         );
-        final list = _list(context, crease - band, under);
+        final list = _list(context, crease - band, math.max(keyboard, under));
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -576,7 +579,7 @@ class _BookPageState extends State<BookPage>
                 valueListenable: _tabsInset,
                 builder: (context, tabs, child) => Padding(
                   padding: EdgeInsets.only(
-                    bottom: widget.compact ? tabs : under,
+                    bottom: math.max(keyboard, widget.compact ? tabs : under),
                   ),
                   child: child,
                 ),
@@ -698,7 +701,6 @@ class _BookPageState extends State<BookPage>
                                 ) -
                                 under,
                           )) +
-                    MediaQuery.viewInsetsOf(context).bottom +
                     AppSpacing.l,
               ),
             ),

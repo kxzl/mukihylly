@@ -455,6 +455,13 @@ abstract final class Strings {
     'Your mugs and photos here are replaced by the ones in the copy. You can undo this for 30 days.',
   );
 
+  /// The same on a phone with no mug: nothing is replaced, and there is no
+  /// Undo to promise.
+  static String get importConfirmEmpty => _t(
+    'importConfirmEmpty',
+    'This phone has no mugs yet. You get the mugs and photos in the copy.',
+  );
+
   /// Confirm dialog: what the copy holds, in numbers.
   static String importFileHas(int mugs, int wanted, int photos) => _f(
     'importFileHas',
@@ -498,7 +505,7 @@ abstract final class Strings {
   /// On that note: how long the mugs from before are kept, and where.
   static String importUndoKept(DateTime until) => _f(
     'importUndoKept',
-    'The mugs you had before are kept until {date}. You find them in Settings, under {page}.',
+    'The mugs you had before are kept at least until {date}. You find them in Settings, under {page}.',
     {'date': date(until), 'page': safeTitle},
   );
 
@@ -509,18 +516,26 @@ abstract final class Strings {
   static String get undoRestoreTitle =>
       _t('undoRestoreTitle', 'Undo: get back the mugs you had before');
 
-  /// Undo row state: which mugs, and the last day they are kept.
+  /// The same for the mugs that an Undo replaced.
+  static String get switchBackTitle =>
+      _t('switchBackTitle', 'Get back the mugs you had before you tapped Undo');
+
+  /// Button of that question.
+  static String get switchBackYes => _t('switchBackYes', 'Get them back');
+
+  /// Undo row state: which mugs, and how long they are kept at least. The time
+  /// of day tells two rows of one day apart.
   static String undoRestoreState(DateTime day, int mugs, DateTime until) => _f(
     'undoRestoreState',
-    'As they were {date}: {mugs}. Kept until {until}.',
-    {'date': date(day), 'mugs': mugCount(mugs), 'until': date(until)},
+    '{mugs}, as they were {date}. Kept at least until {until}.',
+    {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
   );
 
   /// What the undo does, also with changes made since.
   static String undoRestoreBody(DateTime day, int mugs, DateTime until) => _f(
     'undoRestoreBody',
-    'You get your mugs back as they were {date}: {mugs}. The mugs you have now, with your changes, are kept until {until}, so you can switch back.',
-    {'date': date(day), 'mugs': mugCount(mugs), 'until': date(until)},
+    'You get back {mugs}, as they were {date}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
+    {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
   );
 
   /// Sticky note after the undo.
@@ -1822,6 +1837,14 @@ abstract final class Strings {
     'monthNumber': day.month,
     'year': day.year,
   });
+
+  /// A day and the time of day: `22 Dec 2026 at 10:04`.
+  static String dateAndTime(DateTime at) =>
+      _f('dateTimeFormat', '{date} at {hour}:{minute}', {
+        'date': date(at),
+        'hour': at.hour.toString().padLeft(2, '0'),
+        'minute': at.minute.toString().padLeft(2, '0'),
+      });
 
   /// The twelve short month names, January first, joined by commas.
   static List<String> get _months => _t(

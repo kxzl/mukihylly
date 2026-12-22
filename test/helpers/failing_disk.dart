@@ -21,10 +21,21 @@ enum DiskFailure {
 
   /// From here on every write that needs space fails.
   full,
+
+  /// One question about a file cannot be answered: `exists` says no (as it
+  /// does when the stat fails), a size or a time throws.
+  stat,
+
+  /// One listing of a folder breaks off half way.
+  list,
+
+  /// One read of a file fails.
+  read,
 }
 
 /// Counts every change the code under test makes on disk, whatever makes it,
-/// and fails at change number [at]. Use it with [run]. Only the `File` and
+/// and fails at change number [at] ([DiskFailure.stat], [DiskFailure.list] and
+/// [DiskFailure.read] count the questions of that kind). Use it with [run]. Only the `File` and
 /// `Directory` calls the data layer makes are there; another one throws.
 class FailingDisk {
   FailingDisk(this.how, this.at);
@@ -71,6 +82,26 @@ class FailingDisk {
   void _look() {
     if (dead) throw const FileSystemException('killed');
   }
+
+  int _asked = 0;
+
+  /// Whether this question of [kind] is the one that fails.
+  bool _refuses(DiskFailure kind, String what) {
+    _look();
+    if (how != kind || _asked++ != at) return false;
+    hit = true;
+    where = what;
+    return true;
+  }
+
+  Future<T> _ask<T>(
+    DiskFailure kind,
+    String what,
+    Future<T> Function() real,
+  ) async {
+    if (_refuses(kind, what)) throw FileSystemException('$kind at $what');
+    return real();
+  }
 }
 
 final class _Overrides extends IOOverrides {
@@ -84,6 +115,14 @@ final class _Overrides extends IOOverrides {
   @override
   Directory createDirectory(String path) =>
       _Directory(super.createDirectory(path), disk);
+
+  @override
+  Future<FileSystemEntityType> fseGetType(String path, bool followLinks) async {
+    if (disk._refuses(DiskFailure.stat, 'type of ${_short(path)}')) {
+      return FileSystemEntityType.notFound;
+    }
+    return super.fseGetType(path, followLinks);
+  }
 }
 
 String _short(String path) => path.split('/').reversed.take(2).join(' in ');
@@ -101,28 +140,31 @@ class _File implements File {
   @override
   Directory get parent => _Directory(real.parent, disk);
 
-  Future<T> _read<T>(Future<T> Function() job) async {
-    disk._look();
-    return job();
-  }
+  Future<T> _read<T>(Future<T> Function() job) =>
+      disk._ask(DiskFailure.read, 'read ${_short(path)}', job);
+  Future<T> _stat<T>(Future<T> Function() job) =>
+      disk._ask(DiskFailure.stat, 'stat ${_short(path)}', job);
 
   @override
-  Future<bool> exists() => _read(real.exists);
+  Future<bool> exists() async =>
+      !disk._refuses(DiskFailure.stat, 'exists ${_short(path)}') &&
+      await real.exists();
   @override
   Future<Uint8List> readAsBytes() => _read(real.readAsBytes);
   @override
   Future<String> readAsString({Encoding encoding = utf8}) =>
       _read(real.readAsString);
   @override
-  Future<DateTime> lastModified() => _read(real.lastModified);
+  Future<DateTime> lastModified() => _stat(real.lastModified);
   @override
-  Future<int> length() => _read(real.length);
+  Future<int> length() => _stat(real.length);
   @override
   Future<RandomAccessFile> open({FileMode mode = FileMode.read}) =>
       _read(() => real.open(mode: mode));
   @override
-  Stream<List<int>> openRead([int? start, int? end]) =>
-      real.openRead(start, end);
+  Stream<List<int>> openRead([int? start, int? end]) async* {
+    yield* await _read(() async => real.openRead(start, end));
+  }
 
   @override
   IOSink openWrite({
@@ -176,15 +218,25 @@ class _Sink implements IOSink {
   _Sink(this.file);
 
   final _File file;
+  bool _failed = false;
 
   @override
   Future<void> addStream(Stream<List<int>> stream) async {
-    final bytes = [await for (final chunk in stream) ...chunk];
-    await file.writeAsBytes(bytes);
+    try {
+      final bytes = [await for (final chunk in stream) ...chunk];
+      await file.writeAsBytes(bytes);
+    } catch (_) {
+      _failed = true;
+      rethrow;
+    }
   }
 
+  /// After a write that failed, the real one fails too, with no error number
+  /// (seen on a full disk).
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    if (_failed) throw const FileSystemException('File closed');
+  }
 
   @override
   dynamic noSuchMethod(Invocation i) =>
@@ -205,14 +257,14 @@ class _Directory implements Directory {
   Directory get parent => _Directory(real.parent, disk);
 
   @override
-  Future<bool> exists() async {
-    disk._look();
-    return real.exists();
-  }
+  Future<bool> exists() async =>
+      !disk._refuses(DiskFailure.stat, 'exists ${_short(path)}') &&
+      await real.exists();
 
   @override
   Future<Directory> create({bool recursive = false}) async {
-    if (await exists()) return this;
+    disk._look();
+    if (await real.exists()) return this;
     return disk._change(
       'create ${_short(path)}',
       () async => _Directory(await real.create(recursive: recursive), disk),
@@ -244,14 +296,16 @@ class _Directory implements Directory {
     bool recursive = false,
     bool followLinks = true,
   }) async* {
-    disk._look();
-    await for (final e in real.list(recursive: recursive)) {
+    final breaks = disk._refuses(DiskFailure.list, 'list ${_short(path)}');
+    final all = await real.list(recursive: recursive).toList();
+    for (final e in breaks ? all.take(all.length ~/ 2) : all) {
       yield switch (e) {
         File() => _File(e, disk),
         Directory() => _Directory(e, disk),
         _ => e,
       };
     }
+    if (breaks) throw FileSystemException('list', path);
   }
 
   @override

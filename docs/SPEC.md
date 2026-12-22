@@ -117,9 +117,11 @@ Made by the owner on 2026-12-03 unless noted.
   "Save a copy now"; the automatic copy to a folder is the second choice. After the share sheet closes the app says
   only what it knows: "The copy was made. Check that you can find it." or that it was not sent anywhere. Bringing a
   copy back asks first with the numbers on the phone and in the copy, and says it can be undone for 30 days. After it a
-  note with no time limit says what came back and offers Undo; the Undo also stays in Settings, "Keep my mugs safe", for
-  30 days, also after the app was closed. Undo swaps: the mugs from the copy, with every change made since, are kept 30
-  days in turn, so nothing is wiped and the user can switch back. A phone that had no mug gets no Undo.
+  note with no time limit says what came back and offers Undo (while a copy is being saved it says so and stays open);
+  the Undo also stays in Settings, "Keep my mugs safe", for at least 30 days, also after the app was closed. Undo swaps:
+  the mugs from the copy, with every change made since, are kept at least 30 days in turn, so nothing is wiped and the
+  user can switch back. Each kept collection has its own row with day, time and number of mugs; one that an Undo
+  replaced has its own title. A phone that had no mug gets no Undo, and the question there promises none.
   Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
   steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
@@ -550,9 +552,15 @@ counts.
   touch them. Settings shows "Restore set-aside collection" when a readable one exists; restoring swaps it and its photos
   with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
   `collection_file.dart`); if a move fails, the app saves nothing until the next start. Bringing a copy back is the same
-  swap: the replaced collection goes to `set_aside/` with its photos and an `undo.bad.json` mark (same suffix). The first
-  start after the 30th day deletes a marked collection, unless the phone has no mug to show; one without a mark stays
-  for good, and an older app version sees a marked one as any other. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
+  swap: the replaced collection goes to `set_aside/` with its photos and an `undo.bad.json` mark (same suffix); the scan
+  references go with it. A start deletes a marked collection only when, for 37 days in a row, the collection in use held
+  at least as many mugs, photos, notes and prices. Those days are counted from start to start, at most 7 each, and the
+  count begins again when the clock went back or jumped more than 30 days ahead, so one wrong clock never makes the
+  promised 30 days shorter; while anything there is damaged or cannot be read,
+  nothing is deleted. A collection without a mark stays for good, and an older app version sees a marked one as any
+  other. Whether a file is there is read from a folder listing, which fails when the disk cannot answer: then nothing is
+  moved or deleted, and the next start tries again. While collections swap, no photo is written: a photo being saved is
+  finished first and stays with the collection it was made for. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
   Only copies with this install's tag count and are removed.
 - A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told

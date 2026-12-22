@@ -10,6 +10,10 @@ class ScanAdded {
   /// Set by [ScanAdder.undo]: a photo still being saved is not attached.
   bool _undone = false;
 
+  /// [CollectionStore.swapCount] at the add: after another one took its place,
+  /// neither the photo nor the Undo is about the collection in use.
+  int? _swaps;
+
   ScanAdded({required this.mugId, required this.before, required this.copy});
 
   final String mugId;
@@ -76,7 +80,8 @@ class ScanAdder {
     } else {
       store.mark(mugId, Mark.owned);
     }
-    final added = ScanAdded(mugId: mugId, before: before, copy: copy);
+    final added = ScanAdded(mugId: mugId, before: before, copy: copy)
+      .._swaps = store.swapCount;
     if (png != null && before?.photo == null) await _save(added, png);
     return added;
   }
@@ -91,14 +96,18 @@ class ScanAdder {
     Uint8List png, {
     bool Function()? cancelled,
   }) async {
-    if (added.photoSaved || !_canAttach(added.mugId)) return added;
+    if (added.photoSaved || !_canAttach(added)) return added;
     await _save(added, png, allowed: () => !(cancelled?.call() ?? false));
     return added;
   }
 
-  bool _canAttach(String mugId) {
-    final entry = store.value.entryOf(mugId);
+  bool _swapped(ScanAdded added) =>
+      added._swaps != null && added._swaps != store.swapCount;
+
+  bool _canAttach(ScanAdded added) {
+    final entry = store.value.entryOf(added.mugId);
     return !store.readOnly &&
+        !_swapped(added) &&
         entry != null &&
         entry.mark == Mark.owned &&
         entry.photo == null;
@@ -123,13 +132,13 @@ class ScanAdder {
         mugId,
         png,
         current: () =>
-            !added._undone && (allowed?.call() ?? true) && _canAttach(mugId),
+            !added._undone && (allowed?.call() ?? true) && _canAttach(added),
         record: (path) {
           // Undone while the file was written: nothing is attached, and the
           // store removes the file no entry points at.
           if (added._undone ||
               !(allowed?.call() ?? true) ||
-              !_canAttach(mugId) ||
+              !_canAttach(added) ||
               !store.setPhoto(mugId, path, at: at, cutout: true)) {
             return false;
           }
@@ -170,10 +179,9 @@ class ScanAdder {
   /// failed save leaves the files to the photo janitor.
   Future<void> undo(ScanAdded added) {
     added._undone = true;
-    if (!_revert(added)) return Future.value();
+    if (_swapped(added) || !_revert(added)) return Future.value();
     final m = migrator;
-    final id = added.mugId;
-    return m == null ? _clean(id) : m.exclusive(() => _clean(id));
+    return m == null ? _clean(added) : m.exclusive(() => _clean(added));
   }
 
   /// Puts the entry back (see [undo]). True when files may need clearing: the
@@ -205,7 +213,8 @@ class ScanAdder {
     return ours || before?.photo == null;
   }
 
-  Future<void> _clean(String id) async {
+  Future<void> _clean(ScanAdded added) async {
+    final id = added.mugId;
     try {
       if (!await store.flushChecked()) return;
       for (final webp in [false, true]) {
@@ -213,6 +222,8 @@ class ScanAdder {
         await photos.deleteAtIf(
           path,
           () =>
+              !store.readOnly &&
+              !_swapped(added) &&
               !store.undoHolds.holds(id) &&
               store.value.entryOf(id)?.photo?.toLowerCase() != path,
         );

@@ -51,9 +51,14 @@ Future<void> askBringBack(
 ) async {
   final mugs = aside.state.entries.length;
   final undo = aside.until != null;
+  final switchBack = undo && aside.byUndo;
   final ok = await showPencilConfirm(
     context,
-    title: undo ? Strings.undoRestoreTitle : Strings.restoreAsideTitle,
+    title: switchBack
+        ? Strings.switchBackTitle
+        : undo
+        ? Strings.undoRestoreTitle
+        : Strings.restoreAsideTitle,
     message: undo
         ? Strings.undoRestoreBody(
             aside.at,
@@ -61,7 +66,11 @@ Future<void> askBringBack(
             DateTime.now().add(CollectionFile.undoKept),
           )
         : Strings.restoreAsideBody(mugs),
-    confirmLabel: undo ? Strings.undo : Strings.importReplace,
+    confirmLabel: switchBack
+        ? Strings.switchBackYes
+        : undo
+        ? Strings.undo
+        : Strings.importReplace,
     cancelLabel: Strings.importCancel,
   );
   if (!ok || !context.mounted) return;
@@ -204,40 +213,51 @@ Future<void> importBackup(BuildContext context) async {
 }
 
 /// Says what was brought back, with Undo. It has no clock: it waits until the
-/// user chooses, however slowly they read or listen. True for Undo.
+/// user chooses, however slowly they read or listen. While a copy is being
+/// saved Undo cannot run: the note says so and stays. True for Undo.
 Future<bool> _askUndo(
   BuildContext context,
   BackupPreview preview,
   SetAsideCollection replaced,
 ) async {
+  final autoCopy = BackupScope.autoCopyOf(context);
+  var wait = false;
   final undo = await showPencilDialog<bool>(
     context,
     barrierDismissible: false,
-    builder: (context) => PencilNoteDialog(
-      title: Strings.importDoneTitle,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(Strings.importDone(preview.owned, preview.photos)),
-          const SizedBox(height: AppSpacing.s),
-          Text(Strings.importUndoKept(replaced.until!)),
+    builder: (_) => StatefulBuilder(
+      builder: (context, setState) => PencilNoteDialog(
+        title: Strings.importDoneTitle,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(Strings.importDone(preview.owned, preview.photos)),
+            const SizedBox(height: AppSpacing.s),
+            Text(Strings.importUndoKept(replaced.until!)),
+            if (wait) ...[
+              const SizedBox(height: AppSpacing.s),
+              Semantics(liveRegion: true, child: Text(Strings.copyBusy)),
+            ],
+          ],
+        ),
+        actions: [
+          PencilButton(
+            pullTab: true,
+            label: Strings.undo,
+            primary: false,
+            index: 1,
+            onPressed: () => autoCopy.running
+                ? setState(() => wait = true)
+                : Navigator.of(context).pop(true),
+          ),
+          PencilButton(
+            pullTab: true,
+            label: Strings.importKeep,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
         ],
       ),
-      actions: [
-        PencilButton(
-          pullTab: true,
-          label: Strings.undo,
-          primary: false,
-          index: 1,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-        PencilButton(
-          pullTab: true,
-          label: Strings.importKeep,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-      ],
     ),
   );
   return undo ?? false;
@@ -288,16 +308,20 @@ class _ImportDialogState extends State<_ImportDialog> {
   Widget build(BuildContext context) {
     final preview = widget.preview;
     final now = widget.service.store.value;
+    // With no mug here nothing is replaced, and there will be no Undo.
+    final empty = now.entries.isEmpty;
     return PopScope(
       // Back does not close the note while it restores: the restore pops it.
       canPop: !_working,
       child: PencilNoteDialog(
-        title: Strings.importConfirmTitle,
+        title: empty ? Strings.importTitle : Strings.importConfirmTitle,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(Strings.importConfirmBody),
+            Text(
+              empty ? Strings.importConfirmEmpty : Strings.importConfirmBody,
+            ),
             const SizedBox(height: AppSpacing.s),
             Text(Strings.importYouHave(now.ownedCount, now.wishlistIds.length)),
             Text(
@@ -320,7 +344,7 @@ class _ImportDialogState extends State<_ImportDialog> {
           ),
           PencilButton(
             pullTab: true,
-            label: Strings.importReplace,
+            label: empty ? Strings.switchBackYes : Strings.importReplace,
             onPressed: _working ? null : _replace,
           ),
         ],

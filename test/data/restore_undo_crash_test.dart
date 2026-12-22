@@ -15,8 +15,9 @@ import '../helpers/failing_disk.dart';
 /// the start after it. Each collection must be there in full with its own
 /// photos and scan references, or (the copy only) not at all.
 ///
-/// The second failure is a kill in the middle of a write; `CRASH_ALL=1` tries
-/// every kind (a few minutes).
+/// The second failure is a kill in the middle of a write and, after a kill, a
+/// folder that cannot be listed; `CRASH_ALL=1` tries every kind (an hour on a
+/// busy computer).
 void main() {
   late Directory root;
   late Directory docs;
@@ -101,8 +102,12 @@ void main() {
   Future<void> bringBack(CollectionStore store, BackupService service) async =>
       service.apply(await service.inspect(File(pack.path)));
 
-  Future<void> undo(CollectionStore store, BackupService service) async =>
-      service.restoreSetAside((await store.undoable()).first);
+  Future<void> undo(CollectionStore store, BackupService service) async {
+    final kept = await store.undoable();
+    // The disk could not say: the row is not there this time.
+    if (kept.isEmpty) throw const FileSystemException('nothing to undo');
+    await service.restoreSetAside(kept.first);
+  }
 
   /// Every collection on disk by its mugs (without [lateMark]): its photos and
   /// scan references. The one in use has the key `now`, too.
@@ -145,10 +150,14 @@ void main() {
     DateTime? now,
   }) async {
     var runs = 0;
-    final second = Platform.environment['CRASH_ALL'] == '1'
-        ? DiskFailure.values
-        : [DiskFailure.killTorn];
+    final all = Platform.environment['CRASH_ALL'] == '1';
     for (final how in DiskFailure.values.skip(1)) {
+      final second = all
+          ? DiskFailure.values
+          : [
+              DiskFailure.killTorn,
+              if (how == DiskFailure.kill) DiskFailure.list,
+            ];
       for (var i = 0; ; i++) {
         var reached = true;
         for (final again in second) {
@@ -224,7 +233,7 @@ void main() {
     );
     expect(old, greaterThan(20));
     expect(swapped, greaterThan(20));
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 90)));
 
   test('undo, with a mug added since', () async {
     var undone = 0;
@@ -257,15 +266,19 @@ void main() {
       },
     );
     expect(undone, greaterThan(20));
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 90)));
 
   test('the end of the time for Undo', () async {
     await everywhere(
       'end of undo',
-      now: DateTime(2027, 2),
+      now: DateTime(2027, 1, 30),
       before: () async {
         seed();
         await session(DiskFailure.none, 0, action: bringBack);
+        // The app is opened now and then.
+        for (final d in [28, 34, 40, 46, 52, 58]) {
+          await session(DiskFailure.none, 0, now: DateTime(2026, 12, d));
+        }
       },
       check: (reason, {required done}) {
         final all = collections();
@@ -281,7 +294,7 @@ void main() {
         );
       },
     );
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 90)));
 }
 
 /// True when a mark made after a failure was saved.

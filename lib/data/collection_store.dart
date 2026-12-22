@@ -9,6 +9,7 @@ import '../models/app_settings.dart';
 import '../models/collection_entry.dart';
 import '../models/owned_since.dart';
 import 'collection_file.dart';
+import 'photo_store.dart';
 import 'undo_holds.dart';
 
 /// What the user owns and has chosen, right now.
@@ -105,6 +106,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// move of a photo do not count. The backup reminder reads it.
   int get dataRevision => _dataRevision;
 
+  /// Counts how often another collection took the place of the whole one (a
+  /// copy, an Undo). Work that began before it changed was about the other one.
+  int get swapCount => _replaced;
+
   /// True when the session is [readOnly] because collections or photos could
   /// not be moved or copied (most likely a full phone), not because the
   /// collection could not be read.
@@ -184,12 +189,24 @@ class CollectionStore extends ValueNotifier<CollectionState> {
       }
     }
     if (!_readOnly) {
-      // With no mug here (new, or just set aside as damaged) every other
-      // collection on the phone may be the one the user wants: none is deleted.
-      await file.tidy(now: _now(), endUndo: state.entries.isNotEmpty);
+      await file.tidy(now: _now(), measure: _measure);
       if (!await file.settlePhotos()) _readOnly = _moveFailed = true;
     }
     if (!_disposed) value = state;
+  }
+
+  /// How much of each thing a person can miss is in the document [text]: mugs,
+  /// mugs they own, notes and prices. Null when it cannot be read.
+  List<int>? _measure(String text) {
+    final state = decode(text);
+    if (state == null) return null;
+    final entries = state.entries.values;
+    return [
+      entries.length + state.unknown.length,
+      state.ownedCount,
+      entries.where((e) => e.note != null).length,
+      entries.where((e) => e.value != null).length,
+    ];
   }
 
   /// Null if [text] is not a readable file of a schema this app knows. The
@@ -467,13 +484,11 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// are set aside for Undo ([undoable]) and returned. Throws like
   /// [restoreSetAside].
   Future<SetAsideCollection> replaceAll(CollectionState state) async {
-    final next = CollectionState(
-      entries: Map.unmodifiable(state.entries),
-      settings: state.settings,
-      loaded: true,
-      unknown: Map.unmodifiable(state.unknown),
+    return _swap(
+      () => file.stage(encode(state)),
+      keepForUndo: true,
+      byUndo: false,
     );
-    return _swap(next, () => file.stage(encode(next)), undo: true);
   }
 
   /// The newest set-aside collection (see [CollectionFile.setAside]) that this
@@ -496,10 +511,16 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         final state = decode(await f.readAsString());
         if (state == null) continue;
         if (state.entries.isEmpty && state.unknown.isEmpty) continue;
-        final until = await file.keptUntil(f);
-        final at =
-            until?.subtract(CollectionFile.undoKept) ?? await f.lastModified();
-        found.add(SetAsideCollection(f, state, at, until: until));
+        final mark = await file.undoMark(f);
+        found.add(
+          SetAsideCollection(
+            f,
+            state,
+            mark?.at ?? await f.lastModified(),
+            until: mark?.at.add(CollectionFile.undoKept),
+            byUndo: mark?.byUndo ?? false,
+          ),
+        );
       } catch (_) {
         // Not readable: try the next one.
       }
@@ -515,59 +536,78 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// [readOnly] and the next start finishes it.
   Future<void> restoreSetAside(SetAsideCollection aside) async {
     final undo = aside.until != null;
-    await _swap(aside.state, () async => aside.file, undo: undo);
+    await _swap(() async => aside.file, keepForUndo: undo, byUndo: true);
     if (!undo) _keptBadFile = false;
   }
 
-  /// Makes the collection in the file [incoming] gives, which holds [next],
-  /// the current one, and returns the one it replaced.
+  /// Makes the collection in the file [incoming] gives the current one, and
+  /// returns the one it replaced.
   Future<SetAsideCollection> _swap(
-    CollectionState next,
     Future<File> Function() incoming, {
-    required bool undo,
+    required bool keepForUndo,
+    required bool byUndo,
   }) async {
     if (_readOnly) {
       throw const FileSystemException('The collection file cannot be read');
     }
-    // In the same queue as every save: two writes at once would share the side
-    // file. While the files swap, the session is read-only: no save, mark or
-    // photo delete may work on a collection that is on its way out.
-    final done = _writing.then((_) async {
-      // A swap before this one broke off: its files must stay as they are.
-      if (_readOnly) {
-        throw const FileSystemException('A restore is not finished');
-      }
-      _readOnly = true;
-      final old = value;
-      final at = _now();
-      final File to;
-      final bool finished;
-      try {
-        await file.write(encode(old));
-        final from = await incoming();
-        to = await file.freeSetAside();
-        finished = await file.restore(from, to: to, undoAt: undo ? at : null);
-      } catch (_) {
-        // Nothing changed: the session goes on, with any change not saved yet.
+    // A photo that is being saved ends up in the collection it was made for,
+    // and none is written while the folders move. Outside the queue of saves,
+    // because a photo save ends with one.
+    return PhotoStore.alone((await file.documents()).path, () {
+      // In the same queue as every save: two writes at once would share the
+      // side file. While the files swap, the session is read-only: no save,
+      // mark or photo delete may work on a collection that is on its way out.
+      final done = _writing.then((_) async {
+        // A swap before this one broke off: its files must stay as they are.
+        if (_readOnly) {
+          throw const FileSystemException('A restore is not finished');
+        }
+        _readOnly = true;
+        final old = value;
+        final at = _now();
+        final CollectionState next;
+        final File to;
+        final bool finished;
+        try {
+          await file.write(encode(old));
+          final from = await incoming();
+          // What the file holds, not what it held when it was listed: the next
+          // save writes this over it.
+          final read = decode(await from.readAsString());
+          if (read == null) {
+            throw FileSystemException('Not a collection', from.path);
+          }
+          next = read;
+          to = await file.freeSetAside();
+          finished = await file.restore(
+            from,
+            to: to,
+            undoAt: keepForUndo ? at : null,
+          );
+        } catch (_) {
+          // Nothing changed: the session goes on, with any change not saved
+          // yet.
+          _readOnly = false;
+          if (_dirty) unawaited(flush());
+          rethrow;
+        }
+        if (!finished) {
+          _moveFailed = true;
+          throw const FileSystemException('The restore is not finished');
+        }
         _readOnly = false;
-        if (_dirty) unawaited(flush());
-        rethrow;
-      }
-      if (!finished) {
-        _moveFailed = true;
-        throw const FileSystemException('The restore is not finished');
-      }
-      _readOnly = false;
-      _published(next);
-      return SetAsideCollection(
-        to,
-        old,
-        at,
-        until: undo ? at.add(CollectionFile.undoKept) : null,
-      );
+        _published(next);
+        return SetAsideCollection(
+          to,
+          old,
+          at,
+          until: keepForUndo ? at.add(CollectionFile.undoKept) : null,
+          byUndo: byUndo,
+        );
+      });
+      _writing = done.then<void>((_) {}, onError: (_) {});
+      return done;
     });
-    _writing = done.then<void>((_) {}, onError: (_) {});
-    return done;
   }
 
   /// [state] took the place of the whole collection on disk: saves of the old
@@ -643,7 +683,13 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 /// a restore replaced it), ready to be put back.
 @immutable
 class SetAsideCollection {
-  const SetAsideCollection(this.file, this.state, this.at, {this.until});
+  const SetAsideCollection(
+    this.file,
+    this.state,
+    this.at, {
+    this.until,
+    this.byUndo = false,
+  });
 
   final File file;
   final CollectionState state;
@@ -651,6 +697,10 @@ class SetAsideCollection {
   /// When it was set aside.
   final DateTime at;
 
-  /// The last day it is kept, when it is kept for Undo. Null: kept for good.
+  /// The first day it may go, when it is kept for Undo; it is often kept
+  /// longer ([CollectionFile.tidy]). Null: kept for good.
   final DateTime? until;
+
+  /// True when an Undo replaced it, false when a copy did.
+  final bool byUndo;
 }

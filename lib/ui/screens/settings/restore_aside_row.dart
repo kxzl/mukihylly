@@ -84,7 +84,9 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
           const PrintedRule(),
           NoteRow(
             key: ValueKey(a.file.path),
-            title: Strings.undoRestoreTitle,
+            title: a.byUndo
+                ? Strings.switchBackTitle
+                : Strings.undoRestoreTitle,
             state: Strings.undoRestoreState(
               a.at,
               a.state.entries.length,

@@ -168,9 +168,12 @@ void main() {
     expect(undoable.state.entries.keys, ['a', 's']);
     expect(undoable.at, now);
     expect(undoable.until, now.add(CollectionFile.undoKept));
+    expect(undoable.byUndo, isFalse);
     // It is not a damaged collection: that row and its notice stay away.
     expect(await store.newestSetAside(), isNull);
     await later.restoreSetAside(undoable);
+    // The mugs from the copy are not "the mugs from before the copy".
+    expect((await store.undoable()).single.byUndo, isTrue);
 
     expect(await store.document(), before);
     expect(photos(), {'a.png': 'a of mine', 's.webp': 's of mine'});
@@ -252,20 +255,42 @@ void main() {
   });
 
   group('the space comes back', () {
-    test('at the first start after 30 days, not before', () async {
+    /// Starts of the app, a few days apart.
+    Future<void> useUntil(DateTime end) async {
+      while (now.isBefore(end)) {
+        final next = now.add(const Duration(days: 4));
+        now = next.isBefore(end) ? next : end;
+        (await open()).$1.dispose();
+      }
+    }
+
+    /// Brings back a copy that holds as much as [openRich] once it has a note
+    /// and a price.
+    Future<void> bringAsMuch(CollectionStore store, BackupService s) async {
+      await bringBack(s, await copyOf(['b', 'c', 'd']));
+      store
+        ..setNote('b', 'n')
+        ..setValue('b', 1);
+      await store.flush();
+    }
+
+    test('some days after the 30 days, not before', () async {
       final (first, service) = await openRich();
-      put('set_aside/user_data.json.bad', '{"schema":2, damaged');
-      put('set_aside/photos.bad/d.webp', 'd');
-      await bringBack(service, await copyOf(['b']));
+      put(
+        'set_aside/user_data.json.bad',
+        '{"schema":2,"entries":{"z":{"mark":"owned","added":"2026-12-01"}}}',
+      );
+      put('set_aside/photos.bad/z.webp', 'z');
+      await bringAsMuch(first, service);
       first.dispose();
 
-      now = DateTime(2027, 1, 21, 23, 59);
+      await useUntil(DateTime(2027, 1, 28, 9));
       final (second, _) = await open();
       expect(await second.undoable(), hasLength(1));
       expect(there('set_aside/photos.bad.2/a.png'), isTrue);
       second.dispose();
 
-      now = DateTime(2027, 1, 22);
+      now = DateTime(2027, 1, 29);
       final (third, _) = await open();
       expect(await third.undoable(), isEmpty);
       expect(
@@ -274,9 +299,22 @@ void main() {
             .map((f) => f.path.split('/').last)
             .toSet(),
         {'user_data.json.bad', 'photos.bad'},
-        reason: 'a damaged collection stays for good',
+        reason: 'one with no undo mark stays for good',
       );
-      expect(photos(), {'b.webp': 'b of copy'});
+      expect(photos().keys, {'b.webp', 'c.webp', 'd.webp'});
+    });
+
+    test('not while a damaged collection lies on the phone', () async {
+      final (first, service) = await openRich();
+      put('set_aside/user_data.json.bad', '{"schema":2, damaged');
+      put('set_aside/photos.bad/d.webp', 'd');
+      await bringAsMuch(first, service);
+      first.dispose();
+
+      await useUntil(DateTime(2028));
+      final (store, _) = await open();
+      expect(await store.undoable(), hasLength(1));
+      expect(there('set_aside/photos.bad.2/a.png'), isTrue);
     });
 
     test('not while the phone has no mug to show', () async {

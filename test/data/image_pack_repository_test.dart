@@ -320,6 +320,42 @@ void main() {
       },
     );
 
+    test(
+      'that cannot write its version leaves the old pack in place',
+      () async {
+        final first = await makePack();
+        publish(first);
+        await start();
+        await pack.download();
+        publish(await makePack(body: 'two'), version: 2);
+        await refresh.checkNow();
+        // A folder where the version is written: the write fails.
+        Directory('${folder().path}/pack.json.part').createSync();
+
+        await pack.download();
+
+        expect(pack.value.error, Strings.picturesDownloadFailed);
+        expect(pack.value.installedVersion, 1);
+        expect(packFile().readAsBytesSync(), first);
+      },
+    );
+
+    test('whose version cannot be put in place is still in use', () async {
+      publish(await makePack());
+      await start();
+      await pack.download();
+      publish(await makePack(body: 'two'), version: 2);
+      await refresh.checkNow();
+      final info = File('${folder().path}/pack.json')..deleteSync();
+      Directory('${info.path}/in-the-way').createSync(recursive: true);
+
+      await pack.download();
+
+      expect(pack.value.installedVersion, 2);
+      final reader = await PackReader.open(packFile());
+      expect(utf8.decode(await reader.readBytes('a.webp')), 'two');
+    });
+
     test('a lower manifest version is not an update', () async {
       publish(await makePack(), version: 3);
       await start();

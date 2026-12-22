@@ -88,7 +88,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Backup (owner decision 2026-12-19): three layers, no account, no data collected.** The app never asks for a Google
   or any other login for backup, and "no data collected" stays true on the Play Data safety form. Evaluation:
   `docs/research/backup-evaluation.md`.
-  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collection files the app could not read, which Settings offers to restore)
+  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collections the app could not read, with their photos, which Settings offers to restore)
      are included (see `backup_rules.xml` and `data_extraction_rules.xml`). Auto Backup silently skips an app whose data
      is over 25 MB, and the app cannot see whether it worked, so no text says "your data is backed up". Settings shows
      the size of the collection and photos and warns above 20 MB. Legacy PNG photos are about ten times larger than
@@ -503,6 +503,17 @@ Collection (local, one JSON document, `collection.json` in a backup):
 }
 ```
 
+**The mug page and Undo** (usability review, 2026-12-21). The page says the state as a sentence ("You do not have this
+mug." / a tick and "You have this mug") and buttons are verbs: "I have this mug" (64 dp), "Put on my wishlist", "Take off
+my wishlist". An owned mug has no large button. "How many" shows all copies (`duplicates` + 1) and minus stops at 1.
+"Remove from my shelf" is a text button at the bottom; after it, or after "Take off my wishlist", Undo stays in the page
+with no time limit until the page is left, and brings back the whole entry. A note with Undo (menu, lists) stays 10 s, a
+note without a button 4 s, and while a screen reader is on a note with Undo has no time limit. Moving an owned mug to the
+wishlist also offers Undo. A mug page that opens takes away a note with a button, so it never covers the page's
+buttons; the "removed" note of that same mug turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+(`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
+counts.
+
 - `mark`: `owned` or `wishlist`. No entry means no mark.
 - `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".
 - `duplicates`: how many extra copies beyond the first, a whole number, 0 by default. Only for owned mugs.
@@ -521,10 +532,15 @@ Collection (local, one JSON document, `collection.json` in a backup):
   An entry this app cannot read (an unknown `mark`) is kept and written back unchanged; a new mark on that id replaces it.
 - A `user_data.json` the app cannot read is never written over: damaged bytes or a schema from a newer app move it to
   `set_aside/user_data.json.bad` (then `.bad.2`, ...); an I/O error leaves it in place and the app saves nothing until the
-  next start. Settings shows "Restore set-aside collection" when a readable one exists; restoring sets the current
-  collection aside first. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
+  next start. Its photos go with it, to `set_aside/photos.bad` (same suffix as the file), so nothing done to `photos/` can
+  touch them. Settings shows "Restore set-aside collection" when a readable one exists; restoring swaps it and its photos
+  with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
+  `collection_file.dart`); if a move fails, the app saves nothing until the next start. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
   Only copies with this install's tag count and are removed.
+- A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told
+  once ("Not saved. The phone may be full."), again on return to the app, and instead of "On the shelf!" while saves fail.
+  In a session that can save nothing at all, a mark or a scan says why and adds nothing.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.

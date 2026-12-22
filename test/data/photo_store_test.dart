@@ -48,6 +48,22 @@ void main() {
     expect(store.file('photos/alpha.png').existsSync(), isFalse);
   });
 
+  test('delete spares a photo that was saved while it waited', () async {
+    await store.save('alpha', Uint8List.fromList([1]));
+    var linked = false;
+    final retake = store.keep(
+      'alpha',
+      Uint8List.fromList([9]),
+      record: (_) => linked = true,
+      flush: () async => true,
+    );
+
+    await store.delete('alpha', safe: () => !linked);
+
+    await retake;
+    expect(store.file('photos/alpha.png').readAsBytesSync(), [9]);
+  });
+
   test('an id that could leave the folder is refused', () {
     for (final bad in ['../x', 'a/b', 'A', 'a b', '', 'a.b']) {
       expect(

@@ -73,7 +73,7 @@ void main() {
     expect(title, lessThan(year), reason: '$spoken');
     // A field says what it is once: its printed label is not read as well.
     expect(
-      spoken.where((l) => l == Strings.detailValue),
+      spoken.where((l) => l == Strings.worth),
       hasLength(1),
       reason: '$spoken',
     );

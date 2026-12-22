@@ -159,7 +159,7 @@ void main() {
       expect(find.text(Strings.toastRemovedOwned), findsNothing);
     });
 
-    testWidgets('the undo note stays about 4 s, then removing stays removed', (
+    testWidgets('the undo note stays about 10 s, then removing stays removed', (
       tester,
     ) async {
       final store = await pumpRoute(
@@ -174,7 +174,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.pump(const Duration(milliseconds: 3500));
+      await tester.pump(const Duration(milliseconds: 9500));
       expect(find.text(Strings.undo), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1000));
       await tester.pumpAndSettle();
@@ -210,8 +210,8 @@ void main() {
       expect(store.value.entryOf('alpha'), wish);
     });
 
-    testWidgets('moving to the wishlist shows no undo note', (tester) async {
-      await pumpRoute(
+    testWidgets('moving to the wishlist can be undone', (tester) async {
+      final store = await pumpRoute(
         tester,
         AppRoutes.shelf,
         fakeCollection(entries: {'alpha': entry(Mark.owned)}),
@@ -220,8 +220,11 @@ void main() {
       await tester.tap(find.text(Strings.menuMoveToWishlist));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(Strings.undo), findsNothing);
       await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), Mark.wishlist);
+      await tester.tap(find.text(Strings.undo));
+      await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), Mark.owned);
     });
 
     testWidgets('a tap away closes the menu and changes nothing', (

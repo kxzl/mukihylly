@@ -1,4 +1,4 @@
-// The copies tower: a pyramid of paper mugs next to the extra copies.
+// The copies tower: a pyramid of paper mugs under "How many".
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,9 +39,10 @@ void main() {
   });
 
   group('on the mug page', () {
+    /// Opens the page of a mug with [total] mugs in all.
     Future<void> open(
       WidgetTester tester,
-      int copies, {
+      int total, {
       UiSize size = UiSize.normal,
     }) async {
       tester.view
@@ -57,7 +58,7 @@ void main() {
               'vd-1991-lantern': CollectionEntry(
                 mark: Mark.owned,
                 added: DateTime(2026, 12, 1),
-                duplicates: copies,
+                duplicates: total - 1,
               ),
             },
           ),
@@ -77,20 +78,24 @@ void main() {
         .evaluate()
         .length;
 
-    testWidgets('two copies: no tower', (tester) async {
+    testWidgets('two mugs: no tower', (tester) async {
       await open(tester, 2);
       expect(find.byType(CopiesTower), findsNothing);
     });
 
-    testWidgets('three copies: three paper mugs', (tester) async {
+    testWidgets('three mugs: three paper mugs, as many as the number', (
+      tester,
+    ) async {
       await open(tester, 3);
       expect(mugs(tester), 3);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('how-many'))).data,
+        '3',
+      );
       expect(find.byType(PencilCritter), findsNothing);
     });
 
-    testWidgets('six copies: six mugs; the plus button grows it', (
-      tester,
-    ) async {
+    testWidgets('six mugs: six mugs; the plus button grows it', (tester) async {
       await open(tester, 6);
       expect(mugs(tester), 6);
       await tester.ensureVisible(find.byKey(const ValueKey('copies-more')));
@@ -99,7 +104,7 @@ void main() {
       expect(mugs(tester), 7);
     });
 
-    testWidgets('ten copies: ten mugs and the cat on top; twelve stays ten', (
+    testWidgets('ten: ten mugs and the cat on top; twelve stays ten', (
       tester,
     ) async {
       await open(tester, 10);
@@ -118,7 +123,7 @@ void main() {
     });
 
     for (final size in UiSize.values) {
-      testWidgets('ten copies fit at ${size.name} size', (tester) async {
+      testWidgets('ten mugs fit at ${size.name} size', (tester) async {
         await open(tester, 10, size: size);
         expect(mugs(tester), 10);
         expect(tester.takeException(), isNull);

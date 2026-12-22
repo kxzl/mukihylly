@@ -79,6 +79,28 @@ class PersonalRefs {
     }
   }
 
+  /// Whether the reference file [next] of a backup may replace [current]: yes
+  /// when both were made with the same model, or when [current] is missing,
+  /// holds no reference or is not a reference file. References of another model
+  /// are of no use to this phone's.
+  static Future<bool> mayReplace(File current, Uint8List next) async {
+    final Uint8List now;
+    try {
+      now = await current.readAsBytes();
+    } on PathNotFoundException {
+      return true;
+    }
+    if (now.length <= 24) return true;
+    for (var i = 0; i < 4; i++) {
+      if (now[i] != _magic[i]) return true;
+    }
+    if (next.length < 24) return false;
+    for (var i = 0; i < 16; i++) {
+      if (now[i] != next[i]) return false;
+    }
+    return true;
+  }
+
   Uint8List encode() {
     final b = BytesBuilder(copy: false)
       ..add(_magic)

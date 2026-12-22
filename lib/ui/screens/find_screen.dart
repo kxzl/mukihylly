@@ -83,7 +83,8 @@ class _FindScreenState extends State<FindScreen> {
         : current;
     toggleMark(context, mug.id, mark);
     final after = store.value.entryOf(mug.id);
-    if (after == null) return;
+    // Nothing changed (a session that saves nothing): nothing to undo.
+    if (after == null || identical(after, current)) return;
     setState(() {
       _undone.remove(mug.id);
       _changes[mug.id] = (before: before, after: after, mark: mark);

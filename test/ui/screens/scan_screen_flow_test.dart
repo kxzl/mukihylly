@@ -502,7 +502,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(base.chip, findsOneWidget);
       // It gets its whole time again once the list is gone.
-      await tester.pump(const Duration(milliseconds: 3500));
+      await tester.pump(const Duration(milliseconds: 9500));
       expect(base.chip, findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       expect(base.chip, findsNothing);

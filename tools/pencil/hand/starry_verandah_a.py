@@ -3,9 +3,8 @@ on the cloth, the cat has the good chair."""
 import math
 
 import engine as H
-from engine import R, aside, d, f, fill, glints, grass, hatch, lamp, line, mix, piece, poly, ridge, ring, soft, strokes, tooth
-from kitchen_table import flower
-from night_kit import aurora, cup, glass_lantern, glow, plaid, pool, steam
+from engine import R, aside, d, f, fill, glints, hatch, lamp, line, mix, piece, poly, ridge, ring, soft, strokes, tooth
+from night_kit import cup, glass_lantern, glow, plaid, pool, steam
 
 ID = 'pencil-starry-verandah-a'
 SKY_WIDTH = 540
@@ -85,6 +84,9 @@ def deck(c, night):
     if night:
         with aside(5):
             s += pool(262, 316, 150, 26, .9)
+    # the shadows of chair and table lie on the floor: on their own layer they would get a paper rim
+    s += tooth(hatch([(74, 322), (156, 320), (150, 332), (64, 333)], c['floorsh'], -2, 2.2, 1.5, .8))
+    s += tooth(hatch([(204, 326), (366, 324), (384, 334), (190, 336)], c['floorsh'], -1, 2.2, 1.6, .85))
     return s
 
 
@@ -110,7 +112,6 @@ def post(c):
 def table(c, night):
     s = ''
     # the chair, turned to the table, with a blanket and a cat asleep
-    s += tooth(hatch([(74, 322), (156, 320), (150, 332), (64, 333)], c['floorsh'], -2, 2.2, 1.5, .8))
     for a, b in (((86, 292), (82, 330)), ((146, 292), (150, 328)), ((98, 292), (98, 320)), ((138, 290), (138, 318))):
         s += line([a, b], c['ink'], 5, .85, .3) + line([a, b], c['wood'], 3.4, 1, .3)
     s += line(soft([(86, 294), (80, 256), (78, 232), (88, 222), (104, 220)], False), c['ink'], 6, .85, .3) + line(soft([(86, 294), (80, 256), (78, 232), (88, 222), (104, 220)], False), c['wood'], 4.2, 1, .3)
@@ -126,7 +127,6 @@ def table(c, night):
     s += piece([(84, 284), (82, 275), (83, 265), (89, 270), (97, 270), (103, 265), (104, 276), (101, 284), (93, 287)], c['cat'], c['catsh'], c['ink'], 60, 1, 2, 1.2, .5, lw=1.3, step=4, amp=.1)
     s += strokes(['M86.500 278q2.300 2 4.600 0', 'M95.500 278q2.300 2 4.600 0'], c['ink'], 1.2, .95) + fill(d(ring(93.4, 281, 1.3, 1)), c['ink'])
     # the round table under its cloth
-    s += tooth(hatch([(204, 326), (366, 324), (384, 334), (190, 336)], c['floorsh'], -1, 2.2, 1.6, .85))
     hem = [(178, 264), (182, 292), (190, 309), (204, 303), (220, 312), (240, 305), (260, 314), (282, 306), (302, 314), (324, 305), (342, 311), (358, 302), (370, 308), (377, 290), (381, 264)]
     s += piece(hem, c['cloth'], c['clothsh'], c['ink'], 84, 1, 3, 1.4, .8, amp=.4, lw=1.5, light=lambda x, y: .35 + .65 * min(1, abs(x - 280) / 90) if night else max(.1, (x - 190) / 190))
     s += strokes([f'M{x} 272Q{x+R.uniform(-3,3):.1f} 290 {x+R.uniform(-5,5):.1f} {y}' for x, y in ((204, 301), (240, 303), (282, 304), (324, 303), (358, 300))], c['clothsh'], 2.2, .7)

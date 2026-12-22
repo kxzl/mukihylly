@@ -504,7 +504,13 @@ class _Strip extends StatelessWidget {
                     spacing: AppSpacing.s,
                     children: [
                       CatalogMugImage(mug: mug, size: _picture),
-                      Expanded(child: Text(mug.localName, style: nameStyle)),
+                      Expanded(
+                        child: WholeName(
+                          mug.localName,
+                          joints: mug.nameJoints,
+                          style: nameStyle,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -524,11 +530,11 @@ class _Strip extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               CatalogMugImage(mug: mug, size: _picture),
-                              Text(
+                              WholeName(
                                 mug.localName,
+                                joints: mug.nameJoints,
                                 maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
+                                align: TextAlign.center,
                                 style: nameStyle,
                               ),
                             ],
@@ -630,17 +636,18 @@ class _ConfirmCard extends StatelessWidget {
     );
     // Large text: a label under a picture that takes a second line would push
     // the name out of sight, so the name then goes above the pictures.
-    final half =
-        (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
+    final half = (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
     final nameFirst =
         large &&
-        [Strings.scanConfirmYours, Strings.scanConfirmCatalog].any(
-          (label) => _textWidth(context, label, text.labelLarge) > half,
-        );
+        [
+          Strings.scanConfirmYours,
+          Strings.scanConfirmCatalog,
+        ].any((label) => _textWidth(context, label, text.labelLarge) > half);
     final named = [
-      Text(
+      WholeName(
         mug.localName,
-        textAlign: TextAlign.center,
+        joints: mug.nameJoints,
+        align: TextAlign.center,
         style: text.titleMedium,
       ),
       if (meta != null)
@@ -743,7 +750,10 @@ class _ConfirmCard extends StatelessWidget {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
-                      children: [yes(tight: large), no(tight: large)],
+                      children: [
+                        yes(tight: large),
+                        no(tight: large),
+                      ],
                     );
                   }
                   return Row(
@@ -958,9 +968,12 @@ class _StatusPill extends StatelessWidget {
 }
 
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.text, required this.working});
+  const _StatusCard({required this.text, required this.working, this.joints});
 
   final String text;
+
+  /// Of the mug that [text] names, or null if it names none.
+  final List<String>? joints;
   final bool working;
 
   @override
@@ -976,11 +989,18 @@ class _StatusCard extends StatelessWidget {
         horizontal: AppSpacing.m,
         vertical: AppSpacing.s,
       ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
+      child: joints == null
+          ? Text(
+              text,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            )
+          : WholeName(
+              text,
+              joints: joints!,
+              align: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
     ),
   );
 }
@@ -1007,7 +1027,12 @@ class _UndoChip extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelLarge;
     const picture = 48.0;
     Widget words(TextAlign align) => ExcludeSemantics(
-      child: Text(message, textAlign: align, style: style),
+      child: WholeName(
+        message,
+        joints: mug.nameJoints,
+        align: align,
+        style: style,
+      ),
     );
     final undo = PencilButton(
       key: const ValueKey('scan-undo'),
@@ -1051,7 +1076,9 @@ class _UndoChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpacing.s,
               children: [
-                ExcludeSemantics(child: MugPicture(mug: mug, size: picture)),
+                ExcludeSemantics(
+                  child: MugPicture(mug: mug, size: picture),
+                ),
                 Flexible(child: words(TextAlign.start)),
                 undo,
               ],
@@ -1129,12 +1156,10 @@ class _ChoiceSheet extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       ExcludeSemantics(
-                                        child: Text(
+                                        child: WholeName(
                                           mugs[i].localName,
+                                          joints: mugs[i].nameJoints,
                                           maxLines: large ? null : 2,
-                                          overflow: large
-                                              ? null
-                                              : TextOverflow.ellipsis,
                                           style: text.bodyLarge,
                                         ),
                                       ),
@@ -1255,10 +1280,10 @@ class _SearchSheetState extends State<_SearchSheet> {
               children: [
                 CatalogMugImage(mug: mug, size: _picture),
                 Expanded(
-                  child: Text(
+                  child: WholeName(
                     mug.localName,
+                    joints: mug.nameJoints,
                     maxLines: large ? null : 2,
-                    overflow: large ? null : TextOverflow.ellipsis,
                     style: text.bodyLarge,
                   ),
                 ),

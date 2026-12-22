@@ -10,6 +10,7 @@ import '../pencil/pencil_widgets.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
+import '../widgets/whole_name.dart';
 
 const MotionPose _reducedPose = FadeInOutPose();
 
@@ -64,6 +65,7 @@ class StickyNoteToast extends StatefulWidget {
   const StickyNoteToast({
     super.key,
     required this.message,
+    this.joints,
     this.tint = StickyTint.lamp,
     this.hold = MotionSpecs.noteHold,
     this.onDismissed,
@@ -75,6 +77,10 @@ class StickyNoteToast extends StatefulWidget {
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
   final String message;
+
+  /// Of the mug that [message] names (`Mug.nameJoints`), or null if it names
+  /// none.
+  final List<String>? joints;
 
   /// Paper tint of the slip.
   final StickyTint tint;
@@ -142,6 +148,7 @@ class StickyNoteToast extends StatefulWidget {
     VoidCallback? onAction,
     String? stamp,
     VoidCallback? onGone,
+    List<String>? joints,
   }) {
     final Duration holdFor =
         hold ??
@@ -177,6 +184,7 @@ class StickyNoteToast extends StatefulWidget {
               child: StickyNoteToast(
                 key: key,
                 message: message,
+                joints: joints,
                 tint: tint,
                 hold: holdFor,
                 onDismissed: () => handle._remove(),
@@ -363,6 +371,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
         pose: _pose,
         child: _Note(
           message: widget.message,
+          joints: widget.joints,
           tint: widget.tint.pencil,
           ink: context.pencil.colors.noteInk,
           style: Theme.of(context).textTheme.labelLarge,
@@ -382,6 +391,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
 class _Note extends StatelessWidget {
   const _Note({
     required this.message,
+    this.joints,
     required this.tint,
     required this.ink,
     required this.style,
@@ -416,6 +426,7 @@ class _Note extends StatelessWidget {
   }
 
   final String message;
+  final List<String>? joints;
   final PencilTint tint;
   final Color ink;
   final TextStyle? style;
@@ -433,11 +444,18 @@ class _Note extends StatelessWidget {
     final AppColors colors = context.pencil.colors;
     // The message is read out by the live region around the slip.
     final Widget text = ExcludeSemantics(
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: style?.copyWith(color: ink),
-      ),
+      child: joints == null
+          ? Text(
+              message,
+              textAlign: TextAlign.center,
+              style: style?.copyWith(color: ink),
+            )
+          : WholeName(
+              message,
+              joints: joints!,
+              align: TextAlign.center,
+              style: style?.copyWith(color: ink),
+            ),
     );
     final String? stampText = stamp;
     final Widget body = stampText == null

@@ -28,6 +28,7 @@ import '../widgets/toggle_mark.dart';
 import 'missing/dotted_rule.dart';
 import 'missing/missing_filters.dart';
 import '../widgets/yes_tick.dart';
+import '../widgets/whole_name.dart';
 
 /// Find a mug: one search over the whole catalog that answers "do I have
 /// it?" on every row, and takes "I have it" and "I want it" on the spot. What
@@ -431,8 +432,9 @@ class _FindRowState extends State<_FindRow> {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xs,
       children: [
-        Text(
+        WholeName(
           mug.localName,
+          joints: mug.nameJoints,
           style: pencilLabelStyle(context, AppTextSizes.button, ink),
         ),
         if (meta != null) Text(meta, style: text.bodySmall),

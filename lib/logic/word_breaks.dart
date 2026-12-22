@@ -17,7 +17,8 @@ const int _least = 3;
 
 /// Where [word] may break: the start of each later syllable, that is before
 /// the last consonant (or the last [_onsets] cluster) in front of a vowel.
-List<int> wordBreaks(String word, {bool finnish = false}) {
+/// At least [tail] letters stay after a break.
+List<int> wordBreaks(String word, {bool finnish = false, int tail = _least}) {
   final w = word.toLowerCase();
   // A lower case letter can be longer than its capital in some alphabets.
   if (w.length != word.length) return const [];
@@ -36,7 +37,7 @@ List<int> wordBreaks(String word, {bool finnish = false}) {
         }
       }
     }
-    if (start >= _least && w.length - start >= _least) breaks.add(start);
+    if (start >= _least && w.length - start >= tail) breaks.add(start);
   }
   return breaks;
 }
@@ -49,6 +50,7 @@ List<int> wordBreaks(String word, {bool finnish = false}) {
 /// a tie: long words are mostly two words joined, and that joint is mostly there.
 /// A rest that still does not fit is broken the same way. A word that has no
 /// place to break stays whole.
+
 String breakLongWords(
   String text, {
   required bool Function(String part) fits,

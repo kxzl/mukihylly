@@ -176,7 +176,11 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
         title = mug.localName;
       }
     }
-    final header = BookHeader(title: title, back: true);
+    final header = BookHeader(
+      title: title,
+      joints: mug?.nameJoints ?? const [],
+      back: true,
+    );
     if (mug == null) {
       return BookPage(
         pageKey: 'mug:$mugId',

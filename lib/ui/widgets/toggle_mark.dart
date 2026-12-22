@@ -85,6 +85,7 @@ void toggleMark(
   bool note = true,
   bool undo = false,
   String? message,
+  List<String>? joints,
 }) {
   final store = CollectionScope.storeOf(context);
   if (refuseIfReadOnly(context, store)) return;
@@ -134,6 +135,7 @@ void toggleMark(
       StickyNoteToast.show(
         context,
         message: message ?? Strings.toastOwned,
+        joints: joints,
         tint: StickyTint.spruce,
         stamp: due == null ? null : Strings.stampNumber(due),
         hold: undo ? MotionSpecs.noteHoldUndo : null,

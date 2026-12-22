@@ -10,13 +10,25 @@ import '../../logic/word_breaks.dart';
 /// word that is wider than a line breaks between two syllables, with a hyphen
 /// ([breakLongWords]). A screen reader gets the name as it is written.
 class WholeName extends StatelessWidget {
-  const WholeName(this.name, {super.key, required this.style, this.align});
+  const WholeName(
+    this.name, {
+    super.key,
+    required this.style,
+    this.align,
+    this.joints = const [],
+  });
 
   final String name;
+
+  /// The good breaks of long words, from the catalog (`Mug.nameJoints`).
+  final List<String> joints;
   final TextStyle style;
   final TextAlign? align;
 
-  static final Map<(String, String, TextStyle, TextScaler, double), String>
+  static final Map<
+    (String, String, String, TextStyle, TextScaler, double),
+    String
+  >
   _known = {};
 
   @override
@@ -28,12 +40,9 @@ class WholeName extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         if (_known.length >= 512) _known.clear();
-        final text = _known[(name, language, whole, scaler, width)] ??= _broken(
-          whole,
-          scaler,
-          width,
-          finnish: language == 'fi',
-        );
+        final text =
+            _known[(name, joints.join(' '), language, whole, scaler, width)] ??=
+                _broken(whole, scaler, width, finnish: language == 'fi');
         return Text(text, semanticsLabel: name, textAlign: align, style: style);
       },
     );
@@ -52,6 +61,7 @@ class WholeName extends StatelessWidget {
     final text = breakLongWords(
       name,
       finnish: finnish,
+      joints: joints,
       fits: (part) {
         painter
           ..text = TextSpan(text: part, style: style)

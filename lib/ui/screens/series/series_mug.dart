@@ -147,6 +147,7 @@ class SeriesMugName extends StatelessWidget {
             children: [
               WholeName(
                 mug.localName,
+                joints: mug.nameJoints,
                 align: TextAlign.center,
                 style: pencilLabelStyle(context, AppTextSizes.bodySmall, c.ink),
               ),

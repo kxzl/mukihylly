@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/camera_gateway.dart';
 import '../../data/phone_settings.dart';
@@ -9,6 +10,44 @@ import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../ui_scale.dart';
+
+/// Light status bar icons while a camera page, which is dark, is on screen,
+/// and the app's own again when it is left. An annotated region, not one call:
+/// `MaterialApp` sets its own style whenever it rebuilds, and the region wins
+/// again in the same frame.
+class CameraBars extends StatefulWidget {
+  const CameraBars({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<CameraBars> createState() => _CameraBarsState();
+}
+
+class _CameraBarsState extends State<CameraBars> {
+  bool _evening = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _evening = Theme.of(context).brightness == Brightness.dark;
+  }
+
+  // No page below says what it wants, so say it on the way out.
+  @override
+  void dispose() {
+    SystemChrome.setSystemUIOverlayStyle(
+      _evening ? AppBars.evening : AppBars.afterCamera,
+    );
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: AppBars.camera,
+    child: widget.child,
+  );
+}
 
 /// The live preview filling the whole screen, cropped, not stretched. It is a
 /// texture: it repaints without rebuilding this tree.
@@ -186,13 +225,15 @@ class CameraProblem extends StatelessWidget {
   const CameraProblem({
     super.key,
     required this.failure,
-    required this.onClose,
+    this.onClose,
     this.extra = const [],
     this.note,
   });
 
   final CameraFailure failure;
-  final VoidCallback onClose;
+
+  /// The close button, or null when the screen has its own.
+  final VoidCallback? onClose;
   final List<Widget> extra;
 
   /// Shown under the message, or null.
@@ -240,11 +281,12 @@ class CameraProblem extends StatelessWidget {
                 defaultTargetPlatform == TargetPlatform.android)
               const _SettingsButton(),
             ...extra,
-            PencilButton(
-              key: const ValueKey('capture-close'),
-              onPressed: onClose,
-              label: Strings.captureClose,
-            ),
+            if (onClose != null)
+              PencilButton(
+                key: const ValueKey('capture-close'),
+                onPressed: onClose,
+                label: Strings.captureClose,
+              ),
           ],
         ),
       ),

@@ -7,6 +7,12 @@ const Map<String, String> stringsFi = {
   'scanNeedsNewApp': 'Päivitä sovellus, niin voit käyttää kameraa.',
   'back': 'Takaisin',
   'loading': 'Ladataan katalogia.',
+  'firstListNeedsInternet':
+      'Mukiluettelo tarvitsee ensimmäisellä kerralla internetyhteyden.',
+  'firstListGetting': 'Mukiluetteloa haetaan.',
+  'firstListMarksKept': 'Merkintäsi ovat tallessa puhelimessa.',
+  'photoGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit käyttää kuvaa sellaisenaan.',
+  'scanGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit hakea mukin nimellä ja ottaa sen kuvan siellä.',
   'mugNotFound': 'Tätä mukia ei löydy katalogista.',
   'navOverview': 'Yhteenveto',
   'navSettings': 'Asetukset',

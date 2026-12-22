@@ -15,7 +15,7 @@ import 'photo_decode.dart';
 /// `google_mlkit_subject_segmentation`: beta, no SLA, Android only). The model
 /// comes through Google Play services, not the APK. This is the only file that
 /// may import the plugin; callers use [SubjectSegmenter] only.
-class MlKitSubjectSegmenter implements PixelSegmenter {
+class MlKitSubjectSegmenter implements PixelSegmenter, CheckableSegmenter {
   /// [maxSide] is the longest side a photo is scaled to before the cutout.
   /// [isAndroid] is a seam for tests.
   MlKitSubjectSegmenter({
@@ -67,7 +67,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
         'height': image.height,
       });
     } catch (e) {
-      throw mapSegmenterError(e);
+      throw await _error(e);
     }
     final mask = reply?['mask'];
     if (mask is! Uint8List) throw const CutoutFailed('No subject found.');
@@ -137,7 +137,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
       } on CutoutFailed {
         rethrow;
       } catch (e) {
-        final mapped = mapSegmenterError(e);
+        final mapped = await _error(e);
         if (mapped is SegmenterUnavailable) throw mapped;
         _bmpDirect = false;
       }
@@ -165,13 +165,53 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
     } on CutoutFailed {
       rethrow;
     } catch (e) {
-      throw mapSegmenterError(e);
+      throw await _error(e);
     } finally {
       await _delete(small);
     }
   }
 
   bool _bmpDirect = true;
+
+  /// [mapSegmenterError], and a phone without Google Play services is not
+  /// waiting for a download: ML Kit words it the same, so ask the phone.
+  Future<Exception> _error(Object error) async {
+    final mapped = mapSegmenterError(error);
+    if (mapped is! SegmenterDownloading) return mapped;
+    try {
+      if (await channel.invokeMethod<bool>('playServices') == false) {
+        return SegmenterUnavailable(mapped.reason);
+      }
+    } catch (_) {
+      // No answer: take ML Kit's word.
+    }
+    return mapped;
+  }
+
+  @override
+  Future<SegmenterState> check() async {
+    if (!_isAndroid) return SegmenterState.unavailable;
+    final releases = _releases;
+    File? file;
+    try {
+      final grey = RgbaImage.blank(64, 64);
+      grey.pixels.fillRange(0, grey.pixels.length, 128);
+      file = await _tempFile(encodePng(grey));
+      // Released meanwhile: make no client that nobody would free.
+      if (releases != _releases) return SegmenterState.downloading;
+      await _segmenter.processImage(ml.InputImage.fromFilePath(file.path));
+      return SegmenterState.ready;
+    } catch (e) {
+      return switch (await _error(e)) {
+        SegmenterDownloading() => SegmenterState.downloading,
+        SegmenterUnavailable() => SegmenterState.unavailable,
+        // It ran: a failed picture is not a missing model.
+        _ => SegmenterState.ready,
+      };
+    } finally {
+      if (file != null) await _delete(file);
+    }
+  }
 
   /// True when [file] is a BMP no larger than [maxSide] (read from its
   /// header).
@@ -241,6 +281,12 @@ Exception mapSegmenterError(Object error) {
   }
   if (error is PlatformException) {
     final text = '${error.code} ${error.message}'.toLowerCase();
+    // ML Kit's own words while Google Play fetches the model ("Waiting for the
+    // subject segmentation optional module to be downloaded. Please wait.").
+    // The plugin passes only the message, so the words are all there is.
+    if (text.contains('waiting for') && text.contains('module')) {
+      return SegmenterDownloading('${error.code}: ${error.message}');
+    }
     const markers = ['module', 'download', 'play services', 'apiexception'];
     if (markers.any(text.contains)) {
       return SegmenterUnavailable('${error.code}: ${error.message}');

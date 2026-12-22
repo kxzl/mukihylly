@@ -7,6 +7,12 @@ const Map<String, String> stringsNb = {
   'scanNeedsNewApp': 'Oppdater appen for å bruke kameraet.',
   'back': 'Tilbake',
   'loading': 'Laster katalogen.',
+  'firstListNeedsInternet':
+      'Første gang må listen over krus hentes fra internett.',
+  'firstListGetting': 'Henter listen over krus.',
+  'firstListMarksKept': 'Det du har merket av, er lagret på telefonen.',
+  'photoGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du bruke bildet som det er.',
+  'scanGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du søke på navnet og ta bilde av kruset der.',
   'mugNotFound': 'Fant ikke dette kruset i katalogen.',
   'navOverview': 'Oversikt',
   'navSettings': 'Innstillinger',

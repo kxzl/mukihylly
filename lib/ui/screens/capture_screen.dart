@@ -82,24 +82,26 @@ class _CaptureScreenState extends State<CaptureScreen>
         onClose: _close,
       ),
     };
-    return Scaffold(
-      backgroundColor: colors.inkFixed,
-      body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            body,
-            // Only in a phone test build; top right, clear of the close
-            // button.
-            if (widget.diagnostics != null)
-              Align(
-                alignment: Alignment.topRight,
-                child: FractionallySizedBox(
-                  widthFactor: 0.6,
-                  child: DiagnosticsPanel(diagnostics: widget.diagnostics),
+    return CameraBars(
+      child: Scaffold(
+        backgroundColor: colors.inkFixed,
+        body: SafeArea(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              body,
+              // Only in a phone test build; top right, clear of the close
+              // button.
+              if (widget.diagnostics != null)
+                Align(
+                  alignment: Alignment.topRight,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.6,
+                    child: DiagnosticsPanel(diagnostics: widget.diagnostics),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

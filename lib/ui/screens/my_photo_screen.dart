@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/photo_pipeline.dart';
 import '../../data/photo_store.dart';
+import '../../logic/subject_segmenter.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
@@ -68,6 +69,11 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
 
   CaptureServices? get _services => CaptureScope.of(context);
 
+  /// Asks for the model while it is being downloaded.
+  Timer? _moduleTimer;
+
+  static const Duration _moduleCheckEvery = Duration(seconds: 3);
+
   @override
   void initState() {
     super.initState();
@@ -88,14 +94,40 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
   PhotoPipeline? _pipeline;
   Object? _visit;
 
+  /// Waits for the model and then makes the picture of [shot] by itself,
+  /// while the user still sees "getting ready".
+  void _waitForModule(File shot) {
+    _moduleTimer?.cancel();
+    _moduleTimer = Timer(_moduleCheckEvery, () async {
+      final segmenter = _pipeline?.segmenter;
+      final state = segmenter is CheckableSegmenter
+          ? await segmenter.check()
+          : null;
+      // Retaken or used as it is meanwhile: nothing to go on with.
+      if (!mounted || _step != _Step.choice || !identical(shot, _shot)) return;
+      switch (state) {
+        case SegmenterState.ready:
+          await _process();
+        case SegmenterState.downloading:
+          _waitForModule(shot);
+        case SegmenterState.unavailable:
+          _choose(Strings.photoNoCutout);
+        case null:
+          return;
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _moduleTimer?.cancel();
     if (_visit case final Object visit) _pipeline?.leave(visit);
     _forgetShot();
     super.dispose();
   }
 
   void _forgetShot() {
+    _moduleTimer?.cancel();
     final file = _shot;
     _shot = null;
     if (file != null) {
@@ -148,6 +180,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final services = _services;
     final shot = _shot;
     if (services == null || shot == null) return;
+    _moduleTimer?.cancel();
     setState(() => _step = _Step.working);
     final result = await services.pipeline.makeStandard(
       shot,
@@ -165,6 +198,9 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         _choose(Strings.photoRefused);
       case PhotoTimedOut():
         _choose(Strings.photoCutoutSlow);
+      case PhotoUnavailable(downloading: true):
+        _choose(Strings.photoGettingReady);
+        _waitForModule(shot);
       case PhotoUnavailable():
         _choose(Strings.photoNoCutout);
       case PhotoFailed():
@@ -184,6 +220,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final services = _services;
     final shot = _shot;
     if (services == null || shot == null) return;
+    _moduleTimer?.cancel();
     setState(() => _step = _Step.working);
     try {
       final png = await services.pipeline.useAsItIs(shot);

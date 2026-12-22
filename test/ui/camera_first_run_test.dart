@@ -1,0 +1,252 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/data/frame_analyzer.dart';
+import 'package:mukihylly/data/mlkit_subject_segmenter.dart';
+import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/logic/subject_segmenter.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+
+import '../helpers/fake_camera_gateway.dart';
+import '../helpers/fake_pipeline.dart';
+import '../helpers/fake_segmenter.dart';
+import 'screens/my_photo_screen_test.dart' as photo;
+import 'screens/scan_live_test.dart' as live;
+import 'screens/scan_screen_test.dart' as scan;
+
+/// A segmenter that says where its model is.
+class _Checkable extends FakeSegmenter implements CheckableSegmenter {
+  _Checkable(this.state);
+
+  SegmenterState state;
+  int checks = 0;
+
+  @override
+  Future<SegmenterState> check() async {
+    checks++;
+    return state;
+  }
+}
+
+final Finder find_ = find.byKey(const ValueKey('scan-find'));
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  tearDown(() => L10n.setLanguage('en'));
+
+  for (final language in L10n.supported) {
+    testWidgets('the model still downloading ($language): getting ready, find '
+        'by name, and on by itself when it is there', (tester) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      await live.openLive(
+        tester,
+        [live.always(const FrameUnavailable(FrameTimings()))],
+        language: language,
+        segmenter: segmenter,
+      );
+      expect(find.text(Strings.scanGettingReady), findsOneWidget);
+      expect(find.text(Strings.scanNoCutout), findsNothing);
+      expect(find_, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Still coming: asked again, the text stays.
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text(Strings.scanGettingReady), findsOneWidget);
+      segmenter.state = SegmenterState.ready;
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanGettingReady), findsNothing);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+      expect(find_, findsNothing);
+    });
+  }
+
+  testWidgets('a model that can never come keeps the old text', (tester) async {
+    final segmenter = _Checkable(SegmenterState.downloading);
+    await live.openLive(tester, [
+      live.always(const FrameUnavailable(FrameTimings())),
+    ], segmenter: segmenter);
+    segmenter.state = SegmenterState.unavailable;
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanNoCutout), findsOneWidget);
+    expect(find.text(Strings.scanGettingReady), findsNothing);
+  });
+
+  testWidgets('a look that finds the model missing says getting ready', (
+    tester,
+  ) async {
+    final rig = await live.openLive(tester, [
+      live.always(const FrameUnavailable(FrameTimings(), downloading: true)),
+    ]);
+    await rig.feed(tester, 1000);
+    expect(find.text(Strings.scanGettingReady), findsOneWidget);
+    expect(rig.camera.streaming, isFalse);
+  });
+
+  group('my photo while the model downloads', () {
+    Future<photo.World> open(WidgetTester tester, _Checkable segmenter) async {
+      final pipeline = FakePipeline(
+        result: const PhotoUnavailable(downloading: true),
+        segmenter: segmenter,
+      );
+      final w = photo.World(pipeline: pipeline);
+      await photo.pumpDetail(tester, 'alpha', world: w);
+      await photo.takePhoto(tester);
+      expect(find.text(Strings.photoGettingReady), findsOneWidget);
+      expect(find.text(Strings.photoNoCutout), findsNothing);
+      expect(photo.asIs, findsOneWidget);
+      return w;
+    }
+
+    testWidgets('it makes the picture by itself once it is there', (
+      tester,
+    ) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      final w = await open(tester, segmenter);
+      final pipeline = w.pipeline as FakePipeline;
+      await tester.pump(const Duration(seconds: 4));
+      expect(pipeline.made, 1);
+      segmenter.state = SegmenterState.ready;
+      pipeline.result = PhotoReady(tinyPng());
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(pipeline.made, 2);
+      expect(photo.keep, findsOneWidget);
+    });
+
+    testWidgets('the photo as it is stops the waiting', (tester) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      final w = await open(tester, segmenter);
+      await tester.tap(photo.asIs);
+      await tester.pumpAndSettle();
+      segmenter.state = SegmenterState.ready;
+      await tester.pump(const Duration(seconds: 8));
+      expect((w.pipeline as FakePipeline).made, 1);
+      expect(photo.keep, findsOneWidget);
+    });
+  });
+
+  group('ML Kit', () {
+    PlatformException said(String message) => PlatformException(
+      code: 'Subject segmentation failure!',
+      message: message,
+    );
+
+    test('its waiting words mean downloading, else not available', () {
+      expect(
+        mapSegmenterError(
+          said(
+            'Waiting for the subject segmentation optional module to be '
+            'downloaded. Please wait.',
+          ),
+        ),
+        isA<SegmenterDownloading>(),
+      );
+      final other = mapSegmenterError(said('Google Play services missing'));
+      expect(other, isA<SegmenterUnavailable>());
+      expect(other, isNot(isA<SegmenterDownloading>()));
+    });
+
+    for (final (play, matcher) in [
+      (true, isA<SegmenterDownloading>()),
+      (false, isNot(isA<SegmenterDownloading>())),
+    ]) {
+      test('waiting words on a phone with Google Play $play', () async {
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(MlKitSubjectSegmenter.channel, (
+          call,
+        ) async {
+          if (call.method == 'playServices') return play;
+          throw said('Waiting for the optional module to be downloaded.');
+        });
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(
+            MlKitSubjectSegmenter.channel,
+            null,
+          ),
+        );
+        await expectLater(
+          MlKitSubjectSegmenter(isAndroid: true).cutPixels(live.cutout),
+          throwsA(allOf(isA<SegmenterUnavailable>(), matcher)),
+        );
+      });
+    }
+  });
+
+  group('the status bar on a camera page', () {
+    for (final (brightness, after) in [
+      (Brightness.light, AppBars.afterCamera),
+      (Brightness.dark, AppBars.evening),
+    ]) {
+      testWidgets('light icons, and back afterwards (${brightness.name})', (
+        tester,
+      ) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await scan.pumpScan(
+          tester,
+          matcher: scan.ScriptedMatcher([scan.sure('alpha')]),
+        );
+        expect(SystemChrome.latestStyle, AppBars.camera);
+        expect(
+          SystemChrome.latestStyle!.statusBarIconBrightness,
+          Brightness.light,
+        );
+        await tester.tap(find.text(Strings.captureClose));
+        await tester.pumpAndSettle();
+        expect(SystemChrome.latestStyle, after);
+      });
+    }
+
+    testWidgets('the same on the my photo camera', (tester) async {
+      await photo.pumpDetail(tester, 'alpha');
+      await tester.tap(photo.add);
+      await tester.pumpAndSettle();
+      expect(SystemChrome.latestStyle, AppBars.camera);
+      await tester.tap(find.text(Strings.captureClose));
+      await tester.pumpAndSettle();
+      expect(SystemChrome.latestStyle, AppBars.afterCamera);
+    });
+  });
+
+  testWidgets('a refused camera says nothing about getting ready', (
+    tester,
+  ) async {
+    await live.openLive(
+      tester,
+      [live.always(const FrameUnavailable(FrameTimings()))],
+      segmenter: _Checkable(SegmenterState.downloading),
+      camera: FakeCameraGateway(
+        openFailure: const CameraGatewayException(
+          CameraFailure.permissionDenied,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanGettingReady), findsNothing);
+    expect(find.text(Strings.captureClose), findsOneWidget);
+  });
+
+  testWidgets('a refused camera has one Close and no Done', (tester) async {
+    await live.openLive(
+      tester,
+      [live.always(const FrameUnavailable(FrameTimings()))],
+      camera: FakeCameraGateway(
+        openFailure: const CameraGatewayException(
+          CameraFailure.permissionDenied,
+        ),
+      ),
+    );
+    expect(find.text(Strings.captureClose), findsOneWidget);
+    expect(find.text(Strings.scanDone).hitTestable(), findsNothing);
+    expect(find.text(Strings.scanGallery), findsOneWidget);
+    await tester.tap(find.text(Strings.captureClose));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanGallery), findsNothing);
+  });
+}

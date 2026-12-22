@@ -95,6 +95,7 @@ class _TopBar extends StatelessWidget {
     required this.onClose,
     required this.onDone,
     this.quiet = false,
+    this.showDone = true,
   });
 
   /// True while the height is wanted for what is below: no count.
@@ -103,6 +104,7 @@ class _TopBar extends StatelessWidget {
   final int count;
   final VoidCallback onClose;
   final VoidCallback? onDone;
+  final bool showDone;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +127,20 @@ class _TopBar extends StatelessWidget {
           );
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.s),
-      child: _BarLines(children: [close, ?tag, done]),
+      // Hidden, not gone: the bar lays out Done as its last child.
+      child: _BarLines(
+        children: [
+          close,
+          ?tag,
+          Visibility(
+            visible: showDone,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: done,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -269,7 +284,11 @@ class _Controls extends StatelessWidget {
     required this.onScanAgain,
     required this.onMore,
     required this.onSearch,
+    this.onFindByName,
   });
+
+  /// The other way to add a mug while the camera is getting ready, or null.
+  final VoidCallback? onFindByName;
 
   final bool busy;
 
@@ -363,6 +382,15 @@ class _Controls extends StatelessWidget {
                     ?undo,
                     if (status case (final String text, final bool working))
                       _Pill(text: text, working: working),
+                    if (onFindByName case final VoidCallback find)
+                      PencilButton(
+                        key: const ValueKey('scan-find'),
+                        glyph: PencilGlyph.search,
+                        primary: false,
+                        maxLines: 3,
+                        onPressed: find,
+                        label: Strings.addListTitle,
+                      ),
                     if (strip.isNotEmpty)
                       _Strip(
                         mugs: strip,

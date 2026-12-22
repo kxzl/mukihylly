@@ -109,7 +109,7 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
 ) {
   final c = style.colors;
   return {
-    'paper': (PaperPainter(style), [('wash', PaperPainter(style, wash: 0.7))]),
+    'paper': (PaperPainter(style), const []),
     'card': (
       CardPainter(style),
       [

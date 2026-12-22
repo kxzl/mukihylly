@@ -1159,7 +1159,7 @@ class PencilSignTitle extends StatelessWidget {
 /// screen readers. Put it on paper or a card.
 ///
 /// With [onScene] the title stands on a non-hanging paper tag, for a title
-/// over the scene or a washed scene (art pass 2, N2): no text ever stands
+/// over the scene (art pass 2, N2): no text ever stands
 /// straight on the scene. The tag is as wide as the title (rounded up to
 /// [PencilTokens.tagWidthBucket]) and wraps a long title within its parent.
 class PencilSectionTitle extends StatelessWidget {

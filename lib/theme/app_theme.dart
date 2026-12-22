@@ -1451,10 +1451,6 @@ abstract final class PencilTokens {
   /// How long after a tap on the heart its fill still counts as from the tap.
   static const Duration starBurstTapWindow = Duration(seconds: 1);
 
-  /// The paper wash over the scene behind a note-pad page (Settings, Scenery,
-  /// Say thanks, About): paper at this alpha, one flat rect.
-  static const double sceneWash = 0.45;
-
   /// Text field: side padding, the gap after the icon, the room under the
   /// text for the underline, and the padding above and below the text
   /// (15 + 18 + 15 makes a 48 dp tap target).

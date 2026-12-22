@@ -126,16 +126,12 @@ List<Offset> _grow(List<Offset> poly, double d) {
   ];
 }
 
-/// The page: paper and a faint ink grain (no scene behind it). With [wash]
-/// below 1 it is the flat paper wash over a scene: the paper at that alpha,
-/// one rect, then the grain.
+/// The page: paper and a faint ink grain (no scene behind it).
 class PaperPainter extends PencilPiecePainter {
-  PaperPainter(super.style, {this.wash = 1});
-
-  final double wash;
+  PaperPainter(super.style);
 
   @override
-  Object get cacheKey => (style, wash);
+  Object get cacheKey => style;
 
   /// Two draws: not worth a cached picture per page size (the keyboard
   /// changes the size every frame).
@@ -145,11 +141,8 @@ class PaperPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final r = Offset.zero & size;
-    canvas.drawRect(
-      r,
-      Paint()..color = style.colors.paper.withValues(alpha: wash),
-    );
-    if (style.isDark && wash == 1) paintLampPool(canvas, size);
+    canvas.drawRect(r, Paint()..color = style.colors.paper);
+    if (style.isDark) paintLampPool(canvas, size);
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }

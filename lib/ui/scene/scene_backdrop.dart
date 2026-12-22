@@ -10,7 +10,6 @@ import '../../models/app_settings.dart';
 import '../../models/scene_art.dart';
 import '../../theme/app_theme.dart';
 import '../collection_scope.dart';
-import '../pencil/pencil_painters.dart' show PaperPainter;
 import '../scene_scope.dart';
 import 'scene_diorama.dart';
 import 'scene_front.dart';
@@ -27,18 +26,13 @@ import 'scene_precache.dart';
 /// when the scene pack comes or goes ([ScenePackLibrary]): a pack scene that
 /// is gone gives way to the random pick.
 ///
-/// With [wash] above 0 a flat paper wash lies over the scene: the paper at
-/// that alpha in one rect, plus the faint grain (no Opacity, no layer). It
-/// is there while the art loads too, so the page never flashes.
-///
 /// [layers] splits the scene for a page with a front layer: `back` here
 /// behind the body, `front` in a [SceneFront] above it. The front part has
-/// no paper and no wash: it is only the front strips on a see-through box.
+/// no paper: it is only the front strips on a see-through box.
 class SceneBackdrop extends StatefulWidget {
   const SceneBackdrop({
     super.key,
     this.scroll,
-    this.wash = 0,
     this.layers = SceneLayers.all,
     this.frontExtent,
   });
@@ -51,9 +45,6 @@ class SceneBackdrop extends StatefulWidget {
 
   /// The scroll offset of the page's list, passed on to [SceneDiorama].
   final ValueListenable<double>? scroll;
-
-  /// Alpha of the paper wash over the scene, 0 for none.
-  final double wash;
 
   /// True when [context] has what the backdrop needs (the collection and the
   /// scene session). Without them a page shows plain paper instead.
@@ -161,18 +152,7 @@ class _SceneBackdropState extends State<SceneBackdrop> {
       return IgnorePointer(child: scene);
     }
     return IgnorePointer(
-      child: ColoredBox(
-        color: colors.paper,
-        child: widget.wash <= 0
-            ? scene
-            : CustomPaint(
-                foregroundPainter: PaperPainter(
-                  context.pencil,
-                  wash: widget.wash,
-                ),
-                child: scene,
-              ),
-      ),
+      child: ColoredBox(color: colors.paper, child: scene),
     );
   }
 }

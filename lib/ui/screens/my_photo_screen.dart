@@ -263,22 +263,23 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       ),
     };
     final diagnostics = _services?.diagnostics;
-    return SubPage(
+    final page = SubPage.slivers(
       title: Strings.photoTitle,
-      // The readout only in a phone test build.
-      body: diagnostics == null
-          ? body
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                body,
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: DiagnosticsPanel(diagnostics: diagnostics),
-                ),
-              ],
-            ),
+      slivers: [SliverToBoxAdapter(child: body)],
     );
+    // The readout only in a phone test build.
+    return diagnostics == null
+        ? page
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              page,
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: DiagnosticsPanel(diagnostics: diagnostics),
+              ),
+            ],
+          );
   }
 }
 
@@ -287,17 +288,15 @@ class _Working extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: PencilCard(
         padding: const EdgeInsets.all(AppSpacing.l),
-        child: PencilCard(
-          padding: const EdgeInsets.all(AppSpacing.l),
-          child: Text(
-            Strings.photoWorking,
-            key: const ValueKey('photo-working'),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
+        child: Text(
+          Strings.photoWorking,
+          key: const ValueKey('photo-working'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
         ),
       ),
     );
@@ -317,39 +316,37 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.l,
-          children: [
-            PencilCard(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: Text(
-                message,
-                key: const ValueKey('photo-message'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.l,
+        children: [
+          PencilCard(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: Text(
+              message,
+              key: const ValueKey('photo-message'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
-            // Retaking is the main tap; the photo as it is is the other way.
+          ),
+          // Retaking is the main tap; the photo as it is is the other way.
+          PencilButton(
+            key: const ValueKey('photo-retake'),
+            onPressed: onRetake,
+            label: Strings.photoRetake,
+          ),
+          if (onUseAsIs != null)
             PencilButton(
-              key: const ValueKey('photo-retake'),
-              onPressed: onRetake,
-              label: Strings.photoRetake,
+              key: const ValueKey('photo-as-is'),
+              index: 1,
+              primary: false,
+              onPressed: onUseAsIs,
+              label: Strings.photoUseAsIs,
             ),
-            if (onUseAsIs != null)
-              PencilButton(
-                key: const ValueKey('photo-as-is'),
-                index: 1,
-                primary: false,
-                onPressed: onUseAsIs,
-                label: Strings.photoUseAsIs,
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -372,7 +369,7 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     // The picture sits on a card: the card's padding comes off its side.
-    final size = (width - 2 * AppSpacing.l - 2 * AppSpacing.m).clamp(
+    final size = (width - SubPage.margin().horizontal - 2 * AppSpacing.m).clamp(
       160.0,
       340.0,
     );
@@ -389,45 +386,43 @@ class _Preview extends StatelessWidget {
       onPressed: onKeep,
       label: Strings.photoKeep,
     );
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.l,
-          children: [
-            Center(
-              child: PencilCard(
-                carriesText: false,
-                child: Semantics(
-                  label: Strings.photoPreviewLabel,
-                  image: true,
-                  child: MugImage(
-                    key: const ValueKey('photo-preview'),
-                    image: MemoryImage(png),
-                    size: size,
-                    cutout: cutout,
-                  ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.l,
+        children: [
+          Center(
+            child: PencilCard(
+              carriesText: false,
+              child: Semantics(
+                label: Strings.photoPreviewLabel,
+                image: true,
+                child: MugImage(
+                  key: const ValueKey('photo-preview'),
+                  image: MemoryImage(png),
+                  size: size,
+                  cutout: cutout,
                 ),
               ),
             ),
-            if (stack)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s,
-                children: [keep, retake],
-              )
-            else
-              Row(
-                spacing: AppSpacing.m,
-                children: [
-                  Expanded(child: retake),
-                  Expanded(child: keep),
-                ],
-              ),
-          ],
-        ),
+          ),
+          if (stack)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.s,
+              children: [keep, retake],
+            )
+          else
+            Row(
+              spacing: AppSpacing.m,
+              children: [
+                Expanded(child: retake),
+                Expanded(child: keep),
+              ],
+            ),
+        ],
       ),
     );
   }

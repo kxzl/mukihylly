@@ -76,16 +76,6 @@ void main() {
     expect(row.right, lessThanOrEqualTo(360 - BookTokens.stackEdge));
   });
 
-  testWidgets('the old body form keeps the old page until package D moves '
-      'its screens', (tester) async {
-    await pump(tester, const SubPage(title: 'Old', body: Text('inside')));
-
-    expect(find.text('inside'), findsOneWidget);
-    expect(find.byType(BookPage), findsNothing);
-    expect(find.byType(DogEarBack), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   for (final scale in [1.0, 2.0]) {
     testWidgets('a long title wraps and does not overflow (scale $scale)', (
       tester,

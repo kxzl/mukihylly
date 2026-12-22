@@ -84,7 +84,7 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 **Round 4 pieces** (art pass 2, 2026-12-09, `#/kit2`):
 
 - `PencilSectionTitle(text, onScene: true)`: the title on a non-hanging paper tag, for a title over the scene or the
-  washed scene (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
+  scene (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
 - `PencilStarBurst(filled: on, child: heart)`: three lamp stars pop round a heart once when a tap fills it, in 260 ms
   (scale, rise and fade: transform and opacity only). Never on the first build, never when the heart fills from
   elsewhere (an undo or a sync right after a tap), never under reduced motion. The stars are drawn in the overlay,

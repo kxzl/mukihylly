@@ -1,3 +1,7 @@
+// The bake is heavy: on a busy machine the default 30 s was too close.
+@Timeout(Duration(minutes: 2))
+library;
+
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -82,10 +86,14 @@ void main() {
       'folder of tools/recognition/out, then this test runs.';
 
   group('the fast match picture', () {
+    // Both pictures of each mug, made once for the two tests that compare them.
+    late final renders = [
+      for (final mug in _mugs())
+        (renderMatchInput(mug), bakeStyleC(mug, seedName: 'x')),
+    ];
+
     test('is 512 px square, with the mug where the bake puts it', () {
-      for (final mug in _mugs()) {
-        final fast = renderMatchInput(mug);
-        final baked = bakeStyleC(mug, seedName: 'x');
+      for (final (fast, baked) in renders) {
         expect(fast.width, 512);
         expect(fast.height, 512);
         // The same mug box: both stand on the same foot line, centred.
@@ -108,9 +116,7 @@ void main() {
     });
 
     test('has the colours and the look of the bake at network size', () {
-      for (final mug in _mugs()) {
-        final fast = renderMatchInput(mug);
-        final baked = bakeStyleC(mug, seedName: 'x');
+      for (final (fast, baked) in renders) {
         expect(_histCosine(fast, baked), greaterThan(0.99));
         expect(_tensorDiff(fast, baked), lessThan(0.12));
       }

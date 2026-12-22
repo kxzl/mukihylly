@@ -28,8 +28,9 @@ class GhostMug extends StatelessWidget {
   Widget build(BuildContext context) => PencilPressable(
     onTap: onTap,
     semanticLabel: Strings.addLabel,
-    builder: (context, press, lift, focused) => SizedBox(
+    builder: (context, press, lift, focused) => Container(
       height: size,
+      padding: const EdgeInsets.only(bottom: PencilPopUp.mugSlotRoom),
       child: Align(
         alignment: Alignment.bottomCenter,
         child: PencilLiftChild(

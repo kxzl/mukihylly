@@ -4,7 +4,11 @@ import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/catalog_images.dart';
+import '../data/pack_file.dart' show MugFoot, parseMugFoot;
 import '../models/mug.dart';
+
+/// One picture of the preview's local pack.
+typedef LocalPackEntry = ({String name, bool cutout, MugFoot? foot});
 
 /// Preview only (`?pack=local`): gives the sample mugs the pictures of a pack
 /// folder served next to the page, `localpack/index.json` and the files it
@@ -20,15 +24,15 @@ class LocalPackImages extends CatalogImages {
     required this.base,
   });
 
-  /// Entry name and cut-out flag by mug id.
-  final Map<String, ({String name, bool cutout})> byMug;
+  /// Entry name, cut-out flag and foot by mug id.
+  final Map<String, LocalPackEntry> byMug;
 
   /// The folder the pictures are served from.
   final Uri base;
 
   /// Reads `<base>/index.json` and deals its entries out to [mugIds]. Null when
   /// there is no index, so the preview runs on as before.
-  static Future<Map<String, ({String name, bool cutout})>?> deal(
+  static Future<Map<String, LocalPackEntry>?> deal(
     Uri base,
     List<String> mugIds,
   ) async {
@@ -45,10 +49,14 @@ class LocalPackImages extends CatalogImages {
     final entries = [
       for (final e in list)
         if (e is Map && e['name'] is String)
-          (name: e['name'] as String, cutout: e['cutout'] == true),
+          (
+            name: e['name'] as String,
+            cutout: e['cutout'] == true,
+            foot: parseMugFoot(e['foot']),
+          ),
     ];
     if (entries.isEmpty) return null;
-    final out = <String, ({String name, bool cutout})>{};
+    final out = <String, LocalPackEntry>{};
     var next = 0;
     for (var i = 0; i < mugIds.length; i++) {
       if (i % 5 == 4) continue;
@@ -71,4 +79,7 @@ class LocalPackImages extends CatalogImages {
 
   @override
   bool isCutout(Mug mug) => byMug[mug.id]?.cutout ?? false;
+
+  @override
+  MugFoot? footOf(Mug mug) => byMug[mug.id]?.foot;
 }

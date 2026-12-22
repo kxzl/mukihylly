@@ -420,7 +420,11 @@ length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), th
 image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
 `"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
-in the footprint of a pencil mug. A photo of the user's own carries the same flag as `photoCutout` in its collection
+in the footprint of a pencil mug. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
+the picture is a close cut: only the china, the handle opening open, no paper and no shadow. `foot` is where the mug
+touches the shelf, and the app draws the small hatched shadow there. An app that does not know `foot` draws the picture
+the same way without a shadow; a pack without `foot` is drawn as before. `catalog.vec` is never built from close cuts:
+the phone compares a scan in the paper look, so the vectors come from the master pack in that look. A photo of the user's own carries the same flag as `photoCutout` in its collection
 entry. The camera flow bakes it on the phone (`lib/logic/cutout_bake.dart`, same look as the Python tool, numbers in
 `lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG (stored as WebP, see the storage rule in section 6), in its own isolate,
 one bake at a time. When the segmenter fails, times out or its mask is refused, the picture is the print-card photo

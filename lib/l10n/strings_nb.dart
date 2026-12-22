@@ -252,12 +252,6 @@ const Map<String, String> stringsNb = {
   'scanSearchTitle': 'Finn kruset',
   'scanSearchEmpty': 'Ingen krus med det navnet',
   'scanOwnPhotoFailed': 'Lagt til med katalogbildet. Kruset på bildet ditt kunne ikke klippes ut.',
-  'scanAutoTitle': 'Legg til sikre treff automatisk',
-  'scanAutoOnState': 'Når kameraet er helt sikkert, legges kruset til med en gang. Du kan angre i noen sekunder.',
-  'scanAutoOffState':
-      'Kameraet spør «Er dette riktig krus?» før kruset legges til.',
-  'settingOn': 'På',
-  'settingOff': 'Av',
   'scanPrice': 'Veiledende pris: {price}',
   'scanSummaryCopy': 'Ekstra eksemplar',
   'quickScanTitle': 'Det kameraet trenger',

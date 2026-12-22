@@ -64,7 +64,6 @@ class AppSettings {
     this.treatUnlocked = false,
     this.treatMessageShown = false,
     this.reviewAsked = false,
-    this.autoAddScans = false,
     this.stampedMilestone = 0,
   });
 
@@ -117,7 +116,6 @@ class AppSettings {
       treatUnlocked: json['treatUnlocked'] == true,
       treatMessageShown: json['treatMessageShown'] == true,
       reviewAsked: json['reviewAsked'] == true,
-      autoAddScans: json['autoAddScans'] == true,
       stampedMilestone: stamped is int && stamped > 0 ? stamped : 0,
     );
   }
@@ -157,10 +155,6 @@ class AppSettings {
   /// once per install.
   final bool reviewAsked;
 
-  /// True when the quick scan adds a mug the matcher is sure of without
-  /// asking "is this the right mug?". Off by default.
-  final bool autoAddScans;
-
   /// The highest owned-count milestone (25, 50, ...) that got its stamp on the
   /// "Owned" slip, 0 for none. A milestone is stamped once, so marking and
   /// un-marking the same mug never stamps again.
@@ -181,7 +175,6 @@ class AppSettings {
     bool? treatUnlocked,
     bool? treatMessageShown,
     bool? reviewAsked,
-    bool? autoAddScans,
     int? stampedMilestone,
   }) => AppSettings(
     theme: theme ?? this.theme,
@@ -198,7 +191,6 @@ class AppSettings {
     treatUnlocked: treatUnlocked ?? this.treatUnlocked,
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
     reviewAsked: reviewAsked ?? this.reviewAsked,
-    autoAddScans: autoAddScans ?? this.autoAddScans,
     stampedMilestone: stampedMilestone ?? this.stampedMilestone,
   );
 
@@ -217,7 +209,6 @@ class AppSettings {
     'treatUnlocked': treatUnlocked,
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
-    'autoAddScans': autoAddScans,
     'stampedMilestone': stampedMilestone,
   };
 
@@ -238,7 +229,6 @@ class AppSettings {
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
-      other.autoAddScans == autoAddScans &&
       other.stampedMilestone == stampedMilestone;
 
   @override
@@ -257,7 +247,6 @@ class AppSettings {
     treatUnlocked,
     treatMessageShown,
     reviewAsked,
-    autoAddScans,
     stampedMilestone,
   );
 }

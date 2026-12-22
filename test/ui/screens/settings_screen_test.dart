@@ -294,19 +294,6 @@ void main() {
       expect(store.value.settings.currency, DisplayCurrency.sek);
     });
 
-    testWidgets('"Add sure matches automatically" is off, and saves at once', (
-      tester,
-    ) async {
-      final store = await pumpApp(tester, route: AppRoutes.myMugs);
-      expect(store.value.settings.autoAddScans, isFalse);
-      expect(find.text(Strings.scanAutoOffState), findsOneWidget);
-      await pick(tester, Strings.scanAutoTitle, Strings.settingOn);
-      expect(store.value.settings.autoAddScans, isTrue);
-      expect(find.text(Strings.scanAutoOnState), findsOneWidget);
-      await pick(tester, Strings.scanAutoTitle, Strings.settingOff);
-      expect(store.value.settings.autoAddScans, isFalse);
-    });
-
     testWidgets('the row and the pill show the stored choice', (tester) async {
       await pumpApp(
         tester,

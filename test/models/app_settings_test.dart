@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/collection_file.dart';
+import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 
 void main() {
@@ -49,28 +54,36 @@ void main() {
     expect(s.toJson(), isNot(contains('longPressHintViews')));
   });
 
-  group('autoAddScans', () {
-    test('is off by default and survives a round trip', () {
-      expect(const AppSettings().autoAddScans, isFalse);
-      const on = AppSettings(autoAddScans: true);
-      expect(on.toJson()['autoAddScans'], isTrue);
-      expect(AppSettings.fromJson(on.toJson()), on);
-    });
+  // The setting "Add sure matches automatically" is gone: the camera always
+  // asks. Phones and saved copies still hold its key.
+  test('a stored "autoAddScans" is ignored, whatever it says', () {
+    for (final old in [true, false, 'true', 1, null]) {
+      final s = AppSettings.fromJson({'autoAddScans': old, 'sort': 'year'});
+      expect(s, const AppSettings(sort: SortOrder.year), reason: '$old');
+      expect(s.toJson(), isNot(contains('autoAddScans')));
+    }
+  });
 
-    test('a missing or odd value reads as off and keeps the other fields', () {
-      expect(AppSettings.fromJson({'sort': 'year'}).autoAddScans, isFalse);
-      for (final bad in ['true', 1, null]) {
-        final s = AppSettings.fromJson({'autoAddScans': bad, 'sort': 'year'});
-        expect(s.autoAddScans, isFalse, reason: '$bad');
-        expect(s.sort, SortOrder.year);
-      }
-    });
-
-    test('copyWith and equality see it', () {
-      final on = const AppSettings().copyWith(autoAddScans: true);
-      expect(on.autoAddScans, isTrue);
-      expect(on, isNot(const AppSettings()));
-      expect(on.hashCode, const AppSettings(autoAddScans: true).hashCode);
-    });
+  test('a saved collection that had it on still loads whole', () async {
+    final dir = Directory.systemTemp.createTempSync('old-setting');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/user_data.json').writeAsStringSync(
+      jsonEncode({
+        'schema': CollectionStore.schema,
+        'entries': {
+          'a': {'mark': 'owned', 'added': '2026-12-01'},
+        },
+        'settings': {'autoAddScans': true, 'sort': 'year'},
+      }),
+    );
+    final store = CollectionStore(file: CollectionFile(() async => dir));
+    addTearDown(store.dispose);
+    await store.load();
+    expect(store.keptBadFile, isFalse);
+    expect(store.value.isOwned('a'), isTrue);
+    expect(store.value.settings.sort, SortOrder.year);
+    // A saved copy is read the same way.
+    final text = File('${dir.path}/user_data.json').readAsStringSync();
+    expect(store.decode(text)!.entries, hasLength(1));
   });
 }

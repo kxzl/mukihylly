@@ -1813,28 +1813,6 @@ abstract final class Strings {
     'Added with the catalog picture: your photo could not be cut out.',
   );
 
-  /// Settings row title.
-  static String get scanAutoTitle =>
-      _t('scanAutoTitle', 'Add sure matches automatically');
-
-  /// Settings row state when automatic add is on.
-  static String get scanAutoOnState => _t(
-    'scanAutoOnState',
-    'A mug the camera is sure of is added at once. Undo stays on screen for a few seconds.',
-  );
-
-  /// Settings row state when automatic add is off.
-  static String get scanAutoOffState => _t(
-    'scanAutoOffState',
-    'The camera asks "Is this the right mug?" before it adds.',
-  );
-
-  /// Chip: a setting is on.
-  static String get settingOn => _t('settingOn', 'On');
-
-  /// Chip: a setting is off.
-  static String get settingOff => _t('settingOff', 'Off');
-
   /// A day, as in "8 Dec 2026". The order and the month names are the
   /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),
   /// `{monthNumber}` and `{year}`.

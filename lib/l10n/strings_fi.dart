@@ -247,11 +247,6 @@ const Map<String, String> stringsFi = {
   'scanSearchEmpty': 'Ei mukia sillä nimellä',
   'scanOwnPhotoFailed':
       'Lisätty katalogin kuvalla: mukia ei voitu rajata kuvastasi.',
-  'scanAutoTitle': 'Lisää varmat osumat automaattisesti',
-  'scanAutoOnState': 'Muki, josta kamera on varma, lisätään heti. Kumoa-painike näkyy muutaman sekunnin.',
-  'scanAutoOffState': 'Kamera kysyy ”Onko tämä oikea muki?” ennen lisäämistä.',
-  'settingOn': 'Päällä',
-  'settingOff': 'Pois',
   'scanPrice': 'Ohjehinta: {price}',
   'scanSummaryCopy': 'Lisäkappale',
   'quickScanTitle': 'Kameran tarvitsemat tiedot',

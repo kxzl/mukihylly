@@ -252,12 +252,6 @@ const Map<String, String> stringsSv = {
   'scanSearchEmpty': 'Ingen mugg med det namnet',
   'scanOwnPhotoFailed':
       'Tillagd med katalogbilden. Muggen i ditt foto kunde inte klippas ut.',
-  'scanAutoTitle': 'Lägg till säkra träffar automatiskt',
-  'scanAutoOnState': 'Muggar som kameran är säker på läggs till direkt. Du kan ångra i några sekunder.',
-  'scanAutoOffState':
-      'Kameran frågar ”Är det här rätt mugg?” innan den lägger till.',
-  'settingOn': 'På',
-  'settingOff': 'Av',
   'scanPrice': 'Riktpris: {price}',
   'scanSummaryCopy': 'Extra exemplar',
   'quickScanTitle': 'Det kameran behöver',

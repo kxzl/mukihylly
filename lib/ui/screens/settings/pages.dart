@@ -172,8 +172,7 @@ class LookScreen extends StatelessWidget {
   }
 }
 
-/// Order and money: what the app opens with, the order, the money and the
-/// camera's own adding.
+/// Order and money: what the app opens with, the order and the money.
 class MyMugsScreen extends StatelessWidget {
   const MyMugsScreen({super.key});
 
@@ -225,18 +224,6 @@ class MyMugsScreen extends StatelessWidget {
           ],
           value: settings.currency,
           onChanged: (v) => change((s) => s.copyWith(currency: v)),
-        ),
-        SettingRow<bool>(
-          title: Strings.scanAutoTitle,
-          state: settings.autoAddScans
-              ? Strings.scanAutoOnState
-              : Strings.scanAutoOffState,
-          options: [
-            SegmentOption(false, Strings.settingOff),
-            SegmentOption(true, Strings.settingOn),
-          ],
-          value: settings.autoAddScans,
-          onChanged: (v) => change((s) => s.copyWith(autoAddScans: v)),
         ),
       ],
     );

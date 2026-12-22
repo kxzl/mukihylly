@@ -283,10 +283,8 @@ Made by the owner on 2026-12-03 unless noted.
   without it), "Scan again" and "Search" (the whole catalog by name; a pick there adds the mug and teaches the phone
   like a strip tap). A shutter or gallery photo's "No" lists the others with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
   again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
-  background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
-  automatically" is on (off by default); then a frame that passed the strict rule is baked (style C) and matched
-  again, and added with the catalog picture only when that match also passes the strict rule for the same mug;
-  otherwise, and for a mug that is sure only by its score, it asks. **The phone learns the user's mugs (owner,
+  background; the live cut-out if the full cut fails). It never adds by itself: it asks every time (owner, 2026-12-22;
+  the setting "Add sure matches automatically" is removed, and a stored `autoAddScans` is ignored). **The phone learns the user's mugs (owner,
   2026-12-20, `docs/plans/scan-strip-learn.md`):** when the user says which mug a live look shows (a strip tap, Yes on
   the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops

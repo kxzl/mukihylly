@@ -54,8 +54,7 @@ part 'scan_widgets.dart';
 /// to the catalog picture. Yes adds it (with its name, year, series and value
 /// from the catalog, the user's own cut-out kept as the photo) and shows an
 /// Undo chip; No shows the five likeliest to pick from, with "None of these".
-/// With the setting "Add sure matches automatically" on, the question is
-/// skipped. If the app is unsure for a few seconds, a strip of the three
+/// It never adds without that question. If the app is unsure for a few seconds, a strip of the three
 /// likeliest mugs shows above the controls, to tap.
 ///
 /// After a mug was dealt with, the same mug is not offered again until the
@@ -672,24 +671,7 @@ class _ScanScreenState extends State<ScanScreen>
       setState(() => _pill = ScanPill.fit);
       return;
     }
-    // The setting "Add sure matches automatically" adds at once, with the
-    // catalog picture, only a frame that passed the strict auto-add rule; a
-    // mug that is sure only by score (two frames over the ask score) asks.
-    if (CollectionScope.of(context).settings.autoAddScans &&
-        matched.result.autoAdd &&
-        matched.result.top.first.mugId == sure) {
-      unawaited(_addLive(mug, matched));
-    } else {
-      _ask(mug, matched);
-    }
-  }
-
-  static bool _hasAlpha(RgbaImage image) {
-    final px = image.pixels;
-    for (var i = 3; i < px.length; i += 4) {
-      if (px[i] != 255) return true;
-    }
-    return false;
+    _ask(mug, matched);
   }
 
   /// Logs how long the mug in the outline waited for its first answer, and
@@ -701,6 +683,14 @@ class _ScanScreenState extends State<ScanScreen>
       'first $what at ${DateTime.now().difference(seen).inMilliseconds} ms',
     );
     _seenAt = null;
+  }
+
+  static bool _hasAlpha(RgbaImage image) {
+    final px = image.pixels;
+    for (var i = 3; i < px.length; i += 4) {
+      if (px[i] != 255) return true;
+    }
+    return false;
   }
 
   void _ask(Mug mug, FrameMatched matched) {
@@ -715,54 +705,6 @@ class _ScanScreenState extends State<ScanScreen>
         live: matched,
       );
     });
-  }
-
-  /// Adds [mug] from the live loop with the catalog picture, the screen busy
-  /// meanwhile, once the style C bake of the cut-out says the same: the
-  /// auto-add rule was fitted on bakes, the loop matches a faster picture.
-  /// If the bake disagrees (another mug, or not sure), the card asks.
-  Future<void> _addLive(Mug mug, FrameMatched matched) async {
-    _logFirst('add');
-    _update(() => _working = true);
-    var sure = false;
-    try {
-      // A box-crop look has no cut-out to bake: cut the mug out of the
-      // frame first, as for the user's own photo.
-      var cut = matched.cutout;
-      final frame = matched.frame;
-      final region = matched.region;
-      if (!_hasAlpha(cut) && frame != null && region != null) {
-        cut = await _analyzer.cutPhoto(frame, region) ?? cut;
-        // The cut can take seconds: a screen left meanwhile has cancelled
-        // its bakes, so none may start now (review of #157).
-        if (!mounted) return;
-      }
-      final r = await widget.services.pipeline.bakeCutout(
-        cut,
-        seedName: 'scan-check-${_seq++}',
-      );
-      if (r is PhotoReady && r.cutout) {
-        final again = await widget.matcher.match(r.png);
-        diagnostics?.event(
-          'auto check on the bake: ${again.top.firstOrNull?.mugId} '
-          'auto ${again.autoAdd}',
-        );
-        sure = again.autoAdd && again.top.firstOrNull?.mugId == mug.id;
-      }
-    } catch (e) {
-      diagnostics?.event('auto check failed: $e');
-    }
-    if (!mounted) return;
-    if (!sure) {
-      _update(() => _working = false);
-      _ask(mug, matched);
-      return;
-    }
-    try {
-      await _addMug(mug, live: matched);
-    } finally {
-      if (mounted) _update(() => _working = false);
-    }
   }
 
   // ------------------------------------------------------------ a one-off scan
@@ -855,8 +797,7 @@ class _ScanScreenState extends State<ScanScreen>
     setState(() => _notice = message);
   }
 
-  /// The manual path's answer: a sure match asks "Is this the right mug?" (or
-  /// is added at once with the setting "Add sure matches automatically"), else
+  /// The manual path's answer: a sure match asks "Is this the right mug?", else
   /// the list.
   Future<void> _match(Uint8List png, {required bool gallery}) async {
     final MatchResult result;
@@ -880,19 +821,11 @@ class _ScanScreenState extends State<ScanScreen>
       _say(Strings.scanNoMatch);
     } else if (_photoRule.asksOnOneLook(result) &&
         result.top.first.mugId == mugs.first.id) {
-      if (result.autoAdd && CollectionScope.of(context).settings.autoAddScans) {
-        await _addMug(mugs.first, gallery: gallery);
-      } else {
-        _holdUndo(true);
-        _update(
-          () => _confirm = _Confirm(
-            mugs.first,
-            result,
-            png: png,
-            gallery: gallery,
-          ),
-        );
-      }
+      _holdUndo(true);
+      _update(
+        () =>
+            _confirm = _Confirm(mugs.first, result, png: png, gallery: gallery),
+      );
     } else {
       _update(() {
         _choices = mugs;

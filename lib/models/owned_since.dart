@@ -1,3 +1,5 @@
+import 'day.dart';
+
 /// When the user got a mug, as the user knows it. Most people owned their mugs
 /// long before they installed the app, so this is not the day the mark was
 /// set (that stays in `CollectionEntry.added`).
@@ -42,17 +44,9 @@ class OwnedSince {
     if (json == 'unknown') return const OwnedSince.unknown();
     final y = RegExp(r'^(\d{4})$').firstMatch(json);
     if (y != null) return OwnedSince.inYear(int.parse(y[1]!));
-    final d = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(json);
-    if (d != null) {
-      final year = int.parse(d[1]!);
-      final month = int.parse(d[2]!);
-      final day = int.parse(d[3]!);
-      final date = DateTime(year, month, day);
-      if (date.year == year && date.month == month && date.day == day) {
-        return OwnedSince.exact(date);
-      }
-    }
-    return const OwnedSince.app();
+    // Exactly `yyyy-mm-dd`: nothing may follow the day here.
+    final day = json.length == 10 ? parseDay(json) : null;
+    return day == null ? const OwnedSince.app() : OwnedSince.exact(day);
   }
 
   final OwnedSinceKind kind;
@@ -69,10 +63,7 @@ class OwnedSince {
     OwnedSinceKind.app => null,
     OwnedSinceKind.unknown => 'unknown',
     OwnedSinceKind.year => year.toString().padLeft(4, '0'),
-    OwnedSinceKind.exact =>
-      '${date!.year.toString().padLeft(4, '0')}-'
-          '${date!.month.toString().padLeft(2, '0')}-'
-          '${date!.day.toString().padLeft(2, '0')}',
+    OwnedSinceKind.exact => formatDay(date!),
   };
 
   /// The day to order by, or null when there is none ([OwnedSinceKind.unknown]

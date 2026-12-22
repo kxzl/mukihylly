@@ -1,3 +1,4 @@
+import 'day.dart';
 import 'owned_since.dart';
 
 /// What the user has said about one mug.
@@ -45,7 +46,7 @@ class CollectionEntry {
     final photoAt = json['photoAt'];
     return CollectionEntry(
       mark: mark,
-      added: (added is String ? parseDate(added) : null) ?? today,
+      added: (added is String ? parseDay(added) : null) ?? today,
       value: value is num && value.isFinite && value >= 0 ? value : null,
       // An old file has no currency: its values were all EUR.
       currency: currency is String && currency.isNotEmpty
@@ -249,31 +250,13 @@ class CollectionEntry {
     'value': ?value,
     if (value != null) 'currency': currency,
     'duplicates': duplicates,
-    'added': formatDate(added),
+    'added': formatDay(added),
     if (everOwned) 'everOwned': true,
     'ownedSince': ?since.toJson(),
     'note': ?note,
     'photo': ?photo,
     'photoAt': ?photoAt,
   };
-
-  /// `yyyy-mm-dd`.
-  static String formatDate(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
-
-  /// Reads `yyyy-mm-dd` (a longer ISO text is cut to its date), else null.
-  static DateTime? parseDate(String text) {
-    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
-    if (match == null) return null;
-    final y = int.parse(match[1]!);
-    final m = int.parse(match[2]!);
-    final d = int.parse(match[3]!);
-    final date = DateTime(y, m, d);
-    // DateTime rolls 2026-02-31 over to March: that is a bad date.
-    return date.year == y && date.month == m && date.day == d ? date : null;
-  }
 
   @override
   bool operator ==(Object other) =>

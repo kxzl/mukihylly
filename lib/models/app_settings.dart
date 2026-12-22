@@ -1,3 +1,5 @@
+import 'day.dart';
+
 /// Light or dark look. [system] follows the phone.
 enum ThemeSetting { system, light, dark }
 
@@ -211,7 +213,7 @@ class AppSettings {
     'sceneStyle': sceneStyle.name,
     'language': language,
     'unlockedScenes': unlockedScenes,
-    'firstRun': firstRun == null ? null : _day(firstRun!),
+    'firstRun': firstRun == null ? null : formatDay(firstRun!),
     'treatUnlocked': treatUnlocked,
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
@@ -267,9 +269,3 @@ bool _sameIds(List<String> a, List<String> b) {
   }
   return true;
 }
-
-/// A day as `2026-12-08`.
-String _day(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
-    '${d.month.toString().padLeft(2, '0')}-'
-    '${d.day.toString().padLeft(2, '0')}';

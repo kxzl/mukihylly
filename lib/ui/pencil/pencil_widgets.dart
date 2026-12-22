@@ -187,6 +187,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.index = 0,
     this.glyph,
     this.pullTab = false,
+    this.maxLines = 1,
   });
 
   final String label;
@@ -202,6 +203,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   /// The place among its neighbours: seeds the cut, so two buttons side by
   /// side differ.
   final int index;
+
+  /// The most lines the label wraps to before it is cut.
+  final int maxLines;
 
   bool get _washed => primary && onPressed != null;
 
@@ -277,8 +281,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                     disabled: onPressed == null,
                     Text(
                       label,
-                      maxLines: 1,
+                      maxLines: maxLines,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                       style: pencilLabelStyle(
                         context,
                         AppTextSizes.button,

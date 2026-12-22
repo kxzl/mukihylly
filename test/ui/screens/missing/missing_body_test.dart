@@ -583,7 +583,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(Strings.markOwned), findsOneWidget);
+    expect(find.text(Strings.iHaveMug), findsOneWidget);
   });
 
   testWidgets('a long catalog builds only the rows on screen', (tester) async {

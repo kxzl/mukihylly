@@ -825,6 +825,15 @@ abstract final class DetailBookTokens {
 
   /// The side of the dot before a retired mug's year.
   static const double retiredDot = 10;
+
+  /// The least height of the "I have this mug" button.
+  static const double mainButton = 64;
+
+  /// The minus and plus of "How many" (the icon is the sticker button's).
+  static const double stepper = 56;
+
+  /// The tick before "You have this mug".
+  static const double tick = 36;
 }
 
 /// Sticker and sticky-note shape tokens (style guide section 4).

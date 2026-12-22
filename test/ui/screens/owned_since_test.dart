@@ -76,7 +76,7 @@ Finder _rowText(String text) =>
 void main() {
   test('every new text is translated into nb, fi and sv', () {
     const keys = [
-      'ownedLabel',
+      'ownedWhen',
       'ownedSinceYear',
       'ownedDateUnknown',
       'ownedChange',
@@ -121,9 +121,9 @@ void main() {
       expect(Strings.ownedSinceYear(2015), 'Since 2015');
     });
 
-    testWidgets('unknown shows Owned with no date', (tester) async {
+    testWidgets('unknown shows the label with no date', (tester) async {
       await _pump(tester, _owned(since: const OwnedSince.unknown()));
-      expect(_rowText(Strings.ownedLabel), findsOneWidget);
+      expect(_rowText(Strings.ownedWhen), findsOneWidget);
       expect(_rowText(Strings.ownedDateUnknown), findsOneWidget);
       expect(find.text(Strings.detailAdded), findsNothing);
     });

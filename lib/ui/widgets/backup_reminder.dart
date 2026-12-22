@@ -150,7 +150,8 @@ class _BackupReminderHostState extends State<BackupReminderHost>
         ReminderKind.changes => Strings.remindChanges(due.count),
         ReminderKind.month => Strings.remindMonth(due.since!),
         ReminderKind.never => Strings.remindNever(
-          CollectionScope.of(context).entries.length,
+          CollectionScope.of(context).ownedCount,
+          wanted: CollectionScope.of(context).wishlistIds.length,
         ),
         ReminderKind.copyStopped => Strings.remindCopyStopped,
       },

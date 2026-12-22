@@ -42,9 +42,10 @@ Future<FakeCameraGateway> _open(
   FakeCameraGateway? camera,
   String language = 'en',
   String? name,
+  Size phone = _phone,
 }) async {
   tester.view
-    ..physicalSize = _phone * 2
+    ..physicalSize = phone * 2
     ..devicePixelRatio = 2
     ..padding = const FakeViewPadding(top: 48, bottom: 96)
     ..viewPadding = const FakeViewPadding(top: 48, bottom: 96);
@@ -157,8 +158,190 @@ void _expectClearOfBar(WidgetTester tester, Finder finder) {
   }
 }
 
+/// Frames from [from] to [from] + [ms], so a second look comes after the first.
+Future<void> _feedFrom(
+  WidgetTester tester,
+  FakeCameraGateway camera,
+  int from,
+  int ms,
+) async {
+  for (var at = from + 400; at <= from + ms; at += 400) {
+    camera.emit(live.frame(at));
+    await tester.pump();
+    await tester.pump();
+  }
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+/// Adds Alpha with "Yes", so the Undo chip is up, then shows a second mug: its
+/// question is on screen.
+Future<FakeCameraGateway> _secondQuestion(
+  WidgetTester tester, {
+  required UiSize size,
+  required double font,
+  String language = 'en',
+  Size phone = _phone,
+}) async {
+  var id = 'alpha';
+  _script(() => live.matched(live.strict(id)));
+  final camera = await _open(
+    tester,
+    size: size,
+    font: font,
+    language: language,
+    phone: phone,
+  );
+  await _feed(tester, camera, 2000);
+  await tester.tap(_key('scan-confirm-yes'));
+  await tester.pump();
+  await pumpUntil(
+    tester,
+    () => _key('scan-undo-chip').evaluate().isNotEmpty,
+    reason: 'the Undo chip',
+  );
+  id = 'gamma';
+  await _feedFrom(tester, camera, 6000, 6000);
+  expect(_key('scan-confirm'), findsOneWidget);
+  return camera;
+}
+
 void main() {
   setUpAll(loadBundledFonts);
+
+  for (final (size, font) in [
+    (UiSize.extraLarge, 1.0),
+    (UiSize.normal, 2.0),
+    (UiSize.large, 2.0),
+    (UiSize.extraLarge, 2.0),
+  ]) {
+    for (final language in ['en', 'nb', 'fi', 'sv']) {
+      testWidgets('320, ${size.name}, font $font, $language: Close and Done '
+          'are whole', (tester) async {
+        addTearDown(() => L10n.setLanguage('en'));
+        const phone = Size(320, 740);
+        // With nothing added and with the count between them.
+        _script(live.always(live.matched(live.strict('alpha'))));
+        final camera = await _open(
+          tester,
+          size: size,
+          font: font,
+          language: language,
+          phone: phone,
+        );
+        final close = find.byTooltip(Strings.captureClose);
+        void whole() {
+          for (final button in [close, base.done]) {
+            final rect = tester.getRect(button);
+            expect(rect.left, greaterThanOrEqualTo(0));
+            expect(rect.right, lessThanOrEqualTo(phone.width));
+            expect(rect.height, greaterThanOrEqualTo(48));
+            _expectWhole(tester, button);
+          }
+          expect(
+            tester.getRect(close).overlaps(tester.getRect(base.done)),
+            isFalse,
+          );
+          expect(tester.takeException(), isNull);
+        }
+
+        whole();
+        expect(close.hitTestable(), findsOneWidget);
+        expect(base.done.hitTestable(), findsOneWidget);
+        await _feed(tester, camera, 2000);
+        await tester.tap(_key('scan-confirm-yes'));
+        await tester.pump();
+        await pumpUntil(
+          tester,
+          () => _key('scan-undo-chip').evaluate().isNotEmpty,
+          reason: 'the Undo chip',
+        );
+        whole();
+        expect(_key('scan-count').hitTestable(), findsOneWidget);
+        expect(close.hitTestable(), findsOneWidget);
+        expect(base.done.hitTestable(), findsOneWidget);
+        await tester.pump(const Duration(seconds: 30));
+      });
+    }
+  }
+
+  for (final (size, font) in [
+    for (final size in UiSize.values)
+      for (final font in [1.0, 2.0]) (size, font),
+  ]) {
+    for (final width in [320.0, 360.0]) {
+      for (final language in ['en', 'fi']) {
+        testWidgets('second mug, ${size.name}, font $font, ${width.toInt()}, '
+            '$language: the Undo chip covers neither the question nor the '
+            'likely mugs', (tester) async {
+          addTearDown(() => L10n.setLanguage('en'));
+          await _secondQuestion(
+            tester,
+            size: size,
+            font: font,
+            language: language,
+            phone: Size(width, _phone.height),
+          );
+          final chip = _key('scan-undo-chip');
+          expect(chip, findsNothing, reason: 'the chip over the question');
+          for (final key in ['yes', 'no', 'own']) {
+            _expectReachable(tester, _key('scan-confirm-$key'));
+          }
+          // Held, not run out, however long the question stays.
+          await tester.pump(const Duration(seconds: 30));
+          await tester.tap(_key('scan-confirm-no'));
+          await tester.pumpAndSettle();
+          expect(chip, findsOneWidget);
+          // One scroll holds the chip and the likely mugs, so neither lies on
+          // the other.
+          final list = find.ancestor(
+            of: _key('scan-strip'),
+            matching: find.byType(SingleChildScrollView),
+          );
+          expect(find.descendant(of: list, matching: chip), findsOneWidget);
+          expect(
+            tester.getRect(chip).overlaps(tester.getRect(_key('scan-strip'))),
+            isFalse,
+          );
+          expect(tester.getSize(list).height, greaterThanOrEqualTo(80));
+          expect(base.shutter.hitTestable(), findsOneWidget);
+          expect(base.gallery.hitTestable(), findsOneWidget);
+          for (final key in ['scan-strip-beta', 'scan-search']) {
+            await tester.ensureVisible(_key(key));
+            await tester.pumpAndSettle();
+            expect(_key(key).hitTestable(), findsOneWidget);
+          }
+          await tester.ensureVisible(base.undo);
+          await tester.pumpAndSettle();
+          expect(base.undo.hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pump(const Duration(seconds: 30));
+        });
+      }
+    }
+  }
+
+  for (final list in ['scan-more', 'scan-search']) {
+    testWidgets('the Undo chip is away while $list is open, and comes back', (
+      tester,
+    ) async {
+      await _secondQuestion(tester, size: UiSize.extraLarge, font: 1);
+      await tester.tap(_key('scan-confirm-no'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key(list));
+      await tester.pumpAndSettle();
+      await tester.tap(_key(list));
+      await tester.pumpAndSettle();
+      expect(_key('scan-undo-chip'), findsNothing);
+      await tester.pump(const Duration(seconds: 30));
+      final back = _key(list == 'scan-more' ? 'scan-none' : 'scan-search-back');
+      await tester.ensureVisible(back);
+      await tester.pumpAndSettle();
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(base.undo.hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+    });
+  }
 
   for (final (name, size, font) in [
     ('Normal', UiSize.normal, 1.0),

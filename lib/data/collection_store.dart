@@ -97,6 +97,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   int _dataRevision = 0;
   int _replaced = 0;
   bool _keptBadFile = false;
+
+  /// The set-aside files that hold the collection as it was while
+  /// [keptBadFile] was true: putting one back makes it true again.
+  final Set<String> _unsolved = {};
   bool _readOnly = false;
   bool _moveFailed = false;
   Future<void> _writing = Future.value();
@@ -121,8 +125,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   final ValueNotifier<bool> _saveFailed = ValueNotifier(false);
 
   /// True when [load] found a file it could not read and moved it aside
-  /// (`user_data.json.bad`), so the collection started empty. The automatic
-  /// copy then keeps every older backup file instead of pruning them.
+  /// (`user_data.json.bad`), so the collection started empty. False again once
+  /// a copy or a set-aside collection takes its place; an Undo of that makes it
+  /// true again.
   bool get keptBadFile => _keptBadFile;
 
   /// True when the file was there but could not be read or set aside (an I/O
@@ -484,11 +489,13 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// are set aside for Undo ([undoable]) and returned. Throws like
   /// [restoreSetAside].
   Future<SetAsideCollection> replaceAll(CollectionState state) async {
-    return _swap(
+    final replaced = await _swap(
       () => file.stage(encode(state)),
       keepForUndo: true,
       byUndo: false,
     );
+    _swapped(replaced);
+    return replaced;
   }
 
   /// The newest set-aside collection (see [CollectionFile.setAside]) that this
@@ -496,6 +503,15 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// are in [undoable].
   Future<SetAsideCollection?> newestSetAside() async =>
       (await _setAside()).where((a) => a.until == null).firstOrNull;
+
+  /// [newestSetAside], but only when nothing was set aside after it, not even
+  /// a file this app cannot read; else null.
+  Future<SetAsideCollection?> lastSetAside() async {
+    final aside = await newestSetAside();
+    if (aside == null) return null;
+    final all = await file.setAside();
+    return all.isEmpty || all.first.path == aside.file.path ? aside : null;
+  }
 
   /// The collections that a copy, or an Undo, replaced: each can be put back
   /// with [restoreSetAside] until [SetAsideCollection.until]. Newest first.
@@ -536,8 +552,20 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// [readOnly] and the next start finishes it.
   Future<void> restoreSetAside(SetAsideCollection aside) async {
     final undo = aside.until != null;
-    await _swap(() async => aside.file, keepForUndo: undo, byUndo: true);
-    if (!undo) _keptBadFile = false;
+    final replaced = await _swap(
+      () async => aside.file,
+      keepForUndo: undo,
+      byUndo: true,
+    );
+    _swapped(replaced, from: aside.file);
+  }
+
+  /// Moves [keptBadFile] along with the collections of a swap: [from] came
+  /// back (null: a copy did), [replaced] went out.
+  void _swapped(SetAsideCollection replaced, {File? from}) {
+    final had = _keptBadFile;
+    _keptBadFile = from != null && _unsolved.remove(from.path);
+    if (had) _unsolved.add(replaced.file.path);
   }
 
   /// Makes the collection in the file [incoming] gives the current one, and

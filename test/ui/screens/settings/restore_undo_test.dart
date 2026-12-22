@@ -27,6 +27,11 @@ Map<String, CollectionEntry> _mugs(int n) => {
     'm$i': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
 };
 
+Map<String, CollectionEntry> _wishes(int n) => {
+  for (var i = 0; i < n; i++)
+    'w$i': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
+};
+
 /// A store and a service that swap collections in memory.
 class _Store extends CollectionStore {
   _Store({int mugs = 52, String language = 'en'})
@@ -124,6 +129,7 @@ Future<(_Store, _Service)> _open(
   String language = 'en',
   int mugs = 52,
   void Function(_Store store)? before,
+  BackupStatus? status,
 }) async {
   tester.view
     ..physicalSize = const Size(360, 740)
@@ -134,14 +140,15 @@ Future<(_Store, _Service)> _open(
   addTearDown(store.dispose);
   before?.call(store);
   final service = _Service(store);
-  final status = BackupStatus();
-  addTearDown(status.dispose);
-  _copy = _Copy(backup: service, status: status);
+  final known = status ?? BackupStatus();
+  addTearDown(known.dispose);
+  _copy = _Copy(backup: service, status: known);
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: sampleCatalog()),
       collection: store,
       backup: service,
+      backupStatus: known,
       autoCopy: _copy,
     ),
   );
@@ -281,6 +288,36 @@ void main() {
     });
   }
 
+  for (final (unread, answer, after) in [
+    (true, 'keep', false),
+    (true, 'undo', true),
+    (true, 'undo fails', false),
+    (false, 'undo', false),
+  ]) {
+    testWidgets('unread notice $unread, $answer: cleared while the note is '
+        'open, $after after', (tester) async {
+      final status = BackupStatus()..setUnreadNotice(unread);
+      final (_, service) = await _open(tester, status: status);
+      await _tap(tester, Strings.importTitle);
+      await _tap(tester, Strings.importReplace);
+      // Killed here, the next start shows no card over the restored mugs.
+      expect(find.text(Strings.importDoneTitle), findsOneWidget);
+      expect(status.unreadNotice, isFalse);
+      if (answer == 'undo fails') {
+        service.undoError = const FileSystemException('write');
+      }
+      await tester.tap(
+        find.widgetWithText(
+          PencilButton,
+          answer == 'keep' ? Strings.importKeep : Strings.undo,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(status.unreadNotice, after);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+  }
+
   testWidgets('the note is one a screen reader reads and can answer', (
     tester,
   ) async {
@@ -357,4 +394,78 @@ void main() {
     expect(store.value.entries, hasLength(145));
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
+
+  // Owned mugs are counted, and the wishlist is named apart.
+  for (final (language, held) in [
+    (
+      'en',
+      [
+        '1 mug',
+        '9 mugs',
+        '9 mugs, 3 on the wishlist',
+        '3 mugs on the wishlist',
+      ],
+    ),
+    (
+      'nb',
+      ['1 krus', '9 krus', '9 krus, 3 på ønskelisten', '3 krus på ønskelisten'],
+    ),
+    (
+      'fi',
+      [
+        '1 muki',
+        '9 mukia',
+        '9 mukia, toivelistalla 3',
+        'toivelistalla 3 mukia',
+      ],
+    ),
+    (
+      'sv',
+      [
+        '1 mugg',
+        '9 muggar',
+        '9 muggar, 3 på önskelistan',
+        '3 muggar på önskelistan',
+      ],
+    ),
+  ]) {
+    for (final (i, (owned, wanted)) in [
+      (1, 0),
+      (9, 0),
+      (9, 3),
+      (0, 3),
+    ].indexed) {
+      testWidgets('the undo row and question count $owned owned, $wanted '
+          'wanted: $language', (tester) async {
+        await _open(
+          tester,
+          language: language,
+          before: (store) {
+            store.value = CollectionState(
+              entries: {..._mugs(owned), ..._wishes(wanted)},
+              settings: store.value.settings,
+              loaded: true,
+            );
+            store.swap(_mugs(2));
+          },
+        );
+        final state = Strings.undoRestoreState(
+          _day,
+          owned,
+          _until,
+          wanted: wanted,
+        );
+        expect(state, contains(' (${held[i]}). '));
+        await tester.scrollUntilVisible(
+          find.text(state),
+          120,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await _tap(tester, Strings.undoRestoreTitle);
+        // The question says the day it is asked, so only its start is fixed.
+        expect(find.textContaining(' (${held[i]}). '), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }

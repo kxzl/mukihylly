@@ -117,13 +117,15 @@ void main() {
     final store = await _pump(tester, _aside());
     expect(find.text(Strings.restoreAsideTitle), findsOneWidget);
     expect(
-      find.text(Strings.restoreAsideState(DateTime(2026, 12, 15), 3)),
+      find.text(
+        Strings.restoreAsideState(DateTime(2026, 12, 15), 2, wanted: 1),
+      ),
       findsOneWidget,
     );
 
     await tester.tap(find.text(Strings.restoreAsideTitle));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.restoreAsideBody(3)), findsOneWidget);
+    expect(find.text(Strings.restoreAsideBody(2, wanted: 1)), findsOneWidget);
     // Cancel changes nothing.
     await tester.tap(find.text(Strings.importCancel));
     await tester.pumpAndSettle();

@@ -143,7 +143,7 @@ void main() {
 
       final chip = find.widgetWithText(PencilChip, Strings.filterWishlist);
       expect(tester.widget<PencilChip>(chip).selected, isTrue);
-      expect(find.text(Strings.noMatchFilters), findsOneWidget);
+      expect(find.text(Strings.wishlistEmpty), findsOneWidget);
     });
 
     testWidgets('the plain missing route has the Wishlist chip off', (

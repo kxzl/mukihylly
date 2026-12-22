@@ -124,6 +124,7 @@ Future<(_Store, _Service)> _open(
   String language = 'en',
   int mugs = 52,
   void Function(_Store store)? before,
+  BackupStatus? status,
 }) async {
   tester.view
     ..physicalSize = const Size(360, 740)
@@ -134,14 +135,15 @@ Future<(_Store, _Service)> _open(
   addTearDown(store.dispose);
   before?.call(store);
   final service = _Service(store);
-  final status = BackupStatus();
-  addTearDown(status.dispose);
-  _copy = _Copy(backup: service, status: status);
+  final known = status ?? BackupStatus();
+  addTearDown(known.dispose);
+  _copy = _Copy(backup: service, status: known);
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: sampleCatalog()),
       collection: store,
       backup: service,
+      backupStatus: known,
       autoCopy: _copy,
     ),
   );
@@ -278,6 +280,36 @@ void main() {
       _onScreen(tester, Strings.importCancel);
       _onScreen(tester, Strings.switchBackYes);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (unread, answer, after) in [
+    (true, 'keep', false),
+    (true, 'undo', true),
+    (true, 'undo fails', false),
+    (false, 'undo', false),
+  ]) {
+    testWidgets('unread notice $unread, $answer: cleared while the note is '
+        'open, $after after', (tester) async {
+      final status = BackupStatus()..setUnreadNotice(unread);
+      final (_, service) = await _open(tester, status: status);
+      await _tap(tester, Strings.importTitle);
+      await _tap(tester, Strings.importReplace);
+      // Killed here, the next start shows no card over the restored mugs.
+      expect(find.text(Strings.importDoneTitle), findsOneWidget);
+      expect(status.unreadNotice, isFalse);
+      if (answer == 'undo fails') {
+        service.undoError = const FileSystemException('write');
+      }
+      await tester.tap(
+        find.widgetWithText(
+          PencilButton,
+          answer == 'keep' ? Strings.importKeep : Strings.undo,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(status.unreadNotice, after);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
     });
   }
 

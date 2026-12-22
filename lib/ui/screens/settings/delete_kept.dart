@@ -35,13 +35,13 @@ Future<bool> askDeleteKept(
             label: Strings.deleteKept,
             primary: false,
             index: 1,
-            onPressed: () => _answer(context, true),
+            onPressed: () => Navigator.of(context).pop(true),
           ),
           // The safe answer is the coloured one, as a tap outside and Back are.
           PencilButton(
             pullTab: true,
             label: Strings.importKeep,
-            onPressed: () => _answer(context, false),
+            onPressed: () => Navigator.of(context).pop(false),
           ),
         ],
       );
@@ -60,13 +60,6 @@ Future<bool> askDeleteKept(
   }
   if (context.mounted) _say(context, Strings.deleteKeptDone);
   return true;
-}
-
-/// Closes the question once: a second tap must not close the page under it.
-void _answer(BuildContext context, bool delete) {
-  if (ModalRoute.of(context)?.isCurrent ?? false) {
-    Navigator.of(context).pop(delete);
-  }
 }
 
 bool _cannotDelete(BuildContext context) {

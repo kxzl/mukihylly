@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/backup_service.dart';
 import 'package:mukihylly/data/backup_status.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 
 import '../helpers/failing_disk.dart';
 import '../helpers/undo_phone.dart';
+import '../helpers/wait_for.dart';
 
 /// "Delete these": the user deletes a collection that a copy replaced
 /// (`restore_undo_crash_test.dart` has every kill and error).
@@ -216,6 +218,31 @@ void main() {
     expect(swaps, greaterThan(0));
   });
 
+  test('a swap that begins during a delete waits for its end', () async {
+    final (_, _, aside) = await kept();
+    final documents = Directory(phone.docs.path);
+    final file = _HeldFile(() async => documents);
+    final store = CollectionStore(
+      file: file,
+      saveDelay: const Duration(days: 1),
+      now: () => phone.now,
+    );
+    addTearDown(store.dispose);
+    await store.load();
+    final deleting = store.deleteKept(aside);
+    await file.held.future;
+    final swapping = expectLater(store.restoreSetAside(aside), refused);
+    await letItNotHappen();
+    expect(file.swaps, 0);
+    expect(store.readOnly, isFalse);
+    file.gate.complete();
+    await deleting;
+    await swapping;
+    expect(store.readOnly, isFalse);
+    expect(store.value.entries.keys, ['b', 's']);
+    expect(phone.tree()['photos/b.webp'], 'b of copy');
+  });
+
   test('not while a copy is saved to the folder', () async {
     final (store, service, aside) = await kept();
     final status = BackupStatus(now: () => phone.now);
@@ -287,6 +314,33 @@ void main() {
     final (store, _) = await open();
     expect(await store.undoable(), isEmpty);
   });
+}
+
+/// Holds a delete open until [gate], and counts the swaps that begin.
+class _HeldFile extends CollectionFile {
+  _HeldFile(super.documents);
+
+  final Completer<void> gate = Completer<void>();
+  final Completer<void> held = Completer<void>();
+  int swaps = 0;
+
+  @override
+  Future<void> deleteKept(
+    File aside, {
+    required DateTime at,
+    required DateTime now,
+    required bool Function(String document) isSame,
+  }) async {
+    held.complete();
+    await gate.future;
+    return super.deleteKept(aside, at: at, now: now, isSame: isSame);
+  }
+
+  @override
+  Future<File> freeSetAside() {
+    swaps++;
+    return super.freeSetAside();
+  }
 }
 
 class _SlowFolder extends FolderCopyPlatform {

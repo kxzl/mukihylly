@@ -1439,6 +1439,10 @@ abstract final class Strings {
     'The camera is switched off for this app. Turn it on in the phone settings to take a photo.',
   );
 
+  /// The button on the camera-off page.
+  static String get captureOpenSettings =>
+      _t('captureOpenSettings', 'Open phone settings');
+
   /// The phone has no usable camera.
   static String get captureNoCamera =>
       _t('captureNoCamera', 'This phone has no camera we can use.');

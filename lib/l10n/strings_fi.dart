@@ -350,6 +350,7 @@ const Map<String, String> stringsFi = {
   'captureShutter': 'Ota kuva',
   'captureClose': 'Sulje',
   'capturePermissionDenied': 'Kamera on kytketty pois tältä sovellukselta. Ota se käyttöön puhelimen asetuksista, niin voit ottaa kuvan.',
+  'captureOpenSettings': 'Avaa asetukset',
   'captureNoCamera': 'Tässä puhelimessa ei ole käytettävissä olevaa kameraa.',
   'captureError': 'Kamera ei toiminut. Sulje tämä näkymä ja yritä uudelleen.',
   'photoAdd': 'Lisää oma kuvani',

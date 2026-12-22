@@ -360,6 +360,7 @@ const Map<String, String> stringsSv = {
   'captureShutter': 'Ta foto',
   'captureClose': 'Stäng',
   'capturePermissionDenied': 'Kameran är avstängd för den här appen. Slå på den i telefonens inställningar för att ta ett foto.',
+  'captureOpenSettings': 'Öppna inställningarna',
   'captureNoCamera': 'Den här telefonen har ingen kamera som vi kan använda.',
   'captureError':
       'Kameran fungerade inte. Stäng den här skärmen och försök igen.',

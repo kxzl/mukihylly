@@ -356,6 +356,7 @@ const Map<String, String> stringsNb = {
   'captureShutter': 'Ta bilde',
   'captureClose': 'Lukk',
   'capturePermissionDenied': 'Kameraet er slått av for denne appen. Slå det på i telefonens innstillinger for å ta bilde.',
+  'captureOpenSettings': 'Åpne innstillingene',
   'captureNoCamera': 'Denne telefonen har ikke noe kamera vi kan bruke.',
   'captureError': 'Kameraet fungerte ikke. Lukk denne skjermen og prøv igjen.',
   'photoAdd': 'Legg til bildet mitt',

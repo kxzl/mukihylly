@@ -1,11 +1,14 @@
 package dev.example.mukihylly
 
 import android.graphics.Bitmap
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
@@ -38,6 +41,14 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
             .setMethodCallHandler(folderCopy::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/phone_settings")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "openAppSettings") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                result.success(openAppSettings())
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/segmenter")
             .setMethodCallHandler { call, result -> segment(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/photo_encoder")
@@ -67,6 +78,16 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
             }
+    }
+
+    /** This app's page in the phone's settings. False when the phone has none. */
+    private fun openAppSettings(): Boolean = try {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+        )
+        true
+    } catch (e: Exception) {
+        false
     }
 
     /**

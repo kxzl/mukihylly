@@ -162,21 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // inside the page ([BookTabs.insetOf]), around the header.
     final header = BackupReminderHost(
       child: TreatMessageHost(
-        child: AnniversaryHost(
-          child: LateNightHost(
-            child: BookHeader(
-              title: Strings.appName,
-              signSize: AppTextSizes.headline,
-              // The strings of the sign stay short: they only need to reach the top.
-              stringLength: 6,
-              ribbon: RibbonBookmark(
-                label: Strings.navSettings,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.settings),
-              ),
-            ),
-          ),
-        ),
+        child: AnniversaryHost(child: LateNightHost(child: _PageHeader(tab))),
       ),
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
@@ -242,6 +228,36 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The sign of one page says where you are. The shelf says how many mugs
+/// stand on it; an empty shelf keeps the app's name.
+class _PageHeader extends StatelessWidget {
+  const _PageHeader(this.tab);
+
+  final HomeTab tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final owned = tab == HomeTab.shelf
+        ? CollectionScope.of(context).ownedCount
+        : 0;
+    return BookHeader(
+      title: switch (tab) {
+        HomeTab.shelf => owned == 0 ? Strings.appName : Strings.tabShelf,
+        HomeTab.missing => Strings.tabMissing,
+        HomeTab.overview => Strings.navOverview,
+      },
+      subtitle: owned == 0 ? null : Strings.mugCount(owned),
+      signSize: AppTextSizes.headline,
+      // The strings of the sign stay short: they only need to reach the top.
+      stringLength: 6,
+      ribbon: RibbonBookmark(
+        label: Strings.navSettings,
+        onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
       ),
     );
   }

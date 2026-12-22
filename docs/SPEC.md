@@ -24,7 +24,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Track mugs: browse a catalog, search by name |
 | MUST | Totally free, no mug limit, no account. No functionality is ever locked |
 | MUST | Owned and wishlist marks on every mug, shown on the list and the detail screen |
-| MUST | "Not yet owned" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
+| MUST | "Missing" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
 | MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
 | MUST | Catalog with name, year, series, edition and a rough value range per mug |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
@@ -113,8 +113,13 @@ Made by the owner on 2026-12-03 unless noted.
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
      `FolderCopyPlatform` until the iOS build exists (security-scoped bookmark).
-  Texts (en, nb, fi, sv): "Your data stays on your phone" (Settings and About), the reminder, the checklist
-  "Getting a new phone? Five steps" and the "no guarantees, no promised uptime" note in About, worded "made by a small
+  The page "Keep my mugs safe" says when the last copy was made ("Last copy: never.") and has one main button,
+  "Save a copy now"; the automatic copy to a folder is the second choice. After the share sheet closes the app says
+  only what it knows: "The copy was made. Check that you can find it." or that it was not sent anywhere. Bringing a
+  copy back asks first with the numbers on the phone and in the copy, and says it cannot be undone: an import keeps no
+  set-aside copy of what it replaces.
+  Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
+  steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
   app was rejected: it adds an account and Play Services, does not work on iPhone and would likely break "no data
   collected".
@@ -212,19 +217,19 @@ Made by the owner on 2026-12-03 unless noted.
      image (the user's own photos stay), and the phone keeps the flag offline. Set it back to `true` after steps 1 to 3.
   5. Delete the old pack and picture from the host (Cloudflare Pages deploy or R2 object), keep pictures out of the
      public repository (no binaries, `AGENTS.md`), and answer the issue.
-- **Not yet owned:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
+- **Missing:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
   seasonal or limited). The filters are one button, "Show only...", that names what is chosen, and a Wishlist chip
   (with large text the wishlist is behind the button too). Pictures are in full colour. A row does not say "in shops
   now".
 - **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
   and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
   have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
-  opened from the shelf and from Not yet owned, which has no search field of its own.
+  opened from the shelf and from Missing, which has no search field of its own.
 - **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
   shelf scrolls (on a screen under 480 dp high they scroll with it), also on a shelf filtered to a series. The ghost
   mug stays. The empty shelf has its own two buttons instead of these.
 - **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug and "Add a mug", the empty shelf, the
-  camera's download page) and "Find a mug" (shelf, Not yet owned) open the same page, and Back returns to where the
+  camera's download page) and "Find a mug" (shelf, Missing) open the same page, and Back returns to where the
   user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
   services); "Find by name" on that download page then goes back to the same Find page.
 - **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
@@ -237,8 +242,12 @@ Made by the owner on 2026-12-03 unless noted.
   functionality is ever locked. A second set of scenes unlocks for everyone after 14 days of use or 10 owned mugs,
   together with a gentle store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because
   store policy forbids it. There are no in-app purchases and no external donation link in the app.
-- **Settings:** one small, cute screen: scenery, catalog refresh, backup export and import, image pack download and
-  remove, about.
+- **Settings:** a contents page. Text size and language are set on it; then one line each, with its state in words:
+  Keep my mugs safe, Pictures and camera (downloads and the mug list), Look (scenery, light or dark, motion),
+  Order and money (opens with, sort, currency, automatic add), Say thanks and About.
+- **Page names:** the tabs are "My mugs", "Missing" and "Overview" and the sign says the page you are on (an empty
+  shelf keeps the app name; "My mugs" has the number of mugs under it). Every icon that does something has a word:
+  "Settings" on the ribbon, "Back" on the folded corner.
 - **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
   trademark line, the mug picture line and the contact / report link (see Fan app safeguards), non-profit, free of ads,
   purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the
@@ -413,7 +422,7 @@ Manifest (`manifest.json`, next to the catalog on the host):
   differs from the one it installed (or, for a file put there by hand, its size differs), checks size and SHA-256 and
   that the vectors were made with the model (size and the first 8 bytes of its SHA-256, from the vector header), and
   only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
-  for a tap (the camera's page, or Settings, Quick scan data); a new vector file (about 0.5 MB) is fetched by itself after a catalog
+  for a tap (the camera's page, or Settings, What the camera needs); a new vector file (about 0.5 MB) is fetched by itself after a catalog
   refresh when both files are already there. The app makes its matcher again when the files change (`MatcherHost`): a match that runs finishes on the old one, the next uses the new files, with no restart. A learned reference of another model is dropped.
 - `sponsors` is the list for the "Thank you, sponsors" page (About): `{"schema":1,"updated":"...","sponsors":[{"name":
   "..."}]}`, public GitHub sponsors only, made by `tools/sponsors/fetch_sponsors.py` and published with the catalog

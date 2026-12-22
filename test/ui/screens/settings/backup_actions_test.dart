@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -30,6 +31,7 @@ class FakeBackup extends BackupService {
     this.inspectError,
     this.applyError,
     this.exportError,
+    this.sent = true,
   }) : super(
          documents: () async => Directory.systemTemp,
          temp: () async => Directory.systemTemp,
@@ -40,6 +42,7 @@ class FakeBackup extends BackupService {
   final Object? inspectError;
   final Object? applyError;
   final Object? exportError;
+  final bool sent;
   int picks = 0;
   int inspects = 0;
   int applies = 0;
@@ -52,9 +55,10 @@ class FakeBackup extends BackupService {
   };
 
   @override
-  Future<void> exportAndShare() async {
+  Future<bool> exportAndShare() async {
     exports++;
     if (exportError != null) throw exportError!;
+    return sent;
   }
 
   @override
@@ -77,22 +81,24 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   Object? inspectError,
   Object? applyError,
   Object? exportError,
+  bool sent = true,
+  bool readOnly = false,
 }) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final store = fakeCollection(
-    entries: {
-      'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
-      'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
-    },
-  );
+  final entries = {
+    'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+    'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
+  };
+  final store = readOnly ? _ReadOnlyStore() : fakeCollection(entries: entries);
   final backup = FakeBackup(
     store: store,
     picked: picked,
     inspectError: inspectError,
     applyError: applyError,
     exportError: exportError,
+    sent: sent,
   );
   await tester.pumpWidget(
     MukihyllyApp(
@@ -103,9 +109,24 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   );
   tester
       .state<NavigatorState>(find.byType(Navigator))
-      .pushNamed(AppRoutes.settings);
+      .pushNamed(AppRoutes.safe);
   await tester.pumpAndSettle();
   return (store, backup);
+}
+
+/// A session that could not read the collection.
+class _ReadOnlyStore extends CollectionStore {
+  _ReadOnlyStore()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    value = const CollectionState(loaded: true);
+    addTearDown(dispose);
+  }
+
+  @override
+  bool get readOnly => true;
 }
 
 /// A file that only has a path: the fake service never opens it.
@@ -120,16 +141,46 @@ class _Path implements File {
 }
 
 void main() {
+  testWidgets('a session that cannot save says so before the file picker', (
+    tester,
+  ) async {
+    final (_, backup) = await pumpSettings(tester, readOnly: true);
+
+    await tester.tap(find.text(Strings.importTitle));
+    await tester.pumpAndSettle();
+
+    expect(backup.picks, 0);
+    expect(find.text(Strings.importConfirmTitle), findsNothing);
+    // On the page's restore notice and on the sticky note.
+    expect(find.text(Strings.collectionReadOnly), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   group('Export my collection', () {
     testWidgets('writes the backup and shares it', (tester) async {
       final (_, backup) = await pumpSettings(tester);
 
-      await tester.tap(find.text(Strings.exportTitle));
+      await tester.tap(find.text(Strings.copyNow));
       await tester.pump();
 
       expect(backup.exports, 1);
       expect(find.text(Strings.comingLater), findsNothing);
       expect(find.text(Strings.exportFailed), findsNothing);
+      await tester.pump();
+      expect(find.text(Strings.copyMade), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('a closed share sheet is not called a copy', (tester) async {
+      await pumpSettings(tester, sent: false);
+
+      await tester.tap(find.text(Strings.copyNow));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(Strings.copyNotSent), findsOneWidget);
+      expect(find.text(Strings.copyMade), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('says so when the file cannot be made', (tester) async {
@@ -138,7 +189,7 @@ void main() {
         exportError: const FileSystemException('disk full'),
       );
 
-      await tester.tap(find.text(Strings.exportTitle));
+      await tester.tap(find.text(Strings.copyNow));
       await tester.pump();
       await tester.pump();
 
@@ -154,7 +205,7 @@ void main() {
         tester,
         exportError: const BackupException(BackupProblem.unreadable),
       );
-      await tester.tap(find.text(Strings.exportTitle));
+      await tester.tap(find.text(Strings.copyNow));
       await tester.pump();
       await tester.pump();
       expect(find.text(Strings.importUnreadable), findsOneWidget);
@@ -178,8 +229,8 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(PencilButton), findsAtLeastNWidgets(2));
       expect(find.text(Strings.importConfirmBody), findsOneWidget);
-      expect(find.text(Strings.importFileHas(12, 3)), findsOneWidget);
-      expect(find.text(Strings.importYouHave(2)), findsOneWidget);
+      expect(find.text(Strings.importFileHas(9, 0, 3)), findsOneWidget);
+      expect(find.text(Strings.importYouHave(1, 1)), findsOneWidget);
       // Nothing is replaced while the dialog is up.
       expect(backup.applies, 0);
 
@@ -229,7 +280,7 @@ void main() {
 
       expect(backup.applies, 1);
       expect(find.text(Strings.importConfirmTitle), findsNothing);
-      expect(find.text(Strings.importDone(12, 3)), findsOneWidget);
+      expect(find.text(Strings.importDone(9, 3)), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
     });
 
@@ -355,7 +406,7 @@ void main() {
       );
       tester
           .state<NavigatorState>(find.byType(Navigator))
-          .pushNamed(AppRoutes.settings);
+          .pushNamed(AppRoutes.safe);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(Strings.importTitle));
@@ -371,7 +422,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text(Strings.importConfirmTitle), findsOneWidget);
-      expect(find.text(Strings.importFileHas(0, 1)), findsOneWidget);
+      expect(find.text(Strings.importFileHas(0, 0, 1)), findsOneWidget);
 
       await tester.tap(find.text(Strings.importCancel));
       await tester.pumpAndSettle();

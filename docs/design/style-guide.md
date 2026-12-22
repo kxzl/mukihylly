@@ -92,8 +92,8 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 - `SceneThumb(sceneId:, style:)`: the scene's own art (sky and strips, the evening art at night) as a tiny diorama in
   the photo plate, each picture decoded at plate size. Flat colours only while the scene list loads.
 - Placeholder mug (`MugPicture`): colour by series, so a series reads as one family (a mug with no series by its
-  id); pattern and shape by its place in its series (`MugPicture.patternOf`, `shapeOf`; owner decision P). Not yet
-  in effect on every screen: the shelf, Not yet owned and Mug detail still pass the old colour step
+  id); pattern and shape by its place in its series (`MugPicture.patternOf`, `shapeOf`; owner decision P). Missing
+  in effect on every screen: the shelf, Missing and Mug detail still pass the old colour step
   (`placeholderSlot`, `placeholderSlots`) until the R5-B follow-up removes it.
 - `PencilChip(selectedTint:)`: the selected wash, lavender by default; spruce on a lavender note.
 - `PencilDoodle.note(kind)`: the eight tiny note doodles of section 8.
@@ -198,10 +198,10 @@ Book map:
 | Screen | The page | Stands up | Printed |
 |---|---|---|---|
 | Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | "Add a mug" and "Find a mug" (pinned), mug names (16 dp) under each step |
-| Not yet owned | Low wall (21 %) | Mugs on small tabs, heart discs, the chosen filter | "Find a mug", "Show only...", names, meta, dotted rules |
+| Missing | Low wall (21 %) | Mugs on small tabs, heart discs, the chosen filter | "Find a mug", "Show only...", names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, critter | The state as a sentence, verb buttons, How many, the worth slip, the note, facts |
-| Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
+| Settings and its pages, About, Say thanks, My photo | Low wall (21 %), endpaper print | A small doodle per contents line, chosen options | Lines and rows split by rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
 | Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The heading and the two add buttons |
 | Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
@@ -227,8 +227,8 @@ edge and, under the bottom bar on Home, the bottom edge (`PageStackEdge`). Back 
 Rules:
 
 - **Crease height at rest**, as a share of the page height (`BookTokens.crease*`): Home Shelf 0.36, Overview 0.26,
-  Not yet owned 0.21, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
-  only (the header's height plus 8). On Shelf and Not yet owned that starts at large text (`UiScale.isRoomy`: 1.3
+  Missing 0.21, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
+  only (the header's height plus 8). On Shelf and Missing that starts at large text (`UiScale.isRoomy`: 1.3
   times, or under 340 dp wide), where the list also ends above the tabs.
 - **Scroll.** The floor sheet scrolls with the list and slides up over the stage, so far layers are overtaken by near
   ones; its top stops at the header band. The wall moves at 0.25 of the scroll, the far strip at 0.45, the mid strips at
@@ -361,7 +361,7 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
 - **Bottom bar** (owner pick B, 2026-12-19; it supersedes the index tabs of D2, which are dropped). A short torn paper
   strip, at most 300 dp wide, floating 10 dp above the bottom edge over the page stack. The top edge is torn (a rough
   lighter fibre layer under it, no pencil line there); the sides and the bottom are scissor cut with a two-pass
-  pencil line; flat paper-edge sliver, faint grain. Three slots: Shelf (lamp), Not yet owned (heart), Overview
+  pencil line; flat paper-edge sliver, faint grain. Three slots: My mugs (lamp), Missing (heart), Overview
   (spruce), each a pencil icon over its label. The chosen item is a die-cut sticker disc in its tint, hatched in a
   ring at the edge, with a 3 dp paper margin, a pencil line and a flat shadow (3, 4), popping 18 dp above the strip;
   its icon rises into it with one overshoot when tapped (a transform only; reduced motion: it jumps). The others are
@@ -374,17 +374,20 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
   buttons, "Show a mug to the camera" and "Find by name" (each an icon, a title of 19 dp and a line of 18 dp), and
-  Cancel; the name opens Find a mug. The choice is the same whether the scanner is on the phone or not; without it the
+  Cancel; the name opens Find a mug. The choice is the same whether the camera has what it needs or not; without it the
   camera's line says what it needs and how big. A shelf filtered to one series has no ghost mug (it has the two
   buttons). On the empty shelf it is the only mug, between the cat and the dog.
-  Every way to find by name (this choice, the empty shelf, the camera's download page, the shelf's and Not yet owned's
+  Every way to find by name (this choice, the empty shelf, the camera's download page, the shelf's and Missing's
   "Find a mug") opens that one page, and Back returns to where the user was. Its "Add with the camera" also works
   before the download; asked from there, the download page's "Find by name" goes back to it.
   There are no first-run tips: the empty shelf explains itself with its heading and two worded buttons (owner: tips
   are a sign of a design that is not clear).
-- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp
-  hit area (`RibbonBookmark`).
-- **Dog-ear.** Back on every pushed page: the top-left corner folded over, 48 dp, with the back glyph (`DogEarBack`).
+- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 32 dp gear
+  with the word "Settings" under it, at least 60 x 96 dp and wider for a longer word (`RibbonBookmark`).
+- **Dog-ear.** Back on every pushed page: the top-left corner folded over, at least 80 x 64 dp, active to the very edge
+  of the screen, a 32 dp arrow with the word "Back" (`DogEarBack`).
+- **Words on pieces.** Tabs, ribbon and Back use 16 sp, grow to about 21 dp on screen, stay on one line and shrink
+  rather than break (`cappedTextScaler`). Tab icons are 32 dp; the strip uses the page width (at most 480 dp).
 - **Sticky note.** Near-square note in a tint, radius 2 dp, a strip of drawn tape or a pin on top, fixed tilt between
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
@@ -558,12 +561,12 @@ Warm and cosy, short, no puns. Buttons stay plain verbs.
 | Catalog updated | New mugs have arrived. |
 | Something failed | That did not work. Your mugs are safe. |
 
-## 12. Settings: the note pad
+## 12. Settings: the contents page
 
-The inside cover: the scene under a paper wash, one pinned sticky note per group in the note tints. Each note has a
-hand-lettered title, a tiny doodle, and its rows as pencil-ruled lines. Choices with 2 or 3 options are inline pill
-chips; longer lists (scenes) open their own note. On a lavender note a selected chip takes the spruce wash
-(`PencilChip(selectedTint:)`), so the state shows by more than the tick; lamp is too light for cream text at night.
+The inside cover. Text size and language are chip groups on the first page; every other group is one line with a small
+doodle, its name, its state in words and a forward mark, and opens a short page of rows split by pencil rules. The
+doodle gives its room away at large text. Choices with 2 or 4 options are inline chips; longer lists (scenes) open
+their own page.
 
 ## 13. Performance
 

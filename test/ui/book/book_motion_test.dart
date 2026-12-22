@@ -293,7 +293,7 @@ void main() {
     expect(_moving(tester), isNotEmpty, reason: 'the old page folds');
     await tester.pumpAndSettle();
     expect(find.text('pushed body'), findsOneWidget);
-    expect(find.text('Back'), findsNothing, reason: 'the dog-ear has no text');
+    expect(find.text('Back'), findsOneWidget, reason: 'Back is said in words');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));

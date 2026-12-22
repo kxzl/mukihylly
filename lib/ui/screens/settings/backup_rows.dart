@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/backup_size.dart';
-import '../../../data/backup_status.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
@@ -15,9 +14,8 @@ import 'setting_row.dart';
 import 'setting_segments.dart';
 import 'setting_text.dart';
 
-/// "Your data stays on your phone": what no account and no data collected mean
-/// for a lost phone, and that Android's own backup is a bonus nobody can
-/// check. Printed text, no button.
+/// Who has the mugs, in plain words: only the owner, and Android's own backup
+/// is a bonus nobody can check. Printed text, no button.
 class DataStaysRow extends StatelessWidget {
   const DataStaysRow({super.key});
 
@@ -27,8 +25,6 @@ class DataStaysRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(Strings.backupStaysTitle, style: settingTitle(context)),
-        const SizedBox(height: AppSpacing.xs),
         Text(Strings.backupStaysBody, style: soft),
         const SizedBox(height: AppSpacing.s),
         Text(Strings.backupAndroidNote, style: soft),
@@ -37,10 +33,9 @@ class DataStaysRow extends StatelessWidget {
   }
 }
 
-/// The "Export my collection" row. Its state line says when the last backup
-/// file was made.
-class BackupFileRow extends StatelessWidget {
-  const BackupFileRow({super.key});
+/// What is true about copies now, and the one main button that makes one.
+class CopyNowRow extends StatelessWidget {
+  const CopyNowRow({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -48,12 +43,26 @@ class BackupFileRow extends StatelessWidget {
     return ListenableBuilder(
       listenable: status,
       builder: (context, _) {
-        final last = status.lastFileAt;
-        return NoteRow(
-          title: Strings.exportTitle,
-          state: last == null ? Strings.exportState : Strings.exportLast(last),
-          arrow: true,
-          onTap: () => exportBackup(context),
+        final last = status.lastBackupAt;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (last == null) ...[
+              Text(Strings.onlyOnPhone, style: settingTitle(context)),
+              Text(Strings.lastCopyNever, style: settingState(context)),
+            ] else ...[
+              Text(Strings.lastCopyOn(last), style: settingTitle(context)),
+              if (status.unsaved > 0)
+                Text(Strings.changesSinceCopy, style: settingState(context)),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            PencilButton(
+              label: Strings.copyNow,
+              onPressed: () => exportBackup(context),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(Strings.exportState, style: settingState(context)),
+          ],
         );
       },
     );
@@ -92,7 +101,7 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
     final problem = written == true ? null : status.problem;
     var message = Strings.copySaved;
     if (problem != null) {
-      message = _problemText(problem);
+      message = copyProblemText(problem);
     } else if (written == false) {
       // Nothing was copied: say why in one line, never "saved".
       final store = CollectionScope.storeOf(context);
@@ -107,11 +116,6 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
       isError: problem != null,
     );
   }
-
-  String _problemText(CopyProblem problem) => switch (problem) {
-    CopyProblem.lost => Strings.copyProblemLost,
-    CopyProblem.failed => Strings.copyProblemFailed,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +138,7 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
         return NoteRow(
           title: Strings.copyTitle,
           state: lines.join('\n'),
-          error: problem == null ? null : _problemText(problem),
+          error: problem == null ? null : copyProblemText(problem),
           actions: [
             if (folder == null)
               PencilButton(
@@ -147,7 +151,7 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
             else ...[
               PencilButton(
                 pullTab: true,
-                label: Strings.copyNow,
+                label: Strings.copyFolderNow,
                 onPressed: _busy
                     ? null
                     : () => _run(copy.copyNow, announce: true),

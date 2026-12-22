@@ -187,7 +187,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.index = 0,
     this.glyph,
     this.pullTab = false,
-    this.maxLines = 1,
+    this.maxLines = 2,
     this.glyphSize = _T.buttonGlyph,
     this.tight = false,
     this.semanticLabel,
@@ -200,8 +200,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   final String? semanticLabel;
   final FocusNode? focusNode;
 
-  /// How many lines the label may wrap to before it is cut off. A button that
-  /// says a whole sentence takes more than one, so large text is never cut.
+  /// How many lines the label may wrap to before it is cut off: two, so large
+  /// text does not hide what the button does. A button that says a whole
+  /// sentence takes more.
   final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
@@ -280,11 +281,12 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
             lift: lift,
             child: Padding(
               padding: EdgeInsets.symmetric(
+                // Room for a second line inside the pill.
+                vertical: AppSpacing.s,
                 horizontal:
                     _T.buttonBand +
                     (tight ? AppSpacing.xs : _T.calmSide + AppSpacing.m) +
                     (pullTab ? PencilPopUp.slotWidth : 0),
-                vertical: maxLines > 1 ? AppSpacing.s : 0,
               ),
               child: Center(
                 widthFactor: 1,

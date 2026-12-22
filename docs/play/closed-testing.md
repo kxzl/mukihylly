@@ -56,7 +56,7 @@ https://support.google.com/googleplay/android-developer/answer/14151465)
 13. Release name: leave the version. Release notes, English and Norwegian:
 
         <en-US>
-        First test version. Browse the catalog, mark mugs as owned or wished, try the scan. Please report bugs and ideas.
+        First test version. Browse the catalog, mark mugs as owned or wished, try showing a mug to the camera. Please report bugs and ideas.
         </en-US>
         <no-NO>
         Første testversjon. Bla i katalogen, merk kruser som eid eller ønsket, og prøv skanningen. Meld gjerne fra om feil og ønsker.

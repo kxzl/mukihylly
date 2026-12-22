@@ -126,7 +126,7 @@ void main() {
         'Settings', (tester) async {
       await _open(tester, mugs: 3);
       for (var i = 0; i < 5; i++) {
-        await tester.tap(find.text(Strings.appName));
+        await tester.tap(find.byType(SwingSign));
         await tester.pump(const Duration(milliseconds: 20));
       }
       await tester.pump(SwingSign.flipTime);

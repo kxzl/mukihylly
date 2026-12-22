@@ -84,6 +84,10 @@ final routes = <String, String>{
   'overview': AppRoutes.overview,
   'mug detail': AppRoutes.mug('vd-1991-lantern'),
   'settings': AppRoutes.settings,
+  'safe': AppRoutes.safe,
+  'pictures': AppRoutes.pictures,
+  'look': AppRoutes.look,
+  'my mugs': AppRoutes.myMugs,
   'scenery': AppRoutes.scenery,
   'about': AppRoutes.about,
 };
@@ -146,7 +150,6 @@ void main() {
       await tester.tap(extra);
       await tester.pumpAndSettle();
       expect(store.value.settings.uiSize, UiSize.extraLarge);
-      expect(find.text(Strings.uiSizeExtraLargeState), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -158,13 +161,10 @@ void main() {
           Strings.uiSizeNormal,
           Strings.uiSizeLarge,
           Strings.uiSizeExtraLarge,
-          Strings.uiSizeNormalState,
-          Strings.uiSizeLargeState,
-          Strings.uiSizeExtraLargeState,
         ];
         expect(texts.where((t) => t.trim().isEmpty), isEmpty, reason: lang);
         if (lang != 'en') {
-          expect(texts.first, isNot('Text and button size'), reason: lang);
+          expect(texts.first, isNot('Text size'), reason: lang);
         }
       }
     });

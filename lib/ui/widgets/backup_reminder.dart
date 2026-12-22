@@ -12,11 +12,12 @@ import '../motion/sticky_note_toast.dart';
 import '../routes.dart';
 import '../screens/settings/backup_actions.dart';
 
-/// Wraps the home screen and, when a backup is overdue, shows one sticky note
+/// Sits once in the home screen and, when a backup is overdue, shows one sticky note
 /// with a "Back up now" button a little after the app opens. The note goes
 /// away by itself and nothing else changes. After it was shown, no other one
 /// comes for [BackupReminder.wait]; "Back up now" opens the share sheet, and
-/// the reminders can be switched off in Settings.
+/// the reminders can be switched off in Settings. It waits while another
+/// screen or dialog is over Home, or another slip is up.
 ///
 /// It also says that a change could not be saved: once, and again each time the
 /// user comes back to the app while saving still fails.
@@ -35,6 +36,9 @@ class BackupReminderHost extends StatefulWidget {
   /// How long the note stays.
   static const Duration hold = Duration(seconds: 9);
 
+  /// How soon it looks again when it has to wait.
+  static const Duration retry = Duration(seconds: 1);
+
   /// How long the "could not be read" notice stays.
   static const Duration noticeHold = Duration(seconds: 15);
 
@@ -42,9 +46,13 @@ class BackupReminderHost extends StatefulWidget {
   State<BackupReminderHost> createState() => _BackupReminderHostState();
 }
 
-/// The stores whose failing saves the user has been told about. Several Home
-/// pages can be alive at once, so it does not belong to one of them.
+/// The stores whose failing saves the user has been told about. Home may be
+/// built anew, so it does not belong to one host.
 final Expando<bool> _toldNotSaved = Expando<bool>('toldNotSaved');
+
+/// The stores whose unread collection the user has been told about: once per
+/// run, also when Home is opened anew.
+final Expando<bool> _toldUnread = Expando<bool>('toldUnread');
 
 class _BackupReminderHostState extends State<BackupReminderHost>
     with WidgetsBindingObserver {
@@ -104,14 +112,27 @@ class _BackupReminderHostState extends State<BackupReminderHost>
     );
   }
 
+  /// True, with another look booked, while a screen or dialog is over Home or
+  /// another slip is up.
+  bool _mustWait() {
+    if (ModalRoute.of(context)?.isCurrent != false &&
+        !StickyNoteToast.isShowing(context)) {
+      return false;
+    }
+    _timer = Timer(BackupReminderHost.retry, _show);
+    return true;
+  }
+
   Future<void> _show() async {
-    if (!mounted) return;
+    if (!mounted || _mustWait()) return;
     // A collection that could not be read comes first: say so, plainly.
     final store = CollectionScope.storeOf(context);
     if (store.readOnly || store.keptBadFile) {
+      if (_toldUnread[store] ?? false) return;
       final restorable =
           !store.readOnly && await store.newestSetAside() != null;
-      if (!mounted) return;
+      if (!mounted || _mustWait()) return;
+      _toldUnread[store] = true;
       StickyNoteToast.show(
         context,
         message: store.readOnly

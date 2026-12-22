@@ -7,7 +7,7 @@ import '../../strings.dart';
 import '../book/book_gag.dart';
 import '../motion/sticky_note_toast.dart';
 
-/// Wraps a page of Home and, the first time the app is opened between 01:00
+/// Sits once in Home and, the first time the app is opened between 01:00
 /// and 04:59 by the phone's clock, shows one slip: "It is late. The mugs will
 /// keep." (The sleeping cat is also on the shelf then: [BookGag.lateNight].)
 /// Once per app run. It waits [delay], stays quiet under a dialog, another

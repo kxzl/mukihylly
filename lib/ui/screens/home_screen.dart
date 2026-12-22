@@ -96,6 +96,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final GlobalKey _tabsKey = GlobalKey();
 
+  /// The room the note hosts' slips keep clear of the tabs.
+  final ValueNotifier<double> _noteRoom = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _noteRoom.dispose();
+    super.dispose();
+  }
+
   /// The height of the tabs as laid out, null before the first layout.
   double? _tabsHeight;
 
@@ -158,25 +167,14 @@ class _HomeScreenState extends State<HomeScreen> {
   /// all three; the Overview builds its own [BookPage] around them.
   Widget _page(BuildContext context, int index) {
     final tab = HomeTab.values[index];
-    // The "new scene is ready" note stands above the tabs, so its host sits
-    // inside the page ([BookTabs.insetOf]), around the header.
-    final header = BackupReminderHost(
-      child: TreatMessageHost(
-        child: AnniversaryHost(
-          child: LateNightHost(
-            child: BookHeader(
-              title: Strings.appName,
-              signSize: AppTextSizes.headline,
-              // The strings of the sign stay short: they only need to reach the top.
-              stringLength: 6,
-              ribbon: RibbonBookmark(
-                label: Strings.navSettings,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.settings),
-              ),
-            ),
-          ),
-        ),
+    final header = BookHeader(
+      title: Strings.appName,
+      signSize: AppTextSizes.headline,
+      // The strings of the sign stay short: they only need to reach the top.
+      stringLength: 6,
+      ribbon: RibbonBookmark(
+        label: Strings.navSettings,
+        onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
       ),
     );
     final tabs = _TabsRoom(height: _roomHeight(context));
@@ -215,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // A new text scale lays the tabs out again: measure them after it.
     MediaQuery.textScalerOf(context);
     WidgetsBinding.instance.addPostFrameCallback(_measureTabs);
+    _noteRoom.value = _roomHeight(context);
     return PopScope(
       // Back on another tab goes to the opening tab; back there leaves Home.
       canPop: _tab == _opening,
@@ -239,6 +238,21 @@ class _HomeScreenState extends State<HomeScreen> {
               right: BookTokens.stackEdge,
               bottom: 0,
               child: KeyedSubtree(key: _tabsKey, child: _tabs()),
+            ),
+            // The notes of Home, one set over all pages, so each comes once.
+            // In the order they may come: a failed save at once, then a new
+            // scene, "On this day", the late night slip, and last the backup
+            // note, which waits for the others to leave. The inset makes
+            // their slips stand above the tabs.
+            BookTabsInset(
+              inset: _noteRoom,
+              child: const BackupReminderHost(
+                child: TreatMessageHost(
+                  child: AnniversaryHost(
+                    child: LateNightHost(child: SizedBox.shrink()),
+                  ),
+                ),
+              ),
             ),
           ],
         ),

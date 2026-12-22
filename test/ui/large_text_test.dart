@@ -153,6 +153,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 9500));
+      await tester.pumpAndSettle();
       expect(note.isGone, isFalse);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();

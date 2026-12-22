@@ -39,7 +39,6 @@ import 'ui/image_pack_scope.dart';
 import 'ui/scene_pack_scope.dart';
 import 'ui/recognition_files_scope.dart';
 import 'ui/recognition_scope.dart';
-import 'ui/flush_on_pause.dart';
 import 'ui/glyph_warm_up.dart';
 import 'ui/book/paper_lift.dart';
 import 'ui/routes.dart';
@@ -210,44 +209,40 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return FlushOnPause(
+    return BackupLifecycle(
       store: widget.collection,
-      child: BackupLifecycle(
+      status: _backupStatus,
+      autoCopy: _autoCopy,
+      child: CollectionScope(
         store: widget.collection,
-        status: _backupStatus,
-        autoCopy: _autoCopy,
-        child: CollectionScope(
-          store: widget.collection,
-          child: CaptureScope(
-            services: widget.capture,
-            child: RecognitionScope(
-              matcher: widget.matcher,
-              live: _scanner?.current,
-              reload: _scanner?.reload,
-              child: SceneScope(
-                session: _scenes,
-                child: TreatScope(
-                  store: _treat,
-                  child: CatalogScope(
-                    repository: widget.repository,
-                    child: BackupScope(
-                      service: _backup,
-                      status: _backupStatus,
-                      autoCopy: _autoCopy,
-                      measure:
-                          widget.measureBackupSize ?? BackupSize.measureApp,
-                      child: CatalogRefreshScope(
-                        refresh: _refresh,
-                        child: ImagePackScope(
-                          pack: _pack,
-                          child: ScenePackScope(
-                            pack: _scenePack,
-                            child: RecognitionFilesScope(
-                              files: _recognition,
-                              child: CatalogImagesScope(
-                                images: _images,
-                                child: _AppShell(store: widget.collection),
-                              ),
+        child: CaptureScope(
+          services: widget.capture,
+          child: RecognitionScope(
+            matcher: widget.matcher,
+            live: _scanner?.current,
+            reload: _scanner?.reload,
+            child: SceneScope(
+              session: _scenes,
+              child: TreatScope(
+                store: _treat,
+                child: CatalogScope(
+                  repository: widget.repository,
+                  child: BackupScope(
+                    service: _backup,
+                    status: _backupStatus,
+                    autoCopy: _autoCopy,
+                    measure: widget.measureBackupSize ?? BackupSize.measureApp,
+                    child: CatalogRefreshScope(
+                      refresh: _refresh,
+                      child: ImagePackScope(
+                        pack: _pack,
+                        child: ScenePackScope(
+                          pack: _scenePack,
+                          child: RecognitionFilesScope(
+                            files: _recognition,
+                            child: CatalogImagesScope(
+                              images: _images,
+                              child: _AppShell(store: widget.collection),
                             ),
                           ),
                         ),

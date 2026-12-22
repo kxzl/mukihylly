@@ -4,8 +4,9 @@ import '../data/backup_status.dart';
 import '../data/collection_store.dart';
 import '../data/folder_copy.dart';
 
-/// Watches the app going to the background. Then it saves what the app
-/// remembers about backups, and writes the automatic copy when one is due
+/// Watches the app leaving the screen. It saves the collection at once, so a
+/// change made a moment before the phone kills the app is not lost. When the
+/// app goes to the background it also saves what it remembers about backups, and writes the automatic copy when one is due
 /// (changes since the last copy, none tried today). It does not need a
 /// background worker: the data only changes while the app is open.
 class BackupLifecycle extends StatefulWidget {
@@ -47,6 +48,8 @@ class _BackupLifecycleState extends State<BackupLifecycle>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) return;
+    widget.store.flush();
     if (state != AppLifecycleState.paused) return;
     // Both calls never throw. The copy asks the store for its document, which
     // saves any change first.

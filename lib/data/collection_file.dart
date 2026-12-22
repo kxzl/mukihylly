@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
+import 'personal_refs.dart';
+
 /// The user's data on disk: one JSON file, `<documents>/user_data.json`.
 ///
 /// A file the app could not use is moved, never deleted, to the folder
@@ -24,6 +28,18 @@ import 'dart:io';
 ///   `user_data.json.bad.N` to `user_data.json`. (6) `restore.json` is
 ///   deleted. While it exists the restore is finished, never undone; each step
 ///   is one rename and is skipped when its source has already moved.
+/// - **Bring a copy back** is the same swap. The copy is first unpacked as
+///   `user_data.json.new` with `photos.new` ([stage]): not a set-aside
+///   collection, and deleted at the next start if the swap never began.
+/// - **Undo** of that is the same swap again, the other way. So that the space
+///   comes back, the replaced collection is then not kept for ever: in step 6
+///   `restore.json` becomes `undo.bad.M.json` ("undo mark"), and [tidy] deletes
+///   the collection [undoKept] later. An older app version does not know the
+///   mark: to it this is a set-aside collection like any other. The mark holds
+///   the hash of its collection file, so it never speaks for another one.
+///
+/// The user's own scan references (`personal_refs.bin`) move along when the
+/// copy brings its own: `personal_refs.bin.bad.M` next to the photos folder.
 ///
 /// When a step fails without a kill, the session writes nothing
 /// (`CollectionStore.readOnly`) and the next start tries again.
@@ -40,7 +56,15 @@ class CollectionFile {
   /// The folder inside the documents folder that holds set-aside files.
   static const String setAsideFolder = 'set_aside';
 
+  /// How long the collection that a copy replaced is kept for Undo.
+  static const Duration undoKept = Duration(days: 30);
+
   static final RegExp _setAsideName = RegExp(r'^user_data\.json\.bad(\.\d+)?$');
+
+  /// The collection of a copy that waits to be swapped in.
+  static const String _stagedName = 'user_data.json.new';
+
+  static final RegExp _undoName = RegExp(r'^undo\.bad(\.\d+)?\.json$');
 
   Future<File> _file() async =>
       File('${(await documents()).path}/user_data.json');
@@ -74,10 +98,19 @@ class CollectionFile {
   }
 
   /// The photos folder of the set-aside collection file [aside].
-  static Directory photosOf(File aside) => Directory(
-    '${aside.parent.path}/photos'
-    '${_nameOf(aside).substring('user_data.json'.length)}',
-  );
+  static Directory photosOf(File aside) =>
+      Directory('${aside.parent.path}/photos${_suffixOf(aside)}');
+
+  /// The scan references that belong to [aside], if any.
+  static File refsOf(File aside) =>
+      File('${aside.parent.path}/${PersonalRefs.fileName}${_suffixOf(aside)}');
+
+  static File _undoMarkOf(File aside) =>
+      File('${aside.parent.path}/undo${_suffixOf(aside)}.json');
+
+  /// `.bad.2` of `user_data.json.bad.2`.
+  static String _suffixOf(File aside) =>
+      _nameOf(aside).substring('user_data.json'.length);
 
   static String _nameOf(FileSystemEntity e) =>
       e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
@@ -85,13 +118,16 @@ class CollectionFile {
   static Future<bool> _isThere(String path) async =>
       await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
 
-  Future<File> _freeSetAside() async {
+  /// A name in the set-aside folder that no collection uses.
+  Future<File> freeSetAside() async {
     final dir = await _setAsideDir();
     await dir.create(recursive: true);
     var target = File('${dir.path}/user_data.json.bad');
     for (
       var n = 2;
-      await _isThere(target.path) || await _isThere(photosOf(target).path);
+      await _isThere(target.path) ||
+          await _isThere(photosOf(target).path) ||
+          await _isThere(refsOf(target).path);
       n++
     ) {
       target = File('${dir.path}/user_data.json.bad.$n');
@@ -106,7 +142,7 @@ class CollectionFile {
   Future<bool> keepBad({DateTime? at}) async {
     try {
       final file = await _file();
-      final target = (await _freeSetAside()).path;
+      final target = (await freeSetAside()).path;
       beforeStep?.call();
       final moved = await file.rename(target);
       try {
@@ -186,18 +222,65 @@ class CollectionFile {
   Future<File> _restoreJournal() async =>
       File('${(await _setAsideDir()).path}/restore.json');
 
-  /// Swaps the set-aside collection [aside] and its photos with the current
-  /// ones, which are set aside instead. `user_data.json` must be up to date.
+  /// The file that a copy's collection is unpacked to; its photos go to
+  /// [photosOf] it and its scan references to [refsOf] it. [restore] swaps it
+  /// in like a set-aside one.
+  Future<File> staged() async =>
+      File('${(await _setAsideDir()).path}/$_stagedName');
+
+  /// Writes [text] as the [staged] collection.
+  Future<File> stage(String text) async {
+    final file = await staged();
+    // Without a photos folder the swap would leave `photos/` where it is.
+    beforeStep?.call();
+    await photosOf(file).create(recursive: true);
+    beforeStep?.call();
+    return file.writeAsString(text, flush: true);
+  }
+
+  /// Deletes what [stage] left, unless a swap that needs it is open. Never
+  /// throws.
+  Future<void> clearStaged() async {
+    try {
+      if (await (await _restoreJournal()).exists()) return;
+      final file = await staged();
+      await _delete(file);
+      await _delete(File('${refsOf(file).path}.tmp'));
+      await _delete(refsOf(file));
+      await _delete(photosOf(file));
+    } catch (_) {
+      // The next start tries again.
+    }
+  }
+
+  Future<void> _delete(FileSystemEntity e) async {
+    if (!await e.exists()) return;
+    beforeStep?.call();
+    await e.delete(recursive: true);
+  }
+
+  /// Swaps the set-aside (or [staged]) collection [aside] and its photos with
+  /// the current ones, which are set aside instead, as [to]. `user_data.json`
+  /// must be up to date. With [undoAt], the replaced collection is kept for
+  /// [undoKept] from then, else for good.
   /// Throws, changing nothing, when the swap cannot begin. Returns false when
   /// it began but could not be finished ([finishRestore] does it at the next
   /// start).
-  Future<bool> restore(File aside) async {
+  Future<bool> restore(File aside, {required File to, DateTime? undoAt}) async {
+    // Swapped or deleted since it was listed: there is nothing to put back.
+    if (!await aside.exists()) {
+      throw FileSystemException('Not set aside any more', aside.path);
+    }
     final journal = await _restoreJournal();
     final part = File('${journal.path}.part');
     await part.writeAsString(
       jsonEncode({
         'from': _nameOf(aside),
-        'to': _nameOf(await _freeSetAside()),
+        'to': _nameOf(to),
+        if (undoAt != null) ...{
+          'undoAt': undoAt.toIso8601String(),
+          'sha256': await _hashOf(await _file()),
+        },
       }),
       flush: true,
     );
@@ -206,17 +289,83 @@ class CollectionFile {
     return finishRestore();
   }
 
-  static ({String from, String to})? _parseJournal(List<int> bytes) {
+  static Future<String> _hashOf(File file) async =>
+      '${sha256.convert(await file.readAsBytes())}';
+
+  static _Journal? _parseJournal(List<int> bytes) {
     try {
       final json = jsonDecode(utf8.decode(bytes));
       if (json case {'from': final String from, 'to': final String to}
-          when _setAsideName.hasMatch(from) && _setAsideName.hasMatch(to)) {
-        return (from: from, to: to);
+          when (from == _stagedName || _setAsideName.hasMatch(from)) &&
+              _setAsideName.hasMatch(to)) {
+        final at = json['undoAt'];
+        final hash = json['sha256'];
+        return (
+          from: from,
+          to: to,
+          undoAt: at is String ? DateTime.tryParse(at) : null,
+          hash: hash is String ? hash : null,
+        );
       }
     } on FormatException {
       // Not a journal.
     }
     return null;
+  }
+
+  /// Until when the set-aside collection [aside] is kept for Undo, or null
+  /// when it is kept for good (no undo mark, or a mark of another file).
+  Future<DateTime?> keptUntil(File aside) async {
+    try {
+      final mark = _undoMarkOf(aside);
+      if (!await mark.exists()) return null;
+      final parsed = _parseJournal(await mark.readAsBytes());
+      final at = parsed?.undoAt;
+      if (at == null || parsed!.hash != await _hashOf(aside)) return null;
+      return at.add(undoKept);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Gives space back at a start, when no swap is open: a copy that was
+  /// unpacked and never swapped in, and, with [endUndo], the collections whose
+  /// time for Undo is over (the day after [keptUntil]). Never throws; what is
+  /// left is deleted at a later start.
+  Future<void> tidy({required DateTime now, required bool endUndo}) async {
+    await clearStaged();
+    if (!endUndo) return;
+    try {
+      final dir = await _setAsideDir();
+      if (!await dir.exists()) return;
+      final files = {
+        await for (final f in dir.list())
+          if (f is File) _nameOf(f): f,
+      };
+      for (final MapEntry(key: name, value: mark) in files.entries) {
+        if (!_undoName.hasMatch(name)) continue;
+        final suffix = name.substring(
+          'undo'.length,
+          name.length - '.json'.length,
+        );
+        final aside = File('${dir.path}/user_data.json$suffix');
+        // Asked of the list: `exists` says no when the disk cannot answer.
+        if (files.containsKey(_nameOf(aside))) {
+          final until = await keptUntil(aside);
+          // Not known: kept for good.
+          if (until == null) continue;
+          final end = DateTime(until.year, until.month, until.day + 1);
+          if (now.isBefore(end)) continue;
+          await _delete(aside);
+        }
+        // The collection file goes first: without it these are waste.
+        await _delete(photosOf(aside));
+        await _delete(refsOf(aside));
+        await _delete(mark);
+      }
+    } catch (_) {
+      // Best effort.
+    }
   }
 
   /// Finishes a [restore] that was cut off. True when none is open (any more).
@@ -263,12 +412,29 @@ class CollectionFile {
         beforeStep?.call();
         await fromPhotos.rename(photos.path);
       }
+      final fromRefs = refsOf(from);
+      if (await fromRefs.exists()) {
+        final refs = PersonalRefs.fileIn(current.parent.path);
+        final toRefs = refsOf(to);
+        if (await refs.exists() && !await toRefs.exists()) {
+          beforeStep?.call();
+          await refs.rename(toRefs.path);
+        }
+        beforeStep?.call();
+        await fromRefs.rename(refs.path);
+      }
       if (await from.exists()) {
         beforeStep?.call();
         await from.rename(current.path);
       }
+      // The name [from] is free again: its undo mark must not outlive it.
+      await _delete(_undoMarkOf(from));
       beforeStep?.call();
-      await journal.delete();
+      if (names.undoAt == null) {
+        await journal.delete();
+      } else {
+        await journal.rename(_undoMarkOf(to).path);
+      }
       return true;
     } catch (_) {
       return false;
@@ -311,6 +477,8 @@ class CollectionFile {
     return times;
   }
 }
+
+typedef _Journal = ({String from, String to, DateTime? undoAt, String? hash});
 
 /// The mug id of a photo file [name]: everything before the first dot, so any
 /// format and any side file of the photo counts. Lowercase, because a file

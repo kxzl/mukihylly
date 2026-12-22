@@ -430,7 +430,7 @@ abstract final class Strings {
   /// Body of the confirm dialog of an import.
   static String get importConfirmBody => _t(
     'importConfirmBody',
-    'Your mugs and photos here are replaced by the ones in the copy. You cannot undo this.',
+    'Your mugs and photos here are replaced by the ones in the copy. You can undo this for 30 days.',
   );
 
   /// Confirm dialog: what the copy holds, in numbers.
@@ -468,6 +468,52 @@ abstract final class Strings {
     'Your mugs are back: {mugs}, {photos}.',
     {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
   );
+
+  /// Title of the note after a copy replaced the mugs. It waits for an answer.
+  static String get importDoneTitle =>
+      _t('importDoneTitle', 'The copy is back');
+
+  /// On that note: how long the mugs from before are kept, and where.
+  static String importUndoKept(DateTime until) => _f(
+    'importUndoKept',
+    'The mugs you had before are kept until {date}. You find them in Settings, under {page}.',
+    {'date': date(until), 'page': safeTitle},
+  );
+
+  /// Button on that note: the mugs from the copy stay.
+  static String get importKeep => _t('importKeep', 'Keep these');
+
+  /// Settings row and its question: the undo of bringing a copy back.
+  static String get undoRestoreTitle =>
+      _t('undoRestoreTitle', 'Undo: get back the mugs you had before');
+
+  /// Undo row state: which mugs, and the last day they are kept.
+  static String undoRestoreState(DateTime day, int mugs, DateTime until) => _f(
+    'undoRestoreState',
+    'As they were {date}: {mugs}. Kept until {until}.',
+    {'date': date(day), 'mugs': mugCount(mugs), 'until': date(until)},
+  );
+
+  /// What the undo does, also with changes made since.
+  static String undoRestoreBody(DateTime day, int mugs, DateTime until) => _f(
+    'undoRestoreBody',
+    'You get your mugs back as they were {date}: {mugs}. The mugs you have now, with your changes, are kept until {until}, so you can switch back.',
+    {'date': date(day), 'mugs': mugCount(mugs), 'until': date(until)},
+  );
+
+  /// Sticky note after the undo.
+  static String get undoRestoreDone =>
+      _t('undoRestoreDone', 'You have the mugs from before again.');
+
+  /// Sticky note: no space to bring a copy back or to undo it.
+  static String get phoneFull => _t(
+    'phoneFull',
+    'The phone is full. Nothing is changed. Free some space and try again.',
+  );
+
+  /// Sticky note: a copy is being saved, so the mugs cannot be swapped.
+  static String get copyBusy =>
+      _t('copyBusy', 'A copy is being saved. Try again in a moment.');
 
   /// Notice when the collection file could not be read this session.
   static String get collectionReadOnly => _t(

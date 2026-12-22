@@ -401,29 +401,39 @@ void main() {
     }
   });
 
-  testWidgets('the unread notice leaves the first two buttons free', (
-    tester,
-  ) async {
-    tester.view
-      ..physicalSize = const Size(720, 1480)
-      ..devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MukihyllyApp(
-        repository: fakeRepository(catalog: sampleCatalog()),
-        collection: _UnreadStore(),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
-    final note = tester.getRect(find.byType(StickyNoteToast));
-    for (final key in ['empty-camera', 'empty-name']) {
-      final button = tester.getRect(find.byKey(ValueKey(key)));
-      expect(note.overlaps(button), isFalse, reason: key);
-    }
-    await tester.pump(const Duration(seconds: 20));
-    await tester.pumpAndSettle();
-  });
+  for (final size in [UiSize.normal, UiSize.extraLarge]) {
+    testWidgets('the unread notice leaves the first buttons free: $size', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(720, 1480)
+        ..devicePixelRatio = 2
+        ..padding = const FakeViewPadding(top: 48, bottom: 96)
+        ..viewPadding = const FakeViewPadding(top: 48, bottom: 96);
+      addTearDown(tester.view.reset);
+      addTearDown(() => L10n.setLanguage('en'));
+      final store = _UnreadStore();
+      store.value = CollectionState(
+        settings: AppSettings(uiSize: size, language: 'fi'),
+        loaded: true,
+      );
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      final note = tester.getRect(find.byType(StickyNoteToast));
+      for (final key in ['empty-camera', 'empty-name']) {
+        final button = tester.getRect(find.byKey(ValueKey(key)));
+        expect(note.bottom, lessThan(button.top + 0.5), reason: key);
+      }
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('the calendar month is whole at Extra large', (tester) async {
     final id = sampleCatalog().mugs.first.id;

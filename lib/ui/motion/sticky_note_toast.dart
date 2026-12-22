@@ -169,7 +169,8 @@ class StickyNoteToast extends StatefulWidget {
         // The tabs' room already holds the bottom safe area.
         final double base = nav > 0 ? nav : inset.bottom;
         return Positioned(
-          top: atTop ? inset.top + AppSpacing.s : null,
+          // No gap: at Extra large every dp keeps it off the buttons.
+          top: atTop ? inset.top : null,
           bottom: atTop
               ? null
               : (keyboard > base ? keyboard : base) + AppSpacing.l,
@@ -504,6 +505,8 @@ class _UndoTab extends StatelessWidget {
       PencilButton(
         label: label,
         pullTab: true,
+        // Narrow sides keep it on one line, and the slip low.
+        tight: true,
         maxLines: 3,
         onPressed: onPressed,
       );

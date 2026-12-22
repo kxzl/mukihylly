@@ -309,6 +309,26 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('the note hint is whole', (tester) async {
+    await _app(
+      tester,
+      font: 2,
+      route: AppRoutes.mug(sampleCatalog().mugs.first.id),
+      entries: {
+        sampleCatalog().mugs.first.id: CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026),
+        ),
+      },
+    );
+    await tester.scrollUntilVisible(
+      find.text(Strings.noteHint),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(_paragraph(tester, Strings.noteHint).maxLines, isNull);
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

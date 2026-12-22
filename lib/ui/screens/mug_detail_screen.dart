@@ -1064,12 +1064,7 @@ class _SlipFieldState extends State<_SlipField> {
                                     padding: const EdgeInsets.symmetric(
                                       vertical: _pad,
                                     ),
-                                    child: Text(
-                                      hint,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: style(c.inkSoft),
-                                    ),
+                                    child: Text(hint, style: style(c.inkSoft)),
                                   )
                                 : const SizedBox.shrink(),
                           ),

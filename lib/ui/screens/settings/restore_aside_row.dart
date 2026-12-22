@@ -89,8 +89,9 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
                 : Strings.undoRestoreTitle,
             state: Strings.undoRestoreState(
               a.at,
-              a.state.entries.length,
+              a.state.ownedCount,
               a.until!,
+              wanted: a.state.wishlistIds.length,
             ),
             arrow: true,
             onTap: () => _restore(a),
@@ -111,7 +112,8 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
             title: Strings.restoreAsideTitle,
             state: Strings.restoreAsideState(
               aside.at,
-              aside.state.entries.length,
+              aside.state.ownedCount,
+              wanted: aside.state.wishlistIds.length,
             ),
             arrow: true,
             onTap: () => _restore(aside),

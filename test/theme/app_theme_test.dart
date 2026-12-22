@@ -447,4 +447,15 @@ void main() {
     expect(materials.length, greaterThanOrEqualTo(6));
     expect(materials.map((m) => m.elevation), everyElement(0));
   });
+
+  // The tick of "You have it" and "You have this mug" (YesTick).
+  for (final (mode, c) in [
+    ('light', AppTheme.light.extension<PencilStyle>()!.colors),
+    ('dark', AppTheme.dark.extension<PencilStyle>()!.colors),
+  ]) {
+    test('the green tick can be seen ($mode)', () {
+      expect(contrast(c.paper, c.spruce), greaterThanOrEqualTo(3));
+      expect(contrast(c.spruce, c.paper), greaterThanOrEqualTo(3));
+    });
+  }
 }

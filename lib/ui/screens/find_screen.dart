@@ -24,6 +24,7 @@ import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
 import 'missing/dotted_rule.dart';
 import 'missing/missing_filters.dart';
+import '../widgets/yes_tick.dart';
 
 /// Find a mug: one search over the whole catalog that answers "do I have
 /// it?" on every row, and takes "I have it" and "I want it" on the spot. What
@@ -355,16 +356,7 @@ class _FindRowState extends State<_FindRow> {
     Widget answerLine(String words, {required bool tick}) => Row(
       spacing: AppSpacing.xs,
       children: [
-        if (tick)
-          SizedBox.square(
-            dimension: 28,
-            child: CustomPaint(
-              painter: _YesPainter(
-                context.pencil.colors.spruce,
-                context.pencil.colors.paper,
-              ),
-            ),
-          ),
+        if (tick) const YesTick(size: 28),
         Flexible(
           child: Text(
             words,
@@ -530,33 +522,4 @@ class _FindRowState extends State<_FindRow> {
       ),
     );
   }
-}
-
-/// The tick of "You have it": a paper tick on a green disc.
-class _YesPainter extends CustomPainter {
-  _YesPainter(this.disc, this.tick);
-
-  final Color disc;
-  final Color tick;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    canvas.drawCircle(size.center(Offset.zero), w / 2, Paint()..color = disc);
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.25, h * 0.52)
-        ..lineTo(w * 0.43, h * 0.69)
-        ..lineTo(w * 0.75, h * 0.34),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.13
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = tick,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_YesPainter old) => old.disc != disc || old.tick != tick;
 }

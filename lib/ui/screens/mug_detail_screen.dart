@@ -21,7 +21,7 @@ import '../book/book.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
-import '../pencil/pencil_painters.dart' show FieldPainter, TickPainter;
+import '../pencil/pencil_painters.dart' show FieldPainter;
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
@@ -30,6 +30,7 @@ import '../widgets/add_mug.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
+import '../widgets/yes_tick.dart';
 import 'my_photo_screen.dart';
 import 'owned_since_sheet.dart';
 import 'overview/overview_stats.dart';
@@ -565,7 +566,11 @@ class _StateLine extends StatelessWidget {
           Row(
             spacing: AppSpacing.s,
             children: [
-              if (owned) const _Tick(),
+              if (owned)
+                const YesTick(
+                  key: ValueKey('mug-tick'),
+                  size: DetailBookTokens.tick,
+                ),
               Expanded(
                 child: Text(
                   owned ? Strings.haveMug : Strings.notHaveMug,
@@ -580,36 +585,6 @@ class _StateLine extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// The green tick before "You have this mug": the sentence says the same, so a
-/// screen reader skips it.
-class _Tick extends StatelessWidget {
-  const _Tick();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pencil.colors;
-    return ExcludeSemantics(
-      child: DecoratedBox(
-        key: const ValueKey('mug-tick'),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: c.noteSpruce,
-          border: Border.all(color: c.pencil, width: PencilTokens.lineWidth),
-        ),
-        child: SizedBox.square(
-          dimension: DetailBookTokens.tick,
-          child: Center(
-            child: SizedBox.square(
-              dimension: DetailBookTokens.tick * 0.55,
-              child: CustomPaint(painter: TickPainter(context.pencil)),
-            ),
-          ),
-        ),
       ),
     );
   }

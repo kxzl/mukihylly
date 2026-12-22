@@ -116,7 +116,10 @@ void main() {
     );
 
     expect(find.text('Alpha Mug'), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.wishRemove), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(Strings.wishRemoveFor('Alpha Mug')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('says so when every mug is owned', (tester) async {
@@ -286,12 +289,18 @@ void main() {
     await tester.pumpAndSettle();
     // The mug is still listed, now with the remove tooltip.
     expect(find.text('Alpha Mug'), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.wishRemove), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(Strings.wishRemoveFor('Alpha Mug')),
+      findsOneWidget,
+    );
 
     await tester.tap(heart('alpha'));
     await tester.pumpAndSettle();
     expect(store.value.markOf('alpha'), isNull);
-    expect(find.bySemanticsLabel(Strings.wishRemove), findsNothing);
+    expect(
+      find.bySemanticsLabel(Strings.wishRemoveFor('Alpha Mug')),
+      findsNothing,
+    );
   });
 
   testWidgets('every row is printed on the page with the heart disc beside '

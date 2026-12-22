@@ -1203,6 +1203,14 @@ abstract final class Strings {
   /// Tooltip of the heart on a mug that is on the wishlist.
   static String get wishRemove => _t('wishRemove', 'Take off my wishlist');
 
+  /// Spoken for the heart in a list row: [wishAdd] with the mug's name.
+  static String wishAddFor(String name) =>
+      _f('wishAddFor', 'Put {name} on my wishlist', {'name': name});
+
+  /// Spoken for the filled heart in a list row.
+  static String wishRemoveFor(String name) =>
+      _f('wishRemoveFor', 'Take {name} off my wishlist', {'name': name});
+
   // Mug detail: marks, value and copies.
 
   /// Fact label of the rough value from the catalog.

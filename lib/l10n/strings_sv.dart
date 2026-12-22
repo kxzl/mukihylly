@@ -496,4 +496,6 @@ const Map<String, String> stringsSv = {
   'allOwnedQuote4': 'Du har allihop. Någonstans ber en skåpdörr tyst om nåd.',
   'allOwnedQuote5': 'Inte en enda mugg kvar att leta efter. Bjud hem vänner och låtsas att du inte ser hur de håller i de finaste.',
   'wishlistEmpty': 'Din önskelista är tom. Tryck på hjärtat vid en mugg för att lägga till den.',
+  'wishAddFor': 'Lägg {name} på min önskelista',
+  'wishRemoveFor': 'Ta bort {name} från min önskelista',
 };

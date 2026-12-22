@@ -490,4 +490,6 @@ const Map<String, String> stringsNb = {
   'allOwnedQuote4': 'Du har alle sammen. Et sted ber en skapdør stille om nåde.',
   'allOwnedQuote5': 'Ikke et eneste krus igjen å lete etter. Be venner på besøk og lat som du ikke følger med på hvordan de holder de fineste.',
   'wishlistEmpty': 'Ønskelisten din er tom. Trykk på hjertet ved et krus for å legge det til.',
+  'wishAddFor': 'Sett {name} på ønskelisten min',
+  'wishRemoveFor': 'Fjern {name} fra ønskelisten min',
 };

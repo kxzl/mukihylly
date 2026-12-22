@@ -293,6 +293,22 @@ void main() {
     expect(find.text(Strings.showAll), findsOneWidget);
   });
 
+  testWidgets('the heart in Missing is spoken with the mug name', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _app(tester, route: AppRoutes.missing);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('^Put .+ on my wishlist\$'),
+        skipOffstage: false,
+      ),
+      findsWidgets,
+    );
+    expect(find.bySemanticsLabel(Strings.wishAdd), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

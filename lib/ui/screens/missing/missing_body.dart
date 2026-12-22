@@ -435,7 +435,9 @@ class _Heart extends StatelessWidget {
           child: PencilStickerButton(
             size: _heartSize,
             glyph: PencilGlyph.wishlistOutline,
-            label: wished ? Strings.wishRemove : Strings.wishAdd,
+            label: wished
+                ? Strings.wishRemoveFor(mug.localName)
+                : Strings.wishAddFor(mug.localName),
             onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
           ),
         ),

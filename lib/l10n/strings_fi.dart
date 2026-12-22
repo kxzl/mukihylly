@@ -485,4 +485,6 @@ const Map<String, String> stringsFi = {
   'allOwnedQuote4': 'Sinulla on ne kaikki. Jossakin kaapin ovi anoo hiljaa armoa.',
   'allOwnedQuote5': 'Yhtään mukia ei ole enää etsittävänä. Kutsu ystäviä kylään ja esitä, ettet katso, miten he pitelevät parhaita.',
   'wishlistEmpty': 'Toivelistasi on tyhjä. Lisää muki napauttamalla sen sydäntä.',
+  'wishAddFor': 'Lisää {name} toivelistalleni',
+  'wishRemoveFor': 'Poista {name} toivelistaltani',
 };

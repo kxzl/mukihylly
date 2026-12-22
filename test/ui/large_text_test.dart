@@ -1,0 +1,64 @@
+// Pages, dialogs and slips at large text on a small phone: nothing is cut and
+// there is always a way on.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/motion/motion.dart';
+
+import '../helpers/bundled_fonts.dart';
+
+/// A 360 dp phone with the phone's own font at [font].
+Future<BuildContext> _host(WidgetTester tester, {double font = 1}) async {
+  tester.view
+    ..physicalSize = const Size(720, 1480)
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = font;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: const Scaffold(body: SizedBox.expand()),
+    ),
+  );
+  return tester.element(find.byType(Scaffold));
+}
+
+RenderParagraph _paragraph(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+
+void main() {
+  setUpAll(loadBundledFonts);
+
+  testWidgets('a slip with a button takes the page width', (tester) async {
+    const message =
+        'Your saved mugs could not be read. The old file is kept aside.';
+    const action = 'Save a copy now';
+    final context = await _host(tester, font: 2);
+    StickyNoteToast.show(
+      context,
+      message: message,
+      actionLabel: action,
+      onAction: () {},
+    );
+    await tester.pumpAndSettle();
+    expect(_paragraph(tester, action).didExceedMaxLines, isFalse);
+    expect(tester.getSize(find.text(message)).width, greaterThan(280));
+    expect(tester.getRect(find.text(message)).top, greaterThanOrEqualTo(0));
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a short slip keeps its small size', (tester) async {
+    final context = await _host(tester);
+    StickyNoteToast.show(context, message: 'On the shelf!');
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.text('On the shelf!')).width, lessThan(176));
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+  });
+}

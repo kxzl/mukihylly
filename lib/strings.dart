@@ -235,20 +235,25 @@ abstract final class Strings {
     {'owned': owned, 'total': total},
   );
 
-  /// An amount of money, rounded to whole units, with thousands separated by
-  /// a comma. EUR gets its sign in front, the others their code.
+  /// An amount of money, rounded to whole units. English: "€1,234" and
+  /// "NOK 1,234". The other languages: "1 234 €", with spaces that do not
+  /// break.
   static String money(num amount, DisplayCurrency currency) {
+    final english = L10n.language == 'en';
     final digits = amount.round().abs().toString();
     final grouped = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        grouped.write(english ? ',' : '\u00a0');
+      }
       grouped.write(digits[i]);
     }
     final sign = amount.round() < 0 ? '-' : '';
-    return switch (currency) {
-      DisplayCurrency.eur => '$sign€$grouped',
-      _ => '$sign${currency.code} $grouped',
-    };
+    final euro = currency == DisplayCurrency.eur;
+    if (!english) {
+      return '$sign$grouped\u00a0${euro ? '€' : currency.code}';
+    }
+    return euro ? '$sign€$grouped' : '$sign${currency.code} $grouped';
   }
 
   /// A value the user typed, with its rough amount in the display currency:

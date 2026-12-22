@@ -77,6 +77,7 @@ Future<CollectionStore> _app(
   String? error,
   bool noCatalog = false,
   String? route,
+  String language = 'en',
 }) async {
   tester.view
     ..physicalSize = const Size(720, 1480)
@@ -87,7 +88,7 @@ Future<CollectionStore> _app(
   final store = fakeCollection(entries: entries);
   store.value = CollectionState(
     entries: entries,
-    settings: const AppSettings(uiSize: UiSize.extraLarge),
+    settings: AppSettings(uiSize: UiSize.extraLarge, language: language),
     loaded: true,
   );
   await tester.pumpWidget(
@@ -328,6 +329,54 @@ void main() {
     );
     expect(_paragraph(tester, Strings.noteHint).maxLines, isNull);
   });
+
+  test('money is written the way of the app language', () {
+    addTearDown(() => L10n.setLanguage('en'));
+    expect(Strings.money(12345, DisplayCurrency.eur), '€12,345');
+    for (final language in ['nb', 'fi', 'sv']) {
+      L10n.setLanguage(language);
+      expect(
+        Strings.money(12345, DisplayCurrency.eur),
+        '12\u00a0345\u00a0€',
+      );
+    }
+  });
+
+  for (final language in ['en', 'nb', 'fi', 'sv']) {
+    testWidgets('a typed price is read and stored the same: $language', (
+      tester,
+    ) async {
+      addTearDown(() => L10n.setLanguage('en'));
+      final id = sampleCatalog().mugs.first.id;
+      final store = await _app(
+        tester,
+        route: AppRoutes.mug(id),
+        language: language,
+        entries: {
+          id: CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026),
+            value: 12.5,
+          ),
+        },
+      );
+      final field = find.byKey(const ValueKey('value-input'));
+      await tester.scrollUntilVisible(
+        field,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        language == 'en' ? '12.5' : '12,5',
+      );
+      for (final typed in ['30,5', '30.5']) {
+        await tester.enterText(field, '');
+        await tester.enterText(field, typed);
+        expect(store.value.entries[id]!.value, 30.5, reason: typed);
+      }
+    });
+  }
 
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/scene_art_source.dart';
+import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/eur_rates.dart';
@@ -1171,8 +1172,12 @@ class _ValueFieldState extends State<_ValueField> {
     RegExp(r'^\d*[.,]?\d*$'),
   );
 
-  /// 25 for 25.0, else the number as it is.
-  static String _plain(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+  /// 25 for 25.0, else the number with the language's decimal mark. Typing
+  /// takes both marks, and the stored number does not change.
+  static String _plain(num v) {
+    if (v == v.roundToDouble()) return '${v.round()}';
+    return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
+  }
 
   @override
   void dispose() {

@@ -374,8 +374,8 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
   buttons, "Show a mug to the camera" and "Find by name" (each an icon, a title of 19 dp and a line of 18 dp), and
   Cancel; the name opens Find a mug. The choice is the same whether the camera has what it needs or not; without it the
-  camera's line says what it needs and how big. A shelf filtered to one series has no ghost mug (it has the two
-  buttons). On the empty shelf it is the only mug, between the cat and the dog.
+  camera's line says what it needs and how big. On the empty
+  shelf it is the only mug, between the cat and the dog.
   Every way to find by name (this choice, the empty shelf, the camera's download page, the shelf's and Missing's
   "Find a mug") opens that one page, and Back returns to where the user was. Its "Add with the camera" also works
   before the download; asked from there, the download page's "Find by name" goes back to it.

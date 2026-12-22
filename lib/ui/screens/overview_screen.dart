@@ -69,16 +69,19 @@ class _OverviewBodyState extends State<OverviewBody> {
   /// Opens a home tab, maybe filtered. On Home it is a switch in place, which
   /// keeps the other tabs as they are and lets Back return here; anywhere else
   /// the tab's [route] takes the Overview's place.
-  void _openTab(
-    HomeTab tab,
-    String route, {
-    String? series,
-    bool wishlist = false,
-  }) {
+  void _openTab(HomeTab tab, String route, {bool wishlist = false}) {
     final tabs = HomeTabs.maybeOf(context);
     tabs == null
         ? Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false)
-        : tabs.shortcut(tab, series: series, wishlist: wishlist);
+        : tabs.shortcut(tab, wishlist: wishlist);
+  }
+
+  /// Opens the page of a series. Only while this page is on top: two fingers
+  /// on two rows open one.
+  void _openSeries(String name) {
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      Navigator.of(context).pushNamed(AppRoutes.series(name));
+    }
   }
 
   @override
@@ -119,18 +122,7 @@ class _OverviewBodyState extends State<OverviewBody> {
             itemBuilder: (context, i) => SeriesRow(
               progress: series[i],
               index: i,
-              // With no mug of it on the shelf, the ones to look for.
-              onTap: () => series[i].owned == 0
-                  ? _openTab(
-                      HomeTab.missing,
-                      AppRoutes.missingSeries(series[i].name),
-                      series: series[i].name,
-                    )
-                  : _openTab(
-                      HomeTab.shelf,
-                      AppRoutes.shelfSeries(series[i].name),
-                      series: series[i].name,
-                    ),
+              onTap: () => _openSeries(series[i].name),
             ),
           ),
         ),

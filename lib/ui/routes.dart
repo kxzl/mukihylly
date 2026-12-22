@@ -11,6 +11,7 @@ import 'screens/mug_detail_screen.dart';
 import 'screens/new_phone_screen.dart';
 import 'screens/scanner_page.dart';
 import 'screens/scenery_screen.dart';
+import 'screens/series_screen.dart';
 import 'screens/settings/pages.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sponsors_screen.dart';
@@ -47,13 +48,8 @@ abstract final class AppRoutes {
   /// Not yet owned with the Wishlist filter chip already on.
   static const String missingWishlist = '/missing?wishlist=1';
 
-  /// Not yet owned filtered to [series].
-  static String missingSeries(String series) =>
-      Uri(path: missing, queryParameters: {'series': series}).toString();
-
-  /// The shelf filtered to the owned mugs of [series].
-  static String shelfSeries(String series) =>
-      Uri(path: shelf, queryParameters: {'series': series}).toString();
+  /// The page of one whole series, by its English name.
+  static String series(String name) => '/series/${Uri.encodeComponent(name)}';
 
   /// The route name of the detail screen of the mug with [id].
   static String mug(String id) => '/mug/${Uri.encodeComponent(id)}';
@@ -115,20 +111,16 @@ abstract final class AppRoutes {
     final uri = Uri.tryParse(name ?? '');
     final segments = uri?.pathSegments;
     if (uri == null || segments == null) return null;
-    final series = uri.queryParameters['series'];
     return switch (segments) {
       [] => const OpeningHome(),
-      ['shelf'] => HomeScreen(
-        tab: HomeTab.shelf,
-        series: series == null || series.isEmpty ? null : series,
-      ),
+      ['shelf'] => const HomeScreen(tab: HomeTab.shelf),
       ['missing'] => HomeScreen(
         tab: HomeTab.missing,
         wishlistOnly: uri.queryParameters['wishlist'] == '1',
-        missingSeries: series == null || series.isEmpty ? null : series,
       ),
       ['overview'] => const HomeScreen(tab: HomeTab.overview),
       ['scanner'] => const ScannerPage(),
+      ['series', final name] => SeriesScreen(series: name),
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['find'] => const FindScreen(),
       ['settings'] => const SettingsScreen(),

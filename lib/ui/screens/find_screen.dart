@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../data/collection_store.dart';
 import '../../logic/mug_search.dart';
+import '../../logic/series.dart';
 import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/collection_entry.dart';
@@ -54,6 +55,7 @@ class _FindScreenState extends State<FindScreen> {
   List<Mug> _sorted = const [];
   List<Mug> _shown = const [];
   List<Mug> _close = const [];
+  List<SeriesHit> _series = const [];
 
   @override
   void dispose() {
@@ -71,6 +73,7 @@ class _FindScreenState extends State<FindScreen> {
     }
     _for = next;
     _shown = searchMugs(catalog, _sorted, query);
+    _series = searchSeries(catalog, query);
     _close = _shown.isEmpty ? closestMugs(catalog, query) : const [];
   }
 
@@ -124,6 +127,7 @@ class _FindScreenState extends State<FindScreen> {
       title: Strings.findMug,
       slivers: [
         SliverToBoxAdapter(child: _field(context)),
+        if (_series.isNotEmpty) SliverToBoxAdapter(child: _seriesLines()),
         if (shown.isEmpty) ...[
           SliverToBoxAdapter(child: _NoMatch(anyClose: _close.isNotEmpty)),
           _rows(_close, collection),
@@ -146,6 +150,27 @@ class _FindScreenState extends State<FindScreen> {
       ],
     );
   }
+
+  /// The way to the page of each series the search names.
+  Widget _seriesLines() => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.sm),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s,
+      children: [
+        for (final (i, series) in _series.indexed)
+          PencilButton(
+            key: ValueKey('find-series-${series.name}'),
+            label: Strings.seeSeries(series.label),
+            primary: false,
+            index: i,
+            maxLines: 4,
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.series(series.name)),
+          ),
+      ],
+    ),
+  );
 
   Widget _field(BuildContext context) {
     final roomy = UiScale.isRoomy(context);

@@ -72,26 +72,13 @@ class _OpeningHomeState extends State<OpeningHome> {
 /// ([BookPage.tabs]), so its list and its toasts still clear the tabs.
 // TODO(design): search over the list (not built yet).
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    required this.tab,
-    this.series,
-    this.wishlistOnly = false,
-    this.missingSeries,
-  });
+  const HomeScreen({super.key, required this.tab, this.wishlistOnly = false});
 
   /// The tab shown first.
   final HomeTab tab;
 
-  /// The Shelf starts filtered to this series (from an Overview series bar).
-  final String? series;
-
   /// Not yet owned starts with the Wishlist chip on (from the Overview tile).
   final bool wishlistOnly;
-
-  /// Not yet owned starts filtered to this series (from an Overview series
-  /// with no mug owned).
-  final String? missingSeries;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -100,14 +87,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late HomeTab _tab = widget.tab;
 
-  /// The filters the Shelf and Not yet owned start with; a shortcut sets them.
-  late String? _series = widget.series;
+  /// The filter Not yet owned starts with; a shortcut sets it.
   late bool _wishlist = widget.wishlistOnly;
-  late String? _missingSeries = widget.missingSeries;
 
-  /// Counts the shortcuts that filtered a page: the page is then built anew,
+  /// Counts the shortcuts that filtered the page: it is then built anew,
   /// filtered and from its top.
-  int _shelfShortcuts = 0;
   int _missingShortcuts = 0;
 
   /// The tab a shortcut was taken from: Back returns to it.
@@ -150,31 +134,16 @@ class _HomeScreenState extends State<HomeScreen> {
   void _goBack() {
     final from = _back == null ? null : _tab;
     _select(_back ?? _opening);
-    if (from == null) return;
-    setState(() {
-      if (from == HomeTab.shelf) _series = null;
-      if (from == HomeTab.missing) {
-        _wishlist = false;
-        _missingSeries = null;
-      }
-    });
+    if (from == HomeTab.missing) setState(() => _wishlist = false);
   }
 
-  void _shortcut(HomeTab next, {String? series, bool wishlist = false}) {
+  void _shortcut(HomeTab next, {bool wishlist = false}) {
     // A second finger's tap comes after the first one already switched.
     if (next == _tab) return;
     setState(() {
       _back = _tab;
-      if (next == HomeTab.shelf && series != null) {
-        _series = series;
-        _shelfShortcuts++;
-      }
-      // Not yet owned takes what this shortcut asks for; "Missing" after a
-      // series shows every series again.
-      if (next == HomeTab.missing &&
-          (wishlist || series != null || _missingSeries != null)) {
-        _wishlist = wishlist;
-        _missingSeries = series;
+      if (next == HomeTab.missing && wishlist) {
+        _wishlist = true;
         _missingShortcuts++;
       }
       _tab = next;
@@ -231,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return switch (tab) {
       HomeTab.overview => OverviewBody(header: header, tabs: tabs),
       HomeTab.shelf => BookPage(
-        key: ValueKey('shelf-$_shelfShortcuts'),
+        key: const ValueKey('shelf'),
         pageKey: tab.name,
         crease: BookCrease.tall,
         compact: compact,
@@ -244,9 +213,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bookplate: const ShelfBookplate(),
         sky: true,
-        slivers: [
-          const SliverToBoxAdapter(child: UnreadCard()),
-          ShelfView(series: _series),
+        slivers: const [
+          SliverToBoxAdapter(child: UnreadCard()),
+          ShelfView(),
         ],
       ),
       HomeTab.missing => BookPage(
@@ -257,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.missingHeart],
-        slivers: [MissingBody(wishlistOnly: _wishlist, series: _missingSeries)],
+        slivers: [MissingBody(wishlistOnly: _wishlist)],
       ),
     };
   }
@@ -374,9 +343,9 @@ class HomeTabs extends InheritedWidget {
 
   final ValueChanged<HomeTab> select;
 
-  /// Switches like [select], maybe filtered to a series or the wishlist, and
-  /// lets Back return to the tab it was called from.
-  final void Function(HomeTab tab, {String? series, bool wishlist}) shortcut;
+  /// Switches like [select], maybe filtered to the wishlist, and lets Back
+  /// return to the tab it was called from.
+  final void Function(HomeTab tab, {bool wishlist}) shortcut;
 
   /// The tabs of the Home above [context], or null if there is none.
   static HomeTabs? maybeOf(BuildContext context) =>

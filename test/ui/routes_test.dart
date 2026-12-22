@@ -6,6 +6,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/series_screen.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 
@@ -128,11 +129,13 @@ void main() {
       expect(AppRoutes.mug('vd-1991-lantern'), '/mug/vd-1991-lantern');
     });
 
-    test('the filter routes carry the series and the wishlist flag', () {
+    test('the filter route carries the wishlist flag', () {
       expect(AppRoutes.missingWishlist, '/missing?wishlist=1');
-      final route = AppRoutes.shelfSeries('Fish & Chips 50%');
-      expect(Uri.parse(route).path, '/shelf');
-      expect(Uri.parse(route).queryParameters['series'], 'Fish & Chips 50%');
+    });
+
+    test('the route of a series carries any name', () {
+      final route = AppRoutes.series('Fish & Chips 50% / 2');
+      expect(Uri.parse(route).pathSegments, ['series', 'Fish & Chips 50% / 2']);
     });
 
     testWidgets('the wishlist route opens Not yet owned with the chip on', (
@@ -156,18 +159,13 @@ void main() {
       expect(tester.widget<PencilChip>(chip).selected, isFalse);
     });
 
-    testWidgets('the shelf route with a series shows the series chip', (
-      tester,
-    ) async {
+    testWidgets('the route of a series opens its page', (tester) async {
       await pumpApp(tester);
-      await open(tester, AppRoutes.shelfSeries('Valley Days'));
+      await open(tester, AppRoutes.series('Valley Days'));
 
-      expect(
-        find.text(Strings.shelfSeriesFilter('Valley Days')),
-        findsOneWidget,
-      );
-      // Nothing is owned: the chip stays and says so.
-      expect(find.text(Strings.shelfSeriesEmpty), findsOneWidget);
+      final page = tester.widget<SeriesScreen>(find.byType(SeriesScreen));
+      expect(page.series, 'Valley Days');
+      expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
     });
   });
 

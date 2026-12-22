@@ -460,12 +460,10 @@ void main() {
   });
 
   group('the shelf buttons', () {
-    testWidgets('Find opens the Find page, also on a series shelf', (
-      tester,
-    ) async {
+    testWidgets('Find opens the Find page', (tester) async {
       await pumpFind(
         tester,
-        route: AppRoutes.shelfSeries('Brook'),
+        route: AppRoutes.shelf,
         entries: {'alpha': entry(Mark.owned)},
       );
       expect(key('shelf-add'), findsOneWidget);

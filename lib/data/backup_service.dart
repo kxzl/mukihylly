@@ -5,9 +5,9 @@ import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../models/collection_entry.dart';
 import 'backup_platform.dart';
 import 'backup_status.dart';
+import 'collection_file.dart';
 import 'collection_store.dart';
 import 'pack_file.dart';
 import 'personal_refs.dart';
@@ -395,7 +395,12 @@ class BackupService {
     if (busy) throw const BackupException(BackupProblem.unreadable);
     busy = true;
     try {
-      await _exclusive(() => store.restoreSetAside(aside));
+      await _exclusive(() async {
+        // A side folder of an import that was cut off belongs to the current
+        // collection: it goes back before that one is set aside.
+        await recoverImport(await documents(), atStart: false);
+        await store.restoreSetAside(aside);
+      });
     } finally {
       busy = false;
     }
@@ -406,47 +411,9 @@ class BackupService {
     }
   }
 
-  /// Moves back from `photos.old` the photo files that a set-aside collection
-  /// uses and the imported folder lacks; one it has too goes to
-  /// `photos.kept/`. Never throws.
-  Future<void> _keepAsidePhotos(String root) async {
-    try {
-      final old = Directory('$root/$_photosFolder.old');
-      if (!await old.exists()) return;
-      final paths = <String>{};
-      for (final f in await store.file.setAside()) {
-        try {
-          final state = store.decode(await f.readAsString());
-          for (final e in state?.entries.values ?? const <CollectionEntry>[]) {
-            final photo = e.photo;
-            if (photo != null) paths.add(photo.substring('photos/'.length));
-          }
-        } catch (_) {
-          // Not readable: nothing to keep for it.
-        }
-      }
-      for (final name in paths) {
-        final from = File('${old.path}/$name');
-        if (!await from.exists()) continue;
-        final to = File('$root/$_photosFolder/$name');
-        if (!await to.exists()) {
-          await from.rename(to.path);
-          continue;
-        }
-        final kept = Directory('$root/$_photosFolder.kept');
-        await kept.create(recursive: true);
-        var target = '${kept.path}/$name';
-        for (var n = 2; await File(target).exists(); n++) {
-          target = '${kept.path}/$n-$name';
-        }
-        await from.rename(target);
-      }
-    } catch (_) {
-      // Best effort: what was not moved goes with the old folder.
-    }
-  }
-
   Future<void> _apply(BackupPreview preview) async {
+    // Nothing can be written: the photos are not touched either.
+    if (store.readOnly) throw const BackupException(BackupProblem.unreadable);
     final root = (await documents()).path;
     final photosPath = '$root/$_photosFolder';
     final stagePath = '$root/$_photosFolder.import';
@@ -491,10 +458,9 @@ class BackupService {
         await _deleteFile(journal);
         rethrow;
       }
-      // The import is on disk: from here the old photos are waste, except
-      // those a set-aside collection still uses.
+      // The import is on disk: from here the old photos are waste (a
+      // set-aside collection has its photos in its own folder).
       await _deleteFile(journal);
-      await _keepAsidePhotos(root);
       await _delete(oldPath);
     } on BackupException {
       await _delete(stagePath);
@@ -506,7 +472,8 @@ class BackupService {
   }
 
   /// Puts the backup's own scan references in place, when it has them. A
-  /// backup without them leaves the phone's as they are. Best effort: the
+  /// backup without them, or with those of another model, leaves the phone's
+  /// as they are. Best effort: the
   /// collection is what matters, and a failure here changes nothing.
   Future<void> _restoreRefs(String packPath, String refsPath) async {
     try {
@@ -559,11 +526,16 @@ Future<void> _buildPack(
   }
   final writer = PackWriter()
     ..addBytes(BackupService.collectionEntry, utf8.encode(document));
+  // Only photos of mugs in the document: a file that stayed behind when its mug
+  // was removed is not shared. By mug id, so the other format and side files of
+  // a photo come along.
+  final ids = photoIdsIn(document);
   final photos = Directory(photosPath);
   if (await photos.exists()) {
     final files = [
       await for (final f in photos.list())
         if (f is File &&
+            ids.contains(photoIdOf(f.uri.pathSegments.last)) &&
             BackupService.isPhotoEntry(
               '${BackupService.photoPrefix}${f.uri.pathSegments.last}',
             ))
@@ -590,6 +562,7 @@ Future<void> _copyRefs(String packPath, String refsPath) async {
   final length = reader.lengthOf(BackupService.refsEntry)!;
   if (length > 8 * 1024 * 1024) return;
   final bytes = await reader.readBytes(BackupService.refsEntry);
+  if (!await PersonalRefs.mayReplace(File(refsPath), bytes)) return;
   final tmp = File('$refsPath.tmp');
   await tmp.writeAsBytes(bytes, flush: true);
   await tmp.rename(refsPath);

@@ -207,7 +207,7 @@ const Map<String, String> stringsSv = {
   'addCameraTitle': 'Visa en mugg för kameran',
   'addCameraLine': 'Rikta mot din mugg.',
   'addListTitle': 'Sök på namn',
-  'addListLine': 'Hitta den och tryck på den.',
+  'addListLine': 'Skriv ett namn eller år för att hitta den.',
   'scanHint': 'Lägg en mugg i ramen',
   'scanGallery': 'Galleri',
   'scanDone': 'Klar',
@@ -222,7 +222,7 @@ const Map<String, String> stringsSv = {
   'scanRefused': 'Vi kunde inte se en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster.',
   'scanSlow': 'Det tar för lång tid att klippa ut muggen. Kontrollera anslutningen (Wi-Fi fungerar bäst) och försök igen.',
   'scanNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden och kan därför inte skanna.',
-  'scanLiveBroken': 'Skanningen fungerar inte just nu. Stäng appen och öppna den igen, eller lägg till muggen från listan.',
+  'scanLiveBroken': 'Skanningen fungerar inte just nu. Stäng appen och öppna den igen, eller lägg till muggen med Sök på namn.',
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Använd avtryckaren eller Galleri.',
   'scanCutoutFailed':

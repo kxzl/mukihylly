@@ -1572,7 +1572,7 @@ abstract final class Strings {
   /// The live scan failed several times in a row (its data cannot be read).
   static String get scanLiveBroken => _t(
     'scanLiveBroken',
-    'Scanning does not work right now. Close the app and open it again, or add the mug from the list.',
+    'Scanning does not work right now. Close the app and open it again, or add the mug with Find by name.',
   );
 
   /// The cutout failed on this photo.
@@ -1615,7 +1615,8 @@ abstract final class Strings {
   static String get addListTitle => _t('addListTitle', 'Find by name');
 
   /// The Add choice: the line under [addListTitle].
-  static String get addListLine => _t('addListLine', 'Find it, then tap it.');
+  static String get addListLine =>
+      _t('addListLine', 'Type a name or year to find it.');
 
   /// Pill on the scan screen while the outline is empty.
   static String get scanHint => _t('scanHint', 'Fit a mug in the outline');

@@ -207,7 +207,7 @@ const Map<String, String> stringsNb = {
   'addCameraTitle': 'Hold et krus foran kameraet',
   'addCameraLine': 'Pek på kruset ditt.',
   'addListTitle': 'Søk på navn',
-  'addListLine': 'Finn det og trykk på det.',
+  'addListLine': 'Skriv et navn eller år for å finne det.',
   'scanHint': 'Legg et krus i rammen',
   'scanGallery': 'Galleri',
   'scanDone': 'Ferdig',
@@ -221,7 +221,7 @@ const Map<String, String> stringsNb = {
   'scanRefused': 'Vi fant ikke ett tydelig krus i bildet. Prøv en jevn, mørkere bakgrunn, langt fra vinduer.',
   'scanSlow': 'Det tar for lang tid å klippe ut kruset. Sjekk nettforbindelsen (Wi-Fi fungerer best), og prøv igjen.',
   'scanNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet, og kan derfor ikke skanne.',
-  'scanLiveBroken': 'Skanningen virker ikke akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset fra listen.',
+  'scanLiveBroken': 'Skanningen virker ikke akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset med Søk på navn.',
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Bruk utløseren eller Galleri.',
   'scanCutoutFailed':

@@ -207,7 +207,7 @@ const Map<String, String> stringsFi = {
   'addCameraTitle': 'Näytä muki kameralle',
   'addCameraLine': 'Osoita mukiasi.',
   'addListTitle': 'Etsi nimellä',
-  'addListLine': 'Etsi se ja napauta sitä.',
+  'addListLine': 'Löydä se kirjoittamalla nimi tai vuosi.',
   'scanHint': 'Aseta muki kehykseen',
   'scanGallery': 'Galleria',
   'scanDone': 'Valmis',
@@ -221,7 +221,7 @@ const Map<String, String> stringsFi = {
   'scanRefused': 'Kuvassa ei näkynyt yhtä selvää mukia. Kokeile tasaista, tummempaa taustaa kauempana ikkunoista.',
   'scanSlow': 'Mukin rajaaminen kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja yritä uudelleen.',
   'scanNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta, joten se ei voi skannata.',
-  'scanLiveBroken': 'Skannaus ei toimi juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki luettelosta.',
+  'scanLiveBroken': 'Skannaus ei toimi juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki kohdasta Etsi nimellä.',
   'scanLiveFailed':
       'Kameranäkymä ei käynnistynyt. Käytä laukaisinta tai Galleriaa.',
   'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',

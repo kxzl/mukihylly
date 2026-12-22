@@ -178,8 +178,8 @@ const Map<String, String> stringsFi = {
   'importKeep': 'Pidä nämä',
   'undoRestoreTitle': 'Kumoa: palauta aiemmat mukisi',
   'undoRestoreState':
-      'Sellaisina kuin ne olivat {date}: {mugs}. Tallessa ainakin {until} asti.',
-  'undoRestoreBody': 'Saat takaisin mukisi sellaisina kuin ne olivat {date}: {mugs}. Nykyiset mukit muutoksineen säilyvät tallessa ainakin {until} asti, joten voit vaihtaa takaisin.',
+      '{mugs}, sellaisina kuin ne olivat {date}. Tallessa ainakin {until} asti.',
+  'undoRestoreBody': 'Saat takaisin {mugs}, sellaisina kuin ne olivat {date}. Nykyiset mukit muutoksineen säilyvät tallessa ainakin {until} asti, joten voit vaihtaa takaisin.',
   'switchBackTitle': 'Palauta mukit, jotka sinulla oli ennen kuin painoit Kumoa',
   'switchBackYes': 'Palauta ne',
   'undoRestoreDone': 'Aiemmat mukisi ovat taas täällä.',

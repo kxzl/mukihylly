@@ -505,14 +505,14 @@ abstract final class Strings {
   /// of day tells two rows of one day apart.
   static String undoRestoreState(DateTime day, int mugs, DateTime until) => _f(
     'undoRestoreState',
-    'As they were {date}: {mugs}. Kept at least until {until}.',
+    '{mugs}, as they were {date}. Kept at least until {until}.',
     {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
   );
 
   /// What the undo does, also with changes made since.
   static String undoRestoreBody(DateTime day, int mugs, DateTime until) => _f(
     'undoRestoreBody',
-    'You get your mugs back as they were {date}: {mugs}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
+    'You get back {mugs}, as they were {date}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
     {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
   );
 

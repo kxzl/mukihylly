@@ -262,20 +262,19 @@ class _ImportDialogState extends State<_ImportDialog> {
   Widget build(BuildContext context) {
     final preview = widget.preview;
     final now = widget.service.store.value;
+    // With no mug here nothing is replaced, and there will be no Undo.
+    final empty = now.entries.isEmpty;
     return PopScope(
       // Back does not close the note while it restores: the restore pops it.
       canPop: !_working,
       child: PencilNoteDialog(
-        title: Strings.importConfirmTitle,
+        title: empty ? Strings.importTitle : Strings.importConfirmTitle,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              // As below: with no mug here there will be no Undo.
-              now.entries.isEmpty
-                  ? Strings.importConfirmEmpty
-                  : Strings.importConfirmBody,
+              empty ? Strings.importConfirmEmpty : Strings.importConfirmBody,
             ),
             const SizedBox(height: AppSpacing.s),
             Text(Strings.importYouHave(now.ownedCount, now.wishlistIds.length)),
@@ -299,7 +298,7 @@ class _ImportDialogState extends State<_ImportDialog> {
           ),
           PencilButton(
             pullTab: true,
-            label: Strings.importReplace,
+            label: empty ? Strings.switchBackYes : Strings.importReplace,
             onPressed: _working ? null : _replace,
           ),
         ],

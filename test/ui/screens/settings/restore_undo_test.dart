@@ -276,7 +276,7 @@ void main() {
       await _tap(tester, Strings.importTitle);
       expect(find.text(Strings.importConfirmEmpty), findsOneWidget);
       _onScreen(tester, Strings.importCancel);
-      _onScreen(tester, Strings.importReplace);
+      _onScreen(tester, Strings.switchBackYes);
       expect(tester.takeException(), isNull);
     });
   }
@@ -326,7 +326,7 @@ void main() {
     // The question promises none either.
     expect(find.text(Strings.importConfirmEmpty), findsOneWidget);
     expect(find.text(Strings.importConfirmBody), findsNothing);
-    await _tap(tester, Strings.importReplace);
+    await _tap(tester, Strings.switchBackYes);
     expect(find.text(Strings.importDone(145, 112)), findsOneWidget);
     expect(find.text(Strings.undo), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 10));

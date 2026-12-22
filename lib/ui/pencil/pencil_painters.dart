@@ -5,6 +5,7 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../theme/app_theme.dart';
+import '../book/lamp_pool.dart';
 import 'foot_shadow.dart';
 import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
@@ -148,6 +149,7 @@ class PaperPainter extends PencilPiecePainter {
       r,
       Paint()..color = style.colors.paper.withValues(alpha: wash),
     );
+    if (style.isDark && wash == 1) paintLampPool(canvas, size);
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }

@@ -5,28 +5,24 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../book/book.dart';
 import '../../pencil/pencil.dart';
-import '../../routes.dart';
+import '../../icons/pencil_icons.dart';
+import '../../widgets/add_mug.dart';
 import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
-import '../home_screen.dart';
-import 'shelf_add.dart';
 
-/// The shelf with no mug on it: one step with a sleeping cat and dog on it
-/// (the page's one doodle) and the ghost mug between them, the only mug on
-/// the shelf, a warm line printed on the page that points to it, and the way
-/// to the mugs the user does not own yet.
+/// The shelf with no mug on it: a heading, the two ways to add the first mug,
+/// and one step with a sleeping cat and dog on it (the page's one doodle) and
+/// the ghost mug between them, the only mug on the shelf.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
 class ShelfEmpty extends StatelessWidget {
   const ShelfEmpty({super.key});
 
-  /// The step is this wide at most, and the message wraps in
-  /// [_messageWidth].
+  /// The step is this wide at most, and the buttons are as wide.
   static const double _stepWidth = 312;
 
   /// The ghost mug's cell: as wide as it is high.
   static const double _ghostSize = 96;
-  static const double _messageWidth = 260;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +33,44 @@ class ShelfEmpty extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.m,
         children: [
+          Semantics(
+            header: true,
+            child: Text(
+              Strings.addFirstTitle,
+              style: pencilLabelStyle(
+                context,
+                AppTextSizes.title,
+                c.ink,
+                weight: AppFontWeights.title,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _stepWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: [
+                PencilButton(
+                  key: const ValueKey('empty-camera'),
+                  glyph: PencilGlyph.camera,
+                  label: Strings.addCameraTitle,
+                  maxLines: 3,
+                  onPressed: () => openCamera(context),
+                ),
+                PencilButton(
+                  key: const ValueKey('empty-name'),
+                  glyph: PencilGlyph.search,
+                  label: Strings.addListTitle,
+                  maxLines: 3,
+                  primary: false,
+                  index: 1,
+                  onPressed: () => openFindByName(context),
+                ),
+              ],
+            ),
+          ),
           StandUp(
             depth: BookDepth.floor,
             child: SizedBox(
@@ -83,29 +117,6 @@ class ShelfEmpty extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          // Printed on the page: no card, so it cannot be taken for a button.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _messageWidth),
-            child: Text(
-              Strings.emptyShelfTitle,
-              style: pencilLabelStyle(
-                context,
-                AppTextSizes.field,
-                c.ink,
-                weight: AppFontWeights.body,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          PencilButton(
-            label: Strings.emptyShelfButton,
-            onPressed: () {
-              final tabs = HomeTabs.maybeOf(context);
-              tabs == null
-                  ? AppRoutes.switchHome(context, AppRoutes.missing)
-                  : tabs.select(HomeTab.missing);
-            },
           ),
         ],
       ),

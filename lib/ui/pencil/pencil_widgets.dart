@@ -191,6 +191,10 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   });
 
   final String label;
+
+  /// How many lines the label may wrap to before it is cut off. A button that
+  /// says a whole sentence takes more than one, so large text is never cut.
+  final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
 
@@ -203,9 +207,6 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   /// The place among its neighbours: seeds the cut, so two buttons side by
   /// side differ.
   final int index;
-
-  /// The most lines the label wraps to before it is cut.
-  final int maxLines;
 
   bool get _washed => primary && onPressed != null;
 
@@ -268,6 +269,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                     _T.calmSide +
                     AppSpacing.m +
                     (pullTab ? PencilPopUp.slotWidth : 0),
+                vertical: maxLines > 1 ? AppSpacing.s : 0,
               ),
               child: Center(
                 widthFactor: 1,
@@ -282,8 +284,8 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                     Text(
                       label,
                       maxLines: maxLines,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
                       style: pencilLabelStyle(
                         context,
                         AppTextSizes.button,

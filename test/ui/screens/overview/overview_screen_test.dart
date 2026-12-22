@@ -301,7 +301,7 @@ void main() {
     await tester.tap(find.text(Strings.overviewOwned));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text(Strings.emptyShelfTitle), findsOneWidget);
+    expect(find.text(Strings.addFirstTitle), findsOneWidget);
   });
 
   testWidgets('not yet owned tile opens the Not yet owned tab', (tester) async {

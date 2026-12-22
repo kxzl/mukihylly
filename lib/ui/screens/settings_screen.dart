@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../data/collection_store.dart';
 import '../../data/scene_pack_library.dart';
 import '../../models/app_settings.dart';
+import '../../l10n/l10n.dart';
 import '../../strings.dart';
 import '../motion/sticky_note_toast.dart';
 import '../../theme/app_theme.dart';
@@ -127,9 +128,9 @@ List<_NoteData> _notes(
     SegmentOption('fi', Strings.languageFinnish),
     SegmentOption('sv', Strings.languageSwedish),
   ];
-  // A code this app does not know is shown as English, as `L10n` reads it.
+  // The chip of the language on screen, also before the user chose one.
   final language = languages.firstWhere(
-    (o) => o.value == settings.language,
+    (o) => o.value == L10n.language,
     orElse: () => languages.first,
   );
   return [

@@ -43,6 +43,7 @@ Future<FakeCameraGateway> _open(
   FakeCameraGateway? camera,
   String language = 'en',
   String? name,
+  String renamed = 'alpha',
   Size phone = _phone,
 }) async {
   tester.view
@@ -58,7 +59,7 @@ Future<FakeCameraGateway> _open(
   final gateway = camera ?? FakeCameraGateway();
   await tester.pumpWidget(
     MukihyllyApp(
-      repository: fakeRepository(catalog: _catalog(name)),
+      repository: fakeRepository(catalog: _catalog(name, renamed)),
       collection: fakeCollection(
         entries: {},
         settings: AppSettings(uiSize: size, language: language),
@@ -79,12 +80,14 @@ Future<FakeCameraGateway> _open(
   return gateway;
 }
 
-/// The fixture catalog, the first mug renamed to [name] when given.
-Catalog _catalog(String? name) {
+/// The fixture catalog, the mug [id] renamed to [name] when given.
+Catalog _catalog(String? name, String id) {
   final catalog = fixtureCatalog();
   if (name == null) return catalog;
   final json = catalog.toJson();
-  final mug = (json['mugs'] as List).first as Map<String, dynamic>;
+  final mug = (json['mugs'] as List).cast<Map<String, dynamic>>().firstWhere(
+    (m) => m['id'] == id,
+  );
   mug['name'] = name;
   mug.removeWhere((key, _) => key.startsWith('name_'));
   return Catalog.fromJson(json);
@@ -111,9 +114,11 @@ Future<void> _feed(
 /// The whole of [finder] is on the screen and a tap in its middle reaches it.
 void _expectReachable(WidgetTester tester, Finder finder) {
   final rect = tester.getRect(finder);
+  final screen =
+      Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
   expect(
-    (Offset.zero & _phone).expandToInclude(rect),
-    Offset.zero & _phone,
+    screen.expandToInclude(rect),
+    screen,
     reason: '$finder is off the screen: $rect',
   );
   expect(finder.hitTestable(), findsOneWidget, reason: '$finder is covered');
@@ -181,6 +186,7 @@ Future<FakeCameraGateway> _secondQuestion(
   required UiSize size,
   required double font,
   String language = 'en',
+  String? name,
   Size phone = _phone,
 }) async {
   var id = 'alpha';
@@ -190,6 +196,8 @@ Future<FakeCameraGateway> _secondQuestion(
     size: size,
     font: font,
     language: language,
+    name: name,
+    renamed: 'gamma',
     phone: phone,
   );
   await _feed(tester, camera, 2000);
@@ -204,6 +212,22 @@ Future<FakeCameraGateway> _secondQuestion(
   await _feedFrom(tester, camera, 6000, 6000);
   expect(_key('scan-confirm'), findsOneWidget);
   return camera;
+}
+
+/// The whole of [finder] shows in the scrolling part it is in, or on the
+/// screen, without scrolling.
+void _expectShows(WidgetTester tester, Finder finder) {
+  final scroll = find.ancestor(
+    of: finder,
+    matching: find.byType(SingleChildScrollView),
+  );
+  final rect = tester.getRect(finder);
+  final view = tester.getRect(scroll);
+  expect(
+    view.expandToInclude(rect),
+    view,
+    reason: '$finder needs scrolling: $rect in $view',
+  );
 }
 
 /// Every text on the screen is whole: not cut, and no word broken in two.
@@ -237,6 +261,19 @@ double _drawnSize(WidgetTester tester, Finder finder) {
   return paragraph.textScaler.scale(paragraph.text.style!.fontSize!) * zoom;
 }
 
+/// Whether the scan screen is at its tightest: see `_isCompact`.
+bool _veryLarge(UiSize size, double font, double width) {
+  final text = size.factor * UiScale.clampPhoneText(font, size.factor);
+  return text >= 1.45 || text >= 1.3 && width / size.factor < 260;
+}
+
+/// Scrolls to [finder] if it waits under the fold, then taps would reach it.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  _expectReachable(tester, finder);
+}
+
 /// The count is as big as small text is at the chosen size: not shrunk.
 void _expectCountReads(WidgetTester tester, UiSize size, double font) {
   final phoneText = UiScale.clampPhoneText(font, size.factor);
@@ -265,7 +302,17 @@ void main() {
               phone: Size(width, _phone.height),
             );
             _expectReads(tester);
-            _expectCountReads(tester, size, font);
+            // With very large text the count gives its line to the question
+            // and to the likely mugs.
+            void expectCount() {
+              if (_veryLarge(size, font, width)) {
+                expect(_key('scan-count'), findsNothing);
+              } else {
+                _expectCountReads(tester, size, font);
+              }
+            }
+
+            expectCount();
             final labels = [
               for (final text in [
                 Strings.scanConfirmYours,
@@ -278,10 +325,58 @@ void main() {
             await tester.pumpAndSettle();
             expect(_key('scan-undo-chip'), findsOneWidget);
             _expectReads(tester);
-            _expectCountReads(tester, size, font);
+            expectCount();
             expect(tester.takeException(), isNull);
             await tester.pump(const Duration(seconds: 30));
           });
+        }
+      }
+    }
+  }
+
+  const harbour = 'A Long Winter Evening by the Frozen Harbour Lighthouse';
+  for (final size in UiSize.values) {
+    for (final font in [1.0, 1.3, 1.6, 2.0]) {
+      for (final width in [320.0, 360.0, 411.0]) {
+        for (final language in ['en', 'nb', 'fi', 'sv']) {
+          for (final name in [null, harbour]) {
+            testWidgets('compare ${width.toInt()}, ${size.name}, font $font, '
+                '$language, ${name == null ? 'short' : 'long'} name: both '
+                'pictures, the name and the answers show at once', (
+              tester,
+            ) async {
+              addTearDown(() => L10n.setLanguage('en'));
+              await _secondQuestion(
+                tester,
+                size: size,
+                font: font,
+                language: language,
+                name: name,
+                phone: Size(width, _phone.height),
+              );
+              _expectShows(tester, find.text(name ?? 'Gamma Mug'));
+              for (final key in ['yours', 'catalog']) {
+                final picture = _key('scan-confirm-$key');
+                _expectShows(tester, picture);
+                // On the screen, so with the size step counted.
+                expect(
+                  tester.getRect(picture).height,
+                  greaterThanOrEqualTo(87.9),
+                );
+              }
+              for (final key in ['yes', 'no']) {
+                _expectReachable(tester, _key('scan-confirm-$key'));
+              }
+              _expectReads(tester);
+              expect(tester.takeException(), isNull);
+              await tester.tap(_key('scan-confirm-no'));
+              await tester.pumpAndSettle();
+              _expectShows(tester, _key('scan-strip-beta'));
+              expect(base.undo.hitTestable(), findsOneWidget);
+              expect(tester.takeException(), isNull);
+              await tester.pump(const Duration(seconds: 30));
+            });
+          }
         }
       }
     }
@@ -395,9 +490,10 @@ void main() {
           );
           final chip = _key('scan-undo-chip');
           expect(chip, findsNothing, reason: 'the chip over the question');
-          for (final key in ['yes', 'no', 'own']) {
+          for (final key in ['yes', 'no']) {
             _expectReachable(tester, _key('scan-confirm-$key'));
           }
+          await _scrollTo(tester, _key('scan-confirm-own'));
           // Held, not run out, however long the question stays.
           await tester.pump(const Duration(seconds: 30));
           await tester.tap(_key('scan-confirm-no'));
@@ -416,7 +512,7 @@ void main() {
           );
           expect(tester.getSize(list).height, greaterThanOrEqualTo(80));
           expect(base.shutter.hitTestable(), findsOneWidget);
-          expect(base.gallery.hitTestable(), findsOneWidget);
+          await _scrollTo(tester, base.gallery);
           for (final key in ['scan-strip-beta', 'scan-search']) {
             await tester.ensureVisible(_key(key));
             await tester.pumpAndSettle();
@@ -467,15 +563,15 @@ void main() {
       _script(live.always(live.matched(live.strict('alpha'))));
       final camera = await _open(tester, size: size, font: font);
       await _feed(tester, camera, 2000);
-      for (final key in ['yes', 'no', 'own']) {
+      for (final key in ['yes', 'no']) {
         _expectReachable(tester, _key('scan-confirm-$key'));
         _expectWhole(tester, _key('scan-confirm-$key'));
       }
       _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
-      if (font == 1) {
-        _expectInView(tester, _key('scan-confirm-yours'));
-        _expectInView(tester, _key('scan-confirm-catalog'));
-      }
+      _expectInView(tester, _key('scan-confirm-yours'));
+      _expectInView(tester, _key('scan-confirm-catalog'));
+      await _scrollTo(tester, _key('scan-confirm-own'));
+      _expectWhole(tester, _key('scan-confirm-own'));
     });
 
     testWidgets('$name: the likely mugs and the search fit', (tester) async {
@@ -583,7 +679,7 @@ void main() {
           find.ancestor(of: name, matching: find.byType(SingleChildScrollView)),
         );
         expect(view.expandToInclude(tester.getRect(name)), view);
-        for (final key in ['yes', 'no', 'own']) {
+        for (final key in ['yes', 'no']) {
           _expectReachable(tester, _key('scan-confirm-$key'));
           _expectWhole(tester, _key('scan-confirm-$key'));
         }
@@ -600,6 +696,8 @@ void main() {
             reason: '$answer wraps',
           );
         }
+        await _scrollTo(tester, _key('scan-confirm-own'));
+        _expectWhole(tester, _key('scan-confirm-own'));
       },
     );
   }

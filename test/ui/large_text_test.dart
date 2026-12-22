@@ -6,12 +6,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/catalog.dart';
+import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/owned_since.dart';
+import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/screens/owned_since_sheet.dart';
+import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../helpers/bundled_fonts.dart';
+import '../helpers/fake_catalog.dart';
 
 /// A 360 dp phone with the phone's own font at [font].
 Future<BuildContext> _host(WidgetTester tester, {double font = 1}) async {
@@ -28,6 +36,46 @@ Future<BuildContext> _host(WidgetTester tester, {double font = 1}) async {
     ),
   );
   return tester.element(find.byType(Scaffold));
+}
+
+/// The app on a 360 dp phone at Extra large, the phone's own font at [font].
+Future<CollectionStore> _app(
+  WidgetTester tester, {
+  double font = 1,
+  Map<String, CollectionEntry> entries = const {},
+  Catalog? catalog,
+  String? error,
+  bool noCatalog = false,
+  String? route,
+}) async {
+  tester.view
+    ..physicalSize = const Size(720, 1480)
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = font;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  final store = fakeCollection(entries: entries);
+  store.value = CollectionState(
+    entries: entries,
+    settings: const AppSettings(uiSize: UiSize.extraLarge),
+    loaded: true,
+  );
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(
+        catalog: noCatalog ? null : catalog ?? sampleCatalog(),
+        error: error,
+      ),
+      collection: store,
+    ),
+  );
+  if (route != null) {
+    unawaited(
+      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route),
+    );
+  }
+  await tester.pumpAndSettle();
+  return store;
 }
 
 RenderParagraph _paragraph(WidgetTester tester, String text) =>
@@ -100,6 +148,20 @@ void main() {
       find.descendant(of: find.text('28'), matching: find.byType(RichText)),
     );
     expect(day.textScaler.scale(10), lessThanOrEqualTo(13));
+  });
+
+  testWidgets('the add choices use the whole note with large text', (
+    tester,
+  ) async {
+    await _app(tester, font: 2);
+    await tester.ensureVisible(find.byType(GhostMug));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(GhostMug));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.text(Strings.addListLine)).width,
+      greaterThan(170),
+    );
   });
 
   testWidgets('a short slip keeps its small size', (tester) async {

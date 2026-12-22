@@ -374,7 +374,7 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
   buttons, "Scan with the camera" and "Pick from the list" (each an icon, a title of 19 dp and a line of 18 dp), and
-  Cancel; the list opens Not yet owned. On a phone that cannot scan the tap goes straight to the list. A shelf
+  Cancel; the list opens Find a mug. On a phone that cannot scan the tap goes straight there. A shelf
   filtered to one series has no ghost mug (it has the two buttons). On the empty shelf it is the only mug, between the cat and the dog.
   There are no first-run tips: the empty shelf explains itself with its printed line and the ghost mug (owner: tips
   are a sign of a design that is not clear).

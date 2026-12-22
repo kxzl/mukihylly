@@ -6,16 +6,11 @@ import '../../widgets/add_mug.dart';
 import '../home_screen.dart';
 import '../scan_screen.dart';
 
-/// What the ghost mug of the shelf does: opens the choice of the camera or
+/// What the ghost mug and "Add a mug" do: open the choice of the camera or
 /// the list. On a phone that cannot scan (no recognition model) there is no
-/// camera to offer, so it goes straight to the list of mugs not yet owned.
+/// camera to offer, so it goes straight to the list, the Find page.
 void openAddChoice(BuildContext context) {
-  void toList() {
-    final tabs = HomeTabs.maybeOf(context);
-    tabs == null
-        ? AppRoutes.switchHome(context, AppRoutes.missing)
-        : tabs.select(HomeTab.missing);
-  }
+  void toList() => Navigator.of(context).pushNamed(AppRoutes.find);
 
   if (!canScan(context)) return toList();
   showAddMugChoice(

@@ -1,13 +1,17 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
+import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fixture_catalog.dart';
@@ -25,12 +29,18 @@ Future<CollectionStore> pumpFind(
   Map<String, CollectionEntry> entries = const {},
   int extra = 0,
   String route = AppRoutes.find,
+  String language = 'en',
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final store = fakeCollection(entries: entries);
+  final store = fakeCollection(
+    entries: entries,
+    settings: AppSettings(language: language),
+  );
   addTearDown(store.dispose);
+  L10n.setLanguage(language);
+  addTearDown(() => L10n.setLanguage('en'));
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: fixtureCatalog(extra: extra)),
@@ -48,6 +58,26 @@ Future<void> type(WidgetTester tester, String text) async {
 }
 
 Finder key(String value) => find.byKey(ValueKey(value));
+
+Future<void> press(WidgetTester tester, String name) async {
+  await tester.tap(key(name));
+  await tester.pumpAndSettle();
+}
+
+/// A small phone in [lang] with the system text at [text].
+void smallPhone(WidgetTester tester, CollectionStore store, double text) {
+  tester.view.physicalSize = const Size(360, 640);
+  tester.platformDispatcher.textScaleFactorTestValue = text;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// A tap, then a second one in the same place while the row settles.
+Future<void> doubleTap(WidgetTester tester, Offset at) async {
+  await tester.tapAt(at);
+  await tester.pump(const Duration(milliseconds: 150));
+  await tester.tapAt(at);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('before typing it lists every mug with the answer', (
@@ -179,6 +209,211 @@ void main() {
     await pumpFind(tester, extra: 500);
     expect(find.byKey(const ValueKey('find-extra-499')), findsNothing);
     expect(find.text(Strings.youDoNotHaveIt).evaluate().length, lessThan(40));
+  });
+
+  testWidgets('Undo keeps a note written on the mug page in between', (
+    tester,
+  ) async {
+    final store = await pumpFind(tester);
+    await press(tester, 'want-delta');
+    store.setNote('delta', 'for mum');
+    await tester.pumpAndSettle();
+    final wished = store.value.entryOf('delta');
+
+    await press(tester, 'have-delta');
+    await press(tester, 'undo-delta');
+    expect(store.value.entryOf('delta'), wished);
+    expect(store.value.entryOf('delta')?.note, 'for mum');
+  });
+
+  testWidgets('Undo keeps worth, copies, note and photo added in between', (
+    tester,
+  ) async {
+    final store = await pumpFind(tester);
+    await press(tester, 'want-delta');
+    store
+      ..mark('delta', Mark.owned)
+      ..setValue('delta', 50)
+      ..setDuplicates('delta', 2)
+      ..setNote('delta', 'precious')
+      ..setPhoto('delta', 'photos/delta.webp', at: 1766000000000)
+      ..mark('delta', Mark.wishlist);
+    await tester.pumpAndSettle();
+    final back = store.value.entryOf('delta')!;
+    expect(back.photo, isNotNull);
+
+    await press(tester, 'have-delta');
+    await press(tester, 'undo-delta');
+    expect(store.value.entryOf('delta'), back);
+  });
+
+  for (final lang in ['en', 'nb', 'fi', 'sv']) {
+    for (final text in [1.0, 2.0]) {
+      testWidgets('a second tap changes nothing, $lang at $text', (
+        tester,
+      ) async {
+        final store = await pumpFind(tester, language: lang);
+        smallPhone(tester, store, text);
+        await tester.pumpAndSettle();
+        for (final (button, mug, mark) in [
+          ('have', 'delta', Mark.owned),
+          ('want', 'beta', Mark.wishlist),
+          ('have', 'gamma', Mark.owned), // wished before
+        ]) {
+          if (mug == 'gamma') store.mark(mug, Mark.wishlist);
+          // The search field scrolls away with large text.
+          tester
+              .state<ScrollableState>(find.byType(Scrollable).first)
+              .position
+              .jumpTo(0);
+          await tester.pumpAndSettle();
+          await type(tester, mug);
+          await tester.ensureVisible(key('$button-$mug'));
+          await tester.pumpAndSettle();
+          final was = tester.getRect(key('$button-$mug'));
+
+          await doubleTap(tester, was.center);
+          expect(store.value.markOf(mug), mark);
+          expect(tester.getRect(key('$button-$mug')), was);
+          // Undo stands clear of every button.
+          final undo = key('undo-$mug');
+          expect(tester.getRect(undo).top, greaterThanOrEqualTo(was.bottom));
+
+          await tester.ensureVisible(undo);
+          await tester.pumpAndSettle();
+          final held = tester.getRect(key('$button-$mug'));
+          final before = mug == 'gamma' ? Mark.wishlist : null;
+          await doubleTap(tester, tester.getCenter(undo));
+          expect(store.value.markOf(mug), before);
+          expect(tester.getRect(key('$button-$mug')), held);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a screen reader hears which mug each button is for', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpFind(tester);
+    for (final label in [
+      Strings.iHaveItFor('Delta Mug'),
+      Strings.iWantItFor('Delta Mug'),
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+    }
+    await press(tester, 'want-delta');
+    expect(find.bySemanticsLabel(Strings.undoFor('Delta Mug')), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('the screen reader is moved to Undo, then back', (tester) async {
+    final handle = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final focused = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+      SystemChannels.accessibility,
+      (message) async {
+        final map = message! as Map;
+        if (map['type'] == 'focus') focused.add(map['nodeId']);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+        SystemChannels.accessibility,
+        null,
+      ),
+    );
+    int node(String label) =>
+        tester.getSemantics(find.bySemanticsLabel(label)).id;
+    await pumpFind(tester);
+
+    await press(tester, 'want-delta');
+    expect(focused, [node(Strings.undoFor('Delta Mug'))]);
+    await press(tester, 'undo-delta');
+    expect(focused.last, node(Strings.iWantItFor('Delta Mug')));
+    handle.dispose();
+  });
+
+  testWidgets('keyboard focus stays on the row', (tester) async {
+    await pumpFind(tester);
+    bool on(String name) => Focus.of(
+      tester.element(
+        find
+            .descendant(of: key(name), matching: find.byType(CustomPaint))
+            .first,
+      ),
+    ).hasPrimaryFocus;
+    Future<void> enter(String name) async {
+      Focus.of(
+        tester.element(
+          find
+              .descendant(of: key(name), matching: find.byType(CustomPaint))
+              .first,
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    await enter('have-delta');
+    expect(on('undo-delta'), isTrue);
+    await enter('undo-delta');
+    expect(on('have-delta'), isTrue);
+  });
+
+  testWidgets('a finger tap leaves the keyboard in the search field', (
+    tester,
+  ) async {
+    await pumpFind(tester);
+    await type(tester, 'delta');
+    await press(tester, 'have-delta');
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
+  group('without a scanner', () {
+    for (final (name, door) in [
+      ('"Add a mug"', key('shelf-add')),
+      ('the ghost mug', find.byType(GhostMug)),
+    ]) {
+      testWidgets('$name opens Find', (tester) async {
+        await pumpFind(
+          tester,
+          route: AppRoutes.shelf,
+          entries: {'alpha': entry(Mark.owned)},
+        );
+        await tester.tap(door.last);
+        await tester.pumpAndSettle();
+        expect(find.byType(FindScreen), findsOneWidget);
+        expect(key('have-delta'), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('in landscape the shelf buttons scroll away', (tester) async {
+    await pumpFind(
+      tester,
+      route: AppRoutes.shelf,
+      extra: 30,
+      entries: {for (var i = 0; i < 30; i++) 'extra-$i': entry(Mark.owned)},
+    );
+    tester.view.physicalSize = const Size(640, 360);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(find.byType(PinnedHeaderSliver), findsNothing);
+    await tester.drag(
+      find.byType(CustomScrollView).last,
+      const Offset(0, -1500),
+    );
+    await tester.pumpAndSettle();
+    expect(key('shelf-find').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   group('the shelf buttons', () {

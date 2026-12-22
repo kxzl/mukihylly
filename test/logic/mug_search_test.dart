@@ -46,6 +46,12 @@ void main() {
     expect(ids(closestMugs(catalog, 'zz')), '');
   });
 
+  test('a year with no mugs lists no other years as close', () {
+    expect(search('2018'), '');
+    expect(ids(closestMugs(catalog, '2018')), '');
+    expect(ids(closestMugs(catalog, 'winter 2018')), '');
+  });
+
   test('other names survive a round trip', () {
     final bonfire = catalog.mugs[1];
     expect(Mug.fromJson(bonfire.toJson()), bonfire);

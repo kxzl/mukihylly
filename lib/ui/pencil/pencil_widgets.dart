@@ -190,9 +190,15 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.maxLines = 1,
     this.glyphSize = _T.buttonGlyph,
     this.tight = false,
+    this.semanticLabel,
+    this.focusNode,
   });
 
   final String label;
+
+  /// What a screen reader says instead of [label].
+  final String? semanticLabel;
+  final FocusNode? focusNode;
   final VoidCallback? onPressed;
   final bool primary;
 
@@ -253,6 +259,8 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
         : (washed ? style.onPrimaryWash : c.ink);
     return PencilPressable(
       onTap: onPressed,
+      semanticLabel: semanticLabel,
+      focusNode: focusNode,
       builder: (context, press, lift, focused) => ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: _T.buttonHeight,
@@ -282,21 +290,24 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                 heightFactor: 1,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: _T.labelLift),
-                  child: _withGlyph(
-                    glyph,
-                    glyphSize,
-                    color,
-                    disabled: onPressed == null,
-                    Text(
-                      label,
-                      maxLines: maxLines,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: pencilLabelStyle(
-                        context,
-                        AppTextSizes.button,
-                        color,
-                        weight: AppFontWeights.title,
+                  child: ExcludeSemantics(
+                    excluding: semanticLabel != null,
+                    child: _withGlyph(
+                      glyph,
+                      glyphSize,
+                      color,
+                      disabled: onPressed == null,
+                      Text(
+                        label,
+                        maxLines: maxLines,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.button,
+                          color,
+                          weight: AppFontWeights.title,
+                        ),
                       ),
                     ),
                   ),

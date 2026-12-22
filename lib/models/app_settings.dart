@@ -62,7 +62,6 @@ class AppSettings {
     this.treatUnlocked = false,
     this.treatMessageShown = false,
     this.reviewAsked = false,
-    this.longPressHintViews = 0,
     this.autoAddScans = false,
     this.stampedMilestone = 0,
   });
@@ -80,7 +79,6 @@ class AppSettings {
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
     final firstRun = json['firstRun'];
-    final hintViews = json['longPressHintViews'];
     final stamped = json['stampedMilestone'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
@@ -111,7 +109,6 @@ class AppSettings {
       treatUnlocked: json['treatUnlocked'] == true,
       treatMessageShown: json['treatMessageShown'] == true,
       reviewAsked: json['reviewAsked'] == true,
-      longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
       autoAddScans: json['autoAddScans'] == true,
       stampedMilestone: stamped is int && stamped > 0 ? stamped : 0,
     );
@@ -153,10 +150,6 @@ class AppSettings {
   /// once per install.
   final bool reviewAsked;
 
-  /// How many times a mug list has shown the "press and hold" hint. The hint
-  /// stops after a few times (`LongPressHint.maxViews`).
-  final int longPressHintViews;
-
   /// True when the quick scan adds a mug the matcher is sure of without
   /// asking "is this the right mug?". Off by default.
   final bool autoAddScans;
@@ -181,7 +174,6 @@ class AppSettings {
     bool? treatUnlocked,
     bool? treatMessageShown,
     bool? reviewAsked,
-    int? longPressHintViews,
     bool? autoAddScans,
     int? stampedMilestone,
   }) => AppSettings(
@@ -199,7 +191,6 @@ class AppSettings {
     treatUnlocked: treatUnlocked ?? this.treatUnlocked,
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
     reviewAsked: reviewAsked ?? this.reviewAsked,
-    longPressHintViews: longPressHintViews ?? this.longPressHintViews,
     autoAddScans: autoAddScans ?? this.autoAddScans,
     stampedMilestone: stampedMilestone ?? this.stampedMilestone,
   );
@@ -219,7 +210,6 @@ class AppSettings {
     'treatUnlocked': treatUnlocked,
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
-    'longPressHintViews': longPressHintViews,
     'autoAddScans': autoAddScans,
     'stampedMilestone': stampedMilestone,
   };
@@ -241,7 +231,6 @@ class AppSettings {
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
-      other.longPressHintViews == longPressHintViews &&
       other.autoAddScans == autoAddScans &&
       other.stampedMilestone == stampedMilestone;
 
@@ -261,7 +250,6 @@ class AppSettings {
     treatUnlocked,
     treatMessageShown,
     reviewAsked,
-    longPressHintViews,
     autoAddScans,
     stampedMilestone,
   );

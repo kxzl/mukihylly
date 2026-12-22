@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../data/collection_store.dart';
 import '../../logic/mug_search.dart';
@@ -35,11 +36,15 @@ class FindScreen extends StatefulWidget {
 }
 
 /// What a row's mug was before the taps here, and what they made of it.
-typedef _Change = ({CollectionEntry? before, CollectionEntry after});
+typedef _Change = ({CollectionEntry? before, CollectionEntry after, Mark mark});
 
 class _FindScreenState extends State<FindScreen> {
   final TextEditingController _text = TextEditingController();
   final Map<String, _Change> _changes = {};
+
+  /// Mugs taken back here: their row keeps a dead Undo, so nothing moves
+  /// under a second tap.
+  final Set<String> _undone = {};
 
   // The result is worked out again only when its inputs change.
   (Catalog, SortOrder, String)? _for;
@@ -70,13 +75,19 @@ class _FindScreenState extends State<FindScreen> {
   void _mark(BuildContext context, Mug mug, Mark mark) {
     final store = CollectionScope.storeOf(context);
     final earlier = _changes[mug.id];
-    final before = earlier == null
-        ? store.value.entryOf(mug.id)
-        : earlier.before;
+    final current = store.value.entryOf(mug.id);
+    // What was here before the taps, unless the mug was changed elsewhere
+    // since: then Undo must not take that away.
+    final before = earlier != null && identical(earlier.after, current)
+        ? earlier.before
+        : current;
     toggleMark(context, mug.id, mark);
     final after = store.value.entryOf(mug.id);
     if (after == null) return;
-    setState(() => _changes[mug.id] = (before: before, after: after));
+    setState(() {
+      _undone.remove(mug.id);
+      _changes[mug.id] = (before: before, after: after, mark: mark);
+    });
   }
 
   void _undo(Mug mug) {
@@ -86,7 +97,7 @@ class _FindScreenState extends State<FindScreen> {
     store.unmark(mug.id);
     final before = change.before;
     if (before != null) store.restore(mug.id, before);
-    setState(() {});
+    setState(() => _undone.add(mug.id));
   }
 
   void _clear() => setState(_text.clear);
@@ -176,17 +187,20 @@ class _FindScreenState extends State<FindScreen> {
         itemBuilder: (context, index) {
           final mug = mugs[index];
           final entry = collection.entryOf(mug.id);
-          final change = _changes[mug.id];
+          final last = _changes[mug.id];
+          // Only while the mug is as this page left it.
+          final change = last != null && identical(last.after, entry)
+              ? last
+              : null;
           return _FindRow(
             key: ValueKey('find-${mug.id}'),
             mug: mug,
             entry: entry,
             onOwn: () => _mark(context, mug, Mark.owned),
             onWish: () => _mark(context, mug, Mark.wishlist),
-            // Only while the mug is as this page left it.
-            onUndo: change != null && identical(change.after, entry)
-                ? () => _undo(mug)
-                : null,
+            change: change,
+            undone: _undone.contains(mug.id),
+            onUndo: () => _undo(mug),
           );
         },
       );
@@ -254,13 +268,15 @@ class _NoMatch extends StatelessWidget {
 
 /// One mug: picture, name, series and whether you have it, with the buttons
 /// that change that under it. A tap on the picture or the words opens it.
-class _FindRow extends StatelessWidget {
+class _FindRow extends StatefulWidget {
   const _FindRow({
     super.key,
     required this.mug,
     required this.entry,
     required this.onOwn,
     required this.onWish,
+    required this.change,
+    required this.undone,
     required this.onUndo,
   });
 
@@ -269,13 +285,60 @@ class _FindRow extends StatelessWidget {
   final VoidCallback onOwn;
   final VoidCallback onWish;
 
-  /// Takes back what was tapped here, or null.
-  final VoidCallback? onUndo;
+  /// What was tapped here and can be taken back, or null.
+  final _Change? change;
 
+  /// The last tap here was taken back.
+  final bool undone;
+  final VoidCallback onUndo;
+
+  @override
+  State<_FindRow> createState() => _FindRowState();
+}
+
+/// One of the three buttons of a row, as focus has to reach it.
+class _Spot {
+  final GlobalKey key = GlobalKey();
+  final FocusNode node = FocusNode();
+}
+
+class _FindRowState extends State<_FindRow> {
   static const double _glyph = AppIconSizes.medium;
+
+  final _Spot _have = _Spot(), _want = _Spot(), _back = _Spot();
+
+  @override
+  void dispose() {
+    for (final spot in [_have, _want, _back]) {
+      spot.node.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Does [action]. The button tapped goes dead, so a screen reader or
+  /// keyboard user is moved on to [to], on the same row. A finger is not:
+  /// that would take the keyboard from the search field.
+  void _act(_Spot from, _Spot to, VoidCallback action) {
+    final spoken = MediaQuery.accessibleNavigationOf(context);
+    final keys = from.node.hasFocus;
+    action();
+    if (!spoken && !keys) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (keys) to.node.requestFocus();
+      if (spoken) {
+        to.key.currentContext?.findRenderObject()?.sendSemanticsEvent(
+          const FocusSemanticEvent(),
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final mug = widget.mug;
+    final entry = widget.entry;
+    final change = widget.change;
     final roomy = UiScale.isRoomy(context);
     final text = Theme.of(context).textTheme;
     final ink = context.pencil.colors.ink;
@@ -286,10 +349,10 @@ class _FindRow extends StatelessWidget {
         ? (copies > 1 ? Strings.youHaveCount(copies) : Strings.youHaveIt)
         : Strings.youDoNotHaveIt;
     final meta = Strings.mugMeta(mug.year, mug.localSeries);
-    final answer = Row(
+    Widget answerLine(String words, {required bool tick}) => Row(
       spacing: AppSpacing.xs,
       children: [
-        if (owned)
+        if (tick)
           SizedBox.square(
             dimension: 28,
             child: CustomPaint(
@@ -301,7 +364,7 @@ class _FindRow extends StatelessWidget {
           ),
         Flexible(
           child: Text(
-            state,
+            words,
             style: pencilLabelStyle(
               context,
               AppTextSizes.bodyLarge,
@@ -310,6 +373,14 @@ class _FindRow extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+    // As tall as the taller of the two, so a tap moves nothing below.
+    final answer = IndexedStack(
+      index: owned ? 1 : 0,
+      children: [
+        answerLine(Strings.youDoNotHaveIt, tick: false),
+        answerLine(owned ? state : Strings.youHaveIt, tick: true),
       ],
     );
     final words = Column(
@@ -325,28 +396,54 @@ class _FindRow extends StatelessWidget {
         answer,
       ],
     );
-    PencilButton button(
+    Widget button(
       String keyName,
+      _Spot spot,
       String label,
-      PencilGlyph glyph,
-      VoidCallback onPressed, {
+      String spoken,
+      PencilGlyph? glyph,
+      VoidCallback? onPressed, {
       bool primary = false,
-    }) => PencilButton(
-      key: ValueKey('$keyName-${mug.id}'),
-      label: label,
-      glyph: glyph,
-      glyphSize: _glyph,
-      primary: primary,
-      maxLines: 2,
-      tight: true,
-      onPressed: onPressed,
+    }) => KeyedSubtree(
+      key: spot.key,
+      child: PencilButton(
+        key: ValueKey('$keyName-${mug.id}'),
+        focusNode: spot.node,
+        label: label,
+        semanticLabel: spoken,
+        glyph: glyph,
+        glyphSize: _glyph,
+        primary: primary,
+        maxLines: 2,
+        tight: glyph != null,
+        onPressed: onPressed,
+      ),
     );
+    // The buttons are the ones the mug had before the taps here; one that
+    // no longer applies stays in its place, dead.
+    final base = change == null ? entry : change.before;
     final buttons = [
-      if (!owned)
-        button('have', Strings.iHaveIt, PencilGlyph.plus, onOwn, primary: true),
-      if (!owned && !wished)
-        button('want', Strings.iWantIt, PencilGlyph.wishlistOutline, onWish),
+      if (base?.mark != Mark.owned)
+        button(
+          'have',
+          _have,
+          Strings.iHaveIt,
+          Strings.iHaveItFor(mug.localName),
+          PencilGlyph.plus,
+          owned ? null : () => _act(_have, _back, widget.onOwn),
+          primary: true,
+        ),
+      if (base == null)
+        button(
+          'want',
+          _want,
+          Strings.iWantIt,
+          Strings.iWantItFor(mug.localName),
+          PencilGlyph.wishlistOutline,
+          owned || wished ? null : () => _act(_want, _back, widget.onWish),
+        ),
     ];
+    final touched = change != null || widget.undone;
     void open() => AppRoutes.openMug(context, mug.id);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s),
@@ -386,7 +483,6 @@ class _FindRow extends StatelessWidget {
               ),
             ),
           ),
-          if (wished) Text(Strings.onYourWishlist, style: text.bodyLarge),
           if (buttons.isNotEmpty)
             if (roomy)
               ...buttons
@@ -398,15 +494,33 @@ class _FindRow extends StatelessWidget {
                   children: [for (final b in buttons) Expanded(child: b)],
                 ),
               ),
-          if (onUndo != null)
+          // Under the buttons, where none was: a second tap never lands on it.
+          if (touched)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: PencilButton(
-                key: ValueKey('undo-${mug.id}'),
-                label: Strings.undo,
-                primary: false,
-                onPressed: onUndo,
+              child: button(
+                'undo',
+                _back,
+                Strings.undo,
+                Strings.undoFor(mug.localName),
+                null,
+                change == null
+                    ? null
+                    : () => _act(
+                        _back,
+                        change.mark == Mark.owned ? _have : _want,
+                        widget.onUndo,
+                      ),
               ),
+            ),
+          // Also below, and its room is kept after a tap: nothing moves up.
+          if (wished || touched)
+            Visibility(
+              visible: wished,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Text(Strings.onYourWishlist, style: text.bodyLarge),
             ),
           const DottedRule(),
         ],

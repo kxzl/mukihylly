@@ -221,9 +221,11 @@ Made by the owner on 2026-12-03 unless noted.
   have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
   opened from the shelf and from Not yet owned, which has no search field of its own.
 - **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
-  shelf scrolls, also on a shelf filtered to a series. The ghost mug stays.
+  shelf scrolls (on a screen under 500 dp high they scroll with it), also on a shelf filtered to a series. The ghost
+  mug stays. "Pick from the list", and "Add a mug" on a phone that cannot scan, open Find a mug.
 - **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
-  a row, and the list ends above the tabs. per mug, an estimated value (typed by the user, with the maintainer's rough range from the
+  a row, and the list ends above the tabs.
+- **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
   value and the counts. Values are rough guides, not valuations.
 - **Support:** GitHub Sponsors only, with a "Thank you, sponsors" page (see above). Sponsoring unlocks nothing, and no

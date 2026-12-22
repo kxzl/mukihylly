@@ -202,9 +202,7 @@ void main() {
       );
     });
 
-    testWidgets('the shelf and Not yet owned both show colour', (
-      tester,
-    ) async {
+    testWidgets('the shelf and Not yet owned both show colour', (tester) async {
       await install(tester, [0, 1], cutouts: {0, 1});
       await pumpAt(
         tester,

@@ -1783,7 +1783,13 @@ abstract final class Strings {
       _t('onYourWishlist', 'It is on your wishlist');
   static String get iHaveIt => _t('iHaveIt', 'I have it');
   static String get iWantIt => _t('iWantIt', 'I want it');
-  static String get noSuchMug => _t('noSuchMug', 'No mug with that name.');
+  static String iHaveItFor(String name) =>
+      _f('iHaveItFor', 'I have it, {name}', {'name': name});
+  static String iWantItFor(String name) =>
+      _f('iWantItFor', 'I want it, {name}', {'name': name});
+  static String undoFor(String name) =>
+      _f('undoFor', 'Undo, {name}', {'name': name});
+  static String get noSuchMug => _t('noSuchMug', 'No mug found.');
   static String get tryShorter =>
       _t('tryShorter', 'Try one word, or fewer letters.');
   static String get closeNames => _t('closeNames', 'These are close:');

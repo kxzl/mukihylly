@@ -85,7 +85,7 @@ List<Mug> searchMugs(Catalog catalog, List<Mug> mugs, String query) {
 
 /// Up to [limit] mugs with words near the ones of [query], nearest first:
 /// for a typing mistake. Words of up to three letters must be right; a word
-/// of four or five may be one off, a longer one two.
+/// of four or five may be one off, a longer one two. Numbers must be right.
 List<Mug> closestMugs(Catalog catalog, String query, {int limit = 3}) {
   final asked = _words(foldText(query));
   if (asked.isEmpty) return const [];
@@ -95,7 +95,10 @@ List<Mug> closestMugs(Catalog catalog, String query, {int limit = 3}) {
     var total = 0;
     var near = true;
     for (final word in asked) {
-      final allowed = word.length <= 3 ? 0 : (word.length <= 5 ? 1 : 2);
+      // A year or other number is never "nearly" another one.
+      final allowed = word.length <= 3 || int.tryParse(word) != null
+          ? 0
+          : (word.length <= 5 ? 1 : 2);
       var best = allowed + 1;
       for (final other in entry.words) {
         best = math.min(best, _distance(word, other, best));

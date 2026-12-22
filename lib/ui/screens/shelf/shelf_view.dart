@@ -43,6 +43,10 @@ class ShelfView extends StatefulWidget {
   /// The series the shelf starts filtered to, or null for every mug.
   final String? series;
 
+  /// On a lower screen (landscape) the buttons scroll away with the shelf:
+  /// pinned, they would leave no room for the mugs.
+  static const double pinActionsFrom = 500;
+
   /// Mugs per step on a phone.
   static const int phoneColumns = HomeBookTokens.shelfPhoneColumns;
 
@@ -110,8 +114,11 @@ class _ShelfViewState extends State<ShelfView> {
 
     return SliverMainAxisGroup(
       slivers: [
-        // Stays under the title while the shelf scrolls.
-        const PinnedHeaderSliver(child: ShelfActions()),
+        // Stays under the title while the shelf scrolls, where there is room.
+        if (MediaQuery.sizeOf(context).height >= ShelfView.pinActionsFrom)
+          const PinnedHeaderSliver(child: ShelfActions())
+        else
+          const SliverToBoxAdapter(child: ShelfActions()),
         if (series != null)
           SliverToBoxAdapter(
             child: _SeriesFilterBar(

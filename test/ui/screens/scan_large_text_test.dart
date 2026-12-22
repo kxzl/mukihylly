@@ -20,6 +20,7 @@ import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
 import 'package:mukihylly/ui/ui_scale.dart';
+import 'package:mukihylly/ui/widgets/camera_parts.dart';
 
 import '../../helpers/bundled_fonts.dart';
 import '../../helpers/fake_camera_gateway.dart';
@@ -545,7 +546,9 @@ void main() {
       for (final key in ['camera-settings', 'scan-find', 'scan-gallery']) {
         _expectReachable(tester, _key(key));
       }
-      _expectReachable(tester, _key('capture-close'));
+      // One Close, the top bar's.
+      expect(_key('capture-close'), findsNothing);
+      _expectReachable(tester, find.byType(CameraCloseButton));
     });
   }
 

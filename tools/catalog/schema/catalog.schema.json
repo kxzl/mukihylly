@@ -58,6 +58,7 @@
         "series_fi": { "type": "string", "minLength": 1, "description": "Series display name for app language fi." },
         "name_sv": { "type": "string", "minLength": 1, "description": "Name for app language sv; the app falls back to `name`." },
         "series_sv": { "type": "string", "minLength": 1, "description": "Series display name for app language sv." },
+        "name_joints": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Good breaks of long name words, `Sail|boat`." },
         "aliases": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
         "introduced": { "type": "integer" },
         "year": { "type": "integer", "description": "Schema 1 mirror of introduced." },

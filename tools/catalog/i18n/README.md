@@ -19,5 +19,10 @@ keyed by mug id. `source` says where a name comes from:
 It is idempotent. The app reads `name_<code>`, `series_<code>` and `description_<code>` for the codes in
 `L10n.supported` and falls back to the English `name`, `series` and `description`.
 
+`name_joints` says where a long word of a name is best broken (`Sail|boat`), for the narrow places of the app.
+It comes from a `joints.json` beside these files or from `--joints PATH` (see `apply_i18n.py`). App versions
+that do not know the field ignore it. The names themselves stay as they are: a soft hyphen inside a name would
+break search and sorting in installed apps.
+
 The YAML pipeline (`muki`) takes the same fields in `mugs/<id>.yaml` (`name_nb`, `name_fi`, `name_sv`) and in
 `series.yaml` (`name_nb`, `name_fi`, `name_sv` per series) and ships them as `name_<code>` and `series_<code>`.

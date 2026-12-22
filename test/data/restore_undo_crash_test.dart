@@ -15,8 +15,8 @@ import '../helpers/failing_disk.dart';
 /// the start after it. Each collection must be there in full with its own
 /// photos and scan references, or (the copy only) not at all.
 ///
-/// The second failure is a kill in the middle of a write; `CRASH_ALL=1` tries
-/// every kind (a few minutes).
+/// The second failure is a kill in the middle of a write or a question the
+/// disk cannot answer; `CRASH_ALL=1` tries every kind (many minutes).
 void main() {
   late Directory root;
   late Directory docs;
@@ -147,7 +147,7 @@ void main() {
     var runs = 0;
     final second = Platform.environment['CRASH_ALL'] == '1'
         ? DiskFailure.values
-        : [DiskFailure.killTorn];
+        : [DiskFailure.killTorn, DiskFailure.list];
     for (final how in DiskFailure.values.skip(1)) {
       for (var i = 0; ; i++) {
         var reached = true;
@@ -262,10 +262,14 @@ void main() {
   test('the end of the time for Undo', () async {
     await everywhere(
       'end of undo',
-      now: DateTime(2027, 2),
+      now: DateTime(2027, 1, 30),
       before: () async {
         seed();
         await session(DiskFailure.none, 0, action: bringBack);
+        // The app is opened now and then.
+        for (final d in [28, 34, 40, 46, 52, 58]) {
+          await session(DiskFailure.none, 0, now: DateTime(2026, 12, d));
+        }
       },
       check: (reason, {required done}) {
         final all = collections();

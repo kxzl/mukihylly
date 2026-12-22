@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -12,6 +13,7 @@ import 'collection_store.dart';
 import 'pack_file.dart';
 import 'personal_refs.dart';
 import 'photo_migrator.dart';
+import 'photo_store.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
 enum BackupProblem {
@@ -124,7 +126,8 @@ class BackupService {
   /// "before" one, the old photos folder is put back; if it is neither (the
   /// journal is stale: an I/O error kept it after the import, and the user went
   /// on), the two folders are merged. No photo file is ever deleted here: a
-  /// file that would be replaced goes to `photos.kept/`. Never throws.
+  /// file that would be replaced goes to `photos.kept/`. When something cannot
+  /// be read, nothing moves and a later start tries again. Never throws.
   static Future<void> recoverImport(
     Directory documents, {
     bool atStart = true,
@@ -137,15 +140,19 @@ class BackupService {
     try {
       if (atStart) await _delete('$root/$_photosFolder.import');
       String? before, after;
-      final hasJournal = await journal.exists();
+      final here = await _namesIn(documents);
+      final hasJournal = here.contains(importJournal);
       if (hasJournal) {
+        final bytes = await journal.readAsBytes();
         try {
-          final json = jsonDecode(await journal.readAsString());
-          if (json is Map) {
-            before = json['before'] as String?;
-            after = json['after'] as String?;
+          if (jsonDecode(utf8.decode(bytes)) case {
+            'before': final String? was,
+            'after': final String? will,
+          }) {
+            before = was;
+            after = will;
           }
-        } catch (_) {
+        } on FormatException {
           // A journal cut off while it was written: the swap never began.
         }
       }
@@ -153,13 +160,17 @@ class BackupService {
       // Without a journal the collection file says nothing: not read.
       if (hasJournal) {
         try {
-          current = await File('$root/user_data.json').readAsString();
-        } catch (_) {
+          current = utf8.decode(
+            await File('$root/user_data.json').readAsBytes(),
+          );
+        } on PathNotFoundException {
+          current = null;
+        } on FormatException {
           current = null;
         }
       }
-      if (await old.exists()) {
-        if (!await photos.exists()) {
+      if (here.contains('$_photosFolder.old')) {
+        if (!here.contains(_photosFolder)) {
           // Killed between the two renames: the old folder is the only one.
           await old.rename(photos.path);
         } else if (hasJournal && after != null && current == after) {
@@ -193,36 +204,50 @@ class BackupService {
     required Directory kept,
     required bool preferInto,
   }) async {
+    final names = await _namesIn(into);
     await for (final f in from.list()) {
       if (f is! File) {
         // Not a photo file, but not ours to delete either: kept aside.
-        await kept.create(recursive: true);
-        final name = f.uri.pathSegments.where((p) => p.isNotEmpty).last;
-        var target = '${kept.path}/$name';
-        for (
-          var n = 2;
-          await FileSystemEntity.type(target) != FileSystemEntityType.notFound;
-          n++
-        ) {
-          target = '${kept.path}/$n-$name';
-        }
-        await f.rename(target);
+        await _keepAside(f, _nameOf(f), kept);
         continue;
       }
       final name = f.uri.pathSegments.last;
       final to = File('${into.path}/$name');
-      if (!await to.exists()) {
+      if (names.add(name)) {
         await f.rename(to.path);
         continue;
       }
-      await kept.create(recursive: true);
-      var target = '${kept.path}/$name';
-      for (var n = 2; await File(target).exists(); n++) {
-        target = '${kept.path}/$n-$name';
-      }
-      await f.rename(target);
+      await _keepAside(f, name, kept);
     }
     await from.delete();
+  }
+
+  /// Moves [e] to a free name in [kept].
+  static Future<void> _keepAside(
+    FileSystemEntity e,
+    String name,
+    Directory kept,
+  ) async {
+    await kept.create(recursive: true);
+    final used = await _namesIn(kept);
+    var target = name;
+    for (var n = 2; used.contains(target); n++) {
+      target = '$n-$name';
+    }
+    await e.rename('${kept.path}/$target');
+  }
+
+  static String _nameOf(FileSystemEntity e) =>
+      e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+
+  /// The names in [dir], none when it is not there. Throws when that cannot be
+  /// read, where `exists` would say no.
+  static Future<Set<String>> _namesIn(Directory dir) async {
+    try {
+      return {await for (final e in dir.list()) _nameOf(e)};
+    } on PathNotFoundException {
+      return {};
+    }
   }
 
   /// Removes from [kept] every file that is the same, byte for byte, as the
@@ -408,7 +433,7 @@ class BackupService {
       await _exclusive(() async {
         // A side folder of an import that was cut off belongs to the current
         // collection: it goes back before that one is set aside.
-        await recoverImport(await documents(), atStart: false);
+        await _recoverNow(await documents());
         await store.restoreSetAside(aside);
       });
     } finally {
@@ -421,6 +446,12 @@ class BackupService {
     }
   }
 
+  /// [recoverImport] while the app runs: no photo is saved meanwhile.
+  static Future<void> _recoverNow(Directory documents) => PhotoStore.alone(
+    documents.path,
+    () => recoverImport(documents, atStart: false),
+  );
+
   Future<SetAsideCollection> _apply(BackupPreview preview) async {
     // Nothing can be written: the photos are not touched either.
     if (store.readOnly) throw const BackupException(BackupProblem.unreadable);
@@ -431,17 +462,16 @@ class BackupService {
     final newRefsPath = CollectionFile.refsOf(staged).path;
     final refsPath = PersonalRefs.fileIn(documents.path).path;
     try {
-      await store.file.clearStaged();
+      // What is left of another copy would end up in this one.
+      if (!await store.file.clearStaged()) {
+        throw const FileSystemException('An unpacked copy cannot be removed');
+      }
       final document = await _run(() => _stagePhotos(path, photosPath));
       final state = _decodeChecked(document);
-      try {
-        await _run(() => _copyRefs(path, refsPath, newRefsPath));
-      } on FormatException {
-        // Damaged in the copy: a help for the scan, not part of the mugs.
-      }
+      await _run(() => _stageRefs(path, refsPath, newRefsPath));
       // A side folder left by an import of an earlier version that was cut off
       // belongs to the current collection: it goes back first.
-      await recoverImport(documents, atStart: false);
+      await _recoverNow(documents);
       return await store.replaceAll(state);
     } on BackupException {
       await store.file.clearStaged();
@@ -517,20 +547,41 @@ Future<void> _buildPack(
   await writer.writeTo(out);
 }
 
-/// Runs in an isolate: copies the pack's own scan references to [newPath],
-/// when the pack has them and they may replace the phone's at [refsPath]. The
-/// most bytes read is the size 500 mugs with 3 references each would take,
-/// twice over.
-Future<void> _copyRefs(String packPath, String refsPath, String newPath) async {
-  final reader = await PackReader.open(File(packPath));
-  if (!reader.contains(BackupService.refsEntry)) return;
-  final length = reader.lengthOf(BackupService.refsEntry)!;
-  if (length > 8 * 1024 * 1024) return;
-  final bytes = await reader.readBytes(BackupService.refsEntry);
-  if (!await PersonalRefs.mayReplace(File(refsPath), bytes)) return;
+/// Runs in an isolate: writes the scan references that go with the pack at
+/// [packPath] to [newPath]: its own when it has them and they may replace the
+/// phone's at [refsPath], else a copy of the phone's. The phone's own then
+/// always leave with their collection, and come back with it.
+Future<void> _stageRefs(
+  String packPath,
+  String refsPath,
+  String newPath,
+) async {
+  final current = File(refsPath);
+  var bytes = await _refsOf(packPath);
+  if (bytes == null || !await PersonalRefs.mayReplace(current, bytes)) {
+    try {
+      bytes = await current.readAsBytes();
+    } on PathNotFoundException {
+      return;
+    }
+  }
   final tmp = File('$newPath.tmp');
   await tmp.writeAsBytes(bytes, flush: true);
   await tmp.rename(newPath);
+}
+
+/// The scan references in the pack at [packPath], or null when it has none
+/// that can be read: a help for the scan, not part of the mugs. The most bytes
+/// read is the size 500 mugs with 3 references each would take, twice over.
+Future<Uint8List?> _refsOf(String packPath) async {
+  try {
+    final reader = await PackReader.open(File(packPath));
+    final length = reader.lengthOf(BackupService.refsEntry);
+    if (length == null || length > 8 * 1024 * 1024) return null;
+    return await reader.readBytes(BackupService.refsEntry);
+  } on FormatException {
+    return null;
+  }
 }
 
 /// What [_readCollection] found.
@@ -604,7 +655,11 @@ Future<String> _stagePhotos(String path, String stagePath) async {
   final read = await _readCollection(path);
   final reader = await PackReader.open(File(path));
   final stage = Directory(stagePath);
-  if (await stage.exists()) await stage.delete(recursive: true);
+  try {
+    await stage.delete(recursive: true);
+  } on PathNotFoundException {
+    // As it should be.
+  }
   await stage.create(recursive: true);
   try {
     for (final name in reader.names.where(BackupService.isPhotoEntry)) {
@@ -614,9 +669,15 @@ Future<String> _stagePhotos(String path, String stagePath) async {
       final sink = file.openWrite();
       try {
         await sink.addStream(reader.openRead(name));
-      } finally {
-        await sink.close();
+      } catch (_) {
+        try {
+          await sink.close();
+        } catch (_) {
+          // Says only "closed": the first error says why (a full phone).
+        }
+        rethrow;
       }
+      await sink.close();
       // On the disk itself before the phone's own photos move away.
       final written = await file.open(mode: FileMode.append);
       try {

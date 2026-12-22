@@ -34,15 +34,21 @@ import 'personal_refs.dart';
 /// - **Undo** of that is the same swap again, the other way. So that the space
 ///   comes back, the replaced collection is then not kept for ever: in step 6
 ///   `restore.json` becomes `undo.bad.M.json` ("undo mark"), and [tidy] deletes
-///   the collection [undoKept] later. An older app version does not know the
-///   mark: to it this is a set-aside collection like any other. The mark holds
-///   the hash of its collection file, so it never speaks for another one.
+///   the collection when [undoKept] is over and the phone has something as
+///   good. An older app version does not know the mark: to it this is a
+///   set-aside collection like any other. The mark holds the hash of its
+///   collection file, so it never speaks for another one.
 ///
-/// The user's own scan references (`personal_refs.bin`) move along when the
-/// copy brings its own: `personal_refs.bin.bad.M` next to the photos folder.
+/// The user's own scan references (`personal_refs.bin`) move along with a
+/// collection that is kept for Undo: `personal_refs.bin.bad.M` next to the
+/// photos folder.
 ///
 /// When a step fails without a kill, the session writes nothing
 /// (`CollectionStore.readOnly`) and the next start tries again.
+///
+/// Whether a file is there is always read from a listing of its folder, which
+/// throws when the disk cannot answer. `exists` says no then, and a step that
+/// believes it writes over a collection.
 class CollectionFile {
   /// [documents] gives the app documents folder.
   const CollectionFile(this.documents, {this.beforeStep});
@@ -56,8 +62,21 @@ class CollectionFile {
   /// The folder inside the documents folder that holds set-aside files.
   static const String setAsideFolder = 'set_aside';
 
-  /// How long the collection that a copy replaced is kept for Undo.
+  /// How long the collection that a copy replaced is kept for Undo, at least
+  /// (see [tidy]).
   static const Duration undoKept = Duration(days: 30);
+
+  /// The most days one start adds to the time a collection was kept: a clock
+  /// that is a little ahead counts for no more than this.
+  static const Duration _mostPerStart = Duration(days: 7);
+
+  /// How long the app itself must have counted. One wrong start more than
+  /// [undoKept], so that time is never shorter for it.
+  static const Duration _mustCount = Duration(days: 37);
+
+  static const String _fileName = 'user_data.json';
+  static const String _photosName = 'photos';
+  static const String _journalName = 'restore.json';
 
   static final RegExp _setAsideName = RegExp(r'^user_data\.json\.bad(\.\d+)?$');
 
@@ -115,24 +134,34 @@ class CollectionFile {
   static String _nameOf(FileSystemEntity e) =>
       e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
 
-  static Future<bool> _isThere(String path) async =>
-      await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
+  /// The names in [dir], none when it is not there. Throws when that cannot be
+  /// read.
+  static Future<Set<String>> _namesIn(Directory dir) async {
+    try {
+      return {await for (final e in dir.list()) _nameOf(e)};
+    } on PathNotFoundException {
+      return {};
+    }
+  }
 
   /// A name in the set-aside folder that no collection uses.
   Future<File> freeSetAside() async {
     final dir = await _setAsideDir();
     await dir.create(recursive: true);
-    var target = File('${dir.path}/user_data.json.bad');
+    final used = await _namesIn(dir);
+    var suffix = '.bad';
     for (
       var n = 2;
-      await _isThere(target.path) ||
-          await _isThere(photosOf(target).path) ||
-          await _isThere(refsOf(target).path);
+      [
+        _fileName,
+        _photosName,
+        PersonalRefs.fileName,
+      ].any((name) => used.contains('$name$suffix'));
       n++
     ) {
-      target = File('${dir.path}/user_data.json.bad.$n');
+      suffix = '.bad.$n';
     }
-    return target;
+    return File('${dir.path}/$_fileName$suffix');
   }
 
   /// Moves a file the app could not read into the set-aside folder, next to
@@ -164,18 +193,22 @@ class CollectionFile {
   /// finished: a new photo could then replace one of theirs. Never throws.
   Future<bool> settlePhotos() async {
     try {
+      final aside = await _namesIn(await _setAsideDir());
       final waiting = [
         for (final f in (await _listSetAside()).reversed)
-          if (!await photosOf(f).exists()) f,
+          if (!aside.contains(_nameOf(photosOf(f)))) f,
       ];
       if (waiting.isEmpty) return true;
       final current = await _file();
       final photos = Directory('${current.parent.path}/photos');
       final used = await _photoIdsOf(current);
       final named = [for (final f in waiting) await _photoIdsOf(f)];
-      final files = await photos.exists()
-          ? await photos.list().toList()
-          : <FileSystemEntity>[];
+      final files = <FileSystemEntity>[];
+      try {
+        await photos.list().forEach(files.add);
+      } on PathNotFoundException {
+        // No photo was ever saved.
+      }
       for (var i = 0; i < waiting.length; i++) {
         final folder = photosOf(waiting[i]);
         final part = Directory('${folder.path}.part');
@@ -220,7 +253,7 @@ class CollectionFile {
   }
 
   Future<File> _restoreJournal() async =>
-      File('${(await _setAsideDir()).path}/restore.json');
+      File('${(await _setAsideDir()).path}/$_journalName');
 
   /// The file that a copy's collection is unpacked to; its photos go to
   /// [photosOf] it and its scan references to [refsOf] it. [restore] swaps it
@@ -238,25 +271,36 @@ class CollectionFile {
     return file.writeAsString(text, flush: true);
   }
 
-  /// Deletes what [stage] left, unless a swap that needs it is open. Never
+  /// Deletes what [stage] left, unless a swap that needs it is open. False when
+  /// something may still be there: it must not end up in the next copy. Never
   /// throws.
-  Future<void> clearStaged() async {
+  Future<bool> clearStaged() async {
     try {
-      if (await (await _restoreJournal()).exists()) return;
       final file = await staged();
-      await _delete(file);
-      await _delete(File('${refsOf(file).path}.tmp'));
-      await _delete(refsOf(file));
-      await _delete(photosOf(file));
+      final names = await _namesIn(file.parent);
+      if (names.contains(_journalName)) return false;
+      for (final e in [
+        file,
+        File('${refsOf(file).path}.tmp'),
+        refsOf(file),
+        photosOf(file),
+      ]) {
+        if (names.contains(_nameOf(e))) await _delete(e);
+      }
+      return true;
     } catch (_) {
       // The next start tries again.
+      return false;
     }
   }
 
   Future<void> _delete(FileSystemEntity e) async {
-    if (!await e.exists()) return;
     beforeStep?.call();
-    await e.delete(recursive: true);
+    try {
+      await e.delete(recursive: true);
+    } on PathNotFoundException {
+      // Gone already.
+    }
   }
 
   /// Swaps the set-aside (or [staged]) collection [aside] and its photos with
@@ -267,9 +311,21 @@ class CollectionFile {
   /// it began but could not be finished ([finishRestore] does it at the next
   /// start).
   Future<bool> restore(File aside, {required File to, DateTime? undoAt}) async {
+    final names = await _namesIn(await _setAsideDir());
     // Swapped or deleted since it was listed: there is nothing to put back.
-    if (!await aside.exists()) {
+    if (!names.contains(_nameOf(aside))) {
       throw FileSystemException('Not set aside any more', aside.path);
+    }
+    if (names.contains(_nameOf(to))) {
+      throw FileSystemException('The name is in use', to.path);
+    }
+    final root = await documents();
+    final here = await _namesIn(root);
+    // Everything that needs space comes before the journal: from there on the
+    // swap has to be finished, also on a full phone.
+    if (!here.contains(_photosName)) {
+      beforeStep?.call();
+      await Directory('${root.path}/$_photosName').create();
     }
     final journal = await _restoreJournal();
     final part = File('${journal.path}.part');
@@ -280,6 +336,7 @@ class CollectionFile {
         if (undoAt != null) ...{
           'undoAt': undoAt.toIso8601String(),
           'sha256': await _hashOf(await _file()),
+          'refs': here.contains(PersonalRefs.fileName),
         },
       }),
       flush: true,
@@ -300,11 +357,17 @@ class CollectionFile {
               _setAsideName.hasMatch(to)) {
         final at = json['undoAt'];
         final hash = json['sha256'];
+        final refs = json['refs'];
+        final seen = json['seen'];
+        final counted = json['counted'];
         return (
           from: from,
           to: to,
           undoAt: at is String ? DateTime.tryParse(at) : null,
           hash: hash is String ? hash : null,
+          refs: refs is bool ? refs : null,
+          seen: seen is String ? DateTime.tryParse(seen) : null,
+          counted: Duration(minutes: counted is int ? counted : 0),
         );
       }
     } on FormatException {
@@ -313,59 +376,163 @@ class CollectionFile {
     return null;
   }
 
-  /// Until when the set-aside collection [aside] is kept for Undo, or null
-  /// when it is kept for good (no undo mark, or a mark of another file).
-  Future<DateTime?> keptUntil(File aside) async {
+  /// The undo mark of the set-aside collection [aside], or null when it is
+  /// kept for good (no mark, or a mark of another file).
+  Future<UndoMark?> undoMark(File aside) async {
     try {
-      final mark = _undoMarkOf(aside);
-      if (!await mark.exists()) return null;
-      final parsed = _parseJournal(await mark.readAsBytes());
-      final at = parsed?.undoAt;
-      if (at == null || parsed!.hash != await _hashOf(aside)) return null;
-      return at.add(undoKept);
+      final parsed = await _readMark(aside);
+      return parsed == null
+          ? null
+          : (at: parsed.undoAt!, byUndo: parsed.from != _stagedName);
     } catch (_) {
       return null;
     }
   }
 
+  static Future<_Journal?> _readMark(File aside) async {
+    final List<int> bytes;
+    try {
+      bytes = await _undoMarkOf(aside).readAsBytes();
+    } on PathNotFoundException {
+      return null;
+    }
+    final parsed = _parseJournal(bytes);
+    if (parsed?.undoAt == null || parsed!.hash != await _hashOf(aside)) {
+      return null;
+    }
+    return parsed;
+  }
+
   /// Gives space back at a start, when no swap is open: a copy that was
-  /// unpacked and never swapped in, and, with [endUndo], the collections whose
-  /// time for Undo is over (the day after [keptUntil]). Never throws; what is
-  /// left is deleted at a later start.
-  Future<void> tidy({required DateTime now, required bool endUndo}) async {
+  /// unpacked and never swapped in, and the collections kept for Undo that
+  /// nobody can need any more.
+  ///
+  /// Such a collection may be the best the user has left, so it goes only when
+  /// for [_mustCount] in a row the collection in use held as much as it does:
+  /// as many of everything [measure] counts, and as many photos. That time is
+  /// counted from start to start, at most [_mostPerStart] each, and begins
+  /// again when the clock went back or jumped more than [undoKept] ahead. While
+  /// anything here is damaged or cannot be read, nothing goes.
+  ///
+  /// [measure] counts what is in a collection document, null when it is not
+  /// one. Never throws; what is left is deleted at a later start.
+  Future<void> tidy({
+    required DateTime now,
+    required List<int>? Function(String document) measure,
+  }) async {
     await clearStaged();
-    if (!endUndo) return;
     try {
       final dir = await _setAsideDir();
-      if (!await dir.exists()) return;
-      final files = {
-        await for (final f in dir.list())
-          if (f is File) _nameOf(f): f,
-      };
-      for (final MapEntry(key: name, value: mark) in files.entries) {
-        if (!_undoName.hasMatch(name)) continue;
+      final names = await _namesIn(dir);
+      final marks = names.where(_undoName.hasMatch).toList();
+      if (marks.isEmpty) return;
+      final current = await _file();
+      final here = await _contents(
+        current,
+        Directory('${current.parent.path}/$_photosName'),
+        measure,
+      );
+      if (here == null) return;
+      final kept = <String, List<int>>{};
+      for (final name in names.where(_setAsideName.hasMatch)) {
+        final aside = File('${dir.path}/$name');
+        final its = await _contents(aside, photosOf(aside), measure);
+        if (its == null) return;
+        kept[name] = its;
+      }
+      for (final name in marks) {
         final suffix = name.substring(
           'undo'.length,
           name.length - '.json'.length,
         );
-        final aside = File('${dir.path}/user_data.json$suffix');
-        // Asked of the list: `exists` says no when the disk cannot answer.
-        if (files.containsKey(_nameOf(aside))) {
-          final until = await keptUntil(aside);
-          // Not known: kept for good.
-          if (until == null) continue;
-          final end = DateTime(until.year, until.month, until.day + 1);
-          if (now.isBefore(end)) continue;
-          await _delete(aside);
+        final aside = File('${dir.path}/$_fileName$suffix');
+        final its = kept[_nameOf(aside)];
+        try {
+          if (its != null) {
+            var enough = true;
+            for (var i = 0; i < its.length; i++) {
+              if (here[i] < its[i]) enough = false;
+            }
+            if (!await _over(aside, now, enough: enough)) continue;
+            await _delete(aside);
+          }
+          // The collection file goes first: without it these are waste.
+          final mark = _undoMarkOf(aside);
+          for (final e in [
+            photosOf(aside),
+            refsOf(aside),
+            File('${mark.path}.part'),
+            mark,
+          ]) {
+            if (names.contains(_nameOf(e))) await _delete(e);
+          }
+        } catch (_) {
+          // This one stays; a later start tries again.
         }
-        // The collection file goes first: without it these are waste.
-        await _delete(photosOf(aside));
-        await _delete(refsOf(aside));
-        await _delete(mark);
       }
     } catch (_) {
-      // Best effort.
+      // Not everything can be read: nothing goes.
     }
+  }
+
+  /// What the collection [file] with the photos in [folder] holds: what
+  /// [measure] counts, then the photos that are really there. Null when it is
+  /// missing or damaged.
+  static Future<List<int>?> _contents(
+    File file,
+    Directory folder,
+    List<int>? Function(String document) measure,
+  ) async {
+    final String text;
+    try {
+      text = utf8.decode(await file.readAsBytes());
+    } on PathNotFoundException {
+      return null;
+    } on FormatException {
+      return null;
+    }
+    final counts = measure(text);
+    if (counts == null) return null;
+    final there = {for (final name in await _namesIn(folder)) photoIdOf(name)};
+    return [...counts, photoIdsIn(text).intersection(there).length];
+  }
+
+  /// Whether the time for Undo of [aside] is over at the start [now]. Counts
+  /// the days since the last start in its mark, or begins again when the
+  /// collection in use does not hold [enough].
+  Future<bool> _over(File aside, DateTime now, {required bool enough}) async {
+    final mark = await _readMark(aside);
+    // Kept for good.
+    if (mark == null) return false;
+    final seen = mark.seen ?? mark.undoAt!;
+    final gap = now.difference(seen);
+    // A clock that jumps was wrong before or is wrong now.
+    final counted = !enough || gap.isNegative || gap > undoKept
+        ? Duration.zero
+        : mark.counted + (gap < _mostPerStart ? gap : _mostPerStart);
+    // The last day is a whole one.
+    final until = mark.undoAt!.add(undoKept);
+    final end = DateTime(until.year, until.month, until.day + 1);
+    if (counted >= _mustCount && !now.isBefore(end)) return true;
+    // Once a day is often enough.
+    final sameDay =
+        seen.year == now.year && seen.month == now.month && seen.day == now.day;
+    if (!sameDay || gap.isNegative || counted < mark.counted) {
+      final file = _undoMarkOf(aside);
+      final json = jsonDecode(await file.readAsString()) as Map;
+      final part = File('${file.path}.part');
+      beforeStep?.call();
+      await part.writeAsString(
+        jsonEncode({
+          ...json,
+          'seen': now.toIso8601String(),
+          'counted': counted.inMinutes,
+        }),
+        flush: true,
+      );
+      await part.rename(file.path);
+    }
+    return false;
   }
 
   /// Finishes a [restore] that was cut off. True when none is open (any more).
@@ -373,62 +540,90 @@ class CollectionFile {
   Future<bool> finishRestore() async {
     try {
       final journal = await _restoreJournal();
-      if (!await journal.exists()) return true;
       final dir = journal.parent.path;
+      // What is where, kept up to date below. Nothing is ever renamed onto a
+      // name that is taken.
+      final aside = await _namesIn(journal.parent);
+      if (!aside.contains(_journalName)) return true;
       final current = await _file();
+      final root = current.parent.path;
+      final here = await _namesIn(current.parent);
       final names = _parseJournal(await journal.readAsBytes());
       if (names == null) {
         // Damaged. With a collection in place the swap had not begun, or only
         // the journal was left to delete: the start goes on without it.
-        if (!await current.exists()) return false;
-        await journal.rename('$dir/restore.json.bad');
+        if (!here.contains(_fileName)) return false;
+        await journal.rename('$dir/$_journalName.bad');
         return true;
       }
       final from = File('$dir/${names.from}');
       final to = File('$dir/${names.to}');
-      if (await from.exists() && await current.exists()) {
+      if (aside.contains(names.from) && here.contains(_fileName)) {
+        if (aside.contains(names.to)) return false;
         beforeStep?.call();
         await current.rename(to.path);
+        here.remove(_fileName);
+        aside.add(names.to);
       }
       final fromPhotos = photosOf(from);
-      if (await fromPhotos.exists()) {
+      if (aside.contains(_nameOf(fromPhotos))) {
         // Until this folder has moved, `photos/` is the other collection's.
-        final photos = Directory('${current.parent.path}/photos');
+        final photos = Directory('$root/$_photosName');
         final toPhotos = photosOf(to);
-        if (!await photos.exists()) {
-          beforeStep?.call();
-          await toPhotos.create();
-        } else if (!await toPhotos.exists()) {
+        final moved = aside.contains(_nameOf(toPhotos));
+        if (!here.contains(_photosName)) {
+          if (!moved) {
+            beforeStep?.call();
+            await toPhotos.create();
+          }
+        } else if (!moved) {
           beforeStep?.call();
           await photos.rename(toPhotos.path);
         } else {
           // A photo was saved between the two renames: kept with the others.
-          var more = '${toPhotos.path}/more';
-          while (await _isThere(more)) {
+          final used = await _namesIn(toPhotos);
+          var more = 'more';
+          while (used.contains(more)) {
             more = '$more+';
           }
-          await photos.rename(more);
+          await photos.rename('${toPhotos.path}/$more');
         }
         beforeStep?.call();
         await fromPhotos.rename(photos.path);
       }
       final fromRefs = refsOf(from);
-      if (await fromRefs.exists()) {
-        final refs = PersonalRefs.fileIn(current.parent.path);
-        final toRefs = refsOf(to);
-        if (await refs.exists() && !await toRefs.exists()) {
-          beforeStep?.call();
-          await refs.rename(toRefs.path);
-        }
+      final brings = aside.contains(_nameOf(fromRefs));
+      final refs = PersonalRefs.fileIn(root);
+      final toRefs = refsOf(to);
+      // While [fromRefs] waits, those in use are the other collection's. After
+      // it has moved, only the journal tells whose they are: had the other one
+      // any, they are out of the way already or still to move.
+      if (here.contains(PersonalRefs.fileName) &&
+          !aside.contains(_nameOf(toRefs)) &&
+          (brings || (names.refs ?? false))) {
+        beforeStep?.call();
+        await refs.rename(toRefs.path);
+      }
+      if (brings) {
         beforeStep?.call();
         await fromRefs.rename(refs.path);
       }
-      if (await from.exists()) {
+      if (aside.contains(names.from)) {
         beforeStep?.call();
         await from.rename(current.path);
+        here.add(_fileName);
+      }
+      if (!here.contains(_fileName)) {
+        // Neither is there, which no step leaves: something else took it. The
+        // replaced collection stays, for good, and Settings offers it.
+        await journal.rename('$dir/$_journalName.bad');
+        return true;
       }
       // The name [from] is free again: its undo mark must not outlive it.
-      await _delete(_undoMarkOf(from));
+      final oldMark = _undoMarkOf(from);
+      for (final e in [File('${oldMark.path}.part'), oldMark]) {
+        if (aside.contains(_nameOf(e))) await _delete(e);
+      }
       beforeStep?.call();
       if (names.undoAt == null) {
         await journal.delete();
@@ -453,32 +648,46 @@ class CollectionFile {
 
   Future<List<File>> _listSetAside() async {
     final dir = await _setAsideDir();
-    if (!await dir.exists()) return const [];
-    final files = [
-      await for (final f in dir.list())
-        if (f is File && _setAsideName.hasMatch(_nameOf(f))) f,
-    ];
+    final files = <File>[];
+    try {
+      await for (final f in dir.list()) {
+        if (f is File && _setAsideName.hasMatch(_nameOf(f))) files.add(f);
+      }
+    } on PathNotFoundException {
+      return const [];
+    }
     final times = {for (final f in files) f.path: await f.lastModified()};
     files.sort((a, b) => times[b.path]!.compareTo(times[a.path]!));
     return files;
   }
 
   /// When each set-aside file was set aside. The automatic copy keeps a
-  /// copy made on or before each of these days.
+  /// copy made on or before each of these days, so this throws when it cannot
+  /// tell: "none" would delete them.
   Future<List<DateTime>> setAsideTimes() async {
     final times = <DateTime>[];
-    for (final f in await setAside()) {
-      try {
-        times.add(await f.lastModified());
-      } catch (_) {
-        // Gone meanwhile.
-      }
+    for (final f in await _listSetAside()) {
+      times.add(await f.lastModified());
     }
     return times;
   }
 }
 
-typedef _Journal = ({String from, String to, DateTime? undoAt, String? hash});
+/// When a collection was replaced, and whether an Undo did it (else a copy).
+typedef UndoMark = ({DateTime at, bool byUndo});
+
+/// `restore.json` and the undo mark it becomes. [refs] says whether the
+/// collection that moves out had scan references; [seen] is the last start
+/// that added to [counted] (see [CollectionFile.tidy]).
+typedef _Journal = ({
+  String from,
+  String to,
+  DateTime? undoAt,
+  String? hash,
+  bool? refs,
+  DateTime? seen,
+  Duration counted,
+});
 
 /// The mug id of a photo file [name]: everything before the first dot, so any
 /// format and any side file of the photo counts. Lowercase, because a file

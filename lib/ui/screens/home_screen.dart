@@ -94,6 +94,18 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late HomeTab _tab = widget.tab;
 
+  /// The filters the Shelf and Not yet owned start with; a shortcut sets them.
+  late String? _series = widget.series;
+  late bool _wishlist = widget.wishlistOnly;
+
+  /// Counts the shortcuts that filtered a page: the page is then built anew,
+  /// filtered and from its top.
+  int _shelfShortcuts = 0;
+  int _missingShortcuts = 0;
+
+  /// The tab a shortcut was taken from: Back returns to it.
+  HomeTab? _back;
+
   final GlobalKey _tabsKey = GlobalKey();
 
   /// The room the note hosts' slips keep clear of the tabs.
@@ -120,7 +132,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _select(HomeTab next) {
     if (next == _tab) return;
-    setState(() => _tab = next);
+    setState(() {
+      _back = null;
+      _tab = next;
+    });
+  }
+
+  void _shortcut(HomeTab next, {String? series, bool wishlist = false}) {
+    setState(() {
+      _back = _tab;
+      if (series != null) {
+        _series = series;
+        _shelfShortcuts++;
+      }
+      if (wishlist) {
+        _wishlist = true;
+        _missingShortcuts++;
+      }
+      _tab = next;
+    });
   }
 
   /// Reads the height of the tabs after layout. A new height (a first
@@ -182,6 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return switch (tab) {
       HomeTab.overview => OverviewBody(header: header, tabs: tabs),
       HomeTab.shelf => BookPage(
+        key: ValueKey('shelf-$_shelfShortcuts'),
         pageKey: tab.name,
         crease: BookCrease.tall,
         compact: compact,
@@ -194,16 +225,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bookplate: const ShelfBookplate(),
         sky: true,
-        slivers: [ShelfView(series: widget.series)],
+        slivers: [ShelfView(series: _series)],
       ),
       HomeTab.missing => BookPage(
+        key: ValueKey('missing-$_missingShortcuts'),
         pageKey: tab.name,
         crease: BookCrease.low,
         compact: compact,
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.missingHeart],
-        slivers: [MissingBody(wishlistOnly: widget.wishlistOnly)],
+        slivers: [MissingBody(wishlistOnly: _wishlist)],
       ),
     };
   }
@@ -215,13 +247,15 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback(_measureTabs);
     _noteRoom.value = _roomHeight(context);
     return PopScope(
-      // Back on another tab goes to the opening tab; back there leaves Home.
-      canPop: _tab == _opening,
+      // Back after a shortcut returns to where it was taken. Else back on
+      // another tab goes to the opening tab, and back there leaves Home.
+      canPop: _back == null && _tab == _opening,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(_opening);
+        if (!didPop) _select(_back ?? _opening);
       },
       child: HomeTabs(
         select: _select,
+        shortcut: _shortcut,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -279,9 +313,18 @@ class _TabsRoom extends BookTabs {
 
 /// Lets a page inside Home switch the tab (the empty shelf's button).
 class HomeTabs extends InheritedWidget {
-  const HomeTabs({super.key, required this.select, required super.child});
+  const HomeTabs({
+    super.key,
+    required this.select,
+    required this.shortcut,
+    required super.child,
+  });
 
   final ValueChanged<HomeTab> select;
+
+  /// Switches like [select], maybe filtered to a series or the wishlist, and
+  /// lets Back return to the tab it was called from.
+  final void Function(HomeTab tab, {String? series, bool wishlist}) shortcut;
 
   /// The tabs of the Home above [context], or null if there is none.
   static HomeTabs? maybeOf(BuildContext context) =>

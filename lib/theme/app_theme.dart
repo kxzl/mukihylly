@@ -687,6 +687,9 @@ abstract final class ScenePalettes {
 abstract final class AppTextSizes {
   /// The smallest text there is: captions, tab labels, name tags.
   static const double caption = 14;
+
+  /// A word on a button-like piece: tabs, the ribbon, the Back corner.
+  static const double word = 16;
   static const double bodySmall = 16;
   static const double body = 17;
   static const double bodyLarge = 18;
@@ -1700,9 +1703,9 @@ abstract final class BookTokens {
   /// Its body is at least [stripBody] tall (one-line labels; it grows for
   /// two). The chosen item is a sticker disc that pops [stripPop] above the
   /// strip.
-  static const double stripWidth = 340;
+  static const double stripWidth = 480;
   static const double stripFloat = 10;
-  static const double stripBody = 68;
+  static const double stripBody = 74;
   static const double stripPop = 18;
 
   /// A newly chosen item rises this far into its disc, with one overshoot.
@@ -1712,9 +1715,9 @@ abstract final class BookTokens {
   static const double tabMinHeight = 56;
 
   /// Hit box of the ribbon bookmark and the dog-ear corner.
-  static const double ribbonWidth = 48;
+  static const double ribbonWidth = 60;
   static const Size ribbonHit = Size(ribbonWidth, 96);
-  static const double dogEar = 48;
+  static const double dogEarWidth = 80, dogEarHeight = 64;
 
   /// One critter in about this many page changes (owner decision D8).
   static const int gagRatio = 3;

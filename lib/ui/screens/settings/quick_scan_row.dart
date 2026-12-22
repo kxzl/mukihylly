@@ -9,8 +9,8 @@ import '../../pencil/pencil.dart';
 import '../../recognition_files_scope.dart';
 import 'note_row.dart';
 
-/// The "Quick scan data" row of Settings: the model and vectors the quick scan
-/// needs. Download, Update and Remove ask first. Only this row rebuilds while
+/// The "What the camera needs" row of Settings: the model and vectors of the
+/// quick scan. Download, Update and Remove ask first. Only this row rebuilds while
 /// a download progresses.
 class QuickScanRow extends StatelessWidget {
   const QuickScanRow({super.key});

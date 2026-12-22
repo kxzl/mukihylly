@@ -11,6 +11,7 @@ import 'screens/mug_detail_screen.dart';
 import 'screens/new_phone_screen.dart';
 import 'screens/scanner_page.dart';
 import 'screens/scenery_screen.dart';
+import 'screens/settings/pages.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sponsors_screen.dart';
 
@@ -27,6 +28,10 @@ abstract final class AppRoutes {
   /// The search over the whole catalog.
   static const String find = '/find';
   static const String settings = '/settings';
+  static const String safe = '/settings/safe';
+  static const String pictures = '/settings/pictures';
+  static const String look = '/settings/look';
+  static const String myMugs = '/settings/my-mugs';
   static const String scenery = '/settings/scenery';
   static const String about = '/settings/about';
   static const String sponsors = '/settings/sponsors';
@@ -122,6 +127,10 @@ abstract final class AppRoutes {
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['find'] => const FindScreen(),
       ['settings'] => const SettingsScreen(),
+      ['settings', 'safe'] => const SafeScreen(),
+      ['settings', 'pictures'] => const PicturesScreen(),
+      ['settings', 'look'] => const LookScreen(),
+      ['settings', 'my-mugs'] => const MyMugsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
       ['settings', 'about'] => const AboutScreen(),
       ['settings', 'sponsors'] => const SponsorsScreen(),

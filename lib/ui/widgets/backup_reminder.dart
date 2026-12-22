@@ -149,7 +149,7 @@ class _BackupReminderHostState extends State<BackupReminderHost>
         hold: BackupReminderHost.noticeHold,
         actionLabel: restorable ? Strings.collectionNoticeAction : null,
         onAction: restorable
-            ? () => Navigator.of(context).pushNamed(AppRoutes.settings)
+            ? () => Navigator.of(context).pushNamed(AppRoutes.safe)
             : null,
       );
       return;
@@ -181,7 +181,7 @@ class _BackupReminderHostState extends State<BackupReminderHost>
           ? Strings.collectionNoticeAction
           : Strings.remindAction,
       onAction: () => stopped
-          ? Navigator.of(context).pushNamed(AppRoutes.settings)
+          ? Navigator.of(context).pushNamed(AppRoutes.safe)
           : exportBackup(context),
     );
   }

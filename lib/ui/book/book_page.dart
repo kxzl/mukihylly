@@ -615,9 +615,11 @@ class _BookPageState extends State<BookPage>
                 top: padding.top + _headerHeight,
                 child: PullReveal(pull: _pull, child: widget.bookplate!),
               ),
+            // The header starts at the page's edge, over the gutter: the Back
+            // corner is the corner of the screen ([BookHeader]).
             if (widget.header != null)
               Positioned(
-                left: gutter,
+                left: 0,
                 right: BookTokens.stackEdge,
                 top: padding.top,
                 child: KeyedSubtree(key: _headerKey, child: widget.header!),

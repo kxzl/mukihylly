@@ -19,6 +19,7 @@ class NoteRow extends StatelessWidget {
     this.onTap,
     this.error,
     this.arrow = false,
+    this.leading,
     this.actions = const [],
   });
 
@@ -34,6 +35,9 @@ class NoteRow extends StatelessWidget {
   /// Whether to show the forward mark.
   final bool arrow;
 
+  /// A small drawing before the title, or null.
+  final Widget? leading;
+
   /// Buttons under the state line, for example Download and Cancel.
   final List<Widget> actions;
 
@@ -45,6 +49,10 @@ class NoteRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppSizes.tap),
       child: Row(
         children: [
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: AppSpacing.sm),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +64,11 @@ class NoteRow extends StatelessWidget {
           ),
           if (arrow) ...[
             const SizedBox(width: AppSpacing.s),
-            PencilIcon(PencilGlyph.forward, ink: c.ink),
+            PencilIcon(
+              PencilGlyph.forward,
+              size: AppIconSizes.small,
+              ink: c.ink,
+            ),
           ],
         ],
       ),
@@ -80,7 +92,14 @@ class NoteRow extends StatelessWidget {
                   ),
                 ),
               ),
-              child: PencilLiftChild(press: press, lift: lift, child: content),
+              // The label above says it all: the texts are not read again.
+              child: ExcludeSemantics(
+                child: PencilLiftChild(
+                  press: press,
+                  lift: lift,
+                  child: content,
+                ),
+              ),
             ),
           ),
         if (error != null) ...[

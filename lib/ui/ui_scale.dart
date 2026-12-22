@@ -148,3 +148,17 @@ class UiScaleZoom extends StatelessWidget {
     );
   }
 }
+
+/// The text scaler for a short word on a piece that cannot grow far (a tab,
+/// the ribbon, the Back corner): text of [size] follows the settings up to
+/// [most] dp on screen, and never goes below [size].
+TextScaler cappedTextScaler(
+  BuildContext context,
+  double size, {
+  double most = 21,
+}) {
+  final zoom =
+      context.dependOnInheritedWidgetOfExactType<UiScale>()?.factor ?? 1;
+  return MediaQuery.textScalerOf(context)
+      .clamp(maxScaleFactor: math.max(1, most / size / zoom));
+}

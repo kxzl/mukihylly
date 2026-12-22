@@ -235,7 +235,7 @@ void main() {
         await open(tester, AppRoutes.settings);
 
         for (final (row, title) in [
-          (Strings.sceneryTitle, Strings.sceneryTitle),
+          (Strings.groupLook, Strings.groupLook),
           (Strings.sponsorsTitle, Strings.sponsorsTitle),
           (Strings.aboutTitle, Strings.aboutTitle),
         ]) {

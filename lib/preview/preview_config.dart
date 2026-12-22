@@ -23,6 +23,8 @@ class PreviewConfig {
   const PreviewConfig({
     this.theme = ThemeSetting.light,
     this.language = 'en',
+    this.uiSize = UiSize.normal,
+    this.phoneText = 1,
     this.owned = PreviewOwned.some,
     this.scene,
     this.unlocked = false,
@@ -61,6 +63,8 @@ class PreviewConfig {
       scenePackBytes: int.tryParse(query['scenebytes'] ?? ''),
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.light),
       language: query['lang'] ?? 'en',
+      uiSize: pick(UiSize.values, 'size', UiSize.normal),
+      phoneText: double.tryParse(query['text'] ?? '') ?? 1,
       owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
       scene: query['scene'],
       unlocked: query['unlocked'] == '1',
@@ -101,6 +105,10 @@ class PreviewConfig {
 
   final ThemeSetting theme;
   final String language;
+
+  /// The "Text size" setting, and the phone's own font scale.
+  final UiSize uiSize;
+  final double phoneText;
   final PreviewOwned owned;
 
   /// A scene id, or null for the app's own "change each time" pick.
@@ -116,6 +124,7 @@ class PreviewConfig {
   AppSettings get settings => AppSettings(
     theme: theme,
     language: language,
+    uiSize: uiSize,
     motion: motion,
     scenery: scene ?? AppSettings.randomScenery,
     unlockedScenes: unlocked

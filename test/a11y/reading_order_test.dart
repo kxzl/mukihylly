@@ -48,7 +48,7 @@ void main() {
   testWidgets('the shelf: title, mugs, then the tabs', (tester) async {
     final handle = tester.ensureSemantics();
     final spoken = await spokenOrder(tester, AppRoutes.shelf);
-    final title = spoken.indexOf(Strings.appName);
+    final title = spoken.indexOf(Strings.tabShelf);
     final mug = spoken.indexWhere((l) => l.startsWith('Lantern Valley'));
     final tabs = spoken.indexOf(Strings.navOverview);
     expect(title, isNonNegative, reason: '$spoken');

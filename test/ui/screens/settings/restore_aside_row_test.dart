@@ -96,7 +96,7 @@ Future<_AsideStore> _pump(
   );
   tester
       .state<NavigatorState>(find.byType(Navigator))
-      .pushNamed(AppRoutes.settings);
+      .pushNamed(AppRoutes.safe);
   await tester.pumpAndSettle();
   return store;
 }

@@ -47,6 +47,7 @@ class BackupPreview {
     required this.path,
     required this.mugs,
     required this.owned,
+    this.wanted = 0,
     required this.photos,
   });
 
@@ -58,6 +59,9 @@ class BackupPreview {
 
   /// Owned mugs in the file.
   final int owned;
+
+  /// Mugs on the wishlist in the file.
+  final int wanted;
 
   /// Photos in the file that the app will restore.
   final int photos;
@@ -340,10 +344,12 @@ class BackupService {
 
   /// Writes a backup with [export] and hands it to the share sheet. Throws a
   /// [BackupException] if the file cannot be written. The date is kept only
-  /// when the file was sent somewhere.
-  Future<void> exportAndShare() async {
+  /// when the file was sent somewhere. Returns that: false when the share
+  /// sheet was closed without a choice.
+  Future<bool> exportAndShare() async {
     final sent = await shareFile(await export());
     if (sent) status?.noteFileMade();
+    return sent;
   }
 
   // Import.
@@ -359,6 +365,7 @@ class BackupService {
       path: path,
       mugs: state.entries.length,
       owned: state.ownedCount,
+      wanted: state.wishlistIds.length,
       photos: read.photos,
     );
   }

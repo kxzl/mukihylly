@@ -166,18 +166,43 @@ class CollectionEntry {
     bool? everOwned,
     OwnedSince? since,
     String? note,
+  }) => _copy(
+    mark: mark,
+    added: added,
+    value: value == null ? null : () => value,
+    currency: currency,
+    duplicates: duplicates,
+    everOwned: everOwned,
+    since: since,
+    note: note == null ? null : () => note,
+  );
+
+  /// The one place that copies every field. A field that can be cleared takes
+  /// a function, so `() => null` clears it and no argument keeps it.
+  CollectionEntry _copy({
+    Mark? mark,
+    DateTime? added,
+    num? Function()? value,
+    String? currency,
+    int? duplicates,
+    bool? everOwned,
+    OwnedSince? since,
+    String? Function()? note,
+    String? Function()? photo,
+    int? Function()? photoAt,
+    Map<String, Object?>? extra,
   }) => CollectionEntry(
     mark: mark ?? this.mark,
     added: added ?? this.added,
-    value: value ?? this.value,
+    value: value == null ? this.value : value(),
     currency: currency ?? this.currency,
     duplicates: duplicates ?? this.duplicates,
     everOwned: everOwned ?? this.everOwned,
     since: since ?? this.since,
-    note: note ?? this.note,
-    photo: photo,
-    photoAt: photoAt,
-    extra: extra,
+    note: note == null ? this.note : note(),
+    photo: photo == null ? this.photo : photo(),
+    photoAt: photoAt == null ? this.photoAt : photoAt(),
+    extra: extra ?? this.extra,
   );
 
   /// The key in [extra] that [photoCutout] reads.
@@ -196,76 +221,27 @@ class CollectionEntry {
   /// old photo's cut-out flag is dropped; [cutout] says the new photo is a
   /// baked cut-out.
   CollectionEntry withPhoto(String path, int at, {bool cutout = false}) =>
-      CollectionEntry(
-        mark: mark,
-        added: added,
-        value: value,
-        currency: currency,
-        duplicates: duplicates,
-        everOwned: everOwned,
-        since: since,
-        note: note,
-        photo: path,
-        photoAt: at,
+      _copy(
+        photo: () => path,
+        photoAt: () => at,
         extra: _extraForPhoto(cutout: cutout),
       );
 
   /// Same entry with its photo file at [path], everything else (the save time,
   /// the cut-out flag) unchanged. Used when the file is converted to another
   /// format.
-  CollectionEntry withPhotoPath(String path) => CollectionEntry(
-    mark: mark,
-    added: added,
-    value: value,
-    currency: currency,
-    duplicates: duplicates,
-    everOwned: everOwned,
-    since: since,
-    note: note,
-    photo: path,
-    photoAt: photoAt,
-    extra: extra,
-  );
+  CollectionEntry withPhotoPath(String path) => _copy(photo: () => path);
 
   /// Same entry with no photo.
-  CollectionEntry withoutPhoto() => CollectionEntry(
-    mark: mark,
-    added: added,
-    value: value,
-    currency: currency,
-    duplicates: duplicates,
-    everOwned: everOwned,
-    since: since,
-    note: note,
-    extra: _extraForPhoto(),
-  );
+  CollectionEntry withoutPhoto() =>
+      _copy(photo: () => null, photoAt: () => null, extra: _extraForPhoto());
 
   /// Same entry with no value (and so back to the default currency).
-  CollectionEntry withoutValue() => CollectionEntry(
-    mark: mark,
-    added: added,
-    duplicates: duplicates,
-    everOwned: everOwned,
-    since: since,
-    note: note,
-    photo: photo,
-    photoAt: photoAt,
-    extra: extra,
-  );
+  CollectionEntry withoutValue() =>
+      _copy(value: () => null, currency: defaultCurrency);
 
   /// Same entry with no note.
-  CollectionEntry withoutNote() => CollectionEntry(
-    mark: mark,
-    added: added,
-    value: value,
-    currency: currency,
-    duplicates: duplicates,
-    everOwned: everOwned,
-    since: since,
-    photo: photo,
-    photoAt: photoAt,
-    extra: extra,
-  );
+  CollectionEntry withoutNote() => _copy(note: () => null);
 
   Map<String, dynamic> toJson() => {
     ...extra,

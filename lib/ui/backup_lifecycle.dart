@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/backup_status.dart';
@@ -49,7 +51,14 @@ class _BackupLifecycleState extends State<BackupLifecycle>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) return;
-    widget.store.flush();
+    // A save that throws is reported, and stops nothing below.
+    unawaited(
+      Future.sync(widget.store.flush).catchError((Object e, StackTrace stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(exception: e, stack: stack),
+        );
+      }),
+    );
     if (state != AppLifecycleState.paused) return;
     // Both calls never throw. The copy asks the store for its document, which
     // saves any change first.

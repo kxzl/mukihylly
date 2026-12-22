@@ -15,8 +15,15 @@ class _Store extends CollectionStore {
 
   int flushes = 0;
 
+  /// What [flush] throws, at once, or null.
+  Object? fails;
+
   @override
-  Future<void> flush() async => flushes++;
+  Future<void> flush() {
+    flushes++;
+    if (fails case final Object e) throw e;
+    return Future.value();
+  }
 }
 
 class _Status extends BackupStatus {
@@ -69,4 +76,42 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     expect((store.flushes, status.saves, copy.copies), (3, 1, 2));
   });
+
+  testWidgets(
+    'a save that throws stops neither the backup state nor the copy',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('lifecycle');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final store = _Store(dir)..fails = StateError('no save');
+      addTearDown(store.dispose);
+      final status = _Status();
+      final copy = _Copy(
+        backup: BackupService(
+          store: store,
+          documents: () async => dir,
+          temp: () async => dir,
+        ),
+        status: status,
+      );
+      await tester.pumpWidget(
+        BackupLifecycle(
+          store: store,
+          status: status,
+          autoCopy: copy,
+          child: const SizedBox(),
+        ),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(tester.takeException(), isStateError);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      expect(tester.takeException(), isStateError);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      expect((status.saves, copy.copies), (1, 2));
+      await tester.pump();
+      expect(tester.takeException(), isStateError);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    },
+  );
 }

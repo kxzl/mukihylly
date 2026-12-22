@@ -288,10 +288,6 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
   }
 }
 
-/// Whether the matcher tries the GPU (LiteRT CompiledModel) before the CPU.
-/// `--dart-define=MUKI_GPU=false` keeps it on the CPU.
-const bool _tryGpu = bool.fromEnvironment('MUKI_GPU', defaultValue: true);
-
 /// Runs the model on one input tensor.
 @visibleForTesting
 abstract class ModelRunner {
@@ -692,7 +688,7 @@ void _main(_Init init) {
       key: [for (final b in init.sha8) b.toRadixString(16).padLeft(2, '0')]
           .join(),
     );
-    final gpu = _tryGpu ? _gpuIfSame(bytes, cpu, cache) : null;
+    final gpu = _gpuIfSame(bytes, cpu, cache);
     if (gpu != null) cpu.close();
     onGpu = gpu != null;
     runner = gpu == null ? cpu : FallbackRunner(gpu, newCpu);

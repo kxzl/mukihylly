@@ -242,9 +242,6 @@ class _ScanScreenState extends State<ScanScreen>
 
   final FrameGate _gate = FrameGate();
   final ScanDecider _decider = ScanDecider(
-    oneLookScore:
-        double.tryParse(const String.fromEnvironment('MUKI_ASK_SCORE')) ??
-        ScanDecider.defaultOneLookScore,
     personalAskScore: kLiveSegmentation
         ? ScanDecider.personalAskScoreCutout
         : ScanDecider.defaultPersonalAskScore,

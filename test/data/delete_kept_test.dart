@@ -306,6 +306,72 @@ void main() {
     });
   });
 
+  test('nothing goes because its collection is not there: an app that does '
+      'not know the photos folder may have put it back', () async {
+    await kept();
+    final aside = '${phone.docs.path}/set_aside/user_data.json.bad';
+    final inUse = '${phone.docs.path}/user_data.json';
+    File(inUse).renameSync('$aside.2');
+    File(aside).renameSync(inUse);
+    final photos = phone.tree()
+      ..removeWhere((k, _) => !k.startsWith('set_aside/photos.bad/'));
+    expect(photos, isNotEmpty);
+
+    await open();
+
+    for (final MapEntry(:key, :value) in photos.entries) {
+      expect(phone.tree()[key], value);
+    }
+  });
+
+  test('a collection set aside right after a cut-off delete stays', () async {
+    // After the collection file, the photos, the references and the mark.
+    final now = phone.now;
+    for (var at = 1; at <= 4; at++) {
+      phone.now = now;
+      await kept();
+      final disk = FailingDisk(DiskFailure.kill, at);
+      await disk.run(() async {
+        final (killed, service) = await phone.open();
+        await service.deleteKept((await killed.undoable()).single);
+      });
+      expect(disk.hit, isTrue);
+      phone.put('user_data.json', 'damaged');
+      phone.put('photos/x.webp', 'x');
+
+      expect((await open()).$1.keptBadFile, isTrue);
+      await open();
+
+      final left = {
+        for (final MapEntry(:key, :value) in phone.tree().entries)
+          if (key.startsWith('set_aside/')) key.split('/').last: value,
+      };
+      expect(
+        left.values,
+        unorderedEquals(['damaged', 'x', 'b of copy', 's of copy']),
+        reason: '$at',
+      );
+      phone.docs.deleteSync(recursive: true);
+      phone.docs.createSync();
+    }
+  });
+
+  test('what an older app set aside under that name stays', () async {
+    await kept();
+    await FailingDisk(DiskFailure.kill, 1).run(() async {
+      final (killed, service) = await phone.open();
+      await service.deleteKept((await killed.undoable()).single);
+    });
+    phone.put('set_aside/user_data.json.bad', 'damaged');
+
+    await open();
+    await open();
+
+    expect(phone.tree()['set_aside/user_data.json.bad'], 'damaged');
+    expect(phone.tree()['set_aside/photos.bad/a.webp'], 'a of mine');
+    expect(phone.tree().keys.where((k) => k.contains('gone')), isEmpty);
+  });
+
   test('the automatic rule still counts after a refused delete', () async {
     final (_, service, aside) = await kept();
     phone.now = DateTime(2026, 12, 24);

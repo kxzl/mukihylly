@@ -39,8 +39,11 @@ import 'personal_refs.dart';
 ///   set-aside collection like any other. The mark holds the hash of its
 ///   collection file, so it never speaks for another one.
 /// - **Delete these** ([deleteKept]) deletes one such collection because the
-///   user said so, in the order [tidy] uses: the collection file first, in one
-///   step. What a stop after that leaves is waste for the next start.
+///   user said so, as [tidy] does: its collection file is renamed to
+///   `gone.bad.M.json`, and is no collection from there on. The next start
+///   deletes what a stop after that leaves. Without that file nothing goes: a
+///   collection that is not there may have been put back by an older app
+///   version, which left its photos here.
 ///
 /// The user's own scan references (`personal_refs.bin`) move along with a
 /// collection that is kept for Undo: `personal_refs.bin.bad.M` next to the
@@ -88,6 +91,8 @@ class CollectionFile {
 
   static final RegExp _undoName = RegExp(r'^undo\.bad(\.\d+)?\.json$');
 
+  static final RegExp _goneName = RegExp(r'^gone(\.bad(\.\d+)?)\.json$');
+
   Future<File> _file() async =>
       File('${(await documents()).path}/user_data.json');
 
@@ -130,6 +135,9 @@ class CollectionFile {
   static File _undoMarkOf(File aside) =>
       File('${aside.parent.path}/undo${_suffixOf(aside)}.json');
 
+  static File _goneOf(File aside) =>
+      File('${aside.parent.path}/gone${_suffixOf(aside)}.json');
+
   /// `.bad.2` of `user_data.json.bad.2`.
   static String _suffixOf(File aside) =>
       _nameOf(aside).substring('user_data.json'.length);
@@ -155,11 +163,12 @@ class CollectionFile {
     var suffix = '.bad';
     for (
       var n = 2;
-      [
-        _fileName,
-        _photosName,
-        PersonalRefs.fileName,
-      ].any((name) => used.contains('$name$suffix'));
+      used.contains('gone$suffix.json') ||
+          [
+            _fileName,
+            _photosName,
+            PersonalRefs.fileName,
+          ].any((name) => used.contains('$name$suffix'));
       n++
     ) {
       suffix = '.bad.$n';
@@ -436,23 +445,28 @@ class CollectionFile {
     try {
       final dir = await _setAsideDir();
       final names = await _namesIn(dir);
-      final marks = names.where(_undoName.hasMatch).toList();
-      if (marks.isEmpty) return;
-      File asideOf(String mark) => File(
-        '${dir.path}/$_fileName'
-        '${mark.substring('undo'.length, mark.length - '.json'.length)}',
-      );
-      // Left of a delete that was cut off: no collection to compare.
-      for (final name in marks.toList()) {
-        final aside = asideOf(name);
-        if (names.contains(_nameOf(aside))) continue;
-        marks.remove(name);
+      // Left of a delete that was cut off.
+      for (final gone in names.map(_goneName.firstMatch).nonNulls) {
+        final aside = File('${dir.path}/$_fileName${gone[1]}');
         try {
-          await _deleteWaste(aside, names);
+          // An older app version may have set another one aside as that name.
+          if (names.contains(_nameOf(aside))) {
+            await _delete(_goneOf(aside));
+          } else {
+            await _deleteWaste(aside, names);
+          }
         } catch (_) {
           // A later start tries again.
         }
       }
+      File asideOf(String mark) => File(
+        '${dir.path}/$_fileName'
+        '${mark.substring('undo'.length, mark.length - '.json'.length)}',
+      );
+      final marks = [
+        for (final name in names.where(_undoName.hasMatch))
+          if (names.contains(_nameOf(asideOf(name)))) name,
+      ];
       if (marks.isEmpty) return;
       final current = await _file();
       final here = await _contents(
@@ -477,7 +491,7 @@ class CollectionFile {
             if (here[i] < its[i]) enough = false;
           }
           if (!await _over(aside, now, enough: enough)) continue;
-          await _delete(aside);
+          await _discard(aside);
           await _deleteWaste(aside, names);
         } catch (_) {
           // This one stays; a later start tries again.
@@ -488,10 +502,15 @@ class CollectionFile {
     }
   }
 
-  /// Deletes what belongs to the kept collection [aside], whose own file is
-  /// gone: that one goes first, so what is left can never be brought back in
-  /// part. The mark goes last: it tells a later start that this is waste.
-  /// [names] is what the set-aside folder holds.
+  /// The first step of deleting the kept collection [aside]: from here on it
+  /// is waste, and can never be brought back in part.
+  Future<void> _discard(File aside) async {
+    beforeStep?.call();
+    await aside.rename(_goneOf(aside).path);
+  }
+
+  /// Deletes what belonged to [aside] after [_discard]. The file that says so
+  /// goes last. [names] is what the set-aside folder held before.
   Future<void> _deleteWaste(File aside, Set<String> names) async {
     final mark = _undoMarkOf(aside);
     for (final e in [
@@ -502,6 +521,7 @@ class CollectionFile {
     ]) {
       if (names.contains(_nameOf(e))) await _delete(e);
     }
+    await _delete(_goneOf(aside));
   }
 
   /// Deletes the kept collection [aside] with its photos and scan references,
@@ -525,7 +545,7 @@ class CollectionFile {
         !isSame(utf8.decode(await aside.readAsBytes()))) {
       throw FileSystemException('Not one to delete', aside.path);
     }
-    await _delete(aside);
+    await _discard(aside);
     try {
       await _deleteWaste(aside, names);
     } catch (_) {

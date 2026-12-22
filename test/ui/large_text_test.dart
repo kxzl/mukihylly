@@ -210,9 +210,8 @@ void main() {
 
   testWidgets('the chosen day is whole on its button', (tester) async {
     final context = await _host(tester);
-    final scaled = MediaQuery.of(
-      context,
-    ).copyWith(textScaler: const TextScaler.linear(1.3));
+    final scaled = MediaQuery.of(context)
+        .copyWith(textScaler: const TextScaler.linear(1.3));
     unawaited(
       showDialog<void>(
         context: context,
@@ -265,9 +264,7 @@ void main() {
     );
   });
 
-  testWidgets('a failed or empty page has a button that helps', (
-    tester,
-  ) async {
+  testWidgets('a failed or empty page has a button that helps', (tester) async {
     await _app(tester, route: AppRoutes.mug('nope'));
     expect(find.byKey(const ValueKey('not-found-find')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -339,10 +336,7 @@ void main() {
     expect(Strings.money(12345, DisplayCurrency.eur), '€12,345');
     for (final language in ['nb', 'fi', 'sv']) {
       L10n.setLanguage(language);
-      expect(
-        Strings.money(12345, DisplayCurrency.eur),
-        '12\u00a0345\u00a0€',
-      );
+      expect(Strings.money(12345, DisplayCurrency.eur), '12\u00a0345\u00a0€');
     }
   });
 

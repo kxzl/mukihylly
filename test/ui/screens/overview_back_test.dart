@@ -21,11 +21,12 @@ void main() {
     AppRoutes.overview,
     height: 2400,
     collection: fakeCollection(
+      // One mug of every series: a series with none opens Missing instead.
       entries: {
-        'vd-1998-kettle': CollectionEntry(
-          mark: Mark.owned,
-          added: DateTime(2026),
-        ),
+        for (final mug in {
+          for (final mug in sampleCatalog().mugs) mug.series: mug,
+        }.values)
+          mug.id: CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
       },
     ),
   );

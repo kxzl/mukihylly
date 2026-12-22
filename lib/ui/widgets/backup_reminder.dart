@@ -19,8 +19,9 @@ import '../screens/settings/backup_actions.dart';
 /// the reminders can be switched off in Settings. It waits while another
 /// screen or dialog is over Home, or another slip is up.
 ///
-/// It also says that a change could not be saved: once, and again each time the
-/// user comes back to the app while saving still fails.
+/// It also says that a change could not be saved: once, again when saving fails
+/// anew after it worked, and each time the user comes back to the app while
+/// saving still fails.
 class BackupReminderHost extends StatefulWidget {
   const BackupReminderHost({super.key, required this.child, this.delay});
 
@@ -97,8 +98,13 @@ class _BackupReminderHostState extends State<BackupReminderHost>
   }
 
   void _notSaved() {
-    if (!mounted || !(_saveFailed?.value ?? false)) return;
+    if (!mounted) return;
     final store = CollectionScope.storeOf(context);
+    // A save that went through: the next failure is news again.
+    if (!(_saveFailed?.value ?? false)) {
+      _toldNotSaved[store] = false;
+      return;
+    }
     if (_toldNotSaved[store] ?? false) return;
     final app = WidgetsBinding.instance.lifecycleState;
     if (app != null && app != AppLifecycleState.resumed) return;

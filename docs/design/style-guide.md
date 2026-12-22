@@ -200,7 +200,7 @@ Book map:
 | Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | "Add a mug" and "Find a mug" (pinned), mug names (16 dp) under each step |
 | Missing | Low wall (21 %) | Mugs on small tabs, heart discs, the chosen filter | "Find a mug", "Show only...", names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
-| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, critter | The state as a sentence, verb buttons, How many, the worth slip, the note, facts |
+| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees (none when the scene is `open`), critter | The state as a sentence, verb buttons, How many, the worth slip, the note, facts |
 | Settings and its pages, About, Say thanks, My photo | Low wall (21 %), endpaper print | A small doodle per contents line, chosen options | Lines and rows split by rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
 | Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The heading and the two add buttons |
@@ -266,6 +266,11 @@ The existing layers are header-sized (720x440, layer 0 opaque, the rest transpar
   straight) and writes `shadow-<n>.webp`, the dilated alpha in one ink colour at half resolution. Each strip in
   `scenes.json` may name its `shadow` (same anchor and box); a missing one means no shadow. Masks stay under 40 KB per
   scene; the strip budget below still holds.
+- Scenes in one hand (owner, 2026-12-21, "yes looks much better, redraw"): `tools/pencil/hand/` draws a whole scene from
+  strokes, day and evening from one drawing. Its blocks say `"open": true`: the sky ends in loose strokes, so the app
+  stands it up with the strips and draws no frame round it. All strips stand on the crease (`y` 0), only the nearest
+  ones have a paper rim (day only, about 1.4 dp), and the evening has one light source. Older scenes keep their rims and
+  frame.
 - Composed art is a stopgap. The owner may replace the best scenes with drawn tall layers later; the `diorama` block
   stays the same.
 - Each scene's entry has two blocks of the same shape: `diorama` (day) and `diorama_dark` (evening). Files of the

@@ -47,9 +47,11 @@ flutter:
     # header, splash or layer files: the app does not draw those.
     - assets/scenes/scenes.json
     - assets/scenes/pencil-snowy-yard/shadow-1.webp
-    - assets/scenes/pencil-snowy-yard/shadow-2-dark.webp
     - assets/scenes/pencil-snowy-yard/shadow-2.webp
+    - assets/scenes/pencil-snowy-yard/shadow-3-dark.webp
     - assets/scenes/pencil-snowy-yard/shadow-3.webp
+    - assets/scenes/pencil-snowy-yard/shadow-4-dark.webp
+    - assets/scenes/pencil-snowy-yard/shadow-4.webp
     - assets/scenes/pencil-snowy-yard/sky-tall-dark.webp
     - assets/scenes/pencil-snowy-yard/sky-tall.webp
     - assets/scenes/pencil-snowy-yard/strip-1-dark.webp
@@ -58,10 +60,15 @@ flutter:
     - assets/scenes/pencil-snowy-yard/strip-2.webp
     - assets/scenes/pencil-snowy-yard/strip-3-dark.webp
     - assets/scenes/pencil-snowy-yard/strip-3.webp
+    - assets/scenes/pencil-snowy-yard/strip-4-dark.webp
+    - assets/scenes/pencil-snowy-yard/strip-4.webp
     - assets/scenes/pencil-kitchen-table/shadow-1.webp
-    - assets/scenes/pencil-kitchen-table/shadow-2-dark.webp
     - assets/scenes/pencil-kitchen-table/shadow-2.webp
     - assets/scenes/pencil-kitchen-table/shadow-3.webp
+    - assets/scenes/pencil-kitchen-table/shadow-4-dark.webp
+    - assets/scenes/pencil-kitchen-table/shadow-4.webp
+    - assets/scenes/pencil-kitchen-table/shadow-5-dark.webp
+    - assets/scenes/pencil-kitchen-table/shadow-5.webp
     - assets/scenes/pencil-kitchen-table/sky-tall-dark.webp
     - assets/scenes/pencil-kitchen-table/sky-tall.webp
     - assets/scenes/pencil-kitchen-table/strip-1-dark.webp
@@ -70,11 +77,16 @@ flutter:
     - assets/scenes/pencil-kitchen-table/strip-2.webp
     - assets/scenes/pencil-kitchen-table/strip-3-dark.webp
     - assets/scenes/pencil-kitchen-table/strip-3.webp
-    - assets/scenes/pencil-harbour-morning/shadow-1-dark.webp
+    - assets/scenes/pencil-kitchen-table/strip-4-dark.webp
+    - assets/scenes/pencil-kitchen-table/strip-4.webp
+    - assets/scenes/pencil-kitchen-table/strip-5-dark.webp
+    - assets/scenes/pencil-kitchen-table/strip-5.webp
     - assets/scenes/pencil-harbour-morning/shadow-1.webp
-    - assets/scenes/pencil-harbour-morning/shadow-2-dark.webp
     - assets/scenes/pencil-harbour-morning/shadow-2.webp
+    - assets/scenes/pencil-harbour-morning/shadow-3-dark.webp
     - assets/scenes/pencil-harbour-morning/shadow-3.webp
+    - assets/scenes/pencil-harbour-morning/shadow-4-dark.webp
+    - assets/scenes/pencil-harbour-morning/shadow-4.webp
     - assets/scenes/pencil-harbour-morning/sky-tall-dark.webp
     - assets/scenes/pencil-harbour-morning/sky-tall.webp
     - assets/scenes/pencil-harbour-morning/strip-1-dark.webp
@@ -83,6 +95,8 @@ flutter:
     - assets/scenes/pencil-harbour-morning/strip-2.webp
     - assets/scenes/pencil-harbour-morning/strip-3-dark.webp
     - assets/scenes/pencil-harbour-morning/strip-3.webp
+    - assets/scenes/pencil-harbour-morning/strip-4-dark.webp
+    - assets/scenes/pencil-harbour-morning/strip-4.webp
     - assets/scenes/ink-aurora-curtains/shadow-1.webp
     - assets/scenes/ink-aurora-curtains/shadow-2-dark.webp
     - assets/scenes/ink-aurora-curtains/shadow-2.webp
@@ -224,11 +238,11 @@ flutter:
     - assets/scenes/pencil-midsummer-meadow/strip-2.webp
     - assets/scenes/pencil-midsummer-meadow/strip-3-dark.webp
     - assets/scenes/pencil-midsummer-meadow/strip-3.webp
-    - assets/scenes/pencil-midsummer-night/shadow-1-dark.webp
     - assets/scenes/pencil-midsummer-night/shadow-1.webp
-    - assets/scenes/pencil-midsummer-night/shadow-2-dark.webp
     - assets/scenes/pencil-midsummer-night/shadow-2.webp
     - assets/scenes/pencil-midsummer-night/shadow-3.webp
+    - assets/scenes/pencil-midsummer-night/shadow-4.webp
+    - assets/scenes/pencil-midsummer-night/shadow-5.webp
     - assets/scenes/pencil-midsummer-night/sky-tall-dark.webp
     - assets/scenes/pencil-midsummer-night/sky-tall.webp
     - assets/scenes/pencil-midsummer-night/strip-1-dark.webp
@@ -237,6 +251,10 @@ flutter:
     - assets/scenes/pencil-midsummer-night/strip-2.webp
     - assets/scenes/pencil-midsummer-night/strip-3-dark.webp
     - assets/scenes/pencil-midsummer-night/strip-3.webp
+    - assets/scenes/pencil-midsummer-night/strip-4-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-4.webp
+    - assets/scenes/pencil-midsummer-night/strip-5-dark.webp
+    - assets/scenes/pencil-midsummer-night/strip-5.webp
     - assets/scenes/pencil-sea-rocks/shadow-1.webp
     - assets/scenes/pencil-sea-rocks/shadow-2.webp
     - assets/scenes/pencil-sea-rocks/shadow-3.webp

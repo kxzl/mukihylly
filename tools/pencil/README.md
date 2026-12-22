@@ -129,3 +129,24 @@ and `evening_scenes` rebuild the strips and the `diorama` blocks without edges.
   at offset (3, 4) and alpha 0.12 / 0.22) and `<id>-zoom.png` (three strips at 4x, light left, dark right).
 - Test: `python -m unittest discover -s tools/pencil -p 'test_*.py'` (synthetic scene in a temp folder: budgets,
   idempotence, determinism; and the committed `assets/scenes`).
+
+## hand
+
+`tools/pencil/hand/` draws the scenes in one hand (first: Snowy Yard). `engine.py` is the stroke engine (plain Python,
+writes SVG), each scene is one module, `build.py` bakes the layers with headless Chrome and puts them in the app:
+
+```
+python tools/pencil/hand/build.py snowy_yard            # writes assets/scenes, scenes.json and pubspec.yaml
+python tools/pencil/hand/build.py --out DIR snowy_yard  # only the pictures, to look at
+```
+
+Python 3 with Pillow, and Chrome (`CHROME=<path>`). Rules for a new scene:
+
+- One stage, 411 units wide, `y` = 340 on the crease. Compose for the window: Shelf shows `y` > 11, the short pages
+  `y` > 102, Settings `y` > 148, the mug page `y` > -126. The title sign covers `x` 125 to 285 down to about `y` 110 on the
+  Shelf, the ribbon `x` > 363. Nothing important goes there.
+- One big near thing cut by the page edge, one home off centre, one small thing to find, a quarter bare.
+- One light: low from the left by day, one lamp you can point at in the evening (`lamp()`, flat steps of warm strokes).
+- The same shapes day and evening: strokes that only one mode has go inside `with aside(n):`.
+- These scenes do not go through `compose_scenes`, `evening_scenes` or `popup_edges`; `build.py` makes the rim and the
+  shadow masks itself. `popup_edges` skips them.

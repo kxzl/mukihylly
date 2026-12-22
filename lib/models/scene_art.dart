@@ -41,7 +41,13 @@ class SceneArt {
     required this.strips,
     required this.front,
     this.folder,
+    this.open = false,
   });
+
+  /// True when the sky is drawn with loose ends and wants no frame: a book
+  /// page then stands it up with the strips, over the wall panel, instead of
+  /// cutting it to the panel. False for a sky that is a whole sheet.
+  final bool open;
 
   /// Path of the tall sky under `assets/scenes/` (or under [folder]).
   final String sky;
@@ -91,6 +97,7 @@ class SceneArt {
     final front = json['front'];
     return SceneArt(
       folder: folder,
+      open: json['open'] == true,
       sky: sky,
       strips: strips,
       front: front is int && front >= 0 && front < strips.length

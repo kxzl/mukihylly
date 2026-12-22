@@ -335,6 +335,55 @@ void main() {
     expect(SceneLayers.back.isBook, isFalse);
   });
 
+  testWidgets('an open sky stands on the stage behind the strips and moves '
+      'as the wall; the wall itself is empty', (tester) async {
+    const open = SceneArt(
+      open: true,
+      sky: 'sc/sky.webp',
+      front: 1,
+      strips: [
+        SceneStrip(file: 'sc/s0.webp', y: 0, x: 0, w: 1),
+        SceneStrip(file: 'sc/s1.webp', y: 0, x: 0, w: 1),
+      ],
+    );
+    final scroll = ValueNotifier<double>(0);
+    addTearDown(scroll.dispose);
+    Future<void> pumpLayers(SceneLayers layers) => tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(400, 800)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Theme(
+            data: AppTheme.light,
+            child: SceneDiorama(art: open, layers: layers, scroll: scroll),
+          ),
+        ),
+      ),
+    );
+    List<String> files() => [
+      for (final i in tester.widgetList<Image>(find.byType(Image)))
+        ((i.image as ResizeImage).imageProvider as AssetImage).assetName,
+    ];
+    const sky = 'assets/scenes/sc/sky.webp';
+    await pumpLayers(SceneLayers.wall);
+    expect(files(), isEmpty);
+    await pumpLayers(SceneLayers.front);
+    expect(files(), ['assets/scenes/sc/s1.webp']);
+    await pumpLayers(SceneLayers.all);
+    expect(files().first, sky);
+    await pumpLayers(SceneLayers.strips);
+    expect(files(), [sky, 'assets/scenes/sc/s0.webp']);
+
+    final picture = find.byType(Image).first;
+    final top = tester.getTopLeft(picture).dy;
+    scroll.value = 100;
+    await tester.pump();
+    expect(
+      tester.getTopLeft(picture).dy,
+      closeTo(top - 100 * BookTokens.parallaxWall, 0.01),
+    );
+  });
+
   testWidgets('a book strip is not rebuilt when the scroll leaves or comes '
       'back to the top', (tester) async {
     final scroll = ValueNotifier<double>(0);

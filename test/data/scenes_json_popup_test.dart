@@ -71,4 +71,24 @@ void main() {
       }
     },
   );
+
+  // Drawn by tools/pencil/hand/build.py.
+  test('an open scene is one rigid picture on the crease', () {
+    final open = [
+      for (final s in scenes)
+        if (s['diorama']['open'] == true) s,
+    ];
+    expect(open, isNotEmpty);
+    for (final scene in open) {
+      for (final key in ['diorama', 'diorama_dark']) {
+        final art = scene[key] as Map;
+        expect(art['open'], isTrue, reason: '${scene['id']} $key');
+        final strips = art['strips'] as List;
+        expect(art['front'], strips.length - 1);
+        for (final strip in strips) {
+          expect(strip['y'], 0, reason: strip['file'] as String);
+        }
+      }
+    }
+  });
 }

@@ -493,7 +493,15 @@ void main() {
     testWidgets('the page is a book page: stage props, floor and dog-ear', (
       tester,
     ) async {
-      await pumpDetail(tester, 'alpha');
+      // A scene without the open flag: the redrawn ones have no frame trees
+      // (scene_wiring_test).
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(
+          settings: const AppSettings(scenery: 'pencil-snowy-pond'),
+        ),
+      );
       final page = find.byType(BookPage);
       expect(page, findsOneWidget);
       expect(tester.widget<BookPage>(page).crease, BookCrease.spread);

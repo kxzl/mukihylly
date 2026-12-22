@@ -6,6 +6,7 @@ import 'dart:math';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/backup_service.dart';
@@ -351,7 +352,9 @@ class _AppShellState extends State<_AppShell> {
         child: UiScaleZoom(
           size: settings.uiSize,
           child: Builder(
-            builder: (context) => _withMotion(context, settings.motion, child),
+            builder: (context) => _EveningBars(
+              child: _withMotion(context, settings.motion, child),
+            ),
           ),
         ),
       ),
@@ -360,6 +363,34 @@ class _AppShellState extends State<_AppShell> {
       onGenerateRoute: AppRoutes.onGenerateRoute,
       onUnknownRoute: AppRoutes.onUnknownRoute,
     );
+  }
+}
+
+/// Colours the status and navigation bar for the evening. The app has no
+/// `AppBar` to do it. In light it does nothing until there has been an
+/// evening to undo.
+class _EveningBars extends StatefulWidget {
+  const _EveningBars({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_EveningBars> createState() => _EveningBarsState();
+}
+
+class _EveningBarsState extends State<_EveningBars> {
+  bool _wasEvening = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final evening = Theme.of(context).brightness == Brightness.dark;
+    if (evening || _wasEvening) {
+      _wasEvening = evening;
+      SystemChrome.setSystemUIOverlayStyle(
+        evening ? AppBars.evening : AppBars.day,
+      );
+    }
+    return widget.child;
   }
 }
 

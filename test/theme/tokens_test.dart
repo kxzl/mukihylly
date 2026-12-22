@@ -58,15 +58,15 @@ void main() {
 
     test('dark values are night paper, cream text, lifted accents', () {
       const c = AppColors.dark;
-      expect(c.paper, const Color(0xFF232838));
-      expect(c.card, const Color(0xFF2E3448));
-      expect(c.ink, const Color(0xFFF1EAD8));
-      expect(c.cottage, const Color(0xFFC95446));
-      expect(c.lamp, const Color(0xFFECBB5F));
+      expect(c.paper, const Color(0xFF2A2732));
+      expect(c.card, const Color(0xFF3B343B));
+      expect(c.ink, const Color(0xFFF3E7CF));
+      expect(c.cottage, const Color(0xFFD06556));
+      expect(c.lamp, const Color(0xFFE8B45C));
     });
 
-    test('the button fill is the same cottage red in both themes', () {
-      expect(AppColors.dark.primary, AppColors.light.primary);
+    test('the button fill is cottage red by day, rowan in the evening', () {
+      expect(AppColors.dark.primary, const Color(0xFFA64A40));
       expect(AppColors.light.primary, AppColors.light.cottage);
     });
 
@@ -194,6 +194,34 @@ void main() {
       }
     });
 
+    test('evening text is 4.5:1 and marks 3:1 on every step of the paper', () {
+      const c = AppColors.dark;
+      for (final bg in [c.paper, ...LampTokens.steps, c.card]) {
+        for (final text in [c.ink, c.inkSoft, c.danger]) {
+          expect(contrast(text, bg), greaterThanOrEqualTo(4.5), reason: '$bg');
+        }
+        for (final mark in [
+          c.pencil,
+          c.cottage,
+          c.spruce,
+          c.lavender,
+          c.lamp,
+          c.heart,
+        ]) {
+          expect(contrast(mark, bg), greaterThanOrEqualTo(3), reason: '$bg');
+        }
+      }
+    });
+
+    test('the lamp pool gets lighter step by step, from the paper up', () {
+      final lights = [
+        AppColors.dark.paper,
+        ...LampTokens.steps,
+      ].map((c) => c.computeLuminance()).toList();
+      expect(lights, List.of(lights)..sort());
+      expect(LampTokens.scales, hasLength(LampTokens.steps.length));
+    });
+
     test('series colours are six distinct colours', () {
       expect(AppColors.light.series.toSet(), hasLength(6));
     });
@@ -218,7 +246,7 @@ void main() {
       expect(AppSticker.light.outline.width, 3);
       expect(AppSticker.light.outline.color, const Color(0xFFFFFFFF));
       expect(AppSticker.dark.outline.width, 2);
-      expect(AppSticker.dark.outline.color, const Color(0xFFF1EAD8));
+      expect(AppSticker.dark.outline.color, const Color(0xFFF3E7CF));
     });
 
     test('radii follow the guide', () {

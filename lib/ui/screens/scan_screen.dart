@@ -313,6 +313,15 @@ class _ScanScreenState extends State<ScanScreen>
 
   static const Duration moduleCheckEvery = Duration(seconds: 3);
 
+  /// Checks made on this page. After [moduleSlowAfter] of them, about two
+  /// minutes, the text says it is still not ready.
+  int _moduleChecks = 0;
+  static const int moduleSlowAfter = 40;
+
+  String get _waitText => _moduleChecks < moduleSlowAfter
+      ? Strings.scanGettingReady
+      : Strings.scanStillNotReady;
+
   /// What needs time (Google Play fetching the cut-out model) may work a
   /// little later; what is really broken is not tried for ever.
   static const Duration retryAfter = Duration(seconds: 5);
@@ -391,10 +400,20 @@ class _ScanScreenState extends State<ScanScreen>
       _gettingReady = true;
       _unavailable = true;
       _notice = null;
-      _offReason = Strings.scanGettingReady;
+      _offReason = _waitText;
     });
+    _armModuleTimer();
+  }
+
+  void _armModuleTimer() {
     _moduleTimer?.cancel();
-    _moduleTimer = Timer(moduleCheckEvery, _checkModule);
+    // Nothing is asked in the background: the return to the app asks.
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return;
+    _moduleTimer = Timer(moduleCheckEvery, () {
+      _moduleChecks++;
+      _checkModule();
+    });
   }
 
   Future<void> _checkModule() async {
@@ -407,8 +426,8 @@ class _ScanScreenState extends State<ScanScreen>
     if (!mounted || !_gettingReady) return;
     switch (state) {
       case SegmenterState.downloading:
-        _moduleTimer?.cancel();
-        _moduleTimer = Timer(moduleCheckEvery, _checkModule);
+        if (_offReason != _waitText) setState(() => _offReason = _waitText);
+        _armModuleTimer();
       case SegmenterState.ready:
         _gettingReady = false;
         _retries = 0;
@@ -488,6 +507,7 @@ class _ScanScreenState extends State<ScanScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    if (state != AppLifecycleState.resumed) _moduleTimer?.cancel();
     if (state == AppLifecycleState.resumed && _gettingReady) {
       unawaited(_checkModule());
     } else if (state == AppLifecycleState.resumed && _unavailable) {
@@ -842,8 +862,13 @@ class _ScanScreenState extends State<ScanScreen>
             _say(Strings.scanNoCutout);
           } else {
             _waitForModule();
-            // With the camera off, the wait is told only for a photo tried.
-            if (phase == CameraPhase.failed) _say(Strings.scanGettingReady);
+            // The photo tried is not kept: say that nothing came of it. With
+            // the camera off, the wait itself is told only here.
+            _say(
+              phase == CameraPhase.failed
+                  ? _waitText
+                  : Strings.scanCutoutFailed,
+            );
           }
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);

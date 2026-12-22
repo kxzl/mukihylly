@@ -180,6 +180,8 @@ void pencilOutline(
   bool? twoPasses,
   bool gaps = true,
 }) {
+  // A piece with no room has no outline: a tiny box leaves no points.
+  if (poly.isEmpty) return;
   final rect = polygonPath(poly).getBounds();
   final big = twoPasses ?? rect.shortestSide >= PencilTokens.twoPassMin;
   final rng = PencilRandom(seed + 17);

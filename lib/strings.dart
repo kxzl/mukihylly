@@ -1853,6 +1853,18 @@ abstract final class Strings {
   );
 
   /// The cutout failed on this photo.
+  /// After about two minutes of getting ready, on My photo.
+  static String get photoStillNotReady => _t(
+    'photoStillNotReady',
+    'The camera is still not ready. You can use the photo as it is.',
+  );
+
+  /// The same on the live camera, over the button "Find a mug".
+  static String get scanStillNotReady => _t(
+    'scanStillNotReady',
+    'The camera is still not ready. You can find the mug by name.',
+  );
+
   static String get scanCutoutFailed => _t(
     'scanCutoutFailed',
     'The mug could not be cut out of this photo. Try again.',

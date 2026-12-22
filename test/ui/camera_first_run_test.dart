@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -64,6 +66,78 @@ void main() {
     });
   }
 
+  /// Two minutes of checks, one at a time.
+  Future<void> waitLong(WidgetTester tester) async {
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 3));
+    }
+    await tester.pump();
+  }
+
+  testWidgets('after two minutes it says still not ready, and goes on', (
+    tester,
+  ) async {
+    final segmenter = _Checkable(SegmenterState.downloading);
+    await live.openLive(tester, [
+      live.always(const FrameUnavailable(FrameTimings())),
+    ], segmenter: segmenter);
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.text(Strings.scanStillNotReady), findsNothing);
+    await waitLong(tester);
+    expect(find.text(Strings.scanStillNotReady), findsOneWidget);
+    expect(find.text(Strings.scanGettingReady), findsNothing);
+    expect(find_, findsOneWidget);
+    segmenter.state = SegmenterState.ready;
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanStillNotReady), findsNothing);
+    expect(find.text(Strings.scanHint), findsOneWidget);
+  });
+
+  Future<void> leaveAndReturn(WidgetTester tester, _Checkable segmenter) async {
+    void to(AppLifecycleState state) =>
+        tester.binding.handleAppLifecycleStateChanged(state);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.hidden);
+    to(AppLifecycleState.paused);
+    final checks = segmenter.checks;
+    await tester.pump(const Duration(seconds: 30));
+    expect(segmenter.checks, checks, reason: 'asked in the background');
+    to(AppLifecycleState.hidden);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 4));
+    expect(segmenter.checks, greaterThan(checks + 1));
+  }
+
+  testWidgets('no checks in the background, and again on return', (
+    tester,
+  ) async {
+    final segmenter = _Checkable(SegmenterState.downloading);
+    await live.openLive(tester, [
+      live.always(const FrameUnavailable(FrameTimings())),
+    ], segmenter: segmenter);
+    await leaveAndReturn(tester, segmenter);
+  });
+
+  testWidgets('a gallery photo tried while getting ready gets an answer', (
+    tester,
+  ) async {
+    final rig = await live.openLive(
+      tester,
+      [live.always(const FrameUnavailable(FrameTimings()))],
+      segmenter: _Checkable(SegmenterState.downloading),
+      pickPhoto: () async => File('picked.jpg'),
+    );
+    rig.pipeline.result = const PhotoUnavailable(downloading: true);
+    await tester.tap(scan.gallery);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanCutoutFailed), findsOneWidget);
+    // Then the wait is told again.
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.text(Strings.scanGettingReady), findsOneWidget);
+  });
+
   testWidgets('a model that can never come keeps the old text', (tester) async {
     final segmenter = _Checkable(SegmenterState.downloading);
     await live.openLive(tester, [
@@ -116,6 +190,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(pipeline.made, 2);
       expect(photo.keep, findsOneWidget);
+    });
+
+    testWidgets('after two minutes it says still not ready, and goes on', (
+      tester,
+    ) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      final w = await open(tester, segmenter);
+      final pipeline = w.pipeline as FakePipeline;
+      await waitLong(tester);
+      expect(find.text(Strings.photoStillNotReady), findsOneWidget);
+      expect(photo.asIs, findsOneWidget);
+      segmenter.state = SegmenterState.ready;
+      pipeline.result = PhotoReady(tinyPng());
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(photo.keep, findsOneWidget);
+    });
+
+    testWidgets('no checks in the background, and again on return', (
+      tester,
+    ) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      await open(tester, segmenter);
+      await leaveAndReturn(tester, segmenter);
     });
 
     testWidgets('the photo as it is stops the waiting', (tester) async {

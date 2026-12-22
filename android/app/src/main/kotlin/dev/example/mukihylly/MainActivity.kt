@@ -99,10 +99,14 @@ class MainActivity : FlutterActivity() {
      */
     private fun segment(call: MethodCall, result: MethodChannel.Result) {
         val main = Handler(Looper.getMainLooper())
-        // ML Kit words "still downloading" and "no Google Play" alike.
+        // ML Kit words "still downloading" and "no Google Play" alike. False only when this phone has no
+        // working Google Play services: one that is updating or too old passes with time.
         if (call.method == "playServices") {
+            val status = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this)
             result.success(
-                GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS,
+                status != ConnectionResult.SERVICE_MISSING &&
+                    status != ConnectionResult.SERVICE_INVALID &&
+                    status != ConnectionResult.SERVICE_DISABLED,
             )
             return
         }

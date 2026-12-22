@@ -13,6 +13,8 @@ const Map<String, String> stringsNb = {
   'firstListMarksKept': 'Det du har merket av, er lagret på telefonen.',
   'photoGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du bruke bildet som det er.',
   'scanGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du søke på navnet og ta bilde av kruset der.',
+  'photoStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan bruke bildet som det er.',
+  'scanStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan finne kruset ved å søke på navnet.',
   'mugNotFound': 'Fant ikke dette kruset i katalogen.',
   'navOverview': 'Oversikt',
   'navSettings': 'Innstillinger',

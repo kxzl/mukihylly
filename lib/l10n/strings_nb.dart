@@ -293,6 +293,7 @@ const Map<String, String> stringsNb = {
   'copyNothingYet': 'Ingenting å kopiere ennå. Legg til et krus først.',
   'copyNotNow': 'Ingen kopi ble laget akkurat nå.',
   'remindCopyStopped': 'Den automatiske kopien har ikke virket på en uke. Sjekk mappen i Innstillinger.',
+  'fieldSaved': 'Lagret',
   'copySaved': 'Kopi lagret.',
   'copyWorking': 'Lagrer...',
   'sizeTitle': 'Plassbruk',

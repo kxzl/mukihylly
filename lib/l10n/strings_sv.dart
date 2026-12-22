@@ -293,6 +293,7 @@ const Map<String, String> stringsSv = {
   'copyNothingYet': 'Inget att kopiera än. Lägg till en mugg först.',
   'copyNotNow': 'Ingen kopia gjordes just nu.',
   'remindCopyStopped': 'Den automatiska kopian har inte fungerat på en vecka. Kontrollera mappen i Inställningar.',
+  'fieldSaved': 'Sparat',
   'copySaved': 'Kopian är sparad.',
   'copyWorking': 'Sparar...',
   'sizeTitle': 'Använt utrymme',

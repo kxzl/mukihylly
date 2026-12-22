@@ -660,6 +660,9 @@ abstract final class Strings {
   /// Button: turn the automatic copy off.
   static String get copyTurnOff => _t('copyTurnOff', 'Turn off');
 
+  /// The line under the note and the price once they are on the phone.
+  static String get fieldSaved => _t('fieldSaved', 'Saved');
+
   /// Sticky note: a copy was saved.
   static String get copySaved => _t('copySaved', 'Copy saved.');
 

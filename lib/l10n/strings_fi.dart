@@ -288,6 +288,7 @@ const Map<String, String> stringsFi = {
   'copyNothingYet': 'Ei vielä kopioitavaa. Lisää ensin muki.',
   'copyNotNow': 'Kopiota ei tehty juuri nyt.',
   'remindCopyStopped': 'Automaattinen kopio ei ole toiminut viikkoon. Tarkista kansio asetuksista.',
+  'fieldSaved': 'Tallennettu',
   'copySaved': 'Kopio tallennettu.',
   'copyWorking': 'Tallennetaan...',
   'sizeTitle': 'Käytetty tila',

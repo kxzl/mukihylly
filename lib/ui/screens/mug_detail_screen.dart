@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
@@ -1121,6 +1122,77 @@ class _SlipFieldState extends State<_SlipField> {
   }
 }
 
+/// The "Saved" line of a field: it comes a moment after the last change, and
+/// only when the collection file holds that change. It is not there after a
+/// failed save.
+mixin _SaysSaved<T extends StatefulWidget> on State<T> {
+  /// The pause in typing after which the line comes, so a screen reader does
+  /// not say it on every letter.
+  static const Duration pause = Duration(milliseconds: 1500);
+
+  Timer? _savedTimer;
+  int _edit = 0;
+  bool _saved = false;
+
+  /// True once the line has been said since the field got the focus.
+  bool _said = false;
+
+  /// The text changed. With [stored] false nothing of it was stored (it is no
+  /// number yet), so there is nothing to confirm.
+  void changed({bool stored = true}) {
+    _savedTimer?.cancel();
+    final edit = ++_edit;
+    if (_saved) {
+      _said = true;
+      setState(() => _saved = false);
+    }
+    if (!stored) return;
+    final store = CollectionScope.storeOf(context);
+    _savedTimer = Timer(pause, () async {
+      final written = await store.flushChecked();
+      if (written && mounted && edit == _edit) setState(() => _saved = true);
+    });
+  }
+
+  /// [field] with the line under it. The line keeps its room, so the page
+  /// does not move under a finger when it comes.
+  Widget withSaved(Widget field, {required String name}) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (!focused) _said = false;
+    },
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        field,
+        Visibility(
+          visible: _saved,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: Semantics(
+            liveRegion: !_said,
+            container: true,
+            child: Text(
+              Strings.fieldSaved,
+              key: ValueKey('saved-$name'),
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  void dispose() {
+    _savedTimer?.cancel();
+    super.dispose();
+  }
+}
+
 class _ValueField extends StatefulWidget {
   const _ValueField({
     super.key,
@@ -1154,7 +1226,7 @@ class _ValueField extends StatefulWidget {
   State<_ValueField> createState() => _ValueFieldState();
 }
 
-class _ValueFieldState extends State<_ValueField> {
+class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
   /// The currency of this field, fixed while it is on screen, so clearing the
   /// text and typing again does not change the currency under the user.
   late final String _currency = widget.stored == null
@@ -1191,12 +1263,14 @@ class _ValueFieldState extends State<_ValueField> {
     if (text.isEmpty) {
       setState(() => _amount = null);
       store.setValue(widget.mugId, null);
+      changed();
       return;
     }
     final typed = double.tryParse(text);
-    if (typed == null || !typed.isFinite) return;
+    if (typed == null || !typed.isFinite) return changed(stored: false);
     setState(() => _amount = typed);
     store.setValue(widget.mugId, typed, currency: _currency);
+    changed();
   }
 
   @override
@@ -1220,7 +1294,7 @@ class _ValueFieldState extends State<_ValueField> {
       suffix: _currency,
       index: 4,
     );
-    return _FactRow(
+    final row = _FactRow(
       label: Strings.worth,
       hint: Strings.forOneMug,
       extra: amount == null
@@ -1234,6 +1308,7 @@ class _ValueFieldState extends State<_ValueField> {
       spoken: false,
       trailing: _stack(context) ? field : SizedBox(width: 152, child: field),
     );
+    return withSaved(row, name: 'value');
   }
 }
 
@@ -1250,7 +1325,7 @@ class _NoteField extends StatefulWidget {
   State<_NoteField> createState() => _NoteFieldState();
 }
 
-class _NoteFieldState extends State<_NoteField> {
+class _NoteFieldState extends State<_NoteField> with _SaysSaved<_NoteField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.stored ?? '',
   );
@@ -1271,21 +1346,26 @@ class _NoteFieldState extends State<_NoteField> {
         ExcludeSemantics(
           child: Text(Strings.detailNote, style: text.labelLarge),
         ),
-        _SlipField(
-          fieldKey: const ValueKey('note-input'),
-          label: Strings.detailNote,
-          controller: _controller,
-          onChanged: (t) =>
-              CollectionScope.storeOf(context).setNote(widget.mugId, t),
-          keyboardType: TextInputType.multiline,
-          textCapitalization: TextCapitalization.sentences,
-          minLines: 3,
-          maxLines: 8,
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
-          ],
-          hint: Strings.noteHint,
-          index: 5,
+        withSaved(
+          name: 'note',
+          _SlipField(
+            fieldKey: const ValueKey('note-input'),
+            label: Strings.detailNote,
+            controller: _controller,
+            onChanged: (t) {
+              CollectionScope.storeOf(context).setNote(widget.mugId, t);
+              changed();
+            },
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            minLines: 3,
+            maxLines: 8,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
+            ],
+            hint: Strings.noteHint,
+            index: 5,
+          ),
         ),
       ],
     );

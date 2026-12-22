@@ -76,9 +76,9 @@ class PhotoStore {
   File file(String path) => File('${documents.path}/$path');
 
   /// Runs [action] when no other action holds the lock of [mugId], and holds
-  /// the lock until it ends. [save], [keep], [delete], [deleteAt],
-  /// [deleteOtherFormat] and [convertToWebp] take it themselves, so [action]
-  /// must not call them (it would wait for itself).
+  /// the lock until it ends. [save], [keep], [delete], [deleteAtIf] and
+  /// [convertToWebp] take it themselves, so [action] must not call them (it
+  /// would wait for itself).
   Future<T> locked<T>(String mugId, Future<T> Function() action) async {
     final key = '${documents.path}|$mugId';
     final previous = _locks[key];
@@ -241,12 +241,6 @@ class PhotoStore {
 
   /// Deletes the file of the other format for the photo at [keptPath]
   /// (`photos/a.webp` keeps, `photos/a.png` goes, and the reverse).
-  Future<void> deleteOtherFormat(String keptPath) async {
-    final id = mugIdOf(keptPath);
-    if (id == null) return;
-    await locked(id, () => _deleteOtherFormat(keptPath));
-  }
-
   Future<void> _deleteOtherFormat(String keptPath) async {
     final other = otherFormat(keptPath);
     if (other != null) await _deleteAt(other);
@@ -266,12 +260,6 @@ class PhotoStore {
   /// Deletes the file a stored relative [path] stands for. Nothing happens if
   /// there is none, or if [path] is not in the form [relativePath] produces
   /// (see [isCanonicalPath]).
-  Future<void> deleteAt(String path) async {
-    final id = mugIdOf(path);
-    if (id == null) return;
-    await locked(id, () => _deleteAt(path));
-  }
-
   Future<void> _deleteAt(String path) async {
     if (!isCanonicalPath(path)) return;
     try {

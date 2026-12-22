@@ -45,7 +45,6 @@ class ImagePackState {
     int? received,
     int? total,
     String? error,
-    bool clearError = false,
   }) => ImagePackState(
     installedVersion: clearInstalled
         ? null
@@ -53,8 +52,8 @@ class ImagePackState {
     downloading: downloading ?? this.downloading,
     received: received ?? this.received,
     total: total ?? this.total,
-    error: clearError ? null : error ?? this.error,
-    failure: clearError ? null : failure,
+    error: error ?? this.error,
+    failure: failure,
   );
 }
 

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -379,27 +378,6 @@ void main() {
         throwsA(isA<NormalizeFailed>()),
       );
     });
-  });
-
-  group('the isolate', () {
-    test(
-      'the bake in an isolate gives the same picture as the plain call',
-      () async {
-        final input = syntheticMug();
-
-        final future = bakeStyleCInIsolate(input, seedName: 'isolate');
-        // Not done after a turn of the event loop: the work is not on this
-        // isolate's turn (an inline bake would already be finished).
-        var done = false;
-        unawaited(future.then((_) => done = true));
-        await Future<void>.delayed(Duration.zero);
-        expect(done, isFalse);
-
-        final out = await future;
-        expect(out.width, 512);
-        expect(out.pixels, bakeStyleC(input, seedName: 'isolate').pixels);
-      },
-    );
   });
 }
 

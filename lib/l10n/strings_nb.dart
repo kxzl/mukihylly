@@ -4,6 +4,7 @@ const Map<String, String> stringsNb = {
   'appName': 'Mukihylly',
   'catalogLoadFailed': 'Kunne ikke laste den nyeste katalogen.',
   'catalogNeedsNewApp': 'Oppdater appen for å få den nyeste katalogen.',
+  'scanNeedsNewApp': 'Oppdater appen for å bruke kameraet.',
   'back': 'Tilbake',
   'comingLater': 'Kommer senere',
   'loading': 'Laster katalogen.',
@@ -195,7 +196,7 @@ const Map<String, String> stringsNb = {
   'addCameraTitle': 'Hold et krus foran kameraet',
   'addCameraLine': 'Pek på kruset ditt.',
   'addListTitle': 'Søk på navn',
-  'addListLine': 'Finn det og trykk på det.',
+  'addListLine': 'Skriv et navn eller år for å finne det.',
   'scanHint': 'Legg et krus i rammen',
   'scanGallery': 'Galleri',
   'scanDone': 'Ferdig',
@@ -209,7 +210,7 @@ const Map<String, String> stringsNb = {
   'scanRefused': 'Vi fant ikke ett tydelig krus i bildet. Prøv en jevn, mørkere bakgrunn, langt fra vinduer.',
   'scanSlow': 'Det tar for lang tid å klippe ut kruset. Sjekk nettforbindelsen (Wi-Fi fungerer best), og prøv igjen.',
   'scanNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet, så kameraet kan ikke kjenne det igjen.',
-  'scanLiveBroken': 'Skanningen virker ikke akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset fra listen.',
+  'scanLiveBroken': 'Kameraet kan ikke kjenne igjen krus akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset med Søk på navn.',
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Bruk utløseren eller Galleri.',
   'scanCutoutFailed':

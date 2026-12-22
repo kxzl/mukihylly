@@ -96,6 +96,25 @@ These come from section 3 of `docs/SPEC.md`. A pull request that breaks one of t
   D4 of 2026-12-09). Never blur, never `BoxShadow`.
 - Fonts: Patrick Hand and Nunito (OFL) are bundled in `assets/fonts` by owner decision 2026-12-09; no other font files.
 
+## Easy to use first
+
+Older people are the first users. These rules hold for every screen.
+
+1. Everything works with a single tap on something visible. Swipe, drag and press-and-hold are extras, never the only way.
+2. Every icon that does something has a word beside or under it, as Back, Settings and the tabs do. Plus and minus next to a number are the exception.
+3. A button says what it does, with a verb ("I have this mug"). A state is a sentence ("You have this mug"), never a button.
+4. Nothing the user made is lost without a visible Undo that waits at least 10 s, or until they leave the page.
+5. No dead ends: an empty, failed or "not found" page says why and has a button that helps.
+6. If something is missing (what the camera needs, pictures, a permission), say so where it is needed and offer it there.
+7. New text is 16 or more. Targets are 56 dp for main actions and 48 dp for the rest, 8 dp apart. Contrast is 4.5:1 for text and 3:1 for lines you must see.
+8. Colour, position or movement never carries a meaning alone. Add a word or a tick.
+9. The main content is on the first screen at 360 dp and Extra large, in all four languages. No slip or note may cover it or a button.
+10. Decoration never looks like a control, and controls always look alike. Use plain words: no "export", "import", "data" or book terms.
+
+Word list (use these names, and their translations, everywhere): **My mugs** (the mugs you own), **Missing** (the mugs you do not
+have), **Overview**, **Find a mug** (the search over all mugs), **the camera** (never "scanner" or "scanning"), **a copy** (a saved
+backup, not "export"; on a mug, one more of the same).
+
 ## Strings rules
 
 - All user-visible text lives in `lib/strings.dart`. No string literals in widgets, except non-user-facing keys and

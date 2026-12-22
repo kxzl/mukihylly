@@ -78,16 +78,19 @@ class _OverviewBodyState extends State<OverviewBody> {
     );
   }
 
-  /// Leaves the Overview for a home tab, so the back button does not return
-  /// to a stale page.
-  void _open(String route) =>
-      Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
-
-  /// Opens a home tab with no filter. On Home it is a switch in place, which
-  /// keeps the other tabs as they are; anywhere else it is [_open].
-  void _openTab(HomeTab tab, String route) {
+  /// Opens a home tab, maybe filtered. On Home it is a switch in place, which
+  /// keeps the other tabs as they are and lets Back return here; anywhere else
+  /// the tab's [route] takes the Overview's place.
+  void _openTab(
+    HomeTab tab,
+    String route, {
+    String? series,
+    bool wishlist = false,
+  }) {
     final tabs = HomeTabs.maybeOf(context);
-    tabs == null ? _open(route) : tabs.select(tab);
+    tabs == null
+        ? Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false)
+        : tabs.shortcut(tab, series: series, wishlist: wishlist);
   }
 
   @override
@@ -104,7 +107,11 @@ class _OverviewBodyState extends State<OverviewBody> {
             currency: currency,
             onOpenShelf: () => _openTab(HomeTab.shelf, AppRoutes.shelf),
             onOpenMissing: () => _openTab(HomeTab.missing, AppRoutes.missing),
-            onOpenWishlist: () => _open(AppRoutes.missingWishlist),
+            onOpenWishlist: () => _openTab(
+              HomeTab.missing,
+              AppRoutes.missingWishlist,
+              wishlist: true,
+            ),
           ),
         ),
       ),
@@ -124,7 +131,11 @@ class _OverviewBodyState extends State<OverviewBody> {
             itemBuilder: (context, i) => SeriesRow(
               progress: series[i],
               index: i,
-              onTap: () => _open(AppRoutes.shelfSeries(series[i].name)),
+              onTap: () => _openTab(
+                HomeTab.shelf,
+                AppRoutes.shelfSeries(series[i].name),
+                series: series[i].name,
+              ),
             ),
           ),
         ),

@@ -62,6 +62,9 @@ class _ScannerPageState extends State<ScannerPage> {
   bool _ready = false;
   DownloadFailure? _problem;
 
+  /// The files cannot be named because the app is too old for the manifest.
+  bool _needsNewApp = false;
+
   @override
   void initState() {
     super.initState();
@@ -99,6 +102,7 @@ class _ScannerPageState extends State<ScannerPage> {
     setState(() {
       _busy = true;
       _problem = null;
+      _needsNewApp = false;
     });
     try {
       final reload = RecognitionScope.reloadOf(context);
@@ -110,6 +114,7 @@ class _ScannerPageState extends State<ScannerPage> {
         if (given()) return;
         if (!named()) {
           _problem = _refresh.state.failure ?? DownloadFailure.other;
+          _needsNewApp = _refresh.state.error == Strings.catalogNeedsNewApp;
           return;
         }
       }
@@ -192,6 +197,7 @@ class _ScannerPageState extends State<ScannerPage> {
       _ when working => Strings.scanGettingNoSize,
       _ => switch (problem) {
         null => null,
+        _ when _needsNewApp => Strings.scanNeedsNewApp,
         DownloadFailure.offline => Strings.scanOffline,
         DownloadFailure.noSpace => Strings.scanNoSpace,
         DownloadFailure.other => Strings.scanFailed,

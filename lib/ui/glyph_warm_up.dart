@@ -14,8 +14,9 @@ import '../theme/app_theme.dart';
 /// every glyph of it into the atlas, and that shows as a slow first frame.
 /// Shortly after start, when no frame is waiting, this draws one line per text
 /// style of the theme, once, in a colour that is 1/255 opaque, so nothing can
-/// be seen. The atlas keeps the glyphs for the screens that come later. After
-/// that frame the widget is just its [child].
+/// be seen. The atlas keeps the glyphs for the screens that come later. The
+/// [child] stays where it is in the tree all along, so nothing below is built
+/// anew.
 ///
 /// The styles carry the bundled fonts (Patrick Hand for the titles and big
 /// numbers, Nunito for the rest), so this also decodes both font files and
@@ -79,17 +80,18 @@ class _GlyphWarmUpState extends State<GlyphWarmUp> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_drawing) return widget.child;
     return Stack(
       textDirection: TextDirection.ltr,
+      fit: StackFit.passthrough,
       children: [
         widget.child,
-        const Positioned(
-          left: 0,
-          top: 0,
-          right: 0,
-          child: IgnorePointer(child: ExcludeSemantics(child: _WarmLines())),
-        ),
+        if (_drawing)
+          const Positioned(
+            left: 0,
+            top: 0,
+            right: 0,
+            child: IgnorePointer(child: ExcludeSemantics(child: _WarmLines())),
+          ),
       ],
     );
   }

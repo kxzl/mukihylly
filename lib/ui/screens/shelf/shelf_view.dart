@@ -87,6 +87,16 @@ class _ShelfViewState extends State<ShelfView> {
   /// size did not change is the same widget again, so Flutter skips it.
   final Map<int, ({int signature, Widget row})> _rows = {};
 
+  /// The catalog the rows were built from: a new one may rename a mug or
+  /// change its picture under the same id, so no kept row holds then.
+  Object? _rowsFor;
+
+  @override
+  void didUpdateWidget(ShelfView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.series != oldWidget.series) _series = widget.series;
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
@@ -103,6 +113,10 @@ class _ShelfViewState extends State<ShelfView> {
       entryOf: collection.entryOf,
     );
     final series = _series;
+    if (!identical(catalog, _rowsFor)) {
+      _rows.clear();
+      _rowsFor = catalog;
+    }
     if (owned.isEmpty && series == null) {
       return const SliverToBoxAdapter(child: ShelfEmpty());
     }

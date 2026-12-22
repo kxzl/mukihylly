@@ -40,6 +40,23 @@ MatchResult mine(String a, double s1, String b, double s2) => MatchResult(
 );
 
 void main() {
+  test('after a "No", the best-scoring of the other mugs comes first', () {
+    final decider = ScanDecider()..refuse('a');
+    // The matcher's order is not the order of the scores: a weak own
+    // reference put 'b' second.
+    const result = MatchResult(
+      top: [
+        MatchCandidate('a', 0.8),
+        MatchCandidate('b', 0.55, personal: true),
+        MatchCandidate('c', 0.7),
+      ],
+      autoAdd: false,
+    );
+    decider.matched(0, result);
+    final decision = decider.matched(1200, result);
+    expect(decision.strip.first, 'c');
+  });
+
   group('a sure mug', () {
     test('needs the same mug on two analysed frames in a row', () {
       final d = ScanDecider();

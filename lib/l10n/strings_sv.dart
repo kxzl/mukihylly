@@ -4,6 +4,7 @@ const Map<String, String> stringsSv = {
   'appName': 'Mukihylly',
   'catalogLoadFailed': 'Det gick inte att ladda den senaste katalogen.',
   'catalogNeedsNewApp': 'Uppdatera appen för att få den senaste katalogen.',
+  'scanNeedsNewApp': 'Uppdatera appen för att använda kameran.',
   'back': 'Tillbaka',
   'comingLater': 'Kommer senare',
   'loading': 'Laddar katalogen.',
@@ -196,7 +197,7 @@ const Map<String, String> stringsSv = {
   'addCameraTitle': 'Visa en mugg för kameran',
   'addCameraLine': 'Rikta mot din mugg.',
   'addListTitle': 'Sök på namn',
-  'addListLine': 'Hitta den och tryck på den.',
+  'addListLine': 'Skriv ett namn eller år för att hitta den.',
   'scanHint': 'Lägg en mugg i ramen',
   'scanGallery': 'Galleri',
   'scanDone': 'Klar',
@@ -211,7 +212,7 @@ const Map<String, String> stringsSv = {
   'scanRefused': 'Vi kunde inte se en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster.',
   'scanSlow': 'Det tar för lång tid att klippa ut muggen. Kontrollera anslutningen (Wi-Fi fungerar bäst) och försök igen.',
   'scanNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden, så kameran kan inte känna igen den.',
-  'scanLiveBroken': 'Skanningen fungerar inte just nu. Stäng appen och öppna den igen, eller lägg till muggen från listan.',
+  'scanLiveBroken': 'Kameran kan inte känna igen muggar just nu. Stäng appen och öppna den igen, eller lägg till muggen med Sök på namn.',
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Använd avtryckaren eller Galleri.',
   'scanCutoutFailed':

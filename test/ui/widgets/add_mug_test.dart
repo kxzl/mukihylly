@@ -5,6 +5,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
+import 'package:mukihylly/ui/pencil/pencil_geometry.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
@@ -128,7 +129,7 @@ void main() {
     final cell = tester.getRect(add);
     expect(cell.contains(box.topLeft), isTrue);
     expect(cell.contains(box.bottomRight - const Offset(0.01, 0.01)), isTrue);
-    // It stands on the foot line of the cell.
-    expect(box.bottom, closeTo(cell.bottom, 0.01));
+    // It stands on the foot line of the mugs, above the room for their shadow.
+    expect(box.bottom, closeTo(cell.bottom - PencilPopUp.mugSlotRoom, 0.01));
   });
 }

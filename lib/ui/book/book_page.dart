@@ -16,6 +16,7 @@ import 'bookplate.dart';
 import 'book_preview.dart';
 import 'book_print.dart';
 import 'book_tabs.dart';
+import 'lamp_pool.dart';
 import 'paper_lift.dart';
 import 'sky_sparkle.dart';
 import 'paper_shadow.dart';
@@ -555,6 +556,8 @@ class _BookPageState extends State<BookPage>
                         : PaperShadow.colorOf(colors.inkFixed, dark: false),
                     lift: _lift,
                     print: BookPrintPainter(widget.print, dark: dark),
+                    pool: dark,
+                    above: band - BookTokens.sheetEdgeShadow,
                   ),
                 ),
               ),
@@ -795,6 +798,8 @@ class FloorSheetPainter extends CustomPainter {
     this.lead = 0,
     this.print,
     this.lift,
+    this.pool = false,
+    this.above = 0,
   }) : super(repaint: lift == null ? scroll : Listenable.merge([scroll, lift]));
 
   /// The paper lift at the end of the scroll ([PaperLift]): the whole sheet
@@ -802,6 +807,13 @@ class FloorSheetPainter extends CustomPainter {
   /// `BookTokens.liftRise` dp, and the flat shadow under that edge grows by
   /// up to `BookTokens.liftShadow` dp. Null for none.
   final ValueListenable<double>? lift;
+
+  /// The evening's lamp pool on the sheet. It stays where it is on the page
+  /// while the sheet scrolls over it.
+  final bool pool;
+
+  /// The page above this painter's box, to place the [pool] on the page.
+  final double above;
 
   /// The print on the floor paper, drawn in the floor's rect.
   final CustomPainter? print;
@@ -832,6 +844,13 @@ class FloorSheetPainter extends CustomPainter {
     }
     final sheet = Rect.fromLTRB(0, top, size.width, size.height);
     canvas.drawRect(sheet, Paint()..color = paper);
+    if (pool) {
+      canvas.save();
+      canvas.clipRect(sheet, doAntiAlias: false);
+      canvas.translate(0, -above);
+      paintLampPool(canvas, Size(size.width, size.height + above));
+      canvas.restore();
+    }
     final p = print;
     if (p != null) {
       canvas.save();
@@ -896,7 +915,9 @@ class FloorSheetPainter extends CustomPainter {
       old.line != line ||
       old.shadow != shadow ||
       old.lead != lead ||
-      old.lift != lift;
+      old.lift != lift ||
+      old.pool != pool ||
+      old.above != above;
 }
 
 /// Tips [child] back on its base by `BookTokens.restLeanDegrees` while

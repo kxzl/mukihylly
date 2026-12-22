@@ -43,6 +43,7 @@ class CatalogMugImage extends StatelessWidget {
     return MugImage(
       image: source.image,
       cutout: source.cutout,
+      foot: source.foot,
       greyed: greyed && own == null,
       size: size,
       print: print,

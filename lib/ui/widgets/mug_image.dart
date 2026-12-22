@@ -3,6 +3,7 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../data/pack_file.dart' show MugFoot;
 import '../../theme/app_theme.dart';
 import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
@@ -22,6 +23,7 @@ class MugImage extends StatelessWidget {
     required this.size,
     this.print = false,
     this.cutout = false,
+    this.foot,
     this.greyed = false,
   }) : assert(size > 0);
 
@@ -42,6 +44,12 @@ class MugImage extends StatelessWidget {
   /// colour filter does both that and [greyed]. A cut-out brings its own
   /// shadow, so it hands the `StandUp` an empty outline ([_CutoutSilhouette]).
   final bool cutout;
+
+  /// Set for a [cutout] that is only the china, with no paper and no shadow of
+  /// its own (`PackEntry.foot`): the hatched shadow is drawn under this foot,
+  /// behind the picture. Null for a paper cut-out (an older pack, the user's
+  /// own photo), which is drawn as baked.
+  final MugFoot? foot;
 
   /// True to set the picture on a small white print that stands on a tab
   /// ([PencilMugPrint]): the pop-up look of a photo until it has a cut-out
@@ -68,25 +76,38 @@ class MugImage extends StatelessWidget {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final pixels = (size * dpr).ceil();
     if (cutout && source != null) {
-      // The pencil mug's footprint: everything above the slot room.
-      final side = print ? size - PencilPopUp.mugSlotRoom : size;
+      final foot = this.foot;
+      // The pencil mug's footprint: everything above the slot room. A close cut
+      // always leaves that room, for the shadow under its foot.
+      final side = print || foot != null
+          ? size - PencilPopUp.mugSlotRoom
+          : size;
       final px = (side * dpr).ceil();
       return SizedBox.square(
         dimension: size,
         child: Align(
           alignment: Alignment.topCenter,
           child: _CutoutSilhouette(
-            child: _FilteredPicture(
-              image: ResizeImage(
-                source,
-                width: px,
-                height: px,
-                policy: ResizeImagePolicy.fit,
+            child: CustomPaint(
+              painter: foot == null
+                  ? null
+                  : FootShadowPainter(context.pencil, foot),
+              child: _FilteredPicture(
+                image: ResizeImage(
+                  source,
+                  width: px,
+                  height: px,
+                  policy: ResizeImagePolicy.fit,
+                ),
+                width: side,
+                height: side,
+                filter: cutoutFilter(
+                  owned: !greyed,
+                  dark: context.pencil.isDark,
+                  china: foot != null,
+                ),
+                placeholder: placeholder,
               ),
-              width: side,
-              height: side,
-              filter: cutoutFilter(owned: !greyed, dark: context.pencil.isDark),
-              placeholder: placeholder,
             ),
           ),
         ),
@@ -191,6 +212,27 @@ class _CutoutSilhouette extends StatelessWidget implements PaperSilhouette {
     PaperShadowCast.claim(context, this);
     return child;
   }
+}
+
+/// Paints the shadow of a close-cut mug that stands on [foot] in its square.
+class FootShadowPainter extends CustomPainter {
+  const FootShadowPainter(this.style, this.foot);
+
+  final PencilStyle style;
+  final MugFoot foot;
+
+  @override
+  void paint(Canvas canvas, Size size) => paintFootShadow(
+    canvas,
+    style,
+    left: foot.left * size.width,
+    right: foot.right * size.width,
+    y: foot.row * size.height,
+  );
+
+  @override
+  bool shouldRepaint(FootShadowPainter old) =>
+      old.style != style || old.foot != foot;
 }
 
 /// A picture of [MugImage] with a colour filter (grey, night tone): drawn as a

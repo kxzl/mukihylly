@@ -12,6 +12,7 @@ export 'pencil_cache.dart'
         PencilImageTier,
         PencilPainter,
         pencilReassemble;
+export 'foot_shadow.dart';
 export 'pencil_critters.dart';
 export 'pencil_geometry.dart'
     show PencilPopUp, PencilShadowInk, pencilHash, pencilHashText, pencilTilt;

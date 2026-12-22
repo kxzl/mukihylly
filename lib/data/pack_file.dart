@@ -8,6 +8,8 @@ import 'dart:typed_data';
 // entries one after another. `offset` counts from the start of the data. An
 // entry may carry `"cutout":true`: its picture is already a paper cut-out with
 // its own margin and shadow, which the app draws bare (`PackEntry.cutout`).
+// With `"foot":[left,right,row]` too it is cut at the china, with no margin and
+// no shadow, and the app draws the shadow under the foot (`PackEntry.foot`).
 // The image pack and the backup file both use it. Plain `dart:io` only.
 
 const List<int> _magic = [0x4d, 0x4b, 0x48, 0x50]; // MKHP
@@ -32,10 +34,36 @@ void checkPackName(String name) {
   if (bad) throw FormatException('Refused pack entry name', name);
 }
 
+/// Where the mug of a close-cut picture touches the shelf: the [left] and
+/// [right] end of its foot and the [row] it stands on, as shares of the side of
+/// the square picture.
+typedef MugFoot = ({double left, double right, double row});
+
+/// The side of a pack picture, in px: the unit of `foot` in the pack header.
+const int packPictureSide = 512;
+
+/// Reads `foot` of a pack entry. Null for a missing or senseless one: the
+/// picture is then drawn as an older paper cut-out.
+MugFoot? parseMugFoot(Object? raw) {
+  if (raw is! List || raw.length != 3) return null;
+  final px = [
+    for (final v in raw)
+      if (v is num && v >= 0 && v <= packPictureSide) v / packPictureSide,
+  ];
+  if (px.length != 3 || px[0] >= px[1]) return null;
+  return (left: px[0], right: px[1], row: px[2]);
+}
+
 /// One entry of a pack: where its bytes are, counted from the start of the
 /// data section.
 class PackEntry {
-  const PackEntry(this.name, this.offset, this.length, {this.cutout = false});
+  const PackEntry(
+    this.name,
+    this.offset,
+    this.length, {
+    this.cutout = false,
+    this.foot,
+  });
 
   final String name;
   final int offset;
@@ -44,6 +72,10 @@ class PackEntry {
   /// True when the picture is a baked paper cut-out (transparent outside its
   /// paper margin, own shadow), drawn with no print card. Missing means false.
   final bool cutout;
+
+  /// Set for a cut-out that is only the china (no paper margin, open handle,
+  /// no shadow of its own): where it stands. Null for a paper cut-out.
+  final MugFoot? foot;
 }
 
 /// Collects entries and writes them as one pack file.
@@ -234,6 +266,7 @@ class PackReader {
         offset,
         length,
         cutout: raw['cutout'] == true,
+        foot: parseMugFoot(raw['foot']),
       );
     }
     return entries;
@@ -250,6 +283,9 @@ class PackReader {
   /// True when entry [name] is flagged as a baked paper cut-out. False for a
   /// plain entry and for a name that is not there.
   bool isCutout(String name) => _entries[name]?.cutout ?? false;
+
+  /// Where the close-cut mug of entry [name] stands, or null (`PackEntry.foot`).
+  MugFoot? footOf(String name) => _entries[name]?.foot;
 
   /// The length of entry [name], or null if there is none.
   int? lengthOf(String name) => _entries[name]?.length;

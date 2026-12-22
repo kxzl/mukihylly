@@ -86,9 +86,11 @@ class ShelfEmpty extends StatelessWidget {
                     child: PencilPlank(step: true),
                   ),
                   // The ghost mug stands between the cat and the dog: the only
-                  // mug on the shelf, and the way to add the first.
+                  // mug on the shelf, and the way to add the first. Its cell
+                  // keeps room for a shadow under the foot, so it starts lower.
                   Positioned(
-                    bottom: HomeBookTokens.stepFoot + 4,
+                    bottom:
+                        HomeBookTokens.stepFoot + 4 - PencilPopUp.mugSlotRoom,
                     width: _ghostSize,
                     child: GhostMug(
                       size: _ghostSize,

@@ -41,6 +41,10 @@ class FakeInner implements MugMatcher, LearningMatcher {
       learned.remove(mugId);
 
   @override
+  Future<void> forget(String mugId, Float32List look) async =>
+      learned.remove(mugId);
+
+  @override
   Future<void> dispose() async {
     // Like the real one: what it was given finishes first.
     await _queue;
@@ -137,6 +141,8 @@ void main() {
     await change(state('v2'));
     await host.learn('mug', first);
     expect(made.last.learned, ['mug']);
+    await host.forget('mug', first);
+    expect(made.last.learned, isEmpty);
 
     next = 'b';
     await change(state('v3'));

@@ -91,6 +91,15 @@ class CatalogImages extends ChangeNotifier {
     return reader.isCutout(name);
   }
 
+  /// Where the foot of [mug]'s picture is when it is cut close to the china
+  /// (`PackEntry.foot`), else null, also when there is no picture.
+  MugFoot? footOf(Mug mug) {
+    final name = mug.image;
+    final reader = _reader;
+    if (name == null || reader == null || !_active) return null;
+    return reader.footOf(name);
+  }
+
   /// Follows the pack and the kill switch: opens the reader for the stored
   /// version, or drops it when the pack is gone or the switch is on.
   void _sync() {

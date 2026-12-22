@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/catalog_images.dart';
+import '../data/pack_file.dart' show MugFoot;
 import '../models/mug.dart';
 
 /// Gives every screen the source of mug pictures. A widget that reads [maybeOf]
@@ -21,8 +22,9 @@ class CatalogImagesScope extends InheritedNotifier<CatalogImages> {
 }
 
 /// What a mug picture draws: [image] (null for the placeholder) and whether it
-/// is a baked paper cut-out, drawn bare.
-typedef MugSource = ({ImageProvider? image, bool cutout});
+/// is a baked cut-out, drawn bare. [foot] is set when it is cut close to the
+/// china: the app then draws the shadow under it.
+typedef MugSource = ({ImageProvider? image, bool cutout, MugFoot? foot});
 
 /// Picks the source of [mug]'s picture: [own] (the user's photo) if given, else
 /// the catalog picture, else none. [ownCutout] says the photo is already a
@@ -36,9 +38,10 @@ MugSource mugSourceOf(
 }) {
   final images = CatalogImagesScope.maybeOf(context);
   final image = images?.forMug(mug, own: own) ?? own;
-  if (image == null) return (image: null, cutout: false);
+  if (image == null) return (image: null, cutout: false, foot: null);
   return (
     image: image,
     cutout: own != null ? ownCutout : (images?.isCutout(mug) ?? false),
+    foot: own != null ? null : images?.footOf(mug),
   );
 }

@@ -213,6 +213,7 @@ const Map<String, String> stringsNb = {
   'scanRefused': 'Vi fant ikke ett tydelig krus i bildet. Prøv en jevn, mørkere bakgrunn, langt fra vinduer.',
   'scanSlow': 'Det tar for lang tid å klippe ut kruset. Sjekk nettforbindelsen (Wi-Fi fungerer best), og prøv igjen.',
   'scanNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet, og kan derfor ikke skanne.',
+  'scanLiveBroken': 'Skanningen virker ikke akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset fra listen.',
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Bruk utløseren eller Galleri.',
   'scanCutoutFailed':
@@ -282,6 +283,9 @@ const Map<String, String> stringsNb = {
   'copyChange': 'Velg en annen mappe',
   'copyNow': 'Lagre en kopi nå',
   'copyTurnOff': 'Slå av',
+  'copyNothingYet': 'Ingenting å kopiere ennå. Legg til et krus først.',
+  'copyNotNow': 'Ingen kopi ble laget akkurat nå.',
+  'remindCopyStopped': 'Den automatiske kopien har ikke virket på en uke. Sjekk mappen i Innstillinger.',
   'copySaved': 'Kopi lagret.',
   'copyWorking': 'Lagrer...',
   'sizeTitle': 'Plassbruk',

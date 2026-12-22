@@ -212,6 +212,7 @@ const Map<String, String> stringsFi = {
   'scanRefused': 'Kuvassa ei näkynyt yhtä selvää mukia. Kokeile tasaista, tummempaa taustaa kauempana ikkunoista.',
   'scanSlow': 'Mukin rajaaminen kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja yritä uudelleen.',
   'scanNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta, joten se ei voi skannata.',
+  'scanLiveBroken': 'Skannaus ei toimi juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki luettelosta.',
   'scanLiveFailed':
       'Kameranäkymä ei käynnistynyt. Käytä laukaisinta tai Galleriaa.',
   'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',
@@ -280,6 +281,9 @@ const Map<String, String> stringsFi = {
   'copyChange': 'Valitse toinen kansio',
   'copyNow': 'Tallenna kopio nyt',
   'copyTurnOff': 'Poista käytöstä',
+  'copyNothingYet': 'Ei vielä kopioitavaa. Lisää ensin muki.',
+  'copyNotNow': 'Kopiota ei tehty juuri nyt.',
+  'remindCopyStopped': 'Automaattinen kopio ei ole toiminut viikkoon. Tarkista kansio asetuksista.',
   'copySaved': 'Kopio tallennettu.',
   'copyWorking': 'Tallennetaan...',
   'sizeTitle': 'Käytetty tila',

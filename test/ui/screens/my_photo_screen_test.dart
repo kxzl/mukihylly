@@ -299,6 +299,20 @@ void main() {
   });
 
   group('leaving the photo flow', () {
+    test('a screen that closes after the next one opened does not stop its '
+        'cut (review L5)', () {
+      final segmenter = FakeSegmenter.unavailable();
+      final pipeline = FakePipeline(segmenter: segmenter);
+      final scan = pipeline.enter();
+      final photo = pipeline.enter();
+      pipeline.leave(scan);
+      expect(segmenter.releases, 0);
+      expect(pipeline.bakeCancels, 0);
+      pipeline.leave(photo);
+      expect(segmenter.releases, 1);
+      expect(pipeline.bakeCancels, 1);
+    });
+
     testWidgets('stops a running bake', (tester) async {
       final pipeline = FakePipeline();
       await pumpDetail(tester, 'alpha', world: World(pipeline: pipeline));
@@ -477,8 +491,13 @@ void main() {
       expect(world.shots.first.existsSync(), isFalse);
       expect(world.savedFiles(), isEmpty);
 
-      // Close the camera: the flow ends, nothing saved, nothing left over.
+      // Close the camera: the first picture is still there to keep (review
+      // L6). Back ends the flow, nothing saved, nothing left over.
       await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+      expect(keep, findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-preview')), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.back));
       await tester.pumpAndSettle();
       await realUntil(
         tester,

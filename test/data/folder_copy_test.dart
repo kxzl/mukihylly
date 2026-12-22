@@ -24,6 +24,12 @@ class FakeFolder extends FolderCopyPlatform {
   final List<String> released = [];
   int picked = 0;
 
+  /// Files a stale listing does not show.
+  final Set<String> hidden = {};
+
+  /// Runs after a file is written, before the app hears of it.
+  void Function()? afterWrite;
+
   @override
   bool get supported => true;
 
@@ -37,13 +43,17 @@ class FakeFolder extends FolderCopyPlatform {
   Future<bool> stillAllowed(String uri) async => allowed;
 
   @override
-  Future<List<String>> list(String uri) async => files.keys.toList();
+  Future<List<String>> list(String uri) async => [
+    for (final n in files.keys)
+      if (!hidden.contains(n)) n,
+  ];
 
   @override
   Future<void> write(String uri, String name, String path) async {
     final problem = writeProblem;
     if (problem != null) throw FolderCopyException(problem);
     files[name] = File(path).readAsBytesSync();
+    afterWrite?.call();
   }
 
   @override
@@ -67,7 +77,9 @@ void main() {
   late FakeFolder folder;
   late AutoCopyService copy;
 
-  setUp(() {
+  late String tag;
+
+  setUp(() async {
     root = Directory.systemTemp.createTempSync('folder_copy');
     documents = Directory('${root.path}/documents')..createSync();
     now = DateTime(2026, 12, 19, 10);
@@ -91,6 +103,7 @@ void main() {
       now: () => now,
     );
     store.mark('a', Mark.owned);
+    tag = (await status.installTag())!;
   });
   tearDown(() {
     status.dispose();
@@ -98,8 +111,11 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  String name(int day) =>
+  /// A name without a tag: written before tags, or exported by hand.
+  String untagged(int day) =>
       'mukihylly-backup-2026-12-${day.toString().padLeft(2, '0')}.mkh';
+  String name(int day, [String suffix = '']) =>
+      untagged(day).replaceFirst('.mkh', '-$tag$suffix.mkh');
 
   test(
     'the picked folder gets a first copy at once, in the backup format',
@@ -124,7 +140,7 @@ void main() {
   test('cancelling the picker changes nothing', () async {
     folder.picks = null;
 
-    expect(await copy.choose(), isFalse);
+    expect(await copy.choose(), isNull);
 
     expect(status.copyOn, isFalse);
     expect(folder.files, isEmpty);
@@ -286,7 +302,7 @@ void main() {
     final none = AutoCopyService(backup: backup, status: status);
 
     expect(none.supported, isFalse);
-    expect(await none.choose(), isFalse);
+    expect(await none.choose(), isNull);
     await none.copyIfDue();
     await none.copyNow();
     expect(status.copyOn, isFalse);
@@ -424,6 +440,7 @@ void main() {
     store = CollectionStore(file: CollectionFile(() async => documents));
     await store.load();
     expect(store.keptBadFile, isFalse);
+    store.mark('a', Mark.owned);
     copy = copyFor(store);
     status.setFolder('content://tree/mk', 'Mk');
 
@@ -440,6 +457,7 @@ void main() {
       now: () => now,
     );
     await store.load();
+    store.mark('a', Mark.owned);
     copy = copyFor(store);
     // This morning's copy still holds the real collection.
     folder.files[name(19)] = [42];
@@ -447,19 +465,11 @@ void main() {
     await copy.choose();
 
     expect(folder.files[name(19)], [42]);
-    expect(
-      folder.files.keys,
-      contains('mukihylly-backup-2026-12-19${AutoCopyService.resetSuffix}.mkh'),
-    );
+    expect(folder.files.keys, contains(name(19, AutoCopyService.resetSuffix)));
   });
 
   test('two files of one day count as one day when pruning', () async {
-    for (final n in [
-      name(16),
-      name(17),
-      name(18),
-      'mukihylly-backup-2026-12-18 (1).mkh',
-    ]) {
+    for (final n in [name(16), name(17), name(18), name(18, ' (1)')]) {
       folder.files[n] = [1];
     }
 
@@ -468,9 +478,235 @@ void main() {
     expect(folder.files.keys.toSet(), {
       name(17),
       name(18),
-      'mukihylly-backup-2026-12-18 (1).mkh',
+      name(18, ' (1)'),
       name(19),
     });
+  });
+
+  group('only the copies of this install are touched', () {
+    const uri = 'content://tree/mk';
+
+    Future<void> copyOn(int day) async {
+      now = DateTime(2026, 12, day, 20);
+      store.mark('m$day-${store.dataRevision}', Mark.owned);
+      await copy.copyIfDue();
+    }
+
+    AutoCopyService serviceFor(BackupStatus s, [FolderCopyPlatform? p]) =>
+        AutoCopyService(
+          backup: BackupService(
+            store: store,
+            documents: () async => documents,
+            temp: () async => Directory('${root.path}/temp2'),
+            now: () => now,
+            status: s,
+          ),
+          status: s,
+          platform: p ?? folder,
+          now: () => now,
+        );
+
+    BackupStatus otherPhone() {
+      final other = BackupStatus(now: () => now);
+      addTearDown(other.dispose);
+      return other;
+    }
+
+    test('a new install keeps every file of the folder', () async {
+      final before = {
+        untagged(19): [19],
+        untagged(20): [20],
+        'mukihylly-backup-2026-12-21-zzzzzz.mkh': [21],
+        'mukihylly-backup-2026-12-21 (1).mkh': [22],
+      };
+      folder.files.addAll(before);
+      now = DateTime(2026, 12, 21, 20);
+
+      expect(await copy.choose(), isTrue);
+      for (final day in [22, 23, 24, 25, 26]) {
+        await copyOn(day);
+      }
+
+      for (final e in before.entries) {
+        expect(folder.files[e.key], e.value, reason: e.key);
+      }
+      expect(folder.files.keys.toSet(), {
+        ...before.keys,
+        name(24),
+        name(25),
+        name(26),
+      });
+    });
+
+    test('a phone with a stale listing cannot hit the other one', () async {
+      await copy.choose();
+      final mine = folder.files[name(19)];
+      folder.hidden.add(name(19));
+      final other = otherPhone()..setFolder(uri, 'Mk');
+
+      expect(await serviceFor(other).copyNow(), isTrue);
+
+      expect(folder.files.length, 2);
+      expect(folder.files[name(19)], same(mine));
+    });
+
+    test('two phones keep their own three each', () async {
+      await copy.choose();
+      final other = otherPhone()..setFolder(uri, 'Mk');
+      for (final day in [20, 21, 22, 23]) {
+        await copyOn(day);
+        await serviceFor(other).copyNow();
+      }
+
+      final theirs = (await other.installTag())!;
+      expect(theirs, isNot(tag));
+      expect(folder.files.keys.toSet(), {
+        for (final day in [21, 22, 23]) ...[
+          name(day),
+          untagged(day).replaceFirst('.mkh', '-$theirs.mkh'),
+        ],
+      });
+    });
+
+    test('a second copy of the day replaces our own', () async {
+      folder.files[untagged(19)] = [42];
+      await copy.choose();
+      store.mark('b', Mark.owned);
+
+      expect(await copy.copyNow(), isTrue);
+
+      expect(folder.files.keys.toSet(), {untagged(19), name(19)});
+      expect(folder.files[untagged(19)], [42]);
+    });
+
+    test('an empty collection is not copied and counts no try', () async {
+      store.unmark('a');
+
+      expect(await copy.choose(), isFalse);
+
+      expect(folder.files, isEmpty);
+      expect(status.lastTryAt, isNull);
+      expect(status.problem, isNull);
+      store.mark('b', Mark.owned);
+      expect(copy.due, isTrue);
+    });
+
+    test('changing folder while the old copy runs copies to both', () async {
+      final slow = _SlowFolder(const PickedFolder('content://tree/new', 'New'));
+      copy = serviceFor(status, slow);
+      status.setFolder(uri, 'Mk');
+      final running = copy.copyIfDue();
+      await slow.writing.future;
+      final chosen = copy.choose();
+      await pumpEventQueue();
+      expect(status.folder, 'content://tree/new');
+      expect(slow.released, isEmpty, reason: 'still writing to it');
+      slow.gate.complete();
+
+      await running;
+      expect(await chosen, isTrue);
+      expect(slow.writes, 2);
+      expect(slow.released, [uri]);
+      expect(status.lastCopyAt, now);
+    });
+
+    test('a failed first copy in a new folder is tried again', () async {
+      await copy.choose();
+      folder.picks = const PickedFolder('content://tree/new', 'New');
+      folder.writeProblem = CopyProblem.failed;
+      expect(await copy.choose(), isFalse);
+      expect(status.uncopied, 0);
+      expect(copy.due, isFalse, reason: 'tried today');
+
+      folder.writeProblem = null;
+      now = DateTime(2026, 12, 20);
+
+      expect(copy.due, isTrue);
+      await copy.copyIfDue();
+      expect(status.problem, isNull);
+      expect(folder.files.keys, contains(name(20)));
+    });
+
+    test('a kill after every write does not pile files up', () async {
+      status.setFolder(uri, 'Mk');
+      folder.afterWrite = () => throw StateError('killed');
+      for (final day in [20, 21, 22, 23, 24, 25]) {
+        await copyOn(day);
+      }
+      folder.afterWrite = null;
+      await copyOn(26);
+
+      expect(folder.files.keys.toSet(), {name(24), name(25), name(26)});
+    });
+
+    test('a clock that was ahead does not cost the new copy', () async {
+      for (final day in [27, 28, 29]) {
+        folder.files[name(day)] = [day];
+      }
+
+      await copy.choose();
+
+      expect(folder.files.keys, contains(name(19)));
+    });
+
+    test('the tag is saved before the first write and kept', () async {
+      final file = File('${root.path}/backup_state.json');
+      final saved = BackupStatus(file: file, now: () => now);
+      await saved.load();
+      saved.setFolder(uri, 'Mk');
+      String? onDisk;
+      folder.afterWrite = () => onDisk = file.readAsStringSync();
+      await serviceFor(saved).copyNow();
+      final made = (await saved.installTag())!;
+      expect(made, matches(RegExp(r'^[a-z0-9]{6}$')));
+      expect(onDisk, contains('"tag":"$made"'));
+      await saved.save();
+      saved.dispose();
+
+      final next = BackupStatus(file: file);
+      await next.load();
+      expect(await next.installTag(), made);
+      next.dispose();
+
+      file.writeAsStringSync('{"tag":');
+      final lost = BackupStatus(file: file);
+      await lost.load();
+      expect(await lost.installTag(), isNot(made));
+      lost.dispose();
+    });
+
+    test('a tag that cannot be saved means no write', () async {
+      // A file where the folder of the state file should be.
+      File('${root.path}/blocked').writeAsStringSync('');
+      final stuck = BackupStatus(file: File('${root.path}/blocked/state.json'));
+      addTearDown(stuck.dispose);
+      await stuck.load();
+      stuck.setFolder(uri, 'Mk');
+
+      expect(await serviceFor(stuck).copyNow(), isFalse);
+
+      expect(folder.files, isEmpty);
+      expect(stuck.problem, CopyProblem.failed);
+    });
+  });
+
+  test('Android backup does not carry the tag to another phone', () {
+    for (final rules in ['backup_rules', 'data_extraction_rules']) {
+      final xml = File('android/app/src/main/res/xml/$rules.xml')
+          .readAsStringSync();
+      final paths = [
+        for (final m in RegExp(r'<include [^>]*path="([^"]*)"').allMatches(xml))
+          m[1]!,
+      ];
+      expect(paths, isNotEmpty);
+      for (final path in paths) {
+        expect(
+          'app_flutter/${BackupStatus.fileName}'.startsWith(path),
+          isFalse,
+          reason: '$rules includes $path',
+        );
+      }
+    }
   });
 
   test('no copy is made while the collection file cannot be read', () async {
@@ -517,11 +753,13 @@ class _SlowFolder extends FakeFolder {
 
   final Completer<void> writing = Completer<void>();
   final Completer<void> gate = Completer<void>();
+  int writes = 0;
 
   @override
   Future<void> write(String uri, String name, String path) async {
     final bytes = File(path).readAsBytesSync();
-    writing.complete();
+    writes++;
+    if (!writing.isCompleted) writing.complete();
     await gate.future;
     files[name] = bytes;
   }

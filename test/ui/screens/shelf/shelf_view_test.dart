@@ -21,6 +21,7 @@ import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
+import 'package:mukihylly/ui/widgets/pet_critter.dart';
 
 import '../../../helpers/fake_catalog.dart';
 
@@ -66,6 +67,18 @@ List<String> shelfOrder(WidgetTester tester) => [
 void main() {
   final mugs = sampleCatalog().mugs;
   Mug byId(String id) => mugs.firstWhere((m) => m.id == id);
+
+  testWidgets('empty shelf: the ghost mug stands on the line of the pets', (
+    tester,
+  ) async {
+    await pumpShelf(tester, store(ownedIds: []));
+    final mug = tester.getRect(find.byType(GhostMugDrawing));
+    final pets = find.byType(PetCritter);
+    expect(pets, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      expect(mug.bottom, closeTo(tester.getRect(pets.at(i)).bottom, 0.01));
+    }
+  });
 
   // Four owned mugs: two planks at three to a plank.
   final ids = [

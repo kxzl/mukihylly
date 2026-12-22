@@ -213,6 +213,7 @@ const Map<String, String> stringsSv = {
   'scanRefused': 'Vi kunde inte se en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster.',
   'scanSlow': 'Det tar för lång tid att klippa ut muggen. Kontrollera anslutningen (Wi-Fi fungerar bäst) och försök igen.',
   'scanNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden och kan därför inte skanna.',
+  'scanLiveBroken': 'Skanningen fungerar inte just nu. Stäng appen och öppna den igen, eller lägg till muggen från listan.',
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Använd avtryckaren eller Galleri.',
   'scanCutoutFailed':
@@ -283,6 +284,9 @@ const Map<String, String> stringsSv = {
   'copyChange': 'Välj en annan mapp',
   'copyNow': 'Spara en kopia nu',
   'copyTurnOff': 'Stäng av',
+  'copyNothingYet': 'Inget att kopiera än. Lägg till en mugg först.',
+  'copyNotNow': 'Ingen kopia gjordes just nu.',
+  'remindCopyStopped': 'Den automatiska kopian har inte fungerat på en vecka. Kontrollera mappen i Inställningar.',
   'copySaved': 'Kopian är sparad.',
   'copyWorking': 'Sparar...',
   'sizeTitle': 'Använt utrymme',

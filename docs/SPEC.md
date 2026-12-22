@@ -58,7 +58,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
   is not the target. Record the arm64 split APK and the universal APK sizes in each release as information. Decided
   2026-12-07 after the Android spike (`docs/research/android-ocr-spike.md`): arm64 APK 16.7 MB, download about 7 MB.
 - Animations only in response to a user action, and built on transform and opacity only. A screen is usable at once:
-  a page change takes at most about 350 ms with its pop-up content settled inside it (corner curl 300 ms, paper
+  a page change takes at most about 350 ms with its pop-up content settled inside it (page turn 300 ms, paper
   slide 240 ms, flipbook flick 320 ms; owner, 2026-12-21); other motions stay under 300 ms (timing table in
   `docs/design/style-guide.md`, section 10). No
   animated layout, no blur, no shadows, no looping animations, no animated gradients.
@@ -103,7 +103,12 @@ Made by the owner on 2026-12-03 unless noted.
      Reminders can be switched off in Settings.
   3. **Save a copy automatically (optional, Android).** The user picks a folder in the system picker (Google Drive,
      Dropbox, Nextcloud or the phone). The app keeps a persisted permission for that one folder and writes a plain
-     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3. It never
+     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3 of its own.
+     **Every name carries a short random tag of the install** (`mukihylly-backup-2026-12-20-k7f3q9.mkh`, kept in
+     `backup_state.json`), and only files with that tag are replaced or deleted. Another phone's or an earlier
+     install's copies, hand exports and copies written before this rule stay. A lost state file means a new tag.
+     An empty collection is never copied. A failed copy is tried again the next day, and after a week of failures the
+     backup reminder says so, at most once a week. It never
      sees an account or a token: the phone's own Drive or Dropbox app does the upload. No background worker is
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
@@ -258,22 +263,34 @@ Made by the owner on 2026-12-03 unless noted.
   2026-12-20, `docs/plans/scan-strip-learn.md`):** when the user says which mug a live look shows (a strip tap, Yes on
   the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
-  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
-  score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
+  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A look that scores 0.95 or more on an own
+  reference is not kept again (a near-copy would push out another angle). "No" on a question that came from an own
+  reference drops the reference nearest to that look. A reference lifts only its own mug's score and never adds by
+  itself: the auto-add rule judges the catalog scores alone. **It lifts only when it is strong (refit of 2026-12-21):**
+  0.76 or more and 0.075 ahead of every other mug's catalog score for a cut-out, 0.86 and 0.03 for a box crop. A
+  weaker one changes no score and only puts its mug second in the list. On the real-photo benchmark, one photo as the
+  reference and a photo of another, look-alike mug (catalog top 5) as the next look, the taught mug came first in
+  17.6% (cut-out) and 31.2% (box) of looks before, 10.3% and 10.0% now, of which 9.9% and 9.6% are the catalog's own
+  mistakes. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
   question on one look at 0.82 or more and 0.15 ahead of every other mug (fitted per pair on the real-photo
   benchmark: no twin, other-mug or non-catalog pair passes; build 2019 re-scans scored 0.85 to 0.99, 0.17 to 0.26
-  ahead); box looks need 0.92 and 0.03. Such a look never counts toward the two-look catalog rule. A look lifted by one that misses the rule
+  ahead); box looks need 0.92 and 0.03. A look lifted by one that misses the rule
   by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
-  run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
-  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
+  run that would ask is not cut off. The catalog score of a lifted look still asks by the
+  catalog's own rules, so a learned mug never needs a better look than an unlearned one. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
+  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with (a card, a pick in the strip, the list
+  or the search, or a shutter photo; not a gallery photo), the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
-  another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
+  another copy?". A mug the phone was taught counts as "still the same" only when it is 0.03 or more ahead; else the
+  look goes on without it, so the next mug is not hidden (look-alike next mug taken for the last one: 17.6% and 31.2%
+  of looks before, 1.1% and 1.0% now, cut-out and box). After "No", later looks leave that mug out too, so "Scan
+  again" leads to the next candidates. When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
   at least 0.5, led two looks at least 1 s apart; then a strip of that look's three likeliest catalog mugs shows above
   the controls and is **frozen**: no look runs and nothing in it changes until the user taps a mug (adds it with the
   catalog picture), "More" (the top 5 of the same look) or "Scan again" (owner, 2026-12-19: a finger over the mug made
   the suggestions change many times a second). The strip also has "Search", the whole catalog by name. Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
-  photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
+  photo" keeps the photo. A photo asks the question by the same one-look rule as the live view. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
   The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
   real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
   cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
@@ -415,7 +432,11 @@ length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), th
 image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
 `"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
-in the footprint of a pencil mug. A photo of the user's own carries the same flag as `photoCutout` in its collection
+in the footprint of a pencil mug. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
+the picture is a close cut: only the china, the handle opening open, no paper and no shadow. `foot` is where the mug
+touches the shelf, and the app draws the small hatched shadow there. An app that does not know `foot` draws the picture
+the same way without a shadow; a pack without `foot` is drawn as before. `catalog.vec` is never built from close cuts:
+the phone compares a scan in the paper look, so the vectors come from the master pack in that look. A photo of the user's own carries the same flag as `photoCutout` in its collection
 entry. The camera flow bakes it on the phone (`lib/logic/cutout_bake.dart`, same look as the Python tool, numbers in
 `lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG (stored as WebP, see the storage rule in section 6), in its own isolate,
 one bake at a time. When the segmenter fails, times out or its mask is refused, the picture is the print-card photo
@@ -492,6 +513,7 @@ Collection (local, one JSON document, `collection.json` in a backup):
   next start. Settings shows "Restore set-aside collection" when a readable one exists; restoring sets the current
   collection aside first. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
+  Only copies with this install's tag count and are removed.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.

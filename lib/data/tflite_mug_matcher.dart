@@ -269,6 +269,10 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
       _changeRefs((r) => r.remove(mugId, vector));
 
   @override
+  Future<void> forget(String mugId, Float32List look) =>
+      _changeRefs((r) => r.removeNearest(mugId, look));
+
+  @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
@@ -521,6 +525,7 @@ class _IsolateWorker implements MatcherWorker {
     this._isolate,
     this._send,
     this._exit,
+    this._errors,
     this._gone,
     this.keepLoaded,
   );
@@ -534,6 +539,7 @@ class _IsolateWorker implements MatcherWorker {
   final Isolate _isolate;
   final SendPort _send;
   final ReceivePort _exit;
+  final ReceivePort _errors;
   final Future<void> _gone;
 
   static Future<MatcherWorker> start(
@@ -573,7 +579,14 @@ class _IsolateWorker implements MatcherWorker {
         );
     ready.close();
     if (first is (SendPort, bool)) {
-      return _IsolateWorker._(isolate, first.$1, exit, gone.future, first.$2);
+      return _IsolateWorker._(
+        isolate,
+        first.$1,
+        exit,
+        errors,
+        gone.future,
+        first.$2,
+      );
     }
     isolate.kill(priority: Isolate.immediate);
     exit.close();
@@ -593,12 +606,13 @@ class _IsolateWorker implements MatcherWorker {
         _gone.then((_) => 'The matcher stopped.'),
       ]).timeout(_matchTimeout, onTimeout: () => 'The match took too long.');
       if (r is String) throw MatcherException(r);
-      final (ids, scores, mine, auto, why, vector) =
+      final (ids, scores, mine, catalog, auto, why, vector) =
           r
               as (
                 List<String>,
                 List<double>,
                 List<bool>,
+                List<double?>,
                 bool,
                 String?,
                 Float32List,
@@ -606,7 +620,12 @@ class _IsolateWorker implements MatcherWorker {
       return MatchResult(
         top: [
           for (var i = 0; i < ids.length; i++)
-            MatchCandidate(ids[i], scores[i], personal: mine[i]),
+            MatchCandidate(
+              ids[i],
+              scores[i],
+              personal: mine[i],
+              catalogScore: catalog[i],
+            ),
         ],
         autoAdd: auto,
         why: why,
@@ -628,6 +647,7 @@ class _IsolateWorker implements MatcherWorker {
     done.close();
     _isolate.kill(priority: Isolate.immediate);
     _exit.close();
+    _errors.close();
   }
 }
 
@@ -703,7 +723,8 @@ void _main(_Init init) {
       final pixels = message.pixels.materialize().asUint8List();
       final image = RgbaImage(MugFeatures.size, MugFeatures.size, pixels);
       final rgb = MugFeatures.compositeWhite(image);
-      final mask = _opaque(pixels)
+      final box = _opaque(pixels);
+      final mask = box
           ? (Uint8List(MugFeatures.size * MugFeatures.size)
               ..fillRange(0, MugFeatures.size * MugFeatures.size, 1))
           : MugFeatures.mugMask(image);
@@ -716,11 +737,16 @@ void _main(_Init init) {
         output,
         MugFeatures.hsvHistogram(rgb, mask),
       );
-      final r = index.search(vector, personal: refs.current(index));
+      final r = index.search(
+        vector,
+        personal: refs.current(index),
+        cutout: !box,
+      );
       message.reply.send((
         [for (final c in r.top) c.mugId],
         [for (final c in r.top) c.score],
         [for (final c in r.top) c.personal],
+        [for (final c in r.top) c.catalogScore],
         r.autoAdd,
         r.why,
         vector,

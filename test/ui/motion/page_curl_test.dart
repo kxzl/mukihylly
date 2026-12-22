@@ -30,6 +30,8 @@ class _TabsState extends State<_Tabs> {
   int index = 0;
   final List<int> taps = [0, 0, 0];
 
+  void show(int i) => setState(() => index = i);
+
   @override
   Widget build(BuildContext context) => BookTurnSwitcher(
     index: index,
@@ -66,9 +68,9 @@ Future<_TabsState> _pumpTabs(
   return tester.state<_TabsState>(find.byType(_Tabs));
 }
 
-/// The curl of the page being left, or null when none curls.
-RenderPageCurl? _curl(WidgetTester tester) {
-  for (final c in tester.renderObjectList<RenderPageCurl>(
+/// The page that turns, or null when none does.
+PageCurl? _curl(WidgetTester tester) {
+  for (final c in tester.widgetList<PageCurl>(
     find.byType(PageCurl, skipOffstage: false),
   )) {
     if (c.active) return c;
@@ -103,90 +105,92 @@ void main() {
       expect(_area(flat.keep), closeTo(page.width * page.height, 1));
       expect(_area(flat.back), closeTo(0, 1e-6));
       final gone = CurlGeometry(page, 1);
-      expect(_area(gone.keep), closeTo(0, 1e-6));
-      expect(_area(gone.back), closeTo(0, 1e-6));
+      expect(_area(gone.keep), closeTo(0, 1));
     });
 
-    test('the bottom right corner lifts first; the back rolls, at most 22 % '
-        'of the width from the fold', () {
-      for (final e in [0.1, 0.3, 0.5, 0.7, 0.9]) {
-        final g = CurlGeometry(page, e);
-        expect(g.back.length, greaterThanOrEqualTo(3), reason: '$e');
-        final keep = Path()..addPolygon(g.keep, true);
-        expect(keep.contains(const Offset(359, 739)), isFalse, reason: '$e');
-        // Every point of the back lies within the roll of the fold line,
-        // which is the edge the back shares with the flat part.
-        final dir = const Offset(-1, -CurlTokens.slope);
-        final n = dir / dir.distance;
-        final fold = g.back.map((p) => p.dx * n.dx + p.dy * n.dy);
-        final span =
-            fold.reduce((a, b) => a > b ? a : b) -
-            fold.reduce((a, b) => a < b ? a : b);
-        expect(
-          span,
-          lessThanOrEqualTo(page.width * CurlTokens.roll + 0.01),
-          reason: '$e',
-        );
-      }
-      // The flat part only shrinks.
-      var last = double.infinity;
-      for (var e = 0.0; e <= 1; e += 0.05) {
-        final a = _area(CurlGeometry(page, e).keep);
-        expect(a, lessThanOrEqualTo(last + 1e-6));
-        last = a;
+    test('the held corner lifts first, and the paper folds half way to it', () {
+      for (final top in [false, true]) {
+        final corner = Offset(page.width, top ? 0 : page.height);
+        for (final t in [0.1, 0.3, 0.5, 0.7, 0.9]) {
+          final g = CurlGeometry(page, t, CurlGrip(lift: 200, top: top));
+          final reason = 'top $top, $t';
+          expect(g.held.dx, closeTo(page.width * (1 - 2 * t), 0.01));
+          expect(
+            g.back.any((p) => (p - g.held).distance < 0.01),
+            isTrue,
+            reason: reason,
+          );
+          final fold = Offset.lerp(corner, g.held, 0.5)!;
+          expect((g.middle - fold).distance, lessThan(0.01));
+          // The mirror lays the page's corner where the hand has it.
+          expect(
+            (MatrixUtils.transformPoint(g.mirror, corner) - g.held).distance,
+            lessThan(0.01),
+            reason: reason,
+          );
+        }
       }
     });
 
-    test('mirrored: the bottom left corner lifts first', () {
-      final g = CurlGeometry(page, 0.2, mirrored: true);
-      final keep = Path()..addPolygon(g.keep, true);
-      expect(keep.contains(const Offset(1, 739)), isFalse);
-      expect(keep.contains(const Offset(359, 739)), isTrue);
+    test('the paper never leaves the spine: the corner stays within the '
+        "sheet's width of it, and the spine side turns last", () {
+      for (final top in [false, true]) {
+        final spine = Offset(0, top ? 0 : page.height);
+        for (var t = 0.0; t <= 1; t += 0.05) {
+          final g = CurlGeometry(page, t, CurlGrip(lift: 900, top: top));
+          expect(
+            (g.held - spine).distance,
+            lessThanOrEqualTo(page.width + 0.01),
+            reason: '$t',
+          );
+        }
+        // Half way over, all of the spine still lies flat.
+        final g = CurlGeometry(page, 0.45, CurlGrip(lift: 60, top: top));
+        for (final p in [Offset.zero, Offset(0, page.height)]) {
+          expect(g.keep.any((k) => (k - p).distance < 0.01), isTrue);
+        }
+      }
     });
 
-    test('one frame of the back: a few flat draws, two clips, no '
+    test('one frame of the back: seven draws, three clips, no '
         'saveLayer', () {
       final colors = PaperInk(
         back: AppColors.light.card,
-        hatch: AppColors.light.paperEdge,
         edge: AppColors.light.pencil,
         ink: AppColors.light.inkFixed,
         shadow: AppColors.light.inkFixed.withValues(alpha: 0.18),
       );
-      var most = 0;
-      for (final e in [0.2, 0.5, 0.8]) {
-        final g = CurlGeometry(page, e);
+      for (final t in [0.2, 0.5, 0.8]) {
         final canvas = _Counter();
-        RenderPageCurl.paintBack(
+        CurlPainter.paintPaper(
           canvas,
           page,
-          g,
-          Path()..addPolygon(g.keep, true),
+          CurlGeometry(page, t),
+          t,
           colors,
+          print: (canvas) => canvas.drawColor(Colors.red, BlendMode.srcOver),
         );
         expect(canvas.saveLayers, 0);
-        expect(canvas.clips, 2);
-        if (canvas.draws > most) most = canvas.draws;
+        expect(canvas.clips, 3);
+        // Two shadows, the paper, its print, two bends and the edge.
+        expect(canvas.draws, 7);
       }
-      // Shadow, fill, edge and the hatch strokes that cross the back.
-      expect(most, lessThan(140));
     });
   });
 
   group('tab change', () {
-    testWidgets('the old page curls away from its bottom right corner over '
-        'the new one in 300 ms', (tester) async {
+    testWidgets('forward: the old page turns away over the new one in '
+        '300 ms', (tester) async {
       final tabs = await _pumpTabs(tester);
       await tester.tap(find.text('tab 2 on 0'));
       await tester.pump();
       final curl = _curl(tester)!;
-      expect(curl.mirrored, isFalse);
       await tester.pump(ms(1)); // the clock's first tick
-      expect(curl.animation.value, 0);
+      expect(curl.turn.value, 0);
       for (final at in [75, 150, 225]) {
         await tester.pump(ms(75));
         expect(
-          curl.animation.value,
+          curl.turn.value,
           closeTo(BookMotion.curlCurve.transform(at / BookMotion.total), 0.02),
           reason: '$at ms',
         );
@@ -199,14 +203,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('to a lower tab it curls from the bottom left', (tester) async {
+    testWidgets('back: the earlier page comes back over the one being left, '
+        'which stays on the spine', (tester) async {
       await _pumpTabs(tester);
       await tester.tap(find.text('tab 2 on 0'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('tab 0 on 2'));
       await tester.pump();
-      expect(_curl(tester)!.mirrored, isTrue);
+      await tester.pump(ms(1));
+      final curl = _curl(tester)!;
+      expect(curl.turn.value, 1, reason: 'still turned away');
+      expect(
+        find.descendant(
+          of: find.byWidget(curl),
+          matching: find.text('button 0'),
+        ),
+        findsOneWidget,
+        reason: 'the page that moves is the one coming back',
+      );
+      await tester.pump(ms(150));
+      expect(curl.turn.value, closeTo(0.5, 0.05));
       await tester.pumpAndSettle();
+      expect(find.text('button 0').hitTestable(), findsOneWidget);
+      expect(find.text('button 2'), findsNothing);
     });
 
     testWidgets('the new page takes taps at 0 ms; the curl takes none', (
@@ -224,21 +243,24 @@ void main() {
       expect(tabs.taps, [0, 1, 0]);
     });
 
-    testWidgets('a second tap jumps the running change to its end', (
-      tester,
-    ) async {
-      await _pumpTabs(tester);
+    testWidgets('a tap on the page being left, while it turns, goes back from '
+        'where it is', (tester) async {
+      final tabs = await _pumpTabs(tester);
       await tester.tap(find.text('tab 1 on 0'));
       await tester.pump();
-      await tester.pump(ms(60));
-      expect(_curl(tester), isNotNull);
-      await tester.tapAt(const Offset(300, 700));
+      await tester.pump(ms(1));
+      await tester.pump(ms(150));
+      final curl = _curl(tester)!;
+      final at = curl.turn.value;
+      tabs.show(0);
       await tester.pump();
+      expect(curl.turn.value, closeTo(at, 0.02), reason: 'no jump');
+      await tester.pumpAndSettle();
+      expect(find.text('button 0').hitTestable(), findsOneWidget);
       expect(_curl(tester), isNull);
-      expect(find.text('button 0'), findsNothing);
     });
 
-    testWidgets('reduced motion: a 150 ms fade, nothing curls', (tester) async {
+    testWidgets('reduced motion: a 150 ms fade, nothing turns', (tester) async {
       await _pumpTabs(tester, reduced: true);
       await tester.tap(find.text('tab 1 on 0'));
       await tester.pump();

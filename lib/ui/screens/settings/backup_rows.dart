@@ -6,6 +6,7 @@ import '../../../data/backup_status.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
+import '../../collection_scope.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 import 'backup_actions.dart';
@@ -72,23 +73,36 @@ class AutoCopyRow extends StatefulWidget {
 class _AutoCopyRowState extends State<AutoCopyRow> {
   bool _busy = false;
 
+  /// Runs [job]. With [announce], it answers whether a copy was written, or
+  /// null when the user cancelled: then nothing is said.
   Future<void> _run(
-    Future<void> Function() job, {
+    Future<Object?> Function() job, {
     bool announce = false,
   }) async {
     if (_busy) return;
     setState(() => _busy = true);
+    Object? written;
     try {
-      await job();
+      written = await job();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (!announce || !mounted) return;
+    if (!announce || !mounted || written == null) return;
     final status = BackupScope.statusOf(context);
-    final problem = status.problem;
+    final problem = written == true ? null : status.problem;
+    var message = Strings.copySaved;
+    if (problem != null) {
+      message = _problemText(problem);
+    } else if (written == false) {
+      // Nothing was copied: say why in one line, never "saved".
+      final store = CollectionScope.storeOf(context);
+      message = store.value.entries.isEmpty && !store.readOnly
+          ? Strings.copyNothingYet
+          : Strings.copyNotNow;
+    }
     StickyNoteToast.show(
       context,
-      message: problem == null ? Strings.copySaved : _problemText(problem),
+      message: message,
       tint: problem == null ? StickyTint.lamp : StickyTint.heart,
       isError: problem != null,
     );

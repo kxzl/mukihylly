@@ -74,6 +74,13 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The page is turned away while the bird is out: its clock stops with the
+    // page, so the bird goes home at once and does not hang in the air.
+    final ticking = TickerMode.valuesOf(context).enabled;
+    if (_flying && !ticking) {
+      _flight.stop();
+      _dropBird();
+    }
     final gag = BookPage.maybeOf(context)?.gagAnimation;
     if (!identical(gag, _gag)) {
       _gag?.removeStatusListener(_onGag);
@@ -167,10 +174,15 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   }
 
   void _landedHome() {
+    _dropBird();
+    if (mounted) setState(() {});
+  }
+
+  void _dropBird() {
     _overlay?.remove();
     _overlay?.dispose();
     _overlay = null;
-    if (mounted) setState(() => _plan = null);
+    _plan = null;
   }
 
   @override

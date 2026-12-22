@@ -5,6 +5,8 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../theme/app_theme.dart';
+import '../book/lamp_pool.dart';
+import 'foot_shadow.dart';
 import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
 import 'pencil_grain.dart';
@@ -147,6 +149,7 @@ class PaperPainter extends PencilPiecePainter {
       r,
       Paint()..color = style.colors.paper.withValues(alpha: wash),
     );
+    if (style.isDark && wash == 1) paintLampPool(canvas, size);
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }
@@ -976,8 +979,8 @@ enum PencilMugPattern { plain, band, dots, stripe }
 /// With [dieCut] the mug is a pop-up piece (owner decision D7): cut out
 /// along its outline with a white paper margin of
 /// [PencilPopUp.dieCutMargin], a thin pencil line round the margin, and the
-/// slot line it stands in at the foot. The mug sits on the foot of its box;
-/// the margin and the room for the slot line fit inside the box. Its
+/// small shadow of a standing mug under it ([paintFootShadow]). The mug sits on
+/// the foot of its box; the margin and the room for the shadow fit inside. Its
 /// silhouette (the margin) is the shape the cast shadow follows.
 class MugPainter extends PencilPiecePainter {
   MugPainter(
@@ -1235,9 +1238,8 @@ class MugPainter extends PencilPiecePainter {
     return cutOut;
   }
 
-  /// The die-cut margin and the slot line (under the mug itself): the mug
-  /// stands with its base in a short straight slot. No tab: a wedge under
-  /// the base read as a cone. Returns the silhouette of the whole piece.
+  /// The die-cut margin and the shadow under the foot ([paintFootShadow]). No
+  /// tab: a wedge under the base read as a cone. Returns the silhouette of the whole piece.
   Path _paintDieCut(
     Canvas canvas,
     Size size,
@@ -1248,13 +1250,20 @@ class MugPainter extends PencilPiecePainter {
     final c = style.colors;
     final body = polygonPath(bodyPoly);
     final bounds = body.getBounds();
-    final slotW = math.max(14.0, bounds.width * PencilPopUp.mugSlotShare * 2);
     final whole = Path.combine(
       PathOperation.union,
       body,
       polygonPath(handlePoly),
     );
     final cut = dieCutPath(whole, PencilPopUp.dieCutMargin, sd + 90);
+    // It stands on the shelf as the photo mugs do: the same small shadow.
+    paintFootShadow(
+      canvas,
+      style,
+      left: bounds.left + bounds.width * 0.1,
+      right: bounds.right - bounds.width * 0.1,
+      y: bounds.bottom + PencilPopUp.dieCutMargin,
+    );
     canvas.drawPath(cut, Paint()..color = c.card);
     PencilGrain.grainIn(canvas, cut, c.ink, style.grainAlpha);
     for (final ring in contourPolygons(cut, step: 1.4)) {
@@ -1269,35 +1278,6 @@ class MugPainter extends PencilPiecePainter {
         alpha: style.lineAlpha * 0.6,
       );
     }
-    // The slot: a dark straight line just under the base, and a paler one
-    // below it where the paper sinks in.
-    final x = bounds.center.dx;
-    final slotY = math.min(
-      bounds.bottom + PencilPopUp.dieCutMargin + 2.5,
-      size.height - 3,
-    );
-    handLine(
-      canvas,
-      Offset(x - slotW / 2, slotY),
-      Offset(x + slotW / 2, slotY),
-      c.ink,
-      alpha: style.lineAlpha,
-      width: 1.6,
-      seed: sd + 92,
-      bow: 0.1,
-      amp: 0.12,
-    );
-    handLine(
-      canvas,
-      Offset(x - slotW * 0.35, slotY + 2.4),
-      Offset(x + slotW * 0.35, slotY + 2.4),
-      c.ink,
-      alpha: style.lineAlpha * 0.35,
-      width: 1.0,
-      seed: sd + 93,
-      bow: 0.1,
-      amp: 0.1,
-    );
     return cut;
   }
 

@@ -192,4 +192,13 @@ void main() {
       expect(seen.length, L10n.supported.length);
     });
   });
+
+  test('Norwegian says "dette" on the two mark buttons', () {
+    addTearDown(() => L10n.setLanguage('en'));
+    L10n.setLanguage('nb');
+    expect(Strings.iHaveIt, 'Jeg har dette');
+    expect(Strings.iWantIt, 'Jeg ønsker meg dette');
+    expect(Strings.iHaveItFor('Kopp'), 'Jeg har dette, Kopp');
+    expect(Strings.iWantItFor('Kopp'), 'Jeg ønsker meg dette, Kopp');
+  });
 }

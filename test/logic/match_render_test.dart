@@ -99,8 +99,13 @@ void main() {
         // The same mug box: both stand on the same foot line, centred.
         final a = alphaBox(fast)!;
         final b = alphaBox(baked)!;
-        for (var i = 0; i < 4; i++) {
-          expect((a.$1 - b.$1).abs(), lessThanOrEqualTo(60));
+        for (final (x, y) in [
+          (a.$1, b.$1),
+          (a.$2, b.$2),
+          (a.$3, b.$3),
+          (a.$4, b.$4),
+        ]) {
+          expect((x - y).abs(), lessThanOrEqualTo(60));
         }
         // Paper margin of about the same reach: the opaque area within 15 %.
         int solid(RgbaImage x) {

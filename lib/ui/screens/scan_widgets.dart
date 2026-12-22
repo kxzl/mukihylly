@@ -5,6 +5,25 @@ part of 'scan_screen.dart';
 bool _isLarge(BuildContext context) =>
     UiScale.textFactorOf(context) >= UiScale.roomyTextFactor;
 
+/// True when text is so large, or large on so narrow a screen, that the
+/// question and the likely mugs need the height: less air, and what can wait
+/// goes under the fold.
+bool _isCompact(BuildContext context) =>
+    UiScale.textFactorOf(context) >= _compactFrom ||
+    _isLarge(context) && _isNarrow(context);
+
+/// Just under Large with the phone's own font at 1.3.
+const double _compactFrom = 1.45;
+
+/// A 320 dp phone at Extra large, in layout units.
+bool _isNarrow(BuildContext context) => MediaQuery.sizeOf(context).width < 260;
+
+/// The line height of headings and names where [_isCompact].
+const double _tightLines = 1.15;
+
+TextStyle? _tight(BuildContext context, TextStyle? style) =>
+    _isCompact(context) ? style?.copyWith(height: _tightLines) : style;
+
 enum _Slot {
   view,
   readout,
@@ -75,7 +94,11 @@ class _TopBar extends StatelessWidget {
     required this.count,
     required this.onClose,
     required this.onDone,
+    this.quiet = false,
   });
+
+  /// True while the height is wanted for what is below: no count.
+  final bool quiet;
 
   final int count;
   final VoidCallback onClose;
@@ -89,7 +112,7 @@ class _TopBar extends StatelessWidget {
       onPressed: onDone,
       label: Strings.scanDone,
     );
-    final tag = count == 0
+    final tag = count == 0 || quiet
         ? null
         : Semantics(
             liveRegion: true,
@@ -319,18 +342,23 @@ class _Controls extends StatelessWidget {
             hanging: false,
           )
         : null;
+    // Very large text: the likely mugs need the height.
+    final compact = strip.isNotEmpty && _isCompact(context);
+    final gap = compact ? AppSpacing.xs : AppSpacing.s;
+    // And on a narrow screen Gallery goes under them, in the same scroll.
+    final galleryScrolls = compact && _isNarrow(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.l),
+      padding: EdgeInsets.only(bottom: compact ? AppSpacing.s : AppSpacing.l),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
-        spacing: AppSpacing.s,
+        spacing: gap,
         children: [
           if (status != null || strip.isNotEmpty)
             Flexible(
               child: ScrollsIfTall(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.s,
+                  spacing: gap,
                   children: [
                     ?undo,
                     if (status case (final String text, final bool working))
@@ -343,6 +371,7 @@ class _Controls extends StatelessWidget {
                         onSearch: onSearch,
                         onAgain: onScanAgain,
                       ),
+                    if (galleryScrolls) gallery,
                   ],
                 ),
               ),
@@ -350,7 +379,7 @@ class _Controls extends StatelessWidget {
           if (stacked) ...[
             ?badge,
             shutter,
-            gallery,
+            if (!galleryScrolls) gallery,
           ] else
             Row(
               children: [
@@ -480,20 +509,22 @@ class _Strip extends StatelessWidget {
       child: PencilCard(
         key: const ValueKey('scan-strip'),
         carriesText: false,
-        padding: const EdgeInsets.all(AppSpacing.s),
+        padding: EdgeInsets.all(
+          _isCompact(context) ? AppSpacing.xs : AppSpacing.s,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: large
               ? CrossAxisAlignment.stretch
               : CrossAxisAlignment.center,
-          spacing: large ? AppSpacing.s : AppSpacing.xs,
+          spacing: large && !_isCompact(context) ? AppSpacing.s : AppSpacing.xs,
           children: [
             Semantics(
               liveRegion: true,
               child: Text(
                 Strings.scanMaybe,
                 textAlign: TextAlign.center,
-                style: text.labelLarge,
+                style: _tight(context, text.labelLarge),
               ),
             ),
             if (large) ...[
@@ -573,6 +604,7 @@ class _ConfirmCard extends StatelessWidget {
 
   static const double _picture = 132;
   static const double _largePicture = 100;
+  static const double _leastPicture = 88;
 
   @override
   Widget build(BuildContext context) {
@@ -580,10 +612,24 @@ class _ConfirmCard extends StatelessWidget {
     final mug = data.mug;
     final meta = Strings.mugMeta(mug.year, mug.localSeries);
     final large = _isLarge(context);
-    // The two pictures share the width, at most [_picture] each; less with
-    // large text, so that the name shows under them.
-    final most = large ? _largePicture : _picture;
-    Widget side(String label, Widget picture) => Expanded(
+    // A name of three lines needs the height too.
+    final compact =
+        _isCompact(context) ||
+        large &&
+            !_fitsLines(
+              context,
+              mug.localName,
+              text.titleMedium,
+              MediaQuery.sizeOf(context).width - 4 * AppSpacing.s,
+              2,
+            );
+    final gap = compact ? AppSpacing.xs : AppSpacing.s;
+    final titleStyle = compact
+        ? text.titleMedium?.copyWith(height: _tightLines)
+        : text.titleMedium;
+    // The two pictures share the width, at most [most] each: less with large
+    // text, so that the name shows with them.
+    Widget side(double most, String label, Widget picture) => Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.xs,
@@ -629,27 +675,61 @@ class _ConfirmCard extends StatelessWidget {
       maxLines: 3,
     );
     // Large text: a label under a picture that takes a second line would push
-    // the name out of sight, so the name then goes above the pictures.
-    final half =
-        (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
+    // the name out of sight, so the name then goes above the pictures. Very
+    // large text: always, the labels can wait under the fold.
+    final half = (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
     final nameFirst =
+        compact ||
         large &&
-        [Strings.scanConfirmYours, Strings.scanConfirmCatalog].any(
-          (label) => _textWidth(context, label, text.labelLarge) > half,
-        );
+            [Strings.scanConfirmYours, Strings.scanConfirmCatalog].any(
+              (label) => _textWidth(context, label, text.labelLarge) > half,
+            );
     final named = [
-      Text(
-        mug.localName,
-        textAlign: TextAlign.center,
-        style: text.titleMedium,
-      ),
-      if (meta != null)
+      Text(mug.localName, textAlign: TextAlign.center, style: titleStyle),
+      if (meta != null && !compact)
         Text(meta, textAlign: TextAlign.center, style: text.bodySmall),
     ];
+    final own = PencilButton(
+      key: const ValueKey('scan-confirm-own'),
+      index: 2,
+      primary: false,
+      onPressed: onOwn,
+      label: Strings.scanConfirmOwn,
+      maxLines: 3,
+    );
+    // The picture size. Where compact, what the height of the card leaves
+    // under the question and the name, but never too small to compare.
+    double pictureSize(BoxConstraints box) {
+      if (!compact) return large ? _largePicture : _picture;
+      double tall(String words) {
+        final painter = _paint(
+          context,
+          words,
+          titleStyle,
+          maxWidth: box.maxWidth,
+        );
+        final height = painter.height;
+        painter.dispose();
+        return height;
+      }
+
+      // 88 dp on the screen, whatever the size step draws at.
+      final least = _leastPicture / UiScale.factorOf(context);
+      final left =
+          box.maxHeight -
+          tall(Strings.scanConfirmTitle) -
+          tall(mug.localName) -
+          2 * gap;
+      return left.floorToDouble().clamp(least, _largePicture);
+    }
+
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.s,
+          vertical: compact ? AppSpacing.xs : AppSpacing.s,
+        ),
         child: PencilCard(
           key: const ValueKey('scan-confirm'),
           carriesText: false,
@@ -657,64 +737,78 @@ class _ConfirmCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.s,
+            spacing: gap,
             children: [
               // What the question is about scrolls; the answers always show.
               Flexible(
-                child: ScrollsIfTall(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.s,
-                    children: [
-                      // Read out when the card opens: the question with the
-                      // name, so a screen reader user hears which mug it is
-                      // about.
-                      Semantics(
-                        key: const ValueKey('scan-confirm-question'),
-                        header: true,
-                        liveRegion: true,
-                        label: Strings.scanConfirmSpoken(mug.localName),
-                        child: ExcludeSemantics(
-                          child: Text(
-                            Strings.scanConfirmTitle,
-                            textAlign: TextAlign.center,
-                            style: text.titleMedium,
-                          ),
-                        ),
-                      ),
-                      if (nameFirst) ...named,
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpacing.s,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final most = pictureSize(box);
+                    return ScrollsIfTall(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: gap,
                         children: [
-                          side(
-                            Strings.scanConfirmYours,
-                            _CutoutView(
-                              key: const ValueKey('scan-confirm-yours'),
-                              image: data.cutout,
-                              png: data.png,
+                          // Read out when the card opens: the question with
+                          // the name, so a screen reader user hears which mug
+                          // it is about.
+                          Semantics(
+                            key: const ValueKey('scan-confirm-question'),
+                            header: true,
+                            liveRegion: true,
+                            label: Strings.scanConfirmSpoken(mug.localName),
+                            child: ExcludeSemantics(
+                              child: Text(
+                                Strings.scanConfirmTitle,
+                                textAlign: TextAlign.center,
+                                style: titleStyle,
+                              ),
                             ),
                           ),
-                          side(
-                            Strings.scanConfirmCatalog,
-                            CatalogMugImage(
-                              key: const ValueKey('scan-confirm-catalog'),
-                              mug: mug,
-                              size: _picture,
-                            ),
+                          if (nameFirst) ...named,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: AppSpacing.s,
+                            children: [
+                              side(
+                                most,
+                                Strings.scanConfirmYours,
+                                _CutoutView(
+                                  key: const ValueKey('scan-confirm-yours'),
+                                  image: data.cutout,
+                                  png: data.png,
+                                ),
+                              ),
+                              side(
+                                most,
+                                Strings.scanConfirmCatalog,
+                                CatalogMugImage(
+                                  key: const ValueKey('scan-confirm-catalog'),
+                                  mug: mug,
+                                  size: _picture,
+                                ),
+                              ),
+                            ],
                           ),
+                          if (!nameFirst) ...named,
+                          if (meta != null && compact)
+                            Text(
+                              meta,
+                              textAlign: TextAlign.center,
+                              style: text.bodySmall,
+                            ),
+                          SuggestedPrice(
+                            key: const ValueKey('scan-confirm-price'),
+                            mug: mug,
+                            textAlign: TextAlign.center,
+                            style: text.bodyMedium,
+                          ),
+                          if (compact) own,
                         ],
                       ),
-                      if (!nameFirst) ...named,
-                      SuggestedPrice(
-                        key: const ValueKey('scan-confirm-price'),
-                        mug: mug,
-                        textAlign: TextAlign.center,
-                        style: text.bodyMedium,
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
               // Side by side wherever both words fit on one line: the name
@@ -740,10 +834,42 @@ class _ConfirmCard extends StatelessWidget {
                   final noNeeds = needs(Strings.scanConfirmNo);
                   final yesNeeds = needs(Strings.scanConfirmYes);
                   if (noNeeds + yesNeeds + AppSpacing.s > box.maxWidth) {
+                    // Very large text: still side by side if "Yes" can take
+                    // two lines without breaking a word. It saves height.
+                    // The least for each: a word and its sides, or a tap.
+                    int least(String word) =>
+                        _buttonWidth(
+                          context,
+                          word,
+                          tight: true,
+                          least: AppSizes.tap,
+                        ).ceil() +
+                        1;
+                    final noLeast = least(Strings.scanConfirmNo);
+                    final word = Strings.scanConfirmYes
+                        .split(' ')
+                        .map(least)
+                        .reduce(math.max);
+                    if (compact &&
+                        noLeast + word + AppSpacing.s <= box.maxWidth) {
+                      return Row(
+                        spacing: AppSpacing.s,
+                        children: [
+                          SizedBox(
+                            width: noLeast.toDouble(),
+                            child: no(tight: true),
+                          ),
+                          Expanded(child: yes(tight: true)),
+                        ],
+                      );
+                    }
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
-                      children: [yes(tight: large), no(tight: large)],
+                      children: [
+                        yes(tight: large),
+                        no(tight: large),
+                      ],
                     );
                   }
                   return Row(
@@ -755,14 +881,7 @@ class _ConfirmCard extends StatelessWidget {
                   );
                 },
               ),
-              PencilButton(
-                key: const ValueKey('scan-confirm-own'),
-                index: 2,
-                primary: false,
-                onPressed: onOwn,
-                label: Strings.scanConfirmOwn,
-                maxLines: 3,
-              ),
+              if (!compact) own,
             ],
           ),
         ),
@@ -832,6 +951,7 @@ double _buttonWidth(
   String label, {
   bool tight = false,
   bool pullTab = false,
+  double least = AppSizes.tap * 2,
 }) {
   final narrow =
       tight ||
@@ -851,7 +971,7 @@ double _buttonWidth(
       weight: AppFontWeights.title,
     ),
   );
-  return math.max(AppSizes.tap * 2, word + 2 * side);
+  return math.max(least, word + 2 * side);
 }
 
 /// A cut-out picture from plain pixels, drawn fitted in its box. It turns the
@@ -1004,7 +1124,8 @@ class _UndoChip extends StatelessWidget {
         ? Strings.scanCopyAdded(mug.localName)
         : Strings.scanAdded(mug.localName);
     final large = _isLarge(context);
-    final style = Theme.of(context).textTheme.labelLarge;
+    final style = _tight(context, Theme.of(context).textTheme.labelLarge);
+    final gap = _isCompact(context) ? AppSpacing.xs : AppSpacing.s;
     const picture = 48.0;
     Widget words(TextAlign align) => ExcludeSemantics(
       child: Text(message, textAlign: align, style: style),
@@ -1023,7 +1144,7 @@ class _UndoChip extends StatelessWidget {
         key: const ValueKey('scan-undo-chip'),
         tint: PencilTint.lamp,
         carriesText: false,
-        padding: const EdgeInsets.all(AppSpacing.s),
+        padding: EdgeInsets.all(gap),
         child: LayoutBuilder(
           builder: (context, box) {
             // Beside the words only when they then show whole in two lines.
@@ -1043,7 +1164,7 @@ class _UndoChip extends StatelessWidget {
             if (!beside) {
               return Column(
                 mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.s,
+                spacing: gap,
                 children: [words(TextAlign.center), undo],
               );
             }
@@ -1051,7 +1172,9 @@ class _UndoChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpacing.s,
               children: [
-                ExcludeSemantics(child: MugPicture(mug: mug, size: picture)),
+                ExcludeSemantics(
+                  child: MugPicture(mug: mug, size: picture),
+                ),
                 Flexible(child: words(TextAlign.start)),
                 undo,
               ],

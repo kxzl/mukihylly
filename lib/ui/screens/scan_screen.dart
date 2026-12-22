@@ -1511,6 +1511,9 @@ class _ScanScreenState extends State<ScanScreen>
                 id: _Slot.bar,
                 child: _TopBar(
                   count: _added.length,
+                  // Very large text: the question and the likely mugs need
+                  // the line the count takes.
+                  quiet: _isCompact(context) && (confirm != null || chipInList),
                   onClose: _close,
                   onDone: busy ? null : _done,
                 ),

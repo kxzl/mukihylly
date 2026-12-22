@@ -4,7 +4,7 @@
     python tools/pencil/hand/build.py [--out DIR] snowy_yard [more scenes]
 
 Needs Python 3 with Pillow, and Chrome (it bakes the SVG with its noise filter; CHROME=<path> to choose one). A scene is
-a module here with ID, QUALITY and draw(night) -> {layer: svg}. Layers, back to front: `sky`, then the strips in dict
+a module here with ID, TITLE (for a new scene), QUALITY and draw(night) -> {layer: svg}. Layers, back to front: `sky`, then the strips in dict
 order; the last one is the front strip at the page bottom. All are drawn on one stage, 411 units wide, y = 340 on the
 crease. Writes sky-tall, strip-<n> and shadow-<n> (evening: `-dark`) to assets/scenes/<ID>/, the two blocks in
 scenes.json and the file list in pubspec.yaml. --out writes only the pictures and entry.json to DIR/<ID>/.
@@ -174,17 +174,22 @@ def install(mod, files, blocks):
     pub = ROOT / 'pubspec.yaml'
     text = pub.read_text()
     old = re.findall(rf'    - assets/scenes/{mod.ID}/(.+)\n', text)
+    home.mkdir(parents=True, exist_ok=True)
     before = sum((home / f).stat().st_size for f in old)
     for f in old:
         (home / f).unlink()
     for f, data in files.items():
         (home / f).write_bytes(data)
     lines = ''.join(f'    - assets/scenes/{mod.ID}/{f}\n' for f in sorted(files))
-    at = text.index(f'    - assets/scenes/{mod.ID}/')
+    # a new scene goes to the end of the list
+    at = text.index(f'    - assets/scenes/{mod.ID}/') if old else text.rindex('    - assets/scenes/')
+    at = at if old else text.index('\n', at) + 1
     text = re.sub(rf'    - assets/scenes/{mod.ID}/.+\n', '', text)
     pub.write_text(text[:at] + lines + text[at:])
     path = ROOT / 'assets/scenes/scenes.json'
     scenes = json.loads(path.read_text())
+    if not any(s['id'] == mod.ID for s in scenes):
+        scenes.append({'id': mod.ID, 'title': mod.TITLE, 'style': 'pencil'})
     next(s for s in scenes if s['id'] == mod.ID).update(blocks)
     path.write_text(json.dumps(scenes, indent=2, ensure_ascii=False) + '\n')
     return before

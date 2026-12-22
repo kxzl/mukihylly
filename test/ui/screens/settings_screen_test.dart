@@ -493,9 +493,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.value.settings.sceneStyle, SceneStyleSet.both);
 
-      await tester.tap(find.byKey(const ValueKey('ink-starry-verandah')));
+      await tester.tap(find.byKey(const ValueKey('pencil-starry-verandah')));
       await tester.pumpAndSettle();
-      expect(store.value.settings.scenery, 'ink-starry-verandah');
+      expect(store.value.settings.scenery, 'pencil-starry-verandah');
 
       await tester.tap(find.byKey(const ValueKey(AppSettings.randomScenery)));
       await tester.pumpAndSettle();

@@ -76,10 +76,8 @@ Python 3 and Pillow only (no numpy), same venv as `compose_scenes`:
 ```
 
 - Run it after `compose_scenes.py` (it reads the `diorama` block and the strip files that script wrote). Day scenes
-  get `sky-tall-dark.webp`, `strip-<n>-dark.webp` and a `diorama_dark` block. The night scene (`ink-starry-verandah`)
-  keeps its current files as `diorama_dark` and gets `sky-tall-day.webp` and `strip-<n>-day.webp`, and `diorama` points at
-  them. Sizes, `x`, `y`, `w`, `front` and alpha of every strip are copied, so a mode switch changes colour only.
-  `compose_scenes.py` re-points the verandah `diorama` at the night files: run `evening_scenes.py` again after it.
+  get `sky-tall-dark.webp`, `strip-<n>-dark.webp` and a `diorama_dark` block. Sizes, `x`, `y`, `w`,
+  `front` and alpha of every strip are copied, so a mode switch changes colour only.
 - Evening sky, pencil scenes: gradient `#232838` to `#3A3F5C`, about 7000 fine pencil strokes (light blue-violet and dark,
   slightly rising, fewer near the page top), a little paper speckle, hand-drawn stars, a crescent or round moon with a
   soft halo (never in the top 20 percent), 3 clouds from the scene's own cloud sprites recoloured lavender-grey. Ink
@@ -89,9 +87,7 @@ Python 3 and Pillow only (no numpy), same venv as `compose_scenes`:
   a lavender ramp, and the pencil scenes get a 38 percent blue-violet gradient-map on top. Warm yellow areas (lit
   windows, lantern, kettle stripe) are found by colour and set to lamp yellow `#E8B04A` with a small halo. Where the
   moon stands over open water, short light dashes (moon glint) are drawn on the water pixels only.
-- Day version of the night scene: pale blue to cream dithered sky, cloud sprites borrowed from `ink-meadow-day`,
-  per strip hue and tone tables (water teal, hill and island green, deck and railing warm wood), lights set to pale cream.
-- Per scene settings (moon, clouds, glint, grade parameters) are the `evening_cfg()` and `day_cfg()` tables at the top.
+- Per scene settings (moon, clouds, glint, grade parameters) are the `evening_cfg()` table at the top.
 - Previews: `<id>.png` (day page left, dark page right, 390x844 each) and `all.png` (all pairs) in `--preview-dir`
   (default `/private/tmp/claude-501/s/541945733703/scratchpad/evening`). Budgets as for the day files: sky under 140 KB
   (quality is lowered until it fits), all strips of one scene under 200 KB. Output is deterministic (seeded per scene).
@@ -140,11 +136,16 @@ python tools/pencil/hand/build.py snowy_yard            # writes assets/scenes, 
 python tools/pencil/hand/build.py --out DIR snowy_yard  # only the pictures, to look at
 ```
 
+`night_kit.py` holds what the warm evening scenes share: two palettes, the aurora, a cat, a dog, a storm lantern, cups. A
+scene module with a `TITLE` that the app does not have yet is added to `scenes.json` and `pubspec.yaml`; list it in
+`lib/ui/screens/settings/scenes.dart` and give it a palette in `ScenePalettes` by hand.
+
 Python 3 with Pillow, and Chrome (`CHROME=<path>`). Rules for a new scene:
 
 - One stage, 411 units wide, `y` = 340 on the crease. Compose for the window: Shelf shows `y` > 11, the short pages
-  `y` > 102, Settings `y` > 148, the mug page `y` > -126. The title sign covers `x` 125 to 285 down to about `y` 110 on the
-  Shelf, the ribbon `x` > 363. Nothing important goes there.
+  `y` > 102, Settings `y` > 148, the mug page `y` > -126. The title sign and the
+  mug count cover `x` 135 to 290 down to about `y` 116 on the Shelf (`y` 225 on Settings), the ribbon `x` > 312 down to
+  `y` 125. Nothing important goes there.
 - One big near thing cut by the page edge, one home off centre, one small thing to find, a quarter bare.
 - One light: low from the left by day, one lamp you can point at in the evening (`lamp()`, flat steps of warm strokes).
 - The same shapes day and evening: strokes that only one mode has go inside `with aside(n):`.

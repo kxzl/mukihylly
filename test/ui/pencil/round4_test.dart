@@ -43,7 +43,7 @@ const Map<String, (Color, Color)> _daySky = {
   'ink-spruce-wood': (Color(0xFFD3D4EC), Color(0xFFD3D4EC)),
   'ink-sea-rocks': (Color(0xFFD9ECE5), Color(0xFFF2EBDB)),
   'ink-meadow-day': (Color(0xFFC3DFE6), Color(0xFFFCFAF4)),
-  'ink-starry-verandah': (Color(0xFFBBDCE3), Color(0xFFF9FBF1)),
+  'pencil-starry-verandah': (Color(0xFFABC5CB), Color(0xFFF6F1E7)),
 };
 const Map<String, (Color, Color)> _nightSky = {
   'pencil-snowy-pond': (Color(0xFF30354C), Color(0xFFF6F9E7)),
@@ -52,7 +52,7 @@ const Map<String, (Color, Color)> _nightSky = {
   'ink-spruce-wood': (Color(0xFF292F44), Color(0xFFFAF3DF)),
   'ink-sea-rocks': (Color(0xFF292F44), Color(0xFFF6F4DF)),
   'ink-meadow-day': (Color(0xFF2D3144), Color(0xFFF9F4DB)),
-  'ink-starry-verandah': (Color(0xFF435787), Color(0xFFDFEEF1)),
+  'pencil-starry-verandah': (Color(0xFF3B3354), Color(0xFFD1C6B9)),
 };
 
 /// The art pass 2 reference pixel: the Meadow Day sky where the cards sit

@@ -113,7 +113,7 @@ class LookScreen extends StatelessWidget {
           title: Strings.sceneryTitle,
           state: scene == null
               ? Strings.sceneryRandomState
-              : Strings.sceneryFixedState(scene.title),
+              : Strings.sceneryFixedState(scene.name),
           arrow: true,
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.scenery),
         ),

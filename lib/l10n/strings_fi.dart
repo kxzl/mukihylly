@@ -101,6 +101,7 @@ const Map<String, String> stringsFi = {
       'maisemat',
   'sceneryPencilNote': 'Värikynä',
   'sceneryInkNote': 'Mustepainatus',
+  'sceneWinterVillage': 'Talvikylä',
   'searchHint': 'Hae nimellä',
   'noMatchFilters': 'Näillä suodattimilla ei löydy mukeja.',
   'filterAll': 'Kaikki',

@@ -8,8 +8,6 @@ Needs Python 3 and Pillow only (no numpy). Use the venv of compose_scenes.py:
 
 Day scenes (pencil-*, ink-spruce-wood, ink-sea-rocks, ink-meadow-day) get an evening version:
   sky-tall-dark.webp, strip-<n>-dark.webp and a `diorama_dark` block in scenes.json.
-The night scene (ink-starry-verandah) keeps its current files as the dark version (`diorama_dark`) and gets
-  sky-tall-day.webp, strip-<n>-day.webp, and `diorama` is pointed at them.
 Sizes, positions and alpha of every strip are those of the original, so a mode switch changes colour only.
 Existing files are never changed. Re-running is safe (new files are overwritten, the blocks are replaced).
 Previews: <id>.png (day page left, dark page right, 390x844 each) and all.png in --preview-dir.
@@ -18,13 +16,11 @@ Recipe, evening:
   sky    new hatched sky: #232838 at the top easing to #3A3F5C at the horizon. Pencil scenes: fine, slightly
          rising pencil strokes (light blue-violet and dark), paper speckle, hand-drawn stars, a crescent or round moon
          with a soft halo, two or three clouds recoloured to pale lavender-grey. Ink scenes: flat colour in ordered-dither
-         bands (like the dither band of the verandah), the verandah's own star sprites, a flat moon.
+         bands, star dots, a flat moon.
   land   strips and layer-0 ground: per pixel HSV grade (hue warped to blue-violet and muted greens, saturation and
          value lowered, tone curve), neutrals (snow, sand) pulled through a lavender ramp. The texture and line detail
          stay. Warm yellow windows, lanterns and kettle stripes are found by colour and set to lamp yellow #E8B04A
          with a small halo. A faint moon glint (short light dashes) lies on the water under the moon.
-Recipe, day (verandah): flat pale-blue to cream dithered sky with clouds, hue and tone tables toward daylight,
-  warm wood for the deck, lights off.
 """
 import argparse
 import json
@@ -458,43 +454,6 @@ def evening_cfg():
     }
 
 
-def day_hue(water=195):
-    """Night blue-violet back to daylight: blues to `water`, warm hues stay."""
-    return [(0, 0), (30, 30), (60, 60), (120, 125), (180, 180), (200, water), (225, water), (250, water + 8),
-            (275, 250), (300, 300), (360, 360)]
-
-
-GREEN_HUE = [(0, 0), (30, 30), (60, 60), (120, 125), (180, 140), (200, 135), (240, 135), (270, 140), (300, 300),
-             (360, 360)]
-WATER_DAY = dict(hue=day_hue(192), s_mul=0.95, s_add=0, v_gamma=0.62, v_lo=0.34, v_hi=1.0)
-HILL_DAY = dict(hue=GREEN_HUE, s_mul=0.55, s_add=0, v_gamma=0.75, v_lo=0.24, v_hi=1.0)
-SPRUCE_DAY = dict(hue=GREEN_HUE, s_mul=0.85, s_add=0, v_gamma=1.0, v_lo=0.10, v_hi=0.80)
-WOOD_RAMP = [(0, hx("#4B382C")), (90, hx("#8A6444")), (170, hx("#C9A579")), (255, hx("#EEDDB8"))]
-WOOD_DAY = dict(hue=day_hue(), s_mul=1.0, s_add=0, v_gamma=1.0, v_lo=0.0, v_hi=1.0, ramp=WOOD_RAMP, ramp_mix=1.0)
-OBJ_DAY = dict(hue=day_hue(200), s_mul=0.8, s_add=0, v_gamma=0.7, v_lo=0.30, v_hi=1.0,
-               glow=dict(hue=(12, 46), s=110, v=170, off=True))
-GRASS_DAY = dict(hue=GREEN_HUE, s_mul=0.8, s_add=0, v_gamma=0.8, v_lo=0.20, v_hi=0.95)
-
-
-def day_cfg():
-    return {
-        "ink-starry-verandah": dict(
-            kind="ink",
-            sky=(hx("#A9D3E4"), hx("#E4EEDF")),
-            clouds=[(170, 420, 1.1), (520, 700, 1.0), (200, 1000, 0.9)],
-            ground=WATER_DAY,
-            grade=WATER_DAY,
-            strips={
-                1: dict(grade=WATER_DAY, regions=[(0, 84, HILL_DAY)]),
-                2: dict(grade=SPRUCE_DAY),
-                3: dict(grade=OBJ_DAY, regions=[(139, 244, WOOD_DAY)]),
-                4: dict(grade=WOOD_DAY, regions=[(66, 88, GRASS_DAY)]),
-                5: dict(grade=WOOD_DAY),
-            },
-        ),
-    }
-
-
 # ---------- building one scene ----------
 
 def open_rgba(rel):
@@ -553,36 +512,12 @@ def build_evening_sky(scene, cfg, rng):
     return tall
 
 
-def build_day_sky(scene, cfg, rng):
-    """Day version of a night scene: flat pale-blue to cream dithered sky, borrowed ink clouds, graded ground."""
-    layer0 = open_rgba(scene["layers"][0]).convert("RGB")
-    g = C.ground_start(layer0)
-    sky = dither_gradient(PAGE_W, EXT + g, cfg["sky"])
-    donor = Image.open(SCENES / "ink-meadow-day" / "layer-0.webp").convert("RGB")
-    sprites = clean_clouds(donor, C.ground_start(donor) - 8, True)
-    for cx, cy, sc in cfg["clouds"]:
-        im, m = sprites[rng.randrange(len(sprites))]
-        size = (int(im.width * sc), int(im.height * sc))
-        im2, m2 = im.resize(size, Image.LANCZOS), m.resize(size, Image.LANCZOS)
-        if rng.random() < 0.5:
-            im2, m2 = im2.transpose(Image.FLIP_LEFT_RIGHT), m2.transpose(Image.FLIP_LEFT_RIGHT)
-        sky.paste(im2, (int(cx - size[0] / 2), int(cy - size[1] / 2)), m2)
-    tall = Image.new("RGB", (PAGE_W, PAGE_H))
-    tall.paste(sky, (0, 0))
-    tall.paste(grade(layer0.crop((0, g, PAGE_W, LAYER_H)), cfg["ground"]).convert("RGB"), (0, EXT + g))
-    return tall
-
-
-def build_scene(scene, mode, cfg, suffix, report):
+def build_scene(scene, cfg, suffix, report):
     sid = scene["id"]
     d = SCENES / sid
     rng = random.Random(f"evening-{sid}")
-    if mode == "evening":
-        src = scene["diorama"]
-        tall = build_evening_sky(scene, cfg, rng)
-    else:
-        src = scene.get("diorama_dark") or scene["diorama"]
-        tall = build_day_sky(scene, cfg, rng)
+    src = scene["diorama"]
+    tall = build_evening_sky(scene, cfg, rng)
     sky_name = f"sky-tall-{suffix}.webp"
     sky_q = C.save_webp_fit(tall, d / sky_name, C.SKY_BUDGET, method=6)
 
@@ -662,20 +597,15 @@ def main():
     scenes = json.loads(manifest.read_text())
     prev = Path(args.preview_dir)
     prev.mkdir(parents=True, exist_ok=True)
-    ev, dy = evening_cfg(), day_cfg()
+    ev = evening_cfg()
     report, pairs = [], []
     for scene in scenes:
         sid = scene["id"]
         if args.only and sid != args.only:
             continue
-        if sid in ev:
-            scene["diorama_dark"] = build_scene(scene, "evening", ev[sid], "dark", report)
-        elif sid in dy:
-            dark_block = scene.get("diorama_dark") or scene["diorama"]
-            day_block = build_scene(scene, "day", dy[sid], "day", report)
-            scene["diorama_dark"], scene["diorama"] = dark_block, day_block
-        else:
+        if sid not in ev:
             continue
+        scene["diorama_dark"] = build_scene(scene, ev[sid], "dark", report)
         pair = side_by_side(scene["diorama"], scene["diorama_dark"])
         pair.save(prev / f"{sid}.png")
         pairs.append(pair)

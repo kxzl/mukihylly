@@ -53,8 +53,8 @@ class ScenePlate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = notes.isEmpty
-        ? scene.title
-        : settingLabel(scene.title, notes.join(', '));
+        ? scene.name
+        : settingLabel(scene.name, notes.join(', '));
     final c = context.pencil.colors;
     return Semantics(
       inMutuallyExclusiveGroup: !locked,
@@ -87,7 +87,7 @@ class ScenePlate extends StatelessWidget {
               ),
               ExcludeSemantics(
                 child: Text(
-                  scene.title,
+                  scene.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: settingTitle(context),

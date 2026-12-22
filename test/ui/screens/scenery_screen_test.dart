@@ -55,6 +55,26 @@ Finder pencil(PencilGlyph glyph) =>
 
 void main() {
   group('plates', () {
+    testWidgets('a choice saved for a replaced scene stands on the new one', (
+      tester,
+    ) async {
+      final store = await pumpScenery(
+        tester,
+        settings: const AppSettings(scenery: 'ink-paper-aurora'),
+      );
+
+      final chosen = tester
+          .widgetList<ScenePlate>(find.byType(ScenePlate))
+          .where((p) => p.selected);
+      expect(chosen.map((p) => p.scene.id), ['pencil-northern-lights']);
+      expect(store.value.settings.scenery, 'ink-paper-aurora');
+
+      // A tap on it is the same choice, now saved with the new id.
+      await tester.tap(find.byKey(const ValueKey('pencil-northern-lights')));
+      await tester.pumpAndSettle();
+      expect(store.value.settings.scenery, 'pencil-northern-lights');
+    });
+
     testWidgets('every listed scene has one, and the random choice a mark', (
       tester,
     ) async {

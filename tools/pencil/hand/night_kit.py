@@ -1,8 +1,8 @@
-"""Shared things for the warm night samples: two palettes, the aurora, a cat, a dog, a table lantern, bits of crockery."""
+"""Shared things for the warm night scenes: two palettes, the aurora, a cat, a dog, a table lantern, bits of crockery."""
 import math
 
 import engine as H
-from engine import R, d, f, fill, hatch, lamp, line, mix, piece, poly, ring, soft, strokes, tooth
+from engine import R, d, f, fill, hatch, lamp, line, piece, ring, soft, strokes, tooth
 
 SPR_DAY = dict(deep='#2F4A44', mid='#3F6353', light='#7C9A6E', ink='#1E2F33', bark='#5B4538', snow='#FBF7EE')
 SPR_NIGHT = dict(deep='#2B2C42', mid='#3D4456', light='#6C6E7E', ink='#1E1B2E', bark='#3A2C38', snow='#A595B4')

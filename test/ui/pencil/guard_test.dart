@@ -142,15 +142,6 @@ void main() {
           isEmpty,
           reason: 'field focused with text',
         );
-
-        await tester.tap(find.byType(PencilSwitch).first);
-        await tester.pump(const Duration(milliseconds: 60));
-        expect(
-          _badLayers(_rootLayer(tester)),
-          isEmpty,
-          reason: 'switch thumb sliding',
-        );
-        await tester.pumpAndSettle();
       },
     );
   }
@@ -241,7 +232,7 @@ void main() {
           }
         }
       }
-      expect(drawn, 285, reason: '95 variants at 3 sizes');
+      expect(drawn, 258, reason: '86 variants at 3 sizes');
     });
   }
 

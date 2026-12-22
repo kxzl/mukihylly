@@ -6,7 +6,6 @@ const Map<String, String> stringsSv = {
   'catalogNeedsNewApp': 'Uppdatera appen för att få den senaste katalogen.',
   'scanNeedsNewApp': 'Uppdatera appen för att använda kameran.',
   'back': 'Tillbaka',
-  'comingLater': 'Kommer senare',
   'loading': 'Laddar katalogen.',
   'mugNotFound': 'Den här muggen finns inte i katalogen.',
   'navOverview': 'Översikt',

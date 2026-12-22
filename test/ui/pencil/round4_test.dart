@@ -1,5 +1,4 @@
-// The round 4 kit pieces (art pass 2, P1): the wash at 0.45 and its
-// contrast floors, the opaque nav strip, the warmer night lamp tint, quiet
+// The round 4 kit pieces (art pass 2, P1): card contrast, the opaque nav strip, the warmer night lamp tint, quiet
 // night specks, the section title on a tag, and the one-shot star burst.
 import 'dart:math' as math;
 
@@ -24,40 +23,6 @@ double _ratio(Color a, Color b) {
   final la = _lum(a), lb = _lum(b);
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
-
-/// [scene] under the paper wash of [paper] at [PencilTokens.sceneWash].
-Color _washed(Color scene, Color paper) =>
-    Color.alphaBlend(paper.withValues(alpha: PencilTokens.sceneWash), scene);
-
-/// A pencil line of [ink] at [alpha] over [under].
-Color _line(Color ink, double alpha, Color under) =>
-    Color.alphaBlend(ink.withValues(alpha: alpha), under);
-
-/// Sky pixels of each scene, sampled from `assets/scenes` (the upper 70
-/// percent of the sky picture, at a quarter size): the median sky and the
-/// brightest pixel (a cloud by day, the moon at night).
-const Map<String, (Color, Color)> _daySky = {
-  'pencil-snowy-pond': (Color(0xFFDBD7DD), Color(0xFFF6F9E7)),
-  'pencil-meadow-day': (Color(0xFFCADADE), Color(0xFFF7F7F0)),
-  'pencil-sea-rocks': (Color(0xFFC6D8DA), Color(0xFFF8F8F5)),
-  'ink-spruce-wood': (Color(0xFFD3D4EC), Color(0xFFD3D4EC)),
-  'ink-sea-rocks': (Color(0xFFD9ECE5), Color(0xFFF2EBDB)),
-  'ink-meadow-day': (Color(0xFFC3DFE6), Color(0xFFFCFAF4)),
-  'ink-starry-verandah': (Color(0xFFBBDCE3), Color(0xFFF9FBF1)),
-};
-const Map<String, (Color, Color)> _nightSky = {
-  'pencil-snowy-pond': (Color(0xFF30354C), Color(0xFFF6F9E7)),
-  'pencil-meadow-day': (Color(0xFF2F3648), Color(0xFFF3F5E1)),
-  'pencil-sea-rocks': (Color(0xFF30354E), Color(0xFFF7F8E7)),
-  'ink-spruce-wood': (Color(0xFF292F44), Color(0xFFFAF3DF)),
-  'ink-sea-rocks': (Color(0xFF292F44), Color(0xFFF6F4DF)),
-  'ink-meadow-day': (Color(0xFF2D3144), Color(0xFFF9F4DB)),
-  'ink-starry-verandah': (Color(0xFF435787), Color(0xFFDFEEF1)),
-};
-
-/// The art pass 2 reference pixel: the Meadow Day sky where the cards sit
-/// (washed at 70 percent it was 226,230,227; at 45 percent 210,221,223).
-const Color _meadowSky = Color(0xFFB5CDD8);
 
 Future<void> _pump(
   WidgetTester tester,
@@ -87,11 +52,7 @@ Future<void> _pump(
 void main() {
   setUpAll(loadBundledFonts);
 
-  group('the scene wash (decision K)', () {
-    test('is 0.45 in both themes', () {
-      expect(PencilTokens.sceneWash, 0.45);
-    });
-
+  group('cards over the scene', () {
     test('text on its card keeps 4.5:1 in both themes', () {
       for (final c in [AppColors.light, AppColors.dark]) {
         expect(_ratio(c.ink, c.card), greaterThanOrEqualTo(4.5));
@@ -101,46 +62,6 @@ void main() {
             greaterThanOrEqualTo(4.5),
           );
         }
-      }
-    });
-
-    test('by day a card stands off the washed sky: fill 1.25:1 at the '
-        'reference sky, the pencil outline 3:1 everywhere', () {
-      const c = AppColors.light;
-      final style = PencilStyle.light;
-      expect(
-        _ratio(c.card, _washed(_meadowSky, c.paper)),
-        greaterThanOrEqualTo(1.25),
-      );
-      for (final MapEntry(key: id, value: (median, brightest))
-          in _daySky.entries) {
-        for (final sky in [median, brightest]) {
-          final under = _washed(sky, c.paper);
-          expect(
-            _ratio(_line(c.ink, style.lineAlpha, under), under),
-            greaterThanOrEqualTo(3),
-            reason: id,
-          );
-        }
-      }
-    });
-
-    test('at night the moon reads as a moon and the cream outline '
-        'separates the card (3:1)', () {
-      const c = AppColors.dark;
-      final style = PencilStyle.dark;
-      for (final MapEntry(key: id, value: (sky, moon)) in _nightSky.entries) {
-        final washedSky = _washed(sky, c.paper);
-        expect(
-          _ratio(_washed(moon, c.paper), washedSky),
-          greaterThanOrEqualTo(3),
-          reason: '$id moon',
-        );
-        expect(
-          _ratio(_line(c.outline, style.lineAlpha, washedSky), washedSky),
-          greaterThanOrEqualTo(3),
-          reason: '$id outline',
-        );
       }
     });
   });

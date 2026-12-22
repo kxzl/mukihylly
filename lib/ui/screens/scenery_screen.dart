@@ -260,8 +260,8 @@ class _RandomThumb extends StatelessWidget {
       );
     }
     return SizedBox(
-      width: SceneThumb.width,
-      height: SceneThumb.height,
+      width: SceneThumbFrame.width,
+      height: SceneThumbFrame.height,
       child: TippedPrint(child: tile),
     );
   }

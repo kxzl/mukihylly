@@ -196,34 +196,3 @@ abstract final class PencilPrint {
     }
   }
 }
-
-/// Paints a print over the whole box (see [PencilPrint]).
-class PencilPrintPainter extends CustomPainter {
-  const PencilPrintPainter(this.style, this.kind);
-
-  final PencilStyle style;
-  final PencilPrintKind kind;
-
-  @override
-  void paint(Canvas canvas, Size size) =>
-      PencilPrint.paint(canvas, Offset.zero & size, kind, style);
-
-  @override
-  bool shouldRepaint(PencilPrintPainter old) =>
-      old.style != style || old.kind != kind;
-}
-
-/// A page sheet with a print of [kind] behind [child] (the floor sheet, the
-/// endpaper). It paints only the print: put the paper under it.
-class PencilPrintSheet extends StatelessWidget {
-  const PencilPrintSheet({super.key, required this.kind, this.child});
-
-  final PencilPrintKind kind;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: PencilPrintPainter(context.pencil, kind),
-    child: child,
-  );
-}

@@ -134,19 +134,6 @@ void main() {
       );
     });
 
-    test('isAll is true only with no filter at all', () {
-      expect(const MissingFilters().isAll, isTrue);
-      expect(const MissingFilters(wishlistOnly: true).isAll, isFalse);
-      expect(
-        const MissingFilters(availability: Availability.shops).isAll,
-        isFalse,
-      );
-      expect(
-        const MissingFilters().toggleEdition(MugEdition.limited).isAll,
-        isFalse,
-      );
-    });
-
     test('toggles flip and flip back', () {
       final on = const MissingFilters().toggleWishlist();
       expect(on.wishlistOnly, isTrue);

@@ -203,7 +203,6 @@ abstract final class PencilGrain {
     final c = style.colors;
     _dust(c.ink, style.grainAlpha);
     _speck(c.card, style.knockCoverage);
-    _speck(c.card, style.knockCoverage * PencilTokens.switchToothShare);
     _speck(c.plank, style.knockCoverage);
     for (final m in c.series) {
       _speck(style.toothOn(m), style.plateToothCoverage);

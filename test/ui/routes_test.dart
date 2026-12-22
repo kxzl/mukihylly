@@ -258,7 +258,6 @@ void main() {
       await open(tester, AppRoutes.scenery);
 
       expect(find.text(Strings.sceneryPlateRandomTitle), findsOneWidget);
-      expect(find.text(Strings.comingLater), findsNothing);
     });
   });
 

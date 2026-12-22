@@ -88,8 +88,7 @@ abstract interface class StandsUpWhileMoving {}
 ///
 /// Depth at rest: the crease is a valley fold (flat shadow bands on the floor
 /// under it), two paper supports hold the wall up at its sides, and the
-/// strips' shadows are strong enough to read. `BookTokens.restLean` (off)
-/// tips the wall and strips back at rest for the owner to try.
+/// strips' shadows are strong enough to read.
 ///
 /// End of the scroll: no stretch or glow ([PaperLiftScrollBehavior]); the
 /// floor sheet lifts its free edge a few dp instead ([PaperLift]), with a flat
@@ -270,8 +269,7 @@ class _BookPageState extends State<BookPage>
   /// True while [stand] runs from 1 to 0. On the way back from a push the
   /// page stands up as on a page change (`standInterval`), not as its fold
   /// played backwards.
-  bool get _folding =>
-      (_fold != null && _coverFolds) || (_driver?.folding ?? false);
+  bool get _folding => _fold != null && _coverFolds;
 
   /// False once the page pushed over this one goes back (a pop).
   bool _coverFolds = true;
@@ -295,7 +293,7 @@ class _BookPageState extends State<BookPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final driver = BookStandDriver.maybeOf(context);
-    if (!identical(driver?.stand, _driver?.stand) && driver?.folding == false) {
+    if (driver != null && !identical(driver.stand, _driver?.stand)) {
       // Shown again by a page change: maybe a critter this time.
       _pickGag();
     }
@@ -483,8 +481,7 @@ class _BookPageState extends State<BookPage>
           children: [
             // 1. The page sheet.
             CustomPaint(painter: BookPrintPainter(widget.print, dark: dark)),
-            // 2. The back wall: the sky, clipped to the panel. It leans back
-            //    behind `BookTokens.restLean`.
+            // 2. The back wall: the sky, clipped to the panel.
             Positioned(
               left: 0,
               right: 0,
@@ -493,12 +490,10 @@ class _BookPageState extends State<BookPage>
               child: _Parallax(
                 scroll: scroll,
                 factor: BookTokens.parallaxWall,
-                child: _RestLean(
-                  child: StandUp(
-                    depth: BookDepth.wall,
-                    shadow: const PaperShadow.none(),
-                    child: _Wall(panel: wall, scene: scene),
-                  ),
+                child: StandUp(
+                  depth: BookDepth.wall,
+                  shadow: const PaperShadow.none(),
+                  child: _Wall(panel: wall, scene: scene),
                 ),
               ),
             ),
@@ -935,23 +930,4 @@ class FloorSheetPainter extends CustomPainter {
       old.lift != lift ||
       old.pool != pool ||
       old.above != above;
-}
-
-/// Tips [child] back on its base by `BookTokens.restLeanDegrees` while
-/// `BookTokens.restLean` is on (a transform layer at rest, hence off by
-/// default); otherwise it is [child] itself.
-class _RestLean extends StatelessWidget {
-  const _RestLean({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!BookTokens.restLean || AppMotion.of(context).reduced) return child;
-    return Transform(
-      alignment: Alignment.bottomCenter,
-      transform: SceneDiorama.leanMatrix(BookTokens.restLeanDegrees),
-      child: child,
-    );
-  }
 }

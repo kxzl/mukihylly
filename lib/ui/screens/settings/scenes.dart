@@ -1,7 +1,6 @@
 import '../../../data/scene_pack_library.dart';
 import '../../../models/app_settings.dart';
 import '../../../models/scene_art.dart';
-import '../../../strings.dart';
 
 /// The four seasons of the northern year, by month: December to February is
 /// winter, March to May spring, June to August summer, September to November
@@ -66,12 +65,6 @@ class SceneInfo {
   /// True for a scene of the free scene pack: it is listed only while the
   /// pack is on the phone ([ScenePackLibrary]).
   final bool fromPack;
-
-  /// The line under the title: what kind of picture it is.
-  String get styleNote => switch (style) {
-    SceneStyleSet.ink => Strings.sceneryInkNote,
-    _ => Strings.sceneryPencilNote,
-  };
 
   /// The seasons this scene belongs to; empty means all year.
   final List<Season> seasons;

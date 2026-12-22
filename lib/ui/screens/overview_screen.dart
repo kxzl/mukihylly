@@ -5,7 +5,6 @@ import '../../data/catalog_repository.dart';
 import '../../data/collection_store.dart';
 import '../../models/eur_rates.dart';
 import '../../models/mug.dart';
-import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../book/book.dart';
 import '../catalog_scope.dart';
@@ -16,24 +15,13 @@ import 'overview/overview_stats.dart';
 import 'overview/overview_tiles.dart';
 import 'overview/printed.dart';
 
-/// The Overview as a page of its own: the body under a sign, with the
-/// dog-ear corner for Back. Home shows [OverviewBody] as its third tab.
-class OverviewScreen extends StatelessWidget {
-  const OverviewScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => OverviewBody(
-    header: BookHeader(title: Strings.overviewTitle, back: true),
-  );
-}
-
 /// The collection in numbers, as one page of the book (short crease): the
 /// worth printed big with a standing price tag, the counts as a printed
 /// ruled table, and each series as a mini step of tiny mugs with "n of m"
 /// printed over it.
 ///
 /// It builds its own [BookPage]. Home passes the page's [header] (the sign
-/// and the Settings ribbon) and the index [tabs]; [OverviewScreen] passes a
+/// and the Settings ribbon) and the index [tabs]; a page of its own passes a
 /// header with the dog-ear corner. With neither, the page has no chrome.
 // TODO(design): "N of M from the rough guide": M is the owned mugs, not the
 // catalog (README "Not decided" 4). The issue text does not say.

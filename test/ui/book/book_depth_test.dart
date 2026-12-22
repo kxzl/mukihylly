@@ -1,5 +1,5 @@
 // Stage depth at rest (art pass 4, P1): the valley fold and the sheet edge
-// of the floor, the stronger shadows, the resting lean behind its token,
+// of the floor, the stronger shadows, the upright strips at rest,
 // and a frozen run that plans late pieces.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -59,18 +59,12 @@ void main() {
   setUpAll(loadBundledFonts);
   tearDown(() {
     BookPreview.reset();
-    BookTokens.restLean = false;
   });
 
   test('the shadows are stronger than the first pass: alpha and offset', () {
     expect(BookTokens.shadowAlpha(dark: false), 0.18);
     expect(BookTokens.shadowAlpha(dark: true), 0.26);
     expect(BookTokens.shadowOffset, const Offset(5, 6));
-  });
-
-  test('the resting lean is off by default', () {
-    expect(BookTokens.restLean, isFalse);
-    expect(BookTokens.restLeanDegrees, 8);
   });
 
   group('the floor sheet', () {
@@ -192,7 +186,7 @@ void main() {
     expect(day.a, BookTokens.shadowAlphaDay);
   });
 
-  group('the resting lean', () {
+  group('the strips at rest', () {
     const art = SceneArt(
       sky: 'sc/sky.webp',
       front: 2,
@@ -231,34 +225,9 @@ void main() {
         )
         .transform;
 
-    testWidgets('off: strips are upright at the top of the page', (
-      tester,
-    ) async {
+    testWidgets('strips are upright at the top of the page', (tester) async {
       await pumpStrips(tester, 0);
       expect(stripMatrix(tester).isIdentity(), isTrue);
-    });
-
-    testWidgets('on: strips are tipped back at rest, and the scroll lean '
-        'runs on from that angle', (tester) async {
-      BookTokens.restLean = true;
-      await pumpStrips(tester, 0);
-      final rest = stripMatrix(tester);
-      expect(rest.isIdentity(), isFalse);
-      expect(
-        rest.storage,
-        SceneDiorama.leanMatrix(BookTokens.restLeanDegrees).storage,
-      );
-      // A top corner leans away: perspective shrinks it towards the centre.
-      final top = MatrixUtils.transformPoint(rest, const Offset(-200, -100));
-      expect(top.dx.abs(), lessThan(200));
-      await pumpStrips(tester, SceneDiorama.maxScroll);
-      final full = stripMatrix(tester);
-      final base = Matrix4.translationValues(
-        0,
-        -SceneDiorama.maxScroll * BookDepth.mid.parallax,
-        0,
-      )..multiply(SceneDiorama.leanMatrix(BookTokens.leanDegrees));
-      expect(full.storage, base.storage);
     });
   });
 

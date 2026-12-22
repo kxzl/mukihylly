@@ -46,7 +46,6 @@ abstract final class Strings {
   static String get back => _t('back', 'Back');
 
   /// A feature that is not built yet.
-  static String get comingLater => _t('comingLater', 'Coming later');
 
   /// Shown while the catalog is read for the first time.
   static String get loading => _t('loading', 'Loading the catalog.');

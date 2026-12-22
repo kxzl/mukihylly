@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/widgets/sub_page.dart';
 
 import '../../helpers/bundled_fonts.dart';
 
@@ -26,7 +26,29 @@ Future<List<(double, Rect)>> pumpSign(
             .copyWith(textScaler: TextScaler.linear(scale)),
         child: child!,
       ),
-      home: SubPage(title: title, body: const SizedBox()),
+      // The small sign beside the dog-ear, as a narrow header has it.
+      home: Scaffold(
+        body: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const DogEarBack(),
+                Expanded(
+                  child: Center(
+                    child: PencilSignTitle(
+                      title,
+                      size: PencilTokens.handJitterFrom,
+                      stringLength: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s),
+              ],
+            ),
+          ],
+        ),
+      ),
     ),
   );
   expect(tester.takeException(), isNull);

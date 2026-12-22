@@ -32,12 +32,4 @@ abstract final class MotionSpecs {
 
   /// Eye distance of the pop-up (prototype `pop-up`).
   static const double popUpPerspective = 600;
-
-  /// Eye distance of the sticky note flip (prototype `note-in`).
-  static const double notePerspective = 500;
-
-  /// The peel-off moves this far right and up, and turns this many degrees.
-  static const double notePeelDx = 48;
-  static const double notePeelDy = -36;
-  static const double notePeelDegrees = 14;
 }

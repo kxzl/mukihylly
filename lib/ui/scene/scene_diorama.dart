@@ -482,8 +482,8 @@ extension on SceneDiorama {
   }
 }
 
-/// Slides a book strip up by [factor] of the clamped scroll and, with
-/// `BookTokens.lean`, tips it back on its base up to
+/// Slides a book strip up by [factor] of the clamped scroll and tips it back
+/// on its base up to
 /// `BookTokens.leanDegrees` as the floor comes up over the stage. Only the
 /// transform changes; the strip is not rebuilt.
 class _BookStripScroll extends StatelessWidget {
@@ -503,18 +503,13 @@ class _BookStripScroll extends StatelessWidget {
     child: child,
     builder: (context, offset, child) {
       final at = SceneDiorama.clampScroll(offset);
-      final rest = BookTokens.restLean ? BookTokens.restLeanDegrees : 0.0;
       // Always the same Transform (the identity at 0), so the strip under it
       // is never torn down when the scroll leaves or comes back to the top.
-      if (at == 0 && rest == 0) {
+      if (at == 0) {
         return Transform(transform: Matrix4.identity(), child: child);
       }
-      // Tipped back (negative X, see `applyPerspective`) as the floor rises,
-      // from the resting lean (0 unless `BookTokens.restLean`) to
-      // `BookTokens.leanDegrees`.
-      final degrees = BookTokens.lean
-          ? rest + (BookTokens.leanDegrees - rest) * at / SceneDiorama.maxScroll
-          : rest;
+      // Tipped back (negative X, see `applyPerspective`) as the floor rises.
+      final degrees = BookTokens.leanDegrees * at / SceneDiorama.maxScroll;
       return Transform(
         alignment: Alignment.bottomCenter,
         transform: Matrix4.translationValues(0, -at * factor, 0)

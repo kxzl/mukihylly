@@ -470,7 +470,7 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           Widget page() => ColoredBox(
             color: dark ? AppColors.dark.paper : AppColors.light.paper,
-            child: PencilPrintSheet(
+            child: _PrintSheet(
               kind: kind,
               child: const Align(
                 alignment: Alignment.topLeft,
@@ -857,7 +857,7 @@ void main() {
         const SizedBox(
           width: 200,
           height: 200,
-          child: PencilPrintSheet(kind: PencilPrintKind.floor),
+          child: _PrintSheet(kind: PencilPrintKind.floor),
         ),
       );
       final p = PencilPrint.paintOf(PencilPrintKind.floor, PencilStyle.light);
@@ -973,4 +973,31 @@ double _worst(ByteData px, ui.Image img, Rect box, Color color, double ratio) {
   }
   rs.sort();
   return rs[(rs.length * 0.02).floor()];
+}
+
+/// A print sheet: the print of [kind] behind [child].
+class _PrintSheet extends StatelessWidget {
+  const _PrintSheet({required this.kind, this.child});
+
+  final PencilPrintKind kind;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _PrintPainter(context.pencil, kind), child: child);
+}
+
+class _PrintPainter extends CustomPainter {
+  const _PrintPainter(this.style, this.kind);
+
+  final PencilStyle style;
+  final PencilPrintKind kind;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      PencilPrint.paint(canvas, Offset.zero & size, kind, style);
+
+  @override
+  bool shouldRepaint(_PrintPainter old) =>
+      old.style != style || old.kind != kind;
 }

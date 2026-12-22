@@ -25,7 +25,7 @@ import 'page_curl.dart';
 /// context; the fade is the first 150 ms of it.
 ///
 /// Fits the `transitionsBuilder` of a `PageRouteBuilder`, and is what
-/// [PageTurnTransitionsBuilder] and [PageTurnRoute] call.
+/// [PageTurnRoute] calls.
 Widget buildPageTurnTransition(
   BuildContext context,
   Animation<double> animation,
@@ -190,31 +190,6 @@ class SlideEdgePainter extends CustomPainter {
   @override
   bool shouldRepaint(SlideEdgePainter oldDelegate) =>
       oldDelegate.colors != colors;
-}
-
-/// A [PageTransitionsBuilder] for the paper slide. Use it in
-/// `PageTransitionsTheme(builders: {TargetPlatform.android: ...})` so every
-/// `MaterialPageRoute` slides like a sheet of paper. (The page under it does
-/// not drift: only [PageTurnRoute] knows what is pushed over it.)
-class PageTurnTransitionsBuilder extends PageTransitionsBuilder {
-  const PageTurnTransitionsBuilder();
-
-  @override
-  Duration get transitionDuration => SlideMotion.duration;
-
-  @override
-  Duration get reverseTransitionDuration => SlideMotion.duration;
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return PaperSlideTransition(animation: animation, child: child);
-  }
 }
 
 /// A route that slides the page in like a sheet of paper.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,7 @@ import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
+import '../ui_scale.dart';
 
 /// Asks when the user got a mug: an exact day, only the year, or "I do not
 /// know". Returns the choice, or null when the user cancels. [added] is the day
@@ -47,6 +50,9 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
   /// How many years show at once in the list.
   static const int _yearsShown = 4;
 
+  /// The most the calendar's text grows on screen.
+  static const double _calendarText = 1.3;
+
   late OwnedSinceKind _kind;
   late DateTime _date;
   late int _year;
@@ -86,12 +92,39 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
     _ => const OwnedSince.unknown(),
   };
 
+  /// The calendar is drawn at its own size, not zoomed by the size step, and
+  /// its text grows less: its cells cannot grow, so more cuts the days and
+  /// the month.
+  Widget _calendar(BuildContext context, Widget child) {
+    final zoom = UiScale.factorOf(context);
+    final media = MediaQuery.of(context);
+    final size = media.size * zoom;
+    return FittedBox(
+      child: SizedBox.fromSize(
+        size: size,
+        child: MediaQuery(
+          data: media.copyWith(
+            size: size,
+            padding: media.padding * zoom,
+            viewPadding: media.viewPadding * zoom,
+            viewInsets: media.viewInsets * zoom,
+            textScaler: TextScaler.linear(
+              math.min(_calendarText, UiScale.textFactorOf(context)),
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickDay() async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: _first,
       lastDate: widget.today,
+      builder: (context, child) => _calendar(context, child!),
     );
     if (picked != null && mounted) {
       setState(() {
@@ -124,6 +157,7 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
                 label: '${Strings.ownedPickDay}: ${Strings.date(_date)}',
                 primary: false,
                 index: 1,
+                maxLines: 3,
                 onPressed: _pickDay,
               ),
             ),

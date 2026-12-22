@@ -202,17 +202,17 @@ void main() {
     final wish = find.widgetWithText(PencilChip, Strings.filterWishlist);
     await tester.tap(wish);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.wishlistEmpty), findsOneWidget);
 
     await tester.tap(tabLabel(Strings.navOverview));
     await tester.pumpAndSettle();
     expect(find.text(Strings.overviewOwned), findsOneWidget);
     // The hidden page does not show, take taps or speak.
-    expect(find.text(Strings.noMatchFilters), findsNothing);
+    expect(find.text(Strings.wishlistEmpty), findsNothing);
 
     await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.wishlistEmpty), findsOneWidget);
     expect(tester.widget<PencilChip>(wish).selected, isTrue);
   });
 

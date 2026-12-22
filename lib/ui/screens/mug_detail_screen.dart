@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/scene_art_source.dart';
+import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/eur_rates.dart';
@@ -24,6 +25,7 @@ import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
 import '../widgets/copies_tower.dart';
+import '../widgets/add_mug.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
@@ -149,7 +151,24 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     } else {
       mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
       if (mug == null) {
-        message = Center(child: Text(Strings.mugNotFound));
+        message = Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.m,
+              children: [
+                Text(Strings.mugNotFound, textAlign: TextAlign.center),
+                PencilButton(
+                  key: const ValueKey('not-found-find'),
+                  label: Strings.findMug,
+                  glyph: PencilGlyph.search,
+                  onPressed: () => openFindByName(context),
+                ),
+              ],
+            ),
+          ),
+        );
       } else {
         title = mug.localName;
       }
@@ -1046,12 +1065,7 @@ class _SlipFieldState extends State<_SlipField> {
                                     padding: const EdgeInsets.symmetric(
                                       vertical: _pad,
                                     ),
-                                    child: Text(
-                                      hint,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: style(c.inkSoft),
-                                    ),
+                                    child: Text(hint, style: style(c.inkSoft)),
                                   )
                                 : const SizedBox.shrink(),
                           ),
@@ -1158,8 +1172,12 @@ class _ValueFieldState extends State<_ValueField> {
     RegExp(r'^\d*[.,]?\d*$'),
   );
 
-  /// 25 for 25.0, else the number as it is.
-  static String _plain(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+  /// 25 for 25.0, else the number with the language's decimal mark. Typing
+  /// takes both marks, and the stored number does not change.
+  static String _plain(num v) {
+    if (v == v.roundToDouble()) return '${v.round()}';
+    return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
+  }
 
   @override
   void dispose() {

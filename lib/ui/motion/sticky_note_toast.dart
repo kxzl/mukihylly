@@ -120,7 +120,8 @@ class StickyNoteToast extends StatefulWidget {
   /// Shows a slip on the nearest [Overlay], near the bottom of the screen, so
   /// it never covers the title sign or the scene at the top of a page. Shown
   /// from inside a book page with tabs, it stands [BookTabs.insetOf] higher,
-  /// above the tabs. The height is read once: a slip shown on a pushed page
+  /// above the tabs. With [atTop] it stands at the top instead, for a page
+  /// whose main buttons are low. The height is read once: a slip shown on a pushed page
   /// that then pops back to Home stays where it was for the rest of its
   /// short hold. A slip that is still showing in the same overlay is
   /// replaced. The slip takes no touches, except that a slip with an
@@ -130,7 +131,7 @@ class StickyNoteToast extends StatefulWidget {
   ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
   /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
-  /// `MotionSpecs.noteHoldError` (4 s) and a slip with a button
+  /// `MotionSpecs.noteHoldError` (10 s) and a slip with a button
   /// `MotionSpecs.noteHoldUndo` (10 s).
   static StickyNoteToastHandle show(
     BuildContext context, {
@@ -142,6 +143,7 @@ class StickyNoteToast extends StatefulWidget {
     VoidCallback? onAction,
     String? stamp,
     VoidCallback? onGone,
+    bool atTop = false,
   }) {
     final Duration holdFor =
         hold ??
@@ -167,7 +169,11 @@ class StickyNoteToast extends StatefulWidget {
         // The tabs' room already holds the bottom safe area.
         final double base = nav > 0 ? nav : inset.bottom;
         return Positioned(
-          bottom: (keyboard > base ? keyboard : base) + AppSpacing.l,
+          // No gap: at Extra large every dp keeps it off the buttons.
+          top: atTop ? inset.top : null,
+          bottom: atTop
+              ? null
+              : (keyboard > base ? keyboard : base) + AppSpacing.l,
           left: 0,
           right: 0,
           child: IgnorePointer(
@@ -391,7 +397,29 @@ class _Note extends StatelessWidget {
     this.stampIn,
   });
 
+  /// The width of a short slip with no button.
   static const double _width = 176;
+
+  /// The most a wide slip takes, so it stays a slip on a tablet.
+  static const double _maxWidth = 420;
+
+  /// A message of more lines than this at [_width] gets the wide slip.
+  static const int _shortLines = 3;
+
+  /// True when the message would make a tall, thin slip.
+  bool _isLong(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: message,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: _width - 2 * AppSpacing.m);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    return lines > _shortLines;
+  }
 
   final String message;
   final PencilTint tint;
@@ -428,8 +456,13 @@ class _Note extends StatelessWidget {
               RubberStamp(text: stampText, thump: stampIn),
             ],
           );
+    // A slip with a button or a long text takes the page width: a thin one
+    // grows tall, covers the page and cuts its own button.
+    final double room = MediaQuery.sizeOf(context).width - 2 * AppSpacing.m;
     return SizedBox(
-      width: _width,
+      width: label != null || _isLong(context)
+          ? room.clamp(_width, _maxWidth)
+          : _width,
       child: CustomPaint(
         painter: SlipPainter(fill: colors.noteFill(tint), line: colors.pencil),
         child: Padding(
@@ -469,7 +502,14 @@ class _UndoTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      PencilButton(label: label, pullTab: true, onPressed: onPressed);
+      PencilButton(
+        label: label,
+        pullTab: true,
+        // Narrow sides keep it on one line, and the slip low.
+        tight: true,
+        maxLines: 3,
+        onPressed: onPressed,
+      );
 }
 
 /// A flat slip of paper: the fill and a pencil outline. No shadow, no tape.

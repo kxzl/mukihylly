@@ -150,7 +150,17 @@ class _ShelfViewState extends State<ShelfView> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.l),
-              child: Center(child: Text(Strings.shelfSeriesEmpty)),
+              child: Column(
+                spacing: AppSpacing.m,
+                children: [
+                  Text(Strings.shelfSeriesEmpty, textAlign: TextAlign.center),
+                  PencilButton(
+                    key: const ValueKey('series-show-all'),
+                    label: Strings.showAllMine,
+                    onPressed: () => setState(() => _series = null),
+                  ),
+                ],
+              ),
             ),
           )
         else ...[
@@ -406,7 +416,7 @@ class _SeriesFilterBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
+        vertical: AppSpacing.s,
       ),
       child: Align(
         alignment: AlignmentDirectional.centerStart,

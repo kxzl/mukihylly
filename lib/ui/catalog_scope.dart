@@ -19,6 +19,11 @@ class CatalogScope extends InheritedNotifier<CatalogRepository> {
     return scope!.notifier!.value;
   }
 
+  /// The repository, to load again from a gesture. Does not rebuild
+  /// [context].
+  static CatalogRepository repositoryOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<CatalogScope>()!.notifier!;
+
   /// The rates to convert with: the catalog's when it has some, else the
   /// built-in ones. Rebuilds when the catalog state changes.
   static EurRates ratesOf(BuildContext context) =>

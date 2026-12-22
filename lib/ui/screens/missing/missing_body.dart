@@ -167,7 +167,13 @@ class _MissingBodyState extends State<MissingBody> {
               child: Column(
                 spacing: AppSpacing.m,
                 children: [
-                  Text(Strings.noMatchFilters, textAlign: TextAlign.center),
+                  Text(
+                    _filters.wishlistOnly &&
+                            !base.any((m) => collection.isWishlisted(m.id))
+                        ? Strings.wishlistEmpty
+                        : Strings.noMatchFilters,
+                    textAlign: TextAlign.center,
+                  ),
                   PencilButton(
                     label: Strings.showAll,
                     primary: false,
@@ -429,7 +435,9 @@ class _Heart extends StatelessWidget {
           child: PencilStickerButton(
             size: _heartSize,
             glyph: PencilGlyph.wishlistOutline,
-            label: wished ? Strings.wishRemove : Strings.wishAdd,
+            label: wished
+                ? Strings.wishRemoveFor(mug.localName)
+                : Strings.wishAddFor(mug.localName),
             onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
           ),
         ),

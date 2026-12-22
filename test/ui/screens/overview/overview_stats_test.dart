@@ -333,9 +333,9 @@ void main() {
       };
       expect(text, {
         'en': '€20 (about NOK 232)',
-        'nb': '€20 (ca. NOK 232)',
-        'fi': '€20 (n. NOK 232)',
-        'sv': '€20 (ca NOK 232)',
+        'nb': '20\u00a0€ (ca. 232\u00a0NOK)',
+        'fi': '20\u00a0€ (n. 232\u00a0NOK)',
+        'sv': '20\u00a0€ (ca 232\u00a0NOK)',
       });
     });
 

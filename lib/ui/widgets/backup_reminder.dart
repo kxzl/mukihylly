@@ -5,9 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/backup_status.dart';
+import '../../models/app_settings.dart';
 import '../../strings.dart';
 import '../backup_scope.dart';
 import '../collection_scope.dart';
+import '../motion/motion_specs.dart';
 import '../motion/sticky_note_toast.dart';
 import '../routes.dart';
 import '../screens/settings/backup_actions.dart';
@@ -35,7 +37,7 @@ class BackupReminderHost extends StatefulWidget {
   static const Duration defaultDelay = Duration(seconds: 3);
 
   /// How long the note stays.
-  static const Duration hold = Duration(seconds: 9);
+  static const Duration hold = MotionSpecs.noteHoldUndo;
 
   /// How soon it looks again when it has to wait.
   static const Duration retry = Duration(seconds: 1);
@@ -147,6 +149,10 @@ class _BackupReminderHostState extends State<BackupReminderHost>
         tint: StickyTint.heart,
         isError: true,
         hold: BackupReminderHost.noticeHold,
+        // The first page's two big buttons are low: the note goes above.
+        atTop:
+            CollectionScope.of(context).entries.isEmpty &&
+            CollectionScope.of(context).settings.homeView == HomeView.shelf,
         actionLabel: restorable ? Strings.collectionNoticeAction : null,
         onAction: restorable
             ? () => Navigator.of(context).pushNamed(AppRoutes.safe)

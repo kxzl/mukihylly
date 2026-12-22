@@ -90,16 +90,31 @@ abstract final class Strings {
 
   /// The easter egg shows one of these, picked at random.
   static List<String> get allOwnedQuotes => [
-    'Every mug found and home. Your shelf is now a museum, and you are the '
-        'proud curator.',
-    'Full set! The kettle has been told, and it is already bracing for a lot of '
-        'overtime.',
-    'Complete! The hard part now is choosing which mug gets the first '
-        'coffee tomorrow.',
-    'You have them all. Somewhere, a cupboard door is quietly begging for '
-        'mercy.',
-    'Not a single mug left to hunt. Invite friends over and pretend you are '
-        'not watching how they hold the good ones.',
+    _t(
+      'allOwnedQuote1',
+      'Every mug found and home. Your shelf is now a museum, and you are the '
+          'proud curator.',
+    ),
+    _t(
+      'allOwnedQuote2',
+      'Full set! The kettle has been told, and it is already bracing for a lot '
+          'of overtime.',
+    ),
+    _t(
+      'allOwnedQuote3',
+      'Complete! The hard part now is choosing which mug gets the first coffee '
+          'tomorrow.',
+    ),
+    _t(
+      'allOwnedQuote4',
+      'You have them all. Somewhere, a cupboard door is quietly begging for '
+          'mercy.',
+    ),
+    _t(
+      'allOwnedQuote5',
+      'Not a single mug left to hunt. Invite friends over and pretend you are '
+          'not watching how they hold the good ones.',
+    ),
   ];
 
   /// A number on screen. Locale formats come later.
@@ -141,6 +156,9 @@ abstract final class Strings {
   /// The shelf is filtered to a series the user owns no mug of.
   static String get shelfSeriesEmpty =>
       _t('shelfSeriesEmpty', 'You do not own a mug from this series yet.');
+
+  /// Button on a series with none of the user's mugs.
+  static String get showAllMine => _t('showAllMine', 'Show all my mugs');
 
   // Mug detail.
 
@@ -217,20 +235,25 @@ abstract final class Strings {
     {'owned': owned, 'total': total},
   );
 
-  /// An amount of money, rounded to whole units, with thousands separated by
-  /// a comma. EUR gets its sign in front, the others their code.
+  /// An amount of money, rounded to whole units. English: "€1,234" and
+  /// "NOK 1,234". The other languages: "1 234 €", with spaces that do not
+  /// break.
   static String money(num amount, DisplayCurrency currency) {
+    final english = L10n.language == 'en';
     final digits = amount.round().abs().toString();
     final grouped = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        grouped.write(english ? ',' : '\u00a0');
+      }
       grouped.write(digits[i]);
     }
     final sign = amount.round() < 0 ? '-' : '';
-    return switch (currency) {
-      DisplayCurrency.eur => '$sign€$grouped',
-      _ => '$sign${currency.code} $grouped',
-    };
+    final euro = currency == DisplayCurrency.eur;
+    if (!english) {
+      return '$sign$grouped\u00a0${euro ? '€' : currency.code}';
+    }
+    return euro ? '$sign€$grouped' : '$sign${currency.code} $grouped';
   }
 
   /// A value the user typed, with its rough amount in the display currency:
@@ -1139,6 +1162,12 @@ abstract final class Strings {
   static String get noMatchFilters =>
       _t('noMatchFilters', 'No mugs match these filters.');
 
+  /// The wishlist filter with nothing on the wishlist.
+  static String get wishlistEmpty => _t(
+    'wishlistEmpty',
+    'Your wishlist is empty. Tap the heart on a mug to add it.',
+  );
+
   /// Filter chip: no availability filter.
   static String get filterAll => _t('filterAll', 'All');
 
@@ -1178,6 +1207,14 @@ abstract final class Strings {
 
   /// Tooltip of the heart on a mug that is on the wishlist.
   static String get wishRemove => _t('wishRemove', 'Take off my wishlist');
+
+  /// Spoken for the heart in a list row: [wishAdd] with the mug's name.
+  static String wishAddFor(String name) =>
+      _f('wishAddFor', 'Put {name} on my wishlist', {'name': name});
+
+  /// Spoken for the filled heart in a list row.
+  static String wishRemoveFor(String name) =>
+      _f('wishRemoveFor', 'Take {name} off my wishlist', {'name': name});
 
   // Mug detail: marks, value and copies.
 

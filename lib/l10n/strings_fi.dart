@@ -479,4 +479,13 @@ const Map<String, String> stringsFi = {
   'picturesGetting': 'Ladataan kuvia: {percent} %',
   'picturesStop': 'Keskeytä kuvien lataus',
   'picturesHere': 'Kuvat ovat puhelimessasi.',
+  'showAllMine': 'Näytä kaikki omat mukit',
+  'allOwnedQuote1': 'Kaikki mukit on löydetty ja kotona. Hyllysi on nyt museo, ja sinä olet sen ylpeä hoitaja.',
+  'allOwnedQuote2': 'Koko sarja koossa! Vedenkeittimelle on kerrottu, ja se varautuu jo ylitöihin.',
+  'allOwnedQuote3': 'Valmista! Nyt vaikeinta on valita, mikä muki saa huomenna ensimmäisen kahvin.',
+  'allOwnedQuote4': 'Sinulla on ne kaikki. Jossakin kaapin ovi anoo hiljaa armoa.',
+  'allOwnedQuote5': 'Yhtään mukia ei ole enää etsittävänä. Kutsu ystäviä kylään ja esitä, ettet katso, miten he pitelevät parhaita.',
+  'wishlistEmpty': 'Toivelistasi on tyhjä. Lisää muki napauttamalla sen sydäntä.',
+  'wishAddFor': 'Lisää {name} toivelistalleni',
+  'wishRemoveFor': 'Poista {name} toivelistaltani',
 };

@@ -12,6 +12,7 @@ import '../routes.dart';
 import '../screens/home_screen.dart' show canScan;
 import '../screens/scan_screen.dart';
 import '../screens/scanner_page.dart';
+import '../ui_scale.dart';
 
 /// The one way to add a mug: a note flap with two big buttons, the camera and
 /// the name, the same whether the scanner is on the phone or not. Opened by
@@ -118,6 +119,33 @@ class _Door extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = context.pencil.colors.ink;
     final spoken = '$title. $line';
+    final Widget words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: pencilLabelStyle(
+            context,
+            AppTextSizes.button,
+            ink,
+            weight: AppFontWeights.body,
+          ),
+        ),
+        Text(
+          line,
+          style: pencilLabelStyle(
+            context,
+            AppTextSizes.bodyLarge,
+            ink,
+            weight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+    final Widget icon = PencilIcon(glyph, size: AppIconSizes.large);
+    // With large text the words take the whole width: the icon goes above
+    // them, and at the largest sizes it goes, so both choices stay in view.
+    final large = UiScale.textFactorOf(context) >= BookTokens.largeTextScale;
     return PencilCard(
       index: index + 1,
       onTap: onTap,
@@ -127,37 +155,26 @@ class _Door extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       child: ExcludeSemantics(
-        child: Row(
-          spacing: AppSpacing.m,
-          children: [
-            PencilIcon(glyph, size: AppIconSizes.large),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: large
+            ? words
+            : UiScale.isRoomy(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    title,
-                    style: pencilLabelStyle(
-                      context,
-                      AppTextSizes.button,
-                      ink,
-                      weight: AppFontWeights.body,
-                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: icon,
                   ),
-                  Text(
-                    line,
-                    style: pencilLabelStyle(
-                      context,
-                      AppTextSizes.bodyLarge,
-                      ink,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
+                  words,
+                ],
+              )
+            : Row(
+                spacing: AppSpacing.m,
+                children: [
+                  icon,
+                  Expanded(child: words),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

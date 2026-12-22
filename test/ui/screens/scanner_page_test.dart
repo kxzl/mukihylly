@@ -49,7 +49,10 @@ class FakeRefresh extends CatalogRefresh {
   int checks = 0;
 
   /// What broke the last check.
-  DownloadFailure failure = DownloadFailure.offline;
+  DownloadFailure? failure = DownloadFailure.offline;
+
+  /// What the last check told the user.
+  String? error;
 
   /// Holds a check open until the test completes it.
   Completer<void>? hold;
@@ -58,7 +61,8 @@ class FakeRefresh extends CatalogRefresh {
   Manifest? get manifest => held;
 
   @override
-  RefreshState get state => RefreshState(RefreshPhase.failed, failure: failure);
+  RefreshState get state =>
+      RefreshState(RefreshPhase.failed, error: error, failure: failure);
 
   @override
   Future<RefreshState> checkNow() async {
@@ -270,6 +274,21 @@ void main() {
     expect(find.byType(ScanScreen), findsOneWidget);
     await back(tester);
     expect(find.byType(FindScreen), findsOneWidget);
+  });
+
+  testWidgets('a manifest that needs a newer app says to update, not to try '
+      'again later', (tester) async {
+    final rig = await pump(
+      tester,
+      before: (rig) => rig.refresh
+        ..held = null
+        ..failure = null
+        ..error = Strings.catalogNeedsNewApp,
+    );
+    await tap(tester, get);
+    expect(find.text(Strings.catalogNeedsNewApp), findsOneWidget);
+    expect(find.text(Strings.scanFailed), findsNothing);
+    expect(rig.files.downloads, 0);
   });
 
   testWidgets('progress, then the camera opens by itself', (tester) async {

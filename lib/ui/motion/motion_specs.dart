@@ -11,7 +11,7 @@ abstract final class MotionSpecs {
   static const Duration noteHold = Duration(milliseconds: 4000);
 
   /// How long an error toast stays: longer, so the text can be read.
-  static const Duration noteHoldError = Duration(milliseconds: 4000);
+  static const Duration noteHoldError = Duration(milliseconds: 10000);
 
   /// How long a toast with an Undo button stays: long enough to notice it and
   /// reach for it.

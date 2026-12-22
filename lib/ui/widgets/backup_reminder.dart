@@ -8,6 +8,7 @@ import '../../data/backup_status.dart';
 import '../../strings.dart';
 import '../backup_scope.dart';
 import '../collection_scope.dart';
+import '../motion/motion_specs.dart';
 import '../motion/sticky_note_toast.dart';
 import '../routes.dart';
 import '../screens/settings/backup_actions.dart';
@@ -35,7 +36,7 @@ class BackupReminderHost extends StatefulWidget {
   static const Duration defaultDelay = Duration(seconds: 3);
 
   /// How long the note stays.
-  static const Duration hold = Duration(seconds: 9);
+  static const Duration hold = MotionSpecs.noteHoldUndo;
 
   /// How soon it looks again when it has to wait.
   static const Duration retry = Duration(seconds: 1);

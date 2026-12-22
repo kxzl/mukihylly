@@ -53,6 +53,30 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final reader in [false, true]) {
+    testWidgets('an error slip waits 10 s (screen reader: $reader)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(accessibleNavigation: reader);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final context = await _host(tester);
+      final note = StickyNoteToast.show(
+        context,
+        message: 'That did not work.',
+        isError: true,
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 9500));
+      expect(note.isGone, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(note.isGone, isTrue);
+    });
+  }
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

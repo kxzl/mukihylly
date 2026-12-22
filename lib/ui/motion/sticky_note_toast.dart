@@ -130,7 +130,7 @@ class StickyNoteToast extends StatefulWidget {
   ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
   /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
-  /// `MotionSpecs.noteHoldError` (4 s) and a slip with a button
+  /// `MotionSpecs.noteHoldError` (10 s) and a slip with a button
   /// `MotionSpecs.noteHoldUndo` (10 s).
   static StickyNoteToastHandle show(
     BuildContext context, {

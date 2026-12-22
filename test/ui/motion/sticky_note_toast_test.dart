@@ -553,7 +553,7 @@ void main() {
     expect(pose.opacityAt(2), 0);
   });
 
-  testWidgets('an error note and an info note stay 4 s', (
+  testWidgets('an error note stays 10 s and an info note 4 s', (
     WidgetTester tester,
   ) async {
     await pumpHost(tester);
@@ -568,10 +568,10 @@ void main() {
     await tester.pump(ms(220));
     await tester.pump(ms(1));
     // Still at rest just before its time is up.
-    await tester.pump(ms(3999));
+    await tester.pump(ms(9999));
     expect(box.animation.value, 1);
     expect(error.isGone, isFalse);
-    // The peel-off starts at 4 s and takes 180 ms.
+    // The peel-off starts at 10 s and takes 180 ms.
     await tester.pump(ms(1));
     await tester.pump(ms(90));
     expect(box.animation.value, inExclusiveRange(1.2, 1.8));

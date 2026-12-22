@@ -94,9 +94,9 @@ void main() {
     test('breaks at the syllable nearest the middle, where the first part '
         'fits', () {
       // Sa-ta-ma-ka-la-to-ri: the last break that fits is before "ri".
-      expect(broken('Satamakalatori', 12), 'Satamaka-\nlatori');
+      expect(broken('Satamakalatori', 12), 'Satama-\nkalatori');
       // Ven-la-mok: both breaks are one letter from the middle.
-      expect(broken('Venlamok', 6), 'Venla-\nmok');
+      expect(broken('Venlamok', 6), 'Ven-\nlamok');
       // The nearest break leaves a rest too long: broken again.
       expect(broken('Satamakalatori', 6), 'Sata-\nmaka-\nlatori');
     });

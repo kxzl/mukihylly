@@ -107,6 +107,7 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
   /// Takes the mug off the shelf or the wishlist.
   void _remove() {
     final store = CollectionScope.storeOf(context);
+    if (refuseIfReadOnly(context, store)) return;
     final old = store.value.entryOf(mugId);
     if (old == null) return;
     _forget();
@@ -811,6 +812,7 @@ class _OwnedSinceRow extends StatelessWidget {
 
   Future<void> _edit(BuildContext context) async {
     final store = CollectionScope.storeOf(context);
+    if (refuseIfReadOnly(context, store)) return;
     final now = DateTime.now();
     final chosen = await showOwnedSinceSheet(
       context,
@@ -965,6 +967,9 @@ class _SlipFieldState extends State<_SlipField> {
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
+    final store = CollectionScope.storeOf(context);
+    // A session that saves nothing takes no typing: a tap says why.
+    final locked = store.readOnly;
     final hint = widget.hint;
     final suffix = widget.suffix;
     final end = widget.textAlign == TextAlign.end;
@@ -1032,6 +1037,10 @@ class _SlipFieldState extends State<_SlipField> {
                             key: widget.fieldKey,
                             controller: widget.controller,
                             onChanged: widget.onChanged,
+                            readOnly: locked,
+                            onTap: locked
+                                ? () => refuseIfReadOnly(context, store)
+                                : null,
                             keyboardType: widget.keyboardType,
                             inputFormatters: widget.inputFormatters,
                             textAlign: widget.textAlign,
@@ -1246,10 +1255,14 @@ class _HowMany extends StatelessWidget {
   final String mugId;
   final int extra;
 
+  void _set(BuildContext context, int count) {
+    final store = CollectionScope.storeOf(context);
+    if (!refuseIfReadOnly(context, store)) store.setDuplicates(mugId, count);
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final store = CollectionScope.storeOf(context);
     final stepper = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.s,
@@ -1260,9 +1273,7 @@ class _HowMany extends StatelessWidget {
           label: Strings.fewerCopies,
           size: DetailBookTokens.stepper,
           index: 0,
-          onPressed: extra > 0
-              ? () => store.setDuplicates(mugId, extra - 1)
-              : null,
+          onPressed: extra > 0 ? () => _set(context, extra - 1) : null,
         ),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 32),
@@ -1283,7 +1294,7 @@ class _HowMany extends StatelessWidget {
           size: DetailBookTokens.stepper,
           index: 1,
           onPressed: extra < CollectionEntry.maxDuplicates
-              ? () => store.setDuplicates(mugId, extra + 1)
+              ? () => _set(context, extra + 1)
               : null,
         ),
       ],

@@ -20,7 +20,7 @@ final Expando<_Removed> _removed = Expando<_Removed>('removedMark');
 
 /// True, with a note that says why, when the session saves nothing: a mark
 /// would only look kept.
-bool _locked(BuildContext context, CollectionStore store) {
+bool refuseIfReadOnly(BuildContext context, CollectionStore store) {
   if (!store.readOnly) return false;
   _problem(context, Strings.collectionLocked(moveFailed: store.moveFailed));
   return true;
@@ -37,7 +37,7 @@ void _problem(BuildContext context, String message) => StickyNoteToast.show(
 /// entry back exactly as it was (value, copies, date, note, photo).
 void removeMark(BuildContext context, String mugId) {
   final store = CollectionScope.storeOf(context);
-  if (_locked(context, store)) return;
+  if (refuseIfReadOnly(context, store)) return;
   final old = store.value.entryOf(mugId);
   if (old == null) return;
   // Before the removal, and until the note is gone: the photo stays.
@@ -80,7 +80,7 @@ void toggleMark(
   bool note = true,
 }) {
   final store = CollectionScope.storeOf(context);
-  if (_locked(context, store)) return;
+  if (refuseIfReadOnly(context, store)) return;
   if (store.value.markOf(mugId) == mark) {
     removeMark(context, mugId);
     return;

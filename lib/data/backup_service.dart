@@ -446,11 +446,16 @@ class BackupService {
     }
   }
 
-  /// [recoverImport] while the app runs: no photo is saved meanwhile.
-  static Future<void> _recoverNow(Directory documents) => PhotoStore.alone(
-    documents.path,
-    () => recoverImport(documents, atStart: false),
-  );
+  /// [recoverImport] while the app runs: no photo is saved meanwhile. Throws
+  /// when the side folder is still there: after a swap its photos would go to
+  /// the wrong collection.
+  static Future<void> _recoverNow(Directory documents) =>
+      PhotoStore.alone(documents.path, () async {
+        await recoverImport(documents, atStart: false);
+        if ((await _namesIn(documents)).contains('$_photosFolder.old')) {
+          throw const FileSystemException('An old import is not finished');
+        }
+      });
 
   Future<SetAsideCollection> _apply(BackupPreview preview) async {
     // Nothing can be written: the photos are not touched either.

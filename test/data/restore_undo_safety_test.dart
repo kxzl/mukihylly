@@ -436,6 +436,65 @@ void main() {
     });
   });
 
+  test(
+    'photos of an old import that was cut off never go to the copy',
+    () async {
+      final pack = await phone.copy('copy', ['b', 's']);
+      for (final how in [
+        DiskFailure.kill,
+        DiskFailure.error,
+        DiskFailure.stat,
+        DiskFailure.list,
+        DiskFailure.read,
+      ]) {
+        for (var at = 0; ; at++) {
+          phone.docs.deleteSync(recursive: true);
+          phone.docs.createSync();
+          phone.seed(['a', 's']);
+          final (store, _) = await phone.open();
+          // The start could not put them back.
+          Directory('${phone.docs.path}/photos')
+              .renameSync('${phone.docs.path}/photos.old');
+          final disk = FailingDisk(how, at);
+          await disk.run(() async {
+            final documents = Directory(phone.docs.path);
+            final service = BackupService(
+              store: store,
+              documents: () async => documents,
+              temp: () async => documents,
+              run: <T>(job) async => job(),
+            );
+            try {
+              await phone.bringBack(service, pack);
+            } on Exception {
+              // Said to the user.
+            }
+          });
+          store.dispose();
+          final (next, _) = await phone.open();
+          final reason = '$how at $at (${disk.where})';
+          final mine = next.value.isOwned('a');
+          expect(
+            phone.tree()['photos/s.webp'],
+            mine ? 's of mine' : 's of copy',
+            reason: reason,
+          );
+          final folder = mine ? 'photos' : 'set_aside/photos.bad';
+          expect(
+            [
+              for (final id in ['a', 's']) phone.tree()['$folder/$id.webp'],
+            ],
+            ['a of mine', 's of mine'],
+            reason: reason,
+          );
+          next.dispose();
+          if (!disk.hit) break;
+        }
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
   test('a copy to the folder fails when the kept collections cannot be '
       'listed', () async {
     phone.seed(['a', 's']);

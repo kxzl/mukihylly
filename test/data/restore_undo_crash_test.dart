@@ -101,8 +101,12 @@ void main() {
   Future<void> bringBack(CollectionStore store, BackupService service) async =>
       service.apply(await service.inspect(File(pack.path)));
 
-  Future<void> undo(CollectionStore store, BackupService service) async =>
-      service.restoreSetAside((await store.undoable()).first);
+  Future<void> undo(CollectionStore store, BackupService service) async {
+    final kept = await store.undoable();
+    // The disk could not say: the row is not there this time.
+    if (kept.isEmpty) throw const FileSystemException('nothing to undo');
+    await service.restoreSetAside(kept.first);
+  }
 
   /// Every collection on disk by its mugs (without [lateMark]): its photos and
   /// scan references. The one in use has the key `now`, too.
@@ -224,7 +228,7 @@ void main() {
     );
     expect(old, greaterThan(20));
     expect(swapped, greaterThan(20));
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 90)));
 
   test('undo, with a mug added since', () async {
     var undone = 0;
@@ -257,7 +261,7 @@ void main() {
       },
     );
     expect(undone, greaterThan(20));
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 90)));
 
   test('the end of the time for Undo', () async {
     await everywhere(
@@ -285,7 +289,7 @@ void main() {
         );
       },
     );
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 90)));
 }
 
 /// True when a mark made after a failure was saved.

@@ -10,8 +10,8 @@ import 'package:mukihylly/models/collection_entry.dart';
 
 import '../helpers/failing_disk.dart';
 
-/// Bringing a copy back, its Undo, and the end of the time for Undo, with every
-/// kind of failure at every change on disk, and one more at every change of
+/// Bringing a copy back, its Undo, the end of the time for Undo, and "Delete
+/// these", with every kind of failure at every change on disk, and one more at every change of
 /// the start after it. Each collection must be there in full with its own
 /// photos and scan references, or (the copy only) not at all.
 ///
@@ -294,6 +294,46 @@ void main() {
         );
       },
     );
+  }, timeout: const Timeout(Duration(minutes: 90)));
+
+  test('the user deletes the kept collection', () async {
+    var gone = 0;
+    var stayed = 0;
+    await everywhere(
+      'delete',
+      now: DateTime(2027, 2, 10),
+      before: () async {
+        seed();
+        await session(DiskFailure.none, 0, action: bringBack);
+      },
+      action: (store, service) async {
+        final kept = await store.undoable();
+        if (kept.isEmpty) throw const FileSystemException('no row');
+        await service.deleteKept(kept.single);
+      },
+      check: (reason, {required done}) {
+        final all = collections();
+        expect(all['now'], {'mugs': 'b,s'}, reason: reason);
+        expect(all['b,s'], b, reason: reason);
+        expect(all['d,s'], d, reason: reason);
+        if (all.containsKey('a,s')) {
+          stayed++;
+          expect(done, isFalse);
+          expect(all['a,s'], a, reason: reason);
+        } else {
+          gone++;
+          expect(
+            tree().keys.where(
+              (k) => k.contains('.bad.2') || k.contains('undo'),
+            ),
+            isEmpty,
+            reason: reason,
+          );
+        }
+      },
+    );
+    expect(gone, greaterThan(20));
+    expect(stayed, greaterThan(5));
   }, timeout: const Timeout(Duration(minutes: 90)));
 }
 

@@ -184,6 +184,13 @@ const Map<String, String> stringsFi = {
   'switchBackTitle':
       'Palauta mukit, jotka sinulla oli, ennen kuin painoit ”Kumoa”',
   'switchBackYes': 'Palauta ne',
+  'keptPastState': 'Aiemmat mukisi: tilanne {date} ({mugs}). Voit poistaa ne, jos et tarvitse niitä.',
+  'deleteKept': 'Poista nämä',
+  'deleteKeptTitle': 'Poistetaanko nämä mukit?',
+  'deleteKeptBody': 'Mukit, jotka sinulla oli {date} ({mugs}), ja niiden kuvat poistetaan tästä puhelimesta. Nykyiset mukisi säilyvät. Tätä ei voi kumota.',
+  'deleteKeptDone': 'Aiemmat mukisi on poistettu.',
+  'deleteKeptFailed': 'Poistaminen ei onnistunut. Mitään ei muutettu.',
+  'mugsBusy': 'Mukejasi käsitellään juuri nyt. Yritä hetken päästä uudelleen.',
   'undoRestoreDone': 'Aiemmat mukisi ovat taas täällä.',
   'phoneFull': 'Puhelimen muisti on täynnä. Mitään ei muutettu. Vapauta tilaa ja yritä uudelleen.',
   'copyBusy': 'Kopiota tallennetaan juuri nyt. Yritä hetken päästä uudelleen.',

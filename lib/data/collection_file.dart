@@ -38,6 +38,9 @@ import 'personal_refs.dart';
 ///   good. An older app version does not know the mark: to it this is a
 ///   set-aside collection like any other. The mark holds the hash of its
 ///   collection file, so it never speaks for another one.
+/// - **Delete these** ([deleteKept]) deletes one such collection because the
+///   user said so, in the order [tidy] uses: the collection file first, in one
+///   step. What a stop after that leaves is waste for the next start.
 ///
 /// The user's own scan references (`personal_refs.bin`) move along with a
 /// collection that is kept for Undo: `personal_refs.bin.bad.M` next to the
@@ -306,11 +309,17 @@ class CollectionFile {
   /// Swaps the set-aside (or [staged]) collection [aside] and its photos with
   /// the current ones, which are set aside instead, as [to]. `user_data.json`
   /// must be up to date. With [undoAt], the replaced collection is kept for
-  /// [undoKept] from then, else for good.
+  /// [undoKept] from then, else for good; [byUndo] is kept with it (see
+  /// [UndoMark]).
   /// Throws, changing nothing, when the swap cannot begin. Returns false when
   /// it began but could not be finished ([finishRestore] does it at the next
   /// start).
-  Future<bool> restore(File aside, {required File to, DateTime? undoAt}) async {
+  Future<bool> restore(
+    File aside, {
+    required File to,
+    DateTime? undoAt,
+    bool byUndo = false,
+  }) async {
     final names = await _namesIn(await _setAsideDir());
     // Swapped or deleted since it was listed: there is nothing to put back.
     if (!names.contains(_nameOf(aside))) {
@@ -335,6 +344,7 @@ class CollectionFile {
         'to': _nameOf(to),
         if (undoAt != null) ...{
           'undoAt': undoAt.toIso8601String(),
+          'byUndo': byUndo,
           'sha256': await _hashOf(await _file()),
           'refs': here.contains(PersonalRefs.fileName),
         },
@@ -358,6 +368,7 @@ class CollectionFile {
         final at = json['undoAt'];
         final hash = json['sha256'];
         final refs = json['refs'];
+        final byUndo = json['byUndo'];
         final seen = json['seen'];
         final counted = json['counted'];
         return (
@@ -366,6 +377,7 @@ class CollectionFile {
           undoAt: at is String ? DateTime.tryParse(at) : null,
           hash: hash is String ? hash : null,
           refs: refs is bool ? refs : null,
+          byUndo: byUndo is bool ? byUndo : from != _stagedName,
           seen: seen is String ? DateTime.tryParse(seen) : null,
           counted: Duration(minutes: counted is int ? counted : 0),
         );
@@ -383,7 +395,7 @@ class CollectionFile {
       final parsed = await _readMark(aside);
       return parsed == null
           ? null
-          : (at: parsed.undoAt!, byUndo: parsed.from != _stagedName);
+          : (at: parsed.undoAt!, byUndo: parsed.byUndo);
     } catch (_) {
       return null;
     }
@@ -412,7 +424,7 @@ class CollectionFile {
   /// as many of everything [measure] counts, and as many photos. That time is
   /// counted from start to start, at most [_mostPerStart] each, and begins
   /// again when the clock went back or jumped more than [undoKept] ahead. While
-  /// anything here is damaged or cannot be read, nothing goes.
+  /// anything here is damaged or cannot be read, no collection goes.
   ///
   /// [measure] counts what is in a collection document, null when it is not
   /// one. Never throws; what is left is deleted at a later start.
@@ -425,6 +437,22 @@ class CollectionFile {
       final dir = await _setAsideDir();
       final names = await _namesIn(dir);
       final marks = names.where(_undoName.hasMatch).toList();
+      if (marks.isEmpty) return;
+      File asideOf(String mark) => File(
+        '${dir.path}/$_fileName'
+        '${mark.substring('undo'.length, mark.length - '.json'.length)}',
+      );
+      // Left of a delete that was cut off: no collection to compare.
+      for (final name in marks.toList()) {
+        final aside = asideOf(name);
+        if (names.contains(_nameOf(aside))) continue;
+        marks.remove(name);
+        try {
+          await _deleteWaste(aside, names);
+        } catch (_) {
+          // A later start tries again.
+        }
+      }
       if (marks.isEmpty) return;
       final current = await _file();
       final here = await _contents(
@@ -441,31 +469,16 @@ class CollectionFile {
         kept[name] = its;
       }
       for (final name in marks) {
-        final suffix = name.substring(
-          'undo'.length,
-          name.length - '.json'.length,
-        );
-        final aside = File('${dir.path}/$_fileName$suffix');
-        final its = kept[_nameOf(aside)];
+        final aside = asideOf(name);
+        final its = kept[_nameOf(aside)]!;
         try {
-          if (its != null) {
-            var enough = true;
-            for (var i = 0; i < its.length; i++) {
-              if (here[i] < its[i]) enough = false;
-            }
-            if (!await _over(aside, now, enough: enough)) continue;
-            await _delete(aside);
+          var enough = true;
+          for (var i = 0; i < its.length; i++) {
+            if (here[i] < its[i]) enough = false;
           }
-          // The collection file goes first: without it these are waste.
-          final mark = _undoMarkOf(aside);
-          for (final e in [
-            photosOf(aside),
-            refsOf(aside),
-            File('${mark.path}.part'),
-            mark,
-          ]) {
-            if (names.contains(_nameOf(e))) await _delete(e);
-          }
+          if (!await _over(aside, now, enough: enough)) continue;
+          await _delete(aside);
+          await _deleteWaste(aside, names);
         } catch (_) {
           // This one stays; a later start tries again.
         }
@@ -473,6 +486,58 @@ class CollectionFile {
     } catch (_) {
       // Not everything can be read: nothing goes.
     }
+  }
+
+  /// Deletes what belongs to the kept collection [aside], whose own file is
+  /// gone: that one goes first, so what is left can never be brought back in
+  /// part. The mark goes last: it tells a later start that this is waste.
+  /// [names] is what the set-aside folder holds.
+  Future<void> _deleteWaste(File aside, Set<String> names) async {
+    final mark = _undoMarkOf(aside);
+    for (final e in [
+      photosOf(aside),
+      refsOf(aside),
+      File('${mark.path}.part'),
+      mark,
+    ]) {
+      if (names.contains(_nameOf(e))) await _delete(e);
+    }
+  }
+
+  /// Deletes the kept collection [aside] with its photos and scan references,
+  /// because the user said so. Call it in the queue of saves and swaps. Throws,
+  /// changing nothing, when it is not the one that was kept at [at], when
+  /// [isSame] says no to its document, when it is still promised at [now]
+  /// ([promiseEnd]), or when its file cannot be deleted. After that it is gone;
+  /// what cannot be deleted then is left to [tidy].
+  Future<void> deleteKept(
+    File aside, {
+    required DateTime at,
+    required DateTime now,
+    required bool Function(String document) isSame,
+  }) async {
+    final names = await _namesIn(await _setAsideDir());
+    final mark = await _readMark(aside);
+    if (names.contains(_journalName) ||
+        mark == null ||
+        mark.undoAt != at ||
+        now.isBefore(promiseEnd(at)) ||
+        !isSame(utf8.decode(await aside.readAsBytes()))) {
+      throw FileSystemException('Not one to delete', aside.path);
+    }
+    await _delete(aside);
+    try {
+      await _deleteWaste(aside, names);
+    } catch (_) {
+      // The next start deletes the rest.
+    }
+  }
+
+  /// When the promise for a collection kept at [at] is over: the last day,
+  /// which the user is shown, is a whole one.
+  static DateTime promiseEnd(DateTime at) {
+    final until = at.add(undoKept);
+    return DateTime(until.year, until.month, until.day + 1);
   }
 
   /// What the collection [file] with the photos in [folder] holds: what
@@ -510,10 +575,9 @@ class CollectionFile {
     final counted = !enough || gap.isNegative || gap > undoKept
         ? Duration.zero
         : mark.counted + (gap < _mostPerStart ? gap : _mostPerStart);
-    // The last day is a whole one.
-    final until = mark.undoAt!.add(undoKept);
-    final end = DateTime(until.year, until.month, until.day + 1);
-    if (counted >= _mustCount && !now.isBefore(end)) return true;
+    if (counted >= _mustCount && !now.isBefore(promiseEnd(mark.undoAt!))) {
+      return true;
+    }
     // Once a day is often enough.
     final sameDay =
         seen.year == now.year && seen.month == now.month && seen.day == now.day;
@@ -673,7 +737,8 @@ class CollectionFile {
   }
 }
 
-/// When a collection was replaced, and whether an Undo did it (else a copy).
+/// When a collection was replaced, and whether the button "Undo" did it (else
+/// a copy, or "Get them back", which takes an Undo back).
 typedef UndoMark = ({DateTime at, bool byUndo});
 
 /// `restore.json` and the undo mark it becomes. [refs] says whether the
@@ -685,6 +750,7 @@ typedef _Journal = ({
   DateTime? undoAt,
   String? hash,
   bool? refs,
+  bool byUndo,
   DateTime? seen,
   Duration counted,
 });

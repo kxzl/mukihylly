@@ -19,6 +19,7 @@ String backupProblemText(BackupProblem problem) => switch (problem) {
   BackupProblem.badCollection => Strings.importBadCollection,
   BackupProblem.newerVersion => Strings.importNewer,
   BackupProblem.unreadable => Strings.importUnreadable,
+  BackupProblem.notReplaced => Strings.importFailed,
   BackupProblem.phoneFull => Strings.phoneFull,
 };
 

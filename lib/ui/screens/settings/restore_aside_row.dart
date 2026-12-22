@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../../../data/collection_store.dart';
 import '../../../strings.dart';
 import '../../collection_scope.dart';
+import '../../pencil/pencil.dart';
 import 'backup_actions.dart';
+import 'delete_kept.dart';
 import 'note_row.dart';
 import 'printed_panel.dart';
 import 'setting_text.dart';
@@ -15,9 +17,12 @@ import 'setting_text.dart';
 /// set-aside collection" row with its date and mug count. A tap asks first;
 /// the restore keeps the current collection aside, so nothing is lost.
 class RestoreAsideRow extends StatefulWidget {
-  const RestoreAsideRow({super.key, required this.child});
+  const RestoreAsideRow({super.key, required this.child, this.onDeleted});
 
   final Widget child;
+
+  /// Called after the user deleted a kept collection.
+  final VoidCallback? onDeleted;
 
   @override
   State<RestoreAsideRow> createState() => _RestoreAsideRowState();
@@ -28,6 +33,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
   List<SetAsideCollection> _undoable = const [];
   Object? _entries;
   bool _working = false;
+  bool _asking = false;
 
   @override
   void didChangeDependencies() {
@@ -64,6 +70,20 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
     if (mounted) await _look();
   }
 
+  /// "Delete these": only for a collection whose promised day is over.
+  Future<void> _delete(SetAsideCollection aside) async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      if (await askDeleteKept(context, aside) && mounted) {
+        widget.onDeleted?.call();
+      }
+    } finally {
+      _asking = false;
+    }
+    if (mounted) await _look();
+  }
+
   @override
   Widget build(BuildContext context) {
     final aside = _aside;
@@ -87,14 +107,20 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
             title: a.byUndo
                 ? Strings.switchBackTitle
                 : Strings.undoRestoreTitle,
-            state: Strings.undoRestoreState(
-              a.at,
-              a.state.ownedCount,
-              a.until!,
-              wanted: a.state.wishlistIds.length,
-            ),
+            state: _stateOf(a),
             arrow: true,
             onTap: () => _restore(a),
+            actions: [
+              if (a.deletable)
+                PencilButton(
+                  pullTab: true,
+                  primary: false,
+                  label: Strings.deleteKept,
+                  // Two rows can have the same button: say which mugs.
+                  semanticLabel: settingLabel(Strings.deleteKept, _stateOf(a)),
+                  onPressed: () => _delete(a),
+                ),
+            ],
           ),
         ],
         if (notice != null) ...[
@@ -121,5 +147,14 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
         ],
       ],
     );
+  }
+
+  /// What was on the phone and when, and how long it stays or that it may go.
+  static String _stateOf(SetAsideCollection a) {
+    final owned = a.state.ownedCount;
+    final wanted = a.state.wishlistIds.length;
+    return a.deletable
+        ? Strings.keptPastState(a.at, owned, wanted: wanted)
+        : Strings.undoRestoreState(a.at, owned, a.until!, wanted: wanted);
   }
 }

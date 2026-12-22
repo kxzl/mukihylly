@@ -535,6 +535,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
             mark?.at ?? await f.lastModified(),
             until: mark?.at.add(CollectionFile.undoKept),
             byUndo: mark?.byUndo ?? false,
+            deletable:
+                mark != null &&
+                !_now().isBefore(CollectionFile.promiseEnd(mark.at)),
           ),
         );
       } catch (_) {
@@ -552,10 +555,11 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// [readOnly] and the next start finishes it.
   Future<void> restoreSetAside(SetAsideCollection aside) async {
     final undo = aside.until != null;
+    // The button of a row is "Undo", or "Get them back" when an Undo made it.
     final replaced = await _swap(
       () async => aside.file,
       keepForUndo: undo,
-      byUndo: true,
+      byUndo: !aside.byUndo,
     );
     _swapped(replaced, from: aside.file);
   }
@@ -566,6 +570,30 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     final had = _keptBadFile;
     _keptBadFile = from != null && _unsolved.remove(from.path);
     if (had) _unsolved.add(replaced.file.path);
+  }
+
+  /// Deletes the kept collection [aside] for good, with its photos and scan
+  /// references, and nothing else. In the queue of saves and swaps, so none of
+  /// them is half way. Throws, changing nothing, when it is not (any more) the
+  /// collection the user saw, or may not go yet (see
+  /// [CollectionFile.deleteKept]).
+  Future<void> deleteKept(SetAsideCollection aside) {
+    final done = _writing.then((_) {
+      if (_readOnly) {
+        throw const FileSystemException('A restore is not finished');
+      }
+      return file.deleteKept(
+        aside.file,
+        at: aside.at,
+        now: _now(),
+        isSame: (document) {
+          final state = decode(document);
+          return state != null && encode(state) == encode(aside.state);
+        },
+      );
+    });
+    _writing = done.then<void>((_) {}, onError: (_) {});
+    return done;
   }
 
   /// Makes the collection in the file [incoming] gives the current one, and
@@ -611,6 +639,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
             from,
             to: to,
             undoAt: keepForUndo ? at : null,
+            byUndo: byUndo,
           );
         } catch (_) {
           // Nothing changed: the session goes on, with any change not saved
@@ -717,6 +746,7 @@ class SetAsideCollection {
     this.at, {
     this.until,
     this.byUndo = false,
+    this.deletable = false,
   });
 
   final File file;
@@ -729,6 +759,10 @@ class SetAsideCollection {
   /// longer ([CollectionFile.tidy]). Null: kept for good.
   final DateTime? until;
 
-  /// True when an Undo replaced it, false when a copy did.
+  /// True when the button "Undo" replaced it (see [UndoMark]).
   final bool byUndo;
+
+  /// True when [until] is over, so the user may delete it
+  /// ([CollectionStore.deleteKept], which looks again).
+  final bool deletable;
 }

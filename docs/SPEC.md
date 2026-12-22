@@ -120,8 +120,12 @@ Made by the owner on 2026-12-03 unless noted.
   note with no time limit says what came back and offers Undo (while a copy is being saved it says so and stays open);
   the Undo also stays in Settings, "Keep my mugs safe", for at least 30 days, also after the app was closed. Undo swaps:
   the mugs from the copy, with every change made since, are kept at least 30 days in turn, so nothing is wiped and the
-  user can switch back. Each kept collection has its own row with day, time and number of mugs; one that an Undo
-  replaced has its own title. A phone that had no mug gets no Undo, and the question there promises none.
+  user can switch back. Each kept collection has its own row with day, time and number of mugs; one that the button
+  "Undo" replaced has its own title ("Get them back" makes it "Undo" again). Once the promised day is over the row no
+  longer names it: it says these are the mugs from before and that they can be deleted, with a button "Delete these"
+  under the way to bring them back. That asks first (how many mugs, the wishlist named apart, from which day; the
+  photos go too; the mugs in use stay; it cannot be undone), and the coloured button is "Keep these". It refuses, and
+  says so, while a copy is saved or mugs are swapped. A phone that had no mug gets no Undo, and the question there promises none.
   Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
   steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
@@ -557,7 +561,12 @@ counts.
   at least as many mugs, photos, notes and prices. Those days are counted from start to start, at most 7 each, and the
   count begins again when the clock went back or jumped more than 30 days ahead, so one wrong clock never makes the
   promised 30 days shorter; while anything there is damaged or cannot be read,
-  nothing is deleted. A collection without a mark stays for good, and an older app version sees a marked one as any
+  no collection is deleted. "Delete these" deletes one marked collection in the same order: its collection file first,
+  in one step, then its photos, scan references and mark. A stop before that step leaves all of it, a stop after it
+  leaves waste that the next start deletes. At that moment, in the queue of saves and swaps, the app looks again whether
+  the file, its day and its mugs are what the user saw and whether the promised day is over. The phone's clock only
+  decides whether the button is there: the question is always asked and names the day the mugs were replaced, never how
+  long ago it was. A collection without a mark stays for good, and an older app version sees a marked one as any
   other. Whether a file is there is read from a folder listing, which fails when the disk cannot answer: then nothing is
   moved or deleted, and the next start tries again. While collections swap, no photo is written: a photo being saved is
   finished first and stays with the collection it was made for. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a

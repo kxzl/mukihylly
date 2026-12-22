@@ -24,6 +24,7 @@ import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
 import '../widgets/copies_tower.dart';
+import '../widgets/add_mug.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
@@ -149,7 +150,24 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     } else {
       mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
       if (mug == null) {
-        message = Center(child: Text(Strings.mugNotFound));
+        message = Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.m,
+              children: [
+                Text(Strings.mugNotFound, textAlign: TextAlign.center),
+                PencilButton(
+                  key: const ValueKey('not-found-find'),
+                  label: Strings.findMug,
+                  glyph: PencilGlyph.search,
+                  onPressed: () => openFindByName(context),
+                ),
+              ],
+            ),
+          ),
+        );
       } else {
         title = mug.localName;
       }

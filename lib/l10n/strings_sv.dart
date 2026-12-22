@@ -489,4 +489,5 @@ const Map<String, String> stringsSv = {
   'picturesGetting': 'Laddar ner bilderna: {percent} %',
   'picturesStop': 'Avbryt nedladdningen av bilder',
   'picturesHere': 'Bilderna finns i telefonen.',
+  'showAllMine': 'Visa alla mina muggar',
 };

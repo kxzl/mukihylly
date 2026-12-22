@@ -478,4 +478,5 @@ const Map<String, String> stringsFi = {
   'picturesGetting': 'Ladataan kuvia: {percent} %',
   'picturesStop': 'Keskeytä kuvien lataus',
   'picturesHere': 'Kuvat ovat puhelimessasi.',
+  'showAllMine': 'Näytä kaikki omat mukit',
 };

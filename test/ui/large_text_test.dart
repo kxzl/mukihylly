@@ -259,6 +259,21 @@ void main() {
     );
   });
 
+  testWidgets('a failed or empty page has a button that helps', (
+    tester,
+  ) async {
+    await _app(tester, route: AppRoutes.mug('nope'));
+    expect(find.byKey(const ValueKey('not-found-find')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _app(tester, noCatalog: true, error: Strings.catalogLoadFailed);
+    expect(find.byKey(const ValueKey('catalog-retry')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _app(tester, route: AppRoutes.shelfSeries('Valley Days'));
+    await tester.tap(find.byKey(const ValueKey('series-show-all')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.shelfSeriesEmpty), findsNothing);
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

@@ -142,6 +142,9 @@ abstract final class Strings {
   static String get shelfSeriesEmpty =>
       _t('shelfSeriesEmpty', 'You do not own a mug from this series yet.');
 
+  /// Button on a series with none of the user's mugs.
+  static String get showAllMine => _t('showAllMine', 'Show all my mugs');
+
   // Mug detail.
 
   /// Title of the mug detail screen.

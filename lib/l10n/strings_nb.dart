@@ -483,4 +483,5 @@ const Map<String, String> stringsNb = {
   'picturesGetting': 'Laster ned bildene: {percent} %',
   'picturesStop': 'Stopp nedlastingen',
   'picturesHere': 'Bildene er på telefonen.',
+  'showAllMine': 'Vis alle krusene mine',
 };

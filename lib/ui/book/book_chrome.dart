@@ -139,7 +139,10 @@ class _SignSlip extends StatelessWidget {
       child: ColoredBox(
         color: colors.card,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

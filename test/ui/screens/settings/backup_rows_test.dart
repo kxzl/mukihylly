@@ -346,7 +346,7 @@ void main() {
       await tester.tap(find.text(Strings.copyPick));
       await tester.pump();
       await tester.pump();
-      await tester.tap(find.text(Strings.copyNow));
+      await tester.tap(find.text(Strings.copyFolderNow));
       await tester.pump();
       await tester.pump();
 

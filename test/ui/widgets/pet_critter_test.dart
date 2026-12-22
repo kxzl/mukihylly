@@ -3,8 +3,10 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
+import 'package:mukihylly/ui/ui_scale.dart';
 import 'package:mukihylly/ui/widgets/flyby_target.dart';
 import 'package:mukihylly/ui/widgets/pet_critter.dart';
 
@@ -155,6 +157,31 @@ void main() {
       expect(t.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('the page is turned away under it: it goes home, and does not '
+        'hang in the air', (t) async {
+      Widget page({required bool shown}) =>
+          TickerMode(enabled: shown, child: scene());
+      await t.pumpWidget(app(page(shown: true)));
+      await tapFive(t);
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pumpWidget(app(page(shown: false)));
+      await t.pump();
+      expect(find.byType(PencilCritter), findsOneWidget);
+      expect(t.getTopLeft(find.byType(PencilCritter)).dx, closeTo(20, 1));
+      await t.pumpWidget(app(page(shown: true)));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byType(PencilCritter), findsOneWidget);
+      expect(t.takeException(), isNull);
+      // And it can fly again.
+      await tapFive(t);
+      await t.pump(const Duration(milliseconds: 1400));
+      expect(
+        t.getTopLeft(find.byType(PencilCritter).last).dx,
+        greaterThan(200),
+      );
+      await t.pumpAndSettle();
+    });
+
     testWidgets('four taps and a pause start nothing', (t) async {
       await t.pumpWidget(scene());
       for (var i = 0; i < 4; i++) {
@@ -202,6 +229,53 @@ void main() {
       }
       await t.pump(const Duration(seconds: 1));
       expect(find.byType(PencilCritter), findsOneWidget);
+    });
+
+    testWidgets('at Extra large it still finds the mug on the right', (
+      t,
+    ) async {
+      t.view
+        ..physicalSize = const Size(400, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) =>
+              UiScaleZoom(size: UiSize.extraLarge, child: child!),
+          home: const Scaffold(
+            body: Stack(
+              children: [
+                // Laid out 308 dp wide, drawn 1.3 times bigger.
+                Positioned(
+                  left: 200,
+                  top: 100,
+                  child: FlybyTarget(child: SizedBox.square(dimension: 90)),
+                ),
+                Positioned(
+                  left: 20,
+                  top: 400,
+                  child: PetCritter(
+                    PencilCritterKind.bird,
+                    label: 'Bird',
+                    flyby: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tapFive(t);
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump(const Duration(milliseconds: 800));
+      final flying = find.byType(PencilCritter);
+      final mug = t.getRect(find.byType(FlybyTarget));
+      final bird = t.getRect(flying.first);
+      expect(bird.center.dx, greaterThan(mug.center.dx), reason: 'the handle');
+      expect(bird.center.dx, lessThan(mug.right + 10));
+      expect(bird.bottom, closeTo(mug.top + mug.height * 0.34, 16));
+      await t.pump(const Duration(seconds: 6));
     });
   });
 }

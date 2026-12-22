@@ -56,19 +56,22 @@ class AppSettings {
     this.currency = DisplayCurrency.eur,
     this.scenery = randomScenery,
     this.sceneStyle = SceneStyleSet.pencil,
-    this.language = 'en',
+    this.language = phoneLanguage,
     this.unlockedScenes = const [],
     this.firstRun,
     this.treatUnlocked = false,
     this.treatMessageShown = false,
     this.reviewAsked = false,
-    this.longPressHintViews = 0,
     this.autoAddScans = false,
     this.stampedMilestone = 0,
   });
 
   /// [scenery] value for "a new scene each time".
   static const String randomScenery = 'random';
+
+  /// [language] while the user has not chosen one: the phone's. Settings saved
+  /// by earlier versions always name a language (`en` by default), and keep it.
+  static const String phoneLanguage = 'system';
 
   /// Reads settings. Each field that is missing or not a known value gets its
   /// default, so one bad field never costs the others.
@@ -80,7 +83,6 @@ class AppSettings {
     final language = json['language'];
     final unlocked = json['unlockedScenes'];
     final firstRun = json['firstRun'];
-    final hintViews = json['longPressHintViews'];
     final stamped = json['stampedMilestone'];
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
@@ -100,7 +102,9 @@ class AppSettings {
         'sceneStyle',
         SceneStyleSet.pencil,
       ),
-      language: language is String && language.isNotEmpty ? language : 'en',
+      language: language is String && language.isNotEmpty
+          ? language
+          : phoneLanguage,
       unlockedScenes: unlocked is List
           ? [
               for (final id in unlocked)
@@ -111,7 +115,6 @@ class AppSettings {
       treatUnlocked: json['treatUnlocked'] == true,
       treatMessageShown: json['treatMessageShown'] == true,
       reviewAsked: json['reviewAsked'] == true,
-      longPressHintViews: hintViews is int && hintViews > 0 ? hintViews : 0,
       autoAddScans: json['autoAddScans'] == true,
       stampedMilestone: stamped is int && stamped > 0 ? stamped : 0,
     );
@@ -132,8 +135,7 @@ class AppSettings {
   final String scenery;
   final SceneStyleSet sceneStyle;
 
-  /// A language code. Only `en` is built so far.
-  // TODO(design): the Language row is English only until more languages exist.
+  /// A language code the user chose, or [phoneLanguage].
   final String language;
 
   /// Ids of the scenes that use has unlocked (the treat).
@@ -152,10 +154,6 @@ class AppSettings {
   /// True once the store's rating prompt has been requested. It is asked for
   /// once per install.
   final bool reviewAsked;
-
-  /// How many times a mug list has shown the "press and hold" hint. The hint
-  /// stops after a few times (`LongPressHint.maxViews`).
-  final int longPressHintViews;
 
   /// True when the quick scan adds a mug the matcher is sure of without
   /// asking "is this the right mug?". Off by default.
@@ -181,7 +179,6 @@ class AppSettings {
     bool? treatUnlocked,
     bool? treatMessageShown,
     bool? reviewAsked,
-    int? longPressHintViews,
     bool? autoAddScans,
     int? stampedMilestone,
   }) => AppSettings(
@@ -199,7 +196,6 @@ class AppSettings {
     treatUnlocked: treatUnlocked ?? this.treatUnlocked,
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
     reviewAsked: reviewAsked ?? this.reviewAsked,
-    longPressHintViews: longPressHintViews ?? this.longPressHintViews,
     autoAddScans: autoAddScans ?? this.autoAddScans,
     stampedMilestone: stampedMilestone ?? this.stampedMilestone,
   );
@@ -219,7 +215,6 @@ class AppSettings {
     'treatUnlocked': treatUnlocked,
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
-    'longPressHintViews': longPressHintViews,
     'autoAddScans': autoAddScans,
     'stampedMilestone': stampedMilestone,
   };
@@ -241,7 +236,6 @@ class AppSettings {
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
-      other.longPressHintViews == longPressHintViews &&
       other.autoAddScans == autoAddScans &&
       other.stampedMilestone == stampedMilestone;
 
@@ -261,7 +255,6 @@ class AppSettings {
     treatUnlocked,
     treatMessageShown,
     reviewAsked,
-    longPressHintViews,
     autoAddScans,
     stampedMilestone,
   );

@@ -62,12 +62,6 @@ class MissingFilters {
   }
 }
 
-/// Whether the name of [mug], in any language, contains [lowerQuery],
-/// ignoring case. The caller
-/// lowercases and trims the query once.
-bool matchesQuery(Mug mug, String lowerQuery) =>
-    lowerQuery.isEmpty || mug.nameContains(lowerQuery);
-
 /// [mugs] in the order of the sort setting. By name is A to Z, by year is
 /// newest first with undated mugs last, by series is A to Z with mugs that
 /// have no series last. Ties fall back to the name.

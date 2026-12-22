@@ -40,6 +40,23 @@ MatchResult mine(String a, double s1, String b, double s2) => MatchResult(
 );
 
 void main() {
+  test('after a "No", the best-scoring of the other mugs comes first', () {
+    final decider = ScanDecider()..refuse('a');
+    // The matcher's order is not the order of the scores: a weak own
+    // reference put 'b' second.
+    const result = MatchResult(
+      top: [
+        MatchCandidate('a', 0.8),
+        MatchCandidate('b', 0.55, personal: true),
+        MatchCandidate('c', 0.7),
+      ],
+      autoAdd: false,
+    );
+    decider.matched(0, result);
+    final decision = decider.matched(1200, result);
+    expect(decision.strip.first, 'c');
+  });
+
   group('a sure mug', () {
     test('needs the same mug on two analysed frames in a row', () {
       final d = ScanDecider();
@@ -582,16 +599,171 @@ void main() {
     });
   });
 
+  group('the next mug after one the phone was taught (build 2019)', () {
+    ScanDecider added() => ScanDecider(
+      personalAskScore: ScanDecider.personalAskScoreCutout,
+      personalAskMargin: ScanDecider.personalAskMarginCutout,
+    )..dealtWith('m-17', taught: true);
+
+    test('is asked about on its first clear look', () {
+      final d = added();
+      // 12:30:29-31: m-17 still stands there, then m-19 comes.
+      for (final (t, s1, s2) in const [
+        (0, 0.990, 0.754),
+        (200, 0.987, 0.752),
+        (1000, 0.989, 0.752),
+        (1200, 0.986, 0.759),
+        (1400, 0.978, 0.744),
+      ]) {
+        final r = d.matched(t, mine('m-17', s1, 'm-19', s2));
+        expect(r.pill, ScanPill.done, reason: 'at $t');
+      }
+      expect(
+        d.matched(2750, look('m-19', 0.788, 'm-17', 0.715)).sureId,
+        'm-19',
+      );
+    });
+
+    test('is not taken for the last one when that is barely ahead: the strip '
+        'comes, without a question about the last one', () {
+      final d = added();
+      // 12:30:32-38, were m-17 first in every look.
+      ScanDecision? r;
+      var t = 0;
+      for (final (s1, s2) in const [
+        (0.809, 0.780),
+        (0.810, 0.781),
+        (0.793, 0.775),
+        (0.806, 0.787),
+        (0.789, 0.787),
+      ]) {
+        r = d.matched(t += 300, look('m-17', s1, 'm-19', s2));
+        expect(r.pill, ScanPill.looking);
+        expect(r.sureId, isNull);
+      }
+      expect(r!.strip, ['m-19']);
+      expect(d.blocked, 'm-17');
+    });
+
+    test('a learned mug keeps the question its catalog score alone asks', () {
+      MatchResult lifted(double catalog, {bool auto = false}) => MatchResult(
+        top: [
+          MatchCandidate('a', 0.9, personal: true, catalogScore: catalog),
+          const MatchCandidate('b', 0.7),
+        ],
+        autoAdd: auto,
+      );
+      expect(ScanDecider().matched(0, lifted(0.79)).sureId, 'a');
+      expect(ScanDecider().asksOnOneLook(lifted(0.79)), isTrue);
+      // The run rule: two looks.
+      final d = ScanDecider();
+      expect(d.matched(0, lifted(0.75)).sureId, isNull);
+      expect(d.matched(400, lifted(0.75)).sureId, 'a');
+      // The strict rule: one.
+      expect(ScanDecider().matched(0, lifted(0.75, auto: true)).sureId, 'a');
+      // Not sure on either score: no question.
+      final e = ScanDecider();
+      for (var t = 0; t < 4000; t += 400) {
+        expect(e.matched(t, lifted(0.72)).sureId, isNull);
+      }
+    });
+
+    test('a mug with no reference (a shutter photo, an automatic add) stays '
+        'dealt with, however small the lead', () {
+      final d = ScanDecider()..dealtWith('m-17');
+      for (var t = 0; t < 4000; t += 300) {
+        final r = d.matched(t, look('m-17', 0.80, 'o-mini', 0.795));
+        expect(r.pill, ScanPill.done);
+        expect(r.strip, isEmpty);
+      }
+    });
+
+    test('the lead is over the best of the rest, not over the second in the '
+        'list', () {
+      // m-17 is second only through a weak reference; b is the real rival.
+      final d = ScanDecider();
+      final r = MatchResult(
+        top: const [
+          MatchCandidate('a', 0.80),
+          MatchCandidate('m-17', 0.60),
+          MatchCandidate('b', 0.79),
+        ],
+        autoAdd: false,
+      );
+      for (var t = 0; t < 900; t += 300) {
+        expect(d.matched(t, r).sureId, isNull);
+      }
+    });
+  });
+
   group('a mug that was turned down', () {
     test('stays blocked but the pill does not say it was dealt with', () {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       expect(d.matched(400, sure('a')).pill, ScanPill.done);
-      d.dismiss();
+      d.refuse('a');
       final next = d.matched(800, sure('a'));
       expect(next.sureId, isNull);
-      expect(next.pill, ScanPill.fit);
+      expect(next.pill, isNot(ScanPill.done));
       expect(d.blocked, 'a');
+    });
+
+    test('scan again on the same mug always leads to the other candidates', () {
+      // Second and third are far under the strip's floor: the mug that was
+      // turned down still says that a mug is there.
+      final d = ScanDecider();
+      d.matched(0, strict('a'));
+      d.refuse('a');
+      d.pause();
+      MatchResult again() => MatchResult(
+        top: const [
+          MatchCandidate('a', 0.97),
+          MatchCandidate('b', 0.4),
+          MatchCandidate('c', 0.3),
+        ],
+        autoAdd: true,
+      );
+      expect(d.matched(1000, again()).strip, isEmpty);
+      final r = d.matched(2100, again());
+      expect(r.sureId, isNull);
+      expect(r.strip, ['b', 'c']);
+    });
+
+    test('a second "No" does not bring the first mug back', () {
+      final d = ScanDecider();
+      final both = look('a', 0.95, 'b', 0.85);
+      expect(d.matched(0, both).sureId, 'a');
+      d.refuse('a');
+      d.pause();
+      expect(d.matched(400, both).sureId, 'b');
+      d.refuse('b');
+      d.pause();
+      for (var t = 800; t < 9000; t += 400) {
+        expect(d.matched(t, both).sureId, isNull, reason: 'at $t');
+      }
+    });
+
+    test('the time a strip stood frozen is not time away', () {
+      final d = ScanDecider();
+      final a = look('a', 0.9, 'b', 0.7);
+      expect(d.matched(0, a).sureId, 'a');
+      d.refuse('a');
+      d.pause();
+      // One look has the other on top and the strip comes; the user reads it.
+      d.matched(1000, a);
+      expect(d.matched(2000, look('b', 0.7, 'a', 0.69)).strip, isNotEmpty);
+      d.pause();
+      expect(d.matched(7000, a).sureId, isNull);
+    });
+
+    test('is free again after an empty outline of 1.5 s', () {
+      final d = ScanDecider();
+      d.matched(0, strict('a'));
+      d.refuse('a');
+      d.empty(500);
+      d.empty(2100);
+      expect(d.refused, isEmpty);
+      expect(d.matched(2400, strict('a')).sureId, 'a');
     });
 
     test('a mug that was added says it was dealt with', () {

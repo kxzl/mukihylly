@@ -7,28 +7,28 @@ import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 
-/// A little pyramid of paper mugs next to the extra copies of a mug: it shows
-/// from [minCopies] extra copies (3 is two mugs under one) and grows with the
-/// number, up to [maxMugs] (10 is four, three, two and one). At [catAt] the
-/// cat sits on top. Display only: nothing is saved, nothing moves, and it says
-/// nothing to a screen reader (the stepper already says the number).
+/// A little pyramid of paper mugs under "How many": it shows from
+/// [minCopies] mugs in all (3 is two mugs under one), the same number as the
+/// stepper, and grows with it, up to [maxMugs] (10 is four, three, two and
+/// one). At [catAt] the cat sits on top. Display only: nothing is saved,
+/// nothing moves, and it says nothing to a screen reader (the stepper already
+/// says the number).
 class CopiesTower extends StatelessWidget {
   const CopiesTower({super.key, required this.copies});
 
-  /// The extra copies of the mug.
+  /// How many of the mug there are in all.
   final int copies;
 
-  /// The fewest extra copies that build a tower.
+  /// The fewest mugs that build a tower.
   static const int minCopies = 3;
 
   /// The most mugs drawn, so the layout never grows past it.
   static const int maxMugs = 10;
 
-  /// The number of extra copies at which the cat sits on top.
+  /// The number of mugs at which the cat sits on top.
   static const int catAt = 10;
 
-  /// How many mugs stand in each row, bottom row first, for [copies] extra
-  /// copies: a pyramid filled from the bottom, at most [maxMugs] mugs.
+  /// How many mugs stand in each row, bottom row first, for [copies] mugs: a pyramid filled from the bottom, at most [maxMugs] mugs.
   static List<int> rowsFor(int copies) {
     final n = math.min(copies, maxMugs);
     if (n < minCopies) return const [];
@@ -44,7 +44,7 @@ class CopiesTower extends StatelessWidget {
   }
 
   /// The size of one paper mug, in dp.
-  static const double mug = 26;
+  static const double mug = AppIconSizes.small;
 
   @override
   Widget build(BuildContext context) {

@@ -146,11 +146,15 @@ void main() {
 
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);
+    // Wide enough that both sides of the header take the same room (the test
+    // font makes the ribbon's word far wider than the real one does).
+    tester.view.physicalSize = const Size(600, 800);
+    await tester.pumpAndSettle();
 
     // Centred on the page between the gutter and the page stack.
     expect(
       tester.getCenter(find.byType(PencilSignTitle)).dx,
-      closeTo((BookGutter.width + 360 - BookTokens.stackEdge) / 2, 1),
+      closeTo((BookGutter.width + 600 - BookTokens.stackEdge) / 2, 1),
     );
   });
 
@@ -187,7 +191,7 @@ void main() {
       tester.getSemantics(tab(Strings.tabMissing)),
       isSemantics(label: Strings.tabMissing, isSelected: true),
     );
-    expect(find.text(Strings.emptyShelfTitle), findsNothing);
+    expect(find.text(Strings.addFirstTitle), findsNothing);
     handle.dispose();
   });
 
@@ -195,32 +199,21 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, AppRoutes.missing);
-    final search = find.byKey(const ValueKey('missing-search'));
-    await tester.enterText(
-      find.descendant(of: search, matching: find.byType(EditableText)),
-      'zzz',
-    );
+    final wish = find.widgetWithText(PencilChip, Strings.filterWishlist);
+    await tester.tap(wish);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noMatch), findsOneWidget);
+    expect(find.text(Strings.noMatchFilters), findsOneWidget);
 
     await tester.tap(tabLabel(Strings.navOverview));
     await tester.pumpAndSettle();
     expect(find.text(Strings.overviewOwned), findsOneWidget);
     // The hidden page does not show, take taps or speak.
-    expect(find.text(Strings.noMatch), findsNothing);
+    expect(find.text(Strings.noMatchFilters), findsNothing);
 
     await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noMatch), findsOneWidget);
-    expect(
-      tester
-          .widget<EditableText>(
-            find.descendant(of: search, matching: find.byType(EditableText)),
-          )
-          .controller
-          .text,
-      'zzz',
-    );
+    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(tester.widget<PencilChip>(wish).selected, isTrue);
   });
 
   testWidgets('a page keeps its scroll offset while another page is shown', (
@@ -253,6 +246,29 @@ void main() {
     expect(selectedTab(tester), HomeTab.overview.index);
     expect(find.text(Strings.overviewOwned), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a swipe turns the page, also from a mug, and the tabs show it '
+      'as soon as the finger lets go', (tester) async {
+    await pumpHome(tester, AppRoutes.shelf);
+    await tester.flingFrom(const Offset(300, 400), const Offset(-150, 6), 900);
+    await tester.pump();
+    expect(selectedTab(tester), HomeTab.missing.index);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.findMug).hitTestable(), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget, reason: 'no mug opened');
+    // Back leaves by the opening tab, as after a tap.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), HomeTab.shelf.index);
+  });
+
+  testWidgets('a swipe on the tabs turns nothing', (tester) async {
+    await pumpHome(tester, AppRoutes.missing);
+    final at = tester.getCenter(tabLabel(Strings.tabMissing));
+    await tester.flingFrom(at, const Offset(-150, 0), 900);
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), HomeTab.missing.index);
   });
 
   testWidgets('the tabs are built once over the pages: they stay put while '
@@ -365,12 +381,12 @@ void main() {
     await pumpHome(tester, AppRoutes.shelf);
     await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterShops));
+    await tester.tap(find.widgetWithText(PencilChip, Strings.filterWishlist));
     await tester.pump();
     expect(
       tester
           .widget<PencilChip>(
-            find.widgetWithText(PencilChip, Strings.filterShops),
+            find.widgetWithText(PencilChip, Strings.filterWishlist),
           )
           .selected,
       isTrue,
@@ -395,11 +411,16 @@ void main() {
     walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
     int at(String label) => order.indexWhere((l) => l.contains(label));
     final reason = order.join(' | ');
-    expect(at(Strings.appName), greaterThanOrEqualTo(0), reason: reason);
-    expect(at(Strings.navSettings), greaterThan(at(Strings.appName)));
+    final sign = order.indexOf(Strings.tabMissing);
+    expect(sign, greaterThanOrEqualTo(0), reason: reason);
+    expect(at(Strings.navSettings), greaterThan(sign));
     // The tabs are the last of the page.
-    expect(at(Strings.tabShelf), greaterThan(at('Alpha Mug')), reason: reason);
-    expect(at(Strings.navOverview), greaterThan(at(Strings.tabMissing)));
+    expect(
+      order.lastIndexOf(Strings.tabShelf),
+      greaterThan(at('Alpha Mug')),
+      reason: reason,
+    );
+    expect(order.lastIndexOf(Strings.tabMissing), order.length - 2);
     expect(order.last, Strings.navOverview, reason: reason);
     // TODO(A): the page puts its header after the content (the sign and the
     // ribbon should come first, page plan section 2); a change in BookPage.

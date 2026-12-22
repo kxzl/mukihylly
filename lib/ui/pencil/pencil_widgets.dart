@@ -187,11 +187,31 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.index = 0,
     this.glyph,
     this.pullTab = false,
+    this.maxLines = 2,
+    this.glyphSize = _T.buttonGlyph,
+    this.tight = false,
+    this.semanticLabel,
+    this.focusNode,
   });
 
   final String label;
+
+  /// What a screen reader says instead of [label].
+  final String? semanticLabel;
+  final FocusNode? focusNode;
+
+  /// How many lines the label may wrap to before it is cut off: two, so large
+  /// text does not hide what the button does. A button that says a whole
+  /// sentence takes more.
+  final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
+
+  /// The size of [glyph].
+  final double glyphSize;
+
+  /// Less room at the sides, for two buttons side by side.
+  final bool tight;
 
   /// True for the pull-tab shape.
   final bool pullTab;
@@ -241,6 +261,8 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
         : (washed ? style.onPrimaryWash : c.ink);
     return PencilPressable(
       onTap: onPressed,
+      semanticLabel: semanticLabel,
+      focusNode: focusNode,
       builder: (context, press, lift, focused) => ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: _T.buttonHeight,
@@ -259,10 +281,11 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
             lift: lift,
             child: Padding(
               padding: EdgeInsets.symmetric(
+                // Room for a second line inside the pill.
+                vertical: AppSpacing.s,
                 horizontal:
                     _T.buttonBand +
-                    _T.calmSide +
-                    AppSpacing.m +
+                    (tight ? AppSpacing.xs : _T.calmSide + AppSpacing.m) +
                     (pullTab ? PencilPopUp.slotWidth : 0),
               ),
               child: Center(
@@ -270,20 +293,24 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                 heightFactor: 1,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: _T.labelLift),
-                  child: _withGlyph(
-                    glyph,
-                    _T.buttonGlyph,
-                    color,
-                    disabled: onPressed == null,
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: pencilLabelStyle(
-                        context,
-                        AppTextSizes.button,
-                        color,
-                        weight: AppFontWeights.title,
+                  child: ExcludeSemantics(
+                    excluding: semanticLabel != null,
+                    child: _withGlyph(
+                      glyph,
+                      glyphSize,
+                      color,
+                      disabled: onPressed == null,
+                      Text(
+                        label,
+                        maxLines: maxLines,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.button,
+                          color,
+                          weight: AppFontWeights.title,
+                        ),
                       ),
                     ),
                   ),
@@ -608,7 +635,7 @@ class _PencilTextFieldState extends State<PencilTextField> {
           child: Row(
             children: [
               if (icon != null) ...[
-                PencilIcon(icon, size: _T.iconSize),
+                PencilIcon(icon),
                 const SizedBox(width: _T.fieldIconGap),
               ],
               Expanded(
@@ -716,7 +743,7 @@ class PencilStickerButton extends StatelessWidget {
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 1),
-                      child: PencilIcon(g, size: size * 0.55),
+                      child: PencilIcon(g, disabled: onPressed == null),
                     ),
                   ),
                 ),

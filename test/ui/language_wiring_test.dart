@@ -22,7 +22,7 @@ void main() {
     );
 
     expect(L10n.language, 'sv');
-    expect(find.text('Hylla'), findsOneWidget);
+    expect(find.text('Mina muggar'), findsOneWidget);
     expect(find.text(Strings.tabShelf), findsOneWidget);
     expect(
       Localizations.localeOf(tester.element(find.byType(HomeScreen))),
@@ -55,7 +55,7 @@ void main() {
     expect(
       find.descendant(
         of: home,
-        matching: find.text('Hylle', skipOffstage: false),
+        matching: find.text('Mine krus', skipOffstage: false),
         skipOffstage: false,
       ),
       findsWidgets,

@@ -8,11 +8,9 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_mug.dart';
-import 'package:mukihylly/ui/widgets/long_press_hint.dart';
 
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fixture_catalog.dart';
@@ -161,7 +159,7 @@ void main() {
       expect(find.text(Strings.toastRemovedOwned), findsNothing);
     });
 
-    testWidgets('the undo note stays about 4 s, then removing stays removed', (
+    testWidgets('the undo note stays about 10 s, then removing stays removed', (
       tester,
     ) async {
       final store = await pumpRoute(
@@ -176,7 +174,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.pump(const Duration(milliseconds: 3500));
+      await tester.pump(const Duration(milliseconds: 9500));
       expect(find.text(Strings.undo), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1000));
       await tester.pumpAndSettle();
@@ -212,8 +210,8 @@ void main() {
       expect(store.value.entryOf('alpha'), wish);
     });
 
-    testWidgets('moving to the wishlist shows no undo note', (tester) async {
-      await pumpRoute(
+    testWidgets('moving to the wishlist can be undone', (tester) async {
+      final store = await pumpRoute(
         tester,
         AppRoutes.shelf,
         fakeCollection(entries: {'alpha': entry(Mark.owned)}),
@@ -222,8 +220,11 @@ void main() {
       await tester.tap(find.text(Strings.menuMoveToWishlist));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(Strings.undo), findsNothing);
       await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), Mark.wishlist);
+      await tester.tap(find.text(Strings.undo));
+      await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), Mark.owned);
     });
 
     testWidgets('a tap away closes the menu and changes nothing', (
@@ -366,67 +367,6 @@ void main() {
         [Strings.menuAction],
       );
       handle.dispose();
-    });
-  });
-
-  group('the hint', () {
-    Future<void> visit(WidgetTester tester, CollectionStore store) async {
-      await pumpRoute(tester, AppRoutes.missing, store);
-    }
-
-    testWidgets('shows the first times and counts each view', (tester) async {
-      final store = fakeCollection();
-      for (var i = 1; i <= LongPressHint.maxViews; i++) {
-        await visit(tester, store);
-        expect(find.text(Strings.longPressHint), findsOneWidget, reason: '$i');
-        expect(store.value.settings.longPressHintViews, i);
-      }
-      // The fourth visit is quiet and does not count further.
-      await visit(tester, store);
-      expect(find.text(Strings.longPressHint), findsNothing);
-      expect(store.value.settings.longPressHintViews, LongPressHint.maxViews);
-    });
-
-    testWidgets('stays during the visit that counted it', (tester) async {
-      final store = fakeCollection();
-      await visit(tester, store);
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.text(Strings.longPressHint), findsOneWidget);
-    });
-
-    testWidgets('shows on the Shelf too, once it holds a mug', (tester) async {
-      final store = fakeCollection(entries: {'alpha': entry(Mark.owned)});
-      await pumpRoute(tester, AppRoutes.shelf, store);
-      expect(find.text(Strings.longPressHint), findsOneWidget);
-      expect(store.value.settings.longPressHintViews, 1);
-    });
-
-    testWidgets('is drawn with the pencil touch glyph, not a Material icon', (
-      tester,
-    ) async {
-      await pumpRoute(
-        tester,
-        AppRoutes.shelf,
-        fakeCollection(entries: {'alpha': entry(Mark.owned)}),
-      );
-      final hint = find.byType(LongPressHint);
-      final icon = tester.widget<PencilIcon>(
-        find.descendant(of: hint, matching: find.byType(PencilIcon)),
-      );
-      expect(icon.glyph, PencilGlyph.touch);
-      expect(
-        find.descendant(of: hint, matching: find.byType(Icon)),
-        findsNothing,
-      );
-    });
-
-    testWidgets('an empty shelf shows no hint and does not count', (
-      tester,
-    ) async {
-      final store = fakeCollection();
-      await pumpRoute(tester, AppRoutes.shelf, store);
-      expect(find.text(Strings.longPressHint), findsNothing);
-      expect(store.value.settings.longPressHintViews, 0);
     });
   });
 }

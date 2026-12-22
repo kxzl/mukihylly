@@ -12,7 +12,7 @@ A free app for collectors of Arabia character mugs. Mark what you own, wish for 
 [![Built with Flutter](https://img.shields.io/badge/built%20with-Flutter-02569b)](https://flutter.dev)
 [![Fan project](https://img.shields.io/badge/fan%20project-unofficial-e0a526)](#a-fan-project)
 
-<img src="docs/readme/hero.png" width="880" alt="Four phone screens: the shelf with mugs on wooden boards, the Not yet owned catalog, the overview with the collection value, and the shelf at night">
+<img src="docs/readme/hero.png" width="880" alt="Four phone screens: My mugs on wooden boards, the Missing catalog, the overview with the collection value, and the shelf at night">
 
 </div>
 
@@ -24,7 +24,7 @@ the bottom bar is a strip of torn paper and the titles are hand-lettered. It is 
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="docs/readme/tabs.gif" width="250" alt="Turning the pages between Shelf, Not yet owned and Overview"><br><sub>Turn the page</sub></td>
+<td align="center"><img src="docs/readme/tabs.gif" width="250" alt="Turning the pages between My mugs, Missing and Overview"><br><sub>Turn the page</sub></td>
 <td align="center"><img src="docs/readme/heart.gif" width="250" alt="Tapping a heart adds a mug to the wishlist with a little burst"><br><sub>Tap a heart to wish</sub></td>
 <td align="center"><img src="docs/readme/size.gif" width="250" alt="Settings: the text and buttons grow from Normal to Large and Extra large"><br><sub>Make it bigger</sub></td>
 </tr>
@@ -35,10 +35,10 @@ the bottom bar is a strip of torn paper and the titles are hand-lettered. It is 
 
 <table>
 <tr>
-<td width="250"><img src="docs/readme/shelf.png" width="230" alt="The shelf: owned mugs standing on wooden boards, one with a badge for three copies"></td>
+<td width="250"><img src="docs/readme/shelf.png" width="230" alt="My mugs: owned mugs standing on wooden boards, one with a badge for three copies"></td>
 <td width="630" valign="middle">
 
-### Your shelf
+### My mugs
 
 Every mug you own stands on a wooden board. Own two or three of the same one? A small badge counts the copies. Add the date you got a mug, what it is worth to you, and a photo of your own. There is no limit on mugs.
 
@@ -77,7 +77,7 @@ Three sizes for text and buttons, light and dark paper, calm or full motion, and
 </table>
 
 <div align="center">
-<img src="docs/readme/languages.png" width="760" alt="The Not yet owned catalog in Norwegian, Swedish and Finnish">
+<img src="docs/readme/languages.png" width="760" alt="The Missing catalog in Norwegian, Swedish and Finnish">
 </div>
 
 ### Point the camera at a mug
@@ -88,8 +88,8 @@ The matching runs on your phone.
 
 ### Private by design
 
-Your collection and your photos stay on your phone. No account, no ads, no tracking. Save a backup file and
-restore it on a new phone when you want to.
+Your mugs and photos stay on your phone. No account, no ads, no tracking. Save a copy and get your mugs back
+on a new phone when you want to.
 
 ## Get it
 

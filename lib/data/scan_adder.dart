@@ -98,7 +98,10 @@ class ScanAdder {
 
   bool _canAttach(String mugId) {
     final entry = store.value.entryOf(mugId);
-    return entry != null && entry.mark == Mark.owned && entry.photo == null;
+    return !store.readOnly &&
+        entry != null &&
+        entry.mark == Mark.owned &&
+        entry.photo == null;
   }
 
   /// The file, the entry and the collection on disk, in that order, under the
@@ -120,10 +123,7 @@ class ScanAdder {
         mugId,
         png,
         current: () =>
-            !added._undone &&
-            (allowed?.call() ?? true) &&
-            _canAttach(mugId) &&
-            store.mayWritePhoto(mugId),
+            !added._undone && (allowed?.call() ?? true) && _canAttach(mugId),
         record: (path) {
           // Undone while the file was written: nothing is attached, and the
           // store removes the file no entry points at.
@@ -212,7 +212,9 @@ class ScanAdder {
         final path = PhotoStore.relativePath(id, webp: webp);
         await photos.deleteAtIf(
           path,
-          () => store.value.entryOf(id)?.photo?.toLowerCase() != path,
+          () =>
+              !store.undoHolds.holds(id) &&
+              store.value.entryOf(id)?.photo?.toLowerCase() != path,
         );
       }
     } catch (_) {

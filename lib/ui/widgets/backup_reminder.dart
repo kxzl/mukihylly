@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -11,11 +12,16 @@ import '../motion/sticky_note_toast.dart';
 import '../routes.dart';
 import '../screens/settings/backup_actions.dart';
 
-/// Wraps the home screen and, when a backup is overdue, shows one sticky note
+/// Sits once in the home screen and, when a backup is overdue, shows one sticky note
 /// with a "Back up now" button a little after the app opens. The note goes
 /// away by itself and nothing else changes. After it was shown, no other one
 /// comes for [BackupReminder.wait]; "Back up now" opens the share sheet, and
-/// the reminders can be switched off in Settings.
+/// the reminders can be switched off in Settings. It waits while another
+/// screen or dialog is over Home, or another slip is up.
+///
+/// It also says that a change could not be saved: once, again when saving fails
+/// anew after it worked, and each time the user comes back to the app while
+/// saving still fails.
 class BackupReminderHost extends StatefulWidget {
   const BackupReminderHost({super.key, required this.child, this.delay});
 
@@ -31,6 +37,9 @@ class BackupReminderHost extends StatefulWidget {
   /// How long the note stays.
   static const Duration hold = Duration(seconds: 9);
 
+  /// How soon it looks again when it has to wait.
+  static const Duration retry = Duration(seconds: 1);
+
   /// How long the "could not be read" notice stays.
   static const Duration noticeHold = Duration(seconds: 15);
 
@@ -38,13 +47,43 @@ class BackupReminderHost extends StatefulWidget {
   State<BackupReminderHost> createState() => _BackupReminderHostState();
 }
 
-class _BackupReminderHostState extends State<BackupReminderHost> {
+/// The stores whose failing saves the user has been told about. Home may be
+/// built anew, so it does not belong to one host.
+final Expando<bool> _toldNotSaved = Expando<bool>('toldNotSaved');
+
+/// The stores whose unread collection the user has been told about: once per
+/// run, also when Home is opened anew.
+final Expando<bool> _toldUnread = Expando<bool>('toldUnread');
+
+class _BackupReminderHostState extends State<BackupReminderHost>
+    with WidgetsBindingObserver {
   Timer? _timer;
   bool _checked = false;
+  ValueListenable<bool>? _saveFailed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // A save that fails as the app goes to the background is told on return.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _toldNotSaved[CollectionScope.storeOf(context)] = false;
+    }
+    _notSaved();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final saveFailed = CollectionScope.storeOf(context).saveFailed;
+    if (!identical(saveFailed, _saveFailed)) {
+      _saveFailed?.removeListener(_notSaved);
+      _saveFailed = saveFailed..addListener(_notSaved);
+    }
     if (_checked) return;
     _checked = true;
     _timer = Timer(widget.delay ?? BackupReminderHost.defaultDelay, _show);
@@ -53,28 +92,64 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
   @override
   void dispose() {
     _timer?.cancel();
+    _saveFailed?.removeListener(_notSaved);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  Future<void> _show() async {
+  void _notSaved() {
     if (!mounted) return;
+    final store = CollectionScope.storeOf(context);
+    // A save that went through: the next failure is news again.
+    if (!(_saveFailed?.value ?? false)) {
+      _toldNotSaved[store] = false;
+      return;
+    }
+    if (_toldNotSaved[store] ?? false) return;
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return;
+    _toldNotSaved[store] = true;
+    StickyNoteToast.show(
+      context,
+      message: Strings.saveFailed,
+      tint: StickyTint.heart,
+      isError: true,
+      hold: BackupReminderHost.noticeHold,
+    );
+  }
+
+  /// True, with another look booked, while a screen or dialog is over Home or
+  /// another slip is up.
+  bool _mustWait() {
+    if (ModalRoute.of(context)?.isCurrent != false &&
+        !StickyNoteToast.isShowing(context)) {
+      return false;
+    }
+    _timer = Timer(BackupReminderHost.retry, _show);
+    return true;
+  }
+
+  Future<void> _show() async {
+    if (!mounted || _mustWait()) return;
     // A collection that could not be read comes first: say so, plainly.
     final store = CollectionScope.storeOf(context);
     if (store.readOnly || store.keptBadFile) {
+      if (_toldUnread[store] ?? false) return;
       final restorable =
           !store.readOnly && await store.newestSetAside() != null;
-      if (!mounted) return;
+      if (!mounted || _mustWait()) return;
+      _toldUnread[store] = true;
       StickyNoteToast.show(
         context,
         message: store.readOnly
-            ? Strings.collectionReadOnly
+            ? Strings.collectionLocked(moveFailed: store.moveFailed)
             : Strings.collectionSetAside,
         tint: StickyTint.heart,
         isError: true,
         hold: BackupReminderHost.noticeHold,
         actionLabel: restorable ? Strings.collectionNoticeAction : null,
         onAction: restorable
-            ? () => Navigator.of(context).pushNamed(AppRoutes.settings)
+            ? () => Navigator.of(context).pushNamed(AppRoutes.safe)
             : null,
       );
       return;
@@ -89,6 +164,8 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
     if (due == null) return;
     // Marked first, so the note cannot come twice.
     status.remindLater(BackupReminder.wait);
+    final stopped = due.kind == ReminderKind.copyStopped;
+    if (stopped) status.noteCopyWarned();
     StickyNoteToast.show(
       context,
       message: switch (due.kind) {
@@ -97,10 +174,15 @@ class _BackupReminderHostState extends State<BackupReminderHost> {
         ReminderKind.never => Strings.remindNever(
           CollectionScope.of(context).entries.length,
         ),
+        ReminderKind.copyStopped => Strings.remindCopyStopped,
       },
       hold: BackupReminderHost.hold,
-      actionLabel: Strings.remindAction,
-      onAction: () => exportBackup(context),
+      actionLabel: stopped
+          ? Strings.collectionNoticeAction
+          : Strings.remindAction,
+      onAction: () => stopped
+          ? Navigator.of(context).pushNamed(AppRoutes.safe)
+          : exportBackup(context),
     );
   }
 

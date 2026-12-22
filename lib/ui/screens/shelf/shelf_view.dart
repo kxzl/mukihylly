@@ -11,11 +11,12 @@ import '../../book/book.dart';
 import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../pencil/pencil.dart';
+import '../../ui_scale.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/ghost_mug.dart';
-import '../../widgets/long_press_hint.dart';
 import '../../widgets/pet_critter.dart';
 import 'home_gags.dart';
+import 'shelf_actions.dart';
 import 'shelf_add.dart';
 import 'shelf_colophon.dart';
 import 'shelf_empty.dart';
@@ -42,6 +43,11 @@ class ShelfView extends StatefulWidget {
   /// The series the shelf starts filtered to, or null for every mug.
   final String? series;
 
+  /// On a lower screen (landscape) the buttons scroll away with the shelf:
+  /// pinned, they would leave no room for the mugs. A 360 x 640 phone with
+  /// the largest "Text and button size" lays out 492 high and keeps them.
+  static const double pinActionsFrom = 480;
+
   /// Mugs per step on a phone.
   static const int phoneColumns = HomeBookTokens.shelfPhoneColumns;
 
@@ -52,8 +58,10 @@ class ShelfView extends StatefulWidget {
   static const double rowGap = HomeBookTokens.shelfRowGap;
 
   /// The mugs of one step at page width [width]: [phoneColumns] on a phone.
-  static int columnsFor(double width) => width < phoneWidth
-      ? phoneColumns
+  /// With large text ([roomy]) a phone step holds two, so they are bigger.
+  static int columnsFor(double width, {bool roomy = false}) =>
+      width < phoneWidth
+      ? (roomy ? 2 : phoneColumns)
       : (width ~/ HomeBookTokens.shelfTargetCell).clamp(phoneColumns, 6);
 
   /// The width and height of a mug picture on a page [width] wide with
@@ -79,6 +87,16 @@ class _ShelfViewState extends State<ShelfView> {
   /// size did not change is the same widget again, so Flutter skips it.
   final Map<int, ({int signature, Widget row})> _rows = {};
 
+  /// The catalog the rows were built from: a new one may rename a mug or
+  /// change its picture under the same id, so no kept row holds then.
+  Object? _rowsFor;
+
+  @override
+  void didUpdateWidget(ShelfView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.series != oldWidget.series) _series = widget.series;
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
@@ -95,6 +113,10 @@ class _ShelfViewState extends State<ShelfView> {
       entryOf: collection.entryOf,
     );
     final series = _series;
+    if (!identical(catalog, _rowsFor)) {
+      _rows.clear();
+      _rowsFor = catalog;
+    }
     if (owned.isEmpty && series == null) {
       return const SliverToBoxAdapter(child: ShelfEmpty());
     }
@@ -107,6 +129,11 @@ class _ShelfViewState extends State<ShelfView> {
 
     return SliverMainAxisGroup(
       slivers: [
+        // Stays under the title while the shelf scrolls, where there is room.
+        if (MediaQuery.sizeOf(context).height >= ShelfView.pinActionsFrom)
+          const PinnedHeaderSliver(child: ShelfActions())
+        else
+          const SliverToBoxAdapter(child: ShelfActions()),
         if (series != null)
           SliverToBoxAdapter(
             child: _SeriesFilterBar(
@@ -127,8 +154,12 @@ class _ShelfViewState extends State<ShelfView> {
             ),
           )
         else ...[
-          const SliverToBoxAdapter(child: LongPressHint()),
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.m)),
+          // With large text the first mug needs the room.
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: UiScale.isRoomy(context) ? AppSpacing.s : AppSpacing.m,
+            ),
+          ),
           SliverLayoutBuilder(
             builder: (context, constraints) => SliverMainAxisGroup(
               slivers: [
@@ -137,6 +168,7 @@ class _ShelfViewState extends State<ShelfView> {
                   collection,
                   constraints.crossAxisExtent,
                   ghost: series == null,
+                  roomy: UiScale.isRoomy(context),
                 ),
                 // Where the cat may lie or the bird perch: a short step of
                 // its own under the last one.
@@ -146,6 +178,7 @@ class _ShelfViewState extends State<ShelfView> {
                   mugs.length,
                   constraints.crossAxisExtent,
                   constraints.viewportMainAxisExtent,
+                  roomy: UiScale.isRoomy(context),
                 ))
                   const SliverToBoxAdapter(child: ShelfColophon()),
               ],
@@ -174,13 +207,18 @@ class _ShelfViewState extends State<ShelfView> {
   /// True when [count] mugs on a page [width] wide stand taller than the
   /// [viewport] (the room the list scrolls in). A rough measure: a step, its
   /// mugs and their names, each row.
-  static bool _longerThanScreen(int count, double width, double viewport) {
-    final columns = ShelfView.columnsFor(width);
+  static bool _longerThanScreen(
+    int count,
+    double width,
+    double viewport, {
+    required bool roomy,
+  }) {
+    final columns = ShelfView.columnsFor(width, roomy: roomy);
     final rows = (count + columns - 1) ~/ columns;
     final row =
         ShelfView.mugSizeFor(width, columns) +
         PencilPopUp.stepHeight +
-        2 * AppTextSizes.tag +
+        2 * AppTextSizes.bodySmall +
         ShelfView.rowGap;
     return rows * row > viewport;
   }
@@ -190,8 +228,9 @@ class _ShelfViewState extends State<ShelfView> {
     CollectionState collection,
     double width, {
     required bool ghost,
+    required bool roomy,
   }) {
-    final columns = ShelfView.columnsFor(width);
+    final columns = ShelfView.columnsFor(width, roomy: roomy);
     final mugSize = ShelfView.mugSizeFor(width, columns);
     // The ghost mug takes one more spot, after the last mug.
     final slots = mugs.length + (ghost ? 1 : 0);
@@ -403,9 +442,10 @@ class ShelfRow extends StatelessWidget {
     this.ghost = false,
   });
 
-  /// How much higher than the token the mugs' feet stand: the slot line
-  /// sits in the middle of the step's top face, not on its crease.
-  static const double footLift = 6;
+  /// How much higher than the token the mugs' boxes stand. The foot of a mug is
+  /// about 9 dp above the bottom of its box (the room for its shadow), so this
+  /// puts foot and shadow in the middle of the step's top face, on the wood.
+  static const double footLift = -2;
 
   final int columns;
   final double mugSize;

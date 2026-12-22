@@ -115,4 +115,45 @@ void main() {
     final digits = tester.widgetList<Text>(find.text(GlyphWarmUp.digits));
     expect(digits.map((t) => t.style!.fontFamily), everyElement(AppFonts.hand));
   });
+
+  testWidgets('what is below it is not built anew around the warm-up', (
+    tester,
+  ) async {
+    var builds = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => GlyphWarmUp(
+          child: _Probe(onInit: () => builds++, child: child!),
+        ),
+        home: const Scaffold(body: Text('page')),
+      ),
+    );
+    await warmFrame(tester);
+    expect(warmLines, findsAtLeastNWidgets(8));
+    await tester.pump();
+    expect(warmLines, findsNothing);
+    expect(builds, 1);
+  });
+}
+
+class _Probe extends StatefulWidget {
+  const _Probe({required this.onInit, required this.child});
+
+  final VoidCallback onInit;
+  final Widget child;
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

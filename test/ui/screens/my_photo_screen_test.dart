@@ -10,6 +10,7 @@ import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/data/photo_janitor.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
@@ -171,11 +172,18 @@ Future<World> pumpDetail(
       .state<NavigatorState>(find.byType(Navigator))
       .pushReplacementNamed(AppRoutes.mug(id));
   await tester.pumpAndSettle();
+  // The photo buttons are below the facts of an owned mug.
+  if (add.evaluate().isNotEmpty) {
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+  }
   return w;
 }
 
 /// Taps "Add my photo" and the shutter, ending on whatever the flow shows.
 Future<void> takePhoto(WidgetTester tester) async {
+  await tester.ensureVisible(add);
+  await tester.pumpAndSettle();
   await tester.tap(add);
   await tester.pumpAndSettle();
   await tester.tap(shutter);
@@ -242,7 +250,53 @@ class _StuckSegmenter extends FakeSegmenter {
   }
 }
 
+class _LockedStore extends CollectionStore {
+  _LockedStore()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      );
+
+  @override
+  bool get readOnly => true;
+}
+
 void main() {
+  group('a session that saves nothing', () {
+    for (final (name, button) in [
+      ('add', add),
+      ('replace', add),
+      ('remove', remove),
+    ]) {
+      testWidgets('$name my photo says why and does nothing', (tester) async {
+        final entry = name == 'add'
+            ? owned()
+            : CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                photo: 'photos/alpha.png',
+              );
+        final store = _LockedStore()
+          ..value = CollectionState(loaded: true, entries: {'alpha': entry});
+        final world = await pumpDetail(
+          tester,
+          'alpha',
+          world: World(store: store),
+        );
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text(Strings.collectionReadOnly), findsOneWidget);
+        expect(find.text(Strings.photoRemoveTitle), findsNothing);
+        expect(world.cameras, isEmpty);
+        expect(shutter, findsNothing);
+        expect(store.value.entryOf('alpha')!.photo, entry.photo);
+        await tester.pumpAndSettle(const Duration(seconds: 6));
+      });
+    }
+  });
+
   group('a cutout that takes too long', () {
     testWidgets('says so, frees the segmenter, and ignores a late answer', (
       tester,
@@ -299,6 +353,20 @@ void main() {
   });
 
   group('leaving the photo flow', () {
+    test('a screen that closes after the next one opened does not stop its '
+        'cut (review L5)', () {
+      final segmenter = FakeSegmenter.unavailable();
+      final pipeline = FakePipeline(segmenter: segmenter);
+      final scan = pipeline.enter();
+      final photo = pipeline.enter();
+      pipeline.leave(scan);
+      expect(segmenter.releases, 0);
+      expect(pipeline.bakeCancels, 0);
+      pipeline.leave(photo);
+      expect(segmenter.releases, 1);
+      expect(pipeline.bakeCancels, 1);
+    });
+
     testWidgets('stops a running bake', (tester) async {
       final pipeline = FakePipeline();
       await pumpDetail(tester, 'alpha', world: World(pipeline: pipeline));
@@ -477,8 +545,13 @@ void main() {
       expect(world.shots.first.existsSync(), isFalse);
       expect(world.savedFiles(), isEmpty);
 
-      // Close the camera: the flow ends, nothing saved, nothing left over.
+      // Close the camera: the first picture is still there to keep (review
+      // L6). Back ends the flow, nothing saved, nothing left over.
       await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+      expect(keep, findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-preview')), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.back));
       await tester.pumpAndSettle();
       await realUntil(
         tester,
@@ -911,6 +984,63 @@ void main() {
         expect(world.store.value.entryOf('alpha')!.photoCutout, isTrue);
       },
     );
+  });
+
+  group('remove from the shelf, with the real janitor', () {
+    for (final undo in [true, false]) {
+      testWidgets(
+        undo
+            ? 'the file stays past the grace and Undo brings it back'
+            : 'the file goes once the page is left',
+        (tester) async {
+          final world = World(
+            entries: {
+              'alpha': CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                photo: 'photos/alpha.png',
+                photoAt: 1,
+              ),
+            },
+          );
+          final file = File('${world.docs.path}/photos/alpha.png')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(tinyPng(width: 4, height: 4));
+          final janitor = PhotoJanitor(
+            collection: world.store,
+            photos: world.photos,
+          )..start();
+          addTearDown(janitor.dispose);
+          await pumpDetail(tester, 'alpha', world: world);
+
+          final line = find.byKey(const ValueKey('remove-from-shelf'));
+          await tester.ensureVisible(line);
+          await tester.tap(line);
+          await tester.pumpAndSettle();
+          await tester.pump(PhotoJanitor.defaultGrace * 2);
+          expect(file.existsSync(), isTrue);
+
+          if (undo) {
+            await tester.tap(find.byKey(const ValueKey('page-undo')));
+            await tester.pumpAndSettle();
+            await tester.pump(PhotoJanitor.defaultGrace * 2);
+            expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
+            expect(file.existsSync(), isTrue);
+          } else {
+            tester
+                .state<NavigatorState>(find.byType(Navigator))
+                .pushReplacementNamed(AppRoutes.shelf);
+            await tester.pumpAndSettle();
+            await realUntil(
+              tester,
+              () => !file.existsSync(),
+              'the photo to be deleted',
+            );
+            expect(file.existsSync(), isFalse);
+          }
+        },
+      );
+    }
   });
 
   group('remove', () {

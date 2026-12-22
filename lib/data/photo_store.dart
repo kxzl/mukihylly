@@ -253,12 +253,15 @@ class PhotoStore {
   }
 
   /// Deletes the photo file of [mugId], in either format. Nothing happens if
-  /// there is none.
-  Future<void> delete(String mugId) => locked(mugId, () async {
-    for (final webp in [false, true]) {
-      await _deleteAt(relativePath(mugId, webp: webp));
-    }
-  });
+  /// there is none, or when [safe] (asked inside the lock) says no: a new photo
+  /// may have been saved while this waited.
+  Future<void> delete(String mugId, {bool Function()? safe}) =>
+      locked(mugId, () async {
+        if (safe != null && !safe()) return;
+        for (final webp in [false, true]) {
+          await _deleteAt(relativePath(mugId, webp: webp));
+        }
+      });
 
   /// Deletes the file a stored relative [path] stands for. Nothing happens if
   /// there is none, or if [path] is not in the form [relativePath] produces

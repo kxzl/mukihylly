@@ -48,6 +48,23 @@ class UiScale extends InheritedWidget {
   static double clampPhoneText(double phone, double factor) =>
       phone.clamp(minPhoneText, math.max(minPhoneText, maxTotal / factor));
 
+  /// From this text growth on, pages give way to the mugs: a low scene, two
+  /// mugs in a row, one filter button.
+  static const double roomyTextFactor = 1.3;
+
+  /// And below this layout width, whatever the text size.
+  static const double roomyWidth = 340;
+
+  /// True when the text is large or the screen very narrow.
+  static bool isRoomy(BuildContext context) =>
+      textFactorOf(context) >= roomyTextFactor ||
+      MediaQuery.sizeOf(context).width < roomyWidth;
+
+  /// The most the words of the buttons over a list grow on a roomy page, so
+  /// that the first mug still fits under them. With the size step on top it
+  /// is still well over the normal size.
+  static const double roomyButtonText = 1.2;
+
   @override
   bool updateShouldNotify(UiScale old) =>
       old.factor != factor || old.textFactor != textFactor;
@@ -130,4 +147,18 @@ class UiScaleZoom extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The text scaler for a short word on a piece that cannot grow far (a tab,
+/// the ribbon, the Back corner): text of [size] follows the settings up to
+/// [most] dp on screen, and never goes below [size].
+TextScaler cappedTextScaler(
+  BuildContext context,
+  double size, {
+  double most = 21,
+}) {
+  final zoom =
+      context.dependOnInheritedWidgetOfExactType<UiScale>()?.factor ?? 1;
+  return MediaQuery.textScalerOf(context)
+      .clamp(maxScaleFactor: math.max(1, most / size / zoom));
 }

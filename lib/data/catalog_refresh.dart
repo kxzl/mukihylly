@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ import '../models/sponsors.dart';
 import '../strings.dart';
 import 'catalog_cache.dart';
 import 'catalog_repository.dart';
+import 'download_failure.dart';
 
 /// Where a refresh stands.
 enum RefreshPhase { idle, running, upToDate, updated, failed }
@@ -19,7 +21,7 @@ enum RefreshPhase { idle, running, upToDate, updated, failed }
 /// The result of the last refresh, for the Settings row.
 @immutable
 class RefreshState {
-  const RefreshState(this.phase, {this.updated, this.error});
+  const RefreshState(this.phase, {this.updated, this.error, this.failure});
 
   static const RefreshState idle = RefreshState(RefreshPhase.idle);
 
@@ -30,6 +32,9 @@ class RefreshState {
 
   /// A message for the user, after [RefreshPhase.failed].
   final String? error;
+
+  /// What broke the check, after [RefreshPhase.failed] from a fetch.
+  final DownloadFailure? failure;
 }
 
 /// Checks the manifest and brings in a newer catalog (`docs/SPEC.md`, section
@@ -82,6 +87,10 @@ class CatalogRefresh extends ChangeNotifier {
   /// hash needs no download.
   String? _sponsorsSha;
   bool _restored = false;
+
+  /// False while the catalog on screen could not be stored: the next start
+  /// has the old one and must not be told "not changed".
+  bool _catalogKept = true;
   Future<RefreshState>? _running;
   bool _disposed = false;
 
@@ -179,28 +188,33 @@ class CatalogRefresh extends ChangeNotifier {
     } on UnsupportedManifestSchema {
       _fail(Strings.catalogNeedsNewApp);
     } on UnsupportedCatalogSchema {
+      // Checked, and the same answer comes until the app is updated: not the
+      // whole catalog again at every start. The old ETag stays.
+      await _stamp(etag: stamp.etag);
       _fail(Strings.catalogNeedsNewApp);
-    } catch (_) {
-      _fail(Strings.catalogLoadFailed);
+    } catch (e) {
+      _fail(Strings.catalogLoadFailed, downloadFailureOf(e));
     } finally {
       client?.close();
     }
     return _state;
   }
 
-  void _fail(String message) =>
-      _set(state: RefreshState(RefreshPhase.failed, error: message));
+  void _fail(String message, [DownloadFailure? failure]) => _set(
+    state: RefreshState(RefreshPhase.failed, error: message, failure: failure),
+  );
 
   Future<void> _run(http.Client client, RefreshStamp stamp) async {
     final uri = Uri.parse(manifestUrl);
     // The ETag belongs to the stored manifest: without one, ask for it all.
     final etag = stamp.etag;
-    final response = await client
-        .get(
-          uri,
-          headers: {'If-None-Match': ?(_manifest == null ? null : etag)},
-        )
-        .timeout(manifestTimeout);
+    final response = await _get(
+      client,
+      uri,
+      max: _maxManifestBytes,
+      timeout: manifestTimeout,
+      headers: {'If-None-Match': ?(_manifest == null ? null : etag)},
+    );
 
     if (response.statusCode == 304) {
       await _syncSponsors(client);
@@ -215,23 +229,28 @@ class CatalogRefresh extends ChangeNotifier {
     final manifest = await _parseManifest(response.bodyBytes);
     // The manifest is kept at once, so a kill switch works even if the catalog
     // download below fails. Its ETag is kept only after the catalog is in.
+    // With a file that could not be kept, the old ETag stays: a 304 would hide
+    // the new one for good.
+    var newEtag = response.headers['etag'];
     try {
       await _cache.writeManifest(response.bodyBytes);
     } catch (_) {
       // Still good for this run.
+      newEtag = etag;
     }
     _set(manifest: manifest);
     await _syncSponsors(client);
 
     final shown = repository.value.catalog;
     if (shown != null && shown.version >= manifest.version) {
-      await _stamp(etag: response.headers['etag']);
+      await _stamp(etag: _catalogKept ? newEtag : etag);
       _set(state: const RefreshState(RefreshPhase.upToDate));
       return;
     }
 
-    final catalog = await _download(client, manifest.catalog);
-    await _stamp(etag: response.headers['etag']);
+    final (catalog, kept) = await _download(client, manifest.catalog);
+    _catalogKept = kept;
+    await _stamp(etag: kept ? newEtag : etag);
     repository.adopt(catalog);
     _set(
       state: RefreshState(
@@ -252,11 +271,55 @@ class CatalogRefresh extends ChangeNotifier {
     return uri;
   }
 
-  /// Downloads the catalog file, checks it, caches it and returns it. The old
-  /// cache stays until the new bytes have passed every check.
-  Future<Catalog> _download(http.Client client, ManifestFile file) async {
+  /// The most a manifest and a catalog may weigh. The real ones are far below;
+  /// this only stops a broken host from filling the memory.
+  static const int _maxManifestBytes = 1024 * 1024;
+  static const int _maxCatalogBytes = 20 * 1024 * 1024;
+
+  /// Fetches [uri]. Throws when the body is larger than [max] bytes, as soon as
+  /// it is.
+  Future<http.Response> _get(
+    http.Client client,
+    Uri uri, {
+    required int max,
+    required Duration timeout,
+    Map<String, String> headers = const {},
+  }) {
+    Future<http.Response> read() async {
+      final response = await client.send(
+        http.Request('GET', uri)..headers.addAll(headers),
+      );
+      final body = BytesBuilder(copy: false);
+      await for (final chunk in response.stream) {
+        if (body.length + chunk.length > max) {
+          throw FormatException('The file is too large', uri);
+        }
+        body.add(chunk);
+      }
+      return http.Response.bytes(
+        body.takeBytes(),
+        response.statusCode,
+        headers: response.headers,
+      );
+    }
+
+    return read().timeout(timeout);
+  }
+
+  /// Downloads the catalog file, checks it, caches it and returns it, and
+  /// whether it could be cached. The old cache stays until the new bytes have
+  /// passed every check.
+  Future<(Catalog, bool)> _download(
+    http.Client client,
+    ManifestFile file,
+  ) async {
     final uri = resolveUrl(file.url);
-    final response = await client.get(uri).timeout(downloadTimeout);
+    final response = await _get(
+      client,
+      uri,
+      max: _maxCatalogBytes,
+      timeout: downloadTimeout,
+    );
     if (response.statusCode != 200) {
       throw http.ClientException('HTTP ${response.statusCode}', uri);
     }
@@ -272,8 +335,9 @@ class CatalogRefresh extends ChangeNotifier {
       await _cache.write(bytes);
     } catch (_) {
       // The new catalog is still good for this run; the old cache stays.
+      return (catalog, false);
     }
-    return catalog;
+    return (catalog, true);
   }
 
   /// The most a sponsors list may weigh, whatever the manifest says.
@@ -286,12 +350,14 @@ class CatalogRefresh extends ChangeNotifier {
     final file = _manifest?.sponsors;
     if (file == null || file.sha256 == _sponsorsSha) return;
     try {
-      final response = await client
-          .get(resolveUrl(file.url))
-          .timeout(downloadTimeout);
+      final response = await _get(
+        client,
+        resolveUrl(file.url),
+        max: _maxSponsorsBytes,
+        timeout: downloadTimeout,
+      );
       final bytes = response.bodyBytes;
       if (response.statusCode != 200 ||
-          bytes.length > _maxSponsorsBytes ||
           (file.bytes != null && file.bytes != bytes.length) ||
           sha256.convert(bytes).toString() != file.sha256) {
         return;

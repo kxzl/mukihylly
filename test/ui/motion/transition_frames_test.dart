@@ -16,9 +16,9 @@ import '../../helpers/bundled_fonts.dart';
 import '../../helpers/fake_catalog.dart';
 
 /// Writes frame strips (PNG) of the app's page transitions on a 360 x 740 dp
-/// phone, from the real app: the corner curl of a tab change, the paper
+/// phone, from the real app: the page turn of a tab change, the paper
 /// slide of a pushed page, the flipbook flick of a scene pick, and the
-/// corner curl's reduced-motion fade. The invented sample catalog only.
+/// page turn's reduced-motion fade. The invented sample catalog only.
 /// Only runs when `TRANSITION_FRAMES` names a folder:
 ///
 ///     TRANSITION_FRAMES=/some/folder flutter test test/ui/motion/transition_frames_test.dart
@@ -138,7 +138,7 @@ void main() {
     });
   }
 
-  Future<void> curl(WidgetTester tester, {required bool reduced}) async {
+  Future<void> turn(WidgetTester tester, {required bool reduced}) async {
     final key = await start(
       tester,
       settings: AppSettings(
@@ -153,28 +153,26 @@ void main() {
       key,
       reduced ? [0, 50, 100, 151] : [0, 60, 120, 180, 240, 301],
     );
-    await write(tester, reduced ? 'curl-reduced' : 'curl', images);
+    await write(tester, reduced ? 'turn-reduced' : 'turn', images);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('corner curl', skip: skip != null, (tester) async {
-    await curl(tester, reduced: false);
+  testWidgets('page turn', skip: skip != null, (tester) async {
+    await turn(tester, reduced: false);
   });
 
-  testWidgets('corner curl, backward', skip: skip != null, (tester) async {
+  testWidgets('page turn, backward', skip: skip != null, (tester) async {
     final key = await start(tester, route: AppRoutes.overview);
     await tester.tap(find.byKey(ValueKey('tab-icon-${Strings.tabShelf}')));
     await tester.pump();
     final images = await frames(tester, key, [0, 60, 120, 180, 240, 301]);
-    await write(tester, 'curl-backward', images);
+    await write(tester, 'turn-backward', images);
     await tester.pumpAndSettle();
   });
 
-  testWidgets('corner curl, reduced motion', skip: skip != null, (
-    tester,
-  ) async {
-    await curl(tester, reduced: true);
+  testWidgets('page turn, reduced motion', skip: skip != null, (tester) async {
+    await turn(tester, reduced: true);
   });
 
   testWidgets('paper slide', skip: skip != null, (tester) async {

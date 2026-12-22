@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 
 import '../../data/photo_pipeline.dart';
 import '../../data/photo_store.dart';
-import '../../logic/subject_segmenter.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
@@ -76,24 +75,22 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     // and the segmenter warms up while the user frames the mug.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _segmenter = _services?.pipeline.segmenter;
-      _pipeline = _services?.pipeline;
-      unawaited(_segmenter?.warmUp());
+      final pipeline = _pipeline = _services?.pipeline;
+      _visit = pipeline?.enter();
+      unawaited(pipeline?.segmenter.warmUp());
       _capture();
     });
   }
 
-  /// The cutout, kept to free it when the screen leaves (the services cannot
-  /// be looked up in [dispose]).
-  SubjectSegmenter? _segmenter;
-
-  /// The pipeline, kept to stop a running bake when the screen leaves.
+  /// The pipeline and this visit to it, kept to stop a running bake and free
+  /// the cutout when the screen leaves (the services cannot be looked up in
+  /// [dispose]).
   PhotoPipeline? _pipeline;
+  Object? _visit;
 
   @override
   void dispose() {
-    unawaited(_segmenter?.release());
-    _pipeline?.cancelBake();
+    if (_visit case final Object visit) _pipeline?.leave(visit);
     _forgetShot();
     super.dispose();
   }
@@ -132,9 +129,16 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       return;
     }
     if (path == null) {
-      Navigator.of(context).pop();
+      // The camera was closed: back to the picture there was, if any.
+      if (_png != null) {
+        setState(() => _step = _Step.preview);
+      } else {
+        Navigator.of(context).pop();
+      }
       return;
     }
+    _png = null;
+    _cutout = false;
     _shot = File(path);
     services.diagnostics?.event('photo taken');
     await _process();
@@ -195,10 +199,10 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     }
   }
 
+  /// Opens the camera again. A good picture ([_png]) is kept until there is a
+  /// new shot, so closing the camera does not lose it.
   Future<void> _retake() async {
     _forgetShot();
-    _png = null;
-    _cutout = false;
     await _capture();
   }
 
@@ -214,17 +218,15 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       // the old file goes only after the collection is saved with the new path.
       // Not owned any more: nothing is written, so no file is overwritten for
       // an entry that will not point at it.
-      if (!store.canSetPhoto(
+      bool allowed() => store.canSetPhoto(
         widget.mugId,
         PhotoStore.relativePath(widget.mugId),
-      )) {
-        throw StateError('the mug is not owned');
-      }
+      );
+      if (!allowed()) throw StateError('the mug is not owned');
       final path = await services.photos.keep(
         widget.mugId,
         png,
-        // A file that may belong to a set-aside collection is never replaced.
-        current: () => store.mayWritePhoto(widget.mugId),
+        current: allowed,
         record: (path) => store.setPhoto(
           widget.mugId,
           path,

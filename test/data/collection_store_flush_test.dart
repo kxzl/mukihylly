@@ -5,6 +5,8 @@ import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 
+import '../helpers/wait_for.dart';
+
 class _Switch extends CollectionFile {
   _Switch(super.documents);
 
@@ -73,6 +75,27 @@ void main() {
     final second = store.flushChecked();
     expect(await first, isFalse);
     expect(await second, isFalse);
+  });
+
+  test('a failed save is flagged and tried again by itself', () async {
+    final store = CollectionStore(
+      file: file,
+      saveDelay: Duration.zero,
+      retryDelay: const Duration(milliseconds: 20),
+    );
+    addTearDown(store.dispose);
+    file.failing = true;
+    store.mark('a', Mark.owned);
+    await waitFor(() => store.saveFailed.value);
+
+    // No tap and no change: the retry alone saves it.
+    file.failing = false;
+    await waitFor(() => !store.saveFailed.value);
+
+    expect(
+      File('${temp.path}/user_data.json').readAsStringSync(),
+      contains('"a"'),
+    );
   });
 
   test('flush still never throws', () async {

@@ -9,7 +9,7 @@ import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/sticky_note_toast.dart';
 
-/// Wraps a page of Home and, once a day, shows the "On this day" slip when a
+/// Sits once in Home and, once a day, shows the "On this day" slip when a
 /// mug came to the shelf on this day and month in an earlier year ("Three
 /// years ago today, ... joined your shelf."). It reads the collection and
 /// changes nothing in it.

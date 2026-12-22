@@ -24,7 +24,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Track mugs: browse a catalog, search by name |
 | MUST | Totally free, no mug limit, no account. No functionality is ever locked |
 | MUST | Owned and wishlist marks on every mug, shown on the list and the detail screen |
-| MUST | "Not yet owned" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
+| MUST | "Missing" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
 | MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
 | MUST | Catalog with name, year, series, edition and a rough value range per mug |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
@@ -38,7 +38,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | All catalog images look the same: same frame, same size, same background |
 | DONE | Support: GitHub Sponsors only, no in-app tip or purchase (owner, 2026-12-21, section 4) |
 | MUST | Settings screen and About screen (unofficial fan app notice, picture notice, contact link, source link, built with AI coding agents) |
-| MUST | English UI, all text in one place so more languages can be added |
+| MUST | All text in one place. The UI follows the phone's language list (Norwegian nb/nn/no, Finnish, Swedish, else English) until the user picks one in Settings |
 | MUST | Every choice works on Android and on iPhone, so iOS can follow from the same code |
 | NICE | Norwegian, Finnish and Swedish UI |
 | NICE | Identify any catalog mug from a photo (v2): needs licensed reference images, so it stays out of v1 (section 4) |
@@ -58,7 +58,7 @@ Performance is a feature. Design and animation must never cost speed. Targets, m
   is not the target. Record the arm64 split APK and the universal APK sizes in each release as information. Decided
   2026-12-07 after the Android spike (`docs/research/android-ocr-spike.md`): arm64 APK 16.7 MB, download about 7 MB.
 - Animations only in response to a user action, and built on transform and opacity only. A screen is usable at once:
-  a page change takes at most about 350 ms with its pop-up content settled inside it (corner curl 300 ms, paper
+  a page change takes at most about 350 ms with its pop-up content settled inside it (page turn 300 ms, paper
   slide 240 ms, flipbook flick 320 ms; owner, 2026-12-21); other motions stay under 300 ms (timing table in
   `docs/design/style-guide.md`, section 10). No
   animated layout, no blur, no shadows, no looping animations, no animated gradients.
@@ -88,7 +88,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Backup (owner decision 2026-12-19): three layers, no account, no data collected.** The app never asks for a Google
   or any other login for backup, and "no data collected" stays true on the Play Data safety form. Evaluation:
   `docs/research/backup-evaluation.md`.
-  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collection files the app could not read, which Settings offers to restore)
+  1. **Android Auto Backup and phone-to-phone transfer** (on by default, no code). Only `user_data.json`, `photos/` and `set_aside/` (collections the app could not read, with their photos, which Settings offers to restore)
      are included (see `backup_rules.xml` and `data_extraction_rules.xml`). Auto Backup silently skips an app whose data
      is over 25 MB, and the app cannot see whether it worked, so no text says "your data is backed up". Settings shows
      the size of the collection and photos and warns above 20 MB. Legacy PNG photos are about ten times larger than
@@ -103,13 +103,23 @@ Made by the owner on 2026-12-03 unless noted.
      Reminders can be switched off in Settings.
   3. **Save a copy automatically (optional, Android).** The user picks a folder in the system picker (Google Drive,
      Dropbox, Nextcloud or the phone). The app keeps a persisted permission for that one folder and writes a plain
-     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3. It never
+     backup file when it goes to the background after changes, at most once a day, and keeps the newest 3 of its own.
+     **Every name carries a short random tag of the install** (`mukihylly-backup-2026-12-20-k7f3q9.mkh`, kept in
+     `backup_state.json`), and only files with that tag are replaced or deleted. Another phone's or an earlier
+     install's copies, hand exports and copies written before this rule stay. A lost state file means a new tag.
+     An empty collection is never copied. A failed copy is tried again the next day, and after a week of failures the
+     backup reminder says so, at most once a week. It never
      sees an account or a token: the phone's own Drive or Dropbox app does the upload. No background worker is
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
      `FolderCopyPlatform` until the iOS build exists (security-scoped bookmark).
-  Texts (en, nb, fi, sv): "Your data stays on your phone" (Settings and About), the reminder, the checklist
-  "Getting a new phone? Five steps" and the "no guarantees, no promised uptime" note in About, worded "made by a small
+  The page "Keep my mugs safe" says when the last copy was made ("Last copy: never.") and has one main button,
+  "Save a copy now"; the automatic copy to a folder is the second choice. After the share sheet closes the app says
+  only what it knows: "The copy was made. Check that you can find it." or that it was not sent anywhere. Bringing a
+  copy back asks first with the numbers on the phone and in the copy, and says it cannot be undone: an import keeps no
+  set-aside copy of what it replaces.
+  Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
+  steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
   app was rejected: it adds an account and Play Services, does not work on iPhone and would likely break "no data
   collected".
@@ -207,8 +217,24 @@ Made by the owner on 2026-12-03 unless noted.
      image (the user's own photos stay), and the phone keeps the flag offline. Set it back to `true` after steps 1 to 3.
   5. Delete the old pack and picture from the host (Cloudflare Pages deploy or R2 object), keep pictures out of the
      public repository (no binaries, `AGENTS.md`), and answer the issue.
-- **Not yet owned:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
-  seasonal or limited).
+- **Missing:** a view of all mugs ever made that the user does not own, with filters (in shops now, retired,
+  seasonal or limited). The filters are one button, "Show only...", that names what is chosen, and a Wishlist chip
+  (with large text the wishlist is behind the button too). Pictures are in full colour. A row does not say "in shops
+  now".
+- **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
+  and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
+  have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
+  opened from the shelf and from Missing, which has no search field of its own.
+- **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
+  shelf scrolls (on a screen under 480 dp high they scroll with it), also on a shelf filtered to a series. The ghost
+  mug stays. The empty shelf has its own two buttons instead of these.
+- **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug and "Add a mug", the empty shelf, the
+  camera's download page) and "Find a mug" (shelf, Missing) open the same page, and Back returns to where the
+  user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
+  services); "Find by name" on that download page then goes back to the same Find page.
+- **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
+- **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
+  a row, and the list ends above the tabs.
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
   catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
   value and the counts. Values are rough guides, not valuations.
@@ -216,8 +242,12 @@ Made by the owner on 2026-12-03 unless noted.
   functionality is ever locked. A second set of scenes unlocks for everyone after 14 days of use or 10 owned mugs,
   together with a gentle store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because
   store policy forbids it. There are no in-app purchases and no external donation link in the app.
-- **Settings:** one small, cute screen: scenery, catalog refresh, backup export and import, image pack download and
-  remove, about.
+- **Settings:** a contents page. Text size and language are set on it; then one line each, with its state in words:
+  Keep my mugs safe, Pictures and camera (downloads and the mug list), Look (scenery, light or dark, motion),
+  Order and money (opens with, sort, currency, automatic add), Say thanks and About.
+- **Page names:** the tabs are "My mugs", "Missing" and "Overview" and the sign says the page you are on (an empty
+  shelf keeps the app name; "My mugs" has the number of mugs under it). Every icon that does something has a word:
+  "Settings" on the ribbon, "Back" on the folded corner.
 - **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
   trademark line, the mug picture line and the contact / report link (see Fan app safeguards), non-profit, free of ads,
   purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the
@@ -227,7 +257,7 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
-- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it opens a choice of the camera and the list, and goes straight to the list when there is no matcher (owner, 2026-12-21). There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
   is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
@@ -258,22 +288,34 @@ Made by the owner on 2026-12-03 unless noted.
   2026-12-20, `docs/plans/scan-strip-learn.md`):** when the user says which mug a live look shows (a strip tap, Yes on
   the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
-  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A reference lifts only its own mug's
-  score and never adds by itself. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
+  them; Undo removes it; in the `.mkh` backup as `refs.bin`; never uploaded). A look that scores 0.95 or more on an own
+  reference is not kept again (a near-copy would push out another angle). "No" on a question that came from an own
+  reference drops the reference nearest to that look. A reference lifts only its own mug's score and never adds by
+  itself: the auto-add rule judges the catalog scores alone. **It lifts only when it is strong (refit of 2026-12-21):**
+  0.76 or more and 0.075 ahead of every other mug's catalog score for a cut-out, 0.86 and 0.03 for a box crop. A
+  weaker one changes no score and only puts its mug second in the list. On the real-photo benchmark, one photo as the
+  reference and a photo of another, look-alike mug (catalog top 5) as the next look, the taught mug came first in
+  17.6% (cut-out) and 31.2% (box) of looks before, 10.3% and 10.0% now, of which 9.9% and 9.6% are the catalog's own
+  mistakes. With the live cut-out (MUKI_LIVE_SEG) a look lifted by one counts toward the
   question on one look at 0.82 or more and 0.15 ahead of every other mug (fitted per pair on the real-photo
   benchmark: no twin, other-mug or non-catalog pair passes; build 2019 re-scans scored 0.85 to 0.99, 0.17 to 0.26
-  ahead); box looks need 0.92 and 0.03. Such a look never counts toward the two-look catalog rule. A look lifted by one that misses the rule
+  ahead); box looks need 0.92 and 0.03. A look lifted by one that misses the rule
   by a little (within 0.06 of the score, at least half the lead) holds the strip back for up to 3 looks or 1.5 s, so the
-  run that would ask is not cut off. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
-  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with, the same mug is not
+  run that would ask is not cut off. The catalog score of a lifted look still asks by the
+  catalog's own rules, so a learned mug never needs a better look than an unlearned one. An automatic add teaches nothing. Undo of an add from the live loop opens the top 5
+  of that look, so a wrong add leads straight to the right mug. After a mug was dealt with (a card, a pick in the strip, the list
+  or the search, or a shutter photo; not a gallery photo), the same mug is not
   offered again until the outline has been empty or has shown another mug for 1.5 s; then an owned mug asks "add
-  another copy?". When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
+  another copy?". A mug the phone was taught counts as "still the same" only when it is 0.03 or more ahead; else the
+  look goes on without it, so the next mug is not hidden (look-alike next mug taken for the last one: 17.6% and 31.2%
+  of looks before, 1.1% and 1.0% now, cut-out and box). After "No", later looks leave that mug out too, so "Scan
+  again" leads to the next candidates. When the app is unsure, it shows nothing new (no changing guesses) until the same top mug, scoring
   at least 0.5, led two looks at least 1 s apart; then a strip of that look's three likeliest catalog mugs shows above
   the controls and is **frozen**: no look runs and nothing in it changes until the user taps a mug (adds it with the
   catalog picture), "More" (the top 5 of the same look) or "Scan again" (owner, 2026-12-19: a finger over the mug made
   the suggestions change many times a second). The strip also has "Search", the whole catalog by name. Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
-  photo" keeps the photo. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
+  photo" keeps the photo. A photo asks the question by the same one-look rule as the live view. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
   The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
   real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
   cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
@@ -380,8 +422,8 @@ Manifest (`manifest.json`, next to the catalog on the host):
   differs from the one it installed (or, for a file put there by hand, its size differs), checks size and SHA-256 and
   that the vectors were made with the model (size and the first 8 bytes of its SHA-256, from the vector header), and
   only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
-  for the user (Settings, Quick scan data); a new vector file (about 0.5 MB) is fetched by itself after a catalog
-  refresh when both files are already there. Running scans use the new files from the next first match or start.
+  for a tap (the camera's page, or Settings, What the camera needs); a new vector file (about 0.5 MB) is fetched by itself after a catalog
+  refresh when both files are already there. The app makes its matcher again when the files change (`MatcherHost`): a match that runs finishes on the old one, the next uses the new files, with no restart. A learned reference of another model is dropped.
 - `sponsors` is the list for the "Thank you, sponsors" page (About): `{"schema":1,"updated":"...","sponsors":[{"name":
   "..."}]}`, public GitHub sponsors only, made by `tools/sponsors/fetch_sponsors.py` and published with the catalog
   (`SRC/sponsors.json`). It is optional. The app fetches it after a manifest answer when its SHA-256 differs from the
@@ -415,7 +457,11 @@ length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), th
 image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
 `"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
-in the footprint of a pencil mug. A photo of the user's own carries the same flag as `photoCutout` in its collection
+in the footprint of a pencil mug. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
+the picture is a close cut: only the china, the handle opening open, no paper and no shadow. `foot` is where the mug
+touches the shelf, and the app draws the small hatched shadow there. An app that does not know `foot` draws the picture
+the same way without a shadow; a pack without `foot` is drawn as before. `catalog.vec` is never built from close cuts:
+the phone compares a scan in the paper look, so the vectors come from the master pack in that look. A photo of the user's own carries the same flag as `photoCutout` in its collection
 entry. The camera flow bakes it on the phone (`lib/logic/cutout_bake.dart`, same look as the Python tool, numbers in
 `lib/logic/cutout_style.dart`, seeded from the mug id) from the segmenter mask, as a 512 px PNG (stored as WebP, see the storage rule in section 6), in its own isolate,
 one bake at a time. When the segmenter fails, times out or its mask is refused, the picture is the print-card photo
@@ -471,6 +517,17 @@ Collection (local, one JSON document, `collection.json` in a backup):
 }
 ```
 
+**The mug page and Undo** (usability review, 2026-12-21). The page says the state as a sentence ("You do not have this
+mug." / a tick and "You have this mug") and buttons are verbs: "I have this mug" (64 dp), "Put on my wishlist", "Take off
+my wishlist". An owned mug has no large button. "How many" shows all copies (`duplicates` + 1) and minus stops at 1.
+"Remove from my shelf" is a text button at the bottom; after it, or after "Take off my wishlist", Undo stays in the page
+with no time limit until the page is left, and brings back the whole entry. A note with Undo (menu, lists) stays 10 s, a
+note without a button 4 s, and while a screen reader is on a note with Undo has no time limit. Moving an owned mug to the
+wishlist also offers Undo. A mug page that opens takes away a note with a button, so it never covers the page's
+buttons; the "removed" note of that same mug turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+(`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
+counts.
+
 - `mark`: `owned` or `wishlist`. No entry means no mark.
 - `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".
 - `duplicates`: how many extra copies beyond the first, a whole number, 0 by default. Only for owned mugs.
@@ -489,9 +546,15 @@ Collection (local, one JSON document, `collection.json` in a backup):
   An entry this app cannot read (an unknown `mark`) is kept and written back unchanged; a new mark on that id replaces it.
 - A `user_data.json` the app cannot read is never written over: damaged bytes or a schema from a newer app move it to
   `set_aside/user_data.json.bad` (then `.bad.2`, ...); an I/O error leaves it in place and the app saves nothing until the
-  next start. Settings shows "Restore set-aside collection" when a readable one exists; restoring sets the current
-  collection aside first. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
+  next start. Its photos go with it, to `set_aside/photos.bad` (same suffix as the file), so nothing done to `photos/` can
+  touch them. Settings shows "Restore set-aside collection" when a readable one exists; restoring swaps it and its photos
+  with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
+  `collection_file.dart`); if a move fails, the app saves nothing until the next start. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
+  Only copies with this install's tag count and are removed.
+- A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told
+  once ("Not saved. The phone may be full."), again on return to the app, and instead of "On the shelf!" while saves fail.
+  In a session that can save nothing at all, a mark or a scan says why and adds nothing.
 - Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
   the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
   as "no value"). The screen says "about" and shows how many mugs used the catalog range.

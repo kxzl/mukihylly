@@ -48,7 +48,7 @@ void main() {
   testWidgets('the shelf: title, mugs, then the tabs', (tester) async {
     final handle = tester.ensureSemantics();
     final spoken = await spokenOrder(tester, AppRoutes.shelf);
-    final title = spoken.indexOf(Strings.appName);
+    final title = spoken.indexOf(Strings.tabShelf);
     final mug = spoken.indexWhere((l) => l.startsWith('Lantern Valley'));
     final tabs = spoken.indexOf(Strings.navOverview);
     expect(title, isNonNegative, reason: '$spoken');
@@ -73,7 +73,7 @@ void main() {
     expect(title, lessThan(year), reason: '$spoken');
     // A field says what it is once: its printed label is not read as well.
     expect(
-      spoken.where((l) => l == Strings.detailValue),
+      spoken.where((l) => l == Strings.worth),
       hasLength(1),
       reason: '$spoken',
     );

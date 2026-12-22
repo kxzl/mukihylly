@@ -74,6 +74,13 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The page is turned away while the bird is out: its clock stops with the
+    // page, so the bird goes home at once and does not hang in the air.
+    final ticking = TickerMode.valuesOf(context).enabled;
+    if (_flying && !ticking) {
+      _flight.stop();
+      _dropBird();
+    }
     final gag = BookPage.maybeOf(context)?.gagAnimation;
     if (!identical(gag, _gag)) {
       _gag?.removeStatusListener(_onGag);
@@ -126,11 +133,16 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   void _startFlyby() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached) return;
-    final from = box.localToGlobal(Offset.zero);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final area = overlay?.context.findRenderObject();
+    if (overlay == null || area is! RenderBox) return;
+    // All in the overlay's own coordinates: at a larger interface size the
+    // screen's points are not the layout's.
+    final from = box.localToGlobal(Offset.zero, ancestor: area);
     final size = widget.boxSize;
-    final view = MediaQuery.sizeOf(context);
     final mug = FlybyTarget.pick(
-      screen: Offset.zero & view,
+      within: area,
+      screen: Offset.zero & area.size,
       random: PetCritter.random,
       avoid: from & size,
     );
@@ -151,8 +163,6 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
     _moveTime.value = 0;
     _streak.reset();
     _flight.duration = Duration(milliseconds: plan.total);
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
     setState(() => _plan = plan);
     _overlay = OverlayEntry(
       builder: (context) => _FlyingBird(
@@ -167,10 +177,15 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
   }
 
   void _landedHome() {
+    _dropBird();
+    if (mounted) setState(() {});
+  }
+
+  void _dropBird() {
     _overlay?.remove();
     _overlay?.dispose();
     _overlay = null;
-    if (mounted) setState(() => _plan = null);
+    _plan = null;
   }
 
   @override
@@ -240,15 +255,11 @@ class _FlyingBird extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
-    final overlay = context.findAncestorRenderObjectOfType<RenderBox>();
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: animation,
         builder: (context, _) {
           final pose = plan.at((animation.value * plan.total).round());
-          final local = overlay == null || !overlay.attached
-              ? pose.topLeft
-              : overlay.globalToLocal(pose.topLeft);
           final bird = PencilCritter(pose.kind, size: size, pose: pose.pose);
           final shadow = CustomPaint(
             size: size,
@@ -266,8 +277,8 @@ class _FlyingBird extends StatelessWidget {
           return Stack(
             children: [
               Positioned(
-                left: local.dx,
-                top: local.dy,
+                left: pose.topLeft.dx,
+                top: pose.topLeft.dy,
                 child: _Faded(
                   opacity: pose.opacity,
                   child: Transform.rotate(

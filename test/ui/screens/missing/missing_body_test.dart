@@ -14,9 +14,9 @@ import 'package:mukihylly/ui/icons/pencil_icons.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/missing/dotted_rule.dart';
 import 'package:mukihylly/ui/screens/missing/missing_body.dart';
-import 'package:mukihylly/ui/screens/missing/missing_chips.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -61,6 +61,21 @@ Finder heart(String id) => find.byKey(ValueKey('wish-$id'));
 /// The row of the mug named [name]: the one button that holds its words.
 Finder rowOf(String name) =>
     find.ancestor(of: find.text(name), matching: find.byType(PencilPressable));
+
+Future<void> openShowOnly(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('show-only')));
+  await tester.pumpAndSettle();
+}
+
+/// Taps the chip [label] of the open filter list.
+Future<void> choose(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(PencilChip, label).last);
+  await tester.pumpAndSettle();
+}
+
+bool lit(WidgetTester tester, String label) => tester
+    .widget<PencilChip>(find.widgetWithText(PencilChip, label).last)
+    .selected;
 
 void main() {
   testWidgets('shows every mug that is not owned, and the count', (
@@ -130,19 +145,13 @@ void main() {
     expect(top(tester, 'Alpha Mug'), lessThan(top(tester, 'Gamma Mug')));
   });
 
-  testWidgets('search filters the list by name', (tester) async {
+  testWidgets('the search of this page is Find a mug', (tester) async {
     await pumpMissing(tester);
 
-    await tester.enterText(find.byKey(const ValueKey('missing-search')), 'ET');
-    await tester.pump();
-    expect(find.text('Beta Mug'), findsOneWidget);
-    expect(find.text('Alpha Mug'), findsNothing);
-    expect(find.text(Strings.mugCount(1)), findsOneWidget);
-
-    await tester.enterText(find.byKey(const ValueKey('missing-search')), 'zzz');
-    await tester.pump();
-    expect(find.text(Strings.noMatch), findsOneWidget);
-    expect(find.text(Strings.mugCount(0)), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('missing-find')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FindScreen), findsOneWidget);
   });
 
   testWidgets('filters combine: availability picks one, editions add up', (
@@ -150,126 +159,66 @@ void main() {
   ) async {
     await pumpMissing(tester);
 
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterRetired));
-    await tester.pump();
-    expect(find.text('Beta Mug'), findsOneWidget);
-    expect(find.text('Delta Mug'), findsOneWidget);
-    expect(find.text('Alpha Mug'), findsNothing);
-
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterSeasonal));
-    await tester.pump();
-    expect(find.text('Beta Mug'), findsOneWidget);
-    expect(find.text('Delta Mug'), findsNothing);
-
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterLimited));
-    await tester.pump();
+    await openShowOnly(tester);
+    await choose(tester, Strings.filterRetired);
+    expect(find.text(Strings.mugCount(2)), findsOneWidget);
+    await choose(tester, Strings.filterSeasonal);
+    expect(find.text(Strings.mugCount(1)), findsOneWidget);
+    await choose(tester, Strings.filterLimited);
     // Retired AND (seasonal OR limited): the limited mug is in shops.
     expect(find.text(Strings.mugCount(1)), findsOneWidget);
+    expect(lit(tester, Strings.filterAll), isFalse);
 
-    // All is lit only while the availability is All. It leaves the editions on.
-    bool lit(String label) => tester
-        .widget<PencilChip>(find.widgetWithText(PencilChip, label))
-        .selected;
-    expect(lit(Strings.filterAll), isFalse);
-    expect(lit(Strings.filterRetired), isTrue);
+    // All is everything again: it takes the editions off too.
+    await choose(tester, Strings.filterAll);
+    expect(lit(tester, Strings.filterAll), isTrue);
+    expect(lit(tester, Strings.filterSeasonal), isFalse);
+    expect(find.text(Strings.mugCount(4)), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterAll));
-    await tester.pump();
-    expect(lit(Strings.filterAll), isTrue);
-    expect(lit(Strings.filterRetired), isFalse);
-    expect(lit(Strings.filterShops), isFalse);
-    // Seasonal OR limited, now in shops too: Beta and Gamma.
-    expect(find.text('Beta Mug'), findsOneWidget);
-    expect(find.text('Gamma Mug'), findsOneWidget);
-    expect(find.text('Alpha Mug'), findsNothing);
-    expect(find.text('Delta Mug'), findsNothing);
+    await choose(tester, Strings.filterSeasonal);
+    expect(lit(tester, Strings.filterAll), isFalse);
+    await tester.tap(find.text(Strings.showOnlyDone));
+    await tester.pumpAndSettle();
+    // The choice is readable with the list closed.
+    expect(
+      find.text(Strings.showOnlyChosen(Strings.filterSeasonal)),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('an empty filter result names the filters, not the search', (
+  testWidgets('an empty filter result says so and offers all mugs', (
     tester,
   ) async {
     await pumpMissing(tester);
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterLimited));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterRetired));
-    await tester.pump();
+    await openShowOnly(tester);
+    await choose(tester, Strings.filterLimited);
+    await choose(tester, Strings.filterRetired);
+    await tester.tap(find.text(Strings.showOnlyDone));
+    await tester.pumpAndSettle();
     expect(find.text(Strings.mugCount(0)), findsOneWidget);
     expect(find.text(Strings.noMatchFilters), findsOneWidget);
-    expect(find.text(Strings.noMatch), findsNothing);
 
-    await tester.enterText(find.byKey(const ValueKey('missing-search')), 'zzz');
-    await tester.pump();
-    expect(find.text(Strings.noMatch), findsOneWidget);
+    await tester.tap(find.text(Strings.showAll));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mugCount(4)), findsOneWidget);
   });
 
-  testWidgets('the chip groups wrap and never scroll sideways', (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    // The test font (Ahem) is much wider than a phone font, so shrink it to
-    // about the width a real font has at the default size.
-    tester.platformDispatcher.textScaleFactorTestValue = 0.7;
-    addTearDown(tester.view.reset);
+  testWidgets('large text: one filter button, the wishlist behind it', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await pumpMissing(tester, tall: false);
-    expect(tester.takeException(), isNull);
+    await pumpMissing(tester);
 
-    Finder chip(String label) => find.widgetWithText(PencilChip, label);
-    Finder row(String key) => find.byKey(ValueKey(key));
-    for (final label in [
-      Strings.filterAll,
-      Strings.filterShops,
-      Strings.filterRetired,
-    ]) {
-      expect(
-        find.descendant(of: row('chips-availability'), matching: chip(label)),
-        findsOneWidget,
-        reason: label,
-      );
-    }
-    for (final label in [
-      Strings.filterSeasonal,
-      Strings.filterLimited,
-      Strings.filterWishlist,
-    ]) {
-      expect(
-        find.descendant(of: row('chips-edition'), matching: chip(label)),
-        findsOneWidget,
-        reason: label,
-      );
-    }
-    // The edition group starts below the availability group.
-    double topOf(String label) => tester.getTopLeft(chip(label)).dy;
+    expect(find.byType(PencilChip), findsNothing);
+    await openShowOnly(tester);
+    await choose(tester, Strings.filterWishlist);
+    await tester.tap(find.text(Strings.showOnlyDone));
+    await tester.pumpAndSettle();
     expect(
-      topOf(Strings.filterSeasonal),
-      greaterThan(topOf(Strings.filterAll)),
+      find.text(Strings.showOnlyChosen(Strings.filterWishlist)),
+      findsOneWidget,
     );
-    // No chip row scrolls sideways.
-    expect(
-      find.descendant(
-        of: find.byType(MissingFilterChips),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is SingleChildScrollView &&
-              w.scrollDirection == Axis.horizontal,
-        ),
-      ),
-      findsNothing,
-    );
-
-    // Every chip is whole on the screen, with no scrolling.
-    for (final label in [
-      Strings.filterAll,
-      Strings.filterShops,
-      Strings.filterRetired,
-      Strings.filterSeasonal,
-      Strings.filterLimited,
-      Strings.filterWishlist,
-    ]) {
-      final rect = tester.getRect(chip(label));
-      expect(rect.left, greaterThanOrEqualTo(0), reason: label);
-      expect(rect.right, lessThanOrEqualTo(360), reason: label);
-    }
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the Wishlist chip shows only wishlist mugs and ANDs the rest', (
@@ -293,8 +242,10 @@ void main() {
     expect(find.text('Beta Mug'), findsOneWidget);
 
     // AND with availability: only the retired wishlist mug is left.
-    await tester.tap(find.widgetWithText(PencilChip, Strings.filterRetired));
-    await tester.pump();
+    await openShowOnly(tester);
+    await choose(tester, Strings.filterRetired);
+    await tester.tap(find.text(Strings.showOnlyDone));
+    await tester.pumpAndSettle();
     expect(find.text('Beta Mug'), findsOneWidget);
     expect(find.text('Alpha Mug'), findsNothing);
 
@@ -312,12 +263,6 @@ void main() {
     await tester.pump();
     expect(find.text(Strings.mugCount(0)), findsOneWidget);
     expect(find.text(Strings.noMatchFilters), findsOneWidget);
-    expect(find.text(Strings.noMatch), findsNothing);
-
-    await tester.enterText(find.byKey(const ValueKey('missing-search')), 'zzz');
-    await tester.pump();
-    expect(find.text(Strings.noMatch), findsOneWidget);
-    expect(find.text(Strings.noMatchFilters), findsNothing);
   });
 
   testWidgets('the heart marks the mug, hops, shows a note, and unmarks', (
@@ -373,12 +318,15 @@ void main() {
       ),
       findsNothing,
     );
-    // The filters and the search are kit pieces; the count is text.
+    // "Find a mug" and the filters are kit pieces; the count is text.
+    expect(
+      find.descendant(of: body, matching: find.byType(PencilButton)),
+      findsNWidgets(2),
+    );
     expect(
       find.descendant(of: body, matching: find.byType(PencilChip)),
-      findsNWidgets(6),
+      findsOneWidget,
     );
-    expect(find.byType(PencilTextField), findsOneWidget);
     expect(find.text(Strings.mugCount(4)), findsOneWidget);
     expect(
       find.ancestor(
@@ -407,59 +355,55 @@ void main() {
     );
   });
 
-  testWidgets(
-    'a row shows the die-cut mug, an 18 dp name and the status in the meta line',
-    (tester) async {
-      await pumpMissing(tester);
+  testWidgets('a row shows the die-cut mug, an 18 dp name and no shop status', (
+    tester,
+  ) async {
+    await pumpMissing(tester);
 
-      final row = rowOf('Alpha Mug');
-      final mug = find.descendant(of: row, matching: find.byType(PencilMug));
-      expect(mug, findsOneWidget);
-      expect(tester.getSize(mug).shortestSide, lessThanOrEqualTo(72));
+    final row = rowOf('Alpha Mug');
+    final mug = find.descendant(of: row, matching: find.byType(PencilMug));
+    expect(mug, findsOneWidget);
+    expect(tester.getSize(mug).shortestSide, lessThanOrEqualTo(72));
 
-      final name = tester.widget<Text>(
-        find.descendant(of: row, matching: find.text('Alpha Mug')),
-      );
-      expect(name.style?.fontSize, AppTextSizes.button);
-      expect(name.style?.fontWeight, FontWeight.w700);
+    final name = tester.widget<Text>(
+      find.descendant(of: row, matching: find.text('Alpha Mug')),
+    );
+    expect(name.style?.fontSize, AppTextSizes.button);
+    expect(name.style?.fontWeight, FontWeight.w700);
 
-      // The status is quiet text in the meta line (decision L): no tag, no
-      // bordered box in the row, so a row has nothing that looks like a
-      // button besides the heart.
-      expect(
-        find.descendant(of: row, matching: find.byType(PencilTag)),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is DecoratedBox &&
-                w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).border != null,
-          ),
+    // The meta line is quiet text (decision L): no tag, no bordered box in
+    // the row, so a row has nothing that looks like a button besides the
+    // heart.
+    expect(
+      find.descendant(of: row, matching: find.byType(PencilTag)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).border != null,
         ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.textContaining(Strings.inShops),
-        ),
-        findsOneWidget,
-      );
-    },
-  );
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: row, matching: find.textContaining(Strings.inShops)),
+      findsNothing,
+    );
+  });
 
-  testWidgets('the meta line holds year, series, status and edition', (
+  testWidgets('the meta line holds year, series, retired and edition', (
     tester,
   ) async {
     await pumpMissing(tester);
     final line = tester.widget<Text>(
       find.descendant(
-        of: rowOf('Alpha Mug'),
-        matching: find.textContaining(Strings.inShops),
+        of: rowOf('Beta Mug'),
+        matching: find.textContaining(Strings.retiredIn(2015)),
       ),
     );
     expect(line.data, contains(' \u00b7 '));
@@ -499,15 +443,13 @@ void main() {
     expect(find.byType(PencilDoodle), findsNothing);
   });
 
-  testWidgets('the filter chips start at the left edge, like the tabs', (
+  testWidgets('the filters start at the left edge, like the tabs', (
     tester,
   ) async {
     await pumpMissing(tester);
 
-    for (final label in [Strings.filterAll, Strings.filterSeasonal]) {
-      final left = tester.getTopLeft(find.widgetWithText(PencilChip, label)).dx;
-      expect(left, lessThan(24), reason: label);
-    }
+    final button = find.byKey(const ValueKey('show-only'));
+    expect(tester.getTopLeft(button).dx, lessThan(24));
   });
 
   testWidgets('a dotted rule runs between the rows, with room round it', (
@@ -583,7 +525,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(Strings.markOwned), findsOneWidget);
+    expect(find.text(Strings.iHaveMug), findsOneWidget);
   });
 
   testWidgets('a long catalog builds only the rows on screen', (tester) async {
@@ -669,22 +611,6 @@ void main() {
       for (var i = 1; i < brook.length; i++) {
         expect(brook[i].pattern, isNot(brook[i - 1].pattern), reason: '$i');
       }
-    });
-
-    testWidgets('a search keeps the look the rows had', (tester) async {
-      await pumpMissing(tester, catalog: sameSeries());
-      final before = drawn(tester)[3];
-      final search = find.byKey(const ValueKey('missing-search'));
-      await tester.enterText(
-        find.descendant(of: search, matching: find.byType(EditableText)),
-        'Mug d',
-      );
-      await tester.pumpAndSettle();
-      final now = drawn(tester);
-      expect(now, hasLength(1));
-      expect(now.single.color, before.color);
-      expect(now.single.pattern, before.pattern);
-      expect(now.single.shape, before.shape);
     });
   });
 

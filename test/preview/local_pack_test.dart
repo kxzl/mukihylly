@@ -12,7 +12,7 @@ import '../helpers/fake_pack.dart';
 
 final Uri base = Uri.parse('http://preview.test/localpack/');
 
-Future<Map<String, ({String name, bool cutout})>?> deal(
+Future<Map<String, LocalPackEntry>?> deal(
   http.Response Function(http.Request) answer,
   List<String> ids,
 ) => http.runWithClient(
@@ -28,15 +28,20 @@ void main() {
     final got = await deal((request) {
       expect(request.url, base.resolve('index.json'));
       return index([
-        {'name': 'a.webp', 'cutout': true},
+        {
+          'name': 'a.webp',
+          'cutout': true,
+          'foot': [128, 256, 504],
+        },
         {'name': 'b.webp'},
       ]);
     }, ['m0', 'm1', 'm2', 'm3', 'm4', 'm5']);
 
     expect(got!.keys, ['m0', 'm1', 'm2', 'm3', 'm5']);
-    expect(got['m0'], (name: 'a.webp', cutout: true));
-    expect(got['m1'], (name: 'b.webp', cutout: false));
-    expect(got['m2'], (name: 'a.webp', cutout: true), reason: 'wraps round');
+    const foot = (left: 0.25, right: 0.5, row: 504 / 512);
+    expect(got['m0'], (name: 'a.webp', cutout: true, foot: foot));
+    expect(got['m1'], (name: 'b.webp', cutout: false, foot: null));
+    expect(got['m2'], got['m0'], reason: 'wraps round');
   });
 
   test('no index, a bad index or an empty one gives null', () async {
@@ -61,7 +66,13 @@ void main() {
     final images = LocalPackImages(
       pack: probe.pack,
       refresh: probe.refresh,
-      byMug: {'m0': (name: 'a.webp', cutout: true)},
+      byMug: {
+        'm0': (
+          name: 'a.webp',
+          cutout: true,
+          foot: (left: 0.25, right: 0.5, row: 0.98),
+        ),
+      },
       base: base,
     );
     addTearDown(images.dispose);
@@ -76,6 +87,8 @@ void main() {
     expect(images.isCutout(cut), isTrue);
     expect(images.forMug(none), isNull);
     expect(images.isCutout(none), isFalse);
+    expect(images.footOf(cut)?.left, 0.25);
+    expect(images.footOf(none), isNull);
     final own = MemoryImage(tinyPng);
     expect(images.forMug(cut, own: own), same(own));
   });

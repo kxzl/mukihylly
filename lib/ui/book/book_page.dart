@@ -16,6 +16,7 @@ import 'bookplate.dart';
 import 'book_preview.dart';
 import 'book_print.dart';
 import 'book_tabs.dart';
+import 'lamp_pool.dart';
 import 'paper_lift.dart';
 import 'sky_sparkle.dart';
 import 'paper_shadow.dart';
@@ -116,7 +117,12 @@ class BookPage extends StatefulWidget {
     this.gagSpots = const [],
     this.bookplate,
     this.sky = false,
+    this.compact = false,
   });
+
+  /// For large text: the scene is the header band only, and the list ends
+  /// above the tabs, so they never lie over a mug name.
+  final bool compact;
 
   /// Stable id of the page: seeds its gags and its print.
   final String pageKey;
@@ -455,7 +461,7 @@ class _BookPageState extends State<BookPage>
       builder: (context, constraints) {
         final size = constraints.biggest;
         final band = padding.top + _headerHeight + BookTokens.headerBandGap;
-        final crease = large
+        final crease = large || widget.compact
             ? band
             : math.max(band, widget.crease.fraction * size.height);
         _crease = crease;
@@ -555,6 +561,8 @@ class _BookPageState extends State<BookPage>
                         : PaperShadow.colorOf(colors.inkFixed, dark: false),
                     lift: _lift,
                     print: BookPrintPainter(widget.print, dark: dark),
+                    pool: dark,
+                    above: band - BookTokens.sheetEdgeShadow,
                   ),
                 ),
               ),
@@ -564,12 +572,19 @@ class _BookPageState extends State<BookPage>
               right: 0,
               top: band,
               bottom: 0,
-              child: PaperLiftSkew(
-                lift: _lift,
-                width: size.width,
-                child: front
-                    ? SceneFrontInset(extent: _extent, child: list)
-                    : list,
+              child: ValueListenableBuilder<double>(
+                valueListenable: _tabsInset,
+                builder: (context, tabs, child) => Padding(
+                  padding: EdgeInsets.only(bottom: widget.compact ? tabs : 0),
+                  child: child,
+                ),
+                child: PaperLiftSkew(
+                  lift: _lift,
+                  width: size.width,
+                  child: front && !widget.compact
+                      ? SceneFrontInset(extent: _extent, child: list)
+                      : list,
+                ),
               ),
             ),
             // 6. The front strip: fixed, no taps.
@@ -600,9 +615,11 @@ class _BookPageState extends State<BookPage>
                 top: padding.top + _headerHeight,
                 child: PullReveal(pull: _pull, child: widget.bookplate!),
               ),
+            // The header starts at the page's edge, over the gutter: the Back
+            // corner is the corner of the screen ([BookHeader]).
             if (widget.header != null)
               Positioned(
-                left: gutter,
+                left: 0,
                 right: BookTokens.stackEdge,
                 top: padding.top,
                 child: KeyedSubtree(key: _headerKey, child: widget.header!),
@@ -667,11 +684,14 @@ class _BookPageState extends State<BookPage>
           SliverToBoxAdapter(
             child: Builder(
               builder: (context) => SizedBox(
+                // A compact list already ends above the tabs.
                 height:
-                    math.max(
-                      BookTabs.insetOf(context),
-                      SceneFront.insetOf(context),
-                    ) +
+                    (widget.compact
+                        ? 0
+                        : math.max(
+                            BookTabs.insetOf(context),
+                            SceneFront.insetOf(context),
+                          )) +
                     MediaQuery.viewInsetsOf(context).bottom +
                     AppSpacing.l,
               ),
@@ -795,6 +815,8 @@ class FloorSheetPainter extends CustomPainter {
     this.lead = 0,
     this.print,
     this.lift,
+    this.pool = false,
+    this.above = 0,
   }) : super(repaint: lift == null ? scroll : Listenable.merge([scroll, lift]));
 
   /// The paper lift at the end of the scroll ([PaperLift]): the whole sheet
@@ -802,6 +824,13 @@ class FloorSheetPainter extends CustomPainter {
   /// `BookTokens.liftRise` dp, and the flat shadow under that edge grows by
   /// up to `BookTokens.liftShadow` dp. Null for none.
   final ValueListenable<double>? lift;
+
+  /// The evening's lamp pool on the sheet. It stays where it is on the page
+  /// while the sheet scrolls over it.
+  final bool pool;
+
+  /// The page above this painter's box, to place the [pool] on the page.
+  final double above;
 
   /// The print on the floor paper, drawn in the floor's rect.
   final CustomPainter? print;
@@ -832,6 +861,13 @@ class FloorSheetPainter extends CustomPainter {
     }
     final sheet = Rect.fromLTRB(0, top, size.width, size.height);
     canvas.drawRect(sheet, Paint()..color = paper);
+    if (pool) {
+      canvas.save();
+      canvas.clipRect(sheet, doAntiAlias: false);
+      canvas.translate(0, -above);
+      paintLampPool(canvas, Size(size.width, size.height + above));
+      canvas.restore();
+    }
     final p = print;
     if (p != null) {
       canvas.save();
@@ -896,7 +932,9 @@ class FloorSheetPainter extends CustomPainter {
       old.line != line ||
       old.shadow != shadow ||
       old.lead != lead ||
-      old.lift != lift;
+      old.lift != lift ||
+      old.pool != pool ||
+      old.above != above;
 }
 
 /// Tips [child] back on its base by `BookTokens.restLeanDegrees` while

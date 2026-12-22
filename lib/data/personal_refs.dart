@@ -79,6 +79,28 @@ class PersonalRefs {
     }
   }
 
+  /// Whether the reference file [next] of a backup may replace [current]: yes
+  /// when both were made with the same model, or when [current] is missing,
+  /// holds no reference or is not a reference file. References of another model
+  /// are of no use to this phone's.
+  static Future<bool> mayReplace(File current, Uint8List next) async {
+    final Uint8List now;
+    try {
+      now = await current.readAsBytes();
+    } on PathNotFoundException {
+      return true;
+    }
+    if (now.length <= 24) return true;
+    for (var i = 0; i < 4; i++) {
+      if (now[i] != _magic[i]) return true;
+    }
+    if (next.length < 24) return false;
+    for (var i = 0; i < 16; i++) {
+      if (now[i] != next[i]) return false;
+    }
+    return true;
+  }
+
   Uint8List encode() {
     final b = BytesBuilder(copy: false)
       ..add(_magic)
@@ -124,6 +146,27 @@ class PersonalRefs {
     );
     if (i < 0) return this;
     return PersonalRefs(sha8, dims, [...entries]..removeAt(i));
+  }
+
+  /// Without the reference of [mugId] that is nearest to [look] (the user said
+  /// that [look] is another mug). Its other references stay.
+  PersonalRefs removeNearest(String mugId, Float32List look) {
+    var at = -1;
+    var best = double.negativeInfinity;
+    for (var i = 0; i < entries.length; i++) {
+      final (id, v) = entries[i];
+      if (id != mugId || v.length != look.length) continue;
+      var dot = 0.0;
+      for (var k = 0; k < v.length; k++) {
+        dot += v[k] * look[k];
+      }
+      if (dot > best) {
+        best = dot;
+        at = i;
+      }
+    }
+    if (at < 0) return this;
+    return PersonalRefs(sha8, dims, [...entries]..removeAt(at));
   }
 
   static bool _same(Float32List a, Float32List b) {

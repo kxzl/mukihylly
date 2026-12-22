@@ -330,31 +330,29 @@ void main() {
   });
 
   for (final MapEntry(key: mode, value: theme) in themes.entries) {
-    testWidgets(
-      'a SubPage is paper with a hanging sign and a sticker ($mode)',
-      (tester) async {
-        final colors = mode == 'light' ? AppColors.light : AppColors.dark;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: theme,
-            home: const SubPage(title: 'Sub', body: SizedBox()),
-          ),
-        );
-        expect(find.byType(AppBar), findsNothing);
-        expect(find.byType(PaperPage), findsOneWidget);
-        expect(find.byType(PencilSignTitle), findsOneWidget);
-        expect(find.byType(PencilStickerButton), findsOneWidget);
-        expect(
-          tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-          isNull,
-        );
-        expect(
-          Theme.of(tester.element(find.byType(Scaffold)))
-              .scaffoldBackgroundColor,
-          colors.paper,
-        );
-      },
-    );
+    testWidgets('a SubPage is paper with a hanging sign and Back ($mode)', (
+      tester,
+    ) async {
+      final colors = mode == 'light' ? AppColors.light : AppColors.dark;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const SubPage(title: 'Sub', body: SizedBox()),
+        ),
+      );
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byType(PaperPage), findsOneWidget);
+      expect(find.byType(PencilSignTitle), findsOneWidget);
+      expect(find.byType(DogEarBack), findsOneWidget);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        isNull,
+      );
+      expect(
+        Theme.of(tester.element(find.byType(Scaffold))).scaffoldBackgroundColor,
+        colors.paper,
+      );
+    });
   }
 
   test('taps draw a plain ripple', () {

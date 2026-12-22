@@ -33,6 +33,10 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
   final bool _isAndroid;
   ml.SubjectSegmenter? _client;
 
+  /// Counts [release] calls: a warm-up that was overtaken by one makes no
+  /// client, which nobody would free.
+  int _releases = 0;
+
   ml.SubjectSegmenter get _segmenter => _client ??= ml.SubjectSegmenter(
     options: ml.SubjectSegmenterOptions(
       enableForegroundBitmap: true,
@@ -79,6 +83,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
   @override
   Future<void> warmUp() async {
     if (!_isAndroid) return;
+    final releases = _releases;
     if (liveChannel) await _warmChannel();
     try {
       // A small grey square: enough to load the model.
@@ -88,6 +93,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
       }
       final file = await _tempFile(encodePng(dummy));
       try {
+        if (releases != _releases) return;
         await _segmenter.processImage(ml.InputImage.fromFilePath(file.path));
       } finally {
         await _delete(file);
@@ -192,6 +198,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter {
 
   @override
   Future<void> release() async {
+    _releases++;
     final client = _client;
     _client = null;
     if (_isAndroid) {

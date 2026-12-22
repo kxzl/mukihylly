@@ -28,7 +28,8 @@ What A means in practice:
   not a ribbon.
 - **Line weight.** Line 2: pencil, 1.4 dp, two passes. Not marker (2.2 dp), not fine pen (1.0 dp).
 - **Dark mode** is the same design with the evening scene and the night kit (the board's suggestion D was A at night,
-  so it is not a separate look).
+  so it is not a separate look). Since 2026-12-21 the night is a warm evening: plum paper with a drawn pool of
+  lamplight, not navy (section 4).
 
 Lighter chrome (owner, 2026-12-07, "reveal more of the beautiful backgrounds"): the interface must not hide the scene.
 Big paper pieces (cards, tiles, name tags, search, nav) are about 88 percent opaque, so a little of the scene shows
@@ -91,8 +92,8 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 - `SceneThumb(sceneId:, style:)`: the scene's own art (sky and strips, the evening art at night) as a tiny diorama in
   the photo plate, each picture decoded at plate size. Flat colours only while the scene list loads.
 - Placeholder mug (`MugPicture`): colour by series, so a series reads as one family (a mug with no series by its
-  id); pattern and shape by its place in its series (`MugPicture.patternOf`, `shapeOf`; owner decision P). Not yet
-  in effect on every screen: the shelf, Not yet owned and Mug detail still pass the old colour step
+  id); pattern and shape by its place in its series (`MugPicture.patternOf`, `shapeOf`; owner decision P). Missing
+  in effect on every screen: the shelf, Missing and Mug detail still pass the old colour step
   (`placeholderSlot`, `placeholderSlots`) until the R5-B follow-up removes it.
 - `PencilChip(selectedTint:)`: the selected wash, lavender by default; spruce on a lavender note.
 - `PencilDoodle.note(kind)`: the eight tiny note doodles of section 8.
@@ -196,15 +197,15 @@ Book map:
 
 | Screen | The page | Stands up | Printed |
 |---|---|---|---|
-| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
-| Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
+| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | "Add a mug" and "Find a mug" (pinned), mug names (16 dp) under each step |
+| Missing | Low wall (21 %) | Mugs on small tabs, heart discs, the chosen filter | "Find a mug", "Show only...", names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
-| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees (none when the scene is `open`), Owned and Wishlist pull-tabs, critter | Facts, the value slip, the note on lined paper |
-| Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
+| Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees (none when the scene is `open`), critter | The state as a sentence, verb buttons, How many, the worth slip, the note, facts |
+| Settings and its pages, About, Say thanks, My photo | Low wall (21 %), endpaper print | A small doodle per contents line, chosen options | Lines and rows split by rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
-| Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The warm line (it points to the ghost mug) |
+| Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The heading and the two add buttons |
 | Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
-| Toasts | A paper slip that rises out of the page stack | The slip, Undo as a small tab | The message |
+| Toasts | A paper slip that rises out of the page stack; 4 s, or 10 s with Undo (no time limit while a screen reader is on) | The slip, Undo as a small tab | The message |
 
 ## 2. The book page
 
@@ -225,9 +226,10 @@ edge and, under the bottom bar on Home, the bottom edge (`PageStackEdge`). Back 
 
 Rules:
 
-- **Crease height at rest**, as a share of the page height (`BookTokens.crease*`): Home Shelf 0.36, Not yet owned and
-  Overview 0.26, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
-  only (the header's height plus 8).
+- **Crease height at rest**, as a share of the page height (`BookTokens.crease*`): Home Shelf 0.36, Overview 0.26,
+  Missing 0.21, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
+  only (the header's height plus 8). On Shelf and Missing that starts at large text (`UiScale.isRoomy`: 1.3
+  times, or under 340 dp wide), where the list also ends above the tabs.
 - **Scroll.** The floor sheet scrolls with the list and slides up over the stage, so far layers are overtaken by near
   ones; its top stops at the header band. The wall moves at 0.25 of the scroll, the far strip at 0.45, the mid strips at
   0.65, all stopping at `SceneDiorama.maxScroll`. The strips lean back up to 25 degrees as the floor covers them
@@ -311,9 +313,13 @@ percent. It is a binary: the owner commits it. Without it, surfaces are plain pa
 
 ## 4. Paper and colour
 
-- Paper `#F6F1E7`, cut-out paper `#FBF8F1`, paper edge `#E2D8C3`. Night paper `#232838`, night cut-out `#2E3448`,
-  night edge `#1B1F2B`, cream text `#F1EAD8`.
-- Text: ink `#2E2A3A` on paper, `#F1EAD8` on night paper. Body contrast at least 4.5:1, measured on the paper, not
+- Paper `#F6F1E7`, cut-out paper `#FBF8F1`, paper edge `#E2D8C3`. Evening paper `#2A2732` (plum), evening cut-out
+  `#3B343B`, evening edge `#1D1A23`, cream text `#F3E7CF`, soft text `#CDBEAB`.
+- **Lamp pool** (dark mode only, `LampTokens`, `lib/ui/book/lamp_pool.dart`): three flat hand-cut ovals on the paper,
+  `#302B33`, `#383037`, `#41373A`, one inside the other, centred below the middle of the page. No gradient, no blur.
+  They stay still while the page scrolls and are the same on every page. Every evening colour is measured against all
+  three steps: text at least 4.5:1, icons and needed lines at least 3:1 (`test/theme/tokens_test.dart`).
+- Text: ink `#2E2A3A` on paper, `#F3E7CF` on evening paper. Body contrast at least 4.5:1, measured on the paper, not
   on the art.
 
 Cottage palette, taken from the pencil scenes:
@@ -328,13 +334,16 @@ Cottage palette, taken from the pencil scenes:
 | heart | `#D9707A` | wishlist |
 | plank | `#A9774E` | shelf wood |
 
+Evening accents: cottage `#D06556` (marks), main button fill rowan `#A64A40`, spruce `#8BA57D`, lavender `#A49ABB`,
+lamp `#E8B45C`, heart `#DF8A85`. The plank stays `#8A6445`.
+
 Night set (dark mode): every kit piece has a drawn night version (`<name>-dark.svg`), never a CSS filter or recolour
-of the light one: night cut-out `#2E3448` fill, line `#F1EAD8` at 70 percent, second pass at 30 percent, accents lifted
-about 10 percent. Pieces that carry text keep their own contrast: the main button is a deeper cottage wash (50 percent)
+of the light one: evening cut-out `#3B343B` fill, line `#F3E7CF` at 72 percent, second pass at 30 percent, accents lifted
+until they keep 3:1 on the lamp pool. Pieces that carry text keep their own contrast: the main button is a deeper cottage wash (50 percent)
 with cream text.
 
 Sticky note tints: lamp `#F7E3A8`, lavender `#DEDCEE`, spruce `#D5E4D6`, heart `#F5D4D6`. Keep red and green apart on
-one element. In dark mode, lift accents about 10 percent, except text-carrying fills (section 5, buttons).
+one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `#484060`, `#3B503F`, `#61404A`.
 
 ## 5. Shapes
 
@@ -357,26 +366,33 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 - **Bottom bar** (owner pick B, 2026-12-19; it supersedes the index tabs of D2, which are dropped). A short torn paper
   strip, at most 300 dp wide, floating 10 dp above the bottom edge over the page stack. The top edge is torn (a rough
   lighter fibre layer under it, no pencil line there); the sides and the bottom are scissor cut with a two-pass
-  pencil line; flat paper-edge sliver, faint grain. Three slots: Shelf (lamp), Not yet owned (heart), Overview
+  pencil line; flat paper-edge sliver, faint grain. Three slots: My mugs (lamp), Missing (heart), Overview
   (spruce), each a pencil icon over its label. The chosen item is a die-cut sticker disc in its tint, hatched in a
   ring at the edge, with a 3 dp paper margin, a pencil line and a flat shadow (3, 4), popping 18 dp above the strip;
   its icon rises into it with one overshoot when tapped (a transform only; reduced motion: it jumps). The others are
   bare icons with `inkSoft` labels. Each slot is at least 48 dp; a label wraps to two lines and the strip grows. Day
   and evening have their own set of colours. The strip is the only torn edge in the app; cards keep their scissor
   cut (`BookTabs`, `TornStripPainter`, `StickerDiscPainter`).
-- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the ghost mug is the one way to add a mug from the shelf,
-  and the header has no button on the left. Pages keep no extra room at their foot.
+- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the shelf adds with its "Add a mug" button and with
+  the ghost mug, and the header has no button on the left. Pages keep no extra room at their foot.
   The ghost mug (`GhostMug`) is the last spot of the shelf, after the last mug (a new step of its own when the
   last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
-  buttons, "Scan with the camera" and "Pick from the list" (each an icon, a title of 19 dp and a line of 18 dp), and
-  Cancel; the list opens Not yet owned. On a phone that cannot scan the tap goes straight to the list. A shelf
-  filtered to one series has no ghost mug. On the empty shelf it is the only mug, between the cat and the dog.
-  There are no first-run tips: the empty shelf explains itself with its printed line and the ghost mug (owner: tips
+  buttons, "Show a mug to the camera" and "Find by name" (each an icon, a title of 19 dp and a line of 18 dp), and
+  Cancel; the name opens Find a mug. The choice is the same whether the camera has what it needs or not; without it the
+  camera's line says what it needs and how big. A shelf filtered to one series has no ghost mug (it has the two
+  buttons). On the empty shelf it is the only mug, between the cat and the dog.
+  Every way to find by name (this choice, the empty shelf, the camera's download page, the shelf's and Missing's
+  "Find a mug") opens that one page, and Back returns to where the user was. Its "Add with the camera" also works
+  before the download; asked from there, the download page's "Find by name" goes back to it.
+  There are no first-run tips: the empty shelf explains itself with its heading and two worded buttons (owner: tips
   are a sign of a design that is not clear).
-- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp
-  hit area (`RibbonBookmark`).
-- **Dog-ear.** Back on every pushed page: the top-left corner folded over, 48 dp, with the back glyph (`DogEarBack`).
+- **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 32 dp gear
+  with the word "Settings" under it, at least 60 x 96 dp and wider for a longer word (`RibbonBookmark`).
+- **Dog-ear.** Back on every pushed page: the top-left corner folded over, at least 80 x 64 dp, active to the very edge
+  of the screen, a 32 dp arrow with the word "Back" (`DogEarBack`).
+- **Words on pieces.** Tabs, ribbon and Back use 16 sp, grow to about 21 dp on screen, stay on one line and shrink
+  rather than break (`cappedTextScaler`). Tab icons are 32 dp; the strip uses the page width (at most 480 dp).
 - **Sticky note.** Near-square note in a tint, radius 2 dp, a strip of drawn tape or a pin on top, fixed tilt between
   minus 2 and 2 degrees per note. Hatching of its own tint along the edges only, so the middle stays clean for text.
 - **Badge.** A small lamp-hatched circle with a pencil outline ("x2").
@@ -397,12 +413,17 @@ one element. In dark mode, lift accents about 10 percent, except text-carrying f
 
 ## 7. Icons
 
-Our own set of pencil icons, drawn with the recipe in section 3 (24 dp grid, about 2 dp lines, two passes, small
-overshoots). Coloured icons (heart-filled, star) use the fill recipe. No Material icons in the finished app.
+Our own set of pencil icons (Set B3, `tools/icons/gen_icons.py`, which writes `lib/ui/icons/pencil_icon_data.dart`; never
+edit that file by hand). No Material icons in the finished app.
 
-List: shelf, overview, settings, search, heart, heart-filled, star, star-filled, back, close, plus, minus, check,
-camera, scenery, backup, export, import, picture, thanks, about, catalog, theme, motion, sort, currency, language,
-chevron, shuffle, filter, trash.
+- One ink outline carries the shape. Colour is a flat tint. Stripes (20 degrees) only in the mug and the full heart.
+- Three sizes only, `AppIconSizes`: small 24 dp (beside text in a chip, button or row), medium 32 dp (an icon tapped by
+  itself), large 48 dp (dialogs and pictures). The line lands at 1.6, 2.1 and 2.4 dp. Two drawings, switched at 40 dp.
+- One meaning per picture: heart = wishlist; the dashed mug = not yet owned; the green disc with a tick = owned.
+- Disabled: all strokes in `inkDisabled`, the tints at half of it.
+
+The set: overview, settings, wishlistOutline, wishlistFilled, owned, back, forward, search, mug, missing, lock,
+shuffle, plus, minus, close (camera screens), touch, camera.
 
 ## 8. Doodles
 
@@ -427,6 +448,11 @@ No doodle borders, corners or dividers.
   11 dp, pencil wood with plank-coloured hatching, two nails, a flat shadow on the floor. Drawn by the painter.
 - Three die-cut mugs stand on each step on a phone, each in a slot line: the mug cut out along its outline with a
   3 dp white margin (D7). A photo mug sits on a small white print with a 3 dp border until a cut-out mask exists.
+- Catalog pictures are cut at the china itself (owner, 2026-12-21; this replaces the beige paper margin for them): no
+  paper round the mug, the handle opening open, a thin graphite line, stronger on the shadow side, so white china shows
+  on cream paper. Every mug body has the same height and stands on the same row. The app draws the small hatched shadow
+  under the foot (`paintFootShadow`), the same one under a placeholder mug. At night the china is only a little
+  dimmer and warmer (`BookTokens.chinaNightTint`). The user's own photos keep the paper margin.
 - The mug name is printed under the step, two lines at most, an ellipsis after. No hanging name tags. Extra copies:
   the lamp badge. The newest mug's steam curls once.
 - The placeholder mug is a pencil mug drawn in the series colour (owner decision P). Its look comes from its place in
@@ -438,7 +464,7 @@ No doodle borders, corners or dividers.
 - Overview series rows: one picture per mug of the series on a plank, 76 dp (three to a row on a phone), the mug's own
   picture (the user's photo of an owned mug, else the pack picture, drawn like a shelf cut-out), greyed while the mug is
   not owned. A mug with no picture keeps the pencil mug (filled when owned, the outline when not).
-- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and the warm line printed on the page that points to the ghost mug.
+- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and above it the heading "Add your first mug" with the buttons "Show a mug to the camera" and "Find by name".
 
 ## 10. Motion
 
@@ -453,7 +479,7 @@ never loops. Paper only moves flat or turns on an edge; shadows are flat ink at 
 
 | Transition | Where | Length | What |
 |---|---|---|---|
-| Corner curl | Home tab change (`BookTurnSwitcher`, `PageCurl`) | 300 ms | the old page (one snapshot) folds back from its bottom right corner along a moving line; the back is cut-out paper (`AppColors.card`) with a faint hatch and a pencil edge, rolled to at most 22 % of the page width, with a flat shadow on the page |
+| Page turn | Home tab change (`BookTurnSwitcher`, `PageCurl`) | 300 ms by a tap; by a finger as long as it likes, then about a third of a second | the page turns over the spine on the left. Forward, the page being left folds over from its loose corner; back, the earlier page comes back from the left and lies down. The back of the sheet is cut-out paper (`AppColors.card`) with the page's own print faint and mirrored (13 %), two flat bands at the bend, a pencil edge and flat shadows. No stripes |
 | Paper slide | every pushed page but the mug (`BookTurnRoute`) | 240 ms | the new page slides in from the right over the old one, which drifts 22 % left; a 7 dp flat shadow band and a pencil line on the new page's leading edge; pop runs it backwards |
 | Flipbook flick | special moments only: a scene picked on Scenery, a milestone stamp (`FlipbookFlick`) | 320 ms | the old page and two loose sheets (the new page faint on them at 30 and 40 %) turn on the spine 70 ms apart |
 | Mug flight | mug detail (`MugFlightRoute`) | 280 ms in, 240 ms back | unchanged, see below |
@@ -463,15 +489,35 @@ never loops. Paper only moves flat or turns on an edge; shadows are flat ink at 
 | Phase | Start to end (ms) | What | Curve |
 |---|---|---|---|
 | Tab spring | 0 to 180 | the tapped tab rises 8 dp, one overshoot | `Cubic(0.22, 1.2, 0.36, 1)` |
-| Corner curl | 0 to 300 | the old page curls away whole (it no longer folds flat first) | ease in and out, cubic |
-| Stand up | 80 to 300 | under the curl: wall, strips, then floor pieces by row, back to front, each 160 ms; the step between starts shrinks so all fit | pop curve, one overshoot |
+| Page turn | 0 to 300 | the page turns whole (it does not fold flat first) | ease in and out, sine |
+| Stand up | 80 to 300 | forward only, under the turning page: wall, strips, then floor pieces by row, back to front, each 160 ms; the step between starts shrinks so all fit. Going back, and by a finger, the page comes in standing | pop curve, one overshoot |
 | Gag | 200 to 300 | a critter pops and hops once, steam curls once; at most one per change | spring, one bounce |
 
-- The new page takes taps from 0 ms, on its resting rect, under the curl. A tap anywhere during a change jumps it to
-  its end; a tab tap then starts the next one.
-- Backward (to a lower tab): the old page curls away from its bottom left corner instead, so the motion reads back
-  towards the earlier tab. (The other option, the curl running backwards over the new page, would put the new page
-  on top under a clip and needs a hit test of its own; the mirrored curl keeps one mechanism.)
+- The shown page takes taps from 0 ms, at its resting place, also while it is still turning. A touch on a running
+  turn stops the page under the finger. Lifted again, it was a tap: it does its work and the turn runs on. A tab tap
+  starts the next change at once.
+- The spine never lets go: of the two pages the earlier one is always the leaf that turns, forward and back.
+
+**Turning by finger** (`PageDrag`, `PageDragRecognizer`; owner, 2026-12-21). An extra, never needed: the tabs do all
+of it and stay as visible as ever. No hint, tip or text about it anywhere, and no page moves by itself to show it.
+
+- The loose corner comes to the finger within 48 dp of travel and stays under it (the top corner when the finger
+  starts in the top 36 % of the page). Going back, the fold moves as far as the finger. Stop, push back, flick or
+  catch it at any time.
+- It must not happen by accident, so scroll, tap and long press go first: a turn starts after 24 dp sideways (a
+  scroll starts and a tap ends at 18), at least twice as far sideways as up or down, and not from a finger that
+  rested 0.5 s or went up or down first. One finger. Never from the strips at the sides that belong to the
+  phone's Back gesture, nor from the tabs.
+- Let go, it turns when the finger went 28 % of the width (90 to 140 dp), or flicked (500 dp/s over at least 56 dp).
+  Less, or moving back at the end, and it settles back on a critical spring, no bounce.
+- The tabs show the new page the moment the finger lets go, not when the page lands. Then one light tick
+  (`HapticFeedback.selectionClick`); a tab tap has none.
+- Before the first and after the last page the corner gives a little (at most 9 % of a turn) and drops. No empty page.
+- Paint: no page is built or laid out while it moves. The page below is live; the leaf is one picture of the screen,
+  let go when it lands. While a finger holds it and something still moves (a pressed mug, a pet), it is drawn live.
+- The bird that is out flying goes home when its page is turned away.
+- Reduced motion: nothing follows the finger; the same swipe changes the page with the 150 ms fade.
+- Screen readers get no swipe action: the tabs are the way.
 - Only pieces on screen when the change starts move, at most 16 (`BookTokens.maxMovingPieces`); the rest stand at
   once, and pieces scrolled in later never animate.
 - Pushed pages (`BookTurnRoute`): the paper slide. The new page is live (moved, never scaled, no snapshot) and
@@ -513,19 +559,19 @@ Warm and cosy, short, no puns. Buttons stay plain verbs.
 
 | Moment | Text |
 |---|---|
-| Empty shelf | Your shelf is waiting for its first mug. Tap the dotted mug to scan one or pick it from the list. |
+| Empty shelf | Add your first mug |
 | Marked owned | On the shelf! |
 | Added to wishlist | Added to your wishlist. |
 | Backup done | Tucked away safely. |
 | Catalog updated | New mugs have arrived. |
 | Something failed | That did not work. Your mugs are safe. |
 
-## 12. Settings: the note pad
+## 12. Settings: the contents page
 
-The inside cover: the scene under a paper wash, one pinned sticky note per group in the note tints. Each note has a
-hand-lettered title, a tiny doodle, and its rows as pencil-ruled lines. Choices with 2 or 3 options are inline pill
-chips; longer lists (scenes) open their own note. On a lavender note a selected chip takes the spruce wash
-(`PencilChip(selectedTint:)`), so the state shows by more than the tick; lamp is too light for cream text at night.
+The inside cover. Text size and language are chip groups on the first page; every other group is one line with a small
+doodle, its name, its state in words and a forward mark, and opens a short page of rows split by pencil rules. The
+doodle gives its room away at large text. Choices with 2 or 4 options are inline chips; longer lists (scenes) open
+their own page.
 
 ## 13. Performance
 

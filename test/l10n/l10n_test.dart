@@ -91,11 +91,8 @@ void main() {
     test('translates the value hint and the currency state in nb', () {
       L10n.setLanguage('nb');
 
-      expect(
-        Strings.valueHint('NOK'),
-        'Oppgitt i NOK. Er feltet tomt, brukes det grove anslaget.',
-      );
-      expect(Strings.valueHint('NOK'), isNot(startsWith('In ')));
+      expect(Strings.worthHint('NOK'), 'Per krus, i NOK');
+      expect(Strings.worthHint('NOK'), isNot(startsWith('For one')));
       expect(Strings.currencyState('SEK'), 'Verdier vises i SEK');
     });
 
@@ -136,8 +133,8 @@ void main() {
       L10n.setLanguage('nb');
 
       expect(
-        Strings.importFileHas(3, 1),
-        'Filen inneholder 3 krus og 1 bilde.',
+        Strings.importFileHas(3, 0, 1),
+        'I kopien: 3 krus, 0 på ønskelisten, 1 bilde.',
       );
       expect(Strings.retiredIn(2019), 'Utgått 2019');
       expect(Strings.shelfSeriesFilter('Natt'), 'Serie: Natt');

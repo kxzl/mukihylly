@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/manifest.dart';
 import '../strings.dart';
 import 'catalog_refresh.dart';
+import 'download_failure.dart';
 import 'recognition_state.dart';
 import 'tflite_mug_matcher.dart';
 import 'vector_file.dart';
@@ -23,8 +24,7 @@ import 'vector_file.dart';
 /// The user starts the first download and any model update (about 25 MB). The
 /// small vector file follows the catalog by itself: when a refresh brings a new
 /// catalog and the phone already has both files, only the vectors are fetched.
-/// A running scanner picks the new files up at its next first match or at the
-/// next start.
+/// The running scanner is made again when the files change (`MatcherHost`).
 class RecognitionRepository extends ValueNotifier<RecognitionState> {
   RecognitionRepository({
     required this.documents,
@@ -222,7 +222,7 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
           vectorsBytes: vectorsLength,
         ),
       );
-    } catch (_) {
+    } catch (e) {
       for (final t in tmps) {
         try {
           if (t.existsSync()) t.deleteSync();
@@ -239,6 +239,7 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
           modelBytes: before.modelBytes,
           vectorsBytes: before.vectorsBytes,
           error: _cancelled ? null : Strings.quickScanDownloadFailed,
+          failure: _cancelled ? null : downloadFailureOf(e),
         ),
       );
     } finally {

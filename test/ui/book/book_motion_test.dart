@@ -254,12 +254,16 @@ void main() {
     await tester.tap(find.text('Overview').hitTestable());
     await tester.pumpAndSettle();
     expect(home.index, 2);
-    // Back to the first page: that page turns in over the third.
+    // Back to the first page: that page comes back over the third.
     await tester.tap(find.text('Shelf').hitTestable());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(home.index, 0);
-    expect(_moving(tester), isNotEmpty, reason: 'the backward change runs');
+    expect(
+      tester.widgetList<PageCurl>(find.byType(PageCurl)).any((c) => c.active),
+      isTrue,
+      reason: 'the backward change runs',
+    );
     // Its tabs take the tap from the start, on their resting rect.
     await tester.tap(find.text('Not yet owned').hitTestable());
     await tester.pump();
@@ -289,7 +293,7 @@ void main() {
     expect(_moving(tester), isNotEmpty, reason: 'the old page folds');
     await tester.pumpAndSettle();
     expect(find.text('pushed body'), findsOneWidget);
-    expect(find.text('Back'), findsNothing, reason: 'the dog-ear has no text');
+    expect(find.text('Back'), findsOneWidget, reason: 'Back is said in words');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));

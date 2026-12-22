@@ -21,7 +21,6 @@ import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/ui_scale.dart';
-import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_camera_gateway.dart';
@@ -85,6 +84,10 @@ final routes = <String, String>{
   'overview': AppRoutes.overview,
   'mug detail': AppRoutes.mug('vd-1991-lantern'),
   'settings': AppRoutes.settings,
+  'safe': AppRoutes.safe,
+  'pictures': AppRoutes.pictures,
+  'look': AppRoutes.look,
+  'my mugs': AppRoutes.myMugs,
   'scenery': AppRoutes.scenery,
   'about': AppRoutes.about,
 };
@@ -147,7 +150,6 @@ void main() {
       await tester.tap(extra);
       await tester.pumpAndSettle();
       expect(store.value.settings.uiSize, UiSize.extraLarge);
-      expect(find.text(Strings.uiSizeExtraLargeState), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -159,13 +161,10 @@ void main() {
           Strings.uiSizeNormal,
           Strings.uiSizeLarge,
           Strings.uiSizeExtraLarge,
-          Strings.uiSizeNormalState,
-          Strings.uiSizeLargeState,
-          Strings.uiSizeExtraLargeState,
         ];
         expect(texts.where((t) => t.trim().isEmpty), isEmpty, reason: lang);
         if (lang != 'en') {
-          expect(texts.first, isNot('Text and button size'), reason: lang);
+          expect(texts.first, isNot('Text size'), reason: lang);
         }
       }
     });
@@ -198,10 +197,15 @@ void main() {
       expect(AppTextSizes.tag, greaterThanOrEqualTo(14));
     });
 
-    test('icons are about 28 dp, tap targets 48 dp, big buttons 56 dp', () {
-      expect(AppTheme.light.iconTheme.size, 28);
-      expect(AppIconSizes.icon, 28);
-      expect(PencilTokens.iconSize, 28);
+    test('icons are 24, 32 or 48 dp, tap targets 48 dp, big buttons 56 dp', () {
+      expect(AppTheme.light.iconTheme.size, 32);
+      expect(
+        [AppIconSizes.small, AppIconSizes.medium, AppIconSizes.large],
+        [24, 32, 48],
+      );
+      expect(PencilTokens.buttonGlyph, AppIconSizes.small);
+      expect(PencilTokens.chipGlyph, AppIconSizes.small);
+      expect(PencilTokens.tickSize, AppIconSizes.small);
       expect(AppSizes.tap, greaterThanOrEqualTo(48));
       expect(BookTokens.tabMinHeight, greaterThanOrEqualTo(48));
       expect(PencilTokens.buttonHeight, 56);
@@ -409,41 +413,17 @@ void main() {
     });
   });
 
-  group('the filter chips on Not yet owned', () {
+  group('the filters on Not yet owned', () {
     for (final size in UiSize.values) {
-      testWidgets('wrap, whole on a 360 dp screen, at ${size.name}', (
+      testWidgets('are whole on a 360 dp screen, at ${size.name}', (
         tester,
       ) async {
         await pumpAt(tester, AppRoutes.missing, size: size);
-        expect(
-          find.byWidgetPredicate(
-            (w) =>
-                w is SingleChildScrollView &&
-                w.scrollDirection == Axis.horizontal,
-          ),
-          findsNothing,
-        );
-        for (final label in [
-          Strings.filterAll,
-          Strings.filterShops,
-          Strings.filterRetired,
-          Strings.filterSeasonal,
-          Strings.filterLimited,
-          Strings.filterWishlist,
-        ]) {
-          final chip = find.widgetWithText(PencilChip, label);
-          expect(chip, findsOneWidget, reason: label);
-          expect(
-            tester.getTopLeft(chip).dx,
-            greaterThanOrEqualTo(0),
-            reason: label,
-          );
-          expect(
-            tester.getBottomRight(chip).dx,
-            lessThanOrEqualTo(360.01),
-            reason: label,
-          );
-        }
+        final button = find.byKey(const ValueKey('show-only'));
+        expect(button, findsOneWidget);
+        expect(tester.getTopLeft(button).dx, greaterThanOrEqualTo(0));
+        expect(tester.getBottomRight(button).dx, lessThanOrEqualTo(360.01));
+        expect(tester.takeException(), isNull);
       });
     }
   });
@@ -474,9 +454,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(GhostMug));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('add-camera')));
+      // The empty shelf's own button: at this size the ghost mug is below the
+      // first screen.
+      await tester.tap(find.text(Strings.addCameraTitle));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('shutter')));
       await tester.pump();

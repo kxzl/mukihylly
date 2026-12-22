@@ -21,6 +21,10 @@ void main() {
     'overview': AppRoutes.overview,
     'mug': AppRoutes.mug('vd-1991-lantern'),
     'settings': AppRoutes.settings,
+    'safe': AppRoutes.safe,
+    'pictures': AppRoutes.pictures,
+    'look': AppRoutes.look,
+    'my mugs': AppRoutes.myMugs,
     'scenery': AppRoutes.scenery,
     'about': AppRoutes.about,
     'sponsors': AppRoutes.sponsors,
@@ -33,7 +37,10 @@ void main() {
         testWidgets('$name, ${size.name}, ${theme.name}', (tester) async {
           final handle = tester.ensureSemantics();
           tester.view
-            ..physicalSize = const Size(360, 740)
+            // The mug page is taller by a little: at 740 its Year row is
+            // half behind the screen edge, where the contrast guideline still
+            // reads it and gets pixels of what lies there instead.
+            ..physicalSize = Size(360, name == 'mug' ? 900 : 740)
             ..devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           final store = fakeCollection(
@@ -85,7 +92,7 @@ void main() {
       ('empty shelf', AppRoutes.shelf, null, null),
       ('empty overview', AppRoutes.overview, null, null),
       ('catalog that failed to load', AppRoutes.missing, 'no network', null),
-      ('catalog search with no match', AppRoutes.missing, null, 'zzzz'),
+      ('catalog search with no match', AppRoutes.find, null, 'zzzz'),
     ]) {
       testWidgets('$name, ${theme.name}', (tester) async {
         final handle = tester.ensureSemantics();

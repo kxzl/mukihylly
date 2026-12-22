@@ -28,8 +28,9 @@ class GhostMug extends StatelessWidget {
   Widget build(BuildContext context) => PencilPressable(
     onTap: onTap,
     semanticLabel: Strings.addLabel,
-    builder: (context, press, lift, focused) => SizedBox(
+    builder: (context, press, lift, focused) => Container(
       height: size,
+      padding: const EdgeInsets.only(bottom: PencilPopUp.mugSlotRoom),
       child: Align(
         alignment: Alignment.bottomCenter,
         child: PencilLiftChild(
@@ -68,7 +69,7 @@ class GhostMugDrawing extends StatelessWidget {
             Positioned(
               left: mug * 0.38 - mug * 0.15,
               top: height * 0.5 - mug * 0.15,
-              child: PencilIcon(PencilGlyph.plus, size: mug * 0.3),
+              child: const PencilIcon(PencilGlyph.plus),
             ),
           ],
         ),
@@ -142,7 +143,7 @@ class GhostName extends StatelessWidget {
           textAlign: TextAlign.center,
           style: pencilLabelStyle(
             context,
-            AppTextSizes.tag,
+            AppTextSizes.bodySmall,
             context.pencil.colors.ink.withValues(
               alpha: HomeBookTokens.ghostAlpha + 0.3,
             ),

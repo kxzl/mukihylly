@@ -105,6 +105,16 @@ void main() {
       });
     }
 
+    testWidgets('with large text there is no slip over the mugs', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester, DateTime(2026, 12, 20, 2, 30));
+      expect(find.text(Strings.lateNight), findsNothing);
+      await drain(tester);
+    });
+
     testWidgets('it says nothing about sleep or health', (tester) async {
       expect(Strings.lateNight.toLowerCase(), isNot(contains('sleep')));
       expect(Strings.lateNight.toLowerCase(), isNot(contains('bed')));

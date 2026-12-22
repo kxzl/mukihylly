@@ -83,12 +83,7 @@ void main() {
 
     expect(find.text('inside'), findsOneWidget);
     expect(find.byType(BookPage), findsNothing);
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is PencilStickerButton && w.label == Strings.back,
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(DogEarBack), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

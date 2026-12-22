@@ -18,20 +18,19 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
-import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/backup_scope.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
 import 'package:mukihylly/ui/recognition_files_scope.dart';
 import 'package:mukihylly/ui/scene_pack_scope.dart';
-import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/screens/settings/note_row.dart';
+import 'package:mukihylly/ui/screens/settings/pages.dart';
 import 'package:mukihylly/ui/screens/settings/scenes.dart';
 import 'package:mukihylly/ui/screens/settings_screen.dart';
 import 'package:mukihylly/ui/screens/sponsors_screen.dart';
-import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/settings/setting_row.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 
@@ -67,6 +66,7 @@ Future<CollectionStore> pumpSettingsNarrow(
   WidgetTester tester, {
   ThemeData? theme,
   double textScale = 1,
+  Widget page = const SettingsScreen(),
 }) async {
   tester.view.physicalSize = const Size(360, 6000);
   tester.view.devicePixelRatio = 1;
@@ -127,7 +127,7 @@ Future<CollectionStore> pumpSettingsNarrow(
                         .copyWith(textScaler: TextScaler.linear(textScale)),
                     child: child!,
                   ),
-                  home: const SettingsScreen(),
+                  home: page,
                 ),
               ),
             ),
@@ -154,34 +154,55 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
-  testWidgets('Settings has a Sponsors row that opens the sponsors page', (
+  testWidgets('the contents page: size and language first, then the lines', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final store = fakeCollection();
-    addTearDown(store.dispose);
-    await tester.pumpWidget(
-      MukihyllyApp(
-        repository: fakeRepository(catalog: sampleCatalog()),
-        collection: store,
-      ),
-    );
-    tester
-        .state<NavigatorState>(find.byType(Navigator))
-        .pushNamed(AppRoutes.settings);
-    await tester.pumpAndSettle();
+    await pumpApp(tester, route: AppRoutes.settings);
 
-    expect(find.text(Strings.groupAbout, skipOffstage: false), findsOneWidget);
-    expect(find.text(Strings.groupThanks, skipOffstage: false), findsOneWidget);
-    final row = find.text(Strings.sponsorsTitle, skipOffstage: false);
-    expect(row, findsOneWidget);
-    await tester.ensureVisible(row);
-    await tester.tap(row);
+    final order = [
+      Strings.uiSizeTitle,
+      Strings.groupLanguage,
+      Strings.safeTitle,
+      Strings.picturesPageTitle,
+      Strings.groupLook,
+      Strings.orderTitle,
+      Strings.sponsorsTitle,
+      Strings.aboutTitle,
+    ];
+    final tops = [
+      for (final title in order) tester.getTopLeft(find.text(title).last).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    // Each line says its state in words.
+    expect(find.text(Strings.lastCopyNever), findsOneWidget);
+    expect(find.text(Strings.lookState), findsOneWidget);
+
+    await tester.tap(find.text(Strings.sponsorsTitle));
     await tester.pumpAndSettle();
     expect(find.byType(SponsorsScreen), findsOneWidget);
   });
+
+  for (final (title, type) in [
+    (() => Strings.safeTitle, SafeScreen),
+    (() => Strings.picturesPageTitle, PicturesScreen),
+    (() => Strings.groupLook, LookScreen),
+    (() => Strings.orderTitle, MyMugsScreen),
+  ]) {
+    testWidgets('a line opens its page, and Back returns ($type)', (
+      tester,
+    ) async {
+      await pumpApp(tester, route: AppRoutes.settings);
+
+      await tester.tap(find.widgetWithText(NoteRow, title()));
+      await tester.pumpAndSettle();
+      expect(find.byType(type), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(type), findsNothing);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    });
+  }
 
   group('on a 360 dp phone', () {
     testWidgets('no row overflows and every chip is a full tap target', (
@@ -190,19 +211,12 @@ void main() {
       await pumpSettingsNarrow(tester);
 
       expect(tester.takeException(), isNull);
-      for (final element in tester.widgetList<SettingRow>(
-        find.byType(SettingRow, skipOffstage: false),
-      )) {
-        expect(element.options.length, inInclusiveRange(2, 4));
-      }
       for (final label in [
+        Strings.uiSizeExtraLarge,
         Strings.languageEnglish,
         Strings.languageNorwegian,
         Strings.languageFinnish,
         Strings.languageSwedish,
-        Strings.motionSystem,
-        Strings.motionFull,
-        Strings.motionReduced,
       ]) {
         final size = tester.getSize(
           find.widgetWithText(SettingSegment, label).first,
@@ -216,140 +230,29 @@ void main() {
       testWidgets('text at 2.0 does not overflow ($lang)', (tester) async {
         L10n.setLanguage(lang);
         addTearDown(() => L10n.setLanguage('en'));
-        await pumpSettingsNarrow(tester, textScale: 2);
-        await tester.pump();
-
-        expect(tester.takeException(), isNull);
-        // Scroll to the end: every group builds once.
-        await tester.drag(
-          find.byType(CustomScrollView),
-          const Offset(0, -8000),
-        );
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      });
-    }
-
-    testWidgets('each group is a tint band behind its heading, with no box', (
-      tester,
-    ) async {
-      await pumpSettingsNarrow(tester);
-
-      for (final heading in [
-        Strings.groupLook,
-        Strings.groupCollection,
-        Strings.groupLanguage,
-      ]) {
-        expect(
-          find.ancestor(
-            of: find.text(heading),
-            matching: find.byType(SettingsGroupHeader),
-          ),
-          findsOneWidget,
-          reason: heading,
-        );
-      }
-      // No group is a boxed panel any more: the page has none.
-      expect(find.byType(PrintedPanel, skipOffstage: false), findsNothing);
-      // The bands take the four note tints in turn.
-      expect(
-        [
-          for (final h in tester.widgetList<SettingsGroupHeader>(
-            find.byType(SettingsGroupHeader, skipOffstage: false),
-          ))
-            h.tint,
-        ].take(5),
-        [...settingsNoteTints, settingsNoteTints.first],
-      );
-      expect(settingsNoteTints.toSet(), PencilTint.values.toSet());
-      // Lamp is not the top band, and the three groups of chips (their
-      // selected wash is lavender) are not lavender.
-      expect(settingsNoteTints.first, isNot(PencilTint.lamp));
-      expect(settingsNoteTints.take(3), isNot(contains(PencilTint.lavender)));
-      // Printed flat (owner decision D6): no card, no taped note, no sliver.
-      expect(find.byType(PencilCard, skipOffstage: false), findsNothing);
-      expect(find.byType(PencilNote, skipOffstage: false), findsNothing);
-      // The rows between the headings are split by printed rules.
-      expect(find.byType(PrintedRule, skipOffstage: false), findsWidgets);
-    });
-
-    testWidgets('each group has one standing doodle of 60 dp on its band', (
-      tester,
-    ) async {
-      await pumpSettingsNarrow(tester);
-
-      final kinds = [
-        for (final d in tester.widgetList<PencilDoodleSticker>(
-          find.byType(PencilDoodleSticker, skipOffstage: false),
-        ))
-          d.kind,
-      ];
-      // In the order of the groups on the page: Look, Collection, Language,
-      // Catalog, Backup, Pictures, Thanks, About.
-      expect(kinds, [
-        PencilDoodleKind.mountain,
-        PencilDoodleKind.cup,
-        PencilDoodleKind.globe,
-        PencilDoodleKind.book,
-        PencilDoodleKind.box,
-        PencilDoodleKind.frame,
-        PencilDoodleKind.flower,
-        PencilDoodleKind.letter,
-      ]);
-      expect(kinds.toSet(), PencilDoodleKind.notes.toSet());
-      // The first doodle stands on the Look band, at its right end, and it
-      // is the one piece that stands up in the group.
-      final look = find.ancestor(
-        of: find.text(Strings.groupLook),
-        matching: find.byType(SettingsGroupHeader),
-      );
-      final doodle = find.descendant(
-        of: look,
-        matching: find.byType(PencilDoodleSticker),
-      );
-      expect(doodle, findsOneWidget);
-      expect(
-        find.descendant(of: look, matching: find.byType(StandUp)),
-        findsOneWidget,
-      );
-      expect(tester.getSize(doodle), const Size.square(60));
-      expect(
-        tester.getTopRight(doodle).dx,
-        greaterThan(tester.getCenter(look).dx),
-      );
-      // The doodle is clear of the heading.
-      expect(
-        tester.getTopLeft(doodle).dx,
-        greaterThan(tester.getTopRight(find.text(Strings.groupLook)).dx),
-      );
-    });
-
-    for (final (name, theme, colors) in [
-      ('light', AppTheme.light, AppColors.light),
-      ('dark', AppTheme.dark, AppColors.dark),
-    ]) {
-      testWidgets('headings are kit section titles ($name)', (tester) async {
-        await pumpSettingsNarrow(tester, theme: theme);
-
-        final heading = tester.widget<Text>(find.text(Strings.groupLook));
-        expect(heading.style?.color, colors.ink);
-        expect(heading.style?.fontSize, AppTextSizes.section);
-        expect(
-          find.ancestor(
-            of: find.text(Strings.groupLook),
-            matching: find.byType(PencilSectionTitle),
-          ),
-          findsOneWidget,
-        );
-        final state = tester.widget<Text>(
-          find.text(Strings.sceneryRandomState),
-        );
-        expect(state.style?.color, colors.inkSoft);
+        for (final page in const <Widget>[
+          SettingsScreen(),
+          SafeScreen(),
+          PicturesScreen(),
+          LookScreen(),
+          MyMugsScreen(),
+        ]) {
+          await pumpSettingsNarrow(tester, textScale: 2, page: page);
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: '$page');
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, -8000),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: '$page');
+          await tester.pumpWidget(const SizedBox());
+        }
       });
     }
 
     testWidgets('Motion offers System, Full and Reduced', (tester) async {
-      await pumpSettingsNarrow(tester);
+      await pumpSettingsNarrow(tester, page: const LookScreen());
 
       final row = tester.widget<SettingRow<MotionSetting>>(
         find.byType(SettingRow<MotionSetting>),
@@ -363,7 +266,7 @@ void main() {
 
   group('pickers change the store', () {
     testWidgets('theme, motion, opens with, sort and currency', (tester) async {
-      final store = await pumpApp(tester, route: AppRoutes.settings);
+      final store = await pumpApp(tester, route: AppRoutes.look);
 
       await pick(tester, Strings.themeTitle, Strings.themeDark);
       expect(store.value.settings.theme, ThemeSetting.dark);
@@ -373,7 +276,11 @@ void main() {
       expect(store.value.settings.motion, MotionSetting.full);
       await pick(tester, Strings.motionTitle, Strings.motionReduced);
       expect(store.value.settings.motion, MotionSetting.reduced);
-      await pick(tester, Strings.defaultViewTitle, Strings.defaultViewMissing);
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.myMugs);
+      await tester.pumpAndSettle();
+      await pick(tester, Strings.defaultViewTitle, Strings.tabMissing);
       expect(store.value.settings.homeView, HomeView.missing);
       await pick(tester, Strings.sortTitle, Strings.sortSeries);
       expect(store.value.settings.sort, SortOrder.series);
@@ -390,7 +297,7 @@ void main() {
     testWidgets('"Add sure matches automatically" is off, and saves at once', (
       tester,
     ) async {
-      final store = await pumpApp(tester, route: AppRoutes.settings);
+      final store = await pumpApp(tester, route: AppRoutes.myMugs);
       expect(store.value.settings.autoAddScans, isFalse);
       expect(find.text(Strings.scanAutoOffState), findsOneWidget);
       await pick(tester, Strings.scanAutoTitle, Strings.settingOn);
@@ -403,7 +310,7 @@ void main() {
     testWidgets('the row and the pill show the stored choice', (tester) async {
       await pumpApp(
         tester,
-        route: AppRoutes.settings,
+        route: AppRoutes.myMugs,
         settings: const AppSettings(
           sort: SortOrder.year,
           currency: DisplayCurrency.sek,
@@ -442,14 +349,6 @@ void main() {
           tester.widget<SettingSegment>(segment(label)).selected;
 
       expect(selected(Strings.languageEnglish), isTrue);
-      // The state line names the chosen language in itself.
-      expect(
-        find.descendant(
-          of: find.byType(SettingRow<String>),
-          matching: find.text(Strings.languageEnglish),
-        ),
-        findsNWidgets(2),
-      );
       for (final (code, label) in [
         ('nb', Strings.languageNorwegian),
         ('fi', Strings.languageFinnish),
@@ -489,7 +388,7 @@ void main() {
 
   group('settings take effect at once', () {
     testWidgets('theme switches the brightness of the app', (tester) async {
-      await pumpApp(tester, route: AppRoutes.settings);
+      await pumpApp(tester, route: AppRoutes.look);
       expect(brightness(tester), Brightness.light);
 
       await pick(tester, Strings.themeTitle, Strings.themeDark);
@@ -509,7 +408,7 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await pumpApp(tester, route: AppRoutes.settings);
+      await pumpApp(tester, route: AppRoutes.look);
       bool disabled() =>
           MediaQuery.of(tester.element(find.byType(Scaffold).last))
               .disableAnimations;
@@ -550,8 +449,8 @@ void main() {
     });
 
     testWidgets('the picker decides the tab of the next start', (tester) async {
-      final store = await pumpApp(tester, route: AppRoutes.settings);
-      await pick(tester, Strings.defaultViewTitle, Strings.defaultViewMissing);
+      final store = await pumpApp(tester, route: AppRoutes.myMugs);
+      await pick(tester, Strings.defaultViewTitle, Strings.tabMissing);
 
       // The screen under Settings is not flipped by the change.
       expect(
@@ -604,7 +503,7 @@ void main() {
     });
 
     testWidgets('the Settings row names the chosen scene', (tester) async {
-      final store = await pumpApp(tester, route: AppRoutes.settings);
+      final store = await pumpApp(tester, route: AppRoutes.look);
       expect(find.text(Strings.sceneryRandomState), findsOneWidget);
 
       store.updateSettings((s) => s.copyWith(scenery: 'pencil-snowy-pond'));

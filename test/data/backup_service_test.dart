@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/backup_service.dart';
@@ -81,6 +82,7 @@ Map<String, CollectionEntry> richEntries() => {
     currency: 'NOK',
     duplicates: 2,
     everOwned: true,
+    photo: 'photos/vd-1998-lantern.png',
     note: 'Gift from Aunt Liisa\nchipped handle',
     extra: const {
       'futureField': {
@@ -94,8 +96,13 @@ Map<String, CollectionEntry> richEntries() => {
     added: DateTime(2026, 1, 31),
     value: 12,
     everOwned: true,
+    photo: 'photos/wish-1.png',
   ),
-  'id-not-in-catalog': CollectionEntry(mark: Mark.owned, added: DateTime(2025)),
+  'id-not-in-catalog': CollectionEntry(
+    mark: Mark.owned,
+    added: DateTime(2025),
+    photo: 'photos/empty.png',
+  ),
 };
 
 void main() {
@@ -155,6 +162,26 @@ void main() {
         expect(refsOf(b).readAsBytesSync(), [7, 7, 7]);
       },
     );
+
+    test('of another model do not replace the ones on the phone', () async {
+      Uint8List refs(int model, String id) => PersonalRefs.empty(
+        Uint8List.fromList(List.filled(8, model)),
+        2,
+      ).add(id, Float32List(2)).encode();
+      final a = seeded();
+      final b = newPhone();
+      Future<void> import() async =>
+          b.service.apply(await b.service.inspect(await a.service.export()));
+
+      refsOf(a).writeAsBytesSync(refs(1, 'old-model'));
+      refsOf(b).writeAsBytesSync(refs(2, 'learned'));
+      await import();
+      expect(refsOf(b).readAsBytesSync(), refs(2, 'learned'));
+
+      refsOf(a).writeAsBytesSync(refs(2, 'same-model'));
+      await import();
+      expect(refsOf(b).readAsBytesSync(), refs(2, 'same-model'));
+    });
 
     test(
       'no file, no entry; a backup without them keeps the phone\'s',
@@ -313,7 +340,6 @@ void main() {
         treatUnlocked: true,
         treatMessageShown: true,
         reviewAsked: true,
-        longPressHintViews: 3,
       );
       a.store.value = CollectionState(
         entries: {
@@ -660,6 +686,11 @@ void main() {
         ..addPhoto('new-mug.webp', [2, 2])
         ..addPhoto('half.webp.part', [9])
         ..addPhoto('notes.txt', [8]);
+      for (final path in ['photos/old-mug.png', 'photos/new-mug.webp']) {
+        final id = path.substring(7, 14);
+        a.store.mark(id, Mark.owned);
+        a.store.setPhoto(id, path, at: 1);
+      }
       final file = await a.service.export();
       final reader = await PackReader.open(file);
       expect(
@@ -674,6 +705,21 @@ void main() {
         'old-mug.png': [1, 1, 1],
         'new-mug.webp': [2, 2],
       });
+    });
+
+    test('the photo of a removed mug is not in the backup', () async {
+      final a = newPhone()
+        ..addPhoto('kept.webp', [1])
+        ..addPhoto('kept.orig.webp', [2])
+        ..addPhoto('removed.webp', [3]);
+      a.store.mark('kept', Mark.owned);
+      a.store.setPhoto('kept', 'photos/kept.webp', at: 1);
+      final reader = await PackReader.open(await a.service.export());
+      expect(reader.names, [
+        'collection.json',
+        'photos/kept.orig.webp',
+        'photos/kept.webp',
+      ]);
     });
 
     test('isPhotoEntry', () {

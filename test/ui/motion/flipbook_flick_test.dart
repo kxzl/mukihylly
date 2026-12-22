@@ -194,7 +194,6 @@ void main() {
     addTearDown(image.dispose);
     final colors = PaperInk(
       back: AppColors.light.card,
-      hatch: AppColors.light.paperEdge,
       edge: AppColors.light.pencil,
       ink: AppColors.light.inkFixed,
       shadow: AppColors.light.inkFixed,

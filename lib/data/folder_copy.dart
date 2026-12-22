@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -164,6 +163,11 @@ class ChannelFolderCopy extends FolderCopyPlatform {
 /// most once a day, it writes a fresh backup file into the folder the user
 /// picked and keeps the newest [keep] copies there. It does not need a
 /// background worker: data only changes while the app is open.
+///
+/// Every name carries the install's own tag ([BackupStatus.installTag]), and
+/// only files with that tag are replaced or deleted. The folder may hold the
+/// copies of another phone, of an earlier install or of the user, and two
+/// phones never produce one name, however old the folder listing is.
 class AutoCopyService {
   AutoCopyService({
     required this.backup,
@@ -180,20 +184,21 @@ class AutoCopyService {
   final FolderCopyPlatform platform;
   final DateTime Function() _now;
 
-  bool _running = false;
+  Future<bool>? _copying;
 
   /// True while a copy is being written.
-  bool get running => _running;
+  bool get running => _copying != null;
 
   /// True when this phone can do an automatic copy at all.
   bool get supported => platform.supported;
 
-  /// True when a copy is due: a folder is set, something changed since the
-  /// last copy, and no copy was tried today.
+  /// True when a copy is due: a folder is set, and either it was never tried
+  /// or, not today, something changed since the last copy or it failed.
   bool get due {
-    if (!status.copyOn || status.uncopied <= 0) return false;
+    if (!status.copyOn) return false;
     final tried = status.lastTryAt;
     if (tried == null) return true;
+    if (status.uncopied <= 0 && status.problem == null) return false;
     final now = _now();
     return tried.year != now.year ||
         tried.month != now.month ||
@@ -201,9 +206,10 @@ class AutoCopyService {
   }
 
   /// Opens the folder picker and, if the user picks one, turns the automatic
-  /// copy on and writes the first copy at once. Returns false if the user
-  /// cancelled. A picker that fails is shown as the "lost" problem.
-  Future<bool> choose() async {
+  /// copy on and writes the first copy at once. Returns null if the user
+  /// cancelled, else whether a copy was written. A picker that fails is shown
+  /// as the "lost" problem.
+  Future<bool?> choose() async {
     final PickedFolder? picked;
     try {
       picked = await platform.pickFolder();
@@ -211,12 +217,15 @@ class AutoCopyService {
       status.noteCopyTried(problem: e.problem);
       return false;
     }
-    if (picked == null) return false;
+    if (picked == null) return null;
     final old = status.folder;
     status.setFolder(picked.uri, picked.name);
+    // Opening the picker may have started a copy to the old folder.
+    while (_copying != null) {
+      await _copying;
+    }
     if (old != null && old != picked.uri) unawaited(platform.release(old));
-    await copyNow();
-    return true;
+    return copyNow();
   }
 
   /// Turns the automatic copy off and gives the folder permission back. The
@@ -233,49 +242,66 @@ class AutoCopyService {
     await copyNow();
   }
 
-  /// Writes a copy now. Never throws: a problem is kept in [status]. Does
-  /// nothing without a folder, or while a copy or a file export runs.
-  Future<void> copyNow() async {
+  /// Writes a copy now and says whether one was written. Never throws: a
+  /// problem is kept in [status]. Does nothing, and counts no try, without a
+  /// folder, while a copy or a file export runs, or when there is nothing
+  /// true to copy: an empty collection, or one that could not be read.
+  Future<bool> copyNow() {
     final uri = status.folder;
-    if (uri == null || _running || backup.busy) return;
-    // The collection could not be read this session: a copy would hold
-    // nothing true.
-    if (backup.store.readOnly) return;
-    _running = true;
+    if (uri == null ||
+        _copying != null ||
+        backup.busy ||
+        backup.store.readOnly ||
+        backup.store.value.entries.isEmpty) {
+      return Future.value(false);
+    }
+    return _copying = _copy(uri).whenComplete(() => _copying = null);
+  }
+
+  Future<bool> _copy(String uri) async {
     backup.busy = true;
+    var written = false;
+    CopyProblem? problem;
+    var covered = 0;
     try {
       if (!await platform.stillAllowed(uri)) {
         throw const FolderCopyException(CopyProblem.lost);
       }
+      // Saved before the first write: a file of a forgotten tag stays for ever.
+      final tag = await status.installTag();
+      if (tag == null) throw const FolderCopyException(CopyProblem.failed);
       // Changes made while the copy is written are not in it: only the ones
       // counted now are covered.
-      final covered = status.uncopied;
+      covered = status.uncopied;
       final file = await backup.export();
       final setAside = [
         for (final t in await backup.store.file.setAsideTimes()) _date(t),
       ];
-      var name = file.uri.pathSegments.last;
+      final stem = file.uri.pathSegments.last.replaceFirst(
+        RegExp(r'\.mkh$'),
+        '-$tag',
+      );
       // On a day a collection was set aside, the copy of that day made before
       // it may hold the real collection: never write over it.
-      if (setAside.contains(_date(_now()))) {
-        name = name.replaceFirst(RegExp(r'\.mkh$'), '$resetSuffix.mkh');
-      }
+      final reset = setAside.contains(_date(_now())) ? resetSuffix : '';
+      final name = '$stem$reset.mkh';
       await platform.write(uri, name, file.path);
-      await _prune(uri, setAside);
-      status.noteCopyTried(covered: covered);
+      written = true;
+      await _prune(uri, tag, name, setAside);
     } on FolderCopyException catch (e) {
-      status.noteCopyTried(problem: e.problem);
-    } on BackupException {
-      status.noteCopyTried(problem: CopyProblem.failed);
-    } on FileSystemException {
-      status.noteCopyTried(problem: CopyProblem.failed);
+      problem = e.problem;
     } catch (_) {
-      status.noteCopyTried(problem: CopyProblem.failed);
+      problem = CopyProblem.failed;
     } finally {
       backup.busy = false;
-      _running = false;
+    }
+    // The folder may have been changed or turned off meanwhile: this try says
+    // nothing about the one set now.
+    if (status.folder == uri) {
+      status.noteCopyTried(problem: problem, covered: covered);
     }
     unawaited(status.save());
+    return written;
   }
 
   /// Added to the name of a copy made on a day a collection was set aside.
@@ -286,27 +312,33 @@ class AutoCopyService {
       '${t.month.toString().padLeft(2, '0')}-'
       '${t.day.toString().padLeft(2, '0')}';
 
-  static final RegExp _ours = RegExp(
-    r'^mukihylly-backup-\d{4}-\d{2}-\d{2}.*\.mkh$',
-  );
-
-  /// Removes the copies of all but the newest [keep] days (a provider may
-  /// keep two files of one day, `name (1).mkh`: they count as one day). For
-  /// each day in [setAside] (a collection was set aside), the newest day on
-  /// or before it with a normal copy is kept too: that copy holds the
-  /// collection as it was. A failure here is not a failed copy: the new file
-  /// is already in place.
-  Future<void> _prune(String uri, List<String> setAside) async {
+  /// Removes our copies of all but the newest [keep] days (a provider may
+  /// keep two files of one day, `name (1).mkh`: they count as one day). Only
+  /// names with [tag] are counted or removed, and never the day of [written]
+  /// (the clock may have been ahead before). For each day in [setAside] (a
+  /// collection was set aside), the newest day on or before it with a normal
+  /// copy is kept too: that copy holds the collection as it was. A failure
+  /// here is not a failed copy: the new file is already in place.
+  Future<void> _prune(
+    String uri,
+    String tag,
+    String written,
+    List<String> setAside,
+  ) async {
+    final ours = RegExp(
+      '^$_prefix\\d{4}-\\d{2}-\\d{2}-$tag($resetSuffix)?'
+      r'( \(\d+\))?\.mkh$',
+    );
     try {
-      final names = [
+      final names = {
         for (final n in await platform.list(uri))
-          if (_ours.hasMatch(n)) n,
-      ];
+          if (ours.hasMatch(n)) n,
+      };
       String dateOf(String n) =>
           n.substring(_prefix.length, _prefix.length + 10);
       final dates = {for (final n in names) dateOf(n)}.toList()
         ..sort((a, b) => b.compareTo(a));
-      final kept = dates.take(keep).toSet();
+      final kept = {...dates.take(keep), dateOf(written)};
       final normal = {
         for (final n in names)
           if (!n.contains(resetSuffix)) dateOf(n),

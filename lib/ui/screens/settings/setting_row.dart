@@ -11,7 +11,7 @@ import 'setting_text.dart';
 class SettingRow<T> extends StatelessWidget {
   const SettingRow({
     super.key,
-    required this.state,
+    this.state,
     required this.options,
     required this.value,
     required this.onChanged,
@@ -19,12 +19,12 @@ class SettingRow<T> extends StatelessWidget {
     this.note,
   });
 
-  /// The row title, or null when the heading of the group already names the
-  /// row (the Language group).
+  /// The row title, or null when the page's title already names the row.
   final String? title;
 
-  /// What the current choice means, like "Follows my phone".
-  final String state;
+  /// What the current choice means, like "Follows my phone", or null when the
+  /// chips say it (text size, language).
+  final String? state;
 
   /// A small extra line under [state], or null.
   final String? note;
@@ -38,8 +38,13 @@ class SettingRow<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (title != null) Text(title!, style: settingTitle(context)),
-        Text(state, style: soft),
+        // A heading: a screen reader can jump from group to group.
+        if (title != null)
+          Semantics(
+            header: true,
+            child: Text(title!, style: settingTitle(context)),
+          ),
+        if (state != null) Text(state!, style: soft),
         if (note != null) Text(note!, style: soft),
         const SizedBox(height: AppSpacing.s),
         SettingSegments<T>(

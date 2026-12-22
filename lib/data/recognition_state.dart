@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/manifest.dart';
+import 'download_failure.dart';
 
 /// What the phone has of the quick scan files (model and vectors), and what a
 /// download is doing.
@@ -17,6 +18,7 @@ class RecognitionState {
     this.received = 0,
     this.total,
     this.error,
+    this.failure,
   });
 
   /// Both files are on the phone.
@@ -41,6 +43,9 @@ class RecognitionState {
 
   /// A message for the user if the last download failed.
   final String? error;
+
+  /// Why the last download failed, or null.
+  final DownloadFailure? failure;
 
   /// 0 to 100 while a download runs and its size is known, else null.
   int? get percent {
@@ -80,7 +85,21 @@ class RecognitionState {
     received: received ?? this.received,
     total: total ?? this.total,
     error: clearError ? null : error ?? this.error,
+    failure: clearError ? null : failure,
   );
+}
+
+/// The bytes a download would fetch now, or null when not known.
+int? quickScanBytes(RecognitionState state, Manifest? manifest) {
+  final vectors = manifest?.vectors;
+  final model = manifest?.model;
+  if (vectors == null || model == null) return null;
+  final sizes = [
+    if (state.modelStale(model)) model.bytes,
+    if (state.vectorsStale(vectors)) vectors.bytes,
+  ];
+  if (sizes.isEmpty || sizes.contains(null)) return null;
+  return sizes.fold<int>(0, (a, b) => a + b!);
 }
 
 /// What the Settings row shows.

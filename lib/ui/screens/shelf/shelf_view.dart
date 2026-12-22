@@ -92,6 +92,12 @@ class _ShelfViewState extends State<ShelfView> {
   Object? _rowsFor;
 
   @override
+  void didUpdateWidget(ShelfView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.series != oldWidget.series) _series = widget.series;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = CatalogScope.of(context);
     final catalog = state.catalog;

@@ -286,7 +286,8 @@ void main() {
         ..error = Strings.catalogNeedsNewApp,
     );
     await tap(tester, get);
-    expect(find.text(Strings.catalogNeedsNewApp), findsOneWidget);
+    expect(find.text(Strings.scanNeedsNewApp), findsOneWidget);
+    expect(find.text(Strings.catalogNeedsNewApp), findsNothing);
     expect(find.text(Strings.scanFailed), findsNothing);
     expect(rig.files.downloads, 0);
   });

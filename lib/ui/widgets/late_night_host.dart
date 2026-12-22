@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import '../../strings.dart';
 import '../book/book_gag.dart';
 import '../motion/sticky_note_toast.dart';
+import '../ui_scale.dart';
 
 /// Sits once in Home and, the first time the app is opened between 01:00
 /// and 04:59 by the phone's clock, shows one slip: "It is late. The mugs will
 /// keep." (The sleeping cat is also on the shelf then: [BookGag.lateNight].)
 /// Once per app run. It waits [delay], stays quiet under a dialog, another
-/// page or another slip, never touches data and says nothing about sleep.
+/// page or another slip and on a roomy page ([UiScale.isRoomy]), never touches
+/// data and says nothing about sleep.
 class LateNightHost extends StatefulWidget {
   const LateNightHost({super.key, required this.child});
 
@@ -55,6 +57,8 @@ class _LateNightHostState extends State<LateNightHost> {
     if (!mounted || LateNightHost._shown || !BookGag.lateNight) return;
     if (ModalRoute.of(context)?.isCurrent == false) return;
     if (StickyNoteToast.isShowing(context)) return;
+    // With large text the slip would lie over the first mug: the cat is left.
+    if (UiScale.isRoomy(context)) return;
     LateNightHost._shown = true;
     StickyNoteToast.show(
       context,

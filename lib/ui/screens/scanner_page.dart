@@ -197,7 +197,7 @@ class _ScannerPageState extends State<ScannerPage> {
       _ when working => Strings.scanGettingNoSize,
       _ => switch (problem) {
         null => null,
-        _ when _needsNewApp => Strings.catalogNeedsNewApp,
+        _ when _needsNewApp => Strings.scanNeedsNewApp,
         DownloadFailure.offline => Strings.scanOffline,
         DownloadFailure.noSpace => Strings.scanNoSpace,
         DownloadFailure.other => Strings.scanFailed,

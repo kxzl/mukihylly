@@ -250,7 +250,53 @@ class _StuckSegmenter extends FakeSegmenter {
   }
 }
 
+class _LockedStore extends CollectionStore {
+  _LockedStore()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      );
+
+  @override
+  bool get readOnly => true;
+}
+
 void main() {
+  group('a session that saves nothing', () {
+    for (final (name, button) in [
+      ('add', add),
+      ('replace', add),
+      ('remove', remove),
+    ]) {
+      testWidgets('$name my photo says why and does nothing', (tester) async {
+        final entry = name == 'add'
+            ? owned()
+            : CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                photo: 'photos/alpha.png',
+              );
+        final store = _LockedStore()
+          ..value = CollectionState(loaded: true, entries: {'alpha': entry});
+        final world = await pumpDetail(
+          tester,
+          'alpha',
+          world: World(store: store),
+        );
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text(Strings.collectionReadOnly), findsOneWidget);
+        expect(find.text(Strings.photoRemoveTitle), findsNothing);
+        expect(world.cameras, isEmpty);
+        expect(shutter, findsNothing);
+        expect(store.value.entryOf('alpha')!.photo, entry.photo);
+        await tester.pumpAndSettle(const Duration(seconds: 6));
+      });
+    }
+  });
+
   group('a cutout that takes too long', () {
     testWidgets('says so, frees the segmenter, and ignores a late answer', (
       tester,

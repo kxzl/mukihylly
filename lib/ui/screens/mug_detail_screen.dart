@@ -860,6 +860,7 @@ class _PhotoButtons extends StatelessWidget {
 
   Future<void> _remove(BuildContext context) async {
     final store = CollectionScope.storeOf(context);
+    if (refuseIfReadOnly(context, store)) return;
     final photos = CaptureScope.of(context)?.photos;
     final confirmed = await showPencilConfirm(
       context,
@@ -893,7 +894,11 @@ class _PhotoButtons extends StatelessWidget {
           key: const ValueKey('photo-add'),
           index: 2,
           primary: false,
-          onPressed: () => MyPhotoScreen.open(context, mugId),
+          onPressed: () {
+            final store = CollectionScope.storeOf(context);
+            if (refuseIfReadOnly(context, store)) return;
+            MyPhotoScreen.open(context, mugId);
+          },
           label: hasPhoto ? Strings.photoReplace : Strings.photoAdd,
         ),
         if (hasPhoto)

@@ -58,6 +58,17 @@ class _MissingBodyState extends State<MissingBody> {
   SortOrder? _forSort;
   List<Mug> _notOwned = const [];
 
+  @override
+  void didUpdateWidget(MissingBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Home took back the Wishlist filter its shortcut had set.
+    if (oldWidget.wishlistOnly &&
+        !widget.wishlistOnly &&
+        _filters.wishlistOnly) {
+      _filters = _filters.toggleWishlist();
+    }
+  }
+
   List<Mug> _base(Catalog catalog, CollectionState collection) {
     final owned = collection.ownedIds.toSet();
     final sort = collection.settings.sort;

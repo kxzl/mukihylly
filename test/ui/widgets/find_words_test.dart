@@ -21,6 +21,10 @@ void main() {
       expect(Strings.addListLine, isNot('Find it, then tap it.'), reason: code);
     }
     L10n.setLanguage('en');
+    expect(
+      Strings.scanLiveBroken,
+      startsWith('The camera cannot recognise mugs right now.'),
+    );
     expect(Strings.addListLine, contains('name'));
   });
 }

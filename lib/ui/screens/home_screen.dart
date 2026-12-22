@@ -138,7 +138,21 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Back: after a shortcut to where it was taken, without the filter it set.
+  /// Else to the opening tab.
+  void _goBack() {
+    final from = _back == null ? null : _tab;
+    _select(_back ?? _opening);
+    if (from == null) return;
+    setState(() {
+      if (from == HomeTab.shelf) _series = null;
+      if (from == HomeTab.missing) _wishlist = false;
+    });
+  }
+
   void _shortcut(HomeTab next, {String? series, bool wishlist = false}) {
+    // A second finger's tap comes after the first one already switched.
+    if (next == _tab) return;
     setState(() {
       _back = _tab;
       if (series != null) {
@@ -242,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // another tab goes to the opening tab, and back there leaves Home.
       canPop: _back == null && _tab == _opening,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(_back ?? _opening);
+        if (!didPop) _goBack();
       },
       child: HomeTabs(
         select: _select,

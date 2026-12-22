@@ -36,6 +36,10 @@ abstract final class Strings {
   static String get catalogNeedsNewApp =>
       _t('catalogNeedsNewApp', 'Update the app to get the latest catalog.');
 
+  /// The camera page, when its files need a newer app.
+  static String get scanNeedsNewApp =>
+      _t('scanNeedsNewApp', 'Update the app to use the camera.');
+
   // Navigation and shared.
 
   /// Label of every back button.
@@ -1505,7 +1509,7 @@ abstract final class Strings {
   /// The live scan failed several times in a row (its data cannot be read).
   static String get scanLiveBroken => _t(
     'scanLiveBroken',
-    'Scanning does not work right now. Close the app and open it again, or add the mug with Find by name.',
+    'The camera cannot recognise mugs right now. Close the app and open it again, or add the mug with Find by name.',
   );
 
   /// The cutout failed on this photo.

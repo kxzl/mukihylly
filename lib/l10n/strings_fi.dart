@@ -4,6 +4,7 @@ const Map<String, String> stringsFi = {
   'appName': 'Mukihylly',
   'catalogLoadFailed': 'Uusimman katalogin lataus epäonnistui.',
   'catalogNeedsNewApp': 'Päivitä sovellus saadaksesi uusimman katalogin.',
+  'scanNeedsNewApp': 'Päivitä sovellus, niin voit käyttää kameraa.',
   'back': 'Takaisin',
   'comingLater': 'Tulossa myöhemmin',
   'loading': 'Ladataan katalogia.',
@@ -208,7 +209,7 @@ const Map<String, String> stringsFi = {
   'scanRefused': 'Kuvassa ei näkynyt yhtä selvää mukia. Kokeile tasaista, tummempaa taustaa kauempana ikkunoista.',
   'scanSlow': 'Mukin rajaaminen kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja yritä uudelleen.',
   'scanNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta, joten kamera ei voi tunnistaa sitä.',
-  'scanLiveBroken': 'Skannaus ei toimi juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki kohdasta Etsi nimellä.',
+  'scanLiveBroken': 'Kamera ei pysty tunnistamaan mukeja juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki kohdasta Etsi nimellä.',
   'scanLiveFailed':
       'Kameranäkymä ei käynnistynyt. Käytä laukaisinta tai Galleriaa.',
   'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',

@@ -120,7 +120,8 @@ class StickyNoteToast extends StatefulWidget {
   /// Shows a slip on the nearest [Overlay], near the bottom of the screen, so
   /// it never covers the title sign or the scene at the top of a page. Shown
   /// from inside a book page with tabs, it stands [BookTabs.insetOf] higher,
-  /// above the tabs. The height is read once: a slip shown on a pushed page
+  /// above the tabs. With [atTop] it stands at the top instead, for a page
+  /// whose main buttons are low. The height is read once: a slip shown on a pushed page
   /// that then pops back to Home stays where it was for the rest of its
   /// short hold. A slip that is still showing in the same overlay is
   /// replaced. The slip takes no touches, except that a slip with an
@@ -142,6 +143,7 @@ class StickyNoteToast extends StatefulWidget {
     VoidCallback? onAction,
     String? stamp,
     VoidCallback? onGone,
+    bool atTop = false,
   }) {
     final Duration holdFor =
         hold ??
@@ -167,7 +169,10 @@ class StickyNoteToast extends StatefulWidget {
         // The tabs' room already holds the bottom safe area.
         final double base = nav > 0 ? nav : inset.bottom;
         return Positioned(
-          bottom: (keyboard > base ? keyboard : base) + AppSpacing.l,
+          top: atTop ? inset.top + AppSpacing.s : null,
+          bottom: atTop
+              ? null
+              : (keyboard > base ? keyboard : base) + AppSpacing.l,
           left: 0,
           right: 0,
           child: IgnorePointer(

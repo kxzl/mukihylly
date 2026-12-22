@@ -400,6 +400,54 @@ void main() {
     }
   });
 
+  testWidgets('the unread notice leaves the first two buttons free', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(720, 1480)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: _UnreadStore(),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    final note = tester.getRect(find.byType(StickyNoteToast));
+    for (final key in ['empty-camera', 'empty-name']) {
+      final button = tester.getRect(find.byKey(ValueKey(key)));
+      expect(note.overlaps(button), isFalse, reason: key);
+    }
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the calendar month is whole at Extra large', (tester) async {
+    final id = sampleCatalog().mugs.first.id;
+    await _app(
+      tester,
+      route: AppRoutes.mug(id),
+      entries: {
+        id: CollectionEntry(mark: Mark.owned, added: DateTime(2026, 11, 28)),
+      },
+    );
+    for (final key in ['owned-since-edit', 'owned-pick-day']) {
+      final target = find.byKey(ValueKey(key));
+      await tester.scrollUntilVisible(
+        target,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    expect(_paragraph(tester, 'November 2026').didExceedMaxLines, isFalse);
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

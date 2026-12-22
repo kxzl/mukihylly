@@ -1,7 +1,11 @@
-# muki-photos: the style C cut-out baker
+# muki-photos: the mug picture baker
 
-Turns real mug photos (white or transparent background) into the paper cut-outs the app shows for real mug pictures:
-the mug cut free, a loose scissor cut round it with a paper-toned margin, a lighter fibre rim, a thin pencil edge line
+Turns real mug photos (white or transparent background) into the pictures of the image pack. Two looks:
+
+- **Close cut** (`--style close`, the default; what the pack shows since 2026-12-21): the china itself. See "Close cut".
+- **Paper cut-out** (`--style paper`, style C; the user's own photos and the recognition masters), described next.
+
+Style C: the mug cut free, a loose scissor cut round it with a paper-toned margin, a lighter fibre rim, a thin pencil edge line
 and a flat hard-edged shadow. One 512 px WebP with alpha per photo. The app draws it bare (no white print card) in the
 footprint of a pencil mug.
 
@@ -39,6 +43,20 @@ From `tools/photos`:
   and a second pack with the same names and order. Build `tools/recognition` vectors from the master pack: the lossy
   pack the app shows is not the right input (no second generation of loss in the reference vectors).
 - About 8 s per photo; 15 to 35 KiB per WebP (4.8 MB for 212 mugs; q88 with lossless alpha was 6.4 MB).
+
+## Close cut
+
+`bake_close`, numbers in the class `CloseCut` (`CLOSE`). The cut follows the china; the outline moves in 0.7 px and the
+colours next to it are taken from further in, so nothing of the old background is left. The handle opening is transparent.
+Every mug body is 384 px high (a wide bowl is limited by 496 px of width) and stands on row 504, so mugs are the same
+size and stand on one line. A graphite line lies just inside the outline, strong on the shadow side and faint on the lit
+side. No shadow is baked: the pack entry carries `"foot": [left, right, row]` and the app draws the shadow there.
+
+`--master-pack` always writes the **paper** look, whatever `--style` says. The phone turns a scan into the paper look
+before it compares, so `catalog.vec` must come from paper masters. `tools/recognition` refuses a pack with `foot`. A new
+look of the pack alone needs no new vectors: publish it with the `catalog.vec` that is live.
+
+Its `close` object may also hold `thresh` (the background limit for this photo's close cut).
 
 ## Mug only
 

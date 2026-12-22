@@ -70,6 +70,30 @@ void main() {
     await segmenter.release();
   });
 
+  test('a warm-up that ends after the screen left makes no client '
+      '(review L4)', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const plugin = MethodChannel('google_mlkit_subject_segmentation');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(plugin, (c) async {
+      calls.add(c.method);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(plugin, null));
+    final segmenter = MlKitSubjectSegmenter(isAndroid: true);
+    await segmenter.warmUp();
+    expect(calls, hasLength(1), reason: 'the channel name is right');
+    await segmenter.release();
+    calls.clear();
+
+    final warming = segmenter.warmUp();
+    await segmenter.release();
+    await warming;
+    expect(calls, isEmpty);
+  });
+
   test('an unreadable photo is a failed cutout', () {
     final segmenter = MlKitSubjectSegmenter(isAndroid: true);
 

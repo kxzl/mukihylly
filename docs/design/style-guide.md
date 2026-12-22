@@ -28,7 +28,8 @@ What A means in practice:
   not a ribbon.
 - **Line weight.** Line 2: pencil, 1.4 dp, two passes. Not marker (2.2 dp), not fine pen (1.0 dp).
 - **Dark mode** is the same design with the evening scene and the night kit (the board's suggestion D was A at night,
-  so it is not a separate look).
+  so it is not a separate look). Since 2026-12-21 the night is a warm evening: plum paper with a drawn pool of
+  lamplight, not navy (section 4).
 
 Lighter chrome (owner, 2026-12-07, "reveal more of the beautiful backgrounds"): the interface must not hide the scene.
 Big paper pieces (cards, tiles, name tags, search, nav) are about 88 percent opaque, so a little of the scene shows
@@ -306,9 +307,13 @@ percent. It is a binary: the owner commits it. Without it, surfaces are plain pa
 
 ## 4. Paper and colour
 
-- Paper `#F6F1E7`, cut-out paper `#FBF8F1`, paper edge `#E2D8C3`. Night paper `#232838`, night cut-out `#2E3448`,
-  night edge `#1B1F2B`, cream text `#F1EAD8`.
-- Text: ink `#2E2A3A` on paper, `#F1EAD8` on night paper. Body contrast at least 4.5:1, measured on the paper, not
+- Paper `#F6F1E7`, cut-out paper `#FBF8F1`, paper edge `#E2D8C3`. Evening paper `#2A2732` (plum), evening cut-out
+  `#3B343B`, evening edge `#1D1A23`, cream text `#F3E7CF`, soft text `#CDBEAB`.
+- **Lamp pool** (dark mode only, `LampTokens`, `lib/ui/book/lamp_pool.dart`): three flat hand-cut ovals on the paper,
+  `#302B33`, `#383037`, `#41373A`, one inside the other, centred below the middle of the page. No gradient, no blur.
+  They stay still while the page scrolls and are the same on every page. Every evening colour is measured against all
+  three steps: text at least 4.5:1, icons and needed lines at least 3:1 (`test/theme/tokens_test.dart`).
+- Text: ink `#2E2A3A` on paper, `#F3E7CF` on evening paper. Body contrast at least 4.5:1, measured on the paper, not
   on the art.
 
 Cottage palette, taken from the pencil scenes:
@@ -323,13 +328,16 @@ Cottage palette, taken from the pencil scenes:
 | heart | `#D9707A` | wishlist |
 | plank | `#A9774E` | shelf wood |
 
+Evening accents: cottage `#D06556` (marks), main button fill rowan `#A64A40`, spruce `#8BA57D`, lavender `#A49ABB`,
+lamp `#E8B45C`, heart `#DF8A85`. The plank stays `#8A6445`.
+
 Night set (dark mode): every kit piece has a drawn night version (`<name>-dark.svg`), never a CSS filter or recolour
-of the light one: night cut-out `#2E3448` fill, line `#F1EAD8` at 70 percent, second pass at 30 percent, accents lifted
-about 10 percent. Pieces that carry text keep their own contrast: the main button is a deeper cottage wash (50 percent)
+of the light one: evening cut-out `#3B343B` fill, line `#F3E7CF` at 72 percent, second pass at 30 percent, accents lifted
+until they keep 3:1 on the lamp pool. Pieces that carry text keep their own contrast: the main button is a deeper cottage wash (50 percent)
 with cream text.
 
 Sticky note tints: lamp `#F7E3A8`, lavender `#DEDCEE`, spruce `#D5E4D6`, heart `#F5D4D6`. Keep red and green apart on
-one element. In dark mode, lift accents about 10 percent, except text-carrying fills (section 5, buttons).
+one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `#484060`, `#3B503F`, `#61404A`.
 
 ## 5. Shapes
 
@@ -427,6 +435,11 @@ No doodle borders, corners or dividers.
   11 dp, pencil wood with plank-coloured hatching, two nails, a flat shadow on the floor. Drawn by the painter.
 - Three die-cut mugs stand on each step on a phone, each in a slot line: the mug cut out along its outline with a
   3 dp white margin (D7). A photo mug sits on a small white print with a 3 dp border until a cut-out mask exists.
+- Catalog pictures are cut at the china itself (owner, 2026-12-21; this replaces the beige paper margin for them): no
+  paper round the mug, the handle opening open, a thin graphite line, stronger on the shadow side, so white china shows
+  on cream paper. Every mug body has the same height and stands on the same row. The app draws the small hatched shadow
+  under the foot (`paintFootShadow`), the same one under a placeholder mug. At night the china is only a little
+  dimmer and warmer (`BookTokens.chinaNightTint`). The user's own photos keep the paper margin.
 - The mug name is printed under the step, two lines at most, an ellipsis after. No hanging name tags. Extra copies:
   the lamp badge. The newest mug's steam curls once.
 - The placeholder mug is a pencil mug drawn in the series colour (owner decision P). Its look comes from its place in

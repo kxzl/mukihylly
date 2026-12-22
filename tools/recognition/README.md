@@ -27,14 +27,16 @@ pictures x 4 copies with that very model file, finds the twin pairs, fits T and 
 The vector file records the model's size and SHA-256 start, so the app only uses the model it was built with. The
 export is kept as `out/model-<precision>.tflite`; delete it after changing `--hf`.
 
-- `--pack`: the image pack (`MKHP`). Entries are style C cut-outs. Use the lossless master pack
+- `--pack`: the image pack (`MKHP`). Entries are style C (paper) cut-outs; the close cuts the app shows
+  are refused. Use the lossless master pack
   (`tools/photos/cutout.py bake ... --master-pack`), not the lossy pack the app shows.
 - `--catalog`: names the pack entries by catalog mug id. Without it the file stem is the id.
 - `--queries NAME=DIR,JSON` (repeat): query cut-outs for the fit. `DIR` holds `<qid>.png` (512 px RGBA style C
   cut-outs) and `JSON` is `{"queries": {"<qid>": {"id": "<true mug id>"}}}`. Without any, T and M are the spike's
-  numbers (0.864 and 0.048) and are not fitted for this model. Make the queries with `tools/photos/cutout.py` from
-  other photos of the same mugs, from phone photos, or from synthetic variants (the spike's are described in the
-  research doc). The owner's real photos go here too.
+  numbers (0.864 and 0.048) and are not fitted for this model. Make the queries with
+  `tools/photos/cutout.py bake --style paper` or `one --style paper` (the default style is the close cut, and T and M
+  would be fitted on the wrong look) from other photos of the same mugs, from phone photos, or from synthetic variants
+  (the spike's are described in the research doc). The owner's real photos go here too.
 - `--dtype float32|float16|int8` (default `float32`): how `catalog.vec` stores the vectors. `int8` keeps one scale per
   row and is a quarter of the size; T and M are fitted on the rows as the app reads them back. Same top-1, top-5 and
   auto-adds as float32 on the 1174 query pictures of the spike (within 3 of 1173 auto-adds, 0 wrong).

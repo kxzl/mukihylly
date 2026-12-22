@@ -5,15 +5,26 @@ import 'rgba_image.dart';
 /// One catalog mug that looks like the scanned one, and how much (cosine of
 /// the match vectors, 1.0 is identical).
 class MatchCandidate {
-  const MatchCandidate(this.mugId, this.score, {this.personal = false});
+  const MatchCandidate(
+    this.mugId,
+    this.score, {
+    this.personal = false,
+    this.catalogScore,
+  });
 
   final String mugId;
   final double score;
 
   /// True when [score] comes from one of the user's own references of this
-  /// mug (it beat the catalog pictures). The question then needs a higher
-  /// score ([ScanDecider.personalAskScore]).
+  /// mug, strong enough to take first place ([ScanDecider.holdScore],
+  /// [ScanDecider.holdMargin]). The question then needs a higher score
+  /// ([ScanDecider.personalAskScore]), or the catalog alone must be sure
+  /// enough ([catalogScore]).
   final bool personal;
+
+  /// When [personal]: what the catalog pictures alone give this mug. A learned
+  /// mug must not lose a question it would get without the reference.
+  final double? catalogScore;
 }
 
 /// What a scan found (`docs/SPEC.md`, section 4, Quick scan).
@@ -25,7 +36,9 @@ class MatchResult {
     this.vector,
   });
 
-  /// The closest catalog mugs, best first, up to 5.
+  /// The closest catalog mugs, best first, up to 5. The second may score
+  /// under the ones after it: a mug that only a weak own reference speaks for
+  /// ([MugIndex.search]).
   final List<MatchCandidate> top;
 
   /// True only when the auto-add rule says so: the best mug is sure enough, far
@@ -49,6 +62,10 @@ abstract class LearningMatcher {
 
   /// Drops that reference again (an Undo). Never throws.
   Future<void> unlearn(String mugId, Float32List vector);
+
+  /// The user said that [look] is not [mugId], though a reference of that mug
+  /// said so: drops the reference nearest to it. Never throws.
+  Future<void> forget(String mugId, Float32List look);
 }
 
 /// Recognises a catalog mug from a picture of it, on the phone.

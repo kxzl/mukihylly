@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil_geometry.dart';
 import 'package:mukihylly/ui/widgets/add_mug.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
@@ -146,7 +147,7 @@ void main() {
     final cell = tester.getRect(add);
     expect(cell.contains(box.topLeft), isTrue);
     expect(cell.contains(box.bottomRight - const Offset(0.01, 0.01)), isTrue);
-    // It stands on the foot line of the cell.
-    expect(box.bottom, closeTo(cell.bottom, 0.01));
+    // It stands on the foot line of the mugs, above the room for their shadow.
+    expect(box.bottom, closeTo(cell.bottom - PencilPopUp.mugSlotRoom, 0.01));
   });
 }

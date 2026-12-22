@@ -98,6 +98,7 @@ const Map<String, String> stringsNb = {
       'opp motiver',
   'sceneryPencilNote': 'Fargeblyant',
   'sceneryInkNote': 'Blekktrykk',
+  'sceneWinterVillage': 'Vinterbygda',
   'searchHint': 'Søk på navn',
   'noMatchFilters': 'Ingen krus passer med disse filtrene.',
   'filterAll': 'Alle',

@@ -567,11 +567,6 @@ abstract final class ScenePalettes {
       Color(0xFF6E8C5A),
       Color(0xFF2F3A2B),
     ),
-    'ink-starry-verandah': ScenePalette(
-      Color(0xFF2B3050),
-      Color(0xFF4A3F36),
-      Color(0xFFF1D56B),
-    ),
     'pencil-midsummer-night': ScenePalette(
       Color(0xFFDCD1DE),
       Color(0xFFB7C59A),
@@ -586,21 +581,6 @@ abstract final class ScenePalettes {
       Color(0xFFD4C9D9),
       Color(0xFF9DB57A),
       Color(0xFFE8B04A),
-    ),
-    'ink-northern-lights': ScenePalette(
-      Color(0xFF243042),
-      Color(0xFFC2C7E4),
-      Color(0xFF7FD6A8),
-    ),
-    'ink-aurora-curtains': ScenePalette(
-      Color(0xFF1D223A),
-      Color(0xFF9FA9C5),
-      Color(0xFF7FD6A8),
-    ),
-    'ink-paper-aurora': ScenePalette(
-      Color(0xFF607588),
-      Color(0xFFB8BDD9),
-      Color(0xFF8FD9B5),
     ),
     'pencil-harbour-morning': ScenePalette(
       Color(0xFFF1E7D0),
@@ -631,6 +611,21 @@ abstract final class ScenePalettes {
       Color(0xFFEEE3CB),
       Color(0xFFAFB1B6),
       Color(0xFFB8473A),
+    ),
+    'pencil-northern-lights': ScenePalette(
+      Color(0xFFB9C6CD),
+      Color(0xFFFBF7EE),
+      Color(0xFFB4483C),
+    ),
+    'pencil-winter-village': ScenePalette(
+      Color(0xFFB9C6CD),
+      Color(0xFFFBF7EE),
+      Color(0xFFA8443A),
+    ),
+    'pencil-starry-verandah': ScenePalette(
+      Color(0xFFBFD2D0),
+      Color(0xFFC09A74),
+      Color(0xFFB4483C),
     ),
     'pencil-summer-verandah': ScenePalette(
       Color(0xFFE4E8E1),

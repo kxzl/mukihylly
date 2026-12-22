@@ -1100,6 +1100,10 @@ abstract final class Strings {
   /// Scenery screen: line under an ink scene.
   static String get sceneryInkNote => _t('sceneryInkNote', 'Ink print');
 
+  /// Scenery screen: the name of the scene with the kick sled and the houses.
+  static String get sceneWinterVillage =>
+      _t('sceneWinterVillage', 'Winter Village');
+
   /// Note shown once when the everyone's scenes unlock. [title] is the scene
   /// names, joined. It says nothing about ratings.
   static String treatReady(String title) => _f(

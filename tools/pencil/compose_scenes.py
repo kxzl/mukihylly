@@ -59,7 +59,6 @@ SCENES = REPO / "assets" / "scenes"
 CFG = {
     # Meadow Day read as open sea (art pass 3, finding 4): its tall sky gets the calm recipe (see calm_extension).
     "pencil-meadow-day": {"calm": True},
-    "ink-starry-verandah": {"sprite_rows": 185},   # below that there is a dither band, not stars
 }
 
 

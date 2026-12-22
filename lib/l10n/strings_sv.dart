@@ -98,6 +98,7 @@ const Map<String, String> stringsSv = {
       'låsa upp motiv',
   'sceneryPencilNote': 'Färgpenna',
   'sceneryInkNote': 'Bläcktryck',
+  'sceneWinterVillage': 'Vinterbyn',
   'searchHint': 'Sök på namn',
   'noMatchFilters': 'Inga muggar passar de här filtren.',
   'filterAll': 'Alla',

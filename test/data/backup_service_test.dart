@@ -9,6 +9,7 @@ import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/data/personal_refs.dart';
+import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/owned_since.dart';
@@ -323,6 +324,21 @@ void main() {
         expect(second.readAsBytesSync(), first.readAsBytesSync());
       },
     );
+
+    test('a copy that names a replaced scene shows the new one', () async {
+      final a = newPhone();
+      a.store.value = CollectionState(
+        entries: richEntries(),
+        settings: const AppSettings(scenery: 'ink-aurora-curtains'),
+        loaded: true,
+      );
+
+      final b = newPhone();
+      await b.service.apply(await b.service.inspect(await a.service.export()));
+
+      final settings = b.store.value.settings;
+      expect(SceneSession().current(settings).id, 'pencil-northern-lights');
+    });
 
     test('every setting and every photo field survives the trip', () async {
       final a = newPhone();

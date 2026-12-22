@@ -162,13 +162,12 @@ void main() {
         'ink-spruce-wood',
         'ink-sea-rocks',
         'ink-meadow-day',
-        'ink-starry-verandah',
         'pencil-midsummer-night',
         'pencil-bonfire-shore',
         'pencil-midsummer-meadow',
-        'ink-northern-lights',
-        'ink-aurora-curtains',
-        'ink-paper-aurora',
+        'pencil-northern-lights',
+        'pencil-winter-village',
+        'pencil-starry-verandah',
       ]) {
         expect(ScenePalettes.byId, contains(id));
       }
@@ -176,7 +175,7 @@ void main() {
     });
 
     test('the new scenes have a sky, a ground and an accent that differ', () {
-      for (final scene in [...treatScenes, ...scenes.skip(7)]) {
+      for (final scene in [...treatScenes, ...scenes.skip(6)]) {
         final p = ScenePalettes.byId[scene.id]!;
         expect(contrast(p.sky, p.ground), greaterThanOrEqualTo(1.2));
         expect(contrast(p.accent, p.sky), greaterThanOrEqualTo(1.2));

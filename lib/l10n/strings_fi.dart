@@ -98,6 +98,7 @@ const Map<String, String> stringsFi = {
   'sceneryUnlockRule': 'Lisää {mugsNeeded} mukia tai odota {daysNeeded} päivää, niin maisemat avautuvat',
   'sceneryPencilNote': 'Värikynä',
   'sceneryInkNote': 'Mustepainatus',
+  'sceneWinterVillage': 'Talvikylä',
   'searchHint': 'Etsi nimellä',
   'noMatchFilters': 'Näillä suodattimilla ei löydy mukeja.',
   'filterAll': 'Kaikki',

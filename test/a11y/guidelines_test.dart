@@ -11,6 +11,7 @@ import 'package:mukihylly/ui/routes.dart';
 import '../helpers/a11y.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_catalog.dart';
+import '../helpers/fake_pack.dart';
 
 void main() {
   setUpAll(loadBundledFonts);
@@ -73,9 +74,8 @@ void main() {
               .state<NavigatorState>(find.byType(Navigator))
               .pushReplacementNamed(route);
           await tester.pumpAndSettle();
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 300)),
-          );
+          // The scene and mug pictures, so that contrast reads the finished page.
+          await settleImages(tester);
           await tester.pumpAndSettle();
           await expectAccessible(
             tester,

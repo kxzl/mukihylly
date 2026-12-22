@@ -137,7 +137,7 @@ Future<void> settleImages(WidgetTester tester) async {
   final clock = Stopwatch()..start();
   while (quiet < 3) {
     if (clock.elapsed > const Duration(seconds: 20)) {
-      throw TestFailure('The catalog pictures did not finish loading.');
+      throw TestFailure('The pictures did not finish loading.');
     }
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 2)),

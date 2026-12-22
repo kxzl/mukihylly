@@ -345,6 +345,15 @@ class ScanDecider {
                   !(unclear && c.mugId == _blocked))
                 c,
           ];
+    // With mugs left out, the best of the rest leads, whatever order the
+    // matcher had them in.
+    if (others.length > 1 && others.length < result.top.length) {
+      var best = 0;
+      for (var i = 1; i < others.length; i++) {
+        if (others[i].score > others[best].score) best = i;
+      }
+      others.insert(0, others.removeAt(best));
+    }
     final list = others.isEmpty ? result.top : others;
     final id = list.first.mugId;
     final strict = result.autoAdd && id == seen.mugId;

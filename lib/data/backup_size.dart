@@ -64,6 +64,13 @@ BackupSize _measure(String root) {
   try {
     final data = File('$root/user_data.json');
     if (data.existsSync()) bytes += data.lengthSync();
+    // Auto Backup takes the set-aside collections and their photos too.
+    final aside = Directory('$root/set_aside');
+    if (aside.existsSync()) {
+      for (final f in aside.listSync(recursive: true, followLinks: false)) {
+        if (f is File) bytes += f.lengthSync();
+      }
+    }
     final folder = Directory('$root/photos');
     if (folder.existsSync()) {
       for (final f in folder.listSync(followLinks: false)) {

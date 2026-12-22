@@ -150,12 +150,6 @@ abstract final class Strings {
   /// Fact label.
   static String get detailSeries => _t('detailSeries', 'Series');
 
-  /// Mark button.
-  static String get markOwned => _t('markOwned', 'Owned');
-
-  /// Mark button.
-  static String get markWishlist => _t('markWishlist', 'Wishlist');
-
   /// The name of an edition.
   static String edition(MugEdition edition) => switch (edition) {
     MugEdition.regular => _t('editionRegular', 'Regular'),
@@ -507,11 +501,25 @@ abstract final class Strings {
     'Your collection could not be read. Nothing is changed until this is fixed.',
   );
 
+  /// Notice when the start could not move files it has to move first.
+  static String get collectionMoveFailed => _t(
+    'collectionMoveFailed',
+    'Nothing can be saved right now. The phone may be full. Free some space, then close the app and open it again.',
+  );
+
+  /// The notice of a session that saves nothing, by its cause.
+  static String collectionLocked({required bool moveFailed}) =>
+      moveFailed ? collectionMoveFailed : collectionReadOnly;
+
   /// Notice when the collection file was damaged and set aside.
   static String get collectionSetAside => _t(
     'collectionSetAside',
     'Your saved collection could not be read. It is kept aside on this phone, and the shelf starts empty.',
   );
+
+  /// Notice when a change could not be saved.
+  static String get saveFailed =>
+      _t('saveFailed', 'Not saved. The phone may be full.');
 
   /// Button on those notices that opens Settings, where the restore row is.
   static String get collectionNoticeAction =>
@@ -1217,7 +1225,7 @@ abstract final class Strings {
   static String get menuAction => _t('menuAction', 'Quick actions');
 
   /// Quick actions menu: own the mug.
-  static String get menuMarkOwned => _t('menuMarkOwned', 'Mark as owned');
+  static String get menuMarkOwned => _t('menuMarkOwned', 'I have this mug');
 
   /// Quick actions menu: an owned mug goes to the wishlist instead.
   static String get menuMoveToWishlist =>
@@ -1228,10 +1236,10 @@ abstract final class Strings {
       _t('menuRemoveOwned', 'Remove from my shelf');
 
   /// Tooltip of the heart on a mug that is not on the wishlist.
-  static String get wishAdd => _t('wishAdd', 'Add to wishlist');
+  static String get wishAdd => _t('wishAdd', 'Put on my wishlist');
 
   /// Tooltip of the heart on a mug that is on the wishlist.
-  static String get wishRemove => _t('wishRemove', 'Remove from wishlist');
+  static String get wishRemove => _t('wishRemove', 'Take off my wishlist');
 
   // Mug detail: marks, value and copies.
 
@@ -1246,19 +1254,6 @@ abstract final class Strings {
   static String get guideNote =>
       _t('guideNote', 'A rough guide, not a valuation.');
 
-  /// Accessibility label of the two mark buttons.
-  static String get detailMark => _t('detailMark', 'My mark');
-
-  /// Label of the value the user types.
-  static String get detailValue => _t('detailValue', 'My value per copy');
-
-  /// Under the value label: the currency, and what an empty field means.
-  static String valueHint(String currencyCode) => _f(
-    'valueHint',
-    'In {currency}. Empty uses the rough guide.',
-    {'currency': currencyCode},
-  );
-
   /// Label of the note field on the mug detail screen.
   static String get detailNote => _t('detailNote', 'My note');
 
@@ -1266,17 +1261,8 @@ abstract final class Strings {
   static String get noteHint =>
       _t('noteHint', 'Where you found it, who gave it to you');
 
-  /// Label of the copies stepper.
-  static String get detailCopies => _t('detailCopies', 'Extra copies');
-
-  /// Under the copies label.
-  static String get copiesHint => _t('copiesHint', 'Besides the first one');
-
   /// Fact label of the day a mug was marked.
   static String get detailAdded => _t('detailAdded', 'Date added');
-
-  /// Fact label of the date a mug came into the user's hands.
-  static String get ownedLabel => _t('ownedLabel', 'Owned');
 
   /// What a screen reader says for a mug on the shelf: the name and that it
   /// is owned.
@@ -1425,6 +1411,69 @@ abstract final class Strings {
 
   /// The button on a sticky note that puts a removed mug back.
   static String get undo => _t('undo', 'Undo');
+
+  // The mug page in words.
+
+  /// The state of a mug that is not owned, on its page.
+  static String get notHaveMug => _t('notHaveMug', 'You do not have this mug.');
+
+  /// The state of an owned mug, after a tick.
+  static String get haveMug => _t('haveMug', 'You have this mug');
+
+  /// The button that puts the mug on the shelf.
+  static String get iHaveMug => _t('iHaveMug', 'I have this mug');
+
+  /// Under [notHaveMug] for a mug on the wishlist.
+  static String get onWishlist => _t('onWishlist', 'It is on your wishlist.');
+
+  /// Button on the mug page.
+  static String get wishPut => _t('wishPut', 'Put on my wishlist');
+
+  /// Button on the mug page.
+  static String get wishTake => _t('wishTake', 'Take off my wishlist');
+
+  /// In the mug page, after [menuRemoveOwned].
+  static String get removedHere =>
+      _t('removedHere', 'Removed from your shelf.');
+
+  /// In the mug page, after [wishTake].
+  static String get removedWishHere =>
+      _t('removedWishHere', 'Removed from your wishlist.');
+
+  /// What a screen reader hears for [removedHere] or [removedWishHere]
+  /// ([removed]).
+  static String removedSpoken(String removed) => _f(
+    'removedSpoken',
+    '{removed} You can undo this until you leave this page.',
+    {'removed': removed},
+  );
+
+  /// Under [removedHere] and [removedWishHere].
+  static String get undoUntilLeave =>
+      _t('undoUntilLeave', 'You can undo this until you leave this page.');
+
+  /// The stepper of all the copies of an owned mug.
+  static String get howMany => _t('howMany', 'How many');
+
+  /// Under [howMany].
+  static String get howManyHint => _t('howManyHint', 'In total');
+
+  /// Label of the value the user types.
+  static String get worth => _t('worth', 'Worth');
+
+  /// Label of the date a mug came into the user's hands.
+  static String get ownedWhen => _t('ownedWhen', 'When you got it');
+
+  /// Note with Undo after an owned mug went to the wishlist.
+  static String get movedToWishlist =>
+      _t('movedToWishlist', 'Moved to your wishlist.');
+
+  /// Under [worth]: whose value it is.
+  static String get forOneMug => _t('forOneMug', 'For one mug');
+
+  /// The hint of the value field for a screen reader, with the currency.
+  static String worthHint(String currencyCode) =>
+      _f('worthHint', 'For one mug, in {currency}', {'currency': currencyCode});
 
   // Guided capture.
 

@@ -245,18 +245,30 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
   Future<void> install(Directory folder, File tmp, ManifestFile entry) async {
     // The header must be readable before the pack replaces an old one.
     await PackReader.open(tmp);
+    // The version is written (the step a full phone fails at) before the pack
+    // takes its place: a new pack under the old version would be read with the
+    // old offsets.
+    final version = await _stageVersion(folder, entry.version);
     await tmp.rename('${folder.path}/pack.mkh');
-    await writeVersion(folder, entry.version);
+    try {
+      await version.rename('${folder.path}/pack.json');
+    } on FileSystemException {
+      // The new pack is in use all the same. The next start reads the old
+      // version and offers the update again.
+    }
+  }
+
+  Future<File> _stageVersion(Directory folder, int? version) async {
+    final part = File('${folder.path}/pack.json.part');
+    return part.writeAsString(jsonEncode({'version': version}), flush: true);
   }
 
   /// Records [version] in `pack.json` of [folder], through a second file, so
   /// a cut-off write never leaves a half file.
   @protected
   Future<void> writeVersion(Directory folder, int? version) async {
-    final info = File('${folder.path}/pack.json');
-    final part = File('${info.path}.part');
-    await part.writeAsString(jsonEncode({'version': version}), flush: true);
-    await part.rename(info.path);
+    final part = await _stageVersion(folder, version);
+    await part.rename('${folder.path}/pack.json');
   }
 
   /// Stops a running download and deletes its temp file. The old pack stays.

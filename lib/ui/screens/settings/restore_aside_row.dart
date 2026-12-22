@@ -58,6 +58,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
       cancelLabel: Strings.importCancel,
     );
     if (!ok || !mounted) return;
+    final store = CollectionScope.storeOf(context);
     _working = true;
     try {
       await BackupScope.of(context).restoreSetAside(aside);
@@ -68,7 +69,10 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
       if (mounted) {
         StickyNoteToast.show(
           context,
-          message: Strings.restoreAsideFailed,
+          // Broken off half way: the next start finishes it.
+          message: store.readOnly
+              ? Strings.collectionLocked(moveFailed: store.moveFailed)
+              : Strings.restoreAsideFailed,
           tint: StickyTint.heart,
           isError: true,
         );
@@ -84,7 +88,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
     final aside = _aside;
     final store = CollectionScope.storeOf(context);
     final notice = store.readOnly
-        ? Strings.collectionReadOnly
+        ? Strings.collectionLocked(moveFailed: store.moveFailed)
         : store.keptBadFile
         ? Strings.collectionSetAside
         : null;

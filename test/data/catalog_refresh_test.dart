@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
@@ -223,6 +224,21 @@ void main() {
       expect(state.error, Strings.catalogNeedsNewApp);
       expect(repo.value.catalog!.mugs.single.id, 'z');
       expect(cached.readAsStringSync(), old);
+    });
+
+    test('an unknown catalog schema is downloaded once a day only', () async {
+      final catalog = catalogBytes(2, schema: 3);
+      host.publish(manifestBytes(catalog: catalog), catalog: catalog);
+      final repo = repository();
+      await repo.load();
+      await refreshFor(repo).checkDaily();
+
+      await refreshFor(repo).checkDaily();
+      expect(host.count('catalog.v2.json'), 1);
+
+      clock = clock.add(const Duration(hours: 25));
+      await refreshFor(repo).checkDaily();
+      expect(host.count('catalog.v2.json'), 2, reason: 'not hidden by a 304');
     });
 
     test('a client that throws', () async {
@@ -626,6 +642,57 @@ void main() {
 
     expect(state.phase, RefreshPhase.updated);
     expect(repo.value.catalog!.mugs.single.id, 'new-mug');
+  });
+
+  test('a catalog that could not be cached is fetched again', () async {
+    // A folder where the catalog is written: only that write fails.
+    final inTheWay = Directory('${cached.path}.part')
+      ..createSync(recursive: true);
+    publishV2();
+    await refreshFor(repository()).checkNow();
+    inTheWay.deleteSync();
+
+    final repo = repository();
+    final state = await refreshFor(repo).checkNow();
+
+    expect(state.phase, RefreshPhase.updated);
+    expect(cached.existsSync(), isTrue);
+    expect(repo.value.catalog!.mugs.single.id, 'new-mug');
+  });
+
+  test('nor hidden by a second check before the restart', () async {
+    final inTheWay = Directory('${cached.path}.part')
+      ..createSync(recursive: true);
+    publishV2();
+    final first = refreshFor(repository());
+    expect((await first.checkNow()).phase, RefreshPhase.updated);
+    expect((await first.checkNow()).phase, RefreshPhase.upToDate);
+    inTheWay.deleteSync();
+
+    final repo = repository();
+    expect((await refreshFor(repo).checkNow()).phase, RefreshPhase.updated);
+    expect(repo.value.catalog!.mugs.single.id, 'new-mug');
+    expect(cached.existsSync(), isTrue);
+  });
+
+  test('an endless manifest is cut off', () async {
+    var sent = 0;
+    Stream<List<int>> endless() async* {
+      while (true) {
+        sent++;
+        yield List.filled(64 * 1024, 32);
+      }
+    }
+
+    final refresh = refreshFor(
+      repository(),
+      client: () => MockClient.streaming(
+        (_, _) async => http.StreamedResponse(endless().take(1000), 200),
+      ),
+    );
+
+    expect((await refresh.checkNow()).phase, RefreshPhase.failed);
+    expect(sent, lessThan(20));
   });
 
   test('keeps a non-ASCII name through download and cache', () async {

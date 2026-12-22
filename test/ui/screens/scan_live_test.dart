@@ -21,6 +21,7 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/motion/motion_specs.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
 
 import '../../helpers/fake_camera_gateway.dart';
@@ -1057,7 +1058,8 @@ void main() {
       // Newer looks, and the Undo chip goes.
       await rig.feed(tester, 8000);
       expect(frames.last, isNot(same(asked)));
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(MotionSpecs.noteHoldUndo);
+      await tester.pumpAndSettle();
       expect(base.chip, findsNothing);
       await tester.runAsync(() async {
         for (var i = 0; i < 60 && asked.target != null; i++) {

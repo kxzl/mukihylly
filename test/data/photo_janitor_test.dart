@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_janitor.dart';
 import 'package:mukihylly/data/photo_store.dart';
@@ -26,6 +27,15 @@ class _RecordingPhotos extends PhotoStore {
     deleted.add(path);
     return true;
   }
+}
+
+/// A collection file on a phone with no space left.
+class _FullPhone extends CollectionFile {
+  _FullPhone(Directory docs) : super(() async => docs);
+
+  @override
+  Future<void> write(String text) async =>
+      throw const FileSystemException('disk full');
 }
 
 CollectionEntry _owned({String? photo}) => CollectionEntry(
@@ -71,6 +81,91 @@ void main() {
               AppMotion.standard.noteIn +
               const Duration(seconds: 20),
         ),
+      );
+    });
+
+    group('while an Undo is on offer', () {
+      test('the file stays for an hour, and goes when the Undo ends', () {
+        run((async) {
+          final release = store.undoHolds.hold('alpha');
+          store.unmark('alpha');
+
+          async.elapse(const Duration(hours: 1));
+          expect(photos.deleted, isEmpty);
+          release();
+          async.flushMicrotasks();
+          expect(photos.deleted, ['photos/alpha.png']);
+          expect(janitor.pendingMugs, isEmpty);
+        });
+      });
+
+      test(
+        'an Undo after an hour brings back the entry and keeps the file',
+        () {
+          run((async) {
+            final old = store.value.entryOf('alpha')!;
+            final release = store.undoHolds.hold('alpha');
+            store.unmark('alpha');
+            async.elapse(const Duration(hours: 1));
+
+            store.restore('alpha', old);
+            release();
+            async.elapse(grace * 2);
+            expect(photos.deleted, isEmpty);
+            expect(store.value.entryOf('alpha'), old);
+          });
+        },
+      );
+
+      test('an Undo that ends early leaves the usual wait', () {
+        run((async) {
+          final release = store.undoHolds.hold('alpha');
+          store.unmark('alpha');
+          async.elapse(const Duration(seconds: 2));
+          release();
+          async.flushMicrotasks();
+          expect(photos.deleted, isEmpty);
+          async.elapse(grace);
+          expect(photos.deleted, ['photos/alpha.png']);
+        });
+      });
+
+      test('two holds: the file goes only after the last one', () {
+        run((async) {
+          final note = store.undoHolds.hold('alpha');
+          final page = store.undoHolds.hold('alpha');
+          store.unmark('alpha');
+          async.elapse(grace);
+          note();
+          note();
+          async.flushMicrotasks();
+          expect(photos.deleted, isEmpty);
+          page();
+          async.flushMicrotasks();
+          expect(photos.deleted, ['photos/alpha.png']);
+        });
+      });
+
+      test('a hold on another mug keeps nothing', () {
+        run((async) {
+          store.undoHolds.hold('beta');
+          store.unmark('alpha');
+          async.elapse(grace);
+          expect(photos.deleted, ['photos/alpha.png']);
+        });
+      });
+
+      test(
+        'never released, as when the app is killed: the file only stays',
+        () {
+          run((async) {
+            store.undoHolds.hold('alpha');
+            store.unmark('alpha');
+            async.elapse(const Duration(days: 1));
+            expect(photos.deleted, isEmpty);
+            expect(store.value.entryOf('alpha'), isNull);
+          });
+        },
       );
     });
 
@@ -393,6 +488,32 @@ void main() {
       expect(photos.file(path).existsSync(), isTrue);
       await Future<void>.delayed(short * 5);
       expect(photos.file(path).existsSync(), isFalse);
+    });
+
+    test('a removal that could not be saved keeps the file', () async {
+      const short = Duration(milliseconds: 40);
+      final store = CollectionStore(
+        file: _FullPhone(docs),
+        saveDelay: Duration.zero,
+      );
+      addTearDown(store.dispose);
+      store.value = CollectionState(
+        entries: {'alpha': _owned(photo: 'photos/alpha.png')},
+        loaded: true,
+      );
+      final janitor = PhotoJanitor(
+        collection: store,
+        photos: photos,
+        grace: short,
+      )..start();
+      addTearDown(janitor.dispose);
+      final path = await photos.save('alpha', Uint8List.fromList([1]));
+
+      store.unmark('alpha');
+      await Future<void>.delayed(short * 5);
+
+      expect(janitor.pendingMugs, isEmpty);
+      expect(photos.file(path).existsSync(), isTrue);
     });
 
     test('an import over a pending removal is read by the janitor', () async {

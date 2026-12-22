@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/fake_mug_matcher.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
@@ -89,17 +90,38 @@ class ScriptedMatcher implements MugMatcher {
   Future<void> dispose() async {}
 }
 
+/// A session whose collection could not be read.
+class _ReadOnlyCollection extends CollectionStore {
+  _ReadOnlyCollection()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    addTearDown(dispose);
+  }
+
+  @override
+  bool get readOnly => true;
+}
+
 class World {
   World(
     this.matcher, {
     Map<String, CollectionEntry>? entries,
     PhotoResult? result,
     bool autoAdd = true,
+    bool readOnly = false,
   }) : docs = Directory.systemTemp.createTempSync('scan-docs'),
-       store = fakeCollection(
-         entries: entries ?? {},
-         settings: AppSettings(autoAddScans: autoAdd),
-       ) {
+       store = readOnly
+           ? (_ReadOnlyCollection()
+               ..value = CollectionState(
+                 settings: AppSettings(autoAddScans: autoAdd),
+                 loaded: true,
+               ))
+           : fakeCollection(
+               entries: entries ?? {},
+               settings: AppSettings(autoAddScans: autoAdd),
+             ) {
     photos = PhotoStore(docs);
     pipeline = FakePipeline(
       result: result ?? PhotoReady(tinyPng(), cutout: true),
@@ -139,8 +161,15 @@ Future<World> pumpScan(
   PhotoResult? result,
   bool openIt = true,
   bool autoAdd = true,
+  bool readOnly = false,
 }) async {
-  final w = World(matcher, entries: entries, result: result, autoAdd: autoAdd);
+  final w = World(
+    matcher,
+    entries: entries,
+    result: result,
+    autoAdd: autoAdd,
+    readOnly: readOnly,
+  );
   addTearDown(w.dispose);
   _phone(tester);
   await tester.pumpWidget(
@@ -255,6 +284,28 @@ void main() {
   });
 
   group('a sure match', () {
+    testWidgets('in a read-only session says why and adds nothing', (
+      tester,
+    ) async {
+      final w = await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        readOnly: true,
+      );
+
+      await shoot(tester);
+      await pumpUntil(
+        tester,
+        () => find.text(Strings.collectionReadOnly).evaluate().isNotEmpty,
+        reason: 'the read-only text',
+      );
+
+      expect(w.store.value.entries, isEmpty);
+      expect(chip, findsNothing);
+      expect(count, findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('adds the mug with the catalog picture, Undo and the count', (
       tester,
     ) async {
@@ -313,6 +364,22 @@ void main() {
       );
     });
 
+    testWidgets('the chip has no clock while a screen reader is on', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpScan(tester, matcher: ScriptedMatcher([sure('alpha')]));
+      await shoot(tester);
+      await waitCount(tester, 1);
+      await tester.pump();
+      await tester.pump(const Duration(hours: 1));
+      expect(chip, findsOneWidget);
+    });
+
     testWidgets('the chip goes after a few seconds', (tester) async {
       final w = await pumpScan(
         tester,
@@ -323,7 +390,7 @@ void main() {
       await tester.pump();
       expect(chip, findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 11));
       expect(chip, findsNothing);
       expect(w.store.value.isOwned('alpha'), isTrue);
       expect(find.text(Strings.scanCount(1)), findsOneWidget);

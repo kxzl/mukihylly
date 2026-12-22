@@ -14,9 +14,11 @@ class FlybyTarget extends StatefulWidget {
   /// The marked mugs that are built now.
   static final Set<BuildContext> _targets = {};
 
-  /// The screen rectangle (global) of one marked mug that lies fully on
-  /// screen and not under [avoid], chosen by [random], or null for none.
+  /// The rectangle of one marked mug that lies fully in [screen] and not
+  /// under [avoid], chosen by [random], or null for none. All three are in the
+  /// coordinates of [within], so a zoomed interface ([UiScale]) counts right.
   static Rect? pick({
+    required RenderObject within,
     required Rect screen,
     required math.Random random,
     Rect? avoid,
@@ -26,7 +28,10 @@ class FlybyTarget extends StatefulWidget {
       if (!context.mounted) continue;
       final box = context.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final rect = box.localToGlobal(Offset.zero) & box.size;
+      final rect = MatrixUtils.transformRect(
+        box.getTransformTo(within),
+        Offset.zero & box.size,
+      );
       if (!screen.contains(rect.topLeft) ||
           !screen.contains(rect.bottomRight)) {
         continue;

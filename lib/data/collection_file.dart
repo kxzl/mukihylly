@@ -140,26 +140,13 @@ class CollectionFile {
 
   /// `.bad.2` of `user_data.json.bad.2`.
   static String _suffixOf(File aside) =>
-      _nameOf(aside).substring('user_data.json'.length);
-
-  static String _nameOf(FileSystemEntity e) =>
-      e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
-
-  /// The names in [dir], none when it is not there. Throws when that cannot be
-  /// read.
-  static Future<Set<String>> _namesIn(Directory dir) async {
-    try {
-      return {await for (final e in dir.list()) _nameOf(e)};
-    } on PathNotFoundException {
-      return {};
-    }
-  }
+      nameOf(aside).substring('user_data.json'.length);
 
   /// A name in the set-aside folder that no collection uses.
   Future<File> freeSetAside() async {
     final dir = await _setAsideDir();
     await dir.create(recursive: true);
-    final used = await _namesIn(dir);
+    final used = await namesIn(dir);
     var suffix = '.bad';
     for (
       var n = 2;
@@ -205,10 +192,10 @@ class CollectionFile {
   /// finished: a new photo could then replace one of theirs. Never throws.
   Future<bool> settlePhotos() async {
     try {
-      final aside = await _namesIn(await _setAsideDir());
+      final aside = await namesIn(await _setAsideDir());
       final waiting = [
         for (final f in (await _listSetAside()).reversed)
-          if (!aside.contains(_nameOf(photosOf(f)))) f,
+          if (!aside.contains(nameOf(photosOf(f)))) f,
       ];
       if (waiting.isEmpty) return true;
       final current = await _file();
@@ -227,7 +214,7 @@ class CollectionFile {
         beforeStep?.call();
         await part.create(recursive: true);
         for (final f in files.toList()) {
-          final name = _nameOf(f);
+          final name = nameOf(f);
           final id = photoIdOf(name);
           final newest = i == waiting.length - 1;
           if (!named[i].contains(id) && (!newest || used.contains(id))) {
@@ -289,7 +276,7 @@ class CollectionFile {
   Future<bool> clearStaged() async {
     try {
       final file = await staged();
-      final names = await _namesIn(file.parent);
+      final names = await namesIn(file.parent);
       if (names.contains(_journalName)) return false;
       for (final e in [
         file,
@@ -297,7 +284,7 @@ class CollectionFile {
         refsOf(file),
         photosOf(file),
       ]) {
-        if (names.contains(_nameOf(e))) await _delete(e);
+        if (names.contains(nameOf(e))) await _delete(e);
       }
       return true;
     } catch (_) {
@@ -329,16 +316,16 @@ class CollectionFile {
     DateTime? undoAt,
     bool byUndo = false,
   }) async {
-    final names = await _namesIn(await _setAsideDir());
+    final names = await namesIn(await _setAsideDir());
     // Swapped or deleted since it was listed: there is nothing to put back.
-    if (!names.contains(_nameOf(aside))) {
+    if (!names.contains(nameOf(aside))) {
       throw FileSystemException('Not set aside any more', aside.path);
     }
-    if (names.contains(_nameOf(to))) {
+    if (names.contains(nameOf(to))) {
       throw FileSystemException('The name is in use', to.path);
     }
     final root = await documents();
-    final here = await _namesIn(root);
+    final here = await namesIn(root);
     // Everything that needs space comes before the journal: from there on the
     // swap has to be finished, also on a full phone.
     if (!here.contains(_photosName)) {
@@ -349,8 +336,8 @@ class CollectionFile {
     final part = File('${journal.path}.part');
     await part.writeAsString(
       jsonEncode({
-        'from': _nameOf(aside),
-        'to': _nameOf(to),
+        'from': nameOf(aside),
+        'to': nameOf(to),
         if (undoAt != null) ...{
           'undoAt': undoAt.toIso8601String(),
           'byUndo': byUndo,
@@ -444,13 +431,13 @@ class CollectionFile {
     await clearStaged();
     try {
       final dir = await _setAsideDir();
-      final names = await _namesIn(dir);
+      final names = await namesIn(dir);
       // Left of a delete that was cut off.
       for (final gone in names.map(_goneName.firstMatch).nonNulls) {
         final aside = File('${dir.path}/$_fileName${gone[1]}');
         try {
           // An older app version may have set another one aside as that name.
-          if (names.contains(_nameOf(aside))) {
+          if (names.contains(nameOf(aside))) {
             await _delete(_goneOf(aside));
           } else {
             await _deleteWaste(aside, names);
@@ -465,7 +452,7 @@ class CollectionFile {
       );
       final marks = [
         for (final name in names.where(_undoName.hasMatch))
-          if (names.contains(_nameOf(asideOf(name)))) name,
+          if (names.contains(nameOf(asideOf(name)))) name,
       ];
       if (marks.isEmpty) return;
       final current = await _file();
@@ -484,7 +471,7 @@ class CollectionFile {
       }
       for (final name in marks) {
         final aside = asideOf(name);
-        final its = kept[_nameOf(aside)]!;
+        final its = kept[nameOf(aside)]!;
         try {
           var enough = true;
           for (var i = 0; i < its.length; i++) {
@@ -519,7 +506,7 @@ class CollectionFile {
       File('${mark.path}.part'),
       mark,
     ]) {
-      if (names.contains(_nameOf(e))) await _delete(e);
+      if (names.contains(nameOf(e))) await _delete(e);
     }
     await _delete(_goneOf(aside));
   }
@@ -536,7 +523,7 @@ class CollectionFile {
     required DateTime now,
     required bool Function(String document) isSame,
   }) async {
-    final names = await _namesIn(await _setAsideDir());
+    final names = await namesIn(await _setAsideDir());
     final mark = await _readMark(aside);
     if (names.contains(_journalName) ||
         mark == null ||
@@ -578,7 +565,7 @@ class CollectionFile {
     }
     final counts = measure(text);
     if (counts == null) return null;
-    final there = {for (final name in await _namesIn(folder)) photoIdOf(name)};
+    final there = {for (final name in await namesIn(folder)) photoIdOf(name)};
     return [...counts, photoIdsIn(text).intersection(there).length];
   }
 
@@ -627,11 +614,11 @@ class CollectionFile {
       final dir = journal.parent.path;
       // What is where, kept up to date below. Nothing is ever renamed onto a
       // name that is taken.
-      final aside = await _namesIn(journal.parent);
+      final aside = await namesIn(journal.parent);
       if (!aside.contains(_journalName)) return true;
       final current = await _file();
       final root = current.parent.path;
-      final here = await _namesIn(current.parent);
+      final here = await namesIn(current.parent);
       final names = _parseJournal(await journal.readAsBytes());
       if (names == null) {
         // Damaged. With a collection in place the swap had not begun, or only
@@ -650,11 +637,11 @@ class CollectionFile {
         aside.add(names.to);
       }
       final fromPhotos = photosOf(from);
-      if (aside.contains(_nameOf(fromPhotos))) {
+      if (aside.contains(nameOf(fromPhotos))) {
         // Until this folder has moved, `photos/` is the other collection's.
         final photos = Directory('$root/$_photosName');
         final toPhotos = photosOf(to);
-        final moved = aside.contains(_nameOf(toPhotos));
+        final moved = aside.contains(nameOf(toPhotos));
         if (!here.contains(_photosName)) {
           if (!moved) {
             beforeStep?.call();
@@ -665,7 +652,7 @@ class CollectionFile {
           await photos.rename(toPhotos.path);
         } else {
           // A photo was saved between the two renames: kept with the others.
-          final used = await _namesIn(toPhotos);
+          final used = await namesIn(toPhotos);
           var more = 'more';
           while (used.contains(more)) {
             more = '$more+';
@@ -676,14 +663,14 @@ class CollectionFile {
         await fromPhotos.rename(photos.path);
       }
       final fromRefs = refsOf(from);
-      final brings = aside.contains(_nameOf(fromRefs));
+      final brings = aside.contains(nameOf(fromRefs));
       final refs = PersonalRefs.fileIn(root);
       final toRefs = refsOf(to);
       // While [fromRefs] waits, those in use are the other collection's. After
       // it has moved, only the journal tells whose they are: had the other one
       // any, they are out of the way already or still to move.
       if (here.contains(PersonalRefs.fileName) &&
-          !aside.contains(_nameOf(toRefs)) &&
+          !aside.contains(nameOf(toRefs)) &&
           (brings || (names.refs ?? false))) {
         beforeStep?.call();
         await refs.rename(toRefs.path);
@@ -706,7 +693,7 @@ class CollectionFile {
       // The name [from] is free again: its undo mark must not outlive it.
       final oldMark = _undoMarkOf(from);
       for (final e in [File('${oldMark.path}.part'), oldMark]) {
-        if (aside.contains(_nameOf(e))) await _delete(e);
+        if (aside.contains(nameOf(e))) await _delete(e);
       }
       beforeStep?.call();
       if (names.undoAt == null) {
@@ -735,7 +722,7 @@ class CollectionFile {
     final files = <File>[];
     try {
       await for (final f in dir.list()) {
-        if (f is File && _setAsideName.hasMatch(_nameOf(f))) files.add(f);
+        if (f is File && _setAsideName.hasMatch(nameOf(f))) files.add(f);
       }
     } on PathNotFoundException {
       return const [];
@@ -774,6 +761,20 @@ typedef _Journal = ({
   DateTime? seen,
   Duration counted,
 });
+
+/// The last part of the path of [e].
+String nameOf(FileSystemEntity e) =>
+    e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+
+/// The names in [dir], none when it is not there. Throws when that cannot be
+/// read, where `exists` would say no.
+Future<Set<String>> namesIn(Directory dir) async {
+  try {
+    return {await for (final e in dir.list()) nameOf(e)};
+  } on PathNotFoundException {
+    return {};
+  }
+}
 
 /// The mug id of a photo file [name]: everything before the first dot, so any
 /// format and any side file of the photo counts. Lowercase, because a file

@@ -1041,7 +1041,11 @@ class PencilSignTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
-    final base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
+    var base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
+    // As [Text] draws it with "bold text" on: the words are measured so.
+    if (MediaQuery.boldTextOf(context)) {
+      base = base.copyWith(fontWeight: FontWeight.bold);
+    }
     final hand = PencilStyle.hand(base, size, style.colors.ink);
     final jitter = size >= _T.handJitterFrom;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();

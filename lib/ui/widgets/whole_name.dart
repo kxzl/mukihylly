@@ -40,7 +40,11 @@ class WholeName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final whole = DefaultTextStyle.of(context).style.merge(style);
+    var whole = DefaultTextStyle.of(context).style.merge(style);
+    // [Text] draws bold with the phone's "bold text" on: measure what it draws.
+    if (MediaQuery.boldTextOf(context)) {
+      whole = whole.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
     final language = L10n.language;
     return LayoutBuilder(
       builder: (context, constraints) {

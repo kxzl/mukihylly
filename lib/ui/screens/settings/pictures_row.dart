@@ -1,18 +1,14 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../../data/image_pack_repository.dart';
 import '../../../data/image_pack_state.dart';
-import '../../../models/manifest.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
 import '../../image_pack_scope.dart';
-import '../../pencil/pencil.dart';
-import 'note_row.dart';
+import 'pack_row.dart';
 
-/// The "Mug pictures" row of Settings: the state of the image pack and the
-/// buttons that fit it. Download, Update and Remove ask first. Only this row
-/// rebuilds while a download progresses.
+/// The "Mug pictures" row of Settings: the image pack. Only this row rebuilds
+/// while a download progresses.
 class PicturesRow extends StatelessWidget {
   const PicturesRow({super.key});
 
@@ -20,100 +16,23 @@ class PicturesRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final pack = ImagePackScope.of(context);
     final manifest = CatalogRefreshScope.of(context).manifest;
-    final state = pack.value;
-    final view = packView(state, manifest);
-    final entry = manifest?.images;
-    final size = entry?.bytes;
-    final sized = size == null ? null : Strings.fileSize(size);
-    final installed = state.installedVersion != null;
-
-    return NoteRow(
-      title: Strings.picturesTitle,
-      state: switch (view) {
-        PackView.notDownloaded =>
-          sized == null
-              ? Strings.picturesState
-              : Strings.picturesNotDownloaded(sized),
-        PackView.downloading =>
-          state.percent == null
-              ? Strings.picturesDownloadingNoSize
-              : Strings.picturesDownloading(state.percent!),
-        PackView.downloaded => Strings.picturesDownloaded,
-        PackView.updateAvailable =>
-          sized == null
-              ? Strings.picturesUpdateAvailableNoSize
-              : Strings.picturesUpdateAvailable(sized),
-        PackView.switchedOff => Strings.picturesSwitchedOff,
-      },
-      error: state.error,
-      actions: [
-        if (view == PackView.notDownloaded && entry != null)
-          PencilButton(
-            pullTab: true,
-            onPressed: () => _askDownload(context, pack, entry, update: false),
-            label: Strings.picturesDownloadButton,
-          ),
-        if (view == PackView.updateAvailable && entry != null)
-          PencilButton(
-            pullTab: true,
-            onPressed: () => _askDownload(context, pack, entry, update: true),
-            label: Strings.picturesUpdateButton,
-          ),
-        if (view == PackView.downloading)
-          PencilButton(
-            pullTab: true,
-            primary: false,
-            index: 1,
-            onPressed: pack.cancel,
-            label: Strings.picturesCancelButton,
-          ),
-        if (installed && view != PackView.downloading)
-          PencilButton(
-            pullTab: true,
-            primary: false,
-            index: 2,
-            onPressed: () => _askRemove(context, pack),
-            label: Strings.picturesRemoveButton,
-          ),
-      ],
+    return PackRow(
+      pack: pack,
+      view: packView(pack.value, manifest),
+      entry: manifest?.images,
+      texts: PackTexts(
+        title: Strings.picturesTitle,
+        notDownloadedNoSize: Strings.picturesState,
+        notDownloaded: Strings.picturesNotDownloaded,
+        downloaded: Strings.picturesDownloaded,
+        switchedOff: Strings.picturesSwitchedOff,
+        downloadAskTitle: Strings.picturesDownloadAskTitle,
+        updateAskTitle: Strings.picturesUpdateAskTitle,
+        downloadAskNoSize: Strings.picturesDownloadAskNoSize,
+        downloadAsk: Strings.picturesDownloadAsk,
+        removeAskTitle: Strings.picturesRemoveAskTitle,
+        removeAsk: Strings.picturesRemoveAsk,
+      ),
     );
-  }
-
-  Future<void> _askDownload(
-    BuildContext context,
-    ImagePackRepository pack,
-    ManifestFile entry, {
-    required bool update,
-  }) async {
-    final size = entry.bytes;
-    final confirmed = await showPencilConfirm(
-      context,
-      title: update
-          ? Strings.picturesUpdateAskTitle
-          : Strings.picturesDownloadAskTitle,
-      // With no size in the manifest the dialog still says what happens.
-      message: size == null
-          ? Strings.picturesDownloadAskNoSize
-          : Strings.picturesDownloadAsk(Strings.fileSize(size)),
-      confirmLabel: update
-          ? Strings.picturesUpdateButton
-          : Strings.picturesDownloadButton,
-      cancelLabel: Strings.dialogCancel,
-    );
-    if (confirmed) pack.download();
-  }
-
-  Future<void> _askRemove(
-    BuildContext context,
-    ImagePackRepository pack,
-  ) async {
-    final confirmed = await showPencilConfirm(
-      context,
-      title: Strings.picturesRemoveAskTitle,
-      message: Strings.picturesRemoveAsk,
-      confirmLabel: Strings.picturesRemoveButton,
-      cancelLabel: Strings.dialogCancel,
-    );
-    if (confirmed) pack.remove();
   }
 }

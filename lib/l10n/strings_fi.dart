@@ -164,6 +164,8 @@ const Map<String, String> stringsFi = {
   'collectionReadOnly': 'Mukejasi ei voitu lukea. Mitään ei muuteta, ennen kuin tämä on korjattu.',
   'collectionMoveFailed': 'Mitään ei voi tallentaa juuri nyt. Puhelimen muisti voi olla täynnä. Vapauta tilaa, sulje sovellus ja avaa se uudelleen.',
   'collectionSetAside': 'Tallennettuja mukejasi ei voitu lukea. Ne on pantu talteen tähän puhelimeen, ja Omat mukit -sivu alkaa tyhjänä.',
+  'unreadCardBody': 'Tallennettuja mukejasi ei voitu lukea. Ne ovat tallessa tässä puhelimessa.',
+  'unreadCardHide': 'Piilota tämä viesti',
   'saveFailed': 'Ei tallennettu. Puhelimen muisti voi olla täynnä.',
   'collectionNoticeAction': 'Avaa asetukset',
   'restoreAsideBody': 'Tämä palauttaa sen, mikä pantiin talteen tähän puhelimeen: {mugs}. Myös nykyiset mukit pannaan talteen, joten voit vaihtaa takaisin.',
@@ -493,9 +495,11 @@ const Map<String, String> stringsFi = {
   'allOwnedQuote1': 'Kaikki mukit on löydetty ja kotona. Hyllysi on nyt museo, ja sinä olet sen ylpeä hoitaja.',
   'allOwnedQuote2': 'Koko sarja koossa! Vedenkeittimelle on kerrottu, ja se varautuu jo ylitöihin.',
   'allOwnedQuote3': 'Valmista! Nyt vaikeinta on valita, mikä muki saa huomenna ensimmäisen kahvin.',
-  'allOwnedQuote4': 'Sinulla on ne kaikki. Jossakin kaapin ovi anoo hiljaa armoa.',
+  'allOwnedQuote4':
+      'Sinulla on ne kaikki. Jossakin kaapin ovi anoo hiljaa armoa.',
   'allOwnedQuote5': 'Yhtään mukia ei ole enää etsittävänä. Kutsu ystäviä kylään ja esitä, ettet katso, miten he pitelevät parhaita.',
-  'wishlistEmpty': 'Toivelistasi on tyhjä. Lisää muki napauttamalla sen sydäntä.',
+  'wishlistEmpty':
+      'Toivelistasi on tyhjä. Lisää muki napauttamalla sen sydäntä.',
   'wishAddFor': 'Lisää {name} toivelistalleni',
   'wishRemoveFor': 'Poista {name} toivelistaltani',
 };

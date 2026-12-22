@@ -165,6 +165,8 @@ const Map<String, String> stringsSv = {
       'Dina muggar kunde inte läsas. Inget ändras förrän det är rättat.',
   'collectionMoveFailed': 'Inget kan sparas just nu. Telefonen kan vara full. Frigör lite utrymme, stäng appen och öppna den igen.',
   'collectionSetAside': 'Dina sparade muggar kunde inte läsas. De har lagts undan på den här telefonen, och Mina muggar är därför tom nu.',
+  'unreadCardBody': 'Dina sparade muggar kunde inte läsas. De finns kvar på den här telefonen.',
+  'unreadCardHide': 'Dölj det här meddelandet',
   'saveFailed': 'Inte sparat. Telefonen kan vara full.',
   'collectionNoticeAction': 'Öppna Inställningar',
   'restoreAsideBody': 'Det här hämtar tillbaka det som lades undan på telefonen: {mugs}. Muggarna du har nu läggs också undan, så du kan byta tillbaka.',

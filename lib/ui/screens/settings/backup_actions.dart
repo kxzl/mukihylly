@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/backup_service.dart';
 import '../../../data/backup_status.dart';
+import '../../../data/collection_file.dart';
 import '../../../data/collection_store.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
@@ -42,6 +43,35 @@ bool _cannotSwap(BuildContext context) {
   return false;
 }
 
+/// Asks, then puts [aside] back: the row on the safe page and the card on My
+/// mugs about mugs that could not be read.
+Future<void> askBringBack(
+  BuildContext context,
+  SetAsideCollection aside,
+) async {
+  final mugs = aside.state.entries.length;
+  final undo = aside.until != null;
+  final ok = await showPencilConfirm(
+    context,
+    title: undo ? Strings.undoRestoreTitle : Strings.restoreAsideTitle,
+    message: undo
+        ? Strings.undoRestoreBody(
+            aside.at,
+            mugs,
+            DateTime.now().add(CollectionFile.undoKept),
+          )
+        : Strings.restoreAsideBody(mugs),
+    confirmLabel: undo ? Strings.undo : Strings.importReplace,
+    cancelLabel: Strings.importCancel,
+  );
+  if (!ok || !context.mounted) return;
+  await bringBack(
+    context,
+    aside,
+    done: undo ? Strings.undoRestoreDone : Strings.restoreAsideDone,
+  );
+}
+
 /// Puts [aside] back and says so with [done], or says what went wrong.
 Future<void> bringBack(
   BuildContext context,
@@ -50,9 +80,12 @@ Future<void> bringBack(
 }) async {
   if (_cannotSwap(context)) return;
   final service = BackupScope.of(context);
+  final status = BackupScope.statusOf(context);
   final store = service.store;
   try {
     await service.restoreSetAside(aside);
+    // The mugs kept aside are back; an Undo of a copy is not that.
+    if (aside.until == null) status.setUnreadNotice(false);
     if (context.mounted) StickyNoteToast.show(context, message: done);
   } catch (e) {
     if (!context.mounted) return;
@@ -119,6 +152,7 @@ Future<void> exportBackup(BuildContext context) async {
 /// and shows a message.
 Future<void> importBackup(BuildContext context) async {
   final service = BackupScope.of(context);
+  final status = BackupScope.statusOf(context);
   // Said first: this phone may not be able to bring a copy back now.
   if (_cannotSwap(context) || service.busy) return;
   final store = service.store;
@@ -157,11 +191,14 @@ Future<void> importBackup(BuildContext context) async {
   if (preview == null || replaced == null || !context.mounted) return;
   if (replaced.state.entries.isEmpty) {
     // There was no mug to go back to.
+    status.setUnreadNotice(false);
     StickyNoteToast.show(
       context,
       message: Strings.importDone(preview.owned, preview.photos),
     );
-  } else if (await _askUndo(context, preview, replaced) && context.mounted) {
+  } else if (!await _askUndo(context, preview, replaced)) {
+    status.setUnreadNotice(false);
+  } else if (context.mounted) {
     await bringBack(context, replaced, done: Strings.undoRestoreDone);
   }
 }

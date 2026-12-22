@@ -559,6 +559,15 @@ abstract final class Strings {
     'Your saved mugs could not be read. They are kept aside on this phone, and My mugs starts empty.',
   );
 
+  /// The card on My mugs when the collection file was damaged and set aside.
+  static String get unreadCardBody => _t(
+    'unreadCardBody',
+    'Your saved mugs could not be read. They are kept on this phone.',
+  );
+
+  /// Button that puts that card away. Nothing is deleted.
+  static String get unreadCardHide => _t('unreadCardHide', 'Hide this message');
+
   /// Notice when a change could not be saved.
   static String get saveFailed =>
       _t('saveFailed', 'Not saved. The phone may be full.');

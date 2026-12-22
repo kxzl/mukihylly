@@ -15,6 +15,7 @@ import '../widgets/anniversary_host.dart';
 import '../widgets/backup_reminder.dart';
 import '../widgets/late_night_host.dart';
 import '../widgets/treat_message.dart';
+import '../widgets/unread_card.dart';
 import 'missing/missing_body.dart';
 import 'overview_screen.dart';
 import 'shelf/home_gags.dart';
@@ -230,7 +231,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bookplate: const ShelfBookplate(),
         sky: true,
-        slivers: [ShelfView(series: _series)],
+        slivers: [
+          const SliverToBoxAdapter(child: UnreadCard()),
+          ShelfView(series: _series),
+        ],
       ),
       HomeTab.missing => BookPage(
         key: ValueKey('missing-$_missingShortcuts'),

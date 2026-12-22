@@ -188,6 +188,8 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
     unawaited(_scanner?.reload());
     // Counts the changes for the backup reminder.
     _backupStatus.watch(widget.collection);
+    // Kept past a restart: the next start no longer finds a bad file.
+    if (widget.collection.keptBadFile) _backupStatus.setUnreadNotice(true);
     // The treat and the rating request wait for the first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.treat != null) unawaited(_treat.start());

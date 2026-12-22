@@ -1,11 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../../data/collection_file.dart';
 import '../../../data/collection_store.dart';
 import '../../../strings.dart';
 import '../../collection_scope.dart';
-import '../../pencil/pencil.dart';
 import 'backup_actions.dart';
 import 'note_row.dart';
 import 'printed_panel.dart';
@@ -59,27 +57,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
     if (_working) return;
     _working = true;
     try {
-      final mugs = aside.state.entries.length;
-      final undo = aside.until != null;
-      final ok = await showPencilConfirm(
-        context,
-        title: undo ? Strings.undoRestoreTitle : Strings.restoreAsideTitle,
-        message: undo
-            ? Strings.undoRestoreBody(
-                aside.at,
-                mugs,
-                DateTime.now().add(CollectionFile.undoKept),
-              )
-            : Strings.restoreAsideBody(mugs),
-        confirmLabel: undo ? Strings.undo : Strings.importReplace,
-        cancelLabel: Strings.importCancel,
-      );
-      if (!ok || !mounted) return;
-      await bringBack(
-        context,
-        aside,
-        done: undo ? Strings.undoRestoreDone : Strings.restoreAsideDone,
-      );
+      await askBringBack(context, aside);
     } finally {
       _working = false;
     }

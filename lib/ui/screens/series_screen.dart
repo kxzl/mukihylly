@@ -270,6 +270,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
           Mark.owned,
           undo: true,
           message: Strings.toastOwnedName(mug.localName),
+          joints: mug.nameJoints,
         );
       case MissingMugChoice.want:
         toggleMark(context, mug.id, Mark.wishlist, undo: true);

@@ -110,6 +110,7 @@ class Mug:
     draft_fields: tuple[str, ...] = ()
     replaced_by: str | None = None
     names: dict[str, str] = field(default_factory=dict)  # language code -> name (name_nb, name_fi, name_sv)
+    name_joints: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, d: dict) -> Mug:
@@ -134,6 +135,7 @@ class Mug:
             draft_fields=tuple(d.get("draft_fields") or ()),
             replaced_by=d.get("replaced_by"),
             names={c: d[f"name_{c}"] for c in LANGS if d.get(f"name_{c}")},
+            name_joints=tuple(d.get("name_joints") or ()),
         )
 
     def to_catalog(self, series_name: str, series_names: dict[str, str] | None = None) -> dict:
@@ -152,6 +154,8 @@ class Mug:
                 out[f"name_{c}"] = self.names[c]
             if series_names and c in series_names:
                 out[f"series_{c}"] = series_names[c]
+        if self.name_joints:
+            out["name_joints"] = list(self.name_joints)
         if self.aliases:
             out["aliases"] = list(self.aliases)
         if self.retired is not None:

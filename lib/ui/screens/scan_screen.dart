@@ -46,6 +46,7 @@ import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
 import 'scan_summary_screen.dart';
+import '../widgets/whole_name.dart';
 
 part 'scan_widgets.dart';
 
@@ -205,6 +206,9 @@ class _ScanScreenState extends State<ScanScreen>
   /// until a card, a list or a strip takes over; the camera's frames do not
   /// take it away.
   String? _notice;
+
+  /// `Mug.nameJoints` of the mug that [_notice] names, if it names one.
+  List<String>? _noticeJoints;
   Timer? _noticeTimer;
 
   /// Why the live view does not look at frames, or null. Shown when there is
@@ -856,12 +860,15 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  void _say(String message) {
+  void _say(String message, {List<String>? joints}) {
     _noticeTimer?.cancel();
     _noticeTimer = Timer(noticeHold, () {
       if (mounted) setState(() => _notice = null);
     });
-    setState(() => _notice = message);
+    setState(() {
+      _notice = message;
+      _noticeJoints = joints;
+    });
   }
 
   /// The manual path's answer: a sure match asks "Is this the right mug?", else
@@ -937,7 +944,7 @@ class _ScanScreenState extends State<ScanScreen>
     }
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
-        _say(Strings.scanCopyLimit(mug.localName));
+        _say(Strings.scanCopyLimit(mug.localName), joints: mug.nameJoints);
         return;
       }
       _update(() => _asking = true);
@@ -947,6 +954,16 @@ class _ScanScreenState extends State<ScanScreen>
         more = await showPencilConfirm(
           context,
           title: Strings.scanHaveTitle(mug.localName),
+          heading: Builder(
+            builder: (context) => Semantics(
+              header: true,
+              child: WholeName(
+                Strings.scanHaveTitle(mug.localName),
+                joints: mug.nameJoints,
+                style: context.pencil.sectionTitle,
+              ),
+            ),
+          ),
           message: Strings.scanHaveBody,
           confirmLabel: Strings.scanHaveYes,
           cancelLabel: Strings.scanHaveNo,
@@ -1459,7 +1476,11 @@ class _ScanScreenState extends State<ScanScreen>
         failure: failure,
         note: offNote == null
             ? null
-            : _StatusCard(text: offNote.$1, working: offNote.$2 && !_asking),
+            : _StatusCard(
+                text: offNote.$1,
+                joints: offNote.$1 == _notice ? _noticeJoints : null,
+                working: offNote.$2 && !_asking,
+              ),
         extra: [
           PencilButton(
             key: const ValueKey('scan-find'),

@@ -817,6 +817,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text(byId('vd-1991-lantern').name), findsOneWidget);
+    // The test font is wide: the name may be hyphenated here.
+    final name = byId('vd-1991-lantern').name;
+    expect(
+      find.byWidgetPredicate((w) => w is Text && w.semanticsLabel == name),
+      findsOneWidget,
+    );
   });
 }

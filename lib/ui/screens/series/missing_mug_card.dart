@@ -56,6 +56,7 @@ class _MissingMugCard extends StatelessWidget {
           header: true,
           child: WholeName(
             mug.localName,
+            joints: mug.nameJoints,
             style: style.sectionTitle.copyWith(color: ink),
           ),
         ),

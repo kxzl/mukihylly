@@ -17,6 +17,12 @@
     "name_nb": { "description": "Norwegian name shown when the app is in that language. Missing = the app shows `name`.", "type": "string", "minLength": 1, "maxLength": 120 },
     "name_fi": { "description": "Finnish name shown when the app is in that language. Missing = the app shows `name`.", "type": "string", "minLength": 1, "maxLength": 120 },
     "name_sv": { "description": "Swedish name shown when the app is in that language. Missing = the app shows `name`.", "type": "string", "minLength": 1, "maxLength": 120 },
+    "name_joints": {
+      "description": "Words of the names with a | at each good place to break them (Sail|boat), the best entry of a word first.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "maxLength": 120 }
+    },
     "aliases": {
       "description": "Other-language names, for search.",
       "type": "array",

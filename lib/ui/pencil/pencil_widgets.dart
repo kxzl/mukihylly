@@ -3,10 +3,12 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
 import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
 import '../ui_scale.dart';
+import '../widgets/whole_name.dart';
 import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
 import 'pencil_painters.dart';
@@ -1026,11 +1028,15 @@ class PencilSignTitle extends StatelessWidget {
     super.key,
     this.stringLength = _T.signString,
     this.size = AppTextSizes.sign,
+    this.joints = const [],
   }) : assert(size >= AppTextSizes.handMin, 'Hand lettering starts at 20 dp');
 
   final String text;
   final double stringLength;
   final double size;
+
+  /// `Mug.nameJoints` when [text] is a mug's name.
+  final List<String> joints;
 
   @override
   Widget build(BuildContext context) {
@@ -1042,9 +1048,21 @@ class PencilSignTitle extends StatelessWidget {
     final seed = pencilHashText(text);
     // The size is set in the style and the text is not scaled again, so the
     // sign does not listen to every MediaQuery change (a keyboard frame).
-    Widget word(int i, TextStyle lettering) {
-      final w = Text(
+    final finnish = L10n.language == 'fi';
+    Widget word(int i, TextStyle lettering, double width) {
+      // A word still too wide at the smallest size breaks with a hyphen. One
+      // word alone is scaled down by its header instead: no width there.
+      final shown = wholeText(
         words[i],
+        style: lettering,
+        scaler: TextScaler.noScaling,
+        width: width,
+        joints: joints,
+        finnish: finnish,
+      );
+      final w = Text(
+        shown,
+        textAlign: TextAlign.center,
         style: lettering,
         textScaler: TextScaler.noScaling,
       );
@@ -1076,7 +1094,7 @@ class PencilSignTitle extends StatelessWidget {
           return _board(
             style,
             words,
-            (i) => word(i, lettering),
+            (i) => word(i, lettering, width),
             f * 0.28,
             side,
           );

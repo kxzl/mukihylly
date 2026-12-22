@@ -165,6 +165,23 @@ void main() {
     }
   });
 
+  test('reads the joints of long words, and writes them back', () {
+    final json = _decode(_fullJson);
+    final mug = Mug.fromJson({
+      ...json,
+      'name_joints': ['Sail|boat', 3],
+    });
+
+    expect(mug.nameJoints, ['Sail|boat']);
+    expect(Mug.fromJson(mug.toJson()), mug);
+    expect(mug, isNot(Mug.fromJson(json)));
+    expect(
+      Mug.fromJson({...json, 'name_joints': 'Sail|boat'}),
+      Mug.fromJson(json),
+    );
+    expect(Mug.fromJson(json).toJson(), isNot(contains('name_joints')));
+  });
+
   test('is const-constructible', () {
     const a = Mug(
       id: 'a',

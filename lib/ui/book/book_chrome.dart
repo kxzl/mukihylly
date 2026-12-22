@@ -23,6 +23,7 @@ class BookHeader extends StatelessWidget {
   const BookHeader({
     super.key,
     required this.title,
+    this.joints = const [],
     this.subtitle,
     this.back = false,
     this.leading,
@@ -32,6 +33,9 @@ class BookHeader extends StatelessWidget {
   });
 
   final String title;
+
+  /// `Mug.nameJoints` when [title] is a mug's name.
+  final List<String> joints;
 
   /// A line on a slip under the sign (the number of mugs), or null.
   final String? subtitle;
@@ -71,6 +75,7 @@ class BookHeader extends StatelessWidget {
       header: true,
       child: SwingSign(
         title: title,
+        joints: joints,
         size: signSize,
         stringLength: stringLength,
       ),

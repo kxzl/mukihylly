@@ -11,6 +11,7 @@ import '../routes.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
 import '../widgets/sub_page.dart';
+import '../widgets/whole_name.dart';
 
 /// What a scan session added, after Done: one row per mug with its picture
 /// (the user's own cut-out), name and year, and "x2" when a mug was added more
@@ -73,10 +74,10 @@ class ScanSummaryScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          WholeName(
                             mug.localName,
+                            joints: mug.nameJoints,
                             maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: text.bodyLarge,
                           ),
                           if (meta != null) Text(meta, style: text.bodySmall),

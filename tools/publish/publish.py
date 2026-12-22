@@ -39,6 +39,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import time
@@ -438,6 +439,21 @@ def check_scene_pack(b: bytes, where: str = "scenes.pack") -> list[str]:
     return ids
 
 
+def check_joints(mugs: list[dict]) -> None:
+    """`name_joints` entries (`Sail|boat`): parts of two letters or more that give back a word of a name of the mug.
+    The same rule as tools/catalog/muki/joints.py."""
+    for m in mugs:
+        names = [m.get(k) or "" for k in ("name", "name_nb", "name_fi", "name_sv")]
+        words = {re.sub(r"^[\W\d_]+|[\W\d_]+$", "", w) for n in names for w in re.split(r"[\s-]+", n)}
+        entries = m.get("name_joints", [])
+        if not isinstance(entries, list):
+            raise PublishError(f"catalog.json: name_joints of {m['id']} is not a list")
+        for e in entries:
+            parts = e.split("|") if isinstance(e, str) else []
+            if len(parts) < 2 or not all(len(p) >= 2 and p.isalpha() for p in parts) or "".join(parts) not in words:
+                raise PublishError(f"catalog.json: name_joints of {m['id']}: {e!r} does not spell a word of its names")
+
+
 def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True, now: float | None = None) -> Local:
     """Reads and checks the build folder. Refuses a folder a rebake may be rewriting."""
     src = Path(src)
@@ -470,6 +486,7 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
     ids = [m["id"] for m in mugs]
     if len(set(ids)) != len(ids):
         raise PublishError("catalog.json: repeated mug id")
+    check_joints(mugs)
     names = {e["name"] for e in read_pack_names(pack)}
     wanted = {m["image"] for m in mugs if m.get("image")}
     if wanted - names:

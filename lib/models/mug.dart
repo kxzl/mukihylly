@@ -68,6 +68,7 @@ class Mug {
     this.names = const {},
     this.seriesNames = const {},
     this.descriptions = const {},
+    this.nameJoints = const [],
   });
 
   /// Throws a [FormatException] if `id` or `name` is missing, or `id` has
@@ -98,6 +99,10 @@ class Mug {
       names: _translations(json, 'name'),
       seriesNames: _translations(json, 'series'),
       descriptions: _translations(json, 'description'),
+      nameJoints: switch (json['name_joints']) {
+        final List<dynamic> list => [...list.whereType<String>()],
+        _ => const [],
+      },
     );
   }
 
@@ -152,6 +157,10 @@ class Mug {
   /// The description in other languages, by code. English is [description].
   final Map<String, String> descriptions;
 
+  /// Words of the names with a `|` at each good place to break them, such as
+  /// `Sail|boat`. Only for laying out a long name (`breakLongWords`).
+  final List<String> nameJoints;
+
   /// The name in the language in use, or the English [name].
   String get localName => names[L10n.language] ?? name;
 
@@ -193,6 +202,7 @@ class Mug {
       'series_$key': value,
     for (final MapEntry(:key, :value) in descriptions.entries)
       'description_$key': value,
+    if (nameJoints.isNotEmpty) 'name_joints': nameJoints,
   };
 
   @override
@@ -211,7 +221,8 @@ class Mug {
       other.description == description &&
       _sameMap(other.names, names) &&
       _sameMap(other.seriesNames, seriesNames) &&
-      _sameMap(other.descriptions, descriptions);
+      _sameMap(other.descriptions, descriptions) &&
+      listEquals(other.nameJoints, nameJoints);
 
   @override
   int get hashCode => Object.hash(
@@ -235,6 +246,7 @@ class Mug {
     Object.hashAllUnordered(
       descriptions.entries.map((e) => Object.hash(e.key, e.value)),
     ),
+    Object.hashAll(nameJoints),
   );
 
   static bool _sameMap(Map<String, String> a, Map<String, String> b) {

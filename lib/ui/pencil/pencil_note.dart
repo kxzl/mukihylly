@@ -333,12 +333,14 @@ Future<bool> showPencilConfirm(
   String? message,
   required String confirmLabel,
   required String cancelLabel,
+  Widget? heading,
   PencilTint tint = PencilTint.lamp,
 }) async {
   final ok = await showPencilDialog<bool>(
     context,
     builder: (context) => PencilNoteDialog(
       title: title,
+      heading: heading,
       tint: tint,
       content: message == null ? null : Text(message),
       actions: [

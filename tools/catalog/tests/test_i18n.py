@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 from muki import build
@@ -71,3 +72,31 @@ def test_unknown_id_in_a_side_file_fails(tmp_path):
     (tmp_path / "nb.json").write_text(json.dumps({"language": "nb", "series": {}, "mugs": {"zz": {"en": "x", "source": "translated", "name": "y"}}}))
     _, ok = apply_i18n.apply({"mugs": [{"id": "m-1", "name": "Green"}]}, Path(tmp_path), codes=("nb",))
     assert not ok
+
+
+def test_joints_flow_into_the_built_catalog(root):
+    write_mug(root, "vd-x-joint", name="Sailboat", name_nb="Seilbåt (ny)", name_joints=["Sail|boat", "Seil|båt"])
+    assert errors(root) == []
+    cat = json.loads(build.build(root, today=TODAY).files["catalog.v1.json"])
+    mug = next(m for m in cat["mugs"] if m["id"] == "vd-x-joint")
+    assert mug["name_joints"] == ["Sail|boat", "Seil|båt"]
+    assert not any("name_joints" in m for m in cat["mugs"] if m["id"] != "vd-x-joint")
+
+
+@pytest.mark.parametrize("entry", ["Sail|boats", "Row|boat", "Sailboat", "S|ailboat", "Sail||boat", "sail|boat"])
+def test_a_joint_that_does_not_spell_a_word_is_refused(root, entry):
+    write_mug(root, "vd-x-joint", name="Sailboat", name_joints=[entry])
+    assert any("vd-x-joint.yaml" in e and "joint" in e for e in errors(root))
+
+
+def test_apply_joints_sets_them_on_every_mug_with_the_word(tmp_path):
+    cat = {"mugs": [{"id": "a", "name": "Big Sailboat"}, {"id": "b", "name": "Boat", "name_nb": "Seil-Sjøhus"},
+                    {"id": "c", "name": "Kettle", "name_joints": ["Ket|tle"]}]}
+    line, ok = apply_i18n.apply_joints(cat, ["Sail|boat", "Sjø|hus"])
+    assert ok, line
+    assert [m.get("name_joints") for m in cat["mugs"]] == [["Sail|boat"], ["Sjø|hus"], None]
+    again = json.loads(json.dumps(cat))
+    apply_i18n.apply_joints(again, ["Sail|boat", "Sjø|hus"])
+    assert again == cat
+    line, ok = apply_i18n.apply_joints(cat, ["Row|boat"])
+    assert not ok and "Row|boat" in line

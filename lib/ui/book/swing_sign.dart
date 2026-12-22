@@ -25,9 +25,11 @@ class SwingSign extends StatefulWidget {
     required this.title,
     required this.size,
     required this.stringLength,
+    this.joints = const [],
   });
 
   final String title;
+  final List<String> joints;
   final double size;
   final double stringLength;
 
@@ -121,6 +123,7 @@ class _SwingSignState extends State<SwingSign> with TickerProviderStateMixin {
     final reduced = AppMotion.of(context).reduced;
     final front = PencilSignTitle(
       widget.title,
+      joints: widget.joints,
       size: widget.size,
       stringLength: widget.stringLength,
     );

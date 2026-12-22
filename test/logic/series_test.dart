@@ -111,6 +111,53 @@ void main() {
     test('a word with nowhere to break stays whole', () {
       expect(broken('Brrrrrrrrrrr', 4), 'Brrrrrrrrrrr');
     });
+
+    String joined(String text, int most, List<String> joints) =>
+        breakLongWords(text, joints: joints, fits: (p) => p.length <= most);
+
+    test('a joint from the catalog comes before the syllables', () {
+      expect(
+        joined('Satamakalatori', 12, ['Satama|kalatori']),
+        'Satama-\nkalatori',
+      );
+      expect(
+        joined('Satamakalatori', 12, ['Satamakala|tori']),
+        'Satamakala-\ntori',
+      );
+    });
+
+    test('the first entry whose first part fits wins, in the rest too', () {
+      const joints = ['Satama|kalatori', 'Satamakala|tori'];
+      // The rest is still too long: the second entry breaks it.
+      expect(joined('Satamakalatori', 7, joints), 'Satama-\nkala-\ntori');
+      // One entry with two joints does the same.
+      expect(
+        joined('Satamakalatori', 7, ['Satama|kala|tori']),
+        'Satama-\nkala-\ntori',
+      );
+    });
+
+    test('no joint fits: the rule of the syllables', () {
+      expect(
+        joined('Satamakalatori', 6, ['Satamakala|tori']),
+        'Sata-\nmaka-\nlatori',
+      );
+    });
+
+    test('a joint is for the whole word only, punctuation aside', () {
+      expect(
+        joined('Satamakalatorit', 12, ['Satama|kalatori']),
+        joined('Satamakalatorit', 12, const []),
+      );
+      expect(
+        joined('(Satamakalatori) x', 12, ['Satama|kalatori']),
+        '(Satama-\nkalatori) x',
+      );
+      expect(
+        joined('Satamakalatori-juhla', 12, ['Satama|kalatori']),
+        'Satama-\nkalatori-juhla',
+      );
+    });
   });
 
   group('maskRings', () {

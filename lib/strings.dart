@@ -505,7 +505,7 @@ abstract final class Strings {
   /// On that note: how long the mugs from before are kept, and where.
   static String importUndoKept(DateTime until) => _f(
     'importUndoKept',
-    'The mugs you had before are kept at least until {date}. You find them in Settings, under {page}.',
+    'The mugs you had before are kept at least until {date}. You find them in Settings, under "{page}".',
     {'date': date(until), 'page': safeTitle},
   );
 
@@ -527,14 +527,14 @@ abstract final class Strings {
   /// of day tells two rows of one day apart.
   static String undoRestoreState(DateTime day, int mugs, DateTime until) => _f(
     'undoRestoreState',
-    '{mugs}, as they were {date}. Kept at least until {until}.',
+    'What you had on {date}: {mugs}. Kept at least until {until}.',
     {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
   );
 
   /// What the undo does, also with changes made since.
   static String undoRestoreBody(DateTime day, int mugs, DateTime until) => _f(
     'undoRestoreBody',
-    'You get back {mugs}, as they were {date}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
+    'You get back what you had on {date}: {mugs}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
     {'date': dateAndTime(day), 'mugs': mugCount(mugs), 'until': date(until)},
   );
 
@@ -781,7 +781,7 @@ abstract final class Strings {
   /// New phone checklist, step 3 (keep the old phone).
   static String get newPhoneStep3 => _t(
     'newPhoneStep3',
-    'On the new phone: open Settings, Keep my mugs safe, Moving to a new phone, and tap Get my mugs back. If your mugs are already there, you are done.',
+    'On the new phone: open Settings, then "Keep my mugs safe" and "Moving to a new phone". Tap "Get my mugs back". If your mugs are already there, you are done.',
   );
 
   /// About: nothing is collected, so a backup is the only way back.

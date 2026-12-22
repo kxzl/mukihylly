@@ -42,7 +42,10 @@ List<int> wordBreaks(String word, {bool finnish = false}) {
 }
 
 /// [text] with a hyphen and a line break inside each word that does not fit a
-/// line, as [fits] says; every other word is left alone. A word that has no
+/// line, as [fits] says; every other word is left alone. The break is the one
+/// nearest the middle of the word whose first part fits, the later one on a
+/// tie: long words are mostly two words joined, and that joint is mostly there.
+/// A rest that still does not fit is broken the same way. A word that has no
 /// place to break stays whole.
 String breakLongWords(
   String text, {
@@ -52,10 +55,15 @@ String breakLongWords(
   var rest = match[0]!;
   final out = StringBuffer();
   while (!fits(rest)) {
-    final at = wordBreaks(
-      rest,
-      finnish: finnish,
-    ).lastWhere((b) => fits('${rest.substring(0, b)}-'), orElse: () => 0);
+    var at = 0;
+    for (final b in wordBreaks(rest, finnish: finnish)) {
+      // Twice the distance to the middle.
+      if ((at == 0 ||
+              (2 * b - rest.length).abs() <= (2 * at - rest.length).abs()) &&
+          fits('${rest.substring(0, b)}-')) {
+        at = b;
+      }
+    }
     if (at == 0) break;
     out.write('${rest.substring(0, at)}-\n');
     rest = rest.substring(at);

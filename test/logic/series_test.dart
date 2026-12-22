@@ -38,21 +38,38 @@ void main() {
     test('finds a series by the start of a word, in any language', () {
       final catalog = seriesCatalog(3);
       for (final words in ['har', 'Harbour morn', 'havne', 'SATAMAN']) {
-        expect(searchSeries(catalog, words).map((s) => s.name), [
-          harbour,
-        ], reason: words);
+        expect(searchSeries(catalog, words)?.name, harbour, reason: words);
       }
       for (final words in ['', 'ha', 'arbour', 'harbour ferry']) {
-        expect(searchSeries(catalog, words), isEmpty, reason: words);
+        expect(searchSeries(catalog, words), isNull, reason: words);
       }
+    });
+
+    Catalog named(List<String> series) => Catalog.fromJson({
+      'version': 1,
+      'mugs': [
+        for (final (i, name) in series.indexed)
+          {'id': 'm$i', 'name': 'Mug $i', 'series': name},
+      ],
+    });
+
+    test('nothing when more than one series matches', () {
+      final catalog = named(['Summer mugs', 'Winter mugs', 'Harbour']);
+      expect(searchSeries(catalog, 'mug'), isNull);
+      expect(searchSeries(catalog, 'mugs'), isNull);
+      expect(searchSeries(catalog, 'wint mug')?.name, 'Winter mugs');
+    });
+
+    test('a whole name is that series, though another has it in its own', () {
+      final catalog = named(['Harbour Nights', 'Harbour']);
+      expect(searchSeries(catalog, 'harb'), isNull);
+      expect(searchSeries(catalog, ' HARBOUR ')?.name, 'Harbour');
+      expect(searchSeries(catalog, 'harbour nights')?.name, 'Harbour Nights');
     });
 
     test('says the name in the language of the app', () {
       L10n.setLanguage('fi');
-      expect(
-        searchSeries(seriesCatalog(1), 'harb').single.label,
-        'Sataman aamut',
-      );
+      expect(searchSeries(seriesCatalog(1), 'harb')?.label, 'Sataman aamut');
     });
   });
 
@@ -72,6 +89,16 @@ void main() {
         expect(line.length, lessThanOrEqualTo(9));
       }
       expect(lines.join().replaceAll('-', ''), 'Merimajakanvartijan lyhty');
+    });
+
+    test('breaks at the syllable nearest the middle, where the first part '
+        'fits', () {
+      // Sa-ta-ma-ka-la-to-ri: the last break that fits is before "ri".
+      expect(broken('Satamakalatori', 12), 'Satamaka-\nlatori');
+      // Ven-la-mok: both breaks are one letter from the middle.
+      expect(broken('Venlamok', 6), 'Venla-\nmok');
+      // The nearest break leaves a rest too long: broken again.
+      expect(broken('Satamakalatori', 6), 'Sata-\nmaka-\nlatori');
     });
 
     test('every break in Finnish starts with one consonant and a vowel', () {

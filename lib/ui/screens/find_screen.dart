@@ -55,7 +55,7 @@ class _FindScreenState extends State<FindScreen> {
   List<Mug> _sorted = const [];
   List<Mug> _shown = const [];
   List<Mug> _close = const [];
-  List<SeriesHit> _series = const [];
+  SeriesHit? _series;
 
   @override
   void dispose() {
@@ -127,7 +127,8 @@ class _FindScreenState extends State<FindScreen> {
       title: Strings.findMug,
       slivers: [
         SliverToBoxAdapter(child: _field(context)),
-        if (_series.isNotEmpty) SliverToBoxAdapter(child: _seriesLines()),
+        if (_series case final series?)
+          SliverToBoxAdapter(child: _seriesLine(series)),
         if (shown.isEmpty) ...[
           SliverToBoxAdapter(child: _NoMatch(anyClose: _close.isNotEmpty)),
           _rows(_close, collection),
@@ -151,24 +152,16 @@ class _FindScreenState extends State<FindScreen> {
     );
   }
 
-  /// The way to the page of each series the search names.
-  Widget _seriesLines() => Padding(
+  /// The way to the page of the series the search names.
+  Widget _seriesLine(SeriesHit series) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.sm),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s,
-      children: [
-        for (final (i, series) in _series.indexed)
-          PencilButton(
-            key: ValueKey('find-series-${series.name}'),
-            label: Strings.seeSeries(series.label),
-            primary: false,
-            index: i,
-            maxLines: 4,
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.series(series.name)),
-          ),
-      ],
+    child: PencilButton(
+      key: ValueKey('find-series-${series.name}'),
+      label: Strings.seeSeries(series.label),
+      primary: false,
+      maxLines: 4,
+      onPressed: () =>
+          Navigator.of(context).pushNamed(AppRoutes.series(series.name)),
     ),
   );
 

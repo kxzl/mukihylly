@@ -547,7 +547,7 @@ abstract final class Strings {
     int wanted = 0,
   }) => _f(
     'undoRestoreState',
-    'What you had on {date}: {mugs}. Kept at least until {until}.',
+    'What you had on {date} ({mugs}). Kept at least until {until}.',
     {
       'date': dateAndTime(day),
       'mugs': mugsHeld(mugs, wanted),
@@ -563,7 +563,7 @@ abstract final class Strings {
     int wanted = 0,
   }) => _f(
     'undoRestoreBody',
-    'You get back what you had on {date}: {mugs}. The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
+    'You get back what you had on {date} ({mugs}). The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
     {
       'date': dateAndTime(day),
       'mugs': mugsHeld(mugs, wanted),

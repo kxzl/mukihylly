@@ -423,7 +423,7 @@ void main() {
           _until,
           wanted: wanted,
         );
-        expect(state, contains(': ${held[i]}. '));
+        expect(state, contains(' (${held[i]}). '));
         await tester.scrollUntilVisible(
           find.text(state),
           120,
@@ -431,7 +431,7 @@ void main() {
         );
         await _tap(tester, Strings.undoRestoreTitle);
         // The question says the day it is asked, so only its start is fixed.
-        expect(find.textContaining(': ${held[i]}. '), findsNWidgets(2));
+        expect(find.textContaining(' (${held[i]}). '), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       });
     }

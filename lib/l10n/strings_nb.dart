@@ -182,8 +182,8 @@ const Map<String, String> stringsNb = {
   'importKeep': 'Behold disse',
   'undoRestoreTitle': 'Angre: få tilbake krusene du hadde før',
   'undoRestoreState':
-      'Det du hadde {date}: {mugs}. Tas vare på minst til {until}.',
-  'undoRestoreBody': 'Du får tilbake det du hadde {date}: {mugs}. Krusene du har nå, med endringene dine, blir tatt vare på minst til {until}, så du kan bytte tilbake.',
+      'Det du hadde {date} ({mugs}). Tas vare på minst til {until}.',
+  'undoRestoreBody': 'Du får tilbake det du hadde {date} ({mugs}). Krusene du har nå, med endringene dine, blir tatt vare på minst til {until}, så du kan bytte tilbake.',
   'switchBackTitle': 'Få tilbake krusene du hadde før du trykket på «Angre»',
   'switchBackYes': 'Hent dem tilbake',
   'undoRestoreDone': 'Du har fått tilbake krusene du hadde før.',

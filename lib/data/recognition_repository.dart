@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +10,7 @@ import '../models/manifest.dart';
 import '../strings.dart';
 import 'catalog_refresh.dart';
 import 'download_failure.dart';
+import 'file_download.dart';
 import 'recognition_state.dart';
 import 'tflite_mug_matcher.dart';
 import 'vector_file.dart';
@@ -74,12 +74,13 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
   Future<Directory> _folder() async =>
       Directory('${(await documents()).path}/${TfliteMugMatcher.folder}');
 
-  /// Reads what is on the phone. Never throws. Half-done downloads of an
-  /// earlier run are deleted.
+  /// Reads what is on the phone. Never throws. The parts of a broken download
+  /// stay, for [download] to go on from.
   Future<void> restore() async {
     try {
       final folder = await _folder();
       if (folder.existsSync()) {
+        // `.tmp` is left by an app version that could not go on with one.
         for (final f in folder.listSync()) {
           if (f is File && f.path.endsWith('.tmp')) f.deleteSync();
         }
@@ -131,8 +132,8 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
 
   /// Downloads what the manifest names and the phone does not have. Does
   /// nothing if a download runs or the manifest names no files. Never throws:
-  /// a failure ends up in [RecognitionState.error], temp files are deleted and
-  /// the old files stay.
+  /// a failure ends up in [RecognitionState.error] and the old files stay.
+  /// What a broken connection left behind is kept (see [downloadFile]).
   Future<void> download() =>
       _running ??= _download().whenComplete(() => _running = null);
 
@@ -164,7 +165,7 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
         total: total,
       ),
     );
-    final tmps = <File>[];
+    final parts = <File>[];
     try {
       final folder = await _folder();
       await folder.create(recursive: true);
@@ -172,13 +173,19 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
       var done = 0;
       _lastStep = -1;
       Future<File> fetch(ManifestFile entry, String name) async {
-        final tmp = File('${folder.path}/$name.tmp');
-        tmps.add(tmp);
-        final got = await _fetch(client, entry, tmp, (n) {
-          _progress(done + n, total);
-        });
-        done += got;
-        return tmp;
+        final part = await downloadFile(
+          client: client,
+          uri: refresh.resolveUrl(entry.url),
+          entry: entry,
+          path: '${folder.path}/$name',
+          connectTimeout: connectTimeout,
+          chunkTimeout: chunkTimeout,
+          cancelled: () => _cancelled,
+          onBytes: (n) => _progress(done + n, total),
+        );
+        parts.add(part);
+        done += await part.length();
+        return part;
       }
 
       final modelTmp = wantModel
@@ -223,11 +230,17 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
         ),
       );
     } catch (e) {
-      for (final t in tmps) {
-        try {
-          if (t.existsSync()) t.deleteSync();
-        } catch (_) {
-          // Next start deletes it.
+      // A whole file waits for the other one, unless the pair was refused,
+      // the user cancelled or the phone is full.
+      if (_cancelled ||
+          parts.length == sizes.length ||
+          downloadFailureOf(e) == DownloadFailure.noSpace) {
+        for (final part in parts) {
+          try {
+            if (part.existsSync()) part.deleteSync();
+          } catch (_) {
+            // The next download checks it again.
+          }
         }
       }
       _set(
@@ -245,58 +258,6 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
     } finally {
       _client?.close();
       _client = null;
-    }
-  }
-
-  /// Streams one file into [tmp], checking size and SHA-256 against [entry].
-  /// Returns its length. [onBytes] gets the bytes of this file so far.
-  Future<int> _fetch(
-    http.Client client,
-    ManifestFile entry,
-    File tmp,
-    void Function(int) onBytes,
-  ) async {
-    final uri = refresh.resolveUrl(entry.url);
-    final sink = tmp.openWrite();
-    try {
-      final digest = _DigestSink();
-      final hasher = sha256.startChunkedConversion(digest);
-      final response = await client
-          .send(http.Request('GET', uri))
-          .timeout(connectTimeout);
-      if (response.statusCode != 200) {
-        throw http.ClientException('HTTP ${response.statusCode}', uri);
-      }
-      var received = 0;
-      final expected = entry.bytes;
-      await for (final chunk in response.stream.timeout(chunkTimeout)) {
-        if (_cancelled) throw const _Cancelled();
-        received += chunk.length;
-        if (expected != null && received > expected) {
-          throw const FormatException('File is larger than the manifest says');
-        }
-        sink.add(chunk);
-        hasher.add(chunk);
-        await sink.flush();
-        onBytes(received);
-      }
-      if (_cancelled) throw const _Cancelled();
-      hasher.close();
-      await sink.close();
-      if (expected != null && received != expected) {
-        throw const FormatException('File is shorter than the manifest says');
-      }
-      if (digest.value.toString() != entry.sha256) {
-        throw const FormatException('File hash does not match');
-      }
-      return received;
-    } catch (_) {
-      try {
-        await sink.close();
-      } catch (_) {
-        // The download already failed; this is the error that counts.
-      }
-      rethrow;
     }
   }
 
@@ -349,7 +310,7 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
     _set(value.copyWith(received: received));
   }
 
-  /// Stops a running download and deletes its temp files. Old files stay.
+  /// Stops a running download and deletes its part files. Old files stay.
   void cancel() {
     if (!value.downloading) return;
     _cancelled = true;
@@ -368,20 +329,4 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
       _set(value.copyWith(error: Strings.quickScanRemoveFailed));
     }
   }
-}
-
-/// Stops a download on purpose; not an error for the user.
-class _Cancelled implements Exception {
-  const _Cancelled();
-}
-
-/// Collects the one digest a chunked hash produces.
-class _DigestSink implements Sink<Digest> {
-  late final Digest value;
-
-  @override
-  void add(Digest data) => value = data;
-
-  @override
-  void close() {}
 }

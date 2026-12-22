@@ -68,8 +68,13 @@ void main() {
     final (docs1, store1, service1) = phone('one');
     store1.mark('vd-1991-lantern', Mark.owned);
     final photos = PhotoStore(docs1);
-    await photos.save('vd-1991-lantern', Uint8List.fromList([1, 2, 3]));
-    File('${docs1.path}/photos/other.png.part').writeAsBytesSync([9, 9]);
+    final path = await photos.save(
+      'vd-1991-lantern',
+      Uint8List.fromList([1, 2, 3]),
+    );
+    store1.setPhoto('vd-1991-lantern', path, at: 1);
+    File('${docs1.path}/photos/vd-1991-lantern.png.part')
+        .writeAsBytesSync([9, 9]);
     final file = await service1.export();
 
     final (docs2, _, service2) = phone('two');

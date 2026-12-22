@@ -179,7 +179,9 @@ const Map<String, String> stringsSv = {
   'restoreAsideState': 'Undanlagd {date}, {mugs}',
   'collectionReadOnly':
       'Din samling kunde inte läsas. Inget ändras förrän detta är åtgärdat.',
+  'collectionMoveFailed': 'Inget kan sparas just nu. Telefonen kan vara full. Frigör lite utrymme, stäng appen och öppna den igen.',
   'collectionSetAside': 'Din sparade samling kunde inte läsas. Den har lagts undan på den här telefonen, och hyllan börjar tom.',
+  'saveFailed': 'Inte sparat. Telefonen kan vara full.',
   'collectionNoticeAction': 'Öppna Inställningar',
   'restoreAsideBody': 'Detta tar tillbaka samlingen med {mugs} som lades undan på den här telefonen. Din nuvarande samling läggs också undan, så du kan byta tillbaka.',
   'restoreAsideDone': 'Den undanlagda samlingen är tillbaka.',

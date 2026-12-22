@@ -925,6 +925,11 @@ class _ScanScreenState extends State<ScanScreen>
         taught: learn != null && widget.matcher is LearningMatcher,
       );
     }
+    if (adder.store.readOnly) {
+      // Nothing is saved in this session: an add would only look kept.
+      _say(Strings.collectionLocked(moveFailed: adder.store.moveFailed));
+      return;
+    }
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
         _say(Strings.scanCopyLimit(mug.localName));

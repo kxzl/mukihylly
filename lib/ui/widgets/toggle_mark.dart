@@ -1,8 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../logic/easter_eggs.dart';
 import '../../data/collection_store.dart';
+import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
 import '../../strings.dart';
 import '../collection_scope.dart';
@@ -18,10 +18,26 @@ typedef _Removed = ({
 
 final Expando<_Removed> _removed = Expando<_Removed>('removedMark');
 
+/// True, with a note that says why, when the session saves nothing: a mark
+/// would only look kept.
+bool _locked(BuildContext context, CollectionStore store) {
+  if (!store.readOnly) return false;
+  _problem(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+  return true;
+}
+
+void _problem(BuildContext context, String message) => StickyNoteToast.show(
+  context,
+  message: message,
+  tint: StickyTint.heart,
+  isError: true,
+);
+
 /// Removes the mark and pins a sticky note with an Undo button that puts the
 /// entry back exactly as it was (value, copies, date, note, photo).
 void removeMark(BuildContext context, String mugId) {
   final store = CollectionScope.storeOf(context);
+  if (_locked(context, store)) return;
   final old = store.value.entryOf(mugId);
   if (old == null) return;
   // Before the removal, and until the note is gone: the photo stays.
@@ -64,6 +80,7 @@ void toggleMark(
   bool note = true,
 }) {
   final store = CollectionScope.storeOf(context);
+  if (_locked(context, store)) return;
   if (store.value.markOf(mugId) == mark) {
     removeMark(context, mugId);
     return;
@@ -78,6 +95,11 @@ void toggleMark(
     last.note.dismiss();
   }
   store.mark(mugId, mark);
+  if (store.saveFailed.value) {
+    // The mark waits for the next try. Until one works, no note says it is in.
+    _problem(context, Strings.saveFailed);
+    return;
+  }
   switch (mark) {
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.

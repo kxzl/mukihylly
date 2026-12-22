@@ -218,17 +218,15 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       // the old file goes only after the collection is saved with the new path.
       // Not owned any more: nothing is written, so no file is overwritten for
       // an entry that will not point at it.
-      if (!store.canSetPhoto(
+      bool allowed() => store.canSetPhoto(
         widget.mugId,
         PhotoStore.relativePath(widget.mugId),
-      )) {
-        throw StateError('the mug is not owned');
-      }
+      );
+      if (!allowed()) throw StateError('the mug is not owned');
       final path = await services.photos.keep(
         widget.mugId,
         png,
-        // A file that may belong to a set-aside collection is never replaced.
-        current: () => store.mayWritePhoto(widget.mugId),
+        current: allowed,
         record: (path) => store.setPhoto(
           widget.mugId,
           path,

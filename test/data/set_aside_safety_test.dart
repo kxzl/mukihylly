@@ -8,6 +8,8 @@ import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/data/photo_migrator.dart';
 import 'package:mukihylly/data/photo_store.dart';
+import 'package:mukihylly/data/scan_adder.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 
 /// A session whose collection could not be read, or was set aside, must not
@@ -23,6 +25,8 @@ void main() {
 
   File userData() => File('${documents.path}/user_data.json');
   File photo(String name) => File('${documents.path}/photos/$name');
+  File asidePhoto(String name) =>
+      File('${documents.path}/set_aside/photos.bad/$name');
   void putPhoto(String name, String text) {
     photo(name)
       ..parent.createSync(recursive: true)
@@ -64,7 +68,35 @@ void main() {
 
     expect(store.value.entries, isEmpty);
     expect(store.canSetPhoto('a', 'photos/a.webp'), isFalse);
-    expect(store.mayWritePhoto('a'), isFalse);
+  });
+
+  test('a read-only session changes no setting and no photo', () async {
+    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+    putPhoto('a.webp', 'the only photo of a');
+    final store = newStore(file: _Unreadable(documents));
+    await store.load();
+
+    store.updateSettings((s) => s.copyWith(sort: SortOrder.year));
+    expect(store.value.settings.sort, const AppSettings().sort);
+
+    // Undo of a scan whose mark was refused.
+    final adder = ScanAdder(store: store, photos: PhotoStore(documents));
+    await adder.undo(await adder.add('a', null));
+    expect(photo('a.webp').readAsStringSync(), 'the only photo of a');
+
+    // An import is refused before anything is unpacked or moved.
+    await Directory('${documents.path}/photos')
+        .rename('${documents.path}/photos.old');
+    final pack = File('${documents.path}/in.mkh');
+    await (PackWriter()
+          ..addBytes('collection.json', '{"schema":2,"entries":{}}'.codeUnits))
+        .writeTo(pack);
+    final s = service(store);
+    await expectLater(
+      s.apply(await s.inspect(pack)),
+      throwsA(isA<BackupException>()),
+    );
+    expect(Directory('${documents.path}/photos.old').existsSync(), isTrue);
   });
 
   test('a read-only session makes no backup file', () async {
@@ -75,40 +107,63 @@ void main() {
     await expectLater(service(store).export(), throwsA(isA<BackupException>()));
   });
 
-  test(
-    'after a set-aside start, an existing photo file is protected',
-    () async {
-      // The damaged file referenced photos/a.webp; the shelf starts empty.
-      putPhoto('a.webp', 'the only photo of a');
-      userData().writeAsStringSync('{"schema":2,"entries":{"a":');
-      final store = newStore();
-      await store.load();
-      expect(store.keptBadFile, isTrue);
-      store.mark('a', Mark.owned);
-      store.mark('b', Mark.owned);
-
-      expect(store.mayWritePhoto('a'), isFalse);
-      expect(store.mayWritePhoto('b'), isTrue);
-
-      // The photo flow asks before writing: the old file stays.
-      final path = await PhotoStore(documents).keep(
-        'a',
-        Uint8List.fromList([1, 2, 3]),
-        current: () => store.mayWritePhoto('a'),
-        record: (p) => store.setPhoto('a', p, at: 1),
-        flush: store.flushChecked,
-      );
-      expect(path, isNull);
-      expect(photo('a.webp').readAsStringSync(), 'the only photo of a');
-    },
-  );
-
-  test('a normal session may replace an unused photo file', () async {
-    putPhoto('a.webp', 'orphan');
-    userData().writeAsStringSync('{"schema":2,"entries":{}}');
+  test('a mug of a set-aside collection can get a new photo', () async {
+    // The damaged file referenced photos/a.webp; the shelf starts empty.
+    putPhoto('a.webp', 'the only photo of a');
+    userData().writeAsStringSync('{"schema":2,"entries":{"a":');
     final store = newStore();
     await store.load();
-    expect(store.mayWritePhoto('a'), isTrue);
+    expect(store.keptBadFile, isTrue);
+    store.mark('a', Mark.owned);
+
+    final path = await PhotoStore(documents).keep(
+      'a',
+      Uint8List.fromList([1, 2, 3]),
+      current: () => store.canSetPhoto('a', 'photos/a.png'),
+      record: (p) => store.setPhoto('a', p, at: 1),
+      flush: store.flushChecked,
+    );
+
+    expect(path, 'photos/a.png');
+    expect(asidePhoto('a.webp').readAsStringSync(), 'the only photo of a');
+  });
+
+  test('Undo of a scan leaves the photo of a set-aside collection', () async {
+    putPhoto('a.webp', 'the only photo of a');
+    userData().writeAsStringSync('{"schema":2,"entries":{"a":');
+    final store = newStore();
+    await store.load();
+    final adder = ScanAdder(store: store, photos: PhotoStore(documents));
+
+    await adder.undo(await adder.add('a', Uint8List.fromList([1, 2, 3])));
+
+    expect(store.value.entries, isEmpty);
+    expect(photo('a.png').existsSync(), isFalse);
+    expect(asidePhoto('a.webp').readAsStringSync(), 'the only photo of a');
+  });
+
+  test('when the photos cannot be moved, nothing is written', () async {
+    putPhoto('a.webp', 'the only photo of a');
+    userData().writeAsStringSync('{"schema":2,"entries":{"a":');
+    var steps = 0;
+    final store = newStore(
+      file: CollectionFile(
+        () async => documents,
+        // The collection moves aside; its photos do not.
+        beforeStep: () => steps++ > 0 ? throw const FileSystemException() : 0,
+      ),
+    );
+    await store.load();
+    expect(store.readOnly, isTrue);
+    expect(store.moveFailed, isTrue, reason: 'not "could not be read"');
+    final adder = ScanAdder(store: store, photos: PhotoStore(documents));
+    await adder.add('a', Uint8List.fromList([1, 2, 3]));
+    expect(photo('a.webp').readAsStringSync(), 'the only photo of a');
+
+    final next = newStore();
+    await next.load();
+    expect(next.readOnly, isFalse);
+    expect(asidePhoto('a.webp').readAsStringSync(), 'the only photo of a');
   });
 
   test('an import keeps the photos a set-aside collection uses', () async {
@@ -133,7 +188,7 @@ void main() {
 
     await s.apply(await s.inspect(pack));
 
-    expect(photo('a.webp').readAsStringSync(), 'aside a');
+    expect(asidePhoto('a.webp').readAsStringSync(), 'aside a');
     expect(photo('b.webp').readAsStringSync(), 'imported b');
     expect(photo('z.webp').existsSync(), isFalse);
   });

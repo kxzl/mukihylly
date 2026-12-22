@@ -870,7 +870,13 @@ class _PhotoButtons extends StatelessWidget {
     // kill in between must not leave a link to a deleted file. If the save
     // fails the file stays (it is removed with the mark, or by a later
     // removal).
-    if (await store.flushChecked()) await photos?.delete(mugId);
+    if (await store.flushChecked()) {
+      await photos?.delete(
+        mugId,
+        safe: () =>
+            !store.readOnly && store.value.entryOf(mugId)?.photo == null,
+      );
+    }
   }
 
   @override

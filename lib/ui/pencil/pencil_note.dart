@@ -94,12 +94,17 @@ class PencilNoteDialog extends StatelessWidget {
   const PencilNoteDialog({
     super.key,
     required this.title,
+    this.heading,
     this.content,
     this.actions = const [],
     this.tint = PencilTint.lamp,
   });
 
   final String title;
+
+  /// Drawn in place of [title], which a screen reader still says for the
+  /// dialog; null for the title itself.
+  final Widget? heading;
   final Widget? content;
   final List<Widget> actions;
   final PencilTint tint;
@@ -149,10 +154,11 @@ class PencilNoteDialog extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Semantics(
-                            header: true,
-                            child: Text(title, style: style.sectionTitle),
-                          ),
+                          heading ??
+                              Semantics(
+                                header: true,
+                                child: Text(title, style: style.sectionTitle),
+                              ),
                           if (body != null) ...[
                             const SizedBox(height: AppSpacing.s),
                             DefaultTextStyle.merge(

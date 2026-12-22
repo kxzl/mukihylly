@@ -15,8 +15,9 @@ import '../helpers/failing_disk.dart';
 /// the start after it. Each collection must be there in full with its own
 /// photos and scan references, or (the copy only) not at all.
 ///
-/// The second failure is a kill in the middle of a write or a question the
-/// disk cannot answer; `CRASH_ALL=1` tries every kind (many minutes).
+/// The second failure is a kill in the middle of a write and, after a kill, a
+/// folder that cannot be listed; `CRASH_ALL=1` tries every kind (an hour on a
+/// busy computer).
 void main() {
   late Directory root;
   late Directory docs;
@@ -149,10 +150,14 @@ void main() {
     DateTime? now,
   }) async {
     var runs = 0;
-    final second = Platform.environment['CRASH_ALL'] == '1'
-        ? DiskFailure.values
-        : [DiskFailure.killTorn, DiskFailure.list];
+    final all = Platform.environment['CRASH_ALL'] == '1';
     for (final how in DiskFailure.values.skip(1)) {
+      final second = all
+          ? DiskFailure.values
+          : [
+              DiskFailure.killTorn,
+              if (how == DiskFailure.kill) DiskFailure.list,
+            ];
       for (var i = 0; ; i++) {
         var reached = true;
         for (final again in second) {

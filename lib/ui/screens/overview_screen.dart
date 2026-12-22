@@ -7,9 +7,11 @@ import '../../models/eur_rates.dart';
 import '../../models/mug.dart';
 import '../../theme/app_theme.dart';
 import '../book/book.dart';
+import '../catalog_refresh_scope.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
+import '../widgets/catalog_pending.dart';
 import 'home_screen.dart';
 import 'overview/overview_stats.dart';
 import 'overview/overview_tiles.dart';
@@ -58,9 +60,16 @@ class _OverviewBodyState extends State<OverviewBody> {
     }
     _catalog = catalog;
     _collection = collection;
+    final mugs = catalog.catalog?.mugs ?? const <Mug>[];
+    // Only mugs of the list count, as My mugs shows them: a mark on any other
+    // id is kept, not counted.
+    final ids = {for (final mug in mugs) mug.id};
     _stats = computeOverviewStats(
-      mugs: catalog.catalog?.mugs ?? const <Mug>[],
-      entries: collection.entries,
+      mugs: mugs,
+      entries: {
+        for (final e in collection.entries.entries)
+          if (ids.contains(e.key)) e.key: e.value,
+      },
       currency: collection.settings.currency,
       rates: catalog.catalog?.eurRates ?? EurRates.builtIn,
     );
@@ -89,43 +98,49 @@ class _OverviewBodyState extends State<OverviewBody> {
     final stats = _stats;
     final currency = _collection!.settings.currency;
     final series = stats.series;
+    // No list of mugs yet: numbers would all be zero.
+    final noList = CatalogRefreshScope.of(context).awaitingFirstCatalog;
     final slivers = [
-      SliverPadding(
-        padding: printedSides(top: AppSpacing.m),
-        sliver: SliverToBoxAdapter(
-          child: OverviewTiles(
-            stats: stats,
-            currency: currency,
-            onOpenShelf: () => _openTab(HomeTab.shelf, AppRoutes.shelf),
-            onOpenMissing: () => _openTab(HomeTab.missing, AppRoutes.missing),
-            onOpenWishlist: () => _openTab(
-              HomeTab.missing,
-              AppRoutes.missingWishlist,
-              wishlist: true,
+      if (noList)
+        SliverToBoxAdapter(child: CatalogPending(state: _catalog!))
+      else ...[
+        SliverPadding(
+          padding: printedSides(top: AppSpacing.m),
+          sliver: SliverToBoxAdapter(
+            child: OverviewTiles(
+              stats: stats,
+              currency: currency,
+              onOpenShelf: () => _openTab(HomeTab.shelf, AppRoutes.shelf),
+              onOpenMissing: () => _openTab(HomeTab.missing, AppRoutes.missing),
+              onOpenWishlist: () => _openTab(
+                HomeTab.missing,
+                AppRoutes.missingWishlist,
+                wishlist: true,
+              ),
             ),
           ),
         ),
-      ),
-      if (series.isNotEmpty) ...[
-        SliverPadding(
-          padding: printedSides(top: AppSpacing.l, bottom: AppSpacing.s),
-          sliver: const SliverToBoxAdapter(child: SeriesHeading()),
-        ),
-        SliverPadding(
-          padding: printedSides(),
-          sliver: SliverList.separated(
-            itemCount: series.length,
-            separatorBuilder: (_, _) => const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: PrintedRule(),
-            ),
-            itemBuilder: (context, i) => SeriesRow(
-              progress: series[i],
-              index: i,
-              onTap: () => _openSeries(series[i].name),
+        if (series.isNotEmpty) ...[
+          SliverPadding(
+            padding: printedSides(top: AppSpacing.l, bottom: AppSpacing.s),
+            sliver: const SliverToBoxAdapter(child: SeriesHeading()),
+          ),
+          SliverPadding(
+            padding: printedSides(),
+            sliver: SliverList.separated(
+              itemCount: series.length,
+              separatorBuilder: (_, _) => const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: PrintedRule(),
+              ),
+              itemBuilder: (context, i) => SeriesRow(
+                progress: series[i],
+                index: i,
+                onTap: () => _openSeries(series[i].name),
+              ),
             ),
           ),
-        ),
+        ],
       ],
     ];
     return BookPage(

@@ -208,7 +208,7 @@ class ShelfBookplate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final count = CollectionScope.of(context).ownedCount;
+    final count = shownOwnedCount(context);
     if (count == 0) return const SizedBox.shrink();
     return Bookplate(
       title: Strings.bookplateTitle,

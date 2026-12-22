@@ -50,6 +50,20 @@ abstract final class Strings {
   /// Shown while the catalog is read for the first time.
   static String get loading => _t('loading', 'Loading the catalog.');
 
+  /// The phone has no list of mugs yet: the first one comes from the internet.
+  static String get firstListNeedsInternet => _t(
+    'firstListNeedsInternet',
+    'The list of mugs needs internet the first time.',
+  );
+
+  /// Shown while that first list is being fetched.
+  static String get firstListGetting =>
+      _t('firstListGetting', 'Getting the list of mugs.');
+
+  /// Under it, when something is marked already (a copy was brought back).
+  static String get firstListMarksKept =>
+      _t('firstListMarksKept', 'What you have marked is saved on this phone.');
+
   /// A mug id that is not in the catalog.
   static String get mugNotFound =>
       _t('mugNotFound', 'That mug is not in the catalog.');
@@ -1711,6 +1725,12 @@ abstract final class Strings {
     'This phone cannot cut the mug out of the picture. Retake the photo, or use it as it is.',
   );
 
+  /// Google Play is still fetching what cuts the mug out (my photo).
+  static String get photoGettingReady => _t(
+    'photoGettingReady',
+    'The camera is getting ready. This needs internet. Meanwhile you can use the photo as it is.',
+  );
+
   /// The cutout took too long (the model may still be downloading).
   static String get photoCutoutSlow => _t(
     'photoCutoutSlow',
@@ -1824,6 +1844,12 @@ abstract final class Strings {
   static String get scanNoCutout => _t(
     'scanNoCutout',
     'This phone cannot cut the mug out of the picture, so the camera cannot recognise it.',
+  );
+
+  /// Google Play is still fetching what cuts the mug out (the camera).
+  static String get scanGettingReady => _t(
+    'scanGettingReady',
+    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name and take its photo there.',
   );
 
   /// The cutout failed on this photo.

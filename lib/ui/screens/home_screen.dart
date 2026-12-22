@@ -295,9 +295,8 @@ class _PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final owned = tab == HomeTab.shelf
-        ? CollectionScope.of(context).ownedCount
-        : 0;
+    // The mugs that stand on the shelf: none while there is no list.
+    final owned = tab == HomeTab.shelf ? shownOwnedCount(context) : 0;
     return BookHeader(
       title: switch (tab) {
         HomeTab.shelf => owned == 0 ? Strings.appName : Strings.tabShelf,

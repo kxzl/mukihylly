@@ -138,7 +138,8 @@ class MukihyllyApp extends StatefulWidget {
   State<MukihyllyApp> createState() => _MukihyllyAppState();
 }
 
-class _MukihyllyAppState extends State<MukihyllyApp> {
+class _MukihyllyAppState extends State<MukihyllyApp>
+    with WidgetsBindingObserver {
   late final SceneSession _scenes = SceneSession(random: widget.random);
   late final BackupService _backup =
       widget.backup ?? BackupService.fromConfig(widget.collection);
@@ -185,6 +186,7 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_scanner?.reload());
     // Counts the changes for the backup reminder.
     _backupStatus.watch(widget.collection);
@@ -196,8 +198,17 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
     });
   }
 
+  /// Back in front with no list of mugs yet (the internet may be on now).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refresh.checkIfNoCatalog());
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_scanner?.dispose());
     if (widget.backupStatus == null) _backupStatus.dispose();
     _treat.dispose();

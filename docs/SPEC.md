@@ -227,8 +227,8 @@ Made by the owner on 2026-12-03 unless noted.
   together with a gentle store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because
   store policy forbids it. There are no in-app purchases and no external donation link in the app.
 - **Settings:** a contents page. Text size and language are set on it; then one line each, with its state in words:
-  Keep my mugs safe, Pictures and camera (downloads and the mug list), Look (scenery, light or dark, motion), My mugs
-  (opens with, sort, currency, automatic add), Say thanks and About.
+  Keep my mugs safe, Pictures and camera (downloads and the mug list), Look (scenery, light or dark, motion),
+  Order and money (opens with, sort, currency, automatic add), Say thanks and About.
 - **Page names:** the tabs are "My mugs", "Missing" and "Overview" and the sign says the page you are on (an empty
   shelf keeps the app name; "My mugs" has the number of mugs under it). Every icon that does something has a word:
   "Settings" on the ribbon, "Back" on the folded corner.

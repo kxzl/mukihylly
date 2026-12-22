@@ -38,7 +38,12 @@ class SettingRow<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (title != null) Text(title!, style: settingTitle(context)),
+        // A heading: a screen reader can jump from group to group.
+        if (title != null)
+          Semantics(
+            header: true,
+            child: Text(title!, style: settingTitle(context)),
+          ),
         if (state != null) Text(state!, style: soft),
         if (note != null) Text(note!, style: soft),
         const SizedBox(height: AppSpacing.s),

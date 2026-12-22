@@ -10,7 +10,9 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/note_row.dart';
 
+import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_catalog.dart';
 
 /// Opens the app on a 360 x 640 phone, at the largest text if [largest].
@@ -59,6 +61,9 @@ final _owned = {
 };
 
 void main() {
+  // Real glyph widths: with the test font a cut word cannot be told apart.
+  setUpAll(loadBundledFonts);
+
   testWidgets('the sign says the page you are on, with the number of mugs', (
     tester,
   ) async {
@@ -97,7 +102,12 @@ void main() {
           matching: find.text(word),
         );
         final paragraph = tester.renderObject<RenderParagraph>(label);
-        expect(paragraph.didExceedMaxLines, isFalse, reason: word);
+        // The word has all the width it needs, so it is not cut.
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width),
+          reason: word,
+        );
         final box = tester.getRect(label);
         expect(box.left, greaterThanOrEqualTo(0), reason: word);
         expect(box.right, lessThanOrEqualTo(360), reason: word);
@@ -116,6 +126,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('"My mugs" names only the tab: Settings says "Order and money"', (
+    tester,
+  ) async {
+    await _open(tester, route: AppRoutes.settings);
+
+    expect(find.widgetWithText(NoteRow, Strings.tabShelf), findsNothing);
+    final line = find.widgetWithText(NoteRow, Strings.orderTitle);
+    await tester.scrollUntilVisible(
+      line,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    expect(_sign(Strings.orderTitle), findsOneWidget);
+  });
+
+  testWidgets('a line of Settings is read once by a screen reader', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, route: AppRoutes.settings);
+
+    for (final text in [Strings.safeTitle, Strings.lastCopyNever]) {
+      final node = find.semantics
+          .byLabel(RegExp(RegExp.escape(text)))
+          .evaluate()
+          .single;
+      expect(text.allMatches(node.label), hasLength(1), reason: node.label);
+    }
+    handle.dispose();
+  });
+
+  testWidgets('each group of choices in Settings is a heading', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, route: AppRoutes.settings);
+
+    for (final title in [Strings.uiSizeTitle, Strings.groupLanguage]) {
+      expect(
+        tester.getSemantics(find.text(title)),
+        isSemantics(isHeader: true, label: title),
+        reason: title,
+      );
+    }
+    handle.dispose();
+  });
 
   for (final largest in [false, true]) {
     testWidgets('Back is a word on a corner that works at the very edge '

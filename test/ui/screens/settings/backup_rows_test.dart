@@ -7,6 +7,7 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/backup_service.dart';
 import 'package:mukihylly/data/backup_size.dart';
 import 'package:mukihylly/data/backup_status.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/l10n/l10n.dart';
@@ -115,6 +116,31 @@ class Rig {
   final StubCopy copy;
 }
 
+/// A collection that could not be read, in one of the ways Settings tells.
+class _StateStore extends CollectionStore {
+  _StateStore({this.unreadable = false, this.full = false, this.aside = false})
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    value = const CollectionState(loaded: true);
+    addTearDown(dispose);
+  }
+
+  final bool unreadable;
+  final bool full;
+  final bool aside;
+
+  @override
+  bool get readOnly => unreadable;
+
+  @override
+  bool get moveFailed => full;
+
+  @override
+  bool get keptBadFile => aside;
+}
+
 Future<Rig> pump(
   WidgetTester tester, {
   BackupStatus? status,
@@ -122,15 +148,18 @@ Future<Rig> pump(
   bool supported = true,
   String route = AppRoutes.safe,
   Map<String, CollectionEntry>? entries,
+  CollectionStore? collection,
 }) async {
   tester.view.physicalSize = const Size(800, 6000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final store = fakeCollection(
-    entries:
-        entries ??
-        {'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026))},
-  );
+  final store =
+      collection ??
+      fakeCollection(
+        entries:
+            entries ??
+            {'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026))},
+      );
   final st = status ?? BackupStatus();
   final backup = CountingBackup(store: store, status: st);
   final copy = StubCopy(backup: backup, status: st);
@@ -244,6 +273,21 @@ void main() {
       expect(rig.status.remindersOff, isFalse);
     });
 
+    test('step 3 says where the button is on the new phone', () {
+      addTearDown(() => L10n.setLanguage('en'));
+      for (final code in L10n.supported) {
+        L10n.setLanguage(code);
+        for (final name in [
+          Strings.settingsTitle,
+          Strings.safeTitle,
+          Strings.newPhoneTitle,
+          Strings.newPhoneGet,
+        ]) {
+          expect(Strings.newPhoneStep3, contains(name), reason: code);
+        }
+      }
+    });
+
     testWidgets('the new phone page has three steps and two buttons', (
       tester,
     ) async {
@@ -270,6 +314,78 @@ void main() {
       expect(rig.backup.exports, 1);
       await tester.pump(const Duration(seconds: 6));
     });
+  });
+
+  group('with no mug', () {
+    testWidgets('nothing is shared or recorded, and it says why', (
+      tester,
+    ) async {
+      final rig = await pump(tester, entries: const {});
+
+      await tester.tap(find.text(Strings.copyNow));
+      await tester.pump();
+      await tester.pump();
+
+      expect(rig.backup.exports, 0);
+      expect(rig.status.lastBackupAt, isNull);
+      expect(find.text(Strings.copyNothingYet), findsOneWidget);
+      expect(find.text(Strings.copyMade), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+    });
+  });
+
+  group('the Settings line of Keep my mugs safe', () {
+    for (final problem in CopyProblem.values) {
+      testWidgets('says that the automatic copy fails ($problem)', (
+        tester,
+      ) async {
+        final status = BackupStatus()
+          ..noteFileMade()
+          ..setFolder('content://tree/x', 'Drive')
+          ..noteCopyTried(problem: problem);
+        await pump(tester, status: status, route: AppRoutes.settings);
+
+        expect(
+          find.text(
+            problem == CopyProblem.lost
+                ? Strings.copyProblemLost
+                : Strings.copyProblemFailed,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(Strings.lastCopyOn(status.lastBackupAt!)),
+          findsNothing,
+        );
+      });
+    }
+
+    for (final (name, store, text) in [
+      (
+        'unreadable',
+        () => _StateStore(unreadable: true),
+        () => Strings.collectionReadOnly,
+      ),
+      (
+        'files not moved',
+        () => _StateStore(unreadable: true, full: true),
+        () => Strings.collectionMoveFailed,
+      ),
+      (
+        'set aside',
+        () => _StateStore(aside: true),
+        () => Strings.collectionSetAside,
+      ),
+    ]) {
+      testWidgets('says that the mugs could not be read: $name', (
+        tester,
+      ) async {
+        await pump(tester, collection: store(), route: AppRoutes.settings);
+
+        expect(find.text(text()), findsOneWidget);
+        expect(find.text(Strings.lastCopyNever), findsNothing);
+      });
+    }
   });
 
   group('Save a copy automatically', () {
@@ -531,6 +647,9 @@ void main() {
           Strings.newPhoneSend,
           Strings.newPhoneGet,
           Strings.newPhoneKeep,
+          Strings.orderTitle,
+          Strings.myMugsState,
+          Strings.picturesPageState,
           Strings.onlyOnPhone,
           Strings.lastCopyNever,
           Strings.changesSinceCopy,

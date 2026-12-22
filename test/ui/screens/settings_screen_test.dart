@@ -165,7 +165,7 @@ void main() {
       Strings.safeTitle,
       Strings.picturesPageTitle,
       Strings.groupLook,
-      Strings.tabShelf,
+      Strings.orderTitle,
       Strings.sponsorsTitle,
       Strings.aboutTitle,
     ];
@@ -186,7 +186,7 @@ void main() {
     (() => Strings.safeTitle, SafeScreen),
     (() => Strings.picturesPageTitle, PicturesScreen),
     (() => Strings.groupLook, LookScreen),
-    (() => Strings.tabShelf, MyMugsScreen),
+    (() => Strings.orderTitle, MyMugsScreen),
   ]) {
     testWidgets('a line opens its page, and Back returns ($type)', (
       tester,

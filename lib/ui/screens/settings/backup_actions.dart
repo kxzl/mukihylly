@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/backup_service.dart';
+import '../../../data/backup_status.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
@@ -17,6 +18,12 @@ String backupProblemText(BackupProblem problem) => switch (problem) {
   BackupProblem.unreadable => Strings.importUnreadable,
 };
 
+/// What a failed automatic copy says.
+String copyProblemText(CopyProblem problem) => switch (problem) {
+  CopyProblem.lost => Strings.copyProblemLost,
+  CopyProblem.failed => Strings.copyProblemFailed,
+};
+
 void _error(BuildContext context, String message) {
   if (!context.mounted) return;
   StickyNoteToast.show(
@@ -29,10 +36,16 @@ void _error(BuildContext context, String message) {
 
 /// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
 /// sheet. A second tap while the file is being made does nothing. After the
-/// sheet closes it says only what is known.
+/// sheet closes it says only what is known. With no mug there is nothing to
+/// send or to remember.
 Future<void> exportBackup(BuildContext context) async {
   final service = BackupScope.of(context);
   if (service.busy) return;
+  final store = service.store;
+  if (!store.readOnly && store.value.entries.isEmpty) {
+    StickyNoteToast.show(context, message: Strings.copyNothingYet);
+    return;
+  }
   service.busy = true;
   try {
     final sent = await service.exportAndShare();
@@ -57,6 +70,12 @@ Future<void> exportBackup(BuildContext context) async {
 Future<void> importBackup(BuildContext context) async {
   final service = BackupScope.of(context);
   if (service.busy) return;
+  // A session that cannot save cannot bring a copy back: say so first.
+  final store = service.store;
+  if (store.readOnly) {
+    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+    return;
+  }
   service.busy = true;
   try {
     final file = await service.pickFile();

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -81,16 +82,16 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   Object? applyError,
   Object? exportError,
   bool sent = true,
+  bool readOnly = false,
 }) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final store = fakeCollection(
-    entries: {
-      'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
-      'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
-    },
-  );
+  final entries = {
+    'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+    'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
+  };
+  final store = readOnly ? _ReadOnlyStore() : fakeCollection(entries: entries);
   final backup = FakeBackup(
     store: store,
     picked: picked,
@@ -113,6 +114,21 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   return (store, backup);
 }
 
+/// A session that could not read the collection.
+class _ReadOnlyStore extends CollectionStore {
+  _ReadOnlyStore()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    value = const CollectionState(loaded: true);
+    addTearDown(dispose);
+  }
+
+  @override
+  bool get readOnly => true;
+}
+
 /// A file that only has a path: the fake service never opens it.
 class _Path implements File {
   const _Path(this.path);
@@ -125,6 +141,21 @@ class _Path implements File {
 }
 
 void main() {
+  testWidgets('a session that cannot save says so before the file picker', (
+    tester,
+  ) async {
+    final (_, backup) = await pumpSettings(tester, readOnly: true);
+
+    await tester.tap(find.text(Strings.importTitle));
+    await tester.pumpAndSettle();
+
+    expect(backup.picks, 0);
+    expect(find.text(Strings.importConfirmTitle), findsNothing);
+    // On the page's restore notice and on the sticky note.
+    expect(find.text(Strings.collectionReadOnly), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   group('Export my collection', () {
     testWidgets('writes the backup and shares it', (tester) async {
       final (_, backup) = await pumpSettings(tester);

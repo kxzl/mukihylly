@@ -524,7 +524,7 @@ abstract final class Strings {
   /// Confirm dialog of the restore: what happens.
   static String restoreAsideBody(int mugs) => _f(
     'restoreAsideBody',
-    'This puts back the {mugs} that were kept aside on this phone. The mugs you have now are kept aside too, so you can switch back.',
+    'This puts back what was kept aside on this phone: {mugs}. The mugs you have now are kept aside too, so you can switch back.',
     {'mugs': mugCount(mugs)},
   );
 
@@ -624,7 +624,7 @@ abstract final class Strings {
   /// Size row warning: Android's Auto Backup skips an app over 25 MB.
   static String get sizeLarge => _t(
     'sizeLarge',
-    "The phone's own backup may skip the app when it is this big. Save a copy.",
+    "The phone's own copy may skip the app when it is this big. Save a copy.",
   );
 
   /// Size row: photos still in the older PNG format. [photos] is a count text.
@@ -697,13 +697,13 @@ abstract final class Strings {
   /// New phone checklist, step 3 (keep the old phone).
   static String get newPhoneStep3 => _t(
     'newPhoneStep3',
-    'On the new phone: get your mugs back from the copy you sent. If they are already there, you are done.',
+    'On the new phone: open Settings, Keep my mugs safe, Moving to a new phone, and tap Get my mugs back. If your mugs are already there, you are done.',
   );
 
   /// About: nothing is collected, so a backup is the only way back.
   static String get aboutNoData => _t(
     'aboutNoData',
-    'We collect nothing about you, and we can\'t see what you save. That also means we can\'t get it back for you: if your phone is lost or broken, a backup is the only way to keep your collection.',
+    'We collect nothing about you, and we can\'t see what you save. That also means we can\'t get it back for you: if your phone is lost or broken, a copy is the only way to keep your mugs.',
   );
 
   /// About: made with love, offered as it is, no guarantees.
@@ -1053,8 +1053,7 @@ abstract final class Strings {
   /// About: privacy.
   static String get aboutPrivacy => _t(
     'aboutPrivacy',
-    'Your collection stays on your phone. There is no account and no '
-        'tracking.',
+    'Your mugs stay on your phone. There is no account and no tracking.',
   );
 
   /// About: no money in the app.
@@ -1616,7 +1615,7 @@ abstract final class Strings {
 
   /// Button on that page that goes back to the shelf.
   static String get scanSummaryClose =>
-      _t('scanSummaryClose', 'Back to the shelf');
+      _t('scanSummaryClose', 'Back to My mugs');
 
   /// Pill on the scan screen when the picture moves or is blurry.
   static String get scanHold => _t('scanHold', 'Hold still');
@@ -1737,10 +1736,8 @@ abstract final class Strings {
   static String get copyMade =>
       _t('copyMade', 'The copy was made. Check that you can find it.');
 
-  static String get copyNotSent => _t(
-    'copyNotSent',
-    'The copy was not sent anywhere. Try again and choose a place.',
-  );
+  static String get copyNotSent =>
+      _t('copyNotSent', 'No copy was saved. Try again and choose a place.');
 
   static String get copyFolderNow =>
       _t('copyFolderNow', 'Copy to the folder now');
@@ -1758,11 +1755,14 @@ abstract final class Strings {
       _t('picturesPageTitle', 'Pictures and camera');
 
   static String get picturesPageState =>
-      _t('picturesPageState', 'Mug pictures, scenes and the scanner');
+      _t('picturesPageState', 'New mugs, pictures, scenes and quick scan');
 
   static String get lookState =>
       _t('lookState', 'Scenery, light or dark, motion');
 
+  /// The Settings line and page of the order, the money and the first page.
+  static String get orderTitle => _t('orderTitle', 'Order and money');
+
   static String get myMugsState =>
-      _t('myMugsState', 'Order, money and first page');
+      _t('myMugsState', 'Sorting, currency and first page');
 }

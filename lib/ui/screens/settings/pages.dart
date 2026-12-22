@@ -158,8 +158,8 @@ class LookScreen extends StatelessWidget {
   }
 }
 
-/// My mugs: what the app opens with, the order, the money and the camera's
-/// own adding.
+/// Order and money: what the app opens with, the order, the money and the
+/// camera's own adding.
 class MyMugsScreen extends StatelessWidget {
   const MyMugsScreen({super.key});
 
@@ -170,7 +170,7 @@ class MyMugsScreen extends StatelessWidget {
     void change(AppSettings Function(AppSettings) edit) =>
         store.updateSettings(edit);
     return _RowsPage(
-      title: Strings.tabShelf,
+      title: Strings.orderTitle,
       rows: [
         SettingRow<HomeView>(
           title: Strings.defaultViewTitle,

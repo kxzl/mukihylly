@@ -46,7 +46,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Point the camera at a mug and let the app suggest which one it is. The matching runs on your phone. Photos never leave it.
     - Take a photo of your own mug and keep it with the entry.
     - See an overview of your collection and its total value in the currency you choose.
-    - Save a backup file, or let your phone copy it to a folder you pick, and restore it on a new phone.
+    - Save a copy, or let the app put one in a folder you pick, and get your mugs back on a new phone.
     - English, Norwegian, Finnish and Swedish.
 
     PRIVATE BY DESIGN
@@ -81,7 +81,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Pek kameraet på et krus, så foreslår appen hvilket det er. Gjenkjenningen skjer på telefonen din. Bildene forlater aldri telefonen.
     - Ta bilde av ditt eget krus og ha det med på oppføringen.
     - Se en oversikt over samlingen og verdien i valutaen du velger.
-    - Lagre en sikkerhetskopi, eller la telefonen kopiere den til en mappe du velger, og legg den inn igjen på en ny telefon.
+    - Lagre en kopi, eller la appen legge en i en mappe du velger, og hent krusene tilbake på en ny telefon.
     - Norsk, engelsk, finsk og svensk.
 
     PERSONVERN FRA START
@@ -147,12 +147,12 @@ Take the English set first; the Norwegian listing may reuse it, or use the app i
 4. The scan screen with the outline over a mug and the suggestion strip (use a plain own mug, not a licensed print).
 5. The overview page with the total value and counts.
 6. The wishlist view.
-7. Settings > Backup ("Your data stays on your phone").
+7. Settings > Keep my mugs safe.
 8. The About screen with the fan notice (shows the app is honest about affiliation).
 
 Also: a 7-inch and a 10-inch tablet screenshot are optional for phone-only apps; skip them. The feature graphic (1024 x 500) is required.
 
 ## Character counts
 
-Checked 2026-12-20 (limits 30 / 80 / 4000): English title 24, short 76, full 1991. Norwegian title 21, short 79, full 2058.
+Checked 2026-12-22 (limits 30 / 80 / 4000): English title 24, short 76, full 1989. Norwegian title 21, short 79, full 2041.
 Recount after any edit.

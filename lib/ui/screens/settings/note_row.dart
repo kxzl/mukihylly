@@ -92,7 +92,14 @@ class NoteRow extends StatelessWidget {
                   ),
                 ),
               ),
-              child: PencilLiftChild(press: press, lift: lift, child: content),
+              // The label above says it all: the texts are not read again.
+              child: ExcludeSemantics(
+                child: PencilLiftChild(
+                  press: press,
+                  lift: lift,
+                  child: content,
+                ),
+              ),
             ),
           ),
         if (error != null) ...[

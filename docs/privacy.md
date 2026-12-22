@@ -39,9 +39,9 @@ does not ask for the microphone, your location, your contacts or your files.
 
 ## Backups
 
-- **Backup file you make.** "Save a backup file" and the backup folder copy create a file with your collection and
+- **Copies you make.** "Save a copy now" and the automatic copy to a folder create a file with your mugs and
   photos. It stays where you put it: on the phone, or in a folder or app you pick (for example a cloud drive app that
-  you already use). The app itself never signs in to any cloud and never sees an account or a token. The backup file
+  you already use). The app itself never signs in to any cloud and never sees an account or a token. The copy
   is not encrypted. Keep it where you trust.
 - **Android Auto Backup.** The app allows Android's own backup. If Auto Backup is on in your phone's settings, Android
   copies your collection file and your photos (and nothing else of the app) to your own Google account, and may
@@ -86,7 +86,7 @@ The app is made for adult collectors and is not aimed at children. It collects n
 
 The developer holds no data about you, so there is nothing to look up, correct or delete on the developer's side. To
 remove what is on the phone, delete a photo or a mug mark in the app, or uninstall the app. To remove cloud copies, delete
-the backup files you made, and the Android backup in your Google account.
+the copies you made, and the Android backup in your Google account.
 
 ## Changes and contact
 

@@ -11,6 +11,7 @@ import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/sub_page.dart';
+import 'settings/backup_actions.dart';
 import 'settings/note_row.dart';
 import 'settings/printed_panel.dart';
 import 'settings/setting_row.dart';
@@ -75,7 +76,7 @@ class SettingsScreen extends StatelessWidget {
         AppRoutes.look,
       ),
       _Line(
-        Strings.tabShelf,
+        Strings.orderTitle,
         Strings.myMugsState,
         PencilDoodleKind.cup,
         AppRoutes.myMugs,
@@ -133,8 +134,8 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// "Keep my mugs safe": its state is the last copy, or the notice that the
-/// saved mugs could not be read.
+/// "Keep my mugs safe": its state is the last copy, a notice that the saved
+/// mugs could not be read, or that the automatic copy does not work.
 class _SafeLine extends StatelessWidget {
   const _SafeLine();
 
@@ -146,12 +147,15 @@ class _SafeLine extends StatelessWidget {
       listenable: status,
       builder: (context, _) {
         final last = status.lastBackupAt;
+        final problem = status.problem;
         return _Line(
           Strings.safeTitle,
           store.readOnly
-              ? Strings.collectionReadOnly
+              ? Strings.collectionLocked(moveFailed: store.moveFailed)
               : store.keptBadFile
               ? Strings.collectionSetAside
+              : problem != null
+              ? copyProblemText(problem)
               : last == null
               ? Strings.lastCopyNever
               : Strings.lastCopyOn(last),

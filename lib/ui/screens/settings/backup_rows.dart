@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/backup_size.dart';
-import '../../../data/backup_status.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
@@ -102,7 +101,7 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
     final problem = written == true ? null : status.problem;
     var message = Strings.copySaved;
     if (problem != null) {
-      message = _problemText(problem);
+      message = copyProblemText(problem);
     } else if (written == false) {
       // Nothing was copied: say why in one line, never "saved".
       final store = CollectionScope.storeOf(context);
@@ -117,11 +116,6 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
       isError: problem != null,
     );
   }
-
-  String _problemText(CopyProblem problem) => switch (problem) {
-    CopyProblem.lost => Strings.copyProblemLost,
-    CopyProblem.failed => Strings.copyProblemFailed,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +138,7 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
         return NoteRow(
           title: Strings.copyTitle,
           state: lines.join('\n'),
-          error: problem == null ? null : _problemText(problem),
+          error: problem == null ? null : copyProblemText(problem),
           actions: [
             if (folder == null)
               PencilButton(

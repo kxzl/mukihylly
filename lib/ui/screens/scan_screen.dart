@@ -862,8 +862,13 @@ class _ScanScreenState extends State<ScanScreen>
             _say(Strings.scanNoCutout);
           } else {
             _waitForModule();
-            // With the camera off, the wait is told only for a photo tried.
-            if (phase == CameraPhase.failed) _say(_waitText);
+            // The photo tried is not kept: say that nothing came of it. With
+            // the camera off, the wait itself is told only here.
+            _say(
+              phase == CameraPhase.failed
+                  ? _waitText
+                  : Strings.scanCutoutFailed,
+            );
           }
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);

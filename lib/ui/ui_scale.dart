@@ -48,6 +48,10 @@ class UiScale extends InheritedWidget {
   static double clampPhoneText(double phone, double factor) =>
       phone.clamp(minPhoneText, math.max(minPhoneText, maxTotal / factor));
 
+  /// The size step's multiplier under [context]: 1 where there is none.
+  static double factorOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UiScale>()?.factor ?? 1;
+
   /// From this text growth on, pages give way to the mugs: a low scene, two
   /// mugs in a row, one filter button.
   static const double roomyTextFactor = 1.3;

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,7 @@ import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
+import '../ui_scale.dart';
 
 /// Asks when the user got a mug: an exact day, only the year, or "I do not
 /// know". Returns the choice, or null when the user cancels. [added] is the day
@@ -46,6 +49,9 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
 
   /// How many years show at once in the list.
   static const int _yearsShown = 4;
+
+  /// The most the calendar's text grows on screen.
+  static const double _calendarText = 1.3;
 
   late OwnedSinceKind _kind;
   late DateTime _date;
@@ -92,6 +98,14 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
       initialDate: _date,
       firstDate: _first,
       lastDate: widget.today,
+      // The calendar's cells cannot grow: past this the days are cut.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: math.max(
+          1,
+          _calendarText / UiScale.factorOf(context),
+        ),
+        child: child!,
+      ),
     );
     if (picked != null && mounted) {
       setState(() {

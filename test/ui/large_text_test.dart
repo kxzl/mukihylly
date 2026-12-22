@@ -1,11 +1,15 @@
 // Pages, dialogs and slips at large text on a small phone: nothing is cut and
 // there is always a way on.
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/models/owned_since.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/screens/owned_since_sheet.dart';
 
 import '../helpers/bundled_fonts.dart';
 
@@ -76,6 +80,27 @@ void main() {
       expect(note.isGone, isTrue);
     });
   }
+
+  testWidgets('the calendar days are whole with a big phone font', (
+    tester,
+  ) async {
+    final context = await _host(tester, font: 2);
+    unawaited(
+      showOwnedSinceSheet(
+        context,
+        current: OwnedSince.exact(DateTime(2026, 11, 28)),
+        added: DateTime(2026, 11, 28),
+        today: DateTime(2026, 12, 22),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('owned-pick-day')));
+    await tester.pumpAndSettle();
+    final day = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text('28'), matching: find.byType(RichText)),
+    );
+    expect(day.textScaler.scale(10), lessThanOrEqualTo(13));
+  });
 
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);

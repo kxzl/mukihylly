@@ -164,6 +164,15 @@ void main() {
     );
   });
 
+  testWidgets('a button shows all its words at the largest size', (
+    tester,
+  ) async {
+    await _app(tester, font: 2);
+    for (final label in [Strings.addCameraTitle, Strings.addListTitle]) {
+      expect(_paragraph(tester, label).maxLines, isNull);
+    }
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

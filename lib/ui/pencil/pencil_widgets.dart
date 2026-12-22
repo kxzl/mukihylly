@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
+import '../ui_scale.dart';
 import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
 import 'pencil_painters.dart';
@@ -202,7 +203,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 
   /// How many lines the label may wrap to before it is cut off: two, so large
   /// text does not hide what the button does. A button that says a whole
-  /// sentence takes more.
+  /// sentence takes more. With large text there is no limit.
   final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
@@ -256,6 +257,11 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     final c = style.colors;
     final washed = _washed;
     final cast = PaperShadowCast.of(context);
+    // With large text the words get all the room: every line, narrow sides
+    // and the glyph above. Text a page holds back does not count.
+    final large =
+        MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
+        BookTokens.largeTextScale;
     final color = onPressed == null
         ? c.inkSoft
         : (washed ? style.onPrimaryWash : c.ink);
@@ -285,7 +291,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                 vertical: AppSpacing.s,
                 horizontal:
                     _T.buttonBand +
-                    (tight ? AppSpacing.xs : _T.calmSide + AppSpacing.m) +
+                    (tight || large
+                        ? AppSpacing.xs
+                        : _T.calmSide + AppSpacing.m) +
                     (pullTab ? PencilPopUp.slotWidth : 0),
               ),
               child: Center(
@@ -300,11 +308,12 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                       glyphSize,
                       color,
                       disabled: onPressed == null,
+                      above: large,
                       Text(
                         label,
-                        maxLines: maxLines,
+                        maxLines: large ? null : maxLines,
                         textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
+                        overflow: large ? null : TextOverflow.ellipsis,
                         style: pencilLabelStyle(
                           context,
                           AppTextSizes.button,
@@ -325,20 +334,33 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 }
 
 /// [label] after [glyph] (when there is one) in a row that does not grow
-/// past its parent: the label ellipsizes, the glyph keeps its size.
+/// past its parent: the label ellipsizes, the glyph keeps its size. With
+/// [above] the glyph stands over the label.
 Widget _withGlyph(
   PencilGlyph? glyph,
   double size,
   Color ink,
   Widget label, {
   bool disabled = false,
+  bool above = false,
 }) {
   final g = glyph;
   if (g == null) return label;
+  final icon = PencilIcon(g, size: size, ink: ink, disabled: disabled);
+  if (above) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        const SizedBox(height: AppSpacing.xs),
+        label,
+      ],
+    );
+  }
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      PencilIcon(g, size: size, ink: ink, disabled: disabled),
+      icon,
       const SizedBox(width: AppSpacing.xs + 2),
       Flexible(child: label),
     ],

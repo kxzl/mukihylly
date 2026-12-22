@@ -32,7 +32,7 @@ if [ ${#routes[@]} -eq 0 ]; then
   routes=(
     /
     /shelf
-    '/shelf?series=Valley Days'
+    '/series/Valley Days'
     /missing
     '/missing?wishlist=1'
     /overview

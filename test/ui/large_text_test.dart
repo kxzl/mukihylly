@@ -271,10 +271,9 @@ void main() {
     await _app(tester, noCatalog: true, error: Strings.catalogLoadFailed);
     expect(find.byKey(const ValueKey('catalog-retry')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    await _app(tester, route: AppRoutes.shelfSeries('Valley Days'));
-    await tester.tap(find.byKey(const ValueKey('series-show-all')));
-    await tester.pumpAndSettle();
-    expect(find.text(Strings.shelfSeriesEmpty), findsNothing);
+    await _app(tester, route: AppRoutes.series('Nope'));
+    expect(find.text(Strings.seriesNotFound), findsOneWidget);
+    expect(find.byKey(const ValueKey('not-found-find')), findsOneWidget);
   });
 
   test('the praise for a full collection is in the app language', () {
@@ -375,28 +374,6 @@ void main() {
       }
     });
   }
-
-  testWidgets('the series chip keeps 8 dp from Add and Find', (tester) async {
-    await _app(
-      tester,
-      route: AppRoutes.shelfSeries('Valley Days'),
-      entries: {
-        'vd-1991-lantern': CollectionEntry(
-          mark: Mark.owned,
-          added: DateTime(2026),
-        ),
-      },
-    );
-    final chip = find.byKey(const ValueKey('series-filter'));
-    for (final key in ['shelf-add', 'shelf-find']) {
-      final button = find.byKey(ValueKey(key));
-      if (button.evaluate().isEmpty) continue;
-      expect(
-        tester.getRect(chip).top - tester.getRect(button).bottom,
-        greaterThanOrEqualTo(8 * 1.3 - 0.5),
-      );
-    }
-  });
 
   testWidgets('the calendar month is whole at Extra large', (tester) async {
     final id = sampleCatalog().mugs.first.id;

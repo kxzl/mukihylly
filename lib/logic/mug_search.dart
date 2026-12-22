@@ -30,6 +30,9 @@ List<String> _words(String folded) => [
     if (word.isNotEmpty) word,
 ];
 
+/// The words of [text], folded ([foldText]).
+List<String> foldedWords(String text) => _words(foldText(text));
+
 /// What one mug can be found by, folded once.
 class _Entry {
   _Entry(Mug mug) {

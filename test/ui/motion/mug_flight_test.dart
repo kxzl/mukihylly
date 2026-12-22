@@ -261,7 +261,7 @@ void main() {
         AppRoutes.shelf,
         AppRoutes.missing,
         AppRoutes.missingWishlist,
-        AppRoutes.shelfSeries('Lantern'),
+        AppRoutes.series('Lantern'),
         AppRoutes.overview,
         AppRoutes.settings,
         AppRoutes.scenery,
@@ -299,6 +299,13 @@ void main() {
 
     testWidgets('unique on Not yet owned', (tester) async {
       await openApp(tester, AppRoutes.missing);
+      final tags = mugTags(tester);
+      expect(tags, isNotEmpty);
+      expect(tags.toSet().length, tags.length);
+    });
+
+    testWidgets('unique on the page of a series', (tester) async {
+      await openApp(tester, AppRoutes.series('Valley Days'), owned: 12);
       final tags = mugTags(tester);
       expect(tags, isNotEmpty);
       expect(tags.toSet().length, tags.length);

@@ -22,6 +22,7 @@ import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../pencil/pencil_painters.dart' show FieldPainter;
+import '../routes.dart';
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
@@ -237,7 +238,7 @@ class _BigMug extends StatelessWidget {
     final entry = CollectionScope.of(context).entryOf(mug.id);
     // The die-cut mug (owner decision D7) stands on the foot of its box. It
     // is not in a StandUp: the Hero lands on its resting rectangle.
-    return MarkHop(
+    final mugHero = MarkHop(
       active: entry?.mark == Mark.owned,
       child: MugHero(
         mugId: mug.id,
@@ -246,6 +247,16 @@ class _BigMug extends StatelessWidget {
         // as it took off, and the state line below says in words what is yours.
         child: MugPicture(mug: mug, size: size, dieCut: true, colour: true),
       ),
+    );
+    // It flies only as this page comes and goes. The page of its series, which
+    // slides over this one, shows the same mug: no flight to or from there.
+    final over = ModalRoute.of(context)?.secondaryAnimation;
+    if (over == null) return mugHero;
+    return AnimatedBuilder(
+      animation: over,
+      child: mugHero,
+      builder: (context, child) =>
+          HeroMode(enabled: over.isDismissed, child: child!),
     );
   }
 }
@@ -427,7 +438,24 @@ class _MugFloor extends StatelessWidget {
           stored: entry.note,
         ),
       if (year != null) _Fact(Strings.detailYear, '$year'),
-      if (series != null) _Fact(Strings.detailSeries, series),
+      if (series != null)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s,
+          children: [
+            _Fact(Strings.detailSeries, series),
+            if (mug.series case final name?)
+              PencilButton(
+                key: const ValueKey('whole-series'),
+                label: Strings.seeWholeSeries,
+                primary: false,
+                index: 2,
+                maxLines: 3,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.series(name)),
+              ),
+          ],
+        ),
       if (guide != null) _Fact(Strings.detailGuide, guide),
       if (entry != null && owned)
         _OwnedSinceRow(

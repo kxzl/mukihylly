@@ -18,7 +18,6 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/pet_critter.dart';
-import '../../widgets/series_filter_bar.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
@@ -38,14 +37,10 @@ import 'missing_filters.dart';
 /// [AllOwnedPanel]. The page ([BookPage]) owns the scroll and the room at the
 /// foot: the list adds no bottom padding.
 class MissingBody extends StatefulWidget {
-  const MissingBody({super.key, this.wishlistOnly = false, this.series});
+  const MissingBody({super.key, this.wishlistOnly = false});
 
   /// Start with the Wishlist chip on.
   final bool wishlistOnly;
-
-  /// Start showing this series only (from an Overview series with no mug
-  /// owned), or null for every series.
-  final String? series;
 
   @override
   State<MissingBody> createState() => _MissingBodyState();
@@ -55,8 +50,6 @@ class _MissingBodyState extends State<MissingBody> {
   late MissingFilters _filters = MissingFilters(
     wishlistOnly: widget.wishlistOnly,
   );
-
-  late String? _series = widget.series;
 
   // The sorted list of not owned mugs is rebuilt only when its inputs change,
   // not on every wishlist tap.
@@ -68,7 +61,6 @@ class _MissingBodyState extends State<MissingBody> {
   @override
   void didUpdateWidget(MissingBody oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.series != oldWidget.series) _series = widget.series;
     // Home took back the Wishlist filter its shortcut had set.
     if (oldWidget.wishlistOnly &&
         !widget.wishlistOnly &&
@@ -107,12 +99,9 @@ class _MissingBodyState extends State<MissingBody> {
     if (base.isEmpty) {
       return const SliverToBoxAdapter(child: AllOwnedPanel());
     }
-    final series = _series;
     final shown = [
       for (final m in base)
-        if ((series == null || m.series == series) &&
-            _filters.allows(m, wishlisted: collection.isWishlisted(m.id)))
-          m,
+        if (_filters.allows(m, wishlisted: collection.isWishlisted(m.id))) m,
     ];
     final roomy = UiScale.isRoomy(context);
     return SliverMainAxisGroup(
@@ -144,12 +133,6 @@ class _MissingBodyState extends State<MissingBody> {
                     ),
                   ),
                 ),
-                if (series != null)
-                  SeriesFilterBar(
-                    catalog: catalog,
-                    series: series,
-                    onClear: () => setState(() => _series = null),
-                  ),
                 MissingFilterChips(
                   filters: _filters,
                   onChanged: (next) => setState(() => _filters = next),
@@ -194,10 +177,8 @@ class _MissingBodyState extends State<MissingBody> {
                   PencilButton(
                     label: Strings.showAll,
                     primary: false,
-                    onPressed: () => setState(() {
-                      _series = null;
-                      _filters = const MissingFilters();
-                    }),
+                    onPressed: () =>
+                        setState(() => _filters = const MissingFilters()),
                   ),
                 ],
               ),

@@ -160,7 +160,7 @@ void main() {
         'I kopien: 3 krus, 0 på ønskelisten, 1 bilde.',
       );
       expect(Strings.retiredIn(2019), 'Utgått 2019');
-      expect(Strings.shelfSeriesFilter('Natt'), 'Serie: Natt');
+      expect(Strings.seriesCount(6, 12), 'Du har 6 av 12');
     });
 
     test('keeps the function texts working in every language', () {

@@ -1012,8 +1012,8 @@ class MugPainter extends PencilPiecePainter {
     );
   }
 
-  @override
-  Path? draw(Canvas canvas, Size size) {
+  /// How the mug of [_geometry] is put in its box.
+  static Matrix4 _place(PencilMugShape shape, Size size, bool dieCut) {
     final (body0, handle0, rim0) = _geometry(shape);
     final bb = body0
         .getBounds()
@@ -1024,7 +1024,7 @@ class MugPainter extends PencilPiecePainter {
       (box.width - 6) / bb.width,
       (box.height - 6) / bb.height,
     );
-    final m = Matrix4.identity()
+    return Matrix4.identity()
       ..translateByDouble(
         box.center.dx - bb.center.dx * k,
         // A die-cut mug stands on the foot of its box.
@@ -1035,6 +1035,23 @@ class MugPainter extends PencilPiecePainter {
         1,
       )
       ..scaleByDouble(k, k, 1, 1);
+  }
+
+  /// The edge of a die-cut mug of [shape] in [size], without its paper margin:
+  /// the body and the handle in one, and the hole in the handle.
+  static Path edgeOf(PencilMugShape shape, Size size) {
+    final (body, handle, rim) = _geometry(shape);
+    return Path.combine(
+      PathOperation.union,
+      Path.combine(PathOperation.union, body, Path()..addOval(rim)),
+      handle,
+    ).transform(_place(shape, size, true).storage);
+  }
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final (body0, handle0, rim0) = _geometry(shape);
+    final m = _place(shape, size, dieCut);
     final bodyU = Path.combine(
       PathOperation.union,
       body0,

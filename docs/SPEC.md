@@ -233,8 +233,15 @@ Made by the owner on 2026-12-03 unless noted.
   and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
   have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
   opened from the shelf and from Missing, which has no search field of its own.
+- **The page of a series** (owner, 2026-12-22): every mug of one series on shelves, by year, in a place that never
+  changes. A mug the user has stands in full colour with the tick; a missing one is a pale picture in a dashed line, in
+  its own place. Whole name and year under each. The top says "You have 6 of 12". A tap on a mug opens its page; on a
+  missing one a card with "I have it", "I want it", "More about this mug" and Close, and Undo after a mark. Over 12 mugs
+  there is "Show only the missing", with "See the whole series" back in its place. Opened from the series row in
+  Overview, "See the whole series" on the mug page and the series line in Find a mug (from 3 letters of its name); Back
+  returns to where the user was. It replaces the shelf and the Missing list filtered to a series.
 - **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
-  shelf scrolls (on a screen under 480 dp high they scroll with it), also on a shelf filtered to a series. The ghost
+  shelf scrolls (on a screen under 480 dp high they scroll with it). The ghost
   mug stays. The empty shelf has its own two buttons instead of these.
 - **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug and "Add a mug", the empty shelf, the
   camera's download page) and "Find a mug" (shelf, Missing) open the same page, and Back returns to where the

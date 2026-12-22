@@ -20,6 +20,7 @@ void main() {
     'catalog': AppRoutes.missing,
     'overview': AppRoutes.overview,
     'mug': AppRoutes.mug('vd-1991-lantern'),
+    'series': AppRoutes.series('Valley Days'),
     'settings': AppRoutes.settings,
     'safe': AppRoutes.safe,
     'pictures': AppRoutes.pictures,

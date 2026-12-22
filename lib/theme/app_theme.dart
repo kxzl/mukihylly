@@ -502,6 +502,12 @@ abstract final class HomeBookTokens {
   static const double ghostAlpha = 0.55;
   static const double ghostScale = 0.82;
 
+  /// The page of a series: how strong the picture of a missing mug is and the
+  /// dashed line round it, and the size of the tick or heart on a mug.
+  static const double missingPale = 0.42;
+  static const double missingLine = 0.85;
+  static const double seriesBadge = 28;
+
   /// The picture of a Not yet owned row, and the room its row needs round it.
   static const double missingMug = 72;
   static const double missingRowPad = 8;

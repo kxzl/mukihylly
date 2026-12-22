@@ -18,8 +18,8 @@ import 'printed.dart';
 /// One series on the floor: its name and "N of M" printed, then a mini step
 /// with one tiny mug per mug of the series in the series colour, standing on
 /// it. A mug the user owns is filled; one still missing is only the pencil
-/// outline. The whole row is the button that opens the series: on the shelf,
-/// or in Not yet owned when none of it is owned. The mugs are decoration, so a screen reader gets the name and the count.
+/// outline. The whole row is the button that opens the page of the series. The
+/// mugs are decoration, so a screen reader gets the name and the count.
 ///
 /// The text is printed on the page; only the step and its mugs stand up
 /// ([StandUp], one per row, in row order). The first row can hold a critter

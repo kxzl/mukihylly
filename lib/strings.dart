@@ -160,20 +160,48 @@ abstract final class Strings {
   /// Sticker on a shelf mug that has extra copies: "x2" for two in all.
   static String copiesBadge(int copies) => 'x$copies';
 
-  /// The shelf is filtered to one series: the chip text.
-  static String shelfSeriesFilter(String series) =>
-      _f('shelfSeriesFilter', 'Series: {series}', {'series': series});
+  // The page of one series.
 
-  /// Tooltip of the cross on the series chip.
-  static String get shelfSeriesClear =>
-      _t('shelfSeriesClear', 'Show every series');
+  /// Top of the page of a series: how many of its mugs the user has.
+  static String seriesCount(int owned, int total) => _f(
+    'seriesCount',
+    'You have {owned} of {total}',
+    {'owned': owned, 'total': total},
+  );
 
-  /// The shelf is filtered to a series the user owns no mug of.
-  static String get shelfSeriesEmpty =>
-      _t('shelfSeriesEmpty', 'You do not own a mug from this series yet.');
+  /// The same when none is missing; [total] is at least 2.
+  static String seriesAll(int total) =>
+      _f('seriesAll', 'You have all {total}', {'total': total});
 
-  /// Button on a series with none of the user's mugs.
-  static String get showAllMine => _t('showAllMine', 'Show all my mugs');
+  /// The state of one mug the user does not have, on the page of its series.
+  static String get isMissing => _t('isMissing', 'Missing');
+
+  /// Button over a long series.
+  static String get showOnlyMissing =>
+      _t('showOnlyMissing', 'Show only the missing');
+
+  /// The state after [showOnlyMissing].
+  static String get onlyMissingShown =>
+      _t('onlyMissingShown', 'Only the missing mugs are shown.');
+
+  /// Button on the page of a mug, and the way back from [showOnlyMissing].
+  static String get seeWholeSeries =>
+      _t('seeWholeSeries', 'See the whole series');
+
+  /// Button in Find a mug, when the search names a series.
+  static String seeSeries(String series) =>
+      _f('seeSeries', 'See the whole series: {series}', {'series': series});
+
+  /// Button that opens the page of a missing mug.
+  static String get moreAboutMug => _t('moreAboutMug', 'More about this mug');
+
+  /// The page of a series that is no longer in the catalog.
+  static String get seriesNotFound =>
+      _t('seriesNotFound', 'This series was not found.');
+
+  /// Slip with Undo after a mug was marked on the page of its series.
+  static String toastOwnedName(String name) =>
+      _f('toastOwnedName', '{name} is on the shelf!', {'name': name});
 
   // Mug detail.
 

@@ -462,6 +462,7 @@ const Map<String, String> stringsNb = {
   // First start.
   'addFirstTitle': 'Legg til ditt første krus',
   'addCameraNeeds': 'Kameraet må lære seg krusene først ({size}).',
+  'kilobytes': '{kb} kB',
   'megabytes': '{mb} MB',
   'scanSign': 'Kamera',
   'scanGetTitle': 'Kameraet må lære seg krusene først',

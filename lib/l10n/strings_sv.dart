@@ -468,6 +468,7 @@ const Map<String, String> stringsSv = {
   // First start.
   'addFirstTitle': 'Lägg till din första mugg',
   'addCameraNeeds': 'Kameran måste först lära känna muggarna ({size}).',
+  'kilobytes': '{kb} kB',
   'megabytes': '{mb} MB',
   'scanSign': 'Kamera',
   'scanGetTitle': 'Kameran måste först lära känna muggarna',

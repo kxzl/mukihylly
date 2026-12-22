@@ -456,6 +456,7 @@ const Map<String, String> stringsFi = {
   // First start.
   'addFirstTitle': 'Lisää ensimmäinen muki',
   'addCameraNeeds': 'Kameran pitää ensin oppia tuntemaan mukit ({size}).',
+  'kilobytes': '{kb} kt',
   'megabytes': '{mb} Mt',
   'scanSign': 'Kamera',
   'scanGetTitle': 'Kameran pitää ensin oppia tuntemaan mukit',

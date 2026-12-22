@@ -138,6 +138,7 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
                 label: '${Strings.ownedPickDay}: ${Strings.date(_date)}',
                 primary: false,
                 index: 1,
+                maxLines: 3,
                 onPressed: _pickDay,
               ),
             ),

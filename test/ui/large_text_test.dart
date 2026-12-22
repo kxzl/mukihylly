@@ -173,6 +173,37 @@ void main() {
     }
   });
 
+  testWidgets('the chosen day is whole on its button', (tester) async {
+    final context = await _host(tester);
+    final scaled = MediaQuery.of(
+      context,
+    ).copyWith(textScaler: const TextScaler.linear(1.3));
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (_) => MediaQuery(
+          data: scaled,
+          child: Center(
+            child: SizedBox(
+              width: 260,
+              child: OwnedSinceSheet(
+                current: OwnedSince.exact(DateTime(2026, 11, 28)),
+                added: DateTime(2026, 11, 28),
+                today: DateTime(2026, 12, 22),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey('owned-pick-day'));
+    final words = tester.renderObject<RenderParagraph>(
+      find.descendant(of: button, matching: find.byType(RichText)),
+    );
+    expect(words.didExceedMaxLines, isFalse);
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

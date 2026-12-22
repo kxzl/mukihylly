@@ -1220,7 +1220,7 @@ abstract final class Strings {
   static String get menuAction => _t('menuAction', 'Quick actions');
 
   /// Quick actions menu: own the mug.
-  static String get menuMarkOwned => _t('menuMarkOwned', 'Mark as owned');
+  static String get menuMarkOwned => _t('menuMarkOwned', 'I have this mug');
 
   /// Quick actions menu: an owned mug goes to the wishlist instead.
   static String get menuMoveToWishlist =>
@@ -1231,10 +1231,10 @@ abstract final class Strings {
       _t('menuRemoveOwned', 'Remove from my shelf');
 
   /// Tooltip of the heart on a mug that is not on the wishlist.
-  static String get wishAdd => _t('wishAdd', 'Add to wishlist');
+  static String get wishAdd => _t('wishAdd', 'Put on my wishlist');
 
   /// Tooltip of the heart on a mug that is on the wishlist.
-  static String get wishRemove => _t('wishRemove', 'Remove from wishlist');
+  static String get wishRemove => _t('wishRemove', 'Take off my wishlist');
 
   // Mug detail: marks, value and copies.
 
@@ -1435,6 +1435,14 @@ abstract final class Strings {
   static String get removedWishHere =>
       _t('removedWishHere', 'Removed from your wishlist.');
 
+  /// What a screen reader hears for [removedHere] or [removedWishHere]
+  /// ([removed]).
+  static String removedSpoken(String removed) => _f(
+    'removedSpoken',
+    '{removed} You can undo this until you leave this page.',
+    {'removed': removed},
+  );
+
   /// Under [removedHere] and [removedWishHere].
   static String get undoUntilLeave =>
       _t('undoUntilLeave', 'You can undo this until you leave this page.');
@@ -1443,7 +1451,7 @@ abstract final class Strings {
   static String get howMany => _t('howMany', 'How many');
 
   /// Under [howMany].
-  static String get howManyHint => _t('howManyHint', 'All of them together');
+  static String get howManyHint => _t('howManyHint', 'In total');
 
   /// Label of the value the user types.
   static String get worth => _t('worth', 'Worth');

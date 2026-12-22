@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../logic/easter_eggs.dart';
+import '../../data/collection_store.dart';
 import '../../models/collection_entry.dart';
 import '../../strings.dart';
 import '../collection_scope.dart';
@@ -40,6 +41,14 @@ void removeMark(BuildContext context, String mugId) {
   _removed[store] = (mugId: mugId, entry: old, note: note);
 }
 
+/// The entry that a "removed" note still up could put back on [mugId], or null.
+/// The mug page takes the Undo over from the note with it.
+CollectionEntry? removedByNote(CollectionStore store, String mugId) {
+  final last = _removed[store];
+  if (last == null || last.mugId != mugId || last.note.isGone) return null;
+  return store.value.entryOf(mugId) == null ? last.entry : null;
+}
+
 /// Sets [mark] on the mug, or removes it if the mug already has that mark, and
 /// pins a sticky note. Setting a mark while the mug's "removed" note is still
 /// up brings the removed entry back first. Moving an owned mug to the wishlist
@@ -59,13 +68,15 @@ void toggleMark(
     removeMark(context, mugId);
     return;
   }
+  // Before anything comes back: the Undo of a move to the wishlist is only for
+  // a mug that was on the shelf at the tap, not one removed on purpose.
+  final wasOwned = store.value.markOf(mugId) == Mark.owned;
   final last = _removed[store];
   if (last != null && last.mugId == mugId && !last.note.isGone) {
     // Does nothing if the mug has a mark again.
     store.restore(mugId, last.entry);
     last.note.dismiss();
   }
-  final wasOwned = store.value.markOf(mugId) == Mark.owned;
   store.mark(mugId, mark);
   switch (mark) {
     case Mark.owned:

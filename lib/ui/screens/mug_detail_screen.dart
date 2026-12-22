@@ -68,6 +68,26 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
   String get mugId => widget.mugId;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takeOverNote());
+  }
+
+  /// No note from the page before lies over this page's buttons. When it was
+  /// the "removed" note of this mug, its Undo moves into the page.
+  void _takeOverNote() {
+    if (!mounted) return;
+    final store = CollectionScope.storeOf(context);
+    final entry = removedByNote(store, mugId);
+    if (entry != null) {
+      // Before the note lets go, so the photo is never without a holder.
+      final release = store.undoHolds.hold(mugId);
+      setState(() => _undo = (entry: entry, release: release));
+    }
+    StickyNoteToast.dismissAction(context);
+  }
+
+  @override
   void didUpdateWidget(MugDetailScreen old) {
     super.didUpdateWidget(old);
     if (old.mugId != widget.mugId) _forget();
@@ -581,8 +601,10 @@ class _UndoCardState extends State<_UndoCard> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final removed = widget.mark == Mark.owned
+        ? Strings.removedHere
+        : Strings.removedWishHere;
     return Semantics(
-      liveRegion: true,
       container: true,
       explicitChildNodes: true,
       child: PencilCard(
@@ -593,11 +615,14 @@ class _UndoCardState extends State<_UndoCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.s,
           children: [
-            Text(
-              widget.mark == Mark.owned
-                  ? Strings.removedHere
-                  : Strings.removedWishHere,
-              style: text.titleMedium,
+            // The live region is on the text, so it is announced, with
+            // the Undo it offers.
+            Semantics(
+              liveRegion: true,
+              label: Strings.removedSpoken(removed),
+              child: ExcludeSemantics(
+                child: Text(removed, style: text.titleMedium),
+              ),
             ),
             PencilButton(
               key: const ValueKey('page-undo'),
@@ -606,7 +631,9 @@ class _UndoCardState extends State<_UndoCard> {
               label: Strings.undo,
               onPressed: widget.onUndo,
             ),
-            Text(Strings.undoUntilLeave, style: text.bodyMedium),
+            ExcludeSemantics(
+              child: Text(Strings.undoUntilLeave, style: text.bodyMedium),
+            ),
           ],
         ),
       ),
@@ -1260,12 +1287,12 @@ class _HowMany extends StatelessWidget {
           ? Align(alignment: AlignmentDirectional.centerEnd, child: stepper)
           : stepper,
     );
-    // From three extra copies a small tower of paper mugs stands under it.
-    if (extra < CopiesTower.minCopies) return row;
+    // From three mugs a small tower of paper mugs stands under it.
+    if (extra + 1 < CopiesTower.minCopies) return row;
     return Column(
       children: [
         row,
-        CopiesTower(copies: extra),
+        CopiesTower(copies: extra + 1),
       ],
     );
   }

@@ -310,6 +310,22 @@ void main() {
       );
     });
 
+    testWidgets('the chip has no clock while a screen reader is on', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpScan(tester, matcher: ScriptedMatcher([sure('alpha')]));
+      await shoot(tester);
+      await waitCount(tester, 1);
+      await tester.pump();
+      await tester.pump(const Duration(hours: 1));
+      expect(chip, findsOneWidget);
+    });
+
     testWidgets('the chip goes after a few seconds', (tester) async {
       final w = await pumpScan(
         tester,

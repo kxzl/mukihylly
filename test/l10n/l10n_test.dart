@@ -91,7 +91,7 @@ void main() {
     test('translates the value hint and the currency state in nb', () {
       L10n.setLanguage('nb');
 
-      expect(Strings.worthHint('NOK'), 'For ett krus, i NOK');
+      expect(Strings.worthHint('NOK'), 'Per krus, i NOK');
       expect(Strings.worthHint('NOK'), isNot(startsWith('For one')));
       expect(Strings.currencyState('SEK'), 'Verdier vises i SEK');
     });

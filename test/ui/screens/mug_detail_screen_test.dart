@@ -180,6 +180,104 @@ void main() {
       await pumpFull(tester, Mark.owned);
       await tester.ensureVisible(removeLine);
       expect(tester.getSize(removeLine).height, greaterThanOrEqualTo(48));
+      await tapAndSettle(tester, removeLine);
+      expect(tester.getSize(pageUndo).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('a screen reader is told of the removal and of the Undo', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpFull(tester, Mark.owned);
+      await tapAndSettle(tester, removeLine);
+      final node = find.bySemanticsLabel(
+        Strings.removedSpoken(Strings.removedHere),
+      );
+      expect(node, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(node)
+            .getSemanticsData()
+            .flagsCollection
+            .isLiveRegion,
+        isTrue,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('leave, come back, "I have this mug": a fresh entry', (
+      tester,
+    ) async {
+      final store = await pumpFull(tester, Mark.owned);
+      await tapAndSettle(tester, removeLine);
+      await leavePage(tester);
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.mug('alpha'));
+      await tester.pumpAndSettle();
+      expect(pageUndo, findsNothing);
+
+      await tapAndSettle(tester, owned);
+      final now = store.value.entryOf('alpha')!;
+      expect(now.mark, Mark.owned);
+      expect(now.note, isNull);
+      expect(now.value, isNull);
+      expect(now.photo, isNull);
+      expect(now.duplicates, 0);
+    });
+
+    for (final (name, id) in [('another mug', 'beta'), ('its mug', 'alpha')]) {
+      testWidgets(
+        'a list\'s removed note does not lie over the page of $name',
+        (tester) async {
+          tester.view.physicalSize = const Size(360 * 2, 640 * 2);
+          tester.view.devicePixelRatio = 2;
+          addTearDown(tester.view.reset);
+          final store = fakeCollection(entries: {'alpha': full(Mark.owned)});
+          addTearDown(store.dispose);
+          await tester.pumpWidget(
+            MukihyllyApp(
+              repository: fakeRepository(catalog: fixtureCatalog()),
+              collection: store,
+            ),
+          );
+          await tester.pumpAndSettle();
+          removeMark(tester.element(find.byType(Text).first), 'alpha');
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.undo), findsOneWidget);
+
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .pushNamed(AppRoutes.mug(id));
+          await tester.pumpAndSettle();
+          expect(find.byType(StickyNoteToast), findsNothing);
+
+          if (id == 'alpha') {
+            // The Undo is now the page's own, and holds the photo.
+            expect(store.undoHolds.holds('alpha'), isTrue);
+            await tapAndSettle(tester, pageUndo);
+            expect(store.value.entryOf('alpha'), full(Mark.owned));
+          } else {
+            expect(store.undoHolds.holds('alpha'), isFalse);
+            await tapAndSettle(tester, wishlist);
+            expect(store.value.markOf('beta'), Mark.wishlist);
+            expect(store.value.entryOf('alpha'), isNull);
+          }
+        },
+      );
+    }
+
+    testWidgets('the wishlist tap after a list removal offers no way back '
+        'to the shelf', (tester) async {
+      final store = await pumpFull(tester, Mark.owned);
+      final context = tester.element(state);
+      removeMark(context, 'alpha');
+      await tester.pumpAndSettle();
+      toggleMark(context, 'alpha', Mark.wishlist);
+      await tester.pumpAndSettle();
+      expect(store.value.markOf('alpha'), Mark.wishlist);
+      expect(find.text(Strings.movedToWishlist), findsNothing);
+      expect(find.text(Strings.undo), findsNothing);
     });
 
     testWidgets('"I have this mug" during a list\'s removed note restores', (
@@ -557,8 +655,15 @@ void main() {
       );
       expect(find.text('NOK'), findsOneWidget);
       // The hint names the currency of the field, not a fixed EUR.
-      expect(find.text(Strings.worthHint('NOK')), findsNothing);
       expect(find.text(Strings.forOneMug), findsOneWidget);
+      // A screen reader hears the currency with the field.
+      final handle = tester.ensureSemantics();
+      await tester.pump();
+      expect(
+        tester.getSemantics(valueField).getSemanticsData().hint,
+        Strings.worthHint('NOK'),
+      );
+      handle.dispose();
 
       await tester.enterText(valueField, '232');
       final e = store.value.entryOf('alpha')!;

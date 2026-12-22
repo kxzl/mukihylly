@@ -18,8 +18,8 @@ abstract final class MotionSpecs {
   static const Duration noteHoldUndo = Duration(milliseconds: 10000);
 
   /// How long a slip with a rubber stamp stays: the stamp lands after the slip
-  /// is up, so the slip keeps its 1.8 s after that.
-  static const Duration noteHoldStamp = Duration(milliseconds: 2200);
+  /// is up, so the slip keeps the time of an info toast after that.
+  static const Duration noteHoldStamp = Duration(milliseconds: 4400);
 
   /// The stamp comes down onto the slip: scale from [stampScale] to 1, tilt
   /// from [stampTiltFrom] degrees.

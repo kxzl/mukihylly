@@ -108,6 +108,15 @@ class StickyNoteToast extends StatefulWidget {
     return handle != null && !handle.isGone;
   }
 
+  /// Takes away at once the slip with a button that is showing on the nearest
+  /// [Overlay] of [context], if there is one: a page whose own buttons it would
+  /// lie over calls this as it opens. A slip with no button takes no touches
+  /// and stays.
+  static void dismissAction(BuildContext context) {
+    final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
+    if (handle != null && handle._hasAction) handle._remove();
+  }
+
   /// Shows a slip on the nearest [Overlay], near the bottom of the screen, so
   /// it never covers the title sign or the scene at the top of a page. Shown
   /// from inside a book page with tabs, it stands [BookTabs.insetOf] higher,
@@ -181,7 +190,13 @@ class StickyNoteToast extends StatefulWidget {
         );
       },
     );
-    handle = StickyNoteToastHandle._(overlay, entry, key, onGone);
+    handle = StickyNoteToastHandle._(
+      overlay,
+      entry,
+      key,
+      onGone,
+      onAction != null,
+    );
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
@@ -196,9 +211,16 @@ class StickyNoteToast extends StatefulWidget {
 
 /// Lets the caller peel a shown note off early, or find out it is gone.
 class StickyNoteToastHandle {
-  StickyNoteToastHandle._(this._overlay, this._entry, this._key, this._onGone);
+  StickyNoteToastHandle._(
+    this._overlay,
+    this._entry,
+    this._key,
+    this._onGone,
+    this._hasAction,
+  );
 
   final VoidCallback? _onGone;
+  final bool _hasAction;
 
   final OverlayState _overlay;
   final OverlayEntry _entry;

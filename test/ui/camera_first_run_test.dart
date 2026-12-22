@@ -64,6 +64,34 @@ void main() {
     });
   }
 
+  /// Two minutes of checks, one at a time.
+  Future<void> waitLong(WidgetTester tester) async {
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 3));
+    }
+    await tester.pump();
+  }
+
+  testWidgets('after two minutes it says still not ready, and goes on', (
+    tester,
+  ) async {
+    final segmenter = _Checkable(SegmenterState.downloading);
+    await live.openLive(tester, [
+      live.always(const FrameUnavailable(FrameTimings())),
+    ], segmenter: segmenter);
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.text(Strings.scanStillNotReady), findsNothing);
+    await waitLong(tester);
+    expect(find.text(Strings.scanStillNotReady), findsOneWidget);
+    expect(find.text(Strings.scanGettingReady), findsNothing);
+    expect(find_, findsOneWidget);
+    segmenter.state = SegmenterState.ready;
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanStillNotReady), findsNothing);
+    expect(find.text(Strings.scanHint), findsOneWidget);
+  });
+
   testWidgets('a model that can never come keeps the old text', (tester) async {
     final segmenter = _Checkable(SegmenterState.downloading);
     await live.openLive(tester, [
@@ -115,6 +143,22 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(pipeline.made, 2);
+      expect(photo.keep, findsOneWidget);
+    });
+
+    testWidgets('after two minutes it says still not ready, and goes on', (
+      tester,
+    ) async {
+      final segmenter = _Checkable(SegmenterState.downloading);
+      final w = await open(tester, segmenter);
+      final pipeline = w.pipeline as FakePipeline;
+      await waitLong(tester);
+      expect(find.text(Strings.photoStillNotReady), findsOneWidget);
+      expect(photo.asIs, findsOneWidget);
+      segmenter.state = SegmenterState.ready;
+      pipeline.result = PhotoReady(tinyPng());
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
       expect(photo.keep, findsOneWidget);
     });
 

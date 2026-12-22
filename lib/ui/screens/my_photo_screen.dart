@@ -74,6 +74,15 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
 
   static const Duration _moduleCheckEvery = Duration(seconds: 3);
 
+  /// Checks made on this page. After [_moduleSlowAfter] of them, about two
+  /// minutes, the text says it is still not ready.
+  int _moduleChecks = 0;
+  static const int _moduleSlowAfter = 40;
+
+  String get _waitText => _moduleChecks < _moduleSlowAfter
+      ? Strings.photoGettingReady
+      : Strings.photoStillNotReady;
+
   @override
   void initState() {
     super.initState();
@@ -98,24 +107,30 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
   /// while the user still sees "getting ready".
   void _waitForModule(File shot) {
     _moduleTimer?.cancel();
-    _moduleTimer = Timer(_moduleCheckEvery, () async {
-      final segmenter = _pipeline?.segmenter;
-      final state = segmenter is CheckableSegmenter
-          ? await segmenter.check()
-          : null;
-      // Retaken or used as it is meanwhile: nothing to go on with.
-      if (!mounted || _step != _Step.choice || !identical(shot, _shot)) return;
-      switch (state) {
-        case SegmenterState.ready:
-          await _process();
-        case SegmenterState.downloading:
-          _waitForModule(shot);
-        case SegmenterState.unavailable:
-          _choose(Strings.photoNoCutout);
-        case null:
-          return;
-      }
+    _moduleTimer = Timer(_moduleCheckEvery, () {
+      _moduleChecks++;
+      _checkModule(shot);
     });
+  }
+
+  Future<void> _checkModule(File shot) async {
+    final segmenter = _pipeline?.segmenter;
+    final state = segmenter is CheckableSegmenter
+        ? await segmenter.check()
+        : null;
+    // Retaken or used as it is meanwhile: nothing to go on with.
+    if (!mounted || _step != _Step.choice || !identical(shot, _shot)) return;
+    switch (state) {
+      case SegmenterState.ready:
+        await _process();
+      case SegmenterState.downloading:
+        if (_message != _waitText) setState(() => _message = _waitText);
+        _waitForModule(shot);
+      case SegmenterState.unavailable:
+        _choose(Strings.photoNoCutout);
+      case null:
+        return;
+    }
   }
 
   @override
@@ -199,7 +214,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       case PhotoTimedOut():
         _choose(Strings.photoCutoutSlow);
       case PhotoUnavailable(downloading: true):
-        _choose(Strings.photoGettingReady);
+        _choose(_waitText);
         _waitForModule(shot);
       case PhotoUnavailable():
         _choose(Strings.photoNoCutout);

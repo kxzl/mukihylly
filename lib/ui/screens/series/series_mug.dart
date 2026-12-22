@@ -152,7 +152,7 @@ class SeriesMugName extends StatelessWidget {
               ),
               if (mug.year case final year?)
                 Text(
-                  '$year',
+                  year.toString(),
                   textAlign: TextAlign.center,
                   style: pencilLabelStyle(
                     context,

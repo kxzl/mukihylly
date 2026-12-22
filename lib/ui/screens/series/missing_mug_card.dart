@@ -59,7 +59,7 @@ class _MissingMugCard extends StatelessWidget {
             style: style.sectionTitle.copyWith(color: ink),
           ),
         ),
-        if (mug.year case final year?) Text('$year', style: line),
+        if (mug.year case final year?) Text(year.toString(), style: line),
         if (known) Text(Strings.youDoNotHaveIt, style: line),
         if (wished) Text(Strings.onYourWishlist, style: line),
       ],

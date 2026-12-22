@@ -376,17 +376,8 @@ class _ScanScreenState extends State<ScanScreen>
     super.dispose();
   }
 
-  /// True from the camera's opening until it was zoomed for the scan: a
-  /// camera opened again (after the app was away) starts unzoomed.
-  bool _zoomDue = true;
-
   @override
   void cameraPhaseChanged() {
-    if (phase == CameraPhase.opening) _zoomDue = true;
-    if (phase == CameraPhase.ready && _zoomDue) {
-      _zoomDue = false;
-      unawaited(_camera.setZoom(ScanCamera.zoom));
-    }
     _syncStream();
   }
 

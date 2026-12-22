@@ -189,10 +189,6 @@ class FakeFramesGateway implements CameraGateway {
     _onFrame = null;
   }
 
-  /// The fake frames are drawn for the outline as it is: no zoom.
-  @override
-  Future<double> setZoom(double level) async => 1;
-
   @override
   Future<void> dispose() async {
     _timer?.cancel();

@@ -60,11 +60,6 @@ abstract interface class CameraGateway {
   /// Ends the live stream. Safe when it is not running.
   Future<void> stopFrames();
 
-  /// Zooms the open camera to [level] (1 is none), kept within what the
-  /// camera allows, and returns the zoom set. Never throws: a camera that
-  /// cannot zoom stays as it is (and returns 1).
-  Future<double> setZoom(double level);
-
   /// Releases the camera. Safe to call twice and when never opened.
   Future<void> dispose();
 }
@@ -257,27 +252,6 @@ class PluginCameraGateway implements CameraGateway {
       _streaming = false;
       diagnostics?.set('camera error', '${e.code}: ${e.description}');
       throw mapCameraException(e);
-    }
-  }
-
-  @override
-  Future<double> setZoom(double level) async {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return 1;
-    try {
-      final low = await controller.getMinZoomLevel();
-      final high = await controller.getMaxZoomLevel();
-      final zoom = level.clamp(low, high).toDouble();
-      await controller.setZoomLevel(zoom);
-      diagnostics?.set(
-        'zoom',
-        '${zoom.toStringAsFixed(2)} (asked ${level.toStringAsFixed(2)}, '
-            'range ${low.toStringAsFixed(2)}..${high.toStringAsFixed(2)})',
-      );
-      return zoom;
-    } on plugin.CameraException catch (e) {
-      diagnostics?.set('zoom', 'failed: ${e.code}: ${e.description}');
-      return 1;
     }
   }
 

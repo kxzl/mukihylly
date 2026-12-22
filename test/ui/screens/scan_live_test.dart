@@ -15,7 +15,6 @@ import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/frame_gate.dart';
 import 'package:mukihylly/logic/mask_check.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
-import 'package:mukihylly/logic/outline_region.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -425,11 +424,6 @@ void main() {
       // The loop runs again.
       expect(rig.camera.streaming, isTrue);
       await tester.pump(const Duration(seconds: 5));
-    });
-
-    testWidgets('the camera is zoomed in for the scan', (tester) async {
-      final rig = await openLive(tester, [always(matched(run('alpha')))]);
-      expect(rig.camera.zoom, ScanCamera.zoom);
     });
 
     testWidgets(

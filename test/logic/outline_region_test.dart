@@ -32,9 +32,8 @@ void main() {
     expect(region.top, closeTo((r.top - grownY) / 800, 1e-9));
   });
 
-  test('a big outline at 1x, and the crop follows it', () {
+  test('a big outline, and the crop follows it', () {
     expect(OutlineGeometry.widthShare, 0.9);
-    expect(ScanCamera.zoom, 1.0);
     // A 19.5:9 phone, 16:9 stream: the crop covers the outline's area.
     const view = Size(384, 777);
     final r = OutlineGeometry.outlineRect(view);

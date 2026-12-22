@@ -76,15 +76,6 @@ class FakeCameraGateway implements CameraGateway {
     _onFrame = null;
   }
 
-  /// The last zoom asked for ([setZoom]), or null.
-  double? zoom;
-
-  @override
-  Future<double> setZoom(double level) async {
-    zoom = level;
-    return level;
-  }
-
   @override
   Future<void> dispose() async {
     disposes++;

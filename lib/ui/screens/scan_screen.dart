@@ -199,11 +199,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The likely mugs to pick from, and what they are for, or null.
   List<Mug>? _choices;
-  Uint8List? _choicePng;
 
   /// The picture of the list is a gallery photo ([_Confirm.gallery]).
   bool _choiceGallery = false;
-  RgbaImage? _choiceCutout;
 
   /// The open "Is this the right mug?" card, or null.
   _Confirm? _confirm;
@@ -894,9 +892,7 @@ class _ScanScreenState extends State<ScanScreen>
     } else {
       _update(() {
         _choices = mugs;
-        _choicePng = png;
         _choiceGallery = gallery;
-        _choiceCutout = null;
         _choiceVector = null;
       });
       _holdUndo(true);
@@ -1178,7 +1174,6 @@ class _ScanScreenState extends State<ScanScreen>
       _openChoices(
         c.result,
         cutout: c.cutout,
-        png: c.png,
         gallery: c.gallery,
         except: {c.mug.id},
       );
@@ -1270,7 +1265,6 @@ class _ScanScreenState extends State<ScanScreen>
   void _openChoices(
     MatchResult result, {
     RgbaImage? cutout,
-    Uint8List? png,
     bool gallery = false,
     Set<String> except = const {},
   }) {
@@ -1285,9 +1279,7 @@ class _ScanScreenState extends State<ScanScreen>
       _strip = const [];
       _stripResult = null;
       _choices = mugs;
-      _choicePng = png;
       _choiceGallery = gallery;
-      _choiceCutout = cutout;
       // Only a live look (it has a cut-out): a shutter or gallery picture is
       // not what the live scan sees.
       _choiceVector = cutout != null ? result.vector : null;
@@ -1317,15 +1309,12 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _choose(Mug mug) async {
-    final png = _choicePng;
-    final cutout = _choiceCutout;
     final vector = _choiceVector;
     final gallery = _choiceGallery;
-    if (png == null && cutout == null) return;
+    // A second tap on the closing list.
+    if (_choices == null) return;
     _update(() {
       _choices = null;
-      _choicePng = null;
-      _choiceCutout = null;
       _choiceVector = null;
       _working = true;
     });
@@ -1340,8 +1329,6 @@ class _ScanScreenState extends State<ScanScreen>
   void _noneOfThese() {
     _update(() {
       _choices = null;
-      _choicePng = null;
-      _choiceCutout = null;
       _choiceVector = null;
     });
     _holdUndo(false);

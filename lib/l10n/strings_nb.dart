@@ -484,4 +484,9 @@ const Map<String, String> stringsNb = {
   'picturesStop': 'Stopp nedlastingen',
   'picturesHere': 'Bildene er på telefonen.',
   'showAllMine': 'Vis alle krusene mine',
+  'allOwnedQuote1': 'Alle krus er funnet og trygt hjemme. Hylla di er nå et museum, og du er den stolte sjefen.',
+  'allOwnedQuote2': 'Fullt sett! Vannkokeren har fått beskjed og gruer seg allerede til mye overtid.',
+  'allOwnedQuote3': 'Komplett! Nå er det vanskeligste å velge hvilket krus som får den første kaffen i morgen.',
+  'allOwnedQuote4': 'Du har alle sammen. Et sted ber en skapdør stille om nåde.',
+  'allOwnedQuote5': 'Ikke et eneste krus igjen å lete etter. Be venner på besøk og lat som du ikke følger med på hvordan de holder de fineste.',
 };

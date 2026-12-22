@@ -90,16 +90,31 @@ abstract final class Strings {
 
   /// The easter egg shows one of these, picked at random.
   static List<String> get allOwnedQuotes => [
-    'Every mug found and home. Your shelf is now a museum, and you are the '
-        'proud curator.',
-    'Full set! The kettle has been told, and it is already bracing for a lot of '
-        'overtime.',
-    'Complete! The hard part now is choosing which mug gets the first '
-        'coffee tomorrow.',
-    'You have them all. Somewhere, a cupboard door is quietly begging for '
-        'mercy.',
-    'Not a single mug left to hunt. Invite friends over and pretend you are '
-        'not watching how they hold the good ones.',
+    _t(
+      'allOwnedQuote1',
+      'Every mug found and home. Your shelf is now a museum, and you are the '
+          'proud curator.',
+    ),
+    _t(
+      'allOwnedQuote2',
+      'Full set! The kettle has been told, and it is already bracing for a lot '
+          'of overtime.',
+    ),
+    _t(
+      'allOwnedQuote3',
+      'Complete! The hard part now is choosing which mug gets the first coffee '
+          'tomorrow.',
+    ),
+    _t(
+      'allOwnedQuote4',
+      'You have them all. Somewhere, a cupboard door is quietly begging for '
+          'mercy.',
+    ),
+    _t(
+      'allOwnedQuote5',
+      'Not a single mug left to hunt. Invite friends over and pretend you are '
+          'not watching how they hold the good ones.',
+    ),
   ];
 
   /// A number on screen. Locale formats come later.

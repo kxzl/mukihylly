@@ -490,4 +490,9 @@ const Map<String, String> stringsSv = {
   'picturesStop': 'Avbryt nedladdningen av bilder',
   'picturesHere': 'Bilderna finns i telefonen.',
   'showAllMine': 'Visa alla mina muggar',
+  'allOwnedQuote1': 'Alla muggar är hittade och hemma. Din hylla är nu ett museum, och du är dess stolta chef.',
+  'allOwnedQuote2': 'Full samling! Vattenkokaren har fått veta och laddar redan för mycket övertid.',
+  'allOwnedQuote3': 'Komplett! Nu är det svåraste att välja vilken mugg som får det första kaffet i morgon.',
+  'allOwnedQuote4': 'Du har allihop. Någonstans ber en skåpdörr tyst om nåd.',
+  'allOwnedQuote5': 'Inte en enda mugg kvar att leta efter. Bjud hem vänner och låtsas att du inte ser hur de håller i de finaste.',
 };

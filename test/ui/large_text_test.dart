@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -272,6 +273,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('series-show-all')));
     await tester.pumpAndSettle();
     expect(find.text(Strings.shelfSeriesEmpty), findsNothing);
+  });
+
+  test('the praise for a full collection is in the app language', () {
+    final english = Strings.allOwnedQuotes;
+    addTearDown(() => L10n.setLanguage('en'));
+    for (final language in ['nb', 'fi', 'sv']) {
+      L10n.setLanguage(language);
+      final quotes = Strings.allOwnedQuotes;
+      for (var i = 0; i < quotes.length; i++) {
+        expect(quotes[i], isNot(english[i]), reason: '$language $i');
+      }
+    }
   });
 
   testWidgets('a short slip keeps its small size', (tester) async {

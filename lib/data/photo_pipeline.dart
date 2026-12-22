@@ -48,7 +48,10 @@ class PhotoTimedOut extends PhotoResult {
 
 /// This phone cannot cut out a subject (see [SegmenterUnavailable]).
 class PhotoUnavailable extends PhotoResult {
-  const PhotoUnavailable();
+  const PhotoUnavailable({this.downloading = false});
+
+  /// Only for now: the model is still on its way ([SegmenterDownloading]).
+  final bool downloading;
 }
 
 /// The cutout failed on this photo (see [CutoutFailed]).
@@ -274,7 +277,7 @@ class PhotoPipeline {
       cutout = await segmenter.cut(photo).timeout(cutTimeout);
     } on SegmenterUnavailable catch (e) {
       d?.set('cutout', 'unavailable: ${e.reason}');
-      return const PhotoUnavailable();
+      return PhotoUnavailable(downloading: e is SegmenterDownloading);
     } on TimeoutException {
       // The model is most likely still downloading. The stuck call cannot be
       // cancelled, so the native client is freed: a retake starts a clean one.

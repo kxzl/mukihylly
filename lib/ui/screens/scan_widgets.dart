@@ -75,11 +75,13 @@ class _TopBar extends StatelessWidget {
     required this.count,
     required this.onClose,
     required this.onDone,
+    this.showDone = true,
   });
 
   final int count;
   final VoidCallback onClose;
   final VoidCallback? onDone;
+  final bool showDone;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +104,20 @@ class _TopBar extends StatelessWidget {
           );
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.s),
-      child: _BarLines(children: [close, ?tag, done]),
+      // Hidden, not gone: the bar lays out Done as its last child.
+      child: _BarLines(
+        children: [
+          close,
+          ?tag,
+          Visibility(
+            visible: showDone,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: done,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -246,7 +261,11 @@ class _Controls extends StatelessWidget {
     required this.onScanAgain,
     required this.onMore,
     required this.onSearch,
+    this.onFindByName,
   });
+
+  /// The other way to add a mug while the camera is getting ready, or null.
+  final VoidCallback? onFindByName;
 
   final bool busy;
 
@@ -335,6 +354,15 @@ class _Controls extends StatelessWidget {
                     ?undo,
                     if (status case (final String text, final bool working))
                       _Pill(text: text, working: working),
+                    if (onFindByName case final VoidCallback find)
+                      PencilButton(
+                        key: const ValueKey('scan-find'),
+                        glyph: PencilGlyph.search,
+                        primary: false,
+                        maxLines: 3,
+                        onPressed: find,
+                        label: Strings.addListTitle,
+                      ),
                     if (strip.isNotEmpty)
                       _Strip(
                         mugs: strip,
@@ -630,19 +658,15 @@ class _ConfirmCard extends StatelessWidget {
     );
     // Large text: a label under a picture that takes a second line would push
     // the name out of sight, so the name then goes above the pictures.
-    final half =
-        (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
+    final half = (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
     final nameFirst =
         large &&
-        [Strings.scanConfirmYours, Strings.scanConfirmCatalog].any(
-          (label) => _textWidth(context, label, text.labelLarge) > half,
-        );
+        [
+          Strings.scanConfirmYours,
+          Strings.scanConfirmCatalog,
+        ].any((label) => _textWidth(context, label, text.labelLarge) > half);
     final named = [
-      Text(
-        mug.localName,
-        textAlign: TextAlign.center,
-        style: text.titleMedium,
-      ),
+      Text(mug.localName, textAlign: TextAlign.center, style: text.titleMedium),
       if (meta != null)
         Text(meta, textAlign: TextAlign.center, style: text.bodySmall),
     ];
@@ -743,7 +767,10 @@ class _ConfirmCard extends StatelessWidget {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
-                      children: [yes(tight: large), no(tight: large)],
+                      children: [
+                        yes(tight: large),
+                        no(tight: large),
+                      ],
                     );
                   }
                   return Row(
@@ -1051,7 +1078,9 @@ class _UndoChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpacing.s,
               children: [
-                ExcludeSemantics(child: MugPicture(mug: mug, size: picture)),
+                ExcludeSemantics(
+                  child: MugPicture(mug: mug, size: picture),
+                ),
                 Flexible(child: words(TextAlign.start)),
                 undo,
               ],

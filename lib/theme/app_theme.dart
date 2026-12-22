@@ -1526,6 +1526,21 @@ abstract final class AppBars {
     systemNavigationBarDividerColor: Color(0xFF2A2732),
     systemNavigationBarIconBrightness: Brightness.light,
   );
+
+  /// Over a camera page, which is dark: light status bar icons.
+  static const SystemUiOverlayStyle camera = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  );
+
+  /// Back on the light paper after a camera page: dark status bar icons.
+  static const SystemUiOverlayStyle afterCamera = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+  );
+
   static const SystemUiOverlayStyle day = SystemUiOverlayStyle(
     statusBarColor: Color(0x40000000),
     statusBarIconBrightness: Brightness.light,

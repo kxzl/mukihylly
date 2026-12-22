@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
@@ -97,6 +99,13 @@ class MainActivity : FlutterActivity() {
      */
     private fun segment(call: MethodCall, result: MethodChannel.Result) {
         val main = Handler(Looper.getMainLooper())
+        // ML Kit words "still downloading" and "no Google Play" alike.
+        if (call.method == "playServices") {
+            result.success(
+                GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS,
+            )
+            return
+        }
         if (call.method == "release") {
             try {
                 segWorker.execute {

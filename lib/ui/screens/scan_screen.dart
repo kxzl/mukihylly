@@ -23,6 +23,7 @@ import '../../logic/mug_matcher.dart';
 import '../../logic/outline_region.dart';
 import '../../logic/rgba_image.dart';
 import '../../logic/scan_decider.dart';
+import '../../logic/subject_segmenter.dart';
 import '../../models/catalog.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
@@ -301,6 +302,13 @@ class _ScanScreenState extends State<ScanScreen>
   int _failedLooks = 0;
   int _startFailures = 0;
 
+  /// True while Google Play fetches what cuts the mug out: the screen says so,
+  /// asks every [moduleCheckEvery] and goes on by itself.
+  bool _gettingReady = false;
+  Timer? _moduleTimer;
+
+  static const Duration moduleCheckEvery = Duration(seconds: 3);
+
   /// What needs time (Google Play fetching the cut-out model) may work a
   /// little later; what is really broken is not tried for ever.
   static const Duration retryAfter = Duration(seconds: 5);
@@ -356,9 +364,58 @@ class _ScanScreenState extends State<ScanScreen>
     // mug (the first match on the phone took 600 ms, later ones 270).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(widget.services.pipeline.segmenter.warmUp());
+      unawaited(_warmSegmenter());
       unawaited(_warmMatcher());
     });
+  }
+
+  /// Warms the segmenter up, and says at once when it is not there yet: a
+  /// look, which would find out too, needs a mug held still first.
+  Future<void> _warmSegmenter() async {
+    final segmenter = widget.services.pipeline.segmenter;
+    await segmenter.warmUp();
+    if (!mounted || segmenter is! CheckableSegmenter) return;
+    if (await segmenter.check() == SegmenterState.downloading && mounted) {
+      _waitForModule();
+    }
+  }
+
+  void _waitForModule() {
+    _noticeTimer?.cancel();
+    _retryTimer?.cancel();
+    _update(() {
+      _gettingReady = true;
+      _unavailable = true;
+      _notice = null;
+      _offReason = Strings.scanGettingReady;
+    });
+    _moduleTimer?.cancel();
+    _moduleTimer = Timer(moduleCheckEvery, _checkModule);
+  }
+
+  Future<void> _checkModule() async {
+    _moduleTimer?.cancel();
+    final segmenter = widget.services.pipeline.segmenter;
+    // One that cannot be asked is simply tried again.
+    final state = segmenter is CheckableSegmenter
+        ? await segmenter.check()
+        : SegmenterState.ready;
+    if (!mounted || !_gettingReady) return;
+    switch (state) {
+      case SegmenterState.downloading:
+        _moduleTimer?.cancel();
+        _moduleTimer = Timer(moduleCheckEvery, _checkModule);
+      case SegmenterState.ready:
+        _gettingReady = false;
+        _retries = 0;
+        setState(() => _offReason = null);
+        _lookAgain();
+      case SegmenterState.unavailable:
+        setState(() {
+          _gettingReady = false;
+          _offReason = Strings.scanNoCutout;
+        });
+    }
   }
 
   /// Loads the on-device model before the first real look.
@@ -383,6 +440,7 @@ class _ScanScreenState extends State<ScanScreen>
     _undoTimer?.cancel();
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
+    _moduleTimer?.cancel();
     widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
     disposeCamera();
@@ -426,7 +484,9 @@ class _ScanScreenState extends State<ScanScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed && _unavailable) {
+    if (state == AppLifecycleState.resumed && _gettingReady) {
+      unawaited(_checkModule());
+    } else if (state == AppLifecycleState.resumed && _unavailable) {
       _retries = 0;
       _lookAgain();
     }
@@ -609,8 +669,8 @@ class _ScanScreenState extends State<ScanScreen>
         final last = decision.pill == ScanPill.done && decision.sureId == null;
         _seenAt = last ? null : _seenAt ?? started;
         _apply(decision, outcome);
-      case FrameUnavailable():
-        _stopLooking(Strings.scanNoCutout);
+      case FrameUnavailable(:final downloading):
+        downloading ? _waitForModule() : _stopLooking(Strings.scanNoCutout);
       case FrameFailed(:final why):
         diagnostics?.event('live frame failed: $why');
         if (++_failedLooks >= maxFailedLooks) {
@@ -773,8 +833,14 @@ class _ScanScreenState extends State<ScanScreen>
           _say(Strings.scanRefused);
         case PhotoTimedOut():
           _say(Strings.scanSlow);
-        case PhotoUnavailable():
-          _say(Strings.scanNoCutout);
+        case PhotoUnavailable(:final downloading):
+          if (!downloading) {
+            _say(Strings.scanNoCutout);
+          } else {
+            _waitForModule();
+            // With the camera off, the wait is told only for a photo tried.
+            if (phase == CameraPhase.failed) _say(Strings.scanGettingReady);
+          }
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);
       }
@@ -1381,15 +1447,19 @@ class _ScanScreenState extends State<ScanScreen>
         onSize: (size) => _view = size,
       ),
     };
+    // With the camera off, that it is getting ready is beside the point.
+    final offNote = _gettingReady && _notice == null && !_working
+        ? null
+        : status;
     // Below the top bar: the live controls, or why there is no camera.
     final controls = switch (phase) {
       // The status shows here too, so the gallery path has feedback.
+      // The top bar has the Close button.
       CameraPhase.failed => CameraProblem(
         failure: failure,
-        onClose: _close,
-        note: status == null
+        note: offNote == null
             ? null
-            : _StatusCard(text: status.$1, working: status.$2 && !_asking),
+            : _StatusCard(text: offNote.$1, working: offNote.$2 && !_asking),
         extra: [
           PencilButton(
             key: const ValueKey('scan-find'),
@@ -1424,6 +1494,7 @@ class _ScanScreenState extends State<ScanScreen>
         onScanAgain: _scanAgain,
         onMore: _more,
         onSearch: _openSearch,
+        onFindByName: _gettingReady && !busy ? _findByName : null,
       ),
     };
     // The readout covers the view: on only when asked for with
@@ -1439,88 +1510,92 @@ class _ScanScreenState extends State<ScanScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: Scaffold(
-        backgroundColor: colors.inkFixed,
-        body: SafeArea(
-          child: CustomMultiChildLayout(
-            delegate: _UnderBar(),
-            children: [
-              LayoutId(id: _Slot.view, child: base),
-              // Only in a phone test build; below the buttons and the undo chip.
-              if (diagnosticsReadout != null)
-                LayoutId(
-                  id: _Slot.readout,
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 80),
-                      child: FractionallySizedBox(
-                        widthFactor: 0.6,
-                        child: DiagnosticsPanel(
-                          diagnostics: diagnosticsReadout,
+      child: CameraBars(
+        child: Scaffold(
+          backgroundColor: colors.inkFixed,
+          body: SafeArea(
+            child: CustomMultiChildLayout(
+              delegate: _UnderBar(),
+              children: [
+                LayoutId(id: _Slot.view, child: base),
+                // Only in a phone test build; below the buttons and the undo chip.
+                if (diagnosticsReadout != null)
+                  LayoutId(
+                    id: _Slot.readout,
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 80),
+                        child: FractionallySizedBox(
+                          widthFactor: 0.6,
+                          child: DiagnosticsPanel(
+                            diagnostics: diagnosticsReadout,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              if (controls != null)
-                LayoutId(id: _Slot.controls, child: controls),
-              if (_choices != null || _searching || confirm != null)
+                if (controls != null)
+                  LayoutId(id: _Slot.controls, child: controls),
+                if (_choices != null || _searching || confirm != null)
+                  LayoutId(
+                    id: _Slot.scrim,
+                    child: _Scrim(
+                      // A touch beside a list closes it; the question stays.
+                      onTap: confirm != null
+                          ? null
+                          : _searching
+                          ? _closeSearch
+                          : _noneOfThese,
+                      scrimKey: _searching || confirm != null
+                          ? null
+                          : const ValueKey('scan-scrim'),
+                    ),
+                  ),
+                if (_choices case final List<Mug> mugs)
+                  LayoutId(
+                    id: _Slot.choices,
+                    child: _ChoiceSheet(
+                      mugs: mugs,
+                      onPick: _choose,
+                      onNone: _noneOfThese,
+                    ),
+                  ),
+                if (_searching)
+                  LayoutId(
+                    id: _Slot.search,
+                    child: _SearchSheet(
+                      onPick: _pickFromSearch,
+                      onClose: _closeSearch,
+                    ),
+                  ),
+                if (confirm != null)
+                  LayoutId(
+                    id: _Slot.confirm,
+                    child: _ConfirmCard(
+                      data: confirm,
+                      onYes: _confirmYes,
+                      onNo: _confirmNo,
+                      onOwn: _confirmOwn,
+                    ),
+                  ),
                 LayoutId(
-                  id: _Slot.scrim,
-                  child: _Scrim(
-                    // A touch beside a list closes it; the question stays.
-                    onTap: confirm != null
-                        ? null
-                        : _searching
-                        ? _closeSearch
-                        : _noneOfThese,
-                    scrimKey: _searching || confirm != null
-                        ? null
-                        : const ValueKey('scan-scrim'),
+                  id: _Slot.bar,
+                  child: _TopBar(
+                    count: _added.length,
+                    onClose: _close,
+                    onDone: busy ? null : _done,
+                    // With no camera and nothing added, Done is a second Close.
+                    showDone: phase != CameraPhase.failed || _added.isNotEmpty,
                   ),
                 ),
-              if (_choices case final List<Mug> mugs)
-                LayoutId(
-                  id: _Slot.choices,
-                  child: _ChoiceSheet(
-                    mugs: mugs,
-                    onPick: _choose,
-                    onNone: _noneOfThese,
+                if (chip != null && !chipInList)
+                  LayoutId(
+                    id: _Slot.undo,
+                    child: Align(alignment: Alignment.topCenter, child: chip),
                   ),
-                ),
-              if (_searching)
-                LayoutId(
-                  id: _Slot.search,
-                  child: _SearchSheet(
-                    onPick: _pickFromSearch,
-                    onClose: _closeSearch,
-                  ),
-                ),
-              if (confirm != null)
-                LayoutId(
-                  id: _Slot.confirm,
-                  child: _ConfirmCard(
-                    data: confirm,
-                    onYes: _confirmYes,
-                    onNo: _confirmNo,
-                    onOwn: _confirmOwn,
-                  ),
-                ),
-              LayoutId(
-                id: _Slot.bar,
-                child: _TopBar(
-                  count: _added.length,
-                  onClose: _close,
-                  onDone: busy ? null : _done,
-                ),
-              ),
-              if (chip != null && !chipInList)
-                LayoutId(
-                  id: _Slot.undo,
-                  child: Align(alignment: Alignment.topCenter, child: chip),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

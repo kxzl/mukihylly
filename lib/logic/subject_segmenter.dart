@@ -24,6 +24,25 @@ class SegmenterUnavailable implements Exception {
   String toString() => 'SegmenterUnavailable: $reason';
 }
 
+/// Not available yet: Google Play is still fetching the model. It works later,
+/// with internet.
+class SegmenterDownloading extends SegmenterUnavailable {
+  const SegmenterDownloading([super.reason]);
+
+  @override
+  String toString() => 'SegmenterDownloading: $reason';
+}
+
+/// Whether the phone can cut a mug out: now, after a download, or not at all.
+enum SegmenterState { ready, downloading, unavailable }
+
+/// A [SubjectSegmenter] whose model is downloaded on demand, so a screen can
+/// ask whether it has arrived.
+abstract interface class CheckableSegmenter implements SubjectSegmenter {
+  /// Never throws.
+  Future<SegmenterState> check();
+}
+
 /// The cutout ran and failed on this photo (a bad file, no subject found, the
 /// model crashed). The caller offers a retake or "use the photo as it is".
 class CutoutFailed implements Exception {

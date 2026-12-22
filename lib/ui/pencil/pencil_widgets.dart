@@ -729,10 +729,14 @@ class PencilTag extends StatelessWidget {
     this.accent,
     this.hanging = true,
     this.maxLines = 1,
+    this.textSize = AppTextSizes.tag,
   }) : assert(maxLines >= 1);
 
   final String label;
   final int index;
+
+  /// The size of the words before the phone's text settings.
+  final double textSize;
 
   /// A wash and edge hatch in this colour (a tag that marks a state). From
   /// `context.pencil.colors` (see [PencilMug]).
@@ -757,7 +761,7 @@ class PencilTag extends StatelessWidget {
     final tint = accent;
     final text = pencilLabelStyle(
       context,
-      AppTextSizes.tag,
+      textSize,
       tint == null ? style.colors.ink : style.inkOnWash(tint, style.tagWash),
     );
     final scaler = MediaQuery.textScalerOf(context);

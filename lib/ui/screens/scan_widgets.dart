@@ -93,59 +93,92 @@ class _TopBar extends StatelessWidget {
         ? null
         : Semantics(
             liveRegion: true,
-            // Smaller rather than cut between X and Done.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: PencilTag(
-                key: const ValueKey('scan-count'),
-                label: Strings.scanCount(count),
-                hanging: false,
-              ),
+            child: PencilTag(
+              key: const ValueKey('scan-count'),
+              label: Strings.scanCount(count),
+              hanging: false,
+              textSize: AppTextSizes.word,
             ),
           );
-    // Large text on a narrow phone: X and Done may not fit side by side, so
-    // what does not fit takes a second line.
-    // The width of the phone itself: the size setting shrinks the layout's.
-    final phone = MediaQuery.sizeOf(context).width * UiScale.factorOf(context);
-    final narrow = _isLarge(context) && phone < 359;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.s),
-      child: narrow
-          ? SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.s,
-                runSpacing: AppSpacing.s,
-                children: [
-                  close,
-                  // Together, so the bar is never more than two lines.
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: AppSpacing.s,
-                    children: [
-                      if (tag != null) Flexible(child: tag),
-                      done,
-                    ],
-                  ),
-                ],
-              ),
-            )
-          : Row(
-              spacing: AppSpacing.s,
-              children: [
-                close,
-                Expanded(
-                  child: tag == null
-                      ? const SizedBox.shrink()
-                      : Center(heightFactor: 1, child: tag),
-                ),
-                done,
-              ],
-            ),
+      child: _BarLines(children: [close, ?tag, done]),
     );
   }
+}
+
+/// Close at the left and Done at the right, with the count (the middle child,
+/// if any) between them where it fits whole, else on its own line below. Done
+/// takes a second line only when it does not fit beside Close, and the count
+/// then shares it where it can. Nothing is ever shrunk.
+class _BarLines extends MultiChildRenderObjectWidget {
+  const _BarLines({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBarLines();
+}
+
+class _BarParent extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderBarLines extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BarParent>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BarParent> {
+  static const double _gap = AppSpacing.s;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BarParent) child.parentData = _BarParent();
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final close = firstChild!;
+    final done = lastChild!;
+    final tag = childCount == 3 ? childAfter(close) : null;
+    for (var c = firstChild; c != null; c = childAfter(c)) {
+      c.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+    }
+    void place(RenderBox child, double x, double y) =>
+        (child.parentData! as _BarParent).offset = Offset(x, y);
+    final both = close.size.width + _gap + done.size.width <= width;
+    final between = width - close.size.width - done.size.width - 2 * _gap;
+    final inRow = tag != null && both && tag.size.width <= between;
+    var height = math.max(close.size.height, both ? done.size.height : 0.0);
+    if (inRow) height = math.max(height, tag.size.height);
+    place(close, 0, (height - close.size.height) / 2);
+    if (both) {
+      place(done, width - done.size.width, (height - done.size.height) / 2);
+    } else {
+      place(done, width - done.size.width, height + _gap);
+      height += _gap + done.size.height;
+    }
+    if (inRow) {
+      place(
+        tag,
+        close.size.width + _gap + (between - tag.size.width) / 2,
+        (height - tag.size.height) / 2,
+      );
+    } else if (tag != null &&
+        !both &&
+        tag.size.width + AppSpacing.xs + done.size.width <= width) {
+      // Beside Done on its line, so the bar stays at two lines.
+      place(tag, 0, height - (done.size.height + tag.size.height) / 2);
+    } else if (tag != null) {
+      place(tag, (width - tag.size.width) / 2, height + _gap);
+      height += _gap + tag.size.height;
+    }
+    size = constraints.constrain(Size(width, height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// The preview with the outline.
@@ -241,7 +274,26 @@ class _Controls extends StatelessWidget {
   static const double _shutter = 64;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+
+  /// Whether Gallery, beside the shutter and its word, has room for its word
+  /// on one line.
+  bool _galleryFits(BuildContext context, double width) {
+    final word = _textWidth(
+      context,
+      Strings.captureShutter,
+      Theme.of(context).textTheme.labelLarge,
+    );
+    final middle = math.max(_shutter, word + 2 * AppSpacing.s);
+    return _buttonWidth(context, Strings.scanGallery, tight: true) +
+            AppSpacing.s <=
+        (width - middle) / 2;
+  }
+
+  Widget _build(BuildContext context, double width) {
+    // Large text, or a narrow phone: Gallery gets a line of its own.
+    final stacked = _isLarge(context) || !_galleryFits(context, width);
     final gallery = PencilButton(
       key: const ValueKey('scan-gallery'),
       index: 1,
@@ -256,7 +308,7 @@ class _Controls extends StatelessWidget {
       onPressed: onShoot,
       size: _shutter,
       // Large text leaves little height for the word under it.
-      wordBeside: _isLarge(context),
+      wordBeside: stacked,
     );
     final badge = fake
         // Developer text, English only: a debug build with a fake matcher
@@ -295,8 +347,7 @@ class _Controls extends StatelessWidget {
                 ),
               ),
             ),
-          // Large text: Gallery gets a line of its own, so its word is whole.
-          if (_isLarge(context)) ...[
+          if (stacked) ...[
             ?badge,
             shutter,
             gallery,
@@ -541,30 +592,60 @@ class _ConfirmCard extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: most, maxHeight: most),
             child: AspectRatio(aspectRatio: 1, child: picture),
           ),
-          // One line under its picture: smaller rather than broken in two.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(label, style: text.labelLarge),
+          // Wraps within its own half, at the spaces. Only a word wider than
+          // the half is drawn smaller, never broken.
+          LayoutBuilder(
+            builder: (context, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: math.max(
+                  box.maxWidth,
+                  _longestWord(context, label, text.labelLarge),
+                ),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: text.labelLarge,
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
-    final no = PencilButton(
+    Widget no({required bool tight}) => PencilButton(
       key: const ValueKey('scan-confirm-no'),
       index: 1,
       primary: false,
-      // Narrow sides, as [_buttonWidth] counts them.
-      tight: large,
+      tight: tight,
       onPressed: onNo,
       label: Strings.scanConfirmNo,
     );
-    final yes = PencilButton(
+    Widget yes({required bool tight}) => PencilButton(
       key: const ValueKey('scan-confirm-yes'),
-      tight: large,
+      tight: tight,
       onPressed: onYes,
       label: Strings.scanConfirmYes,
       maxLines: 3,
     );
+    // Large text: a label under a picture that takes a second line would push
+    // the name out of sight, so the name then goes above the pictures.
+    final half =
+        (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
+    final nameFirst =
+        large &&
+        [Strings.scanConfirmYours, Strings.scanConfirmCatalog].any(
+          (label) => _textWidth(context, label, text.labelLarge) > half,
+        );
+    final named = [
+      Text(
+        mug.localName,
+        textAlign: TextAlign.center,
+        style: text.titleMedium,
+      ),
+      if (meta != null)
+        Text(meta, textAlign: TextAlign.center, style: text.bodySmall),
+    ];
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
@@ -602,8 +683,10 @@ class _ConfirmCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (nameFirst) ...named,
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.s,
                         children: [
                           side(
                             Strings.scanConfirmYours,
@@ -623,17 +706,7 @@ class _ConfirmCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Text(
-                        mug.localName,
-                        textAlign: TextAlign.center,
-                        style: text.titleMedium,
-                      ),
-                      if (meta != null)
-                        Text(
-                          meta,
-                          textAlign: TextAlign.center,
-                          style: text.bodySmall,
-                        ),
+                      if (!nameFirst) ...named,
                       SuggestedPrice(
                         key: const ValueKey('scan-confirm-price'),
                         mug: mug,
@@ -645,28 +718,39 @@ class _ConfirmCard extends StatelessWidget {
                 ),
               ),
               // Side by side wherever both words fit on one line: the name
-              // above needs the height.
+              // above needs the height. Else under each other.
               LayoutBuilder(
                 builder: (context, box) {
-                  final noNeeds = _buttonWidth(context, Strings.scanConfirmNo);
-                  final yesNeeds = _buttonWidth(
-                    context,
-                    Strings.scanConfirmYes,
-                  );
-                  if (large &&
-                      noNeeds + yesNeeds + AppSpacing.s > box.maxWidth) {
+                  final half = (box.maxWidth - AppSpacing.s) / 2;
+                  // Equal halves with the usual sides.
+                  if (!large &&
+                      _buttonWidth(context, Strings.scanConfirmNo) <= half &&
+                      _buttonWidth(context, Strings.scanConfirmYes) <= half) {
+                    return Row(
+                      spacing: AppSpacing.s,
+                      children: [
+                        Expanded(child: no(tight: false)),
+                        Expanded(child: yes(tight: false)),
+                      ],
+                    );
+                  }
+                  // Narrow sides, and each its share of the words.
+                  int needs(String word) =>
+                      _buttonWidth(context, word, tight: true).ceil() + 1;
+                  final noNeeds = needs(Strings.scanConfirmNo);
+                  final yesNeeds = needs(Strings.scanConfirmYes);
+                  if (noNeeds + yesNeeds + AppSpacing.s > box.maxWidth) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
-                      children: [yes, no],
+                      children: [yes(tight: large), no(tight: large)],
                     );
                   }
                   return Row(
                     spacing: AppSpacing.s,
                     children: [
-                      // With large text each gets its share of the words.
-                      Expanded(flex: large ? noNeeds.ceil() : 1, child: no),
-                      Expanded(flex: large ? yesNeeds.ceil() : 1, child: yes),
+                      Expanded(flex: noNeeds, child: no(tight: true)),
+                      Expanded(flex: yesNeeds, child: yes(tight: true)),
                     ],
                   );
                 },
@@ -687,28 +771,87 @@ class _ConfirmCard extends StatelessWidget {
   }
 }
 
-/// The least width at which a large-text [PencilButton] keeps [label] on one
-/// line.
-double _buttonWidth(BuildContext context, String label) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: label,
-      style: pencilLabelStyle(
-        context,
-        AppTextSizes.button,
-        context.pencil.colors.ink,
-        weight: AppFontWeights.title,
-      ),
-    ),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-  )..layout();
+/// [text] in [style] as a [Text] here would lay it out.
+TextPainter _paint(
+  BuildContext context,
+  String text,
+  TextStyle? style, {
+  double maxWidth = double.infinity,
+  int? maxLines,
+}) => TextPainter(
+  text: TextSpan(
+    text: text,
+    style: DefaultTextStyle.of(context).style.merge(style),
+  ),
+  textDirection: Directionality.of(context),
+  textScaler: MediaQuery.textScalerOf(context),
+  maxLines: maxLines,
+)..layout(maxWidth: maxWidth);
+
+/// The width of [text] on one line.
+double _textWidth(BuildContext context, String text, TextStyle? style) {
+  final painter = _paint(context, text, style);
   final width = painter.width;
   painter.dispose();
-  return math.max(
-    AppSizes.tap * 2,
-    width + 2 * (PencilTokens.buttonBand + AppSpacing.xs),
+  return width;
+}
+
+/// The least width at which no word of [text] breaks.
+double _longestWord(BuildContext context, String text, TextStyle? style) {
+  final painter = _paint(context, text, style);
+  final width = painter.minIntrinsicWidth.ceilToDouble();
+  painter.dispose();
+  return width;
+}
+
+/// Whether [text] shows whole in [maxLines] lines of [width], broken only
+/// between words.
+bool _fitsLines(
+  BuildContext context,
+  String text,
+  TextStyle? style,
+  double width,
+  int maxLines,
+) {
+  if (width <= 0 || _longestWord(context, text, style) > width) return false;
+  final painter = _paint(
+    context,
+    text,
+    style,
+    maxWidth: width,
+    maxLines: maxLines,
   );
+  final fits = !painter.didExceedMaxLines;
+  painter.dispose();
+  return fits;
+}
+
+/// The least width at which a [PencilButton] keeps [label] on one line.
+double _buttonWidth(
+  BuildContext context,
+  String label, {
+  bool tight = false,
+  bool pullTab = false,
+}) {
+  final narrow =
+      tight ||
+      MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
+          BookTokens.largeTextScale;
+  final side =
+      PencilTokens.buttonBand +
+      (narrow ? AppSpacing.xs : PencilTokens.calmSide + AppSpacing.m) +
+      (pullTab ? PencilPopUp.slotWidth : 0);
+  final word = _textWidth(
+    context,
+    label,
+    pencilLabelStyle(
+      context,
+      AppTextSizes.button,
+      context.pencil.colors.ink,
+      weight: AppFontWeights.title,
+    ),
+  );
+  return math.max(AppSizes.tap * 2, word + 2 * side);
 }
 
 /// A cut-out picture from plain pixels, drawn fitted in its box. It turns the
@@ -861,23 +1004,10 @@ class _UndoChip extends StatelessWidget {
         ? Strings.scanCopyAdded(mug.localName)
         : Strings.scanAdded(mug.localName);
     final large = _isLarge(context);
-    final added = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.s,
-      children: [
-        // Large text: the name needs the whole width.
-        if (!large) ExcludeSemantics(child: MugPicture(mug: mug, size: 48)),
-        Flexible(
-          child: ExcludeSemantics(
-            child: Text(
-              message,
-              maxLines: large ? null : 2,
-              overflow: large ? null : TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ),
-        ),
-      ],
+    final style = Theme.of(context).textTheme.labelLarge;
+    const picture = 48.0;
+    Widget words(TextAlign align) => ExcludeSemantics(
+      child: Text(message, textAlign: align, style: style),
     );
     final undo = PencilButton(
       key: const ValueKey('scan-undo'),
@@ -894,21 +1024,40 @@ class _UndoChip extends StatelessWidget {
         tint: PencilTint.lamp,
         carriesText: false,
         padding: const EdgeInsets.all(AppSpacing.s),
-        // Large text: Undo under the words, so neither is cut.
-        child: large
-            ? Column(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Beside the words only when they then show whole in two lines.
+            final beside =
+                !large &&
+                _fitsLines(
+                  context,
+                  message,
+                  style,
+                  box.maxWidth -
+                      picture -
+                      2 * AppSpacing.s -
+                      _buttonWidth(context, Strings.undo, pullTab: true),
+                  2,
+                );
+            // Else Undo goes under the words, which get the whole width.
+            if (!beside) {
+              return Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: AppSpacing.s,
-                children: [added, undo],
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.s,
-                children: [
-                  Flexible(child: added),
-                  undo,
-                ],
-              ),
+                children: [words(TextAlign.center), undo],
+              );
+            }
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.s,
+              children: [
+                ExcludeSemantics(child: MugPicture(mug: mug, size: picture)),
+                Flexible(child: words(TextAlign.start)),
+                undo,
+              ],
+            );
+          },
+        ),
       ),
     );
   }

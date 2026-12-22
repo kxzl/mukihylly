@@ -188,15 +188,29 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.glyph,
     this.pullTab = false,
     this.maxLines = 1,
+    this.glyphSize = _T.buttonGlyph,
+    this.tight = false,
+    this.semanticLabel,
+    this.focusNode,
   });
 
   final String label;
+
+  /// What a screen reader says instead of [label].
+  final String? semanticLabel;
+  final FocusNode? focusNode;
 
   /// How many lines the label may wrap to before it is cut off. A button that
   /// says a whole sentence takes more than one, so large text is never cut.
   final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
+
+  /// The size of [glyph].
+  final double glyphSize;
+
+  /// Less room at the sides, for two buttons side by side.
+  final bool tight;
 
   /// True for the pull-tab shape.
   final bool pullTab;
@@ -246,6 +260,8 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
         : (washed ? style.onPrimaryWash : c.ink);
     return PencilPressable(
       onTap: onPressed,
+      semanticLabel: semanticLabel,
+      focusNode: focusNode,
       builder: (context, press, lift, focused) => ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: _T.buttonHeight,
@@ -266,8 +282,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
               padding: EdgeInsets.symmetric(
                 horizontal:
                     _T.buttonBand +
-                    _T.calmSide +
-                    AppSpacing.m +
+                    (tight ? AppSpacing.xs : _T.calmSide + AppSpacing.m) +
                     (pullTab ? PencilPopUp.slotWidth : 0),
                 vertical: maxLines > 1 ? AppSpacing.s : 0,
               ),
@@ -276,21 +291,24 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                 heightFactor: 1,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: _T.labelLift),
-                  child: _withGlyph(
-                    glyph,
-                    _T.buttonGlyph,
-                    color,
-                    disabled: onPressed == null,
-                    Text(
-                      label,
-                      maxLines: maxLines,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: pencilLabelStyle(
-                        context,
-                        AppTextSizes.button,
-                        color,
-                        weight: AppFontWeights.title,
+                  child: ExcludeSemantics(
+                    excluding: semanticLabel != null,
+                    child: _withGlyph(
+                      glyph,
+                      glyphSize,
+                      color,
+                      disabled: onPressed == null,
+                      Text(
+                        label,
+                        maxLines: maxLines,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.button,
+                          color,
+                          weight: AppFontWeights.title,
+                        ),
                       ),
                     ),
                   ),

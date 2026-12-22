@@ -1193,7 +1193,6 @@ abstract final class Strings {
   static String get searchHint => _t('searchHint', 'Search by name');
 
   /// Nothing in the list matches the search or the filters.
-  static String get noMatch => _t('noMatch', 'No mugs match your search.');
 
   /// Nothing in the list matches the filters, and the search is empty.
   static String get noMatchFilters =>
@@ -1218,8 +1217,6 @@ abstract final class Strings {
   static String get filterWishlist => _t('filterWishlist', 'Wishlist');
 
   /// A quiet hint above a mug list, shown the first few times.
-  static String get longPressHint =>
-      _t('longPressHint', 'Tip: press and hold a mug for quick actions.');
 
   /// Screen reader action on a mug that opens the quick actions menu.
   static String get menuAction => _t('menuAction', 'Quick actions');
@@ -1812,6 +1809,38 @@ abstract final class Strings {
     'monthsShort',
     'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
   ).split(',');
+
+  // Find a mug, and the buttons that lead there.
+  static String get findMug => _t('findMug', 'Find a mug');
+  static String get findHint => _t('findHint', 'Name or year');
+  static String get findClear => _t('findClear', 'Clear');
+  static String get youHaveIt => _t('youHaveIt', 'You have it');
+  static String youHaveCount(int n) =>
+      _f('youHaveCount', 'You have it: {n}', {'n': n});
+  static String get youDoNotHaveIt =>
+      _t('youDoNotHaveIt', 'You do not have it');
+  static String get onYourWishlist =>
+      _t('onYourWishlist', 'It is on your wishlist');
+  static String get iHaveIt => _t('iHaveIt', 'I have it');
+  static String get iWantIt => _t('iWantIt', 'I want it');
+  static String iHaveItFor(String name) =>
+      _f('iHaveItFor', 'I have it, {name}', {'name': name});
+  static String iWantItFor(String name) =>
+      _f('iWantItFor', 'I want it, {name}', {'name': name});
+  static String undoFor(String name) =>
+      _f('undoFor', 'Undo, {name}', {'name': name});
+  static String get noSuchMug => _t('noSuchMug', 'No mug found.');
+  static String get tryShorter =>
+      _t('tryShorter', 'Try one word, or fewer letters.');
+  static String get closeNames => _t('closeNames', 'These are close:');
+  static String get addWithCamera => _t('addWithCamera', 'Add with the camera');
+  static String seeAllMugs(int n) =>
+      _f('seeAllMugs', 'See all {n} mugs', {'n': n});
+  static String get showOnly => _t('showOnly', 'Show only...');
+  static String showOnlyChosen(String chosen) =>
+      _f('showOnlyChosen', 'Show only: {chosen}', {'chosen': chosen});
+  static String get showOnlyDone => _t('showOnlyDone', 'Done');
+  static String get showAll => _t('showAll', 'Show all');
 
   // First start: the add choice, the empty shelf and the camera's download.
 

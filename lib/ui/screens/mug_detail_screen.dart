@@ -219,7 +219,9 @@ class _BigMug extends StatelessWidget {
       child: MugHero(
         mugId: mug.id,
         spot: MugHeroSpot.page,
-        child: MugPicture(mug: mug, size: size, dieCut: true),
+        // In colour also when not owned: the flight from Not yet owned lands
+        // as it took off, and the state line below says in words what is yours.
+        child: MugPicture(mug: mug, size: size, dieCut: true, colour: true),
       ),
     );
   }

@@ -39,6 +39,7 @@ class MugPicture extends StatefulWidget {
     this.pencilPlaceholder = false,
     this.dieCut = false,
     this.placeholder,
+    this.colour = false,
   });
 
   /// How many placeholder colours there are ([placeholderColors]).
@@ -145,6 +146,10 @@ class MugPicture extends StatefulWidget {
   /// Only used with [pencilPlaceholder] or [dieCut].
   final WidgetBuilder? placeholder;
 
+  /// True to draw the picture in full colour also for a mug not owned (Not yet
+  /// owned, Find and the mug page: people look for a mug by its colour).
+  final bool colour;
+
   /// Width and height of the frame, in logical pixels.
   final double size;
 
@@ -220,7 +225,7 @@ class _MugPictureState extends State<MugPicture> {
         size: widget.size,
         own: own,
         ownCutout: ownCutout,
-        greyed: !_owned,
+        greyed: !_owned && !widget.colour,
       );
     }
     final source = mugSourceOf(
@@ -235,7 +240,7 @@ class _MugPictureState extends State<MugPicture> {
         image: image,
         cutout: source.cutout,
         foot: source.foot,
-        greyed: !_owned && own == null,
+        greyed: !_owned && own == null && !widget.colour,
         size: widget.size,
         print: widget.dieCut,
       );

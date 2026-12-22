@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
+import 'package:mukihylly/logic/mug_search.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -114,12 +115,15 @@ void main() {
   });
 
   test('search matches the name in both languages', () {
-    final lantern = _catalog().mugs.first;
+    final catalog = _catalog();
+    final lantern = catalog.mugs.first;
     L10n.setLanguage('nb');
+    bool finds(String q) =>
+        searchMugs(catalog, catalog.mugs, q).contains(lantern);
 
-    expect(matchesQuery(lantern, 'snølykt'), isTrue);
-    expect(matchesQuery(lantern, 'lantern'), isTrue);
-    expect(matchesQuery(lantern, 'xyz'), isFalse);
+    expect(finds('snølykt'), isTrue);
+    expect(finds('lantern'), isTrue);
+    expect(finds('xyz'), isFalse);
   });
 
   test('sorting by name follows the language', () {

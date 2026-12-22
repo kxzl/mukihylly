@@ -197,8 +197,8 @@ Book map:
 
 | Screen | The page | Stands up | Printed |
 |---|---|---|---|
-| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | Mug names under each step |
-| Not yet owned | Short wall (26 %) | Mugs on small tabs, heart discs, the chosen filter | Search slip, names, meta, dotted rules |
+| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | "Add a mug" and "Find a mug" (pinned), mug names (16 dp) under each step |
+| Not yet owned | Low wall (21 %) | Mugs on small tabs, heart discs, the chosen filter | "Find a mug", "Show only...", names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees, critter | The state as a sentence, verb buttons, How many, the worth slip, the note, facts |
 | Settings, About, Say thanks, My photo | Low wall (21 %), endpaper print | One doodle per group, chosen options | Groups as tinted printed panels, rows, rules |
@@ -226,9 +226,10 @@ edge and, under the bottom bar on Home, the bottom edge (`PageStackEdge`). Back 
 
 Rules:
 
-- **Crease height at rest**, as a share of the page height (`BookTokens.crease*`): Home Shelf 0.36, Not yet owned and
-  Overview 0.26, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
-  only (the header's height plus 8).
+- **Crease height at rest**, as a share of the page height (`BookTokens.crease*`): Home Shelf 0.36, Overview 0.26,
+  Not yet owned 0.21, Mug detail 0.51, Settings and sub-pages 0.21. At text scale 1.6 and up every crease is the header band
+  only (the header's height plus 8). On Shelf and Not yet owned that starts at large text (`UiScale.isRoomy`: 1.3
+  times, or under 340 dp wide), where the list also ends above the tabs.
 - **Scroll.** The floor sheet scrolls with the list and slides up over the stage, so far layers are overtaken by near
   ones; its top stops at the header band. The wall moves at 0.25 of the scroll, the far strip at 0.45, the mid strips at
   0.65, all stopping at `SceneDiorama.maxScroll`. The strips lean back up to 25 degrees as the floor covers them
@@ -367,14 +368,18 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   bare icons with `inkSoft` labels. Each slot is at least 48 dp; a label wraps to two lines and the strip grows. Day
   and evening have their own set of colours. The strip is the only torn edge in the app; cards keep their scissor
   cut (`BookTabs`, `TornStripPainter`, `StickerDiscPainter`).
-- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the ghost mug is the one way to add a mug from the shelf,
-  and the header has no button on the left. Pages keep no extra room at their foot.
+- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the shelf adds with its "Add a mug" button and with
+  the ghost mug, and the header has no button on the left. Pages keep no extra room at their foot.
   The ghost mug (`GhostMug`) is the last spot of the shelf, after the last mug (a new step of its own when the
   last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
   buttons, "Show a mug to the camera" and "Find by name" (each an icon, a title of 19 dp and a line of 18 dp), and
-  Cancel; the name opens Not yet owned. The choice is the same whether the scanner is on the phone or not; without it the camera's line says what it needs and how big. A shelf
-  filtered to one series has no ghost mug. On the empty shelf it is the only mug, between the cat and the dog.
+  Cancel; the name opens Find a mug. The choice is the same whether the scanner is on the phone or not; without it the
+  camera's line says what it needs and how big. A shelf filtered to one series has no ghost mug (it has the two
+  buttons). On the empty shelf it is the only mug, between the cat and the dog.
+  Every way to find by name (this choice, the empty shelf, the camera's download page, the shelf's and Not yet owned's
+  "Find a mug") opens that one page, and Back returns to where the user was. Its "Add with the camera" also works
+  before the download; asked from there, the download page's "Find by name" goes back to it.
   There are no first-run tips: the empty shelf explains itself with its heading and two worded buttons (owner: tips
   are a sign of a design that is not clear).
 - **Ribbon bookmark.** Settings on Home: a lavender ribbon with a notched end hanging from the top edge, a 48 x 96 dp

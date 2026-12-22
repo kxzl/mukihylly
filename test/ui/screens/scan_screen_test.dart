@@ -15,6 +15,7 @@ import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
@@ -254,7 +255,7 @@ void main() {
       expect(shutter, findsOneWidget);
     });
 
-    testWidgets('the list door goes to the mugs not yet owned', (tester) async {
+    testWidgets('the list door opens Find a mug', (tester) async {
       await pumpScan(
         tester,
         matcher: ScriptedMatcher([sure('alpha')]),
@@ -265,7 +266,7 @@ void main() {
       await tester.tap(listDoor);
       await tester.pumpAndSettle();
       expect(shutter, findsNothing);
-      expect(find.byType(GhostMug), findsNothing);
+      expect(find.byType(FindScreen), findsOneWidget);
       expect(find.text('Alpha Mug'), findsOneWidget);
     });
 

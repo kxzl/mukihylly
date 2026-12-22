@@ -129,7 +129,7 @@ class ShelfName extends StatelessWidget {
             textAlign: TextAlign.center,
             style: pencilLabelStyle(
               context,
-              AppTextSizes.tag,
+              AppTextSizes.bodySmall,
               context.pencil.colors.ink,
             ),
           ),

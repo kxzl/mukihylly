@@ -11,11 +11,12 @@ import '../../book/book.dart';
 import '../../catalog_scope.dart';
 import '../../collection_scope.dart';
 import '../../pencil/pencil.dart';
+import '../../ui_scale.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/ghost_mug.dart';
-import '../../widgets/long_press_hint.dart';
 import '../../widgets/pet_critter.dart';
 import 'home_gags.dart';
+import 'shelf_actions.dart';
 import 'shelf_add.dart';
 import 'shelf_colophon.dart';
 import 'shelf_empty.dart';
@@ -42,6 +43,11 @@ class ShelfView extends StatefulWidget {
   /// The series the shelf starts filtered to, or null for every mug.
   final String? series;
 
+  /// On a lower screen (landscape) the buttons scroll away with the shelf:
+  /// pinned, they would leave no room for the mugs. A 360 x 640 phone with
+  /// the largest "Text and button size" lays out 492 high and keeps them.
+  static const double pinActionsFrom = 480;
+
   /// Mugs per step on a phone.
   static const int phoneColumns = HomeBookTokens.shelfPhoneColumns;
 
@@ -52,8 +58,10 @@ class ShelfView extends StatefulWidget {
   static const double rowGap = HomeBookTokens.shelfRowGap;
 
   /// The mugs of one step at page width [width]: [phoneColumns] on a phone.
-  static int columnsFor(double width) => width < phoneWidth
-      ? phoneColumns
+  /// With large text ([roomy]) a phone step holds two, so they are bigger.
+  static int columnsFor(double width, {bool roomy = false}) =>
+      width < phoneWidth
+      ? (roomy ? 2 : phoneColumns)
       : (width ~/ HomeBookTokens.shelfTargetCell).clamp(phoneColumns, 6);
 
   /// The width and height of a mug picture on a page [width] wide with
@@ -107,6 +115,11 @@ class _ShelfViewState extends State<ShelfView> {
 
     return SliverMainAxisGroup(
       slivers: [
+        // Stays under the title while the shelf scrolls, where there is room.
+        if (MediaQuery.sizeOf(context).height >= ShelfView.pinActionsFrom)
+          const PinnedHeaderSliver(child: ShelfActions())
+        else
+          const SliverToBoxAdapter(child: ShelfActions()),
         if (series != null)
           SliverToBoxAdapter(
             child: _SeriesFilterBar(
@@ -127,8 +140,12 @@ class _ShelfViewState extends State<ShelfView> {
             ),
           )
         else ...[
-          const SliverToBoxAdapter(child: LongPressHint()),
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.m)),
+          // With large text the first mug needs the room.
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: UiScale.isRoomy(context) ? AppSpacing.s : AppSpacing.m,
+            ),
+          ),
           SliverLayoutBuilder(
             builder: (context, constraints) => SliverMainAxisGroup(
               slivers: [
@@ -137,6 +154,7 @@ class _ShelfViewState extends State<ShelfView> {
                   collection,
                   constraints.crossAxisExtent,
                   ghost: series == null,
+                  roomy: UiScale.isRoomy(context),
                 ),
                 // Where the cat may lie or the bird perch: a short step of
                 // its own under the last one.
@@ -146,6 +164,7 @@ class _ShelfViewState extends State<ShelfView> {
                   mugs.length,
                   constraints.crossAxisExtent,
                   constraints.viewportMainAxisExtent,
+                  roomy: UiScale.isRoomy(context),
                 ))
                   const SliverToBoxAdapter(child: ShelfColophon()),
               ],
@@ -174,13 +193,18 @@ class _ShelfViewState extends State<ShelfView> {
   /// True when [count] mugs on a page [width] wide stand taller than the
   /// [viewport] (the room the list scrolls in). A rough measure: a step, its
   /// mugs and their names, each row.
-  static bool _longerThanScreen(int count, double width, double viewport) {
-    final columns = ShelfView.columnsFor(width);
+  static bool _longerThanScreen(
+    int count,
+    double width,
+    double viewport, {
+    required bool roomy,
+  }) {
+    final columns = ShelfView.columnsFor(width, roomy: roomy);
     final rows = (count + columns - 1) ~/ columns;
     final row =
         ShelfView.mugSizeFor(width, columns) +
         PencilPopUp.stepHeight +
-        2 * AppTextSizes.tag +
+        2 * AppTextSizes.bodySmall +
         ShelfView.rowGap;
     return rows * row > viewport;
   }
@@ -190,8 +214,9 @@ class _ShelfViewState extends State<ShelfView> {
     CollectionState collection,
     double width, {
     required bool ghost,
+    required bool roomy,
   }) {
-    final columns = ShelfView.columnsFor(width);
+    final columns = ShelfView.columnsFor(width, roomy: roomy);
     final mugSize = ShelfView.mugSizeFor(width, columns);
     // The ghost mug takes one more spot, after the last mug.
     final slots = mugs.length + (ghost ? 1 : 0);

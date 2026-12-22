@@ -5,6 +5,7 @@ import 'motion/flipbook_flick.dart';
 import 'motion/mug_flight.dart';
 import 'motion/page_turn.dart';
 import 'screens/about_screen.dart';
+import 'screens/find_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mug_detail_screen.dart';
 import 'screens/new_phone_screen.dart';
@@ -22,6 +23,9 @@ abstract final class AppRoutes {
 
   /// A deep link to Home on its Overview tab.
   static const String overview = '/overview';
+
+  /// The search over the whole catalog.
+  static const String find = '/find';
   static const String settings = '/settings';
   static const String scenery = '/settings/scenery';
   static const String about = '/settings/about';
@@ -116,6 +120,7 @@ abstract final class AppRoutes {
       ['overview'] => const HomeScreen(tab: HomeTab.overview),
       ['scanner'] => const ScannerPage(),
       ['mug', final id] => MugDetailScreen(mugId: id),
+      ['find'] => const FindScreen(),
       ['settings'] => const SettingsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
       ['settings', 'about'] => const AboutScreen(),

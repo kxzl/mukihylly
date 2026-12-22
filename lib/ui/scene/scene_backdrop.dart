@@ -83,10 +83,15 @@ class _SceneBackdropState extends State<SceneBackdrop> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final bundle = DefaultAssetBundle.of(context);
-    if (!identical(bundle, _bundle)) {
-      _bundle = bundle;
+    if (loadedSceneArt(bundle) == null) {
+      // Until the list is there, run again when the page is come back to (its
+      // tickers go on again): a list that failed to load is then read anew.
+      TickerMode.valuesOf(context);
+      _library = loadSceneArt(bundle);
+    } else if (!identical(bundle, _bundle)) {
       _library = loadSceneArt(bundle);
     }
+    _bundle = bundle;
     // `storeOf` and `SceneScope.of` do not subscribe this widget: the store
     // is listened to below, and only a change of scene rebuilds.
     final store = CollectionScope.storeOf(context);

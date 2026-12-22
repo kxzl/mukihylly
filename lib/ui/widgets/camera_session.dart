@@ -34,6 +34,11 @@ mixin CameraSession<T extends StatefulWidget>
   /// True while the camera is released because the app is in the background.
   bool _released = false;
 
+  /// True when the app was in the background since the last [_open]. The
+  /// phone's permission dialog does not put it there, a visit to the phone's
+  /// settings does.
+  bool _wasAway = false;
+
   /// Called after [phase] changed (opening, ready, taking, failed). A screen
   /// that reads the camera's live stream starts and stops it here.
   void cameraPhaseChanged() {}
@@ -61,7 +66,10 @@ mixin CameraSession<T extends StatefulWidget>
     if (state == AppLifecycleState.paused) {
       _release();
     } else if (state == AppLifecycleState.resumed &&
-        (_released || phase == CameraPhase.failed)) {
+        (_released || (phase == CameraPhase.failed && _wasAway))) {
+      // Only a failure from before a real pause is tried again: right after
+      // the permission dialog the app also resumes, and asking again at once
+      // would use up the last time Android lets the app ask.
       _released = false;
       _open();
     }
@@ -69,6 +77,7 @@ mixin CameraSession<T extends StatefulWidget>
 
   Future<void> _open() async {
     if (!mounted) return;
+    _wasAway = false;
     final session = ++_session;
     setState(() => phase = CameraPhase.opening);
     cameraPhaseChanged();
@@ -101,6 +110,7 @@ mixin CameraSession<T extends StatefulWidget>
   /// Frees the camera while the app is in the background. The next resume
   /// opens it again.
   void _release() {
+    _wasAway = true;
     if (phase == CameraPhase.failed) return;
     _released = true;
     _session++;

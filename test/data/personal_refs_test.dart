@@ -37,6 +37,17 @@ void main() {
     expect(identical(left.remove('b', v(2)), left), isTrue);
   });
 
+  test('"No" drops only the reference nearest to that look', () {
+    Float32List u(double x, double y) => Float32List.fromList([x, y, 0]);
+    final refs = PersonalRefs.empty(
+      sha,
+      3,
+    ).add('a', u(1, 0)).add('a', u(0, 1)).add('b', u(1, 0));
+    final left = refs.removeNearest('a', u(0.9, 0.1));
+    expect(left.entries.map((e) => (e.$1, e.$2[1])), [('a', 1.0), ('b', 0.0)]);
+    expect(identical(left.removeNearest('c', u(1, 0)), left), isTrue);
+  });
+
   test('references of another model, another size or a cut file are not '
       'read', () {
     final bytes = PersonalRefs.empty(sha, 3).add('a', v(1)).encode();

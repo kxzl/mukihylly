@@ -234,6 +234,7 @@ class _MugPictureState extends State<MugPicture> {
       return MugImage(
         image: image,
         cutout: source.cutout,
+        foot: source.foot,
         greyed: !_owned && own == null,
         size: widget.size,
         print: widget.dieCut,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'mug_matcher.dart';
 
 /// What the status pill of the live scan says.
@@ -40,10 +42,12 @@ class ScanDecision {
 ///   top mug passes the run rule ([askScore], [askMargin]) on [needed] looks
 ///   in a row, or one look passes the matcher's strict auto-add rule. A look
 ///   lifted by the user's own reference ([MatchCandidate.personal]) asks on
-///   one look at [personalAskScore] and [personalAskMargin], and never counts
-///   toward the run. A moving or blurry frame starts no look but does not
+///   one look at [personalAskScore] and [personalAskMargin]; its catalog score
+///   ([MatchCandidate.catalogScore]) still asks by the catalog's own rules. A
+///   moving or blurry frame starts no look but does not
 ///   break the run; an empty outline does. "No" on the question shows the
-///   strip without that mug; an automatic add (setting) happens only for a
+///   strip without that mug, and later looks go on without it ([refuse]); an
+///   automatic add (setting) happens only for a
 ///   frame that passed the strict rule (the scan screen checks it).
 /// - The margin is to the second mug, twins included: two near twins (the
 ///   same print in two sizes) never ask; the strip shows both.
@@ -163,6 +167,33 @@ class ScanDecider {
   /// The hold ends after [nearLooks] such looks or [nearMs], so the strip
   /// always comes in the end.
   static const double nearSlack = 0.06;
+
+  /// The least score of an own reference, and its least lead over every other
+  /// mug's catalog score, to take first place in a look ([MugIndex.search]):
+  /// the near rule above, never less than [stillMargin] ahead. Refit of
+  /// 2026-12-21 on the real-photo benchmark, for every reference photo and
+  /// every photo of another, look-alike mug (catalog top 5): the taught mug
+  /// took first place in 17.6% (cut-out) and 31.2% (box) of looks with any
+  /// lift, 10.3% and 10.0% with this rule (9.9% and 9.6% are the catalog's
+  /// own mistakes). The right mug stays in the strip as often as before when
+  /// it is the next mug. The price: the taught mug itself, seen from another
+  /// side, is in the strip less often, 78.3% instead of 89.1% (cut-out) and
+  /// 87.0% instead of 89.1% (box), of only 46 pairs of 9 mugs.
+  static double holdScore({required bool cutout}) =>
+      (cutout ? personalAskScoreCutout : defaultPersonalAskScore) - nearSlack;
+  static double holdMargin({required bool cutout}) => math.max(
+    (cutout ? personalAskMarginCutout : defaultPersonalAskMargin) / 2,
+    stillMargin,
+  );
+
+  /// How far ahead a mug that the phone has a reference of must be to count
+  /// as "still the mug that was just dealt with". Same refit: the next,
+  /// look-alike mug was taken for the last one in 17.6% (cut-out) and 31.2%
+  /// (box) of looks, now 1.1% and 1.0%. The price: a mug left standing whose
+  /// next look is much worse (the benchmark's blurred copies) is known again
+  /// in 81% and 89%, before 95% and 98%; the phone's own looks at a mug left
+  /// standing (build 2019) scored 0.955 or more, 0.2 ahead: all known.
+  static const double stillMargin = 0.03;
   static const int nearLooks = 3;
   static const int nearMs = 1500;
   static const double personalAskMarginCutout = 0.15;
@@ -190,13 +221,49 @@ class ScanDecider {
   /// older than that is stale (the mug may be gone) and is dropped.
   int _lastBadAt = -1;
 
-  /// True when the blocked mug was turned down ("No"), not added.
-  bool _dismissed = false;
+  /// The mugs the user said "No" to while this one is in the outline: never
+  /// asked about or shown again until the outline has been empty, or has shown
+  /// another mug, for [awayMs]; the scan goes on with the other candidates.
+  final Set<String> _refused = {};
+
+  /// True when the phone has a reference of the blocked mug: a look at it is
+  /// then clear, and an unclear one is more likely the next mug.
+  bool _taught = false;
   List<String> _strip = const [];
   ScanPill _pill = ScanPill.fit;
 
+  /// True when one look is enough to ask about its top mug: the one-look
+  /// rule, the own-reference rule, or the matcher's strict rule.
+  bool asksOnOneLook(MatchResult result) {
+    if (result.top.isEmpty) return false;
+    final top = result.top.first;
+    return _oneLook(top, _best(result.top.skip(1))) ||
+        (result.autoAdd && top.score >= askScore);
+  }
+
+  // The score of a look lifted by the user's own reference has its own rule:
+  // the catalog bars do not hold for it. They do for its catalog score.
+  bool _oneLook(MatchCandidate top, double second) =>
+      (top.personal &&
+          top.score >= personalAskScore &&
+          top.score - second >= personalAskMargin) ||
+      _catalog(top, second, oneLookScore, oneLookMargin);
+
+  static bool _catalog(
+    MatchCandidate top,
+    double second,
+    double score,
+    double margin,
+  ) {
+    final s = top.personal ? top.catalogScore : top.score;
+    return s != null && s >= score && s - second >= margin;
+  }
+
   /// The mug that is blocked now, or null.
   String? get blocked => _blocked;
+
+  /// The mugs turned down for what is in the outline now.
+  Set<String> get refused => _refused;
 
   ScanPill get pill => _pill;
 
@@ -240,54 +307,71 @@ class ScanDecider {
     if (at < _lastBadAt) return _decision();
     if (result.top.isEmpty) return empty(at);
     _emptySince = null;
-    final id = result.top.first.mugId;
-    if (_blocked != null) {
-      if (id == _blocked) {
-        final since = _awaySince;
-        if (since != null && at - since >= awayMs) {
-          _blocked = null;
-          _awaySince = null;
-          _dismissed = false;
-        } else {
+    final seen = result.top.first;
+    var unclear = false;
+    if (seen.mugId == _blocked || _refused.contains(seen.mugId)) {
+      final since = _awaySince;
+      if (since != null && at - since >= awayMs) {
+        _free();
+      } else {
+        // A mug the phone was taught scores far ahead while it stands there.
+        // Barely ahead, this is most likely the next mug: go on without the
+        // last one, and leave its cool-down as it is.
+        unclear =
+            _taught &&
+            seen.mugId == _blocked &&
+            seen.score - _best(result.top.skip(1)) < stillMargin;
+        if (!unclear) _awaySince = null;
+        if (!unclear && !_refused.contains(seen.mugId)) {
           // Still the mug that was just dealt with.
-          _awaySince = null;
           _streakId = null;
           _streak = 0;
           _steadySince = null;
           _strip = const [];
-          _pill = _dismissed ? ScanPill.fit : ScanPill.done;
+          _pill = ScanPill.done;
           return _decision();
         }
-      } else {
-        _noteAway(at);
       }
+    } else {
+      _noteAway(at);
     }
+    // A mug the user said "No" to is left out: the look goes on with the next
+    // ones, so "Scan again" always leads to a card or a strip.
+    final others = _refused.isEmpty && !unclear
+        ? result.top
+        : [
+            for (final c in result.top)
+              if (!_refused.contains(c.mugId) &&
+                  !(unclear && c.mugId == _blocked))
+                c,
+          ];
+    final list = others.isEmpty ? result.top : others;
+    final id = list.first.mugId;
+    final strict = result.autoAdd && id == seen.mugId;
     _steadySince ??= at;
     String? sure;
-    final second = result.top.length > 1 ? result.top[1].score : 0.0;
-    final top = result.top.first.score;
+    // The best of the rest, not the second in the list: a mug that a weak own
+    // reference put second keeps its lower catalog score.
+    final second = _best(list.skip(1));
+    final top = list.first.score;
     final margin = top - second;
-    final mine = result.top.first.personal;
-    // A look lifted by the user's own reference asks on its own rule only:
-    // the reference lifts its mug's score, so the catalog bars do not hold.
-    final oneLook = mine
-        ? top >= personalAskScore && margin >= personalAskMargin
-        : top >= oneLookScore && margin >= oneLookMargin;
-    final counts = oneLook || (!mine && top >= askScore && margin >= askMargin);
-    if (counts) {
+    final mine = list.first.personal;
+    final oneLook = _oneLook(list.first, second);
+    final counts = oneLook || _catalog(list.first, second, askScore, askMargin);
+    if (counts && !unclear && others.isNotEmpty) {
       _streak = _streakId == id ? _streak + 1 : 1;
       _streakId = id;
       // A frame that also passes the strict auto-add rule is enough by
       // itself, like a one-look pass (owner, 2026-12-19: recognise the mug
       // as soon as it is visible).
-      if (oneLook || _streak >= needed || result.autoAdd) sure = id;
+      if (oneLook || _streak >= needed || strict) sure = id;
     } else {
       _streakId = null;
       _streak = 0;
     }
     if (sure != null) {
       _blocked = sure;
-      _dismissed = false;
+      _taught = false;
       _awaySince = null;
       _streakId = null;
       _streak = 0;
@@ -297,14 +381,18 @@ class ScanDecider {
       return _decision(sureId: sure);
     }
     _pill = ScanPill.looking;
-    if (result.top.first.score >= stripScore) {
+    // The floor is for the look as a whole: a mug that was turned down still
+    // says that there is a mug.
+    if (seen.score >= stripScore) {
       // Two near twins may swap places from look to look: the same pair
       // counts as the same answer.
       final pair = {
         id,
-        if (result.top.length > 1 && margin < askMargin) result.top[1].mugId,
+        if (list.length > 1 && margin < askMargin) list[1].mugId,
       };
       final same =
+          // After a "No" any two looks do: the user has seen guesses already.
+          (_refused.isNotEmpty && _unsureId != null) ||
           _unsureId == id ||
           (_unsurePair.length == 2 &&
               pair.length == 2 &&
@@ -324,7 +412,7 @@ class ScanDecider {
     // (review of #157). A run that is still building waits for its look.
     final near =
         mine &&
-        result.top.first.score >= personalAskScore - nearSlack &&
+        top >= personalAskScore - nearSlack &&
         margin >= personalAskMargin / 2;
     if (near) {
       _nearSince ??= at;
@@ -339,21 +427,38 @@ class ScanDecider {
         !holding &&
         _unsureRun >= stripLooks &&
         at - _steadySince! >= unsureMs) {
-      _strip = [for (final c in result.top.take(3)) c.mugId];
+      _strip = [for (final c in list.take(3)) c.mugId];
     }
     return _decision();
   }
 
-  /// The blocked mug was turned down, not added: it stays blocked (it is not
-  /// asked about again) but the pill does not say it was dealt with.
-  void dismiss() {
-    if (_blocked != null) _dismissed = true;
+  /// The user turned [mugId] down ("No", or Undo): it is not asked about
+  /// again, the pill does not say it was dealt with, and the next looks go on
+  /// without it.
+  void refuse(String mugId) {
+    _blocked = mugId;
+    _refused.add(mugId);
+    _awaySince = null;
     if (_pill == ScanPill.done) _pill = ScanPill.fit;
   }
 
+  /// The user said which mug this is (a pick in the strip, the search or a
+  /// list, or a photo): [mugId] is in cool-down like a mug the app was sure
+  /// of, so it is not asked about again while it stays in the outline.
+  /// [taught]: the phone has a reference of this look ([stillMargin]).
+  void dealtWith(String mugId, {bool taught = false}) {
+    _blocked = mugId;
+    _taught = taught;
+    _refused.clear();
+    _awaySince = null;
+    pause();
+  }
+
   /// A pause (a card or sheet was open, the app went away): the run and the
-  /// steady clock start over; the cool-down stays.
+  /// steady clock start over; the cool-down stays. The time of the pause does
+  /// not count as time away: nothing was looked at.
   void pause() {
+    _awaySince = null;
     _unsureId = null;
     _unsurePair = const {};
     _unsureRun = 0;
@@ -367,13 +472,19 @@ class ScanDecider {
   }
 
   void _noteAway(int at) {
-    if (_blocked == null) return;
+    if (_blocked == null && _refused.isEmpty) return;
     final since = _awaySince ??= at;
-    if (at - since >= awayMs) {
-      _blocked = null;
-      _awaySince = null;
-      _dismissed = false;
-    }
+    if (at - since >= awayMs) _free();
+  }
+
+  static double _best(Iterable<MatchCandidate> list) =>
+      list.fold(0.0, (best, c) => math.max(best, c.score));
+
+  void _free() {
+    _blocked = null;
+    _taught = false;
+    _refused.clear();
+    _awaySince = null;
   }
 
   ScanDecision _decision({String? sureId}) =>

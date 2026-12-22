@@ -106,6 +106,41 @@ void main() {
       },
     );
 
+    test('foot is read as shares; a senseless one counts as missing', () async {
+      final feet = <Object?>[
+        [128, 256, 504],
+        null,
+        [256, 128, 504],
+        [128, 256],
+        [128, 256, 9000],
+        ['a', 256, 504],
+        true,
+      ];
+      final reader = await readRaw(
+        rawPack(
+          header: {
+            'entries': [
+              for (final (i, foot) in feet.indexed)
+                {
+                  'name': 'm$i',
+                  'offset': i,
+                  'length': 1,
+                  'cutout': true,
+                  'foot': foot,
+                },
+            ],
+          },
+          data: List.filled(feet.length, 1),
+        ),
+      );
+      expect(reader.footOf('m0'), (left: 0.25, right: 0.5, row: 504 / 512));
+      for (var i = 1; i < feet.length; i++) {
+        expect(reader.footOf('m$i'), isNull, reason: '${feet[i]}');
+        expect(reader.isCutout('m$i'), isTrue);
+      }
+      expect(reader.footOf('none'), isNull);
+    });
+
     test('a hand-written header reads cutout true only for true', () async {
       final reader = await readRaw(
         rawPack(

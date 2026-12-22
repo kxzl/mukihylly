@@ -378,6 +378,28 @@ void main() {
     });
   }
 
+  testWidgets('the series chip keeps 8 dp from Add and Find', (tester) async {
+    await _app(
+      tester,
+      route: AppRoutes.shelfSeries('Valley Days'),
+      entries: {
+        'vd-1991-lantern': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026),
+        ),
+      },
+    );
+    final chip = find.byKey(const ValueKey('series-filter'));
+    for (final key in ['shelf-add', 'shelf-find']) {
+      final button = find.byKey(ValueKey(key));
+      if (button.evaluate().isEmpty) continue;
+      expect(
+        tester.getRect(chip).top - tester.getRect(button).bottom,
+        greaterThanOrEqualTo(8 * 1.3 - 0.5),
+      );
+    }
+  });
+
   testWidgets('a short slip keeps its small size', (tester) async {
     final context = await _host(tester);
     StickyNoteToast.show(context, message: 'On the shelf!');

@@ -416,7 +416,7 @@ class _SeriesFilterBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
+        vertical: AppSpacing.s,
       ),
       child: Align(
         alignment: AlignmentDirectional.centerStart,

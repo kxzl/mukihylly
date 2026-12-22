@@ -34,6 +34,9 @@ final Finder listDoor = find.byKey(const ValueKey('add-list'));
 /// Opens the scan screen the way a person does: the ghost mug at the end of
 /// the shelf, then the camera door.
 Future<void> openScan(WidgetTester tester) async {
+  // Below the fold when a card stands over the empty shelf.
+  await tester.ensureVisible(ghost);
+  await tester.pumpAndSettle();
   await tester.tap(ghost);
   await tester.pumpAndSettle();
   await tester.tap(cameraDoor);

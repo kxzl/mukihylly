@@ -219,6 +219,8 @@ class _Controls extends StatelessWidget {
       enabled: !busy,
       onPressed: onShoot,
       size: _shutter,
+      // Large text leaves little height for the word under it.
+      wordBeside: _isLarge(context),
     );
     final badge = fake
         // Developer text, English only: a debug build with a fake matcher

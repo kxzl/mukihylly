@@ -130,56 +130,63 @@ class _Viewfinder extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         CameraPreviewFill(gateway: gateway),
-        LayoutBuilder(
-          builder: (context, box) {
-            final width = box.maxWidth * _outlineShare;
-            return Align(
-              alignment: const Alignment(0, -0.2),
-              // On a short view (large text, a small window) the outline and
-              // the hint shrink together instead of overflowing.
-              child: IgnorePointer(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: box.maxWidth,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: AppSpacing.m,
-                      children: [
-                        MugOutline(width: width),
-                        PencilCard(
-                          carriesText: false,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.m,
-                            vertical: AppSpacing.s,
-                          ),
-                          child: Text(
-                            Strings.captureHint,
-                            textAlign: TextAlign.center,
-                            style: text.bodyMedium,
+        // Close, the outline with its hint, and the shutter each have their
+        // own room, so large text puts none over another.
+        Column(
+          children: [
+            Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s),
+                child: CameraCloseButton(onClose: onClose),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final width = box.maxWidth * _outlineShare;
+                  // On a short view (large text, a small window) the outline
+                  // and the hint shrink together instead of overflowing.
+                  return IgnorePointer(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: box.maxWidth,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: AppSpacing.m,
+                            children: [
+                              MugOutline(width: width),
+                              PencilCard(
+                                carriesText: false,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.m,
+                                  vertical: AppSpacing.s,
+                                ),
+                                child: Text(
+                                  Strings.captureHint,
+                                  textAlign: TextAlign.center,
+                                  style: text.bodyMedium,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-        Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s),
-            child: CameraCloseButton(onClose: onClose),
-          ),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.l),
-            child: CaptureShutter(enabled: !busy, onPressed: onShoot),
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                top: AppSpacing.s,
+                bottom: AppSpacing.l,
+              ),
+              child: CaptureShutter(enabled: !busy, onPressed: onShoot),
+            ),
+          ],
         ),
       ],
     );

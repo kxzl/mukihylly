@@ -32,7 +32,8 @@ class CameraPreviewFill extends StatelessWidget {
   }
 }
 
-/// The close (cross) sticker in the top left corner of a camera screen.
+/// The Close button, a cross and the word, in the top left corner of a camera
+/// screen.
 class CameraCloseButton extends StatelessWidget {
   const CameraCloseButton({super.key, required this.onClose});
 
@@ -43,29 +44,36 @@ class CameraCloseButton extends StatelessWidget {
     return Tooltip(
       message: Strings.captureClose,
       excludeFromSemantics: true,
-      child: PencilStickerButton(
+      child: PencilButton(
         glyph: PencilGlyph.close,
         label: Strings.captureClose,
+        primary: false,
+        tight: true,
         onPressed: onClose,
       ),
     );
   }
 }
 
-/// The round shutter: a cream disc with a ring, flat.
+/// The round shutter: a cream disc with a ring, flat, and "Take photo" under
+/// it. A tap on the word shoots too.
 class CaptureShutter extends StatelessWidget {
   const CaptureShutter({
     super.key,
     required this.enabled,
     required this.onPressed,
     this.size = AppSizes.shutter,
+    this.wordBeside = false,
   });
 
   final bool enabled;
   final VoidCallback onPressed;
 
-  /// The width and height of the shutter.
+  /// The width and height of the round part.
   final double size;
+
+  /// The word stands beside the round part, for a view with little height.
+  final bool wordBeside;
 
   @override
   Widget build(BuildContext context) {
@@ -80,24 +88,52 @@ class CaptureShutter extends StatelessWidget {
         key: const ValueKey('shutter'),
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onPressed : null,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.cream, width: 4),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xs + 2),
+        child: Flex(
+          direction: wordBeside ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [
+            SizedBox(
+              width: size,
+              height: size,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: enabled ? colors.cream : colors.inkFixedSoft,
+                  border: Border.all(color: colors.cream, width: 4),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xs + 2),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: enabled ? colors.cream : colors.inkFixedSoft,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+            // On its own dark slip, so it reads over any picture.
+            Flexible(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.inkFixed.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(AppSpacing.s),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Text(
+                    Strings.captureShutter,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: colors.cream),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

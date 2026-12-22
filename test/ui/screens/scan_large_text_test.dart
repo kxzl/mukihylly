@@ -175,7 +175,7 @@ void main() {
       expect(_key('scan-strip'), findsOneWidget);
       _expectReachable(tester, base.shutter);
       _expectReachable(tester, base.gallery);
-      expect(tester.getSize(base.shutter), const Size.square(64));
+      expect(tester.getSize(base.shutter).width, greaterThanOrEqualTo(64));
       await tester.ensureVisible(_key('scan-search'));
       await tester.pumpAndSettle();
       await tester.tap(_key('scan-search'));
@@ -186,6 +186,38 @@ void main() {
       if (title.evaluate().isNotEmpty) _expectClearOfBar(tester, title);
       _expectClearOfBar(tester, _key('scan-search-field'));
       _expectReachable(tester, _key('scan-search-back'));
+    });
+
+    testWidgets('$name: Close and Take photo have their words, clear of the '
+        'rest', (tester) async {
+      _script(live.always(live.matched(live.strict('alpha'))));
+      await _open(tester, size: size, font: font);
+      final close = find.byTooltip(Strings.captureClose);
+      final word = find.text(Strings.captureShutter);
+      expect(
+        find.descendant(of: close, matching: find.text(Strings.captureClose)),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: base.shutter, matching: word), findsOneWidget);
+      final others = [
+        close,
+        base.done,
+        base.gallery,
+        if (_key('scan-hint').evaluate().isNotEmpty) _key('scan-hint'),
+      ];
+      for (final other in others) {
+        expect(
+          tester.getRect(base.shutter).overlaps(tester.getRect(other)),
+          isFalse,
+          reason: 'the shutter and $other',
+        );
+      }
+      expect(
+        tester.getRect(close).overlaps(tester.getRect(base.done)),
+        isFalse,
+      );
+      _expectReachable(tester, word);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('$name: the camera switched off has ways on', (tester) async {

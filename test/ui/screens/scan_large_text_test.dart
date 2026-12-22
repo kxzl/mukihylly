@@ -19,6 +19,7 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
+import 'package:mukihylly/ui/ui_scale.dart';
 
 import '../../helpers/bundled_fonts.dart';
 import '../../helpers/fake_camera_gateway.dart';
@@ -205,8 +206,119 @@ Future<FakeCameraGateway> _secondQuestion(
   return camera;
 }
 
+/// Every text on the screen is whole: not cut, and no word broken in two.
+void _expectReads(WidgetTester tester) {
+  for (final element in find.byType(RichText).evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    final text = paragraph.text.toPlainText();
+    expect(paragraph.didExceedMaxLines, isFalse, reason: '"$text" is cut');
+    for (final word in RegExp(r'[^ \n]+').allMatches(text)) {
+      final lines = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: word.start, extentOffset: word.end),
+          )
+          .map((box) => box.top.round())
+          .toSet();
+      expect(
+        lines.length,
+        lessThanOrEqualTo(1),
+        reason: '"${word[0]}" breaks in "$text"',
+      );
+    }
+  }
+}
+
+/// How big [finder]'s words are drawn, in the phone's own pixels.
+double _drawnSize(WidgetTester tester, Finder finder) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: finder, matching: find.byType(RichText)).last,
+  );
+  final zoom = paragraph.getTransformTo(null).getMaxScaleOnAxis();
+  return paragraph.textScaler.scale(paragraph.text.style!.fontSize!) * zoom;
+}
+
+/// The count is as big as small text is at the chosen size: not shrunk.
+void _expectCountReads(WidgetTester tester, UiSize size, double font) {
+  final phoneText = UiScale.clampPhoneText(font, size.factor);
+  expect(
+    _drawnSize(tester, _key('scan-count')),
+    greaterThanOrEqualTo(AppTextSizes.word * size.factor * phoneText - 0.1),
+    reason: 'the count is too small',
+  );
+}
+
 void main() {
   setUpAll(loadBundledFonts);
+
+  for (final size in UiSize.values) {
+    for (final font in [1.0, 2.0]) {
+      for (final width in [320.0, 360.0, 411.0]) {
+        for (final language in ['en', 'nb', 'fi', 'sv']) {
+          testWidgets('${width.toInt()}, ${size.name}, font $font, $language: '
+              'the question and the likely mugs read whole', (tester) async {
+            addTearDown(() => L10n.setLanguage('en'));
+            await _secondQuestion(
+              tester,
+              size: size,
+              font: font,
+              language: language,
+              phone: Size(width, _phone.height),
+            );
+            _expectReads(tester);
+            _expectCountReads(tester, size, font);
+            final labels = [
+              for (final text in [
+                Strings.scanConfirmYours,
+                Strings.scanConfirmCatalog,
+              ])
+                tester.getRect(find.text(text)),
+            ];
+            expect(labels[1].left - labels[0].right, greaterThanOrEqualTo(4));
+            await tester.tap(_key('scan-confirm-no'));
+            await tester.pumpAndSettle();
+            expect(_key('scan-undo-chip'), findsOneWidget);
+            _expectReads(tester);
+            _expectCountReads(tester, size, font);
+            expect(tester.takeException(), isNull);
+            await tester.pump(const Duration(seconds: 30));
+          });
+        }
+      }
+    }
+  }
+
+  const long = 'A Long Winter Evening by the Frozen Harbour Lighthouse';
+  for (final size in UiSize.values) {
+    for (final width in [320.0, 360.0, 411.0]) {
+      for (final language in ['en', 'nb', 'fi', 'sv']) {
+        testWidgets('${width.toInt()}, ${size.name}, $language: a long name '
+            'is whole in the added note', (tester) async {
+          addTearDown(() => L10n.setLanguage('en'));
+          _script(live.always(live.matched(live.strict('alpha'))));
+          final camera = await _open(
+            tester,
+            size: size,
+            language: language,
+            name: long,
+            phone: Size(width, _phone.height),
+          );
+          await _feed(tester, camera, 2000);
+          await tester.tap(_key('scan-confirm-yes'));
+          await tester.pump();
+          await pumpUntil(
+            tester,
+            () => _key('scan-undo-chip').evaluate().isNotEmpty,
+            reason: 'the Undo chip',
+          );
+          _expectReads(tester);
+          _expectCountReads(tester, size, 1);
+          expect(base.undo.hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pump(const Duration(seconds: 30));
+        });
+      }
+    }
+  }
 
   for (final (size, font) in [
     (UiSize.extraLarge, 1.0),

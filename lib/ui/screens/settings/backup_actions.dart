@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 
 import '../../../data/backup_service.dart';
 import '../../../data/backup_status.dart';
+import '../../../data/collection_store.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
+import '../../collection_scope.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 
@@ -16,6 +18,7 @@ String backupProblemText(BackupProblem problem) => switch (problem) {
   BackupProblem.badCollection => Strings.importBadCollection,
   BackupProblem.newerVersion => Strings.importNewer,
   BackupProblem.unreadable => Strings.importUnreadable,
+  BackupProblem.phoneFull => Strings.phoneFull,
 };
 
 /// What a failed automatic copy says.
@@ -23,6 +26,47 @@ String copyProblemText(CopyProblem problem) => switch (problem) {
   CopyProblem.lost => Strings.copyProblemLost,
   CopyProblem.failed => Strings.copyProblemFailed,
 };
+
+/// True, with a note that says so, when the mugs cannot be swapped now: this
+/// session saves nothing, or a copy is being saved.
+bool _cannotSwap(BuildContext context) {
+  final store = CollectionScope.storeOf(context);
+  if (store.readOnly) {
+    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+    return true;
+  }
+  if (BackupScope.autoCopyOf(context).running) {
+    StickyNoteToast.show(context, message: Strings.copyBusy);
+    return true;
+  }
+  return false;
+}
+
+/// Puts [aside] back and says so with [done], or says what went wrong.
+Future<void> bringBack(
+  BuildContext context,
+  SetAsideCollection aside, {
+  required String done,
+}) async {
+  if (_cannotSwap(context)) return;
+  final service = BackupScope.of(context);
+  final store = service.store;
+  try {
+    await service.restoreSetAside(aside);
+    if (context.mounted) StickyNoteToast.show(context, message: done);
+  } catch (e) {
+    if (!context.mounted) return;
+    _error(
+      context,
+      // Broken off half way: the next start finishes it.
+      store.readOnly
+          ? Strings.collectionLocked(moveFailed: store.moveFailed)
+          : isPhoneFull(e)
+          ? Strings.phoneFull
+          : Strings.restoreAsideFailed,
+    );
+  }
+}
 
 void _error(BuildContext context, String message) {
   if (!context.mounted) return;
@@ -75,35 +119,33 @@ Future<void> exportBackup(BuildContext context) async {
 /// and shows a message.
 Future<void> importBackup(BuildContext context) async {
   final service = BackupScope.of(context);
-  if (service.busy) return;
-  // A session that cannot save cannot bring a copy back: say so first.
+  // Said first: this phone may not be able to bring a copy back now.
+  if (_cannotSwap(context) || service.busy) return;
   final store = service.store;
-  if (store.readOnly) {
-    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
-    return;
-  }
+  BackupPreview? preview;
+  SetAsideCollection? replaced;
   service.busy = true;
   try {
     final file = await service.pickFile();
     if (file == null || !context.mounted) return;
-    final preview = await service.inspect(file);
+    final checked = preview = await service.inspect(file);
     if (!context.mounted) return;
     final result = await showPencilDialog<_ImportResult>(
       context,
       barrierDismissible: false,
-      builder: (_) => _ImportDialog(service: service, preview: preview),
+      builder: (_) => _ImportDialog(service: service, preview: checked),
     );
     if (result == null || !context.mounted) return;
     final problem = result.problem;
-    if (problem != null) {
+    if (store.readOnly) {
+      // Broken off half way: the next start finishes it.
+      _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+    } else if (problem != null) {
       _error(context, backupProblemText(problem));
     } else if (result.failed) {
       _error(context, Strings.importFailed);
     } else {
-      StickyNoteToast.show(
-        context,
-        message: Strings.importDone(preview.owned, preview.photos),
-      );
+      replaced = result.replaced;
     }
   } on BackupException catch (e) {
     _error(context, backupProblemText(e.problem));
@@ -112,11 +154,64 @@ Future<void> importBackup(BuildContext context) async {
   } finally {
     service.busy = false;
   }
+  if (preview == null || replaced == null || !context.mounted) return;
+  if (replaced.state.entries.isEmpty) {
+    // There was no mug to go back to.
+    StickyNoteToast.show(
+      context,
+      message: Strings.importDone(preview.owned, preview.photos),
+    );
+  } else if (await _askUndo(context, preview, replaced) && context.mounted) {
+    await bringBack(context, replaced, done: Strings.undoRestoreDone);
+  }
+}
+
+/// Says what was brought back, with Undo. It has no clock: it waits until the
+/// user chooses, however slowly they read or listen. True for Undo.
+Future<bool> _askUndo(
+  BuildContext context,
+  BackupPreview preview,
+  SetAsideCollection replaced,
+) async {
+  final undo = await showPencilDialog<bool>(
+    context,
+    barrierDismissible: false,
+    builder: (context) => PencilNoteDialog(
+      title: Strings.importDoneTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(Strings.importDone(preview.owned, preview.photos)),
+          const SizedBox(height: AppSpacing.s),
+          Text(Strings.importUndoKept(replaced.until!)),
+        ],
+      ),
+      actions: [
+        PencilButton(
+          pullTab: true,
+          label: Strings.undo,
+          primary: false,
+          index: 1,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        PencilButton(
+          pullTab: true,
+          label: Strings.importKeep,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
+    ),
+  );
+  return undo ?? false;
 }
 
 /// How the confirm dialog ended. A null result means the user cancelled.
 class _ImportResult {
-  const _ImportResult({this.problem, this.failed = false});
+  const _ImportResult({this.replaced, this.problem, this.failed = false});
+
+  /// What the copy replaced.
+  final SetAsideCollection? replaced;
 
   final BackupProblem? problem;
   final bool failed;
@@ -141,8 +236,9 @@ class _ImportDialogState extends State<_ImportDialog> {
     setState(() => _working = true);
     _ImportResult result;
     try {
-      await widget.service.apply(widget.preview);
-      result = const _ImportResult();
+      result = _ImportResult(
+        replaced: await widget.service.apply(widget.preview),
+      );
     } on BackupException catch (e) {
       result = _ImportResult(problem: e.problem);
     } catch (_) {

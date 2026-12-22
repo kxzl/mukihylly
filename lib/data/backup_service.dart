@@ -29,6 +29,9 @@ enum BackupProblem {
 
   /// The file could not be read or written.
   unreadable,
+
+  /// The phone has no space left.
+  phoneFull,
 }
 
 /// A backup file that cannot be used. Nothing was changed when this is thrown.
@@ -40,6 +43,11 @@ class BackupException implements Exception {
   @override
   String toString() => 'BackupException($problem)';
 }
+
+/// True when [error] says that the phone has no space left (`ENOSPC`, the same
+/// number on Android and iPhone).
+bool isPhoneFull(Object error) =>
+    error is FileSystemException && error.osError?.errorCode == 28;
 
 /// What a backup file holds, shown before anything is replaced.
 class BackupPreview {
@@ -101,14 +109,15 @@ class BackupService {
 
   static const String _photosFolder = 'photos';
 
-  /// The file an import writes before it swaps the photos folder: the
-  /// collection text it is about to save. [recoverImport] reads it at the next
-  /// start when the phone died half way.
+  /// The file an import of an earlier app version wrote before it swapped the
+  /// photos folder. [recoverImport] reads it at the next start when the phone
+  /// died half way. An import now swaps as [CollectionFile] says.
   static const String importJournal = 'backup_import.json';
 
-  /// Finishes or undoes an import that was cut off (the app was killed while
-  /// the photos folder was being swapped). Call at start, before the
-  /// collection is loaded ([atStart] also clears a staged import folder).
+  /// Finishes or undoes an import of an earlier app version that was cut off
+  /// (the app was killed while the photos folder was being swapped). Call at
+  /// start, before the collection is loaded ([atStart] also clears a staged
+  /// import folder).
   ///
   /// The journal holds the collection text before and after the import. If
   /// the file on disk is the "after" one, the import stands; if it is the
@@ -371,12 +380,12 @@ class BackupService {
   }
 
   /// Replaces the collection, the settings and the photos with the contents
-  /// of the file in [preview]. The file is checked again first. Photos are
-  /// copied to a side folder and swapped in only when the collection can be
-  /// written, and the old photos are put back if anything fails, so an error
-  /// changes nothing. Throws a [BackupException].
-  Future<void> apply(BackupPreview preview) async {
-    await _exclusive(() => _apply(preview));
+  /// of the file in [preview]. The file is checked again first. It is unpacked
+  /// next to the set-aside collections and then swapped in, so an error changes
+  /// nothing. Returns what was replaced: [restoreSetAside] of it is the Undo.
+  /// Throws a [BackupException].
+  Future<SetAsideCollection> apply(BackupPreview preview) async {
+    final replaced = await _exclusive(() => _apply(preview));
     // The imported collection may point at a file of the other format (a pack
     // made while a photo was being converted): repair that, then convert what
     // is left. Neither throws.
@@ -385,6 +394,7 @@ class BackupService {
       await m.heal();
       unawaited(m.run());
     }
+    return replaced;
   }
 
   /// Puts the set-aside collection [aside] back (see
@@ -411,75 +421,37 @@ class BackupService {
     }
   }
 
-  Future<void> _apply(BackupPreview preview) async {
+  Future<SetAsideCollection> _apply(BackupPreview preview) async {
     // Nothing can be written: the photos are not touched either.
     if (store.readOnly) throw const BackupException(BackupProblem.unreadable);
-    final root = (await documents()).path;
-    final photosPath = '$root/$_photosFolder';
-    final stagePath = '$root/$_photosFolder.import';
-    final oldPath = '$root/$_photosFolder.old';
+    final documents = await this.documents();
     final path = preview.path;
-    final String document;
+    final staged = await store.file.staged();
+    final photosPath = CollectionFile.photosOf(staged).path;
+    final newRefsPath = CollectionFile.refsOf(staged).path;
+    final refsPath = PersonalRefs.fileIn(documents.path).path;
     try {
-      document = await _run(() => _stagePhotos(path, stagePath));
-    } on FileSystemException {
-      await _delete(stagePath);
-      throw const BackupException(BackupProblem.unreadable);
-    }
-    try {
+      await store.file.clearStaged();
+      final document = await _run(() => _stagePhotos(path, photosPath));
       final state = _decodeChecked(document);
-      // A side folder left by an import that was cut off is put back first
-      // (it may hold the only copy of the photos), then cleared.
-      await recoverImport(Directory(root), atStart: false);
-      final photos = Directory(photosPath);
-      final hadPhotos = await photos.exists();
-      // The collection file before and after the import: if the app dies
-      // during the swap, the next start compares them with the file.
-      await store.flush();
-      String? before;
       try {
-        before = await File('$root/user_data.json').readAsString();
-      } catch (_) {
-        before = null;
+        await _run(() => _copyRefs(path, refsPath, newRefsPath));
+      } on FormatException {
+        // Damaged in the copy: a help for the scan, not part of the mugs.
       }
-      final journal = File('$root/$importJournal');
-      await journal.writeAsString(
-        jsonEncode({'before': before, 'after': CollectionStore.encode(state)}),
-        flush: true,
-      );
-      if (hadPhotos) await photos.rename(oldPath);
-      try {
-        await Directory(stagePath).rename(photosPath);
-        await store.replaceAll(state);
-        await _restoreRefs(path, PersonalRefs.fileIn(root).path);
-      } catch (_) {
-        await _delete(photosPath);
-        if (hadPhotos) await Directory(oldPath).rename(photosPath);
-        await _deleteFile(journal);
-        rethrow;
-      }
-      // The import is on disk: from here the old photos are waste (a
-      // set-aside collection has its photos in its own folder).
-      await _deleteFile(journal);
-      await _delete(oldPath);
+      // A side folder left by an import of an earlier version that was cut off
+      // belongs to the current collection: it goes back first.
+      await recoverImport(documents, atStart: false);
+      return await store.replaceAll(state);
     } on BackupException {
-      await _delete(stagePath);
+      await store.file.clearStaged();
       rethrow;
-    } catch (_) {
-      await _delete(stagePath);
-      throw const BackupException(BackupProblem.unreadable);
-    }
-  }
-
-  /// Puts the backup's own scan references in place, when it has them. A
-  /// backup without them, or with those of another model, leaves the phone's
-  /// as they are. Best effort: the
-  /// collection is what matters, and a failure here changes nothing.
-  Future<void> _restoreRefs(String packPath, String refsPath) async {
-    try {
-      await _run(() => _copyRefs(packPath, refsPath));
-    } catch (_) {
-      // The references are a help for the scan, not part of the collection.
+    } catch (e) {
+      // When the swap began and broke off, the next start needs the copy.
+      if (!store.readOnly) await store.file.clearStaged();
+      throw BackupException(
+        isPhoneFull(e) ? BackupProblem.phoneFull : BackupProblem.unreadable,
+      );
     }
   }
 
@@ -487,14 +459,6 @@ class BackupService {
     final state = store.decode(document);
     if (state == null) throw const BackupException(BackupProblem.badCollection);
     return state;
-  }
-
-  static Future<void> _deleteFile(File file) async {
-    try {
-      await file.delete();
-    } catch (_) {
-      // Already gone, or left for the next start.
-    }
   }
 
   static Future<void> _delete(String path) async {
@@ -553,19 +517,20 @@ Future<void> _buildPack(
   await writer.writeTo(out);
 }
 
-/// Runs in an isolate: copies the pack's own scan references to [refsPath]
-/// (a temp file renamed into place), when the pack has them. The most bytes
-/// read is the size 500 mugs with 3 references each would take, twice over.
-Future<void> _copyRefs(String packPath, String refsPath) async {
+/// Runs in an isolate: copies the pack's own scan references to [newPath],
+/// when the pack has them and they may replace the phone's at [refsPath]. The
+/// most bytes read is the size 500 mugs with 3 references each would take,
+/// twice over.
+Future<void> _copyRefs(String packPath, String refsPath, String newPath) async {
   final reader = await PackReader.open(File(packPath));
   if (!reader.contains(BackupService.refsEntry)) return;
   final length = reader.lengthOf(BackupService.refsEntry)!;
   if (length > 8 * 1024 * 1024) return;
   final bytes = await reader.readBytes(BackupService.refsEntry);
   if (!await PersonalRefs.mayReplace(File(refsPath), bytes)) return;
-  final tmp = File('$refsPath.tmp');
+  final tmp = File('$newPath.tmp');
   await tmp.writeAsBytes(bytes, flush: true);
-  await tmp.rename(refsPath);
+  await tmp.rename(newPath);
 }
 
 /// What [_readCollection] found.
@@ -651,6 +616,13 @@ Future<String> _stagePhotos(String path, String stagePath) async {
         await sink.addStream(reader.openRead(name));
       } finally {
         await sink.close();
+      }
+      // On the disk itself before the phone's own photos move away.
+      final written = await file.open(mode: FileMode.append);
+      try {
+        await written.flush();
+      } finally {
+        await written.close();
       }
     }
   } on FormatException {

@@ -1,12 +1,14 @@
 // Pages, dialogs and slips at large text on a small phone: nothing is cut and
 // there is always a way on.
 import 'dart:async';
+import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
@@ -15,11 +17,38 @@ import 'package:mukihylly/models/owned_since.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
+import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/owned_since_sheet.dart';
+import 'package:mukihylly/ui/screens/settings/backup_rows.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_catalog.dart';
+
+/// A collection that could not be read, with a set-aside copy of it.
+class _UnreadStore extends CollectionStore {
+  _UnreadStore()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    value = const CollectionState(loaded: true);
+    addTearDown(dispose);
+  }
+
+  @override
+  bool get keptBadFile => true;
+
+  @override
+  Future<SetAsideCollection?> newestSetAside() async => SetAsideCollection(
+    File('unused'),
+    CollectionState(
+      entries: {'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026))},
+      loaded: true,
+    ),
+    DateTime(2026, 12, 15),
+  );
+}
 
 /// A 360 dp phone with the phone's own font at [font].
 Future<BuildContext> _host(WidgetTester tester, {double font = 1}) async {
@@ -202,6 +231,32 @@ void main() {
       find.descendant(of: button, matching: find.byType(RichText)),
     );
     expect(words.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('the way back to unread mugs comes first', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: _UnreadStore(),
+      ),
+    );
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.safe),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('restore-aside'))).dy,
+      lessThan(tester.getTopLeft(find.text(Strings.importTitle)).dy),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('restore-aside'))).dy,
+      lessThan(tester.getTopLeft(find.byType(CopyNowRow)).dy),
+    );
   });
 
   testWidgets('a short slip keeps its small size', (tester) async {

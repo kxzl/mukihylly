@@ -46,34 +46,48 @@ class _RowsPage extends StatelessWidget {
 
 /// Keep my mugs safe: what is true now, one button, then the automatic copy,
 /// bringing a copy back and moving to a new phone.
-class SafeScreen extends StatelessWidget {
+class SafeScreen extends StatefulWidget {
   const SafeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => _RowsPage(
-    title: Strings.safeTitle,
-    rows: [
-      const CopyNowRow(),
-      if (BackupScope.autoCopyOf(context).supported) const AutoCopyRow(),
-      RestoreAsideRow(
-        child: NoteRow(
-          title: Strings.importTitle,
-          state: Strings.importState,
+  State<SafeScreen> createState() => _SafeScreenState();
+}
+
+class _SafeScreenState extends State<SafeScreen> {
+  /// When the collection could not be read, the way back to the mugs comes
+  /// first. Read once, so the rows do not move while the page is open.
+  late final bool _unread = () {
+    final store = CollectionScope.storeOf(context);
+    return store.readOnly || store.keptBadFile;
+  }();
+
+  @override
+  Widget build(BuildContext context) {
+    final bringCopy = NoteRow(
+      title: Strings.importTitle,
+      state: Strings.importState,
+      arrow: true,
+      onTap: () => importBackup(context),
+    );
+    return _RowsPage(
+      title: Strings.safeTitle,
+      rows: [
+        if (_unread) const RestoreAsideRow(child: SizedBox.shrink()),
+        const CopyNowRow(),
+        if (BackupScope.autoCopyOf(context).supported) const AutoCopyRow(),
+        if (_unread) bringCopy else RestoreAsideRow(child: bringCopy),
+        NoteRow(
+          title: Strings.newPhoneTitle,
+          state: Strings.newPhoneState,
           arrow: true,
-          onTap: () => importBackup(context),
+          onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
         ),
-      ),
-      NoteRow(
-        title: Strings.newPhoneTitle,
-        state: Strings.newPhoneState,
-        arrow: true,
-        onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
-      ),
-      const RemindRow(),
-      const BackupSizeRow(),
-      const DataStaysRow(),
-    ],
-  );
+        const RemindRow(),
+        const BackupSizeRow(),
+        const DataStaysRow(),
+      ],
+    );
+  }
 }
 
 /// Pictures and camera: the downloads.

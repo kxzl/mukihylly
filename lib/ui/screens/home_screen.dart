@@ -77,6 +77,7 @@ class HomeScreen extends StatefulWidget {
     required this.tab,
     this.series,
     this.wishlistOnly = false,
+    this.missingSeries,
   });
 
   /// The tab shown first.
@@ -88,6 +89,10 @@ class HomeScreen extends StatefulWidget {
   /// Not yet owned starts with the Wishlist chip on (from the Overview tile).
   final bool wishlistOnly;
 
+  /// Not yet owned starts filtered to this series (from an Overview series
+  /// with no mug owned).
+  final String? missingSeries;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -98,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The filters the Shelf and Not yet owned start with; a shortcut sets them.
   late String? _series = widget.series;
   late bool _wishlist = widget.wishlistOnly;
+  late String? _missingSeries = widget.missingSeries;
 
   /// Counts the shortcuts that filtered a page: the page is then built anew,
   /// filtered and from its top.
@@ -147,7 +153,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (from == null) return;
     setState(() {
       if (from == HomeTab.shelf) _series = null;
-      if (from == HomeTab.missing) _wishlist = false;
+      if (from == HomeTab.missing) {
+        _wishlist = false;
+        _missingSeries = null;
+      }
     });
   }
 
@@ -156,12 +165,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (next == _tab) return;
     setState(() {
       _back = _tab;
-      if (series != null) {
+      if (next == HomeTab.shelf && series != null) {
         _series = series;
         _shelfShortcuts++;
       }
-      if (wishlist) {
-        _wishlist = true;
+      // Not yet owned takes what this shortcut asks for; "Missing" after a
+      // series shows every series again.
+      if (next == HomeTab.missing &&
+          (wishlist || series != null || _missingSeries != null)) {
+        _wishlist = wishlist;
+        _missingSeries = series;
         _missingShortcuts++;
       }
       _tab = next;
@@ -244,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
         header: header,
         tabs: tabs,
         gagSpots: const [HomeGags.missingHeart],
-        slivers: [MissingBody(wishlistOnly: _wishlist)],
+        slivers: [MissingBody(wishlistOnly: _wishlist, series: _missingSeries)],
       ),
     };
   }

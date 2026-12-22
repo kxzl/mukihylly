@@ -378,4 +378,55 @@ void main() {
     expect(find.byKey(const ValueKey('sb-2005-lighthouse')), findsOneWidget);
     expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
   });
+
+  testWidgets('a series with none owned opens its missing mugs, and Back '
+      'returns', (tester) async {
+    await pumpOverview(
+      tester,
+      entries: {
+        'vd-1991-lantern': CollectionEntry(mark: Mark.owned, added: _day),
+      },
+    );
+    final series = sampleCatalog().mugs
+        .firstWhere((m) => m.id == 'sb-2005-lighthouse')
+        .series!;
+    final label = find.text(series);
+    await tester.ensureVisible(label);
+    await tester.pumpAndSettle();
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+
+    final chip = find.byKey(const ValueKey('series-filter'));
+    expect(tester.widget<PencilChip>(chip).selected, isTrue);
+    final count = sampleCatalog().mugs.where((m) => m.series == series).length;
+    expect(find.text(Strings.mugCount(count)), findsOneWidget);
+    expect(find.text('Lantern Valley'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(OverviewBody), findsOneWidget);
+    expect(chip, findsNothing);
+
+    // The Missing tab shows every series again.
+    await tester.tap(find.text(Strings.tabMissing).last);
+    await tester.pumpAndSettle();
+    expect(chip, findsNothing);
+  });
+
+  testWidgets('outside Home the same series opens Not yet owned filtered', (
+    tester,
+  ) async {
+    final series = sampleCatalog().mugs
+        .firstWhere((m) => m.id == 'sb-2005-lighthouse')
+        .series!;
+    await pumpOverview(tester, entries: {});
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.missingSeries(series));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.shelfSeriesFilter(series)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('series-filter')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('series-filter')), findsNothing);
+  });
 }

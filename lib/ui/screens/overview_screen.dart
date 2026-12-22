@@ -119,11 +119,18 @@ class _OverviewBodyState extends State<OverviewBody> {
             itemBuilder: (context, i) => SeriesRow(
               progress: series[i],
               index: i,
-              onTap: () => _openTab(
-                HomeTab.shelf,
-                AppRoutes.shelfSeries(series[i].name),
-                series: series[i].name,
-              ),
+              // With no mug of it on the shelf, the ones to look for.
+              onTap: () => series[i].owned == 0
+                  ? _openTab(
+                      HomeTab.missing,
+                      AppRoutes.missingSeries(series[i].name),
+                      series: series[i].name,
+                    )
+                  : _openTab(
+                      HomeTab.shelf,
+                      AppRoutes.shelfSeries(series[i].name),
+                      series: series[i].name,
+                    ),
             ),
           ),
         ),

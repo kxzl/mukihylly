@@ -15,6 +15,7 @@ import '../../ui_scale.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
+import '../../widgets/series_filter_bar.dart';
 import 'home_gags.dart';
 import 'shelf_actions.dart';
 import 'shelf_add.dart';
@@ -136,13 +137,9 @@ class _ShelfViewState extends State<ShelfView> {
           const SliverToBoxAdapter(child: ShelfActions()),
         if (series != null)
           SliverToBoxAdapter(
-            child: _SeriesFilterBar(
-              series:
-                  [
-                    for (final mug in catalog.mugs)
-                      if (mug.series == series) mug.localSeries ?? series,
-                  ].firstOrNull ??
-                  series,
+            child: SeriesFilterBar(
+              catalog: catalog,
+              series: series,
               onClear: () => setState(() => _series = null),
             ),
           ),
@@ -402,38 +399,6 @@ class _StepWithShadow extends StatelessWidget {
       SizedBox(height: StepContactShadow.height, child: StepContactShadow()),
     ],
   );
-}
-
-/// The chip that says which series the shelf shows, and clears the filter.
-class _SeriesFilterBar extends StatelessWidget {
-  const _SeriesFilterBar({required this.series, required this.onClear});
-
-  final String series;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.s,
-      ),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        // A selected chip: it stands, and tapping it takes the filter off.
-        child: Tooltip(
-          message: Strings.shelfSeriesClear,
-          excludeFromSemantics: true,
-          child: PencilChip(
-            key: const ValueKey('series-filter'),
-            label: Strings.shelfSeriesFilter(series),
-            selected: true,
-            onSelected: (_) => onClear(),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// One step with up to [columns] die-cut mugs standing on it, and the names

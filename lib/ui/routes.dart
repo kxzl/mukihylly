@@ -47,6 +47,10 @@ abstract final class AppRoutes {
   /// Not yet owned with the Wishlist filter chip already on.
   static const String missingWishlist = '/missing?wishlist=1';
 
+  /// Not yet owned filtered to [series].
+  static String missingSeries(String series) =>
+      Uri(path: missing, queryParameters: {'series': series}).toString();
+
   /// The shelf filtered to the owned mugs of [series].
   static String shelfSeries(String series) =>
       Uri(path: shelf, queryParameters: {'series': series}).toString();
@@ -121,6 +125,7 @@ abstract final class AppRoutes {
       ['missing'] => HomeScreen(
         tab: HomeTab.missing,
         wishlistOnly: uri.queryParameters['wishlist'] == '1',
+        missingSeries: series == null || series.isEmpty ? null : series,
       ),
       ['overview'] => const HomeScreen(tab: HomeTab.overview),
       ['scanner'] => const ScannerPage(),

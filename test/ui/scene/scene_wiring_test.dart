@@ -180,9 +180,9 @@ void main() {
     await open(tester, AppRoutes.shelf, scenery: 'pencil-starry-verandah');
     final files = sceneFiles(tester).toList();
     expect(files.first, 'assets/scenes/pencil-starry-verandah/sky-tall.webp');
-    // The sky and four strips: the front strip stands at the page bottom.
-    expect(files, hasLength(5));
-    expect(files.any((f) => f.contains('strip-5')), isFalse);
+    // The sky and all five strips.
+    expect(files, hasLength(6));
+    expect(files.every((f) => f.contains('/pencil-starry-verandah/')), isTrue);
   });
 
   testWidgets('a mark does not rebuild the scene, a new scenery changes it', (

@@ -624,7 +624,7 @@ abstract final class ScenePalettes {
     ),
     'pencil-starry-verandah': ScenePalette(
       Color(0xFFBFD2D0),
-      Color(0xFFA9C6CC),
+      Color(0xFFC09A74),
       Color(0xFFB4483C),
     ),
     'pencil-summer-verandah': ScenePalette(

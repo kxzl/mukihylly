@@ -427,10 +427,10 @@ const Map<String, String> stringsFi = {
 
   // First start.
   'addFirstTitle': 'Lisää ensimmäinen muki',
-  'addCameraNeeds': 'Kameran pitää ensin oppia mukit ({size}).',
+  'addCameraNeeds': 'Kameran pitää ensin oppia tuntemaan mukit ({size}).',
   'megabytes': '{mb} Mt',
   'scanSign': 'Kamera',
-  'scanGetTitle': 'Kameran pitää ensin oppia mukit',
+  'scanGetTitle': 'Kameran pitää ensin oppia tuntemaan mukit',
   'scanGetBody':
       'Noin {size}, haetaan vain kerran. Sen jälkeen kamera tunnistaa mukisi.',
   'scanGet': 'Hae nyt',
@@ -444,7 +444,8 @@ const Map<String, String> stringsFi = {
   'scanReady': 'Kamera on valmis.',
   'scanOpen': 'Avaa kamera',
   'picturesOfferTitle': 'Haetaanko myös kuvat?',
-  'picturesOfferBody': 'Kuvat ovat {size}. Kameran kanssa yhteensä {total}.',
+  'picturesOfferBody':
+      'Kuvien koko on {size}. Kameran tietojen kanssa yhteensä {total}.',
   'picturesOfferButton': 'Hae kuvat',
   'picturesGetting': 'Haetaan kuvia: {percent} %',
   'picturesStop': 'Keskeytä kuvien haku',

@@ -147,8 +147,9 @@ void main() {
     next = 'b';
     await change(state('v3'));
     await host.learn('mug', first);
-    await host.unlearn('mug', first);
+    // Before the unlearn, which would hide a vector that got in.
     expect(made.last.learned, isEmpty);
+    await host.unlearn('mug', first);
     await host.learn('other', (await host.match(picture)).vector!);
     expect(made.last.learned, ['other']);
   });

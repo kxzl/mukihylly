@@ -49,15 +49,22 @@ class FakeRefresh extends CatalogRefresh {
   Manifest? held = _manifest;
   int checks = 0;
 
+  /// What broke the last check.
+  DownloadFailure failure = DownloadFailure.offline;
+
+  /// Holds a check open until the test completes it.
+  Completer<void>? hold;
+
   @override
   Manifest? get manifest => held;
 
   @override
-  RefreshState get state => const RefreshState(RefreshPhase.failed);
+  RefreshState get state => RefreshState(RefreshPhase.failed, failure: failure);
 
   @override
   Future<RefreshState> checkNow() async {
     checks++;
+    await hold?.future;
     return state;
   }
 }
@@ -100,6 +107,13 @@ class FakeFiles extends RecognitionRepository {
     value = const RecognitionState();
   }
 
+  /// Moves the running download to [percent].
+  void move(int percent) => value = RecognitionState(
+    downloading: true,
+    total: 100,
+    received: percent,
+  );
+
   /// Ends the running download.
   void finish([DownloadFailure? failure]) => running!.complete(failure);
 }
@@ -139,7 +153,11 @@ class Rig {
   bool broken = false;
 }
 
-Future<Rig> pump(WidgetTester tester, {void Function(Rig)? before}) async {
+Future<Rig> pump(
+  WidgetTester tester, {
+  void Function(Rig)? before,
+  Size size = const Size(822, 1828),
+}) async {
   final rig = Rig();
   final repository = fakeRepository(catalog: sampleCatalog());
   rig.refresh = FakeRefresh(repository);
@@ -147,7 +165,7 @@ Future<Rig> pump(WidgetTester tester, {void Function(Rig)? before}) async {
   rig.pictures = FakePictures(rig.refresh);
   before?.call(rig);
   tester.view
-    ..physicalSize = const Size(822, 1828)
+    ..physicalSize = size
     ..devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -167,6 +185,8 @@ Future<Rig> pump(WidgetTester tester, {void Function(Rig)? before}) async {
     ),
   );
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const ValueKey('empty-camera')));
+  await tester.pump();
   await tester.tap(find.byKey(const ValueKey('empty-camera')));
   await tester.pumpAndSettle();
   return rig;
@@ -303,6 +323,158 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.picturesHere), findsOneWidget);
   });
+
+  testWidgets('Cancel while the manifest is asked shows the offer at once, '
+      'and a late failure says nothing', (tester) async {
+    final rig = await pump(tester, before: (r) => r.refresh.held = null);
+    rig.refresh.hold = Completer();
+    await tap(tester, get);
+    await tap(tester, stop);
+    expect(find.text(Strings.scanGet), findsOneWidget);
+    expect(stop, findsNothing);
+
+    rig.refresh.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanOffline), findsNothing);
+    expect(find.text(Strings.scanGet), findsOneWidget);
+    expect(rig.files.downloads, 0);
+  });
+
+  testWidgets('a new tap during a cancelled check starts cleanly', (
+    tester,
+  ) async {
+    final rig = await pump(tester, before: (r) => r.refresh.held = null);
+    rig.refresh.hold = Completer();
+    await tap(tester, get);
+    await tap(tester, stop);
+    await tap(tester, get);
+    expect(stop, findsOneWidget);
+    rig.refresh.held = _manifest;
+    rig.refresh.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(rig.files.downloads, 1);
+    expect(stop, findsOneWidget);
+  });
+
+  testWidgets('Try again after a server error asks for a new manifest, after '
+      'no internet it does not', (tester) async {
+    final rig = await pump(tester);
+    await tap(tester, get);
+    rig.files.finish(DownloadFailure.offline);
+    await tester.pumpAndSettle();
+    await tap(tester, get);
+    expect(rig.refresh.checks, 0);
+    rig.files.finish(DownloadFailure.other);
+    await tester.pumpAndSettle();
+    await tap(tester, get);
+    expect(rig.refresh.checks, 1);
+    expect(rig.files.downloads, 3);
+  });
+
+  testWidgets('no manifest for another reason than the connection does not '
+      'say no internet', (tester) async {
+    await pump(
+      tester,
+      before: (r) {
+        r.refresh.held = null;
+        r.refresh.failure = DownloadFailure.other;
+      },
+    );
+    await tap(tester, get);
+    expect(find.text(Strings.scanFailed), findsOneWidget);
+    expect(find.text(Strings.scanOffline), findsNothing);
+  });
+
+  testWidgets('a screen reader hears the progress a few times, not every '
+      'percent', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rig = await pump(tester);
+    await tap(tester, get);
+    final live = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.liveRegion == true,
+    );
+    final said = <String>{};
+    for (var percent = 0; percent <= 100; percent++) {
+      rig.files.move(percent);
+      await tester.pump();
+      said.add(tester.getSemantics(live).label);
+    }
+    expect(said, {
+      for (final p in [0, 25, 50, 75]) Strings.scanGetting(p),
+    });
+    semantics.dispose();
+  });
+
+  testWidgets('the arrival of the pictures is told to a screen reader', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final rig = await pump(tester);
+    await tap(tester, getPictures);
+    rig.pictures.value = const ImagePackState(installedVersion: 1);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text(Strings.picturesHere)),
+      isSemantics(isLiveRegion: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('ready while away: no "must learn first", and Back from the '
+      'camera does not return here', (tester) async {
+    final rig = await pump(tester);
+    await tap(tester, get);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    rig.files.finish();
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.scanReady), findsOneWidget);
+    expect(find.text(Strings.scanGetTitle), findsNothing);
+    expect(find.text(Strings.scanGetBody('25 MB')), findsNothing);
+
+    await tap(tester, get);
+    expect(find.byType(ScanScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ScanScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(ScannerPage), findsNothing);
+  });
+
+  for (final language in ['en', 'nb', 'fi', 'sv']) {
+    testWidgets('fits a small phone at twice the text size ($language)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final rig = await pump(tester, size: const Size(720, 1280));
+      // The list is lazy: what is far below is not built until scrolled to.
+      Future<void> show(Finder finder) async {
+        // From the top: the scroll only goes down.
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).last)
+            .position
+            .jumpTo(0);
+        await tester.pump();
+        await tester.scrollUntilVisible(
+          finder,
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
+        expect(finder, findsOneWidget);
+      }
+
+      await show(get);
+      await tap(tester, get);
+      await show(stop);
+      rig.files.finish(DownloadFailure.offline);
+      await tester.pumpAndSettle();
+      await show(get);
+      await show(getPictures);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Find by name goes to the list', (tester) async {
     await pump(tester);

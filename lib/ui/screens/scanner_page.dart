@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -11,7 +12,6 @@ import '../../data/recognition_state.dart';
 import '../../models/manifest.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
-import '../capture_scope.dart';
 import '../catalog_refresh_scope.dart';
 import '../icons/pencil_icons.dart';
 import '../image_pack_scope.dart';
@@ -55,7 +55,9 @@ class _ScannerPageState extends State<ScannerPage> {
 
   /// True while a tap's work runs.
   bool _busy = false;
-  bool _stopped = false;
+
+  /// Counts taps on Get and Cancel: work of an earlier count is given up.
+  int _run = 0;
   bool _ready = false;
   DownloadFailure? _problem;
 
@@ -86,35 +88,43 @@ class _ScannerPageState extends State<ScannerPage> {
   /// Gets the files and opens the camera.
   Future<void> _get() async {
     if (_busy) return;
+    final run = ++_run;
+    bool given() => run != _run;
+    // The server may have replaced the file that failed: ask what is there
+    // now, or every try asks for the same one.
+    final stale =
+        _problem == DownloadFailure.other ||
+        _files.value.failure == DownloadFailure.other;
     setState(() {
       _busy = true;
-      _stopped = false;
       _problem = null;
     });
     try {
       final reload = RecognitionScope.reloadOf(context);
-      if (_refresh.manifest?.model == null ||
-          _refresh.manifest?.vectors == null) {
+      bool named() =>
+          _refresh.manifest?.model != null &&
+          _refresh.manifest?.vectors != null;
+      if (stale || !named()) {
         await _refresh.checkNow();
-        if (_refresh.manifest?.model == null ||
-            _refresh.manifest?.vectors == null) {
-          _problem = _refresh.state.phase == RefreshPhase.failed
-              ? DownloadFailure.offline
-              : DownloadFailure.other;
+        if (given()) return;
+        if (!named()) {
+          _problem = _refresh.state.failure ?? DownloadFailure.other;
           return;
         }
       }
-      if (_stopped) return;
       await _files.download();
-      if (_stopped || !_succeeded()) return;
+      if (given() || !_succeeded()) return;
       var matcher = await reload?.call();
+      if (given()) return;
       // Files that are all there but make no scanner are broken (a half
       // updated pair, a damaged file): get them again.
-      if (matcher == null && reload != null && !_stopped) {
+      if (matcher == null && reload != null) {
         await _files.remove();
+        if (given()) return;
         await _files.download();
-        if (_stopped || !_succeeded()) return;
+        if (given() || !_succeeded()) return;
         matcher = await reload();
+        if (given()) return;
       }
       if (matcher == null) {
         _problem = DownloadFailure.other;
@@ -122,7 +132,7 @@ class _ScannerPageState extends State<ScannerPage> {
       }
       if (mounted) _open();
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !given()) setState(() => _busy = false);
     }
   }
 
@@ -132,7 +142,10 @@ class _ScannerPageState extends State<ScannerPage> {
   }
 
   void _stop() {
-    _stopped = true;
+    setState(() {
+      _run++;
+      _busy = false;
+    });
     _files.cancel();
   }
 
@@ -143,8 +156,7 @@ class _ScannerPageState extends State<ScannerPage> {
     final here = ModalRoute.of(context)?.isCurrent ?? false;
     final state = WidgetsBinding.instance.lifecycleState;
     if (!here || (state != null && state != AppLifecycleState.resumed)) return;
-    final camera = ScanScreen.route(context);
-    if (camera != null) Navigator.of(context).pushReplacement(camera);
+    _openCamera();
   }
 
   void _find() {
@@ -157,8 +169,10 @@ class _ScannerPageState extends State<ScannerPage> {
     onList();
   }
 
+  /// The camera takes this page's place: Back from it does not come here.
   void _openCamera() {
-    if (CaptureScope.of(context) != null) ScanScreen.open(context);
+    final camera = ScanScreen.route(context);
+    if (camera != null) Navigator.of(context).pushReplacement(camera);
   }
 
   @override
@@ -183,15 +197,27 @@ class _ScannerPageState extends State<ScannerPage> {
         DownloadFailure.other => Strings.scanFailed,
       },
     };
+    // A screen reader is told the progress by quarters, not by every percent.
+    final percent = state.percent;
+    final said = !_ready && downloading && percent != null
+        ? Strings.scanGetting(math.min(percent ~/ 25, 3) * 25)
+        : status;
     return SubPage.slivers(
       title: Strings.scanSign,
       slivers: [
         SliverList.list(
           children: [
-            _Heading(Strings.scanGetTitle),
-            _Line(Strings.scanGetBody(Strings.megabytes(bytes))),
+            if (!_ready) ...[
+              _Heading(Strings.scanGetTitle),
+              _Line(Strings.scanGetBody(Strings.megabytes(bytes))),
+            ],
             if (status != null)
-              Semantics(liveRegion: true, child: _Line(status, strong: true)),
+              Semantics(
+                container: true,
+                liveRegion: true,
+                label: said,
+                child: ExcludeSemantics(child: _Line(status, strong: true)),
+              ),
             if (working && !_ready) ...[
               _Line(Strings.scanStayNote),
               _Button(
@@ -255,7 +281,13 @@ class _PicturesState extends State<_Pictures> {
     final state = pack.value;
     final installed = state.installedVersion != null;
     final size = entry?.bytes;
-    if (installed && _asked) return _Line(Strings.picturesHere, strong: true);
+    if (installed && _asked) {
+      return Semantics(
+        container: true,
+        liveRegion: true,
+        child: _Line(Strings.picturesHere, strong: true),
+      );
+    }
     if (installed || size == null || !refresh.imagesEnabled) {
       return const SizedBox.shrink();
     }

@@ -10,6 +10,7 @@ import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
+import 'package:mukihylly/data/download_failure.dart';
 import 'package:mukihylly/strings.dart';
 
 import '../helpers/fake_host.dart';
@@ -236,7 +237,18 @@ void main() {
       final state = await refresh.checkNow();
 
       expect(state.error, Strings.catalogLoadFailed);
+      expect(state.failure, DownloadFailure.offline);
       expect(cached.readAsStringSync(), old);
+    });
+
+    test('a server error is not a connection failure', () async {
+      host.failing['/data/manifest.json'] = 500;
+      final repo = repository();
+      await repo.load();
+
+      final state = await refreshFor(repo).checkNow();
+
+      expect(state.failure, DownloadFailure.other);
     });
 
     test('a bad manifest URL', () async {

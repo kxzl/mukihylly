@@ -197,7 +197,7 @@ const Map<String, String> stringsSv = {
   'addChoiceTitle': 'Lägg till en mugg',
   'addCameraTitle': 'Visa en mugg för kameran',
   'addCameraLine': 'Rikta mot din mugg.',
-  'addListTitle': 'Sök med namn',
+  'addListTitle': 'Sök på namn',
   'addListLine': 'Hitta den och tryck på den.',
   'scanHint': 'Lägg en mugg i ramen',
   'scanGallery': 'Galleri',
@@ -264,7 +264,7 @@ const Map<String, String> stringsSv = {
   'quickScanRemoveFailed': 'Kunde inte ta bort data för snabbskanning.',
   'quickScanDownloadAskTitle': 'Ladda ner data för snabbskanning?',
   'quickScanUpdateAskTitle': 'Uppdatera data för snabbskanning?',
-  'quickScanDownloadAsk': 'Det är {size}. Använd wifi om du kan.',
+  'quickScanDownloadAsk': 'Nedladdningen är {size}. Använd Wi-Fi om du kan.',
   'quickScanRemoveAskTitle': 'Ta bort data för snabbskanning?',
   'quickScanRemoveAsk':
       'De raderas från den här telefonen. Du kan ladda ner dem igen senare.',
@@ -436,17 +436,17 @@ const Map<String, String> stringsSv = {
 
   // First start.
   'addFirstTitle': 'Lägg till din första mugg',
-  'addCameraNeeds': 'Kameran måste först lära sig muggarna ({size}).',
+  'addCameraNeeds': 'Kameran måste först lära känna muggarna ({size}).',
   'megabytes': '{mb} MB',
   'scanSign': 'Kamera',
-  'scanGetTitle': 'Kameran måste först lära sig muggarna',
-  'scanGetBody':
-      'Ungefär {size}, hämtas en gång. Sedan känner kameran igen dina muggar.',
+  'scanGetTitle': 'Kameran måste först lära känna muggarna',
+  'scanGetBody': 'Ungefär {size}, hämtas bara en gång. Sedan känner kameran igen dina muggar.',
   'scanGet': 'Hämta nu',
   'scanGetting': 'Hämtar: {percent} %',
   'scanGettingNoSize': 'Hämtar',
   'scanStayNote': 'Stanna på den här sidan så öppnas kameran av sig själv.',
-  'scanOffline': 'Inget internet. Kontrollera nätet och försök igen.',
+  'scanOffline':
+      'Ingen internetanslutning. Kontrollera anslutningen och försök igen.',
   'scanNoSpace': 'Telefonen är full. Frigör lite plats och försök igen.',
   'scanFailed': 'Det gick inte. Försök igen om en stund.',
   'scanRetry': 'Försök igen',
@@ -456,6 +456,6 @@ const Map<String, String> stringsSv = {
   'picturesOfferBody': 'De är {size}. Med kameran blir det {total} totalt.',
   'picturesOfferButton': 'Hämta bilderna',
   'picturesGetting': 'Hämtar bilderna: {percent} %',
-  'picturesStop': 'Avbryt bilderna',
+  'picturesStop': 'Avbryt hämtningen av bilder',
   'picturesHere': 'Bilderna finns i telefonen.',
 };

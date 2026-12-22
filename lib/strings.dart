@@ -516,11 +516,25 @@ abstract final class Strings {
     'Your collection could not be read. Nothing is changed until this is fixed.',
   );
 
+  /// Notice when the start could not move files it has to move first.
+  static String get collectionMoveFailed => _t(
+    'collectionMoveFailed',
+    'Nothing can be saved right now. The phone may be full. Free some space, then close the app and open it again.',
+  );
+
+  /// The notice of a session that saves nothing, by its cause.
+  static String collectionLocked({required bool moveFailed}) =>
+      moveFailed ? collectionMoveFailed : collectionReadOnly;
+
   /// Notice when the collection file was damaged and set aside.
   static String get collectionSetAside => _t(
     'collectionSetAside',
     'Your saved collection could not be read. It is kept aside on this phone, and the shelf starts empty.',
   );
+
+  /// Notice when a change could not be saved.
+  static String get saveFailed =>
+      _t('saveFailed', 'Not saved. The phone may be full.');
 
   /// Button on those notices that opens Settings, where the restore row is.
   static String get collectionNoticeAction =>

@@ -41,6 +41,17 @@ void main() {
     },
   );
 
+  test('counts what a set-aside collection holds as space', () async {
+    File('${docs.path}/set_aside/photos.bad/a.webp')
+      ..parent.createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(20000, 1));
+
+    final size = await BackupSize.measure(docs);
+
+    expect(size.bytes, 20000);
+    expect(size.photos, 0);
+  });
+
   test('warns above 20 MB, well under the 25 MB Auto Backup limit', () async {
     photo('big.png', BackupSize.warnBytes);
     expect((await BackupSize.measure(docs)).large, isFalse);

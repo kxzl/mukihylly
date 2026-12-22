@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_janitor.dart';
 import 'package:mukihylly/data/photo_store.dart';
@@ -26,6 +27,15 @@ class _RecordingPhotos extends PhotoStore {
     deleted.add(path);
     return true;
   }
+}
+
+/// A collection file on a phone with no space left.
+class _FullPhone extends CollectionFile {
+  _FullPhone(Directory docs) : super(() async => docs);
+
+  @override
+  Future<void> write(String text) async =>
+      throw const FileSystemException('disk full');
 }
 
 CollectionEntry _owned({String? photo}) => CollectionEntry(
@@ -393,6 +403,32 @@ void main() {
       expect(photos.file(path).existsSync(), isTrue);
       await Future<void>.delayed(short * 5);
       expect(photos.file(path).existsSync(), isFalse);
+    });
+
+    test('a removal that could not be saved keeps the file', () async {
+      const short = Duration(milliseconds: 40);
+      final store = CollectionStore(
+        file: _FullPhone(docs),
+        saveDelay: Duration.zero,
+      );
+      addTearDown(store.dispose);
+      store.value = CollectionState(
+        entries: {'alpha': _owned(photo: 'photos/alpha.png')},
+        loaded: true,
+      );
+      final janitor = PhotoJanitor(
+        collection: store,
+        photos: photos,
+        grace: short,
+      )..start();
+      addTearDown(janitor.dispose);
+      final path = await photos.save('alpha', Uint8List.fromList([1]));
+
+      store.unmark('alpha');
+      await Future<void>.delayed(short * 5);
+
+      expect(janitor.pendingMugs, isEmpty);
+      expect(photos.file(path).existsSync(), isTrue);
     });
 
     test('an import over a pending removal is read by the janitor', () async {

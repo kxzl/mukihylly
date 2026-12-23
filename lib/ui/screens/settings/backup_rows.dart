@@ -62,6 +62,16 @@ class CopyNowRow extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(Strings.exportState, style: settingState(context)),
+            // The share sheet may offer only apps to send with.
+            if (BackupScope.autoCopyOf(context).supported) ...[
+              const SizedBox(height: AppSpacing.sm),
+              PencilButton(
+                key: const ValueKey('copy-on-phone'),
+                label: Strings.copyOnPhone,
+                primary: false,
+                onPressed: () => exportBackup(context, onPhone: true),
+              ),
+            ],
           ],
         );
       },

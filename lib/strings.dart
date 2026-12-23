@@ -2013,6 +2013,9 @@ abstract final class Strings {
   static String get changesSinceCopy =>
       _t('changesSinceCopy', 'Changes made since then are only on this phone.');
 
+  /// The button that saves a copy as a file on the phone.
+  static String get copyOnPhone => _t('copyOnPhone', 'Save on this phone');
+
   static String get copyMade =>
       _t('copyMade', 'The copy was made. Check that you can find it.');
 

@@ -460,6 +460,7 @@ const Map<String, String> stringsFi = {
   'lastCopyOn': 'Viimeisin kopio: {date}.',
   'changesSinceCopy':
       'Sen jälkeen tehdyt muutokset ovat vain tässä puhelimessa.',
+  'copyOnPhone': 'Tallenna tähän puhelimeen',
   'copyMade': 'Kopio tehtiin. Tarkista, että löydät sen.',
   'copyNotSent': 'Kopiota ei tallennettu. Yritä uudelleen ja valitse paikka.',
   'copyFolderNow': 'Kopioi kansioon nyt',

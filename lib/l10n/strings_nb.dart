@@ -464,6 +464,7 @@ const Map<String, String> stringsNb = {
   'lastCopyOn': 'Siste kopi: {date}.',
   'changesSinceCopy':
       'Endringer du har gjort etter det, finnes bare på denne telefonen.',
+  'copyOnPhone': 'Lagre på denne telefonen',
   'copyMade': 'Kopien er laget. Sjekk at du finner den.',
   'copyNotSent': 'Ingen kopi ble lagret. Prøv igjen og velg et sted.',
   'copyFolderNow': 'Kopier til mappen nå',

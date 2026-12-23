@@ -468,6 +468,7 @@ const Map<String, String> stringsSv = {
   'lastCopyOn': 'Senaste kopian: {date}.',
   'changesSinceCopy':
       'Ändringar du gjort sedan dess finns bara på den här telefonen.',
+  'copyOnPhone': 'Spara på den här telefonen',
   'copyMade': 'Kopian är gjord. Kontrollera att du hittar den.',
   'copyNotSent': 'Ingen kopia sparades. Försök igen och välj en plats.',
   'copyFolderNow': 'Kopiera till mappen nu',

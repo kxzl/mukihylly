@@ -96,6 +96,7 @@ class BackupService {
     DateTime Function()? now,
     OffThread? run,
     this.shareFile = shareBackupFile,
+    this.saveFile = saveBackupFile,
     this.pickFile = pickBackupFile,
     this.migrator,
     this.status,
@@ -307,6 +308,9 @@ class BackupService {
   /// when the user closed the sheet without choosing). Tests pass a fake.
   final Future<bool> Function(File file) shareFile;
 
+  /// Saves a file where the user says ([saveBackupFile]).
+  final Future<bool> Function(File file) saveFile;
+
   /// Lets the user pick a backup file, or returns null if they cancel. Tests
   /// pass a fake.
   final Future<File?> Function() pickFile;
@@ -383,8 +387,13 @@ class BackupService {
   /// [BackupException] if the file cannot be written. The date is kept only
   /// when the file was sent somewhere. Returns that: false when the share
   /// sheet was closed without a choice.
-  Future<bool> exportAndShare() async {
-    final sent = await shareFile(await export());
+  Future<bool> exportAndShare() => _exportTo(shareFile);
+
+  /// The same, to a place the user picks on the "save as" screen.
+  Future<bool> exportAndSave() => _exportTo(saveFile);
+
+  Future<bool> _exportTo(Future<bool> Function(File file) send) async {
+    final sent = await send(await export());
     if (sent) status?.noteFileMade();
     return sent;
   }

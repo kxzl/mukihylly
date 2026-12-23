@@ -70,7 +70,7 @@ ol,ul{padding-left:22px}
 <table>
 <tr><th>#</th><th>Decision</th><th>Status</th><th>What it means in this plan</th></tr>
 <tr><td>1</td><td>Pictures from the shop</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td>Fetch and publish automatically now. No permission email first. Takedown risk accepted. Keep: robots.txt, low rate, stop on block or complaint, <code>images: auto|manual</code>, denylist. Moomin Arabia's Terms forbid "automated collection" and reproduction without written permission; this is a known conflict, accepted.</td></tr>
-<tr><td>2</td><td>Where it runs</td><td><span class="tag t-ok">Owner, 21 Dec, changed twice</span></td><td>First "cluster CronJob", now: <b>one Cloudflare Worker</b>. The cluster, overdrive systemd and the Claude agent step are all out.</td></tr>
+<tr><td>2</td><td>Where it runs</td><td><span class="tag t-ok">Owner, 21 Dec, changed twice</span></td><td>First "cluster CronJob", now: <b>one Cloudflare Worker</b>. The cluster, home server systemd and the Claude agent step are all out.</td></tr>
 <tr><td>3</td><td>Second source before publish</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td>Not required. Rule: the mug is in at least 3 of the 4 other market sitemaps, on 2 runs at least 24 h apart.</td></tr>
 <tr><td>4</td><td>User-Agent</td><td><span class="tag t-ok">Owner, 21 Dec</span></td><td><code>mukihylly-catalog-tool/0.1 (+https://github.com/kxzl/mukihylly)</code>. Never changed to dodge a block.</td></tr>
 <tr><td>5</td><td>Mini mugs, watchdog host</td><td><span class="tag t-ok">Owner defaults, 21 Dec</span></td><td>If the on-device mug-only check fails, the phone falls back to the plain crop (it keeps a picture). Hand masks for minis go to R2 later and win. The watchdog is a Cloudflare Worker.</td></tr>
@@ -143,7 +143,7 @@ ol,ul{padding-left:22px}
 </g>
 <text x="20" y="396" class="m" font-size="12">Mac: curated pack, vectors and takedown tools stay as they are (publish.py). The Worker never touches pack, vectors or model.</text>
 </svg>
-<figcaption>Dropped from v1: cluster CronJob, container image, sealed secrets, egress rules, overdrive timer, state repo, Claude agent step, server-side baking, vector append and the G3/G4 gates in the cloud (their job moves to the phone and to a replay test).</figcaption>
+<figcaption>Dropped from v1: cluster CronJob, container image, sealed secrets, egress rules, home server timer, state repo, Claude agent step, server-side baking, vector append and the G3/G4 gates in the cloud (their job moves to the phone and to a replay test).</figcaption>
 </figure>
 
 <h2>3. Sources: what is known</h2>
@@ -326,10 +326,10 @@ MAX_NEW_PER_RUN = "3"
 <tr><td>P9</td><td>Changes to the existing Mac tools: <code>tools/publish/publish.py</code> (pull, guard, conditional manifest write, takedown of raw photos). They change what a curated publish does, so they need to be merged before P8.</td><td>M2.3</td><td>Agent, PR on kxzl/mukihylly, merged on green checks.</td></tr>
 <tr><td>P10</td><td>App update with the on-device path, through Play closed testing.</td><td>after M2.2</td><td>Agent builds and opens the PR. <span class="you">YOU</span> upload the AAB to closed testing as you do for any build (existing flow).</td></tr>
 <tr><td>P11</td><td>PRs to the public repo kxzl/mukihylly: <code>tools/catalog-worker/</code>, <code>tools/catalog-watchdog/</code>, app, SPEC and privacy text. No secrets, no pictures, no binaries.</td><td>throughout</td><td>Agent, merged on green checks.</td></tr>
-<tr><td>P12</td><td><s>Contingent home fetch job on overdrive.</s> Deleted 21 Dec: if the shop blocks the Worker, pictures go manual.</td><td>never</td><td>-</td></tr>
+<tr><td>P12</td><td><s>Contingent home fetch job on the home server.</s> Deleted 21 Dec: if the shop blocks the Worker, pictures go manual.</td><td>never</td><td>-</td></tr>
 <tr><td>P13</td><td><i>Contingent:</i> Workers Paid plan (5 USD a month).</td><td>only if M2.0 measures too much CPU</td><td><span class="you">YOU</span>, a billing decision in the Cloudflare dashboard. I will ask first.</td></tr>
 </table>
-<p><b>Not changed:</b> the cluster and k8s-temp-prod, the Forgejo registry, sealed secrets, the egress guard (the geo-block that cut pod egress on 15 and 16 Dec no longer matters: nothing runs at home), the R2 write key on the Mac (it stays for curated publishes, rollback and takedown), the existing pack, vectors and model on R2.</p>
+<p><b>Not changed:</b> the cluster and its config repository, the Forgejo registry, sealed secrets, the egress guard (the geo-block that cut pod egress on 15 and 16 Dec no longer matters: nothing runs at home), the R2 write key on the Mac (it stays for curated publishes, rollback and takedown), the existing pack, vectors and model on R2.</p>
 
 <h2>9. Milestones and what done means</h2>
 <figure>
@@ -397,7 +397,7 @@ MAX_NEW_PER_RUN = "3"
 <li>That Email Routing can be enabled on a domain you have on Cloudflare (P5), and that the Play Data safety form needs no change for the extra download (A8 checks).</li>
 <li>Terms of the retailers and shop.moomin.com beyond robots.txt and <code>agents.md</code>: not read, not used.</li>
 </ul>
-<p class="note">Sources read for this version: v1 of this plan, the handover, <code>tools/publish/publish.py</code> and its README, <code>lib/models</code>, <code>lib/data/catalog_refresh.dart</code>, <code>personal_refs.dart</code>, <code>vector_file.dart</code>, <code>lib/logic/mug_index.dart</code>, <code>tools/recognition</code>, the on-device segmentation report, Cloudflare's Workers limits page (free plan: 10 ms CPU per cron run, 50 subrequests including R2 calls, 5 crons per account, 15 minutes wall time), and ADR-0024 for the ntfy server (no longer used: alerts go by email). The cluster side (a CronJob in k8s-temp-prod with a sealed secret and a Cilium FQDN rule) was researched and dropped; the notes are not needed.</p>
+<p class="note">Sources read for this version: v1 of this plan, the handover, <code>tools/publish/publish.py</code> and its README, <code>lib/models</code>, <code>lib/data/catalog_refresh.dart</code>, <code>personal_refs.dart</code>, <code>vector_file.dart</code>, <code>lib/logic/mug_index.dart</code>, <code>tools/recognition</code>, the on-device segmentation report, Cloudflare's Workers limits page (free plan: 10 ms CPU per cron run, 50 subrequests including R2 calls, 5 crons per account, 15 minutes wall time), and ADR-0024 for the ntfy server (no longer used: alerts go by email). The cluster side (a CronJob in its config repository with a sealed secret and a Cilium FQDN rule) was researched and dropped; the notes are not needed.</p>
 
 </main>
 </body>

@@ -123,7 +123,7 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Backup</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/67">#67</a> pack file format, export and import (issues 17, 18)</p>
+<p class="pr">#67 pack file format, export and import (issues 17, 18)</p>
 <ul>
   <li>Export to a file, import from a file. Import replaces everything, with a confirm step and a rollback if it fails. It restores settings too. Photos from capture go into the backup and come back with their entry fields.</li>
   <li>New packages: <code>share_plus</code>, <code>file_selector</code>.</li>
@@ -133,9 +133,9 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Catalog and image packs</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/66">#66</a> manifest, SHA-256 check, background refresh (issue 13) |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/69">#69</a> image pack download, verify, store, remove (issue 24) |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/71">#71</a> catalog images and kill switch (issue 25)</p>
+<p class="pr">#66 manifest, SHA-256 check, background refresh (issue 13) |
+#69 image pack download, verify, store, remove (issue 24) |
+#71 catalog images and kill switch (issue 25)</p>
 <ul>
   <li>The app fetches the manifest, checks the sha256 of the catalog and of the image pack, and refreshes in the background. Catalog mugs show pictures from the pack.</li>
   <li>Kill switch: <code>images_enabled: false</code> turns pictures off.</li>
@@ -145,9 +145,9 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Guided capture and my photo</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/65">#65</a> camera, outline overlay, manual shutter (issue 19) |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/70">#70</a> cutout and normalized canvas (issues 21, 22) |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/73">#73</a> my photo: capture, save, show on detail and shelf (issue 23)</p>
+<p class="pr">#65 camera, outline overlay, manual shutter (issue 19) |
+#70 cutout and normalized canvas (issues 21, 22) |
+#73 my photo: capture, save, show on detail and shelf (issue 23)</p>
 <ul>
   <li>Camera with a mug outline and a manual shutter, ML Kit cutout, crop and scale to a common canvas with even colour and a soft shadow. The photo shows on the detail screen and the shelf.</li>
   <li>New packages: <code>camera</code>, <code>google_mlkit_subject_segmentation</code> (beta, Android only).</li>
@@ -158,9 +158,9 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Localisation</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/58">#58</a> menu translation draft |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/61">#61</a> translatable Strings and a working Language setting (nb, fi, sv) |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/64">#64</a> AGENTS.md strings rules for getters</p>
+<p class="pr">#58 menu translation draft |
+#61 translatable Strings and a working Language setting (nb, fi, sv) |
+#64 AGENTS.md strings rules for getters</p>
 <ul>
   <li>The language picker works for en, nb, fi, sv. The translations are a draft for you to check (to-do 2).</li>
   <li class="cav">Still English in every language: plurals, dates, quotes, the About screen.</li>
@@ -169,7 +169,7 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Perf, first frames</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/74">#74</a> pop-up and page-turn snapshots, glyph warm-up. Report: <code>docs/reports/2026-12-09-perf-first-frames.md</code></p>
+<p class="pr">#74 pop-up and page-turn snapshots, glyph warm-up. Report: <code>docs/reports/2026-12-09-perf-first-frames.md</code></p>
 <ul>
   <li>Cause: Impeller rasterizes scaled and turned text again on every frame, and the first use of a text style fills the glyph atlas. Fix: pop-up items and the page turn play from one snapshot, and an idle one-off warm-up draws each text style once.</li>
   <li>Result on the emulator: first visit of Not yet owned, frames over 16.7 ms went from 48 to 0. Tab switch 11 to 0, Settings (reduced motion, cold) 9 to 0, Mug detail (cold) 5 to 0. Look and layout are unchanged. Guard tests keep offscreen layers off the main screens.</li>
@@ -179,7 +179,7 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Scenes and doodles</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/62">#62</a> prototypes: app-bar scenes, sleepy mug, note pin and tape, trophy mug</p>
+<p class="pr">#62 prototypes: app-bar scenes, sleepy mug, note pin and tape, trophy mug</p>
 <ul>
   <li>Prototypes only, in one HTML page (to-do 1). No app code uses them yet. The agent picks are in to-do 1.</li>
   <li class="cav">Dark scenes at 40% dim give the title only 2.4:1 contrast.</li>
@@ -188,8 +188,8 @@ th{background:var(--chip)}
 
 <div class="track">
 <h3>Tips and rating</h3>
-<p class="pr"><a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/63">#63</a> tips: three one-time products, each unlocks a scene |
-<a href="https://git.k8s.slob.no/mukihylly/mukihylly/pulls/68">#68</a> everyone's treat scene (after 14 days or 10 mugs) and a one-time store rating request</p>
+<p class="pr">#63 tips: three one-time products, each unlocks a scene |
+#68 everyone's treat scene (after 14 days or 10 mugs) and a one-time store rating request</p>
 <ul>
   <li>Three non-consumable products, each bought once, so at most 3 tip scenes. A Sonnet review found no blockers and 3 billing issues, fixed before merge: Android empty-id cancel or error dropped, pending purchases granted on restore, no acknowledge at app start (Play refunds after 3 days).</li>
   <li class="cav">Unknown product ids are deliberately not acknowledged, so Play refunds them. Placeholders: "Northern Lights" (tip), "Midsummer Night" (treat). Real Play behaviour is untested until to-do 3.</li>

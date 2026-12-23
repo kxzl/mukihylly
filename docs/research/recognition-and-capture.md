@@ -255,4 +255,4 @@ Capture
 - Apple Vision foreground mask request. https://developer.apple.com/documentation/vision/vngenerateforegroundinstancemaskrequest (live page did not load; availability from general knowledge)
 
 Spec
-- /home/roman/git/mukihylly-seed/docs/SPEC.md sections 2 and 3.
+- docs/SPEC.md sections 2 and 3.

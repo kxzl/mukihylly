@@ -9,7 +9,6 @@ import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 import 'package:mukihylly/ui/screens/thanks/text_card.dart';
-import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 String _text(String key) => switch (key) {
   'aboutTitle' => Strings.aboutTitle,
@@ -154,7 +153,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(Strings.aboutLicenses), findsOneWidget);
-    expect(find.byType(WrapButton), findsNWidgets(4));
+    expect(find.byType(PencilButton), findsNWidgets(4));
     expect(tester.takeException(), isNull);
   });
 

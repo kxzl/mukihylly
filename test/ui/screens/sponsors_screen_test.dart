@@ -19,7 +19,6 @@ import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 import 'package:mukihylly/ui/screens/sponsors_screen.dart';
 import 'package:mukihylly/ui/screens/thanks/link_block.dart';
-import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 const names = ['Anna Berg', 'Bob', 'Ørjan Å. Lund'];
 
@@ -213,7 +212,7 @@ void main() {
         },
       ),
     );
-    expect(find.widgetWithText(WrapButton, Strings.sponsorsTitle), findsOne);
+    expect(find.widgetWithText(PencilButton, Strings.sponsorsTitle), findsOne);
     await tester.tap(find.text(Strings.sponsorsTitle));
     await tester.pumpAndSettle();
     expect(opened, [AppRoutes.sponsors]);

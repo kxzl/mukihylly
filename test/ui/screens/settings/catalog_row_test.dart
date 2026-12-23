@@ -61,7 +61,7 @@ void main() {
   Future<void> tapRow(WidgetTester tester, CatalogRefresh refresh) async {
     // The check does file I/O, so the tap and the wait run in the real zone.
     await tester.runAsync(() async {
-      await tester.tap(find.text(Strings.catalogTitle));
+      await tester.tap(find.byKey(const ValueKey('catalog-row-check')));
       await refresh.checkNow();
     });
     await tester.pump();
@@ -128,13 +128,13 @@ void main() {
     );
 
     await tester.runAsync(() async {
-      await tester.tap(find.text(Strings.catalogTitle));
+      await tester.tap(find.byKey(const ValueKey('catalog-row-check')));
       // The check reads its files first: wait for the request itself.
       await waitFor(() => requests == 1, reason: 'the manifest request');
     });
     await tester.pump();
     expect(find.text(Strings.catalogChecking), findsOneWidget);
-    await tester.tap(find.text(Strings.catalogTitle));
+    await tester.tap(find.byKey(const ValueKey('catalog-row-check')));
     await tester.pump();
     expect(requests, 1);
 

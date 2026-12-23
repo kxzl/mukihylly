@@ -120,37 +120,20 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
         ('focused', CardPainter(style, focused: true)),
       ],
     ),
-    'pill': (
-      PillPainter(style),
+    'tag button': (
+      TagButtonPainter(style, look: TagLook.main),
       [
-        ('accent', PillPainter(style, accent: c.primary)),
-        ('wash', PillPainter(style, wash: 0.3)),
-        ('band', PillPainter(style, band: 4)),
-        ('seed', PillPainter(style, seed: 2)),
-        ('focused', PillPainter(style, focused: true)),
-        ('printed', PillPainter(style, printed: true)),
-        ('standing', PillPainter(style, standing: true)),
-        ('pullTab', PillPainter(style, pullTab: true)),
-        ('pullTab+printed', PillPainter(style, pullTab: true, printed: true)),
-        (
-          'pullTab+standing+accent',
-          PillPainter(
-            style,
-            pullTab: true,
-            standing: true,
-            accent: c.primary,
-            wash: 0.4,
-          ),
-        ),
-        (
-          'accent+wash+focused',
-          PillPainter(style, accent: c.lavender, wash: 0.4, focused: true),
-        ),
+        for (final look in TagLook.values)
+          if (look != TagLook.main)
+            (look.name, TagButtonPainter(style, look: look)),
+        ('seed', TagButtonPainter(style, look: TagLook.main, seed: 2)),
+        ('focused', TagButtonPainter(style, look: TagLook.main, focused: true)),
       ],
     ),
     'disc': (
       DiscPainter(style),
       [
+        ('off', DiscPainter(style, off: true)),
         ('star', DiscPainter(style, star: true)),
         ('seed', DiscPainter(style, seed: 4)),
         ('focused', DiscPainter(style, focused: true)),
@@ -264,7 +247,6 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
         ('seed', TreePainter(style, kind: PencilTreeKind.birch, seed: 42)),
       ],
     ),
-    'tick': (TickPainter(style), const []),
     'note': (
       NotePainter(style, paper: c.noteFill(PencilTint.lamp)),
       [

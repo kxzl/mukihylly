@@ -79,39 +79,35 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('on a chip the glyph replaces the tick, selected or not', (
-      tester,
-    ) async {
-      for (final selected in [false, true]) {
+    testWidgets(
+      'a chip shows its glyph until it is chosen, then the check mark',
+      (tester) async {
+        for (final selected in [false, true]) {
+          await _pump(
+            tester,
+            PencilChip(
+              label: 'Wishlist',
+              selected: selected,
+              glyph: selected
+                  ? PencilGlyph.wishlistFilled
+                  : PencilGlyph.wishlistOutline,
+              onSelected: (_) {},
+            ),
+          );
+          expect(find.byType(PencilIcon), selected ? findsNothing : findsOne);
+          expect(
+            find.byType(PencilRadioMark),
+            selected ? findsOne : findsNothing,
+          );
+        }
+        // One that is not chosen has no mark at all.
         await _pump(
           tester,
-          PencilChip(
-            label: 'Wishlist',
-            selected: selected,
-            glyph: selected
-                ? PencilGlyph.wishlistFilled
-                : PencilGlyph.wishlistOutline,
-            onSelected: (_) {},
-          ),
+          PencilChip(label: 'All', selected: false, onSelected: (_) {}),
         );
-        expect(find.byType(PencilIcon), findsOneWidget);
-        final ticks = tester
-            .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .where((p) => p.painter is TickPainter);
-        expect(ticks, isEmpty, reason: 'selected: $selected');
-      }
-      // Without a glyph the selected chip keeps its tick.
-      await _pump(
-        tester,
-        PencilChip(label: 'All', selected: true, onSelected: (_) {}),
-      );
-      expect(
-        tester
-            .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .where((p) => p.painter is TickPainter),
-        hasLength(1),
-      );
-    });
+        expect(find.byType(PencilRadioMark), findsNothing);
+      },
+    );
 
     for (final scale in [1.0, 2.0]) {
       testWidgets('glyph button and chip do not overflow at text scale '
@@ -237,6 +233,7 @@ void main() {
                   message: 'The catalog picture comes back.',
                   confirmLabel: 'Remove',
                   cancelLabel: 'Cancel',
+                  loses: true,
                 ),
               ),
             ),
@@ -290,6 +287,7 @@ void main() {
                   'telefonen.',
               confirmLabel: 'Erstatt',
               cancelLabel: 'Avbryt',
+              loses: true,
             ),
           ),
         ),
@@ -315,6 +313,7 @@ void main() {
                 title: 'Remove your photo?',
                 confirmLabel: 'Remove',
                 cancelLabel: 'Cancel',
+                loses: true,
               ),
             );
             return;

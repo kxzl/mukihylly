@@ -205,7 +205,7 @@ void main() {
       );
       expect(PencilTokens.buttonGlyph, AppIconSizes.small);
       expect(PencilTokens.chipGlyph, AppIconSizes.small);
-      expect(PencilTokens.tickSize, AppIconSizes.small);
+      expect(PencilTokens.chipMark, AppIconSizes.small);
       expect(AppSizes.tap, greaterThanOrEqualTo(48));
       expect(BookTokens.tabMinHeight, greaterThanOrEqualTo(48));
       expect(PencilTokens.buttonHeight, 56);

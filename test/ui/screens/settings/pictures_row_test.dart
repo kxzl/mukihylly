@@ -12,6 +12,7 @@ import 'package:mukihylly/ui/image_pack_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/settings/pictures_row.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
 
 final String hash = 'cd' * 32;
@@ -241,6 +242,12 @@ void main() {
 
     expect(text(Strings.picturesDownloadAskTitle), findsOneWidget);
     expect(text(Strings.picturesDownloadAsk('6.3 MB')), findsOneWidget);
+    expectAnswers(
+      tester,
+      red: Strings.picturesDownloadButton,
+      white: Strings.dialogCancel,
+      no: Strings.dialogCancel,
+    );
     expect(pack.downloads, 0);
 
     await tester.tap(text(Strings.dialogCancel));
@@ -270,6 +277,12 @@ void main() {
     await tester.tap(text(Strings.picturesUpdateButton));
     await tester.pumpAndSettle();
     expect(text(Strings.picturesUpdateAskTitle), findsOneWidget);
+    expectAnswers(
+      tester,
+      red: Strings.picturesUpdateButton,
+      white: Strings.dialogCancel,
+      no: Strings.dialogCancel,
+    );
     expect(pack.downloads, 0);
 
     await tester.tap(
@@ -292,6 +305,12 @@ void main() {
     await tester.tap(text(Strings.picturesRemoveButton));
     await tester.pumpAndSettle();
     expect(text(Strings.picturesRemoveAskTitle), findsOneWidget);
+    expectAnswers(
+      tester,
+      red: Strings.dialogCancel,
+      white: Strings.picturesRemoveButton,
+      no: Strings.dialogCancel,
+    );
     expect(pack.removes, 0);
 
     await tester.tap(text(Strings.dialogCancel));

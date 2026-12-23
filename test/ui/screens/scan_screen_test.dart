@@ -20,6 +20,7 @@ import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
+import '../../helpers/answers.dart';
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
@@ -559,6 +560,12 @@ void main() {
       await shoot(tester);
 
       expect(find.text(Strings.scanHaveTitle('Alpha Mug')), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.scanHaveYes,
+        white: Strings.scanHaveNo,
+        no: Strings.scanHaveNo,
+      );
       expect(w.store.value.entryOf('alpha')!.duplicates, 1);
       // The hint pill gives way to the question.
       expect(find.byKey(const ValueKey('scan-hint')), findsNothing);

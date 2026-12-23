@@ -23,9 +23,11 @@ import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
+import '../../helpers/answers.dart';
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
@@ -1294,7 +1296,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the choice is words on a card and two kit buttons', (
+    testWidgets('the choice is words on flat paper and two kit buttons', (
       tester,
     ) async {
       bigText(tester);
@@ -1315,7 +1317,7 @@ void main() {
       expect(
         find.ancestor(
           of: find.byKey(const ValueKey('photo-message')),
-          matching: find.byType(PencilCard),
+          matching: find.byType(PrintedPanel),
         ),
         findsOneWidget,
       );
@@ -1354,12 +1356,12 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text(Strings.photoRemoveBody), findsOneWidget);
       final cancel = find.widgetWithText(PencilButton, Strings.photoCancel);
-      final confirm = find.widgetWithText(
-        PencilButton,
-        Strings.photoRemoveConfirm,
+      expectAnswers(
+        tester,
+        red: Strings.photoCancel,
+        white: Strings.photoRemoveConfirm,
+        no: Strings.photoCancel,
       );
-      expect(tester.widget<PencilButton>(cancel).primary, isFalse);
-      expect(tester.widget<PencilButton>(confirm).primary, isTrue);
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(cancel);
       await tester.pumpAndSettle();

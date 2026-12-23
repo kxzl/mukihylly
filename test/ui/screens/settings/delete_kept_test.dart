@@ -22,6 +22,7 @@ import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/note_row.dart';
 import 'package:mukihylly/ui/screens/settings/pages.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/bundled_fonts.dart';
 import '../../../helpers/fake_catalog.dart';
 
@@ -309,6 +310,12 @@ void main() {
     ]) {
       await _ask(tester);
       expect(find.text(Strings.deleteKeptTitle), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.importKeep,
+        white: Strings.deleteKept,
+        no: Strings.importKeep,
+      );
       await no();
       await tester.pumpAndSettle();
       expect(find.text(Strings.deleteKeptTitle), findsNothing);

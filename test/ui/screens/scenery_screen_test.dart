@@ -117,6 +117,8 @@ void main() {
       final marks = find
           .byType(PencilRadioMark)
           .evaluate()
+          // The chosen chip has a check mark of its own.
+          .where((e) => e.findAncestorWidgetOfExactType<PencilChip>() == null)
           .map((e) => (e.widget as PencilRadioMark).selected);
       expect(marks.where((s) => s), hasLength(1));
       expect(marks.where((s) => !s), isNotEmpty);

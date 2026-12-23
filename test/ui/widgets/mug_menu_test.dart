@@ -53,7 +53,7 @@ Finder signTitle(String name) =>
 
 void main() {
   group('on the Shelf', () {
-    testWidgets('the menu is one paper card per action, no Material sheet', (
+    testWidgets('the menu is one white tag per action, no Material sheet', (
       tester,
     ) async {
       await pumpRoute(
@@ -67,17 +67,17 @@ void main() {
         Strings.menuMoveToWishlist,
         Strings.menuRemoveOwned,
       ]) {
-        final card = find.ancestor(
+        final tag = find.ancestor(
           of: find.text(label),
-          matching: find.byType(PencilCard),
+          matching: find.byType(PencilButton),
         );
-        expect(card, findsOneWidget, reason: label);
-        expect(tester.widget<PencilCard>(card).semanticLabel, label);
+        expect(tag, findsOneWidget, reason: label);
+        expect(tester.widget<PencilButton>(tag).primary, isFalse);
       }
       final material = tester.widget<Material>(
         find
             .ancestor(
-              of: find.byType(PencilCard).first,
+              of: find.byType(PencilButton).first,
               matching: find.byType(Material),
             )
             .first,

@@ -15,6 +15,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
 
+import '../../helpers/answers.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/wait_for.dart';
 
@@ -168,6 +169,13 @@ void main() {
     await tester.tap(_key('unread-back'));
     await tester.pumpAndSettle();
     expect(find.text(Strings.restoreAsideBody(2)), findsOneWidget);
+    // No mug is here to lose: red is on the main action.
+    expectAnswers(
+      tester,
+      red: Strings.importReplace,
+      white: Strings.importCancel,
+      no: Strings.importCancel,
+    );
     await tester.tap(find.text(Strings.importCancel));
     await tester.pumpAndSettle();
     expect(_card, findsOneWidget);

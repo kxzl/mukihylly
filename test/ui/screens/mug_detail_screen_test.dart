@@ -1101,28 +1101,28 @@ void main() {
       expect(find.text(Strings.edition(MugEdition.regular)), findsNothing);
     });
 
-    testWidgets('no pull-tabs; the heart is filled on the wishlist', (
-      tester,
-    ) async {
-      PencilButton button(Finder of) => tester.widget<PencilButton>(
-        find.descendant(
-          of: of,
-          matching: find.byType(PencilButton),
-          matchRoot: true,
-        ),
-      );
-      await pumpDetail(tester, 'alpha');
-      expect(button(wishlist).glyph, PencilGlyph.wishlistOutline);
-      expect(button(wishlist).pullTab, isFalse);
-      expect(button(owned).pullTab, isFalse);
-      expect(button(owned).primary, isTrue);
-      await pumpDetail(
-        tester,
-        'alpha',
-        store: fakeCollection(entries: {'alpha': entry(Mark.wishlist)}),
-      );
-      expect(button(wishlist).glyph, PencilGlyph.wishlistFilled);
-    });
+    testWidgets(
+      'red is "I have this mug"; the heart is filled on the wishlist',
+      (tester) async {
+        PencilButton button(Finder of) => tester.widget<PencilButton>(
+          find.descendant(
+            of: of,
+            matching: find.byType(PencilButton),
+            matchRoot: true,
+          ),
+        );
+        await pumpDetail(tester, 'alpha');
+        expect(button(wishlist).glyph, PencilGlyph.wishlistOutline);
+        expect(button(wishlist).primary, isFalse);
+        expect(button(owned).primary, isTrue);
+        await pumpDetail(
+          tester,
+          'alpha',
+          store: fakeCollection(entries: {'alpha': entry(Mark.wishlist)}),
+        );
+        expect(button(wishlist).glyph, PencilGlyph.wishlistFilled);
+      },
+    );
 
     for (final (language, scale) in [
       ('en', 1.0),

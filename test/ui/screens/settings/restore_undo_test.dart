@@ -16,6 +16,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/bundled_fonts.dart';
 import '../../../helpers/fake_catalog.dart';
 
@@ -192,11 +193,23 @@ void main() {
 
       await _tap(tester, Strings.importTitle);
       expect(find.text(Strings.importConfirmBody), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.importCancel,
+        white: Strings.importReplace,
+        no: Strings.importCancel,
+      );
       await _tap(tester, Strings.importReplace);
 
       // It says what happened, and waits.
       expect(find.text(Strings.importDone(145, 112)), findsOneWidget);
       expect(find.text(Strings.importUndoKept(_until)), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.importKeep,
+        white: Strings.undo,
+        no: Strings.importKeep,
+      );
       _onScreen(tester, Strings.importKeep);
       await tester.pump(const Duration(hours: 1));
       await tester.tap(_onScreen(tester, Strings.undo));
@@ -213,6 +226,12 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       await _tap(tester, Strings.switchBackTitle);
+      expectAnswers(
+        tester,
+        red: Strings.importCancel,
+        white: Strings.switchBackYes,
+        no: Strings.importCancel,
+      );
       _onScreen(tester, Strings.importCancel);
       await tester.tap(_onScreen(tester, Strings.switchBackYes));
       await tester.pumpAndSettle();
@@ -282,6 +301,13 @@ void main() {
       await _open(tester, language: language, mugs: 0);
       await _tap(tester, Strings.importTitle);
       expect(find.text(Strings.importConfirmEmpty), findsOneWidget);
+      // No mug is lost here: red is on the main action.
+      expectAnswers(
+        tester,
+        red: Strings.switchBackYes,
+        white: Strings.importCancel,
+        no: Strings.importCancel,
+      );
       _onScreen(tester, Strings.importCancel);
       _onScreen(tester, Strings.switchBackYes);
       expect(tester.takeException(), isNull);
@@ -331,13 +357,37 @@ void main() {
       tester.getSemantics(find.widgetWithText(PencilButton, Strings.undo)),
       isSemantics(isButton: true, label: Strings.undo, hasTapAction: true),
     );
-    // Only an answer closes it.
-    await tester.tapAt(const Offset(2, 2));
-    await tester.pumpAndSettle();
+    // It has no clock.
+    await tester.pump(const Duration(hours: 1));
     expect(find.text(Strings.importDoneTitle), findsOneWidget);
     await tester.tap(find.text(Strings.importKeep));
     await tester.pumpAndSettle();
     handle.dispose();
+  });
+
+  testWidgets('Back and a tap outside keep the mugs of the copy; the Undo '
+      'waits on the page', (tester) async {
+    for (final keep in [
+      () => tester.tapAt(const Offset(2, 2)),
+      () => tester.binding.handlePopRoute(),
+    ]) {
+      final (store, _) = await _open(tester);
+      await _tap(tester, Strings.importTitle);
+      await _tap(tester, Strings.importReplace);
+      expect(find.text(Strings.importDoneTitle), findsOneWidget);
+      await keep();
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importDoneTitle), findsNothing);
+      expect(store.value.entries, hasLength(145));
+      await tester.scrollUntilVisible(
+        find.text(Strings.undoRestoreTitle),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text(Strings.undoRestoreTitle), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('Undo in Settings asks first, and Cancel changes nothing', (
@@ -350,6 +400,12 @@ void main() {
     await _tap(tester, Strings.undoRestoreTitle);
     // It says what happens to changes made since.
     expect(find.textContaining('with your changes'), findsOneWidget);
+    expectAnswers(
+      tester,
+      red: Strings.importCancel,
+      white: Strings.undo,
+      no: Strings.importCancel,
+    );
     await tester.tap(find.text(Strings.importCancel));
     await tester.pumpAndSettle();
     expect(store.value.entries, hasLength(145));

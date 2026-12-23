@@ -12,6 +12,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
 import '../../../helpers/wait_for.dart';
 
@@ -126,6 +127,10 @@ void main() {
     await tester.tap(find.text(Strings.restoreAsideTitle));
     await tester.pumpAndSettle();
     expect(find.text(Strings.restoreAsideBody(2, wanted: 1)), findsOneWidget);
+    final (red, white) = store.value.entries.isEmpty
+        ? (Strings.importReplace, Strings.importCancel)
+        : (Strings.importCancel, Strings.importReplace);
+    expectAnswers(tester, red: red, white: white, no: Strings.importCancel);
     // Cancel changes nothing.
     await tester.tap(find.text(Strings.importCancel));
     await tester.pumpAndSettle();

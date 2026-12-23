@@ -875,6 +875,8 @@ void main() {
 
       expect(find.text(Strings.capturePermissionDenied), findsOneWidget);
       expect(gallery, findsOneWidget);
+      // A button says what it does.
+      expect(find.text(Strings.scanChoosePhoto), findsOneWidget);
       w.picked = File('${w.docs.path}/p.jpg')..writeAsBytesSync(tinyPng());
       await tester.tap(gallery);
       await tester.pump();

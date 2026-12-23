@@ -236,6 +236,7 @@ const Map<String, String> stringsSv = {
   'addListTitle': 'Sök på namn',
   'addListLine': 'Skriv ett namn eller årtal för att hitta muggen.',
   'scanHint': 'Få in muggen i ramen',
+  'scanChoosePhoto': 'Välj en bild',
   'scanGallery': 'Galleri',
   'scanDone': 'Klar',
   'scanLooking': 'Letar efter din mugg. Ett ögonblick.',

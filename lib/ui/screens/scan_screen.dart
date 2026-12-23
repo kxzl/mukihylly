@@ -1531,7 +1531,7 @@ class _ScanScreenState extends State<ScanScreen>
             index: 1,
             primary: false,
             onPressed: busy ? null : _pickFromGallery,
-            label: Strings.scanGallery,
+            label: Strings.scanChoosePhoto,
           ),
         ],
       ),

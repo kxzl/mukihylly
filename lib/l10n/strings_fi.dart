@@ -235,6 +235,7 @@ const Map<String, String> stringsFi = {
   'addListTitle': 'Etsi nimellä',
   'addListLine': 'Kirjoita nimi tai vuosiluku, niin löydät mukin.',
   'scanHint': 'Aseta muki kehykseen',
+  'scanChoosePhoto': 'Valitse kuva',
   'scanGallery': 'Galleria',
   'scanDone': 'Valmis',
   'scanLooking': 'Etsitään mukia. Hetki.',

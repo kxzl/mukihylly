@@ -1798,6 +1798,10 @@ abstract final class Strings {
   /// Button on the scan screen that scans a photo from the gallery.
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
+  /// The same, on the screen for a camera that is refused or broken.
+  static String get scanChoosePhoto =>
+      _t('scanChoosePhoto', 'Choose a photo');
+
   /// Button that ends the scan session and shows what was added.
   static String get scanDone => _t('scanDone', 'Done');
 

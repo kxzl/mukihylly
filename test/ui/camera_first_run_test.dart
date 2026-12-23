@@ -341,9 +341,9 @@ void main() {
     );
     expect(find.text(Strings.captureClose), findsOneWidget);
     expect(find.text(Strings.scanDone).hitTestable(), findsNothing);
-    expect(find.text(Strings.scanGallery), findsOneWidget);
+    expect(find.text(Strings.scanChoosePhoto), findsOneWidget);
     await tester.tap(find.text(Strings.captureClose));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanGallery), findsNothing);
+    expect(find.text(Strings.scanChoosePhoto), findsNothing);
   });
 }

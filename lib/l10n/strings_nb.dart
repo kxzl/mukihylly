@@ -238,6 +238,7 @@ const Map<String, String> stringsNb = {
   'addListTitle': 'Søk på navn',
   'addListLine': 'Skriv navn eller årstall for å finne kruset.',
   'scanHint': 'Få kruset inn i rammen',
+  'scanChoosePhoto': 'Velg et bilde',
   'scanGallery': 'Galleri',
   'scanDone': 'Ferdig',
   'scanLooking': 'Leter etter kruset ditt. Et øyeblikk.',

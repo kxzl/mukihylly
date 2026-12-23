@@ -1,7 +1,7 @@
 # Play Console form answers
 
 Answers for the forms in Play Console, "Policy and programs" and "Grow users > Store presence". Checked against the
-code on 2026-12-20. If a feature changes (an account, ads, analytics, tips), redo this page and
+code and the built bundle (0.2.0, 2025) on 2026-12-23. If a feature changes (an account, ads, analytics, tips), redo this page and
 `docs/privacy.md` in the same pull request.
 
 ## App content > Privacy policy
@@ -27,9 +27,9 @@ Category: "Utility, Productivity, Communication, or Other" (a catalog tool; not 
 | Profanity or crude humor | No |
 | Controlled substances (drugs, alcohol, tobacco) | No |
 | Gambling or simulated gambling | No |
-| User-generated content or user-to-user interaction (chat, sharing with other users) | No. The backup file goes where the user sends it with the phone's share sheet; the app has no user-to-user feature. |
+| User-generated content or user-to-user interaction (chat, sharing with other users) | No. A copy goes where the user sends it (share sheet) or into a folder the user picks; the app has no user-to-user feature. |
 | Shares the user's location | No |
-| Digital purchases | No (the app has no billing code and no billing permission) |
+| Digital purchases | No (the app has no billing code and no billing permission; see "GitHub Sponsors" below) |
 | Web browsing or an unrestricted internet browser | No (links open in the phone's own browser) |
 
 Expected result: IARC 3+ / PEGI 3 / Everyone. Save the questionnaire, then check the certificate shows no surprise.
@@ -71,6 +71,9 @@ Notes for the owner:
 - The "Photos and videos" type stays "not collected": the camera feeds an on-device matcher and the photos are stored
   only in the app's own folder (and in Android Auto Backup to the user's own Google account if the user has backup on;
   Google's own backup of the user's data is not collection by the developer).
+- A copy the user saves or sends (share sheet, or the folder for the automatic copy) is made on the user's own action
+  and goes to a place they choose. The developer gets nothing, so "Files and docs" stays "not collected".
+- The sponsor names on the sponsors page come down with the catalog. Nothing about the user goes up.
 - The app uses the Google Play in-app review API for the one-time rating prompt (see `docs/privacy.md`, "Google Play rating prompt"). Google says this does not by itself add collected data types for the developer, so the answers above stay as they are.
 - The Data safety form can be changed later without a new app release, but it is checked against the app in review.
 
@@ -83,6 +86,26 @@ All "No" / "Not applicable".
 "No, my app does not use the advertising ID." Android 13 and newer asks for the AD_ID permission when you target API
 33+: the app declares none (`play-services-ads` is not in the app; ML Kit does not add it). Verify in the Play Console
 "App bundle explorer" and in the pre-launch report after the first upload.
+
+Permissions in the bundle (checked): INTERNET, CAMERA (optional hardware), ACCESS_NETWORK_STATE, and Android's own
+receiver permission of the app. No microphone, storage, location or advertising ID permission.
+
+## GitHub Sponsors in the app (owner decision before the upload)
+
+Settings > **Thank you, sponsors** has a **Become a sponsor** button that opens GitHub Sponsors in the browser. There is
+no form field for it, but Google's Payments policy says apps may not lead users to another way of paying
+(https://support.google.com/googleplay/android-developer/answer/9858738). The possible exception is a tip that goes
+100% to the creator and unlocks nothing (answer/10281818); Google does not say that an app developer counts. Google
+rejected another open source app (AnkiDroid) in August 2026 over a donation link to Open Collective
+(https://github.com/ankidroid/Anki-Android/issues/21656). The safest choice for the first upload is to leave the page out of the Play build and keep
+sponsoring on GitHub. Keeping it risks a rejection.
+
+## Store assets made with AI
+
+Play asks for each store picture whether it was made or edited with AI
+(https://support.google.com/googleplay/android-developer/answer/17262077). The icon, feature graphic and screenshots are
+drawn by the repository's own scripts and the app itself, and that code was written with AI tools. The page does not say
+whether that counts. Ticking the box is the careful answer; the picture then gets an AI label.
 
 ## Store settings > App category and contact details
 

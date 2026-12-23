@@ -14,11 +14,13 @@ https://support.google.com/googleplay/android-developer/answer/14151465)
 
 ## Before you start (once)
 
-1. Make sure the application ID PR (`no.slob.mukihylly`) is merged into `main`. The ID cannot change after the first
-   upload. Do not upload an AAB built from the old `dev.example.mukihylly`.
+1. Make sure the branch with the application ID `no.slob.mukihylly` is merged into `main` and your checkout is on that
+   `main`. The ID cannot change after the first upload. Do not upload an AAB built from the old `dev.example.mukihylly`.
 2. Finish the developer account: open https://play.google.com/console and complete the identity and phone checks
-   Google asks for. A personal account needs ID verification before it can publish.
-3. Make the upload key (password through a hidden macOS dialog, the key goes outside the repo):
+   Google asks for. A personal account also has to prove it has an Android phone: install the **Play Console** app on the
+   phone, sign in as the account owner and follow **Verify**.
+3. Make the upload key (password through a hidden macOS dialog, the key goes outside the repo). Use a long password of
+   letters and digits only: a backslash would not survive the trip through `android/key.properties`.
 
        ~/git/mukihylly/tools/release/make_upload_key.sh
 
@@ -55,15 +57,15 @@ and number of pieces, and the old app's copies in the folder are left as they ar
 7. On the Dashboard, open **Set up your app** and complete every task. The answers are in `docs/play/console-forms.md`:
    privacy policy URL, app access, ads, content rating, target audience, data safety, government apps, financial
    features, health, app category and contact details. (Paths: Policy and programs > App content; Grow users > Store
-   presence > Main store listing.)
+   presence > Main store listing.) If it asks whether you are a trader (EU rules): the app is free and non-commercial.
 8. Main store listing: paste the English texts from `docs/play/listing.md`, upload the icon, the feature graphic and
-   2 to 8 phone screenshots (see the screenshot list there). Open **Translations** and add Norwegian Bokmål (no-NO).
+   phone screenshots from `tools/store-art/screenshots.sh`. Open **Translations** and add Norwegian Bokmål (no-NO).
 9. Put your own contact email in the Contact details field (not in the repository).
 
 ## Build and upload
 
-10. Raise the version if this is not the first upload (the number after `+` in `pubspec.yaml`, or pass it below), then
-    build the signed bundle:
+10. The first upload is version 0.2.0 (2025). For a later one raise the number after `+` in `pubspec.yaml` (or pass it
+    below). Build the signed bundle:
 
         ~/git/mukihylly/tools/release/build_aab.sh
 
@@ -77,10 +79,10 @@ and number of pieces, and the old app's copies in the folder are left as they ar
 13. Release name: leave the version. Release notes, English and Norwegian:
 
         <en-US>
-        First test version. Browse the catalog, mark mugs as owned or wished, try showing a mug to the camera. Please report bugs and ideas.
+        First test version. Browse the catalog, mark the mugs you have and want, try showing a mug to the camera. Please report bugs and ideas.
         </en-US>
         <no-NO>
-        Første testversjon. Bla i katalogen, merk kruser som eid eller ønsket, og prøv skanningen. Meld gjerne fra om feil og ønsker.
+        Første testversjon. Bla i katalogen, merk av krusene du har og krusene du ønsker deg, og prøv kameraet. Si gjerne fra om feil og ønsker.
         </no-NO>
 
 14. Press **Next**, check the warnings page (a warning about no deobfuscation file or native symbols is fine for now),
@@ -105,7 +107,7 @@ and number of pieces, and the old app's copies in the folder are left as they ar
     It looks like `https://play.google.com/apps/testing/no.slob.mukihylly`.
 20. Send each friend this message with the link:
 
-        Hei! Jeg tester en liten gratis app for krussamlere. Gjør dette på Android-telefonen:
+        Hei! Jeg tester en liten, gratis app for krussamlere. Gjør dette på Android-telefonen:
         1. Åpne denne lenken mens du er logget inn med Google-kontoen din: <opt-in link>
         2. Trykk "Become a tester" / "Bli testbruker".
         3. Trykk på "Download it on Google Play", og installer appen derfra.

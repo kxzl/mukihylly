@@ -1,6 +1,6 @@
 # Mukihylly privacy policy
 
-Last updated: 2026-12-22. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
+Last updated: 2026-12-23. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
 collectors of Arabia character mugs). The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
@@ -27,7 +27,8 @@ recognise mugs) from a static file host on Cloudflare R2 (`pub-994b1d3903304ab98
 web host, sees the IP address and the time of each request and may keep ordinary server logs under its own privacy
 policy (https://www.cloudflare.com/privacypolicy/). The app sends no identifier, no account, no device information and
 no cookie with those requests, and the developer reads no logs of them. The app checks for a new catalog at most once
-a day, or when you tap the refresh in Settings. Links on the About screen open in your phone's browser; from there the
+a day, or when you tap **Check for new mugs** in Settings. With the catalog comes a short list of the names of public sponsors,
+shown in the app. Links on the About screen and the **Become a sponsor** button (GitHub Sponsors) open in your phone's browser; from there the
 website you open applies its own policy.
 
 ## Camera and photos
@@ -35,7 +36,8 @@ website you open applies its own policy.
 The camera is used only when you show a mug to it or photograph one. Camera pictures are processed on the phone: the matcher
 that suggests which mug you hold runs on the phone, and photos are never uploaded. A photo you choose to keep is
 saved in the app's private folder. You can delete it from the mug. The app asks for the camera permission only; it
-does not ask for the microphone, your location, your contacts or your files.
+does not ask for the microphone, your location, your contacts or access to your storage. It reads a file or a folder
+only when you pick it in the phone's own file picker.
 
 ## Backups
 

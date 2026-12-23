@@ -22,8 +22,8 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
 | Contact phone | Leave empty (optional for non-traders). |
 | Privacy policy URL | https://github.com/kxzl/mukihylly/blob/main/docs/privacy.md |
 | Developer name (account) | A plain name that does not read as a brand or as Moomin/Arabia related. |
-| App icon | 512 x 512 PNG from `tools/app-icon` (the bold mug + m icon; contains no Moomin art). 32-bit PNG, max 1024 KB. |
-| Feature graphic | 1024 x 500 PNG. Own flat style, no mug photos, no Moomin art. To be made. |
+| App icon | `docs/play/graphics/icon-512.png` (512 x 512, 32-bit PNG, our mug + m icon; made by `tools/store-art/build.py`). |
+| Feature graphic | `docs/play/graphics/feature-1024x500.png` (our pencil harbour scene and icon mug; same script). |
 
 ## English (en-US)
 
@@ -40,13 +40,14 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     Mukihylly is a free app for people who collect character mugs. Browse a catalog, mark each mug as owned or on your wishlist, and see your whole collection at a glance. There is no limit on how many mugs you can keep.
 
     WHAT YOU CAN DO
-    - Browse the catalog and search it by name.
+    - Browse the catalog and find a mug by name or year.
+    - Open a series and see which of its mugs you still miss.
     - Mark a mug as owned, as a wish, or both. Keep several copies of the same mug.
     - Add a note, the year you got it, and what it is worth to you.
-    - Show a mug to the camera and let the app suggest which one it is. The matching runs on your phone. Photos never leave it.
+    - Show a mug to the camera: the app suggests which one it is, and you answer yes or no. It runs on your phone and your photos are not uploaded. The camera needs a one-time download first.
     - Take a photo of your own mug and keep it with the entry.
     - See an overview of your collection and its total value in the currency you choose.
-    - Save a copy, or let the app put one in a folder you pick, and get your mugs back on a new phone.
+    - Save a copy, or let the app put one in a folder you pick (for example in Google Drive), and get your mugs back on a new phone.
     - English, Norwegian, Finnish and Swedish.
 
     PRIVATE BY DESIGN
@@ -68,20 +69,21 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
 
 **Kort beskrivelse** (maks 80):
 
-    Hold oversikt over kruset du eier og ønsker deg. Gratis, uten reklame og konto.
+    Hold oversikt over krusene du eier og ønsker deg. Gratis, uten reklame og konto.
 
 **Full beskrivelse** (maks 4000):
 
-    Mukihylly er en gratis app for deg som samler på kruser med figurer. Bla i katalogen, merk hvert krus som eid eller ønsket, og se hele samlingen din på en gang. Det er ingen grense for hvor mange kruser du kan ha med.
+    Mukihylly er en gratis app for deg som samler på krus med figurer. Bla i katalogen, merk av krusene du har og krusene du ønsker deg, og se hele samlingen på én gang. Det er ingen grense for hvor mange krus du kan legge inn.
 
     DET KAN DU GJØRE
-    - Bla i katalogen og søk på navn.
-    - Merk et krus som eid, som ønske eller begge deler. Ha flere eksemplarer av samme krus.
+    - Bla i katalogen og finn et krus på navn eller årstall.
+    - Åpne en serie og se hvilke av krusene du mangler.
+    - Merk av et krus som ditt, sett det på ønskelisten, eller begge deler. Ha flere eksemplarer av samme krus.
     - Legg til et notat, året du fikk det og hva det er verdt for deg.
-    - Hold et krus foran kameraet, så foreslår appen hvilket det er. Gjenkjenningen skjer på telefonen din. Bildene forlater aldri telefonen.
-    - Ta bilde av ditt eget krus og ha det med på oppføringen.
+    - Hold et krus foran kameraet. Appen foreslår hvilket det er, og du svarer ja eller nei. Gjenkjenningen skjer på telefonen, og bildene dine lastes ikke opp. Først må kameraet laste ned det det trenger, én gang.
+    - Ta bilde av ditt eget krus og lagre det sammen med kruset.
     - Se en oversikt over samlingen og verdien i valutaen du velger.
-    - Lagre en kopi, eller la appen legge en i en mappe du velger, og hent krusene tilbake på en ny telefon.
+    - Lagre en kopi, eller la appen legge en i en mappe du velger (for eksempel i Google Disk), og hent krusene tilbake på en ny telefon.
     - Norsk, engelsk, finsk og svensk.
 
     PERSONVERN FRA START
@@ -91,7 +93,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     Koden er åpen kildekode med GPL-3.0-lisens: https://github.com/kxzl/mukihylly . Feilrapporter, rettelser i katalogen og oversettelser er velkomne der.
 
     IKKE EN OFFISIELL APP
-    Mukihylly er en uoffisiell fanapp for samlere. Den har ingen tilknytning til Moomin Characters Oy eller Arabia/Fiskars, og er ikke godkjent av dem. Moomin er et varemerke som tilhører Moomin Characters Oy. Bildene av kruser tilhører de som eier dem. Eier du et bilde og vil ha det fjernet, åpne en sak på https://github.com/kxzl/mukihylly/issues, så blir det raskt tatt ut av katalogen.
+    Mukihylly er en uoffisiell fanapp for samlere. Den har ingen tilknytning til Moomin Characters Oy eller Arabia/Fiskars, og er ikke godkjent av dem. Moomin er et varemerke som tilhører Moomin Characters Oy. Bildene av krusene tilhører dem som eier dem. Eier du et bilde og vil ha det fjernet, åpne en sak på https://github.com/kxzl/mukihylly/issues, så blir det raskt tatt ut av katalogen.
 
     Laget av en liten gruppe fans. Ingen garantier og ingen lovet oppetid. Appen er laget med hjelp av AI-verktøy for koding, og et menneske går gjennom arbeidet.
 
@@ -135,24 +137,17 @@ Checked 2026-12-20 against Google's Impersonation and Intellectual Property poli
 5. **Closed testing is reviewed too.** Google reviews new apps before even a closed track goes live, so the first
    review is the first real test of points 1 to 3.
 
-## Screenshots to take
+## Screenshots
 
-Phone screenshots: 2 to 8, PNG or JPEG, 16:9 to 9:16, each side 320 to 3840 px (use 1080 x 1920 or taller, 9:16 or
-up to 9:20). No device frames needed. Take them from a build with the sample catalog and no picture pack (see risk 1).
-Take the English set first; the Norwegian listing may reuse it, or use the app in Norwegian for a localized set.
-
-1. Home: the collection grid with some mugs marked owned and on the wishlist.
-2. A mug detail page (sample mug, owned, with the "owned since" line and a note).
-3. Search results for a typed word.
-4. The camera screen with the outline over a mug and the suggestion strip (use a plain own mug, not a licensed print).
-5. The overview page with the total value and counts.
-6. The wishlist view.
-7. Settings > Keep my mugs safe.
-8. The About screen with the fan notice (shows the app is honest about affiliation).
-
-Also: a 7-inch and a 10-inch tablet screenshot are optional for phone-only apps; skip them. The feature graphic (1024 x 500) is required.
+`tools/store-art/screenshots.sh` writes eight 1080 x 1920 JPEG pictures in English and in Norwegian to
+`preview-shots/store/`: My mugs, the camera's "Is this the right mug?", a mug page, a series, Missing, Find a mug,
+Overview, and Keep my mugs safe. All mug names and mug pictures in them are invented (see risk 1). **Run it on the final
+look, just before the upload**, and look at each picture. Google takes 2 to 8 phone screenshots, JPEG or PNG without
+alpha, 320 to 3840 px a side, and the long side at most twice the short one. Upload the English set to the default
+listing and the Norwegian set to no-NO. Tick the AI-generated box on an asset if Play asks and it applies
+(`console-forms.md`, "Store assets made with AI").
 
 ## Character counts
 
-Checked 2026-12-22 (limits 30 / 80 / 4000): English title 24, short 76, full 1989. Norwegian title 21, short 79, full 2041.
+Checked 2026-12-23 (limits 30 / 80 / 4000): English title 24, short 76, full 2156. Norwegian title 21, short 80, full 2257.
 Recount after any edit.

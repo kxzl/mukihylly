@@ -1865,6 +1865,12 @@ abstract final class Strings {
     'The camera is still not ready. You can find the mug by name.',
   );
 
+  /// A gallery photo was picked while the camera was getting ready.
+  static String get scanPhotoWaits => _t(
+    'scanPhotoWaits',
+    'The camera is getting ready. This needs internet. Your photo is looked at as soon as it is.',
+  );
+
   static String get scanCutoutFailed => _t(
     'scanCutoutFailed',
     'The mug could not be cut out of this photo. Try again.',

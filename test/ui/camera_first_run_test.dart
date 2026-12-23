@@ -120,7 +120,7 @@ void main() {
     await leaveAndReturn(tester, segmenter);
   });
 
-  testWidgets('a gallery photo tried while getting ready gets an answer', (
+  testWidgets('a gallery photo tried while getting ready says it is kept', (
     tester,
   ) async {
     final rig = await live.openLive(
@@ -132,10 +132,9 @@ void main() {
     rig.pipeline.result = const PhotoUnavailable(downloading: true);
     await tester.tap(scan.gallery);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanCutoutFailed), findsOneWidget);
-    // Then the wait is told again.
+    expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
     await tester.pump(const Duration(seconds: 30));
-    expect(find.text(Strings.scanGettingReady), findsOneWidget);
+    expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
   });
 
   testWidgets('a model that can never come keeps the old text', (tester) async {

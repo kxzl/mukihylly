@@ -13,6 +13,7 @@ const Map<String, String> stringsSv = {
   'photoGettingReady': 'Kameran gör sig redo. Det kräver internet. Under tiden kan du använda bilden som den är.',
   'scanGettingReady': 'Kameran gör sig redo. Det kräver internet. Under tiden kan du söka på namnet och ta muggens foto där.',
   'photoStillNotReady': 'Kameran är fortfarande inte redo. Du kan använda bilden som den är.',
+  'scanPhotoWaits': 'Kameran gör sig redo. Det kräver internet. Vi tittar på din bild så snart den är klar.',
   'scanStillNotReady': 'Kameran är fortfarande inte redo. Du kan söka upp muggen på namnet.',
   'mugNotFound': 'Den här muggen finns inte i katalogen.',
   'navOverview': 'Översikt',

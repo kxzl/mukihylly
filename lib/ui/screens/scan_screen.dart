@@ -320,9 +320,15 @@ class _ScanScreenState extends State<ScanScreen>
   int _moduleChecks = 0;
   static const int moduleSlowAfter = 40;
 
-  String get _waitText => _moduleChecks < moduleSlowAfter
-      ? Strings.scanGettingReady
-      : Strings.scanStillNotReady;
+  String get _waitText => _moduleChecks >= moduleSlowAfter
+      ? Strings.scanStillNotReady
+      : _held != null
+      ? Strings.scanPhotoWaits
+      : Strings.scanGettingReady;
+
+  /// A gallery photo picked while the camera was getting ready: it is looked
+  /// at when it is.
+  File? _held;
 
   /// What needs time (Google Play fetching the cut-out model) may work a
   /// little later; what is really broken is not tried for ever.
@@ -431,12 +437,17 @@ class _ScanScreenState extends State<ScanScreen>
         if (_offReason != _waitText) setState(() => _offReason = _waitText);
         _armModuleTimer();
       case SegmenterState.ready:
+        final held = _held;
+        // The picker or the search is open: the photo waits for it.
+        if (held != null && _busy) return _armModuleTimer();
         _gettingReady = false;
         _retries = 0;
         setState(() => _offReason = null);
         _lookAgain();
+        if (held != null) await _scan(held, ownsFile: false);
       case SegmenterState.unavailable:
         setState(() {
+          _held = null;
           _gettingReady = false;
           _offReason = Strings.scanNoCutout;
         });
@@ -840,6 +851,7 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _working = true;
       _notice = null;
+      _held = null;
     });
     try {
       final result = await widget.services.pipeline.makeStandard(
@@ -863,14 +875,11 @@ class _ScanScreenState extends State<ScanScreen>
           if (!downloading) {
             _say(Strings.scanNoCutout);
           } else {
+            // The user's own file stays; a shot of ours is deleted below.
+            if (!ownsFile) _held = photo;
             _waitForModule();
-            // The photo tried is not kept: say that nothing came of it. With
-            // the camera off, the wait itself is told only here.
-            _say(
-              phase == CameraPhase.failed
-                  ? _waitText
-                  : Strings.scanCutoutFailed,
-            );
+            // With the camera off, the wait itself is told only here.
+            if (phase == CameraPhase.failed) _say(_waitText);
           }
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);

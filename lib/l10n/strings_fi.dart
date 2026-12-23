@@ -14,6 +14,7 @@ const Map<String, String> stringsFi = {
   'photoGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit käyttää kuvaa sellaisenaan.',
   'scanGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit hakea mukin nimellä ja ottaa sen kuvan siellä.',
   'photoStillNotReady': 'Kamera ei ole vieläkään valmis. Voit käyttää kuvaa sellaisenaan.',
+  'scanPhotoWaits': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Katsomme kuvasi heti, kun se on valmis.',
   'scanStillNotReady': 'Kamera ei ole vieläkään valmis. Voit hakea mukin nimellä.',
   'mugNotFound': 'Tätä mukia ei löydy katalogista.',
   'navOverview': 'Yhteenveto',

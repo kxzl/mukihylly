@@ -328,9 +328,11 @@ Made by the owner on 2026-12-03 unless noted.
   the suggestions change many times a second). The strip also has "Search", the whole catalog by name. Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
   photo" keeps the photo. A photo asks the question by the same one-look rule as the live view. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
-  The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
-  real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
-  cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
+  The release build cuts the mug out of the live look with ML Kit before it matches (`--dart-define=MUKI_LIVE_SEG=true`,
+  set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
+  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
+  is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
+  "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
   ask-first rule above is the same for box crops and cut-outs (until 2026-12-21 the bar was 0.83 and 0.88 on three
   looks, fitted for at most 2% wrong). The catalog vectors stay segmented cut-outs.
   `tools/push_frames.sh`).

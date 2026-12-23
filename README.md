@@ -232,3 +232,10 @@ section 7: it may be combined with the Google libraries the app uses and passed 
 licence covers the code only; mug pictures, Moomin names and artwork belong to their owners and are not covered.
 Photos that collectors contribute stay theirs and are licensed under CC BY 4.0, with the photographer's credit.
 That licence covers the photo only, not the mug's design or the Moomin artwork on it.
+
+The app's own drawings are not under the GPL: the scenes, pets, icons, app icon and store graphics, including the
+pictures on this page. Copyright stays with the project, all rights reserved, no reuse without permission. Building and
+running the app from this repository is allowed. This covers the picture files (`assets/scenes`, `assets/ui`,
+`assets/props`, `tools/app-icon`, `tools/scenes/pack-src`, `docs/play/graphics`, `docs/readme`, and the launcher icons
+under `android/` and `ios/`) and the drawings that the code paints, such as the pets; the code itself stays GPL-3.0.
+The fonts in `assets/fonts` are not ours and keep their own licence (SIL Open Font License).

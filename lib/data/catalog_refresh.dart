@@ -294,10 +294,13 @@ class CatalogRefresh extends ChangeNotifier {
 
   /// The address of a file the manifest names, which is relative to the
   /// manifest URL or absolute. Throws a [FormatException] for anything that is
-  /// not an http or https address.
+  /// not an https address: Dart does not follow Android's block of cleartext.
+  /// http is left for a host on this machine, in development.
   Uri resolveUrl(String url) {
     final uri = Uri.parse(manifestUrl).resolve(url);
-    if (uri.scheme != 'https' && uri.scheme != 'http') {
+    const local = {'localhost', '127.0.0.1', '10.0.2.2'};
+    if (uri.scheme != 'https' &&
+        !(uri.scheme == 'http' && local.contains(uri.host))) {
       throw FormatException('Not a web address: $url');
     }
     return uri;

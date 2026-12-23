@@ -530,4 +530,11 @@ const Map<String, String> stringsFi = {
       'Toivelistasi on tyhjä. Lisää muki napauttamalla sen sydäntä.',
   'wishAddFor': 'Lisää {name} toivelistalleni',
   'wishRemoveFor': 'Poista {name} toivelistaltani',
+  'aboutContact': 'Yhteystiedot',
+  'sponsorsIntroNoPictures': 'Mukihylly on ilmainen kaikille. Tukijat maksavat sovelluskauppojen maksut ja katalogin palvelukulut. Kiitos!',
+  'photoRemoveBodyAlone': 'Kuva poistetaan tästä puhelimesta.',
+  'scanOwnPhotoFailedNoPicture':
+      'Lisätty ilman kuvaa: mukia ei voitu rajata kuvastasi.',
+  'scenesPageTitle': 'Maisemat ja kamera',
+  'scenesPageState': 'Uudet mukit, maisemat ja kamera',
 };

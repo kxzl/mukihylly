@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_file.dart';
@@ -1326,48 +1327,58 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the remove confirm is a kit note with two kit buttons', (
-      tester,
-    ) async {
-      bigText(tester);
-      final world = World(
-        entries: {
-          'alpha': CollectionEntry(
-            mark: Mark.owned,
-            added: DateTime(2026, 12, 1),
-            photo: 'photos/alpha.png',
-            photoAt: 1,
-          ),
+    for (final pictures in [true, false]) {
+      testWidgets(
+        'the remove confirm is a kit note with two kit buttons (catalog pictures: $pictures)',
+        (tester) async {
+          AppConfig.debugCatalogPictures = pictures;
+          addTearDown(() => AppConfig.debugCatalogPictures = null);
+          bigText(tester);
+          final world = World(
+            entries: {
+              'alpha': CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                photo: 'photos/alpha.png',
+                photoAt: 1,
+              ),
+            },
+          );
+          await pumpDetail(tester, 'alpha', world: world);
+          await tester.scrollUntilVisible(
+            remove,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(remove);
+          await tester.pumpAndSettle();
+          await tester.tap(remove);
+          await tester.pumpAndSettle();
+
+          expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
+          expect(find.byType(PencilNoteDialog), findsOneWidget);
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(
+            find.text(
+              pictures ? Strings.photoRemoveBody : Strings.photoRemoveBodyAlone,
+            ),
+            findsOneWidget,
+          );
+          final cancel = find.widgetWithText(PencilButton, Strings.photoCancel);
+          expectAnswers(
+            tester,
+            red: Strings.photoCancel,
+            white: Strings.photoRemoveConfirm,
+            no: Strings.photoCancel,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(cancel);
+          await tester.pumpAndSettle();
+          await tester.tap(cancel);
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.photoRemoveTitle), findsNothing);
         },
       );
-      await pumpDetail(tester, 'alpha', world: world);
-      await tester.scrollUntilVisible(
-        remove,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(remove);
-      await tester.pumpAndSettle();
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
-
-      expect(find.text(Strings.photoRemoveTitle), findsOneWidget);
-      expect(find.byType(PencilNoteDialog), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text(Strings.photoRemoveBody), findsOneWidget);
-      final cancel = find.widgetWithText(PencilButton, Strings.photoCancel);
-      expectAnswers(
-        tester,
-        red: Strings.photoCancel,
-        white: Strings.photoRemoveConfirm,
-        no: Strings.photoCancel,
-      );
-      expect(tester.takeException(), isNull);
-      await tester.ensureVisible(cancel);
-      await tester.pumpAndSettle();
-      await tester.tap(cancel);
-      await tester.pumpAndSettle();
-      expect(find.text(Strings.photoRemoveTitle), findsNothing);
-    });
+    }
   });
 }

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
 import 'package:mukihylly/data/download_failure.dart';
@@ -201,6 +202,10 @@ final Finder byName = find.byKey(const ValueKey('scanner-find'));
 final Finder getPictures = find.byKey(const ValueKey('pictures-get'));
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   Future<void> tap(WidgetTester tester, Finder button) async {
     await tester.ensureVisible(button);
     await tester.pump();
@@ -384,6 +389,17 @@ void main() {
     rig.files.finish();
     await tester.pumpAndSettle();
     expect(find.byType(ScanScreen), findsOneWidget);
+  });
+
+  testWidgets('a build with no catalog pictures offers none', (tester) async {
+    AppConfig.debugCatalogPictures = false;
+    addTearDown(() => AppConfig.debugCatalogPictures = null);
+    final rig = await pump(tester);
+
+    expect(get, findsOneWidget);
+    expect(getPictures, findsNothing);
+    expect(find.text(Strings.picturesOfferTitle), findsNothing);
+    expect(rig.pictures.downloads, 0);
   });
 
   testWidgets('the pictures are got on their own tap', (tester) async {

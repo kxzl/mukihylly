@@ -1,3 +1,4 @@
+import 'config.dart';
 import 'l10n/l10n.dart';
 import 'models/app_settings.dart';
 import 'models/mug.dart';
@@ -1246,6 +1247,9 @@ abstract final class Strings {
         'removed, contact us.',
   );
 
+  /// [aboutReport] in a build with no catalog pictures.
+  static String get aboutContact => _t('aboutContact', 'Contact');
+
   /// About: the AI note.
   static String get aboutAi => _t(
     'aboutAi',
@@ -1287,7 +1291,7 @@ abstract final class Strings {
   static List<String> get aboutParagraphs => [
     aboutWhat,
     aboutRights,
-    aboutPictures,
+    if (AppConfig.catalogPictures) aboutPictures,
     aboutAi,
     aboutPrivacy,
     aboutNoData,
@@ -1311,6 +1315,13 @@ abstract final class Strings {
     'sponsorsIntro',
     'Mukihylly is free for everyone. Sponsors cover the store fees and the '
         'hosting of the catalog and pictures. Thank you!',
+  );
+
+  /// [sponsorsIntro] in a build with no catalog pictures.
+  static String get sponsorsIntroNoPictures => _t(
+    'sponsorsIntroNoPictures',
+    'Mukihylly is free for everyone. Sponsors cover the store fees and the '
+        'hosting of the catalog. Thank you!',
   );
 
   /// Sponsors page: sponsoring buys nothing in the app.
@@ -1696,6 +1707,10 @@ abstract final class Strings {
     'The photo is deleted from this phone. The catalog picture comes back.',
   );
 
+  /// [photoRemoveBody] in a build with no catalog pictures.
+  static String get photoRemoveBodyAlone =>
+      _t('photoRemoveBodyAlone', 'The photo is deleted from this phone.');
+
   /// Confirm button of the remove dialog.
   static String get photoRemoveConfirm => _t('photoRemoveConfirm', 'Remove');
 
@@ -1975,6 +1990,12 @@ abstract final class Strings {
     'Added with the catalog picture: your photo could not be cut out.',
   );
 
+  /// [scanOwnPhotoFailed] in a build with no catalog pictures.
+  static String get scanOwnPhotoFailedNoPicture => _t(
+    'scanOwnPhotoFailedNoPicture',
+    'Added without a photo: your photo could not be cut out.',
+  );
+
   /// A day, as in "8 Dec 2026". The order and the month names are the
   /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),
   /// `{monthNumber}` and `{year}`.
@@ -2039,6 +2060,14 @@ abstract final class Strings {
 
   static String get picturesPageState =>
       _t('picturesPageState', 'New mugs, pictures, scenes and the camera');
+
+  /// [picturesPageTitle] and [picturesPageState] in a build with no catalog
+  /// pictures.
+  static String get scenesPageTitle =>
+      _t('scenesPageTitle', 'Scenes and camera');
+
+  static String get scenesPageState =>
+      _t('scenesPageState', 'New mugs, scenes and the camera');
 
   static String get lookState =>
       _t('lookState', 'Scenery, light or dark, motion');

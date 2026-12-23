@@ -34,6 +34,10 @@ Uint8List listOf(List<String> names) => Uint8List.fromList(
 );
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   late Directory temp;
 
   setUp(() => temp = Directory.systemTemp.createTempSync('sponsors_screen'));

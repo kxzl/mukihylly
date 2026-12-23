@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../config.dart';
 import '../../data/scene_art_source.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
@@ -930,7 +931,9 @@ class _PhotoButtons extends StatelessWidget {
     final confirmed = await showPencilConfirm(
       context,
       title: Strings.photoRemoveTitle,
-      message: Strings.photoRemoveBody,
+      message: AppConfig.catalogPictures
+          ? Strings.photoRemoveBody
+          : Strings.photoRemoveBodyAlone,
       confirmLabel: Strings.photoRemoveConfirm,
       cancelLabel: Strings.photoCancel,
       loses: true,

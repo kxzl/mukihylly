@@ -25,6 +25,10 @@ String _text(String key) => switch (key) {
 };
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   testWidgets('About shows every paragraph and the disclosure', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);
     tester.view.devicePixelRatio = 1;

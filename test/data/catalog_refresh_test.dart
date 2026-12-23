@@ -23,6 +23,10 @@ final Uint8List sample = File('assets/catalog/sample.json').readAsBytesSync();
 const String old = '{"version": 1, "mugs": [{"id": "z", "name": "Old"}]}';
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   test('a file the manifest names comes over https only', () {
     final refresh = CatalogRefresh(
       repository: fakeRepository(),

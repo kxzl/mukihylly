@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/data/frame_analyzer.dart';
@@ -314,14 +315,16 @@ void main() {
             }
 
             expectCount();
-            final labels = [
-              for (final text in [
-                Strings.scanConfirmYours,
-                Strings.scanConfirmCatalog,
-              ])
-                tester.getRect(find.text(text)),
-            ];
-            expect(labels[1].left - labels[0].right, greaterThanOrEqualTo(4));
+            if (AppConfig.catalogPictures) {
+              final labels = [
+                for (final text in [
+                  Strings.scanConfirmYours,
+                  Strings.scanConfirmCatalog,
+                ])
+                  tester.getRect(find.text(text)),
+              ];
+              expect(labels[1].left - labels[0].right, greaterThanOrEqualTo(4));
+            }
             await tester.tap(_key('scan-confirm-no'));
             await tester.pumpAndSettle();
             expect(_key('scan-undo-chip'), findsOneWidget);
@@ -356,7 +359,10 @@ void main() {
                 phone: Size(width, _phone.height),
               );
               _expectShows(tester, find.text(name ?? 'Gamma Mug'));
-              for (final key in ['yours', 'catalog']) {
+              for (final key in [
+                'yours',
+                if (AppConfig.catalogPictures) 'catalog',
+              ]) {
                 final picture = _key('scan-confirm-$key');
                 _expectShows(tester, picture);
                 // On the screen, so with the size step counted.
@@ -558,6 +564,25 @@ void main() {
     ('Extra large', UiSize.extraLarge, 1.0),
     ('Extra large, font 2.0', UiSize.extraLarge, 2.0),
   ]) {
+    testWidgets('$name: with no catalog pictures only the own one is shown', (
+      tester,
+    ) async {
+      AppConfig.debugCatalogPictures = false;
+      addTearDown(() => AppConfig.debugCatalogPictures = null);
+      _script(live.always(live.matched(live.strict('alpha'))));
+      final camera = await _open(tester, size: size, font: font);
+      await _feed(tester, camera, 2000);
+      for (final key in ['yes', 'no']) {
+        _expectReachable(tester, _key('scan-confirm-$key'));
+        _expectWhole(tester, _key('scan-confirm-$key'));
+      }
+      _expectInView(tester, _key('scan-confirm-yours'));
+      expect(_key('scan-confirm-catalog'), findsNothing);
+      expect(find.text(Strings.scanConfirmCatalog), findsNothing);
+      await _scrollTo(tester, _key('scan-confirm-own'));
+      _expectWhole(tester, _key('scan-confirm-own'));
+    });
+
     testWidgets('$name: the question fits, the answers always show', (
       tester,
     ) async {
@@ -570,7 +595,9 @@ void main() {
       }
       _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
       _expectInView(tester, _key('scan-confirm-yours'));
-      _expectInView(tester, _key('scan-confirm-catalog'));
+      if (AppConfig.catalogPictures) {
+        _expectInView(tester, _key('scan-confirm-catalog'));
+      }
       await _scrollTo(tester, _key('scan-confirm-own'));
       _expectWhole(tester, _key('scan-confirm-own'));
     });
@@ -754,7 +781,10 @@ void main() {
     _script(live.always(live.matched(live.strict('alpha'))));
     final camera = await _open(tester, size: UiSize.normal);
     await _feed(tester, camera, 2000);
-    for (final text in [Strings.scanConfirmYours, Strings.scanConfirmCatalog]) {
+    for (final text in [
+      Strings.scanConfirmYours,
+      if (AppConfig.catalogPictures) Strings.scanConfirmCatalog,
+    ]) {
       expect(
         tester.widget<Text>(find.text(text)).style!.fontSize,
         greaterThanOrEqualTo(AppTextSizes.word),

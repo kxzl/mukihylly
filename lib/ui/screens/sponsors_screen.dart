@@ -38,7 +38,12 @@ class SponsorsScreen extends StatelessWidget {
         SliverList.list(
           children: [
             TextSections(
-              [Strings.sponsorsIntro, Strings.sponsorsUnlocks],
+              [
+                AppConfig.catalogPictures
+                    ? Strings.sponsorsIntro
+                    : Strings.sponsorsIntroNoPictures,
+                Strings.sponsorsUnlocks,
+              ],
               strongFirst: true,
               doodle: PencilDoodleKind.cup,
             ),

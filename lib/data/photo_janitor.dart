@@ -115,22 +115,17 @@ class PhotoJanitor {
     // Still on offer: it stays in the list, and [_released] comes back to it.
     if (collection.undoHolds.holds(mugId)) return;
     _waiting.remove(mugId);
-    // A restore is swapping the files, or broke off: `photos/` may be the other
-    // collection's by now.
-    if (collection.readOnly) return;
-    final now = collection.value;
-    if (_has(now, mugId)) return;
-    // The collection on disk still has the mug: after a restart it is back,
-    // and must find its photo.
-    if (collection.saveFailed.value) return;
-    if (_paths(now).contains(path.toLowerCase())) return;
     try {
       // Both formats: a leftover of the other one would stay for ever. Each
-      // delete asks again, inside the lock of the mug, whether the mug is
-      // still absent: an import may have brought it back with either format.
+      // delete asks, inside the lock of the mug, whether the mug is absent: an
+      // import may have brought it back with either format. No while a restore
+      // swaps the files or broke off (`photos/` may be the other collection's),
+      // and while the collection on disk still has the mug: after a restart it
+      // is back, and must find its photo.
       bool absent(String p) =>
           !collection.undoHolds.holds(mugId) &&
           !collection.readOnly &&
+          !collection.saveFailed.value &&
           !_has(collection.value, mugId) &&
           !_paths(collection.value).contains(p.toLowerCase());
       await photos.deleteAtIf(path, () => absent(path));

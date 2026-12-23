@@ -569,9 +569,10 @@ counts.
   at least as many mugs, photos, notes and prices. Those days are counted from start to start, at most 7 each, and the
   count begins again when the clock went back or jumped more than 30 days ahead, so one wrong clock never makes the
   promised 30 days shorter; while anything there is damaged or cannot be read,
-  no collection is deleted. "Delete these" deletes one marked collection in the same order: its collection file first,
-  in one step, then its photos, scan references and mark. A stop before that step leaves all of it, a stop after it
-  leaves waste that the next start deletes. At that moment, in the queue of saves and swaps, the app looks again whether
+  no collection is deleted. "Delete these" deletes one marked collection in the same order: its collection file is first
+  renamed to `gone.bad.json` (same suffix), then its photos, scan references and mark go, and that file last. A stop before
+  the rename leaves all of it, a stop after it leaves waste that the next start deletes. Photos in `set_aside/` whose
+  collection is missing without such a file stay: an older app version may have put that collection back without them. At that moment, in the queue of saves and swaps, the app looks again whether
   the file, its day and its mugs are what the user saw and whether the promised day is over. The phone's clock only
   decides whether the button is there: the question is always asked and names the day the mugs were replaced, never how
   long ago it was. A collection without a mark stays for good, and an older app version sees a marked one as any

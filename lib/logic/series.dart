@@ -48,11 +48,18 @@ bool isNameSeries(List<Mug> mugs) {
 int compareShownNames(Mug a, Mug b) {
   final (an, asize) = _nameAndSize(a.localName);
   final (bn, bsize) = _nameAndSize(b.localName);
-  var c = _letterKey(an).compareTo(_letterKey(bn));
-  // "a" and "ä" are one letter in English: the plain one first.
-  if (c == 0) c = an.compareTo(bn);
+  var c = compareShownText(an, bn);
   if (c == 0) c = asize.compareTo(bsize);
   return c != 0 ? c : a.id.compareTo(b.id);
+}
+
+/// [a] to [b] as the language in use orders its letters ([compareShownNames]),
+/// for names that are not a mug's: the series.
+int compareShownText(String a, String b) {
+  final al = a.toLowerCase(), bl = b.toLowerCase();
+  final c = _letterKey(al).compareTo(_letterKey(bl));
+  // "a" and "ä" are one letter in English: the plain one first.
+  return c != 0 ? c : al.compareTo(bl);
 }
 
 final RegExp _size = RegExp(r'\s+(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)$');

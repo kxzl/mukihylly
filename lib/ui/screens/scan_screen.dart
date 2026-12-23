@@ -24,6 +24,7 @@ import '../../logic/outline_region.dart';
 import '../../logic/rgba_image.dart';
 import '../../logic/scan_decider.dart';
 import '../../logic/subject_segmenter.dart';
+import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
@@ -45,6 +46,7 @@ import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
+import 'missing/missing_filters.dart';
 import 'scan_summary_screen.dart';
 import '../widgets/whole_name.dart';
 

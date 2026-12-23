@@ -239,9 +239,7 @@ OverviewStats computeOverviewStats({
 
   String labelOf(String name) => seriesMugs[name]!.first.localSeries ?? name;
   final names = seriesTotal.keys.toList()
-    ..sort(
-      (a, b) => labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase()),
-    );
+    ..sort((a, b) => compareShownText(labelOf(a), labelOf(b)));
   SeriesProgress progress(String name) {
     // The order of the series page.
     final list = inSeriesOrder(seriesMugs[name]!);

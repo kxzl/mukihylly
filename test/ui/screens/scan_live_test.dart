@@ -695,6 +695,15 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(Strings.scanSearchEmpty), findsOneWidget);
+      // All of them are by name: the catalog has gamma before delta.
+      await tester.enterText(
+        find.byKey(const ValueKey('scan-search-field')),
+        'mug',
+      );
+      await tester.pumpAndSettle();
+      double top(String id) =>
+          tester.getTopLeft(find.byKey(ValueKey('scan-search-$id'))).dy;
+      expect(top('delta'), lessThan(top('gamma')));
       await tester.enterText(
         find.byKey(const ValueKey('scan-search-field')),
         'alpha',

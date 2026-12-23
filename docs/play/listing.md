@@ -51,7 +51,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - English, Norwegian, Finnish and Swedish.
 
     PRIVATE BY DESIGN
-    Everything you enter stays on your phone. There is no account, no sign-in, no ads, no analytics and no tracking. The app downloads the public catalog, the picture pack and what the camera needs from a static file host, and sends nothing about you or your collection. The Google ML Kit component used for the camera cut-out may send standard diagnostics to Google; see the privacy policy. The app is free and has no purchases or paid features.
+    Your mugs, notes and photos are kept on your phone. They leave it only if you save a copy, pick a folder for copies, or have Android backup on. There is no account, no sign-in, no ads and no tracking, and the app has no analytics of its own. It downloads the public catalog, mug pictures, extra scenes and what the camera needs from a static file host, and sends nothing about you or your collection. The Google ML Kit component used for the camera cut-out may send standard diagnostics to Google, with an identifier for the installation; see the privacy policy. The app is free and has no purchases or paid features.
 
     OPEN SOURCE
     The code is open source under the GPL-3.0 licence: https://github.com/kxzl/mukihylly . Bug reports, catalog corrections and translations are welcome there.
@@ -87,7 +87,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Norsk, engelsk, finsk og svensk.
 
     PERSONVERN FRA START
-    Alt du legger inn blir på telefonen din. Det er ingen konto, ingen innlogging, ingen reklame, ingen analyse og ingen sporing. Appen laster ned den offentlige katalogen, bildepakken og det kameraet trenger fra en vanlig filtjener, og sender ingenting om deg eller samlingen din. Google ML Kit, som brukes til å klippe ut kruset på bilder, kan sende vanlig diagnostikk til Google; se personvernerklæringen. Appen er gratis og har ingen kjøp eller betalte funksjoner.
+    Krusene, notatene og bildene dine lagres på telefonen. De forlater den bare hvis du lagrer en kopi, velger en mappe for kopier eller har sikkerhetskopiering i Android slått på. Ingen konto, ingen innlogging, ingen reklame og ingen sporing, og appen har ingen egen analyse. Den laster ned den offentlige katalogen, krusbilder, ekstra bakgrunner og det kameraet trenger fra en vanlig filtjener, og sender ingenting om deg eller samlingen din. Google ML Kit, som brukes til å klippe ut kruset på bilder, kan sende vanlig diagnostikk til Google med en ID for installasjonen; se personvernerklæringen. Appen er gratis og har ingen kjøp eller betalte funksjoner.
 
     ÅPEN KILDEKODE
     Koden er åpen kildekode med GPL-3.0-lisens: https://github.com/kxzl/mukihylly . Feilrapporter, rettelser i katalogen og oversettelser er velkomne der.
@@ -149,5 +149,5 @@ listing and the Norwegian set to no-NO. Tick the AI-generated box on an asset if
 
 ## Character counts
 
-Checked 2026-12-23 (limits 30 / 80 / 4000): English title 24, short 76, full 2156. Norwegian title 21, short 80, full 2257.
+Checked 2026-12-23 (limits 30 / 80 / 4000): English title 24, short 76, full 2331. Norwegian title 21, short 80, full 2449.
 Recount after any edit.

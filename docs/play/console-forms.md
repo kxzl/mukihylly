@@ -39,10 +39,13 @@ Expected result: IARC 3+ / PEGI 3 / Everyone. Save the questionnaire, then check
 - Target age group: **18 and over** only (adult collectors). Choosing 13+ or any group under 13 pulls the app into the
   Families policy, which needs more (no unneeded permissions, certified ad SDKs, no ML Kit identifiers unless
   declared). 18+ keeps the app out of it.
-- "Might appeal to children?": the app has no cartoon art of its own, but the catalog mugs show characters that
-  children know. Answer honestly: **No, it is made for adult collectors**, and keep screenshots and text adult
-  (collection, value, backup). If Google asks again at review, the safe fallback is to target 13+ and complete the
-  Families questions (no ads, no account, no data collected beyond the SDK diagnostics below).
+- If Play asks whether the app or listing might appeal to children: the honest facts are that the app has its own drawn
+  scenes and pet animals (also seen in screenshots), and the catalog mugs show characters that children know. It is
+  made for adult collectors. **Answer Yes** (it could appeal to them) and accept the "not designed for children" note if
+  Play offers it; keep the target age at 18 and over and the listing text adult (collection, value, backup). If review
+  still finds the drawings or screenshots aimed at children, Google says to remove those elements or to include child age
+  groups and follow the Families policy (https://support.google.com/googleplay/android-developer/answer/9867159).
+  The exact wording of the question in the console was not checked.
 - Not a news app, not a COVID-19 app, no government app, no financial features, no health features.
 
 ## App content > Data safety

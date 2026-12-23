@@ -455,10 +455,11 @@ class _BookPageState extends State<BookPage>
     final front = widget.front && scene;
     final gutter = BookGutter.width;
     // The tabs are a short strip that floats above the system bar: the list
-    // ends at the strip's foot, so no mug or name shows under it.
+    // ends just above the strip's drawn lower edge, so no mug or name shows
+    // under it.
     final under = widget.tabs == null || widget.compact
         ? 0.0
-        : padding.bottom + BookTokens.stripFloat;
+        : padding.bottom + BookTokens.stripFloat + BookTokens.stripEdge;
     // It also ends at the keyboard: a field is brought into view only if the
     // list's own foot is above the keys.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;

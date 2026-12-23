@@ -1688,6 +1688,9 @@ abstract final class BookTokens {
   /// strip.
   static const double stripWidth = 480;
   static const double stripFloat = 10;
+
+  /// The drawn lower edge runs up to this far above the strip's own foot.
+  static const double stripEdge = 6;
   static const double stripBody = 74;
   static const double stripPop = 18;
 

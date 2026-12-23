@@ -158,7 +158,7 @@ void main() {
         AppRoutes.overview,
       ]) {
         await pumpHome(tester, route);
-        final foot = 740 - bar - BookTokens.stripFloat;
+        final foot = 740 - bar - BookTokens.stripFloat - BookTokens.stripEdge;
         for (final list in find.byType(CustomScrollView).evaluate()) {
           final box = list.renderObject! as RenderBox;
           expect(

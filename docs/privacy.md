@@ -45,7 +45,8 @@ The camera is used only when you show a mug to it or photograph one. Camera pict
 that suggests which mug you hold runs on the phone, and photos are never uploaded. A photo you choose to keep is
 saved in the app's private folder. You can delete it from the mug. A photo you pick from the gallery is copied to the
 app's temporary folder while the app uses it, and that copy is then deleted. A copy of your collection that you pick to
-bring back is also read into the temporary folder, where it may stay until Android clears it. The app asks for the camera permission only; it
+bring back also goes through the temporary folder, and is deleted from it after use, whether you brought it back or
+not. If the app is closed before it gets that far, it is deleted the next time the app starts. The app asks for the camera permission only; it
 does not ask for the microphone, your location, your contacts or access to your storage. It reads a file or a folder
 only when you pick it in the phone's own file picker.
 

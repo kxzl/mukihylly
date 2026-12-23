@@ -1,7 +1,7 @@
 name: mukihylly
 description: A free app for collectors of Arabia character mugs.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2025
 
 environment:
   sdk: ^3.14.0

@@ -108,9 +108,11 @@ class CatalogRefresh extends ChangeNotifier {
   /// True once [restore] has read the stored manifest.
   bool get restored => _restored;
 
-  /// The kill switch. Only `false` in the manifest turns it off, so this is
-  /// true until a manifest says otherwise.
-  bool get imagesEnabled => _manifest?.imagesEnabled ?? true;
+  /// Whether catalog pictures may be fetched and shown: the build allows them
+  /// ([AppConfig.catalogPictures]) and the kill switch is not on. Only `false`
+  /// in the manifest turns the switch on.
+  bool get imagesEnabled =>
+      AppConfig.catalogPictures && (_manifest?.imagesEnabled ?? true);
 
   @override
   void dispose() {

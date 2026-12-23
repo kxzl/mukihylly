@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../config.dart';
 import '../../../data/scene_pack_library.dart';
 import '../../../models/app_settings.dart';
 import '../../../strings.dart';
@@ -104,8 +105,15 @@ class PicturesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _RowsPage(
-    title: Strings.picturesPageTitle,
-    rows: const [PicturesRow(), ScenePackRow(), QuickScanRow(), CatalogRow()],
+    title: AppConfig.catalogPictures
+        ? Strings.picturesPageTitle
+        : Strings.scenesPageTitle,
+    rows: [
+      if (AppConfig.catalogPictures) const PicturesRow(),
+      const ScenePackRow(),
+      const QuickScanRow(),
+      const CatalogRow(),
+    ],
   );
 }
 

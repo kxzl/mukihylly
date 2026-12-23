@@ -22,6 +22,10 @@ final Uint8List sample = File('assets/catalog/sample.json').readAsBytesSync();
 const String old = '{"version": 1, "mugs": [{"id": "z", "name": "Old"}]}';
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   late Directory temp;
   late File cached;
   late FakeHost host;

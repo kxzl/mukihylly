@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Values set at build time.
 abstract final class AppConfig {
   /// The address of `manifest.json`, set with
@@ -7,6 +9,22 @@ abstract final class AppConfig {
   /// nothing and uses what is on the phone. The release build passes the live
   /// address (`tools/publish/README.md`).
   static const String catalogUrl = String.fromEnvironment('CATALOG_URL');
+
+  /// False in a build that shows no catalog mug pictures
+  /// (`--dart-define=MUKI_CATALOG_PICTURES=false`, for a store that wants
+  /// rights to everything an app shows). No picture pack is then offered,
+  /// downloaded or shown, also not one already on the phone. The manifest's
+  /// `images_enabled` still counts: pictures show only if both allow it. The
+  /// user's own photos are not touched.
+  static bool get catalogPictures => debugCatalogPictures ?? _catalogPictures;
+  static const bool _catalogPictures = bool.fromEnvironment(
+    'MUKI_CATALOG_PICTURES',
+    defaultValue: true,
+  );
+
+  /// Lets a test run as the other build. Null: what the build says.
+  @visibleForTesting
+  static bool? debugCatalogPictures;
 
   /// The public source repository, shown on the About screen.
   static const String sourceUrl = 'https://github.com/kxzl/mukihylly';

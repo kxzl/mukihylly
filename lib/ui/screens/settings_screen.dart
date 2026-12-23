@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
@@ -65,8 +66,12 @@ class SettingsScreen extends StatelessWidget {
       ),
       const _SafeLine(),
       _Line(
-        Strings.picturesPageTitle,
-        Strings.picturesPageState,
+        AppConfig.catalogPictures
+            ? Strings.picturesPageTitle
+            : Strings.scenesPageTitle,
+        AppConfig.catalogPictures
+            ? Strings.picturesPageState
+            : Strings.scenesPageState,
         PencilDoodleKind.frame,
         AppRoutes.pictures,
       ),

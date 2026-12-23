@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
@@ -19,6 +20,10 @@ import '../helpers/wait_for.dart';
 final Uint8List sample = File('assets/catalog/sample.json').readAsBytesSync();
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   late Directory temp;
   late FakeHost host;
   late CatalogRefresh refresh;

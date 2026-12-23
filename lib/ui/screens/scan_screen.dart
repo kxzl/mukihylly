@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../config.dart';
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../data/fake_mug_matcher.dart';
@@ -1033,9 +1034,13 @@ class _ScanScreenState extends State<ScanScreen>
         // there is no cut-out of the user's photo to keep. Say so instead of
         // dropping it without a word (review of #157).
         if (!_hasAlpha(best)) {
-          diagnostics?.event('own photo: no cut-out, catalog picture kept');
+          diagnostics?.event('own photo: no cut-out, added without it');
           if (mounted && !_undone.contains(added)) {
-            _say(Strings.scanOwnPhotoFailed);
+            _say(
+              AppConfig.catalogPictures
+                  ? Strings.scanOwnPhotoFailed
+                  : Strings.scanOwnPhotoFailedNoPicture,
+            );
           }
           return;
         }

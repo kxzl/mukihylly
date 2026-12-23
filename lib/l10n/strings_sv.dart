@@ -532,4 +532,11 @@ const Map<String, String> stringsSv = {
   'wishlistEmpty': 'Din önskelista är tom. Tryck på hjärtat vid en mugg för att lägga till den.',
   'wishAddFor': 'Lägg till {name} på min önskelista',
   'wishRemoveFor': 'Ta bort {name} från min önskelista',
+  'aboutContact': 'Kontakt',
+  'sponsorsIntroNoPictures': 'Mukihylly är gratis för alla. Sponsorerna betalar avgifterna i appbutikerna och driften av katalogen. Tack!',
+  'photoRemoveBodyAlone': 'Fotot raderas från den här telefonen.',
+  'scanOwnPhotoFailedNoPicture':
+      'Tillagd utan bild. Muggen i ditt foto kunde inte klippas ut.',
+  'scenesPageTitle': 'Motiv och kamera',
+  'scenesPageState': 'Nya muggar, motiv och kamera',
 };

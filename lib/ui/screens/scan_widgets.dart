@@ -819,15 +819,18 @@ class _ConfirmCard extends StatelessWidget {
                                   png: data.png,
                                 ),
                               ),
-                              side(
-                                most,
-                                Strings.scanConfirmCatalog,
-                                CatalogMugImage(
-                                  key: const ValueKey('scan-confirm-catalog'),
-                                  mug: mug,
-                                  size: _picture,
+                              // No catalog pictures in this build: only
+                              // the user's own, and the name below.
+                              if (AppConfig.catalogPictures)
+                                side(
+                                  most,
+                                  Strings.scanConfirmCatalog,
+                                  CatalogMugImage(
+                                    key: const ValueKey('scan-confirm-catalog'),
+                                    mug: mug,
+                                    size: _picture,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                           if (!nameFirst) ...named,

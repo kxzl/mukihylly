@@ -529,4 +529,11 @@ const Map<String, String> stringsNb = {
   'wishlistEmpty': 'Ønskelisten din er tom. Trykk på hjertet ved et krus for å sette det på listen.',
   'wishAddFor': 'Legg {name} til på ønskelisten min',
   'wishRemoveFor': 'Fjern {name} fra ønskelisten min',
+  'aboutContact': 'Kontakt',
+  'sponsorsIntroNoPictures': 'Mukihylly er gratis for alle. Sponsorene dekker gebyrene i appbutikkene og driften av katalogen. Tusen takk!',
+  'photoRemoveBodyAlone': 'Bildet slettes fra denne telefonen.',
+  'scanOwnPhotoFailedNoPicture':
+      'Lagt til uten bilde. Kruset på bildet ditt kunne ikke klippes ut.',
+  'scenesPageTitle': 'Motiver og kamera',
+  'scenesPageState': 'Nye krus, motiver og kamera',
 };

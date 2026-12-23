@@ -43,7 +43,9 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.m),
             LinkBlock(
-              label: Strings.aboutReport,
+              label: AppConfig.catalogPictures
+                  ? Strings.aboutReport
+                  : Strings.aboutContact,
               url: AppConfig.reportUrl,
               openUrl: openUrl,
               index: 1,

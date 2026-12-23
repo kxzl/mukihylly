@@ -576,7 +576,7 @@ class _BookPageState extends State<BookPage>
                     paper: colors.paper,
                     line: colors.pencil,
                     shadow: clear.isPlain
-                        ? AppColors.transparent
+                        ? colors.inkFixed.withValues(alpha: 0)
                         : dark
                         ? BookTokens.creaseBandNight
                         : PaperShadow.colorOf(colors.inkFixed, dark: false),

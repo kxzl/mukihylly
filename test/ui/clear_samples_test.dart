@@ -13,7 +13,7 @@ import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
-import 'package:mukihylly/theme/clear_look.dart';
+import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';

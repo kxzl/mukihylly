@@ -3,7 +3,7 @@
 #
 #   tools/store-art/screenshots.sh [OUT]      default: preview-shots/store
 #
-# Run it again whenever a screen changes. Needs macOS (`sips`). FLUTTER names another flutter.
+# The pictures are of the Play build (no sponsor page). Run it again whenever a screen changes. Needs macOS (`sips`). FLUTTER names another flutter.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 out=${1:-$root/preview-shots/store}
@@ -11,7 +11,8 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 cd "$root"
 for lang in en nb; do
-  STORE_SHOTS="$out" STORE_LANG=$lang "${FLUTTER:-flutter}" test test/ui/store_shots_test.dart
+  STORE_SHOTS="$out" STORE_LANG=$lang "${FLUTTER:-flutter}" test --dart-define=MUKI_SPONSORS=false \
+    test/ui/store_shots_test.dart
 done
 # Play takes JPEG or PNG without an alpha channel; the test writes PNG with one.
 for f in "$out"/*.png; do

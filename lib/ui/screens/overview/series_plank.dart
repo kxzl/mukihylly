@@ -7,10 +7,12 @@ import '../../../models/catalog.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../catalog_images_scope.dart';
 import '../../catalog_scope.dart';
 import '../../book/book.dart';
 import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
+import '../../widgets/missing_mug.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/pet_critter.dart';
 import 'overview_stats.dart';
@@ -19,7 +21,8 @@ import 'printed.dart';
 /// One series on the floor: its name and "N of M" printed, then a mini step
 /// with one tiny mug per mug of the series in the series colour, standing on
 /// it. A mug the user owns is filled; one still missing is only the pencil
-/// outline. The whole row is the button that opens the page of the series. The
+/// outline, or its picture pale in a dashed line ([MissingMug]), so paleness
+/// is never the only sign. The whole row is the button that opens the page of the series. The
 /// mugs are decoration, so a screen reader gets the name and the count.
 ///
 /// The text is printed on the page; only the step and its mugs stand up
@@ -237,6 +240,22 @@ class _PlankRow extends StatelessWidget {
     pattern: looks[i].$2,
   );
 
+  /// Place [i]: the mug's own picture (the user's photo or the pack's), or the
+  /// pencil mug. A missing mug with a picture is pale in its dashed line.
+  Widget _piece(BuildContext context, int i) {
+    final mug = mugs[i];
+    if (mug == null) return _pencilMug(i);
+    if (!have[i] && mugSourceOf(context, mug).image != null) {
+      return MissingMug(mug: mug, size: SeriesRow.mugSize, slotRoom: 0);
+    }
+    return MugPicture(
+      mug: mug,
+      size: SeriesRow.mugSize,
+      pencilPlaceholder: true,
+      placeholder: (_) => _pencilMug(i),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.bottomCenter,
@@ -251,17 +270,7 @@ class _PlankRow extends StatelessWidget {
             for (var i = 0; i < have.length; i++)
               SizedBox.square(
                 dimension: SeriesRow.mugSize,
-                // The mug's own picture (the user's photo or the pack's),
-                // greyed while it is not owned; a mug with no picture keeps
-                // the pencil mug.
-                child: mugs[i] == null
-                    ? _pencilMug(i)
-                    : MugPicture(
-                        mug: mugs[i]!,
-                        size: SeriesRow.mugSize,
-                        pencilPlaceholder: true,
-                        placeholder: (_) => _pencilMug(i),
-                      ),
+                child: _piece(context, i),
               ),
           ],
         ),

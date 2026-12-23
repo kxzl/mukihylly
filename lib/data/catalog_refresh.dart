@@ -92,6 +92,9 @@ class CatalogRefresh extends ChangeNotifier {
   /// has the old one and must not be told "not changed".
   bool _catalogKept = true;
   Future<RefreshState>? _running;
+
+  /// True while the running check says nothing about itself.
+  bool _quiet = false;
   bool _disposed = false;
 
   /// The result of the last refresh.
@@ -167,15 +170,27 @@ class CatalogRefresh extends ChangeNotifier {
   bool get awaitingFirstCatalog =>
       manifestUrl.isNotEmpty && repository.value.catalog == null;
 
-  /// A check now if the phone still has no list of mugs, else nothing.
-  Future<void> checkIfNoCatalog() async {
+  /// A check now if the phone still has no list of mugs, else nothing. With
+  /// [quiet] the screens do not show that it runs, only what came of it.
+  Future<void> checkIfNoCatalog({bool quiet = false}) async {
     if (manifestUrl.isEmpty) return;
     await repository.load();
-    if (awaitingFirstCatalog) await checkNow();
+    if (awaitingFirstCatalog) await _start(force: true, quiet: quiet);
   }
 
-  Future<RefreshState> _start({required bool force}) =>
-      _running ??= _check(force).whenComplete(() => _running = null);
+  Future<RefreshState> _start({required bool force, bool quiet = false}) {
+    final running = _running;
+    if (running != null) {
+      // A tap during a quiet check: show that one.
+      if (_quiet && !quiet) {
+        _quiet = false;
+        _set(state: const RefreshState(RefreshPhase.running));
+      }
+      return running;
+    }
+    _quiet = quiet;
+    return _running = _check(force).whenComplete(() => _running = null);
+  }
 
   /// Never throws: a failure ends up in [state] and the old files stay.
   Future<RefreshState> _check(bool force) async {
@@ -193,7 +208,7 @@ class CatalogRefresh extends ChangeNotifier {
       final age = now().difference(checked);
       if (!age.isNegative && age < minInterval) return _state;
     }
-    _set(state: const RefreshState(RefreshPhase.running));
+    if (!_quiet) _set(state: const RefreshState(RefreshPhase.running));
     http.Client? client;
     try {
       client = newClient();

@@ -188,6 +188,7 @@ class _MukihyllyAppState extends State<MukihyllyApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_scanner?.reload());
+    _waitForList();
     // Counts the changes for the backup reminder.
     _backupStatus.watch(widget.collection);
     // Kept past a restart: the next start no longer finds a bad file.
@@ -198,17 +199,50 @@ class _MukihyllyAppState extends State<MukihyllyApp>
     });
   }
 
+  /// How long to wait before the app asks for the first list of mugs again,
+  /// while it stays open without one. The last one repeats.
+  static const List<Duration> _listRetries = [
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+  ];
+
+  Timer? _listTimer;
+  int _listTries = 0;
+
+  /// Asks again later, quietly, if there is still no list of mugs. A timer,
+  /// not a network listener: nothing runs once the list is there or while the
+  /// app is not in front.
+  void _waitForList() {
+    _listTimer?.cancel();
+    if (!_refresh.awaitingFirstCatalog) return;
+    final wait = _listRetries[min(_listTries, _listRetries.length - 1)];
+    _listTimer = Timer(wait, () async {
+      _listTries++;
+      await _refresh.checkIfNoCatalog(quiet: true);
+      final app = WidgetsBinding.instance.lifecycleState;
+      if (mounted && (app == null || app == AppLifecycleState.resumed)) {
+        _waitForList();
+      }
+    });
+  }
+
   /// Back in front with no list of mugs yet (the internet may be on now).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_refresh.checkIfNoCatalog());
+      _listTries = 0;
+      _waitForList();
+    } else {
+      _listTimer?.cancel();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _listTimer?.cancel();
     unawaited(_scanner?.dispose());
     if (widget.backupStatus == null) _backupStatus.dispose();
     _treat.dispose();

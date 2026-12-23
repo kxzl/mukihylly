@@ -83,6 +83,29 @@ Future<void> _tab(WidgetTester tester, String label) async {
 void main() {
   tearDown(() => L10n.setLanguage('en'));
 
+  testWidgets('left open, the page asks again by itself and says nothing', (
+    tester,
+  ) async {
+    final phone = _Phone();
+    await phone.start(tester);
+    var requests = 0;
+    phone.refresh.addListener(() {
+      if (phone.refresh.state.phase == RefreshPhase.running) requests++;
+    });
+    phone.online = true;
+    await tester.pump(const Duration(seconds: 29));
+    expect(phone.host.requests, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+    await pumpUntil(
+      tester,
+      () => phone.repository.value.catalog != null,
+      reason: 'the list, with no tap',
+    );
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(requests, 0, reason: 'no "getting" line for a quiet check');
+  });
+
   for (final language in L10n.supported) {
     testWidgets('first start without internet ($language): no made-up mugs, '
         'it says why, with Try again', (tester) async {

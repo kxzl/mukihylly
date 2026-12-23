@@ -11,6 +11,10 @@ import '../helpers/fake_catalog.dart';
 
 /// The pages and texts of a build with and without catalog pictures.
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   tearDown(() => AppConfig.debugCatalogPictures = null);
 
   Future<void> pumpAt(WidgetTester tester, String route) async {

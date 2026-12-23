@@ -25,6 +25,10 @@ String _text(String key) => switch (key) {
 };
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   // About the pictures: the build that has them, whatever the define says.
   setUp(() => AppConfig.debugCatalogPictures = true);
   tearDown(() => AppConfig.debugCatalogPictures = null);

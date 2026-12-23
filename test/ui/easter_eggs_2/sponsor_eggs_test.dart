@@ -3,6 +3,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -48,6 +49,10 @@ Future<void> _openShelfEnd(
 }
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   tearDown(() => ShelfColophon.now = DateTime.now);
 
   group('names for the day', () {

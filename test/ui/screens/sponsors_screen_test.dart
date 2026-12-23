@@ -34,6 +34,10 @@ Uint8List listOf(List<String> names) => Uint8List.fromList(
 );
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   // About the pictures: the build that has them, whatever the define says.
   setUp(() => AppConfig.debugCatalogPictures = true);
   tearDown(() => AppConfig.debugCatalogPictures = null);

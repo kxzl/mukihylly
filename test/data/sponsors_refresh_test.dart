@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
@@ -24,6 +25,10 @@ Uint8List list(List<String> names) => Uint8List.fromList(
 );
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   late Directory temp;
   late FakeHost host;
 

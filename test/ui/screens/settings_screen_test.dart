@@ -155,6 +155,10 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   // About the pictures: the build that has them, whatever the define says.
   setUp(() => AppConfig.debugCatalogPictures = true);
   tearDown(() => AppConfig.debugCatalogPictures = null);

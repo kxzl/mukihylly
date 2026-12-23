@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
@@ -15,6 +16,10 @@ import '../helpers/fake_catalog.dart';
 /// Swedish labels are long. Every screen is opened at the narrowest phone width
 /// (360 dp) with the real fonts, and must lay out without an overflow.
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   setUpAll(loadBundledFonts);
   tearDown(() => L10n.setLanguage('en'));
 

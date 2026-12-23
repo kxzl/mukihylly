@@ -239,7 +239,7 @@
   "m-42": {
    "en": "Winter Bonfire",
    "source": "verified-medium",
-   "name": "Vinter leirbål",
+   "name": "Vinterleirbål",
    "draft_name": "Vinterbål",
    "source_url": "https://nordicmugs.com/no/mummikopper/",
    "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Vinter leirbål\" (draft \"Vinterbål\")."
@@ -340,7 +340,7 @@
   "m-59": {
    "en": "Snorkmaiden and Poet",
    "source": "verified-medium",
-   "name": "Snorkfrøken og Poeten",
+   "name": "Snorkfrøken og poeten",
    "draft_name": "Snorkfrøken og dikteren",
    "source_url": "https://nordicmugs.com/no/mummikopper/",
    "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Snorkfrøken og Poeten\" (draft \"dikteren\")."
@@ -399,7 +399,7 @@
   "m-69": {
    "en": "Skiing with Mr. Brisk",
    "source": "verified-medium",
-   "name": "Skitur med Herr Brisk",
+   "name": "Skitur med herr Brisk",
    "draft_name": "På ski med herr Brisk",
    "source_url": "https://nordicmugs.com/no/mummikopper/",
    "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Skitur med Herr Brisk\" (draft \"På ski med herr Brisk\"). \"Herr Brisk\" is the established form."
@@ -939,7 +939,7 @@
   "m-171": {
    "en": "Love 30th Anniversary Limited Edition",
    "source": "official",
-   "name": "Kjærlighet 30 årsjubileum Limited Edition"
+   "name": "Kjærlighet 30-årsjubileum Limited Edition"
   },
   "m-x-muumitytto": {
    "en": "Moomin Girl (Muumityttö)",

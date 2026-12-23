@@ -872,7 +872,13 @@ class _ConfirmCard extends StatelessWidget {
                   }
                   // Narrow sides, and each its share of the words.
                   int needs(String word) =>
-                      _buttonWidth(context, word, tight: true).ceil() + 1;
+                      _buttonWidth(
+                        context,
+                        word,
+                        tight: true,
+                        least: AppSizes.tap + AppSpacing.s,
+                      ).ceil() +
+                      1;
                   final noNeeds = needs(Strings.scanConfirmNo);
                   final yesNeeds = needs(Strings.scanConfirmYes);
                   if (noNeeds + yesNeeds + AppSpacing.s > box.maxWidth) {

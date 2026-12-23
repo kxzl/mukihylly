@@ -467,10 +467,22 @@ class _BookPageState extends State<BookPage>
     final body = LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final band = padding.top + _headerHeight + BookTokens.headerBandGap;
+        // A phone on its side with the keyboard up: the sign and Back leave,
+        // so the field being typed in has the room. They are back with the
+        // keyboard gone.
+        final low =
+            keyboard > 0 &&
+            size.width > size.height &&
+            size.height - keyboard < BookTokens.lowWindow;
+        final band = low
+            ? padding.top
+            : padding.top + _headerHeight + BookTokens.headerBandGap;
+        // The crease stays where it was with the header there, so the print
+        // under it does not move on the screen.
+        final rest = padding.top + _headerHeight + BookTokens.headerBandGap;
         final crease = large || widget.compact
-            ? band
-            : math.max(band, widget.crease.fraction * size.height);
+            ? rest
+            : math.max(rest, widget.crease.fraction * size.height);
         _crease = crease;
         _band = band;
         // The wall panel inside the stage box (the page from its top to the
@@ -628,7 +640,10 @@ class _BookPageState extends State<BookPage>
                 left: 0,
                 right: BookTokens.stackEdge,
                 top: padding.top,
-                child: KeyedSubtree(key: _headerKey, child: widget.header!),
+                child: Offstage(
+                  offstage: low,
+                  child: KeyedSubtree(key: _headerKey, child: widget.header!),
+                ),
               ),
             if (widget.tabs != null)
               Positioned(

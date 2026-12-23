@@ -13,6 +13,7 @@ import '../catalog_scope.dart';
 import '../../models/catalog.dart';
 import '../pencil/pencil.dart';
 import 'catalog_mug_image.dart';
+import 'missing_mug.dart';
 import 'mug_image.dart';
 
 /// The picture of one mug in a square frame: the user's own photo when the mug
@@ -236,13 +237,25 @@ class _MugPictureState extends State<MugPicture> {
     );
     final image = source.image;
     if (image != null) {
-      return MugImage(
+      final picture = MugImage(
         image: image,
         cutout: source.cutout,
         foot: source.foot,
         greyed: !_owned && own == null && !widget.colour,
         size: widget.size,
         print: widget.dieCut,
+      );
+      // Catalog pictures only in the samples: not yet the user's own photo.
+      if (!context.pencil.clear.on || !widget.dieCut || own != null) {
+        return picture;
+      }
+      return Stack(
+        children: [
+          picture,
+          IgnorePointer(
+            child: MissingMug.edge(mug: widget.mug, size: widget.size),
+          ),
+        ],
       );
     }
     final custom = widget.placeholder;

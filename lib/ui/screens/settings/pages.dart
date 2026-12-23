@@ -159,6 +159,19 @@ class LookScreen extends StatelessWidget {
           value: settings.theme,
           onChanged: (v) => store.updateSettings((s) => s.copyWith(theme: v)),
         ),
+        // Only in the samples of the clear look, where nothing is saved yet.
+        if (ClearLook.current.on)
+          SettingRow<int>(
+            title: Strings.clearTitle,
+            state: Strings.clearOnState,
+            options: [
+              SegmentOption(0, Strings.themeSystem),
+              SegmentOption(1, Strings.clearOff),
+              SegmentOption(2, Strings.clearOn),
+            ],
+            value: 2,
+            onChanged: (_) {},
+          ),
         SettingRow<MotionSetting>(
           title: Strings.motionTitle,
           state: switch (settings.motion) {

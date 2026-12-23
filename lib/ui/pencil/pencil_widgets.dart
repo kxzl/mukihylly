@@ -132,7 +132,9 @@ class PencilCard extends StatelessWidget {
             style,
             seed: seed,
             radius: radius,
-            tint: tint == null ? null : style.colors.noteFill(tint!),
+            tint: tint == null || style.clear.on
+                ? null
+                : style.colors.noteFill(tint!),
             focused: focused,
             press: press,
             lift: lift,
@@ -239,7 +241,17 @@ class PencilButton extends StatelessWidget {
 
   /// The room at the two sides of the label: after the slot and before the
   /// notch. Large text takes the [tight] sides too.
-  static EdgeInsets sides(BuildContext context, {bool tight = false}) =>
+  static EdgeInsets sides(BuildContext context, {bool tight = false}) {
+    final clear = context.pencil.clear;
+    final room = _sides(context, tight: tight);
+    // Straight buttons have no slot and no notch; a thick line needs air.
+    if (clear.isPlain) {
+      return EdgeInsets.symmetric(horizontal: room.horizontal / 2);
+    }
+    return clear.on ? room + const EdgeInsets.only(right: 3) : room;
+  }
+
+  static EdgeInsets _sides(BuildContext context, {required bool tight}) =>
       tight || isLarge(context)
       ? const EdgeInsets.only(
           left: PencilPopUp.slotWidth + 6,
@@ -426,7 +438,7 @@ class PencilChip extends StatelessWidget {
         : TagLook.option;
     final color = TagButtonPainter.ink(style, look);
     final icon = selected
-        ? const PencilRadioMark(selected: true, size: _T.chipMark)
+        ? const PencilRadioMark(selected: true, size: _T.chipMark, onTag: true)
         : glyph == null
         ? null
         : PencilIcon(
@@ -1020,13 +1032,18 @@ class PencilSignTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
+    // The plain letters are wider than the hand: a little smaller, so a title
+    // takes no more lines.
+    final size = style.clear.on
+        ? math.max(AppTextSizes.handMin, this.size * .88)
+        : this.size;
     var base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
     // As [Text] draws it with "bold text" on: the words are measured so.
     if (MediaQuery.boldTextOf(context)) {
       base = base.copyWith(fontWeight: FontWeight.bold);
     }
     final hand = PencilStyle.hand(base, size, style.colors.ink);
-    final jitter = size >= _T.handJitterFrom;
+    final jitter = size >= _T.handJitterFrom && !style.clear.on;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();
     final seed = pencilHashText(text);
     // The size is set in the style and the text is not scaled again, so the
@@ -1340,17 +1357,25 @@ class PencilRadioMark extends StatelessWidget {
     super.key,
     required this.selected,
     this.size = _T.radioSize,
+    this.onTag = false,
   });
 
   final bool selected;
   final double size;
+
+  /// On the filled tag of a chosen choice (the clear look turns it round).
+  final bool onTag;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: RadioMarkPainter(context.pencil, selected: selected),
+        painter: RadioMarkPainter(
+          context.pencil,
+          selected: selected,
+          onTag: onTag,
+        ),
       ),
     ),
   );

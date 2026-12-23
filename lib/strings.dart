@@ -360,6 +360,13 @@ abstract final class Strings {
   static String get themeDark => _t('themeDark', 'Dark');
   static String get themeDarkState => _t('themeDarkState', 'Night paper');
 
+  /// Settings row: the look for people who find it hard to see (samples only).
+  static String get clearTitle => _t('clearTitle', 'Lines and letters');
+  static String get clearOff => _t('clearOff', 'Normal');
+  static String get clearOn => _t('clearOn', 'Clear');
+  static String get clearOnState =>
+      _t('clearOnState', 'High contrast, plain letters');
+
   /// Settings row.
   static String get motionTitle => _t('motionTitle', 'Motion');
 

@@ -78,7 +78,9 @@ class SeriesMugPiece extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => PencilPressable(
+  Widget build(BuildContext context) => _piece(context, context.pencil.clear);
+
+  Widget _piece(BuildContext context, ClearLook clear) => PencilPressable(
     onTap: onTap,
     semanticLabel: look.spoken(mug),
     builder: (context, press, lift, focused) => ExcludeSemantics(
@@ -102,7 +104,22 @@ class SeriesMugPiece extends StatelessWidget {
                   ),
                 ),
               ),
-              if (look.owned || look.wished)
+              if (clear.on && !look.owned && look.known)
+                clear.isPlain
+                    ? Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: PencilPopUp.mugSlotRoom + size * .1,
+                        child: const Center(child: _MissingWord()),
+                      )
+                    : const Positioned(
+                        left: 0,
+                        bottom: PencilPopUp.mugSlotRoom - 2,
+                        child: _Empty(),
+                      ),
+              if (clear.on && look.wished && !look.owned)
+                const Positioned(top: -6, right: 0, child: _Heart())
+              else if (look.owned || look.wished)
                 Positioned(
                   left: 0,
                   bottom: PencilPopUp.mugSlotRoom - 2,
@@ -198,10 +215,12 @@ class SeriesSigns extends StatelessWidget {
         children: [
           sign(const _Tick(), Strings.youHaveIt),
           sign(
-            const PencilIcon(
-              PencilGlyph.missing,
-              size: HomeBookTokens.seriesBadge,
-            ),
+            context.pencil.clear == ClearLook.book
+                ? const _Empty()
+                : const PencilIcon(
+                    PencilGlyph.missing,
+                    size: HomeBookTokens.seriesBadge,
+                  ),
             Strings.isMissing,
           ),
           sign(const _Heart(), Strings.iWantIt),
@@ -218,9 +237,53 @@ class _Tick extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _disc(
     context,
-    rim: context.pencil.colors.card,
+    rim: context.pencil.clear.on
+        ? context.pencil.colors.ink
+        : context.pencil.colors.card,
     child: const YesTick(size: HomeBookTokens.seriesBadge - 4),
   );
+}
+
+/// Clear look A: the place of the tick, empty.
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) => _disc(
+    context,
+    rim: context.pencil.colors.ink,
+    width: 4,
+    child: const SizedBox.shrink(),
+  );
+}
+
+/// Clear look B: the word on the mug.
+class _MissingWord extends StatelessWidget {
+  const _MissingWord();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pencil.colors;
+    return ColoredBox(
+      color: c.ink,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            Strings.isMissing,
+            maxLines: 1,
+            style: pencilLabelStyle(
+              context,
+              AppTextSizes.word,
+              c.paper,
+              weight: AppFontWeights.title,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The heart of a missing mug on the wishlist.
@@ -241,6 +304,7 @@ class _Heart extends StatelessWidget {
 Widget _disc(
   BuildContext context, {
   required Color rim,
+  double width = 1.5,
   required Widget child,
 }) => Container(
   width: HomeBookTokens.seriesBadge,
@@ -249,7 +313,7 @@ Widget _disc(
   decoration: BoxDecoration(
     shape: BoxShape.circle,
     color: context.pencil.colors.card,
-    border: Border.all(color: rim, width: 1.5),
+    border: Border.all(color: rim, width: width),
   ),
   child: child,
 );

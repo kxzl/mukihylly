@@ -23,6 +23,19 @@ class PrintedPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
     final note = tint;
+    if (context.pencil.clear.on && note != null) {
+      // White, with a thick bar at the start: not a frame, so not a button.
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.card,
+          border: BorderDirectional(start: BorderSide(color: c.ink, width: 8)),
+        ),
+        child: Padding(
+          padding: padding.add(const EdgeInsetsDirectional.only(start: 8)),
+          child: child,
+        ),
+      );
+    }
     return ColoredBox(
       color: note == null ? c.card : c.noteFill(note),
       child: Padding(padding: padding, child: child),
@@ -46,12 +59,15 @@ class PrintedRule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
+    final clear = context.pencil.clear.on;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: space),
       child: ExcludeSemantics(
         child: ColoredBox(
-          color: (onNote ? c.noteInkSoft : c.inkSoft).withValues(alpha: .45),
-          child: const SizedBox(height: 1, width: double.infinity),
+          color: (onNote ? c.noteInkSoft : c.inkSoft).withValues(
+            alpha: clear ? 1 : .45,
+          ),
+          child: SizedBox(height: clear ? 1.5 : 1, width: double.infinity),
         ),
       ),
     );

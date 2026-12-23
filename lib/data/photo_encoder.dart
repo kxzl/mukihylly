@@ -23,7 +23,7 @@ class ChannelPhotoEncoder extends PhotoEncoder {
   });
 
   static const MethodChannel defaultChannel = MethodChannel(
-    'dev.example.mukihylly/photo_encoder',
+    'no.slob.mukihylly/photo_encoder',
   );
 
   /// Lossy quality of the colour. Android's encoder keeps the alpha lossless

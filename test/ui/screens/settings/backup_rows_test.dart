@@ -485,7 +485,7 @@ void main() {
       TestWidgetsFlutterBinding.ensureInitialized();
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      const channel = MethodChannel('dev.example.mukihylly/folder_copy');
+      const channel = MethodChannel('no.slob.mukihylly/folder_copy');
       final calls = <MethodCall>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call);

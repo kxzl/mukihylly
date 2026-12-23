@@ -63,4 +63,19 @@ void main() {
       );
     },
   );
+
+  test('the manifest drops the storage permissions the camera plugin adds', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+
+    for (final name in ['WRITE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE']) {
+      expect(
+        manifest,
+        contains(
+          '<uses-permission android:name="android.permission.$name" '
+          'tools:node="remove"/>',
+        ),
+      );
+    }
+  });
 }

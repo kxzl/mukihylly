@@ -4,7 +4,7 @@ Status: groundwork done in `feat/ios-groundwork`. The `ios/` folder exists, the 
 PR for what was checked), and every Android-only piece is stubbed behind its interface. This file lists what is still
 missing for a real iPhone build, in the order to do it.
 
-Placeholders: bundle id `dev.example.mukihylly` (same as Android's application id). A real id is needed before any
+Placeholders: the iOS bundle id is still `dev.example.mukihylly` (Android's application id is `no.slob.mukihylly`). A real id is needed before any
 signing for a device, TestFlight or the App Store. No Apple Developer account yet.
 
 Target: iPhone only (`TARGETED_DEVICE_FAMILY = 1`), minimum iOS 15.0. 15.0 is the highest minimum any plugin sets
@@ -25,7 +25,7 @@ by an availability check and older phones get "use the photo as it is".
 | `in_app_review` | `review_gateway.dart` | Works (StoreKit prompt). Already enabled for iOS. | None. Apple shows the prompt at most 3 times a year and never in a debug build. |
 | `flutter_litert` (TFLite / LiteRT) | `tflite_mug_matcher.dart` | Plugin supports iOS (min 15.0). `pod install` downloads about 85 MB of frameworks (SHA-256 checked) and links them into the app, so the IPA grows a lot. | Test the matcher on a real phone; measure IPA size (S). Delivery of `model.tflite` and `catalog.vec` into `<documents>/recognition/`: Android pushes them with adb, iOS has no such path. Needs an in-app download behind the existing "large download needs go-ahead" rule (M). |
 | `google_mlkit_subject_segmentation` | `mlkit_subject_segmenter.dart` | The iOS side of the package is an empty stub (`FlutterMethodNotImplemented`). `main.dart` already uses `NoSegmenter` off Android, so cut-out says "unavailable" and the photo is kept as it is. | Apple Vision implementation, see order below (M). |
-| Kotlin channel `dev.example.mukihylly/photo_encoder` | `MainActivity.kt`, `photo_encoder.dart` | Not registered on iOS. `main.dart` passes no encoder off Android, so photos stay PNG (about 215 KB, not 20 KB). Backups hold `.webp` or `.png`, so Android and iPhone backups restore on each other. | iOS has no WebP encoder in ImageIO (it decodes, never encodes). Options: keep PNG (0 effort, 10x disk), or a Swift channel with libwebp from Swift Package Manager (about 0.5 MB, M). Decide when the first real iPhone photo set exists. |
+| Kotlin channel `no.slob.mukihylly/photo_encoder` | `MainActivity.kt`, `photo_encoder.dart` | Not registered on iOS. `main.dart` passes no encoder off Android, so photos stay PNG (about 215 KB, not 20 KB). Backups hold `.webp` or `.png`, so Android and iPhone backups restore on each other. | iOS has no WebP encoder in ImageIO (it decodes, never encodes). Options: keep PNG (0 effort, 10x disk), or a Swift channel with libwebp from Swift Package Manager (about 0.5 MB, M). Decide when the first real iPhone photo set exists. |
 | New Kotlin ML Kit channel (camera agent, `feat/scan-screen`) | not on main yet | Branch `feat/scan-screen` at 481d730 has no new MethodChannel: live frames go to the existing `google_mlkit_subject_segmentation` plugin as BMP. | Same fix as the cut-out: one `SubjectSegmenter` for iOS covers it (live frames need BGRA or JPEG in, mask out, with the Vision request on a background queue). Re-check when scan-screen merges. |
 | Play Services model download meta-data | `AndroidManifest.xml` | Android only. | None. |
 | Android Auto Backup rules | `backup_rules.xml`, `data_extraction_rules.xml` | No iOS equivalent file. | See iCloud notes. |

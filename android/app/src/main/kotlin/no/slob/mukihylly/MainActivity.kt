@@ -1,4 +1,4 @@
-package dev.example.mukihylly
+package no.slob.mukihylly
 
 import android.graphics.Bitmap
 import android.content.Intent
@@ -43,7 +43,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
             .setMethodCallHandler(folderCopy::handle)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/phone_settings")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/phone_settings")
             .setMethodCallHandler { call, result ->
                 if (call.method != "openAppSettings") {
                     result.notImplemented()
@@ -51,9 +51,9 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(openAppSettings())
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/segmenter")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/segmenter")
             .setMethodCallHandler { call, result -> segment(call, result) }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/photo_encoder")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/photo_encoder")
             .setMethodCallHandler { call, result ->
                 if (call.method != "encodeWebp") {
                     result.notImplemented()

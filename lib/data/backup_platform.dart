@@ -23,7 +23,7 @@ Future<bool> shareBackupFile(File file) async {
 /// the file could not be written.
 Future<bool> saveBackupFile(File file) async =>
     await const MethodChannel(
-      'dev.example.mukihylly/folder_copy',
+      'no.slob.mukihylly/folder_copy',
     ).invokeMethod<bool>('saveFile', {
       'name': file.uri.pathSegments.last,
       'path': file.path,

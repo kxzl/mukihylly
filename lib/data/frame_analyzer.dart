@@ -140,10 +140,10 @@ class _CropResult {
 }
 
 /// Whether the live look cuts the mug out with the segmenter (ML Kit) before
-/// matching. Off by default (`--dart-define=MUKI_LIVE_SEG=true` turns it on):
-/// the look matches a square box crop inside the outline, about 300 ms
-/// faster for a few points of top-1 on real photos (benchmark 2026-12-19:
-/// 59/49 clean/degraded against 67/46). The user's own photo is always cut
+/// matching. The release build turns it on (`--dart-define=MUKI_LIVE_SEG=true`,
+/// `tools/release/build_aab.sh`). Without it the look matches a square box crop
+/// inside the outline, about 300 ms faster (top-1 on real photos, benchmark
+/// 2026-12-19: 59/49 clean/degraded, against 67/46 cut out). The user's own photo is always cut
 /// out with the segmenter.
 const bool kLiveSegmentation = bool.fromEnvironment('MUKI_LIVE_SEG');
 

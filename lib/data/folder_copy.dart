@@ -93,7 +93,7 @@ class ChannelFolderCopy extends FolderCopyPlatform {
   const ChannelFolderCopy({this.channel = defaultChannel});
 
   static const MethodChannel defaultChannel = MethodChannel(
-    'dev.example.mukihylly/folder_copy',
+    'no.slob.mukihylly/folder_copy',
   );
 
   final MethodChannel channel;

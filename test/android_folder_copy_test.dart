@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('stillAllowed asks for the permission and lists nothing', () {
     final source = File(
-      'android/app/src/main/kotlin/dev/example/mukihylly/FolderCopy.kt',
+      'android/app/src/main/kotlin/no/slob/mukihylly/FolderCopy.kt',
     ).readAsStringSync();
     final start = source.indexOf('private fun stillAllowed(');
     final body = source.substring(

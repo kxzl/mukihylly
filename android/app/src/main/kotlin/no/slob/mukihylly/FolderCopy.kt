@@ -1,4 +1,4 @@
-package dev.example.mukihylly
+package no.slob.mukihylly
 
 import android.app.Activity
 import android.content.ContentResolver
@@ -289,6 +289,6 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     companion object {
         const val REQUEST_PICK = 4711
         const val REQUEST_SAVE = 4712
-        const val CHANNEL = "dev.example.mukihylly/folder_copy"
+        const val CHANNEL = "no.slob.mukihylly/folder_copy"
     }
 }

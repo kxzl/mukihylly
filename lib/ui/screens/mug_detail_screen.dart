@@ -340,8 +340,7 @@ class _MugStage extends StatelessWidget {
           children: [
             _FrameTrees(height: tree),
             if (size > 0)
-              Align(
-                alignment: Alignment.bottomCenter,
+              _StaysPut(
                 child: SizedBox.square(
                   dimension: size,
                   child: Stack(
@@ -376,6 +375,31 @@ class _MugStage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The big mug at the foot of the stage. The stage moves up as the page
+/// scrolls ([BookTokens.parallaxMid]); the mug does not, so the paper slides
+/// up over it and it never runs behind the sign or into the status bar.
+class _StaysPut extends StatelessWidget {
+  const _StaysPut({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mug = Align(alignment: Alignment.bottomCenter, child: child);
+    // Reduced motion: the stage does not move either.
+    if (AppMotion.of(context).reduced) return mug;
+    final scroll = BookPage.of(context).scroll;
+    return ValueListenableBuilder<double>(
+      valueListenable: scroll,
+      child: mug,
+      builder: (context, offset, child) => Transform.translate(
+        offset: Offset(0, offset * BookTokens.parallaxMid),
+        child: child,
+      ),
     );
   }
 }

@@ -18,6 +18,9 @@ import java.util.concurrent.RejectedExecutionException
  * The app never sees an account: it holds a persisted permission for one folder and writes plain files into it
  * through the content resolver. Drive, Dropbox or Nextcloud apps upload the files themselves.
  *
+ * "saveFile" is "Save on this phone": one file, written where the system's "save as" screen says. No
+ * permission is kept.
+ *
  * Errors reach Dart as a PlatformException: code "lost" when the permission or the folder is gone (the user
  * should pick again), code "failed" for anything else.
  */
@@ -25,11 +28,15 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     private val main = Handler(Looper.getMainLooper())
     private var pending: MethodChannel.Result? = null
 
+    /** The file a "saveFile" in progress writes. */
+    private var savePath: String? = null
+
     private val resolver: ContentResolver get() = activity.contentResolver
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pickFolder" -> pick(result)
+            "saveFile" -> saveAs(call, result)
             "stillAllowed", "list", "write", "delete", "release" -> background(call, result)
             else -> result.notImplemented()
         }
@@ -55,12 +62,63 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         }
     }
 
+    private fun saveAs(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("path")
+        val name = call.argument<String>("name")
+        if (pending != null || path == null || name == null) {
+            result.error("failed", "Cannot save now", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_TITLE, name)
+        pending = result
+        savePath = path
+        try {
+            activity.startActivityForResult(intent, REQUEST_SAVE)
+        } catch (e: Exception) { // no picker on this phone
+            pending = null
+            result.error("failed", "No save screen", null)
+        }
+    }
+
+    /** Copies the file of [saveAs] into the new, empty [document]. A half written one is removed. */
+    private fun saved(result: MethodChannel.Result, document: Uri) {
+        val path = savePath!!
+        try {
+            worker.execute {
+                val done = try {
+                    resolver.openOutputStream(document, "wt")!!.use { out ->
+                        File(path).inputStream().use { it.copyTo(out) }
+                    }
+                    true
+                } catch (e: Throwable) {
+                    try {
+                        DocumentsContract.deleteDocument(resolver, document)
+                    } catch (ignored: Exception) {
+                    }
+                    false
+                }
+                main.post {
+                    if (done) result.success(true) else result.error("failed", null, null)
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            result.error("failed", "The activity is closing", null)
+        }
+    }
+
     /** Called from [MainActivity.onActivityResult]. Returns true when the result was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_PICK) return false
+        if (requestCode != REQUEST_PICK && requestCode != REQUEST_SAVE) return false
         val result = pending ?: return true
         pending = null
         val uri = data?.data
+        if (requestCode == REQUEST_SAVE) {
+            if (resultCode != Activity.RESULT_OK || uri == null) result.success(false) else saved(result, uri)
+            return true
+        }
         if (resultCode != Activity.RESULT_OK || uri == null) {
             result.success(null)
             return true
@@ -230,6 +288,7 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
 
     companion object {
         const val REQUEST_PICK = 4711
+        const val REQUEST_SAVE = 4712
         const val CHANNEL = "dev.example.mukihylly/folder_copy"
     }
 }

@@ -1590,6 +1590,10 @@ abstract final class BookTokens {
   /// header is measured after the first frame.
   static const double headerGuess = 64;
 
+  /// A window on its side with less than this over the keyboard has no room
+  /// for the header ([BookPage]).
+  static const double lowWindow = 320;
+
   /// The back wall stands this far in from both sides of the page, and
   /// starts this far below the top safe area.
   static const double wallInset = 16;

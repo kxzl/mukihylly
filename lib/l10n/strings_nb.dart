@@ -14,6 +14,7 @@ const Map<String, String> stringsNb = {
   'photoGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du bruke bildet som det er.',
   'scanGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du søke på navnet og ta bilde av kruset der.',
   'photoStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan bruke bildet som det er.',
+  'scanPhotoWaits': 'Kameraet gjør seg klart. Det trenger internett. Vi ser på bildet ditt så snart det er klart.',
   'scanStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan finne kruset ved å søke på navnet.',
   'mugNotFound': 'Fant ikke dette kruset i katalogen.',
   'navOverview': 'Oversikt',
@@ -237,6 +238,7 @@ const Map<String, String> stringsNb = {
   'addListTitle': 'Søk på navn',
   'addListLine': 'Skriv navn eller årstall for å finne kruset.',
   'scanHint': 'Få kruset inn i rammen',
+  'scanChoosePhoto': 'Velg et bilde',
   'scanGallery': 'Galleri',
   'scanDone': 'Ferdig',
   'scanLooking': 'Leter etter kruset ditt. Et øyeblikk.',
@@ -462,6 +464,7 @@ const Map<String, String> stringsNb = {
   'lastCopyOn': 'Siste kopi: {date}.',
   'changesSinceCopy':
       'Endringer du har gjort etter det, finnes bare på denne telefonen.',
+  'copyOnPhone': 'Lagre på denne telefonen',
   'copyMade': 'Kopien er laget. Sjekk at du finner den.',
   'copyNotSent': 'Ingen kopi ble lagret. Prøv igjen og velg et sted.',
   'copyFolderNow': 'Kopier til mappen nå',

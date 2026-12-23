@@ -14,6 +14,7 @@ const Map<String, String> stringsFi = {
   'photoGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit käyttää kuvaa sellaisenaan.',
   'scanGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit hakea mukin nimellä ja ottaa sen kuvan siellä.',
   'photoStillNotReady': 'Kamera ei ole vieläkään valmis. Voit käyttää kuvaa sellaisenaan.',
+  'scanPhotoWaits': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Katsomme kuvasi heti, kun se on valmis.',
   'scanStillNotReady': 'Kamera ei ole vieläkään valmis. Voit hakea mukin nimellä.',
   'mugNotFound': 'Tätä mukia ei löydy katalogista.',
   'navOverview': 'Yhteenveto',
@@ -234,6 +235,7 @@ const Map<String, String> stringsFi = {
   'addListTitle': 'Etsi nimellä',
   'addListLine': 'Kirjoita nimi tai vuosiluku, niin löydät mukin.',
   'scanHint': 'Aseta muki kehykseen',
+  'scanChoosePhoto': 'Valitse kuva',
   'scanGallery': 'Galleria',
   'scanDone': 'Valmis',
   'scanLooking': 'Etsitään mukia. Hetki.',
@@ -458,6 +460,7 @@ const Map<String, String> stringsFi = {
   'lastCopyOn': 'Viimeisin kopio: {date}.',
   'changesSinceCopy':
       'Sen jälkeen tehdyt muutokset ovat vain tässä puhelimessa.',
+  'copyOnPhone': 'Tallenna tähän puhelimeen',
   'copyMade': 'Kopio tehtiin. Tarkista, että löydät sen.',
   'copyNotSent': 'Kopiota ei tallennettu. Yritä uudelleen ja valitse paikka.',
   'copyFolderNow': 'Kopioi kansioon nyt',

@@ -43,6 +43,7 @@ flutter:
     - assets/catalog/
     - assets/fonts/OFL-PatrickHand.txt
     - assets/fonts/OFL-Nunito.txt
+    - assets/licenses/DINOv2.txt
     # The scene list and the pictures it names in its diorama blocks. Not the
     # header, splash or layer files: the app does not draw those.
     - assets/scenes/scenes.json

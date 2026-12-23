@@ -15,6 +15,7 @@ import 'pack_file.dart';
 import 'personal_refs.dart';
 import 'photo_migrator.dart';
 import 'photo_store.dart';
+import 'picked_files.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
 enum BackupProblem {
@@ -97,7 +98,9 @@ class BackupService {
     DateTime Function()? now,
     OffThread? run,
     this.shareFile = shareBackupFile,
+    this.saveFile = saveBackupFile,
     this.pickFile = pickBackupFile,
+    this.discardPicked = deletePickedCopy,
     this.migrator,
     this.status,
   }) : _now = now ?? DateTime.now,
@@ -289,9 +292,15 @@ class BackupService {
   /// when the user closed the sheet without choosing). Tests pass a fake.
   final Future<bool> Function(File file) shareFile;
 
+  /// Saves a file where the user says ([saveBackupFile]).
+  final Future<bool> Function(File file) saveFile;
+
   /// Lets the user pick a backup file, or returns null if they cancel. Tests
   /// pass a fake.
   final Future<File?> Function() pickFile;
+
+  /// Called when the app is done with a picked file: the picker's copy goes.
+  final Future<void> Function(File file) discardPicked;
 
   /// The photo migrator, if one runs. An export and an import happen while it
   /// waits ([PhotoMigrator.exclusive]): a pack must not see a photo half way
@@ -362,8 +371,13 @@ class BackupService {
   /// [BackupException] if the file cannot be written. The date is kept only
   /// when the file was sent somewhere. Returns that: false when the share
   /// sheet was closed without a choice.
-  Future<bool> exportAndShare() async {
-    final sent = await shareFile(await export());
+  Future<bool> exportAndShare() => _exportTo(shareFile);
+
+  /// The same, to a place the user picks on the "save as" screen.
+  Future<bool> exportAndSave() => _exportTo(saveFile);
+
+  Future<bool> _exportTo(Future<bool> Function(File file) send) async {
+    final sent = await send(await export());
     if (sent) status?.noteFileMade();
     return sent;
   }

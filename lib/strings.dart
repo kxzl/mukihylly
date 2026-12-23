@@ -1798,6 +1798,10 @@ abstract final class Strings {
   /// Button on the scan screen that scans a photo from the gallery.
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
+  /// The same, on the screen for a camera that is refused or broken.
+  static String get scanChoosePhoto =>
+      _t('scanChoosePhoto', 'Choose a photo');
+
   /// Button that ends the scan session and shows what was added.
   static String get scanDone => _t('scanDone', 'Done');
 
@@ -1863,6 +1867,12 @@ abstract final class Strings {
   static String get scanStillNotReady => _t(
     'scanStillNotReady',
     'The camera is still not ready. You can find the mug by name.',
+  );
+
+  /// A gallery photo was picked while the camera was getting ready.
+  static String get scanPhotoWaits => _t(
+    'scanPhotoWaits',
+    'The camera is getting ready. This needs internet. Your photo is looked at as soon as it is.',
   );
 
   static String get scanCutoutFailed => _t(
@@ -2002,6 +2012,9 @@ abstract final class Strings {
 
   static String get changesSinceCopy =>
       _t('changesSinceCopy', 'Changes made since then are only on this phone.');
+
+  /// The button that saves a copy as a file on the phone.
+  static String get copyOnPhone => _t('copyOnPhone', 'Save on this phone');
 
   static String get copyMade =>
       _t('copyMade', 'The copy was made. Check that you can find it.');

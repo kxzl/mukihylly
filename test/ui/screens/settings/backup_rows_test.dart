@@ -2,8 +2,10 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_platform.dart';
 import 'package:mukihylly/data/backup_service.dart';
 import 'package:mukihylly/data/backup_size.dart';
 import 'package:mukihylly/data/backup_status.dart';
@@ -29,6 +31,16 @@ class CountingBackup extends BackupService {
       );
 
   int exports = 0;
+  int saves = 0;
+
+  /// What the "save as" screen answers.
+  bool saved = true;
+
+  @override
+  Future<bool> exportAndSave() async {
+    saves++;
+    return saved;
+  }
 
   @override
   Future<bool> exportAndShare() async {
@@ -437,6 +449,57 @@ void main() {
         await tester.pump(const Duration(seconds: 6));
       });
     }
+  });
+
+  group('Save on this phone', () {
+    final button = find.byKey(const ValueKey('copy-on-phone'));
+
+    testWidgets('saves to a place, not to the share sheet', (tester) async {
+      final rig = await pump(tester);
+      expect(find.text(Strings.copyOnPhone), findsOneWidget);
+
+      await tester.tap(button);
+      await tester.pump();
+
+      expect(rig.backup.saves, 1);
+      expect(rig.backup.exports, 0);
+      expect(find.text(Strings.copySaved), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('left without saving says no copy was saved', (tester) async {
+      final rig = await pump(tester);
+      rig.backup.saved = false;
+      await tester.tap(button);
+      await tester.pump();
+      expect(find.text(Strings.copyNotSent), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('is not offered where the phone cannot', (tester) async {
+      await pump(tester, supported: false);
+      expect(button, findsNothing);
+    });
+
+    test('asks Android for a place, with the name of the file', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('dev.example.mukihylly/folder_copy');
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      expect(await saveBackupFile(File('/tmp/x/mugs.mukibackup')), isTrue);
+      expect(calls.single.method, 'saveFile');
+      expect(calls.single.arguments, {
+        'name': 'mugs.mukibackup',
+        'path': '/tmp/x/mugs.mukibackup',
+      });
+    });
   });
 
   group('Save a copy automatically', () {

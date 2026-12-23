@@ -1382,12 +1382,10 @@ class _SearchSheetState extends State<_SearchSheet> {
     final large = _isLarge(context);
     final lower = _query.trim().toLowerCase();
     final all = CatalogScope.of(context).catalog?.mugs ?? const <Mug>[];
-    final shown = lower.isEmpty
-        ? all
-        : [
-            for (final m in all)
-              if (m.nameContains(lower)) m,
-          ];
+    final shown = sortedMugs(
+      lower.isEmpty ? all : all.where((m) => m.nameContains(lower)),
+      SortOrder.name,
+    );
     final title = Semantics(
       header: true,
       child: Text(

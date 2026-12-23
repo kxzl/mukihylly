@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -129,10 +132,10 @@ void _error(BuildContext context, String message) {
 }
 
 /// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
-/// sheet. A second tap while the file is being made does nothing. After the
+/// sheet, or with [onPhone] the "save as" screen. A second tap while the file is being made does nothing. After the
 /// sheet closes it says only what is known. With no mug there is nothing to
 /// send or to remember.
-Future<void> exportBackup(BuildContext context) async {
+Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final service = BackupScope.of(context);
   if (service.busy) return;
   final store = service.store;
@@ -148,11 +151,17 @@ Future<void> exportBackup(BuildContext context) async {
   }
   service.busy = true;
   try {
-    final sent = await service.exportAndShare();
+    final sent = onPhone
+        ? await service.exportAndSave()
+        : await service.exportAndShare();
     if (context.mounted) {
       StickyNoteToast.show(
         context,
-        message: sent ? Strings.copyMade : Strings.copyNotSent,
+        message: !sent
+            ? Strings.copyNotSent
+            : onPhone
+            ? Strings.copySaved
+            : Strings.copyMade,
       );
     }
   } on BackupException catch (e) {
@@ -176,8 +185,9 @@ Future<void> importBackup(BuildContext context) async {
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
+  File? file;
   try {
-    final file = await service.pickFile();
+    file = await service.pickFile();
     if (file == null || !context.mounted) return;
     final checked = preview = await service.inspect(file);
     if (!context.mounted) return;
@@ -203,6 +213,8 @@ Future<void> importBackup(BuildContext context) async {
     _error(context, Strings.importUnreadable);
   } finally {
     service.busy = false;
+    // Restored or not, the picker's copy of the file is done with.
+    if (file != null) unawaited(service.discardPicked(file));
   }
   if (preview == null || replaced == null) return;
   // Cleared before the note: the app may be killed while it is open.

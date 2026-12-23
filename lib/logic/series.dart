@@ -1,27 +1,99 @@
+import '../l10n/l10n.dart';
 import '../models/catalog.dart';
 import '../models/mug.dart';
 import 'mug_search.dart';
 
-/// The mugs of [series] (the English name) in [catalog]: oldest first, then by
-/// name, the ones with no year last. Marks play no part, so a mug keeps its
-/// place whatever the user has.
-List<Mug> mugsOfSeries(Catalog catalog, String series) {
-  final mugs = [
-    for (final mug in catalog.mugs)
-      if (mug.series == series) mug,
-  ];
-  return mugs..sort((a, b) {
+/// The mugs of [series] (the English name) in [catalog], in [inSeriesOrder].
+List<Mug> mugsOfSeries(Catalog catalog, String series) => inSeriesOrder([
+  for (final mug in catalog.mugs)
+    if (mug.series == series) mug,
+]);
+
+/// The mugs of one series in the order every list of a series has: a letter or
+/// name series ([isNameSeries]) by the name shown ([compareShownNames]), any
+/// other oldest first, then by name, the ones with no year last. Marks play no
+/// part, so a mug keeps its place whatever the user has.
+List<Mug> inSeriesOrder(Iterable<Mug> mugs) {
+  final list = mugs.toList();
+  if (isNameSeries(list)) return list..sort(compareShownNames);
+  return list..sort((a, b) {
     final ay = a.year, by = b.year;
     if (ay != by) {
       if (ay == null) return 1;
       if (by == null) return -1;
       return ay.compareTo(by);
     }
-    final byName = a.localName.toLowerCase().compareTo(
-      b.localName.toLowerCase(),
-    );
-    return byName != 0 ? byName : a.id.compareTo(b.id);
+    return compareShownNames(a, b);
   });
+}
+
+/// Whether nearly all of [mugs] (at least 80 %, and at least 5) have a name
+/// that begins with the same word, as "Letter A" and "Letter B" do. Read from
+/// the English name, so a series has the same kind of order in every language.
+bool isNameSeries(List<Mug> mugs) {
+  final counts = <String, int>{};
+  var most = 0;
+  for (final mug in mugs) {
+    final first = mug.name.trim().toLowerCase().split(' ').first;
+    final count = counts[first] = (counts[first] ?? 0) + 1;
+    if (count > most) most = count;
+  }
+  return most >= 5 && most * 5 >= mugs.length * 4;
+}
+
+/// A to Z by the name shown, as the language in use orders its letters: case
+/// does not matter, and Å, Ä, Ö (Swedish, Finnish) or Æ, Ø, Å (Norwegian) come
+/// after Z. A size at the end ("0.4 L") counts only between equal names, the
+/// smaller first and no size before any. Then by id.
+int compareShownNames(Mug a, Mug b) {
+  final (an, asize) = _nameAndSize(a.localName);
+  final (bn, bsize) = _nameAndSize(b.localName);
+  var c = compareShownText(an, bn);
+  if (c == 0) c = asize.compareTo(bsize);
+  return c != 0 ? c : a.id.compareTo(b.id);
+}
+
+/// [a] to [b] as the language in use orders its letters ([compareShownNames]),
+/// for names that are not a mug's: the series.
+int compareShownText(String a, String b) {
+  final al = a.toLowerCase(), bl = b.toLowerCase();
+  final c = _letterKey(al).compareTo(_letterKey(bl));
+  // "a" and "ä" are one letter in English: the plain one first.
+  return c != 0 ? c : al.compareTo(bl);
+}
+
+final RegExp _size = RegExp(r'\s+(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)$');
+
+const Map<String, int> _millilitres = {'ml': 1, 'cl': 10, 'dl': 100, 'l': 1000};
+
+/// [name] in lower case without the size at its end, and that size in ml.
+(String, double) _nameAndSize(String name) {
+  final lower = name.trim().toLowerCase();
+  final match = _size.firstMatch(lower);
+  if (match == null) return (lower, 0);
+  final number = double.parse(match[1]!.replaceAll(',', '.'));
+  return (lower.substring(0, match.start), number * _millilitres[match[2]]!);
+}
+
+// "{", "|" and "}" are the three code points right after "z".
+const Map<String, String> _swedish = {
+  'å': '{', 'ä': '|', 'æ': '|', 'ö': '}', 'ø': '}', //
+};
+
+const Map<String, Map<String, String>> _afterZ = {
+  'sv': _swedish,
+  'fi': _swedish,
+  'nb': {'æ': '{', 'ä': '{', 'ø': '|', 'ö': '|', 'å': '}'},
+};
+
+/// [lower] with its letters as the language in use files them: its own letters
+/// after "z", every other accented letter as the plain one.
+String _letterKey(String lower) {
+  final own = _afterZ[L10n.language] ?? const {};
+  return [
+    for (final rune in lower.runes)
+      own[String.fromCharCode(rune)] ?? foldText(String.fromCharCode(rune)),
+  ].join();
 }
 
 /// A series by its key (the English name) and its name in the language in use.

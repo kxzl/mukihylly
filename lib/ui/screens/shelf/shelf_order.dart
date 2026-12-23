@@ -1,3 +1,4 @@
+import '../../../logic/series.dart';
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/mug.dart';
@@ -23,17 +24,12 @@ List<Mug> sortedOwnedMugs(
       if (isOwned(mug.id)) mug,
   ];
   owned.sort(switch (sort) {
-    SortOrder.name => _byName,
+    SortOrder.name => compareShownNames,
     SortOrder.year => _byYear,
     SortOrder.series => _bySeries,
     SortOrder.owned => (a, b) => _byOwned(a, b, entryOf),
   });
   return owned;
-}
-
-int _byName(Mug a, Mug b) {
-  final byName = a.localName.toLowerCase().compareTo(b.localName.toLowerCase());
-  return byName != 0 ? byName : a.id.compareTo(b.id);
 }
 
 int _byYear(Mug a, Mug b) {
@@ -44,18 +40,19 @@ int _byYear(Mug a, Mug b) {
     if (by == null) return -1;
     return by.compareTo(ay);
   }
-  return _byName(a, b);
+  return compareShownNames(a, b);
 }
 
 int _bySeries(Mug a, Mug b) {
-  final as = a.localSeries?.toLowerCase();
-  final bs = b.localSeries?.toLowerCase();
+  final as = a.localSeries;
+  final bs = b.localSeries;
   if (as != bs) {
     if (as == null) return 1;
     if (bs == null) return -1;
-    return as.compareTo(bs);
+    final c = compareShownText(as, bs);
+    if (c != 0) return c;
   }
-  return _byName(a, b);
+  return compareShownNames(a, b);
 }
 
 int _byOwned(Mug a, Mug b, CollectionEntry? Function(String id)? entryOf) {
@@ -68,5 +65,5 @@ int _byOwned(Mug a, Mug b, CollectionEntry? Function(String id)? entryOf) {
     if (bd == null) return -1;
     return ad.compareTo(bd);
   }
-  return _byName(a, b);
+  return compareShownNames(a, b);
 }

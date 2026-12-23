@@ -25,6 +25,27 @@ https://support.google.com/googleplay/android-developer/answer/14151465)
 4. Back up `~/.config/mukihylly-release/upload-keystore.jks` and its password in your password manager. With Play
    App Signing a lost upload key can be reset through Play support, but it takes days.
 
+## Moving your mugs from the old test app (owner only, once)
+
+The new application ID makes a **new app beside the old one**, also named Mukihylly. Nothing moves by itself. Checked
+on an emulator on 2026-12-23: a copy from build 2024 opens in the new app with the mugs, notes, values, photos, wishlist
+and number of pieces, and the old app's copies in the folder are left as they are.
+
+1. In the **old** app tap **Settings** (Innstillinger), **Keep my mugs safe** (Ta vare på krusene), **Save a copy now**
+   (Lagre en kopi nå), and send the file to Google Drive. If it already copies to a folder by itself, tap **Copy to the
+   folder now** (Kopier til mappen nå) instead.
+2. Install the new app. Get it through the Play test link if you can: a build you install from a file is signed with
+   another key, and you must remove it (losing what is in it) before Play can install its own.
+3. In the **new** app tap **Settings**, **Keep my mugs safe**, **Bring a copy back** (Hent tilbake en kopi), and choose
+   the file `mukihylly-backup-<date>....mkh` with the newest date (in the file picker, open the menu at the top left to
+   find Drive or your folder).
+4. Tap **Get them back** (Hent dem tilbake), or **Replace** (Erstatt) if you already added a mug in the new app.
+5. Check My mugs, one note, one photo and the wishlist. The camera and the mug pictures download again in the new app.
+6. If you used the automatic copy: under **Save a copy automatically** tap **Pick a folder** (Velg en mappe) and choose
+   the same folder. The new app writes files under its own names.
+7. Then remove the old app. The two look alike: press and hold an icon, open **App info**, and remove the one whose
+   version is **0.1.0** (the new one is 0.2.0).
+
 ## Create the app
 
 5. Open https://play.google.com/console/ , choose your developer account, and press **Create app**.

@@ -196,8 +196,7 @@ Made by the owner on 2026-12-03 unless noted.
   every release:
   1. **No logos, no Moomin in the identity.** No Moomin logo anywhere. No "Moomin", "Mummi" or similar word in the app
      name, launcher icon, store title, package name or developer name. Character names appear only as plain mug names
-     in the catalog. `applicationId` `dev.example.mukihylly` is a placeholder and needs a real id before the first
-     release (README, Build and test).
+     in the catalog. `applicationId` is `no.slob.mukihylly` (permanent once on Google Play; README, Build and test).
   2. **Unofficial fan app notice** on the About screen, in all four app languages (en, nb, fi, sv): "Mukihylly is an
      unofficial fan app for collectors. It is not affiliated with or endorsed by Moomin Characters Oy or
      Arabia/Fiskars. Moomin is a trademark of Moomin Characters Oy. Mug pictures belong to their owners; if you own a

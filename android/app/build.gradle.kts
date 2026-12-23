@@ -15,7 +15,7 @@ val hasReleaseKey = keyPropsFile.exists()
 if (hasReleaseKey) keyPropsFile.inputStream().use { keyProps.load(it) }
 
 android {
-    namespace = "dev.example.mukihylly"
+    namespace = "no.slob.mukihylly"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,8 +25,8 @@ android {
     }
 
     defaultConfig {
-        // Placeholder id: the maintainer changes it before publishing.
-        applicationId = "dev.example.mukihylly"
+        // Permanent once the app is on Google Play.
+        applicationId = "no.slob.mukihylly"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

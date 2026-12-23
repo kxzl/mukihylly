@@ -11,7 +11,7 @@ set -euo pipefail
 SRC="${1:?usage: push_frames.sh DIR}"
 ADB="${ADB:-/opt/homebrew/share/android-commandlinetools/platform-tools/adb}"
 SER="${MUKI_SERIAL:-emulator-5554}"
-APP="${MUKI_APP_ID:-dev.example.mukihylly}"
+APP="${MUKI_APP_ID:-no.slob.mukihylly}"
 DOCS="/data/data/$APP/app_flutter"
 LOCK="${MUKI_LOCK:-${XDG_CACHE_HOME:-$HOME/.cache}/muki-emu/emu.lock}"
 

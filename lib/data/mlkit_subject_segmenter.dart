@@ -51,7 +51,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter, CheckableSegmenter {
   /// The app's own channel to ML Kit (`MainActivity.kt`): RGBA in, the
   /// confidence mask out as one byte a pixel. No file, no PNG.
   static const MethodChannel channel = MethodChannel(
-    'dev.example.mukihylly/segmenter',
+    'no.slob.mukihylly/segmenter',
   );
 
   @override

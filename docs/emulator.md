@@ -117,13 +117,13 @@ start of the app after the restore all passed, and the backup held only `app_flu
     tools/emu.sh seed <seed.json with "photo":"photos/<id>.webp" on some entries>
     # push photo files into app_flutter/photos with run-as, plus decoy files in catalog/, image_pack/, models/, vectors/
     tools/emu.sh launch; sleep 20; $A shell input keyevent KEYCODE_HOME   # the app must be started, not force-stopped
-    $A shell "run-as dev.example.mukihylly sh -c 'cd app_flutter && find . -type f | sort | xargs sha256sum'" > before.sha256
+    $A shell "run-as no.slob.mukihylly sh -c 'cd app_flutter && find . -type f | sort | xargs sha256sum'" > before.sha256
     $A shell settings put secure backup_enabled 1; $A shell bmgr enable true
     $A shell bmgr transport com.android.localtransport/.LocalTransport
-    $A shell bmgr backupnow dev.example.mukihylly         # retry once on "Agent error"
-    $A shell "su 0 cat /data/data/com.android.localtransport/files/1/_full/dev.example.mukihylly" > full.tar; tar tvf full.tar
-    $A uninstall dev.example.mukihylly; $A install -d build/app/outputs/flutter-apk/app-debug.apk   # restores by itself
-    $A shell bmgr restore 1 dev.example.mukihylly         # optional explicit restore
+    $A shell bmgr backupnow no.slob.mukihylly         # retry once on "Agent error"
+    $A shell "su 0 cat /data/data/com.android.localtransport/files/1/_full/no.slob.mukihylly" > full.tar; tar tvf full.tar
+    $A uninstall no.slob.mukihylly; $A install -d build/app/outputs/flutter-apk/app-debug.apk   # restores by itself
+    $A shell bmgr restore 1 no.slob.mukihylly         # optional explicit restore
     # compare the sha256 list again BEFORE launching: the photo migrator converts a PNG on the next start
     $A shell bmgr transport com.google.android.gms/.backup.BackupTransportService; $A shell bmgr enable false
 

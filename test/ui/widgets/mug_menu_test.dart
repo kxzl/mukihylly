@@ -77,7 +77,7 @@ void main() {
       final material = tester.widget<Material>(
         find
             .ancestor(
-              of: find.byType(PencilButton).first,
+              of: find.text(Strings.menuRemoveOwned),
               matching: find.byType(Material),
             )
             .first,

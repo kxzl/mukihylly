@@ -86,8 +86,8 @@ class PencilNote extends StatelessWidget {
 }
 
 /// A dialog laid out on a [PencilNote]: [title] in the section-title hand,
-/// then [content], then [actions] (kit buttons, the confirming one last; they
-/// stack when they do not fit side by side). It scrolls when large text
+/// then [content], then [actions] (kit buttons, those of a question from
+/// [pencilAnswers]; they stack when they do not fit side by side). It scrolls when large text
 /// makes it taller than the screen. Show it with [showPencilDialog]; a plain
 /// yes or no is [showPencilConfirm].
 class PencilNoteDialog extends StatelessWidget {
@@ -206,18 +206,39 @@ Future<T?> showPencilDialog<T>(
 }) {
   final style = context.pencil;
   final motion = context.appMotion;
-  return showGeneralDialog<T>(
-    context: context,
-    barrierDismissible: barrierDismissible,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: style.colors.inkFixed.withValues(
-      alpha: style.isDark ? _T.dialogScrimNight : _T.dialogScrim,
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    _NoteRoute<T>(
+      barrierDismissible: barrierDismissible,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: style.colors.inkFixed.withValues(
+        alpha: style.isDark ? _T.dialogScrimNight : _T.dialogScrim,
+      ),
+      transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
+      pageBuilder: (context, _, _) => builder(context),
+      // The flap plays inside the dialog, hinged on the note's own top edge.
+      transitionBuilder: (context, animation, _, child) => child,
     ),
-    transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
-    pageBuilder: (context, _, _) => builder(context),
-    // The flap plays inside the dialog, hinged on the note's own top edge.
-    transitionBuilder: (context, animation, _, child) => child,
   );
+}
+
+/// The route of a note. A closing route lets taps through to the page under
+/// it, so the second tap of a double tap on an answer would press what lies
+/// there. This one holds them until the note is gone.
+class _NoteRoute<T> extends RawDialogRoute<T> {
+  _NoteRoute({
+    required super.pageBuilder,
+    super.barrierDismissible,
+    super.barrierLabel,
+    super.barrierColor,
+    super.transitionDuration,
+    super.transitionBuilder,
+  });
+
+  @override
+  Iterable<OverlayEntry> createOverlayEntries() => [
+    OverlayEntry(builder: (_) => const AbsorbPointer(child: SizedBox.expand())),
+    ...super.createOverlayEntries(),
+  ];
 }
 
 /// The paper of a dialog as a flap (plan, "Dialogs"): it hangs from a crease
@@ -324,15 +345,20 @@ class _NoteSnapshotState extends State<_NoteSnapshot> {
 }
 
 /// Asks [title] (and [message]) on a sticky note with two kit buttons:
-/// [cancelLabel] (secondary) and [confirmLabel] (primary). True only when
-/// the confirm button was pressed; a tap outside or Back is false. Labels
+/// [cancelLabel], which changes nothing, and then [confirmLabel]. True only
+/// when the confirm button was pressed; a tap outside or Back is false. Labels
 /// come from `lib/strings.dart`.
+///
+/// [loses] says whether the yes deletes, removes or replaces something, or
+/// cannot be undone. Then the red button is the way out, and the yes is white;
+/// else red is on the yes, the main action. Every question must say which.
 Future<bool> showPencilConfirm(
   BuildContext context, {
   required String title,
   String? message,
   required String confirmLabel,
   required String cancelLabel,
+  required bool loses,
   Widget? heading,
   PencilTint tint = PencilTint.lamp,
 }) async {
@@ -343,21 +369,28 @@ Future<bool> showPencilConfirm(
       heading: heading,
       tint: tint,
       content: message == null ? null : Text(message),
-      actions: [
-        PencilButton(
-          label: cancelLabel,
-          pullTab: true,
-          primary: false,
-          index: 1,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        PencilButton(
-          label: confirmLabel,
-          pullTab: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-      ],
+      actions: pencilAnswers(
+        no: cancelLabel,
+        onNo: () => Navigator.of(context).pop(false),
+        yes: confirmLabel,
+        onYes: () => Navigator.of(context).pop(true),
+        loses: loses,
+      ),
     ),
   );
   return ok ?? false;
 }
+
+/// The two answers of every question, in one order: first [no], the one that
+/// changes nothing, then [yes]. Red is on [no] when the yes [loses] something,
+/// else on [yes]. For a question that needs more than [showPencilConfirm].
+List<Widget> pencilAnswers({
+  required String no,
+  required VoidCallback? onNo,
+  required String yes,
+  required VoidCallback? onYes,
+  required bool loses,
+}) => [
+  PencilButton(label: no, primary: loses, index: 1, onPressed: onNo),
+  PencilButton(label: yes, primary: !loses, onPressed: onYes),
+];

@@ -168,20 +168,17 @@ class PencilCard extends StatelessWidget {
   }
 }
 
-/// The button: one pill. Primary: a cottage wash (45 percent, 50 deeper at
-/// night) hatched in a band at the edge, the label on the calm wash (ink by
-/// day, cream at night). Secondary: paper with the pencil outline only.
+/// The button: a paper tag pulled out of a slot in the page, with a notch for
+/// the thumb at its end and a flat shadow under it. [primary]: the main action,
+/// a red wash hatched in a band at the edge. Not primary: any other action, in
+/// white. With no [onPressed] it is off: flat paper with no line and no shadow.
+///
+/// In a question the red tag is the answer that loses nothing; the answer that
+/// deletes, removes, replaces or cannot be undone is white.
 ///
 /// A [glyph] goes before the label (the wishlist heart: outline when off,
 /// filled when on). It is decoration: the label says what the button does.
-///
-/// With [pullTab] the button is a pull-tab of the pop-up book: a tab with an
-/// arrow tip at its end and the slot it comes out of at its start. A primary
-/// pull-tab stands up (wash, hatch, flat cast shadow); a secondary one, and a
-/// disabled one, is printed on the page (dashed outline, no fill). In a
-/// `StandUp` that casts its shadow ([PaperShadowCast]) the standing tab
-/// leaves the shadow to the `StandUp`, which folds it with the tab.
-class PencilButton extends StatelessWidget implements PaperSilhouette {
+class PencilButton extends StatelessWidget {
   const PencilButton({
     super.key,
     required this.label,
@@ -189,7 +186,6 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.primary = true,
     this.index = 0,
     this.glyph,
-    this.pullTab = false,
     this.maxLines = 2,
     this.glyphSize = _T.buttonGlyph,
     this.tight = false,
@@ -206,8 +202,8 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 
   /// How many lines the label may wrap to before it is cut off: two, so large
   /// text does not hide what the button does. A button that says a whole
-  /// sentence takes more. With large text there is no limit.
-  final int maxLines;
+  /// sentence takes more; null never cuts. With large text there is no limit.
+  final int? maxLines;
   final VoidCallback? onPressed;
   final bool primary;
 
@@ -221,9 +217,6 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   /// Less room at the sides, for two buttons side by side.
   final bool tight;
 
-  /// True for the pull-tab shape.
-  final bool pullTab;
-
   /// A pencil icon before the label, or null.
   final PencilGlyph? glyph;
 
@@ -231,113 +224,132 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
   /// side differ.
   final int index;
 
-  bool get _washed => primary && onPressed != null;
+  TagLook get _look => onPressed == null
+      ? TagLook.off
+      : primary
+      ? TagLook.main
+      : TagLook.other;
 
-  PillPainter _painter(
-    PencilStyle style, {
-    required bool cast,
-    bool focused = false,
-    Animation<double>? press,
-    bool lift = true,
-  }) => PillPainter(
-    style,
-    accent: _washed ? style.colors.primary : null,
-    wash: style.primaryWash,
-    seed: 2 + pencilHash(index) % 8,
-    focused: focused,
-    pullTab: pullTab,
-    printed: pullTab && !_washed,
-    standing: pullTab && _washed && !cast,
-    press: press,
-    lift: lift,
-  );
+  /// Whether the text is so large that the words get all the room: every
+  /// line, narrow sides and the glyph above. Text a page holds back does not
+  /// count.
+  static bool isLarge(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
+      BookTokens.largeTextScale;
 
-  /// The cut of the button (none while printed).
-  @override
-  Path? silhouetteFor(Size size, PencilStyle style) =>
-      _painter(style, cast: true).silhouetteAt(size);
+  /// The room at the two sides of the label: after the slot and before the
+  /// notch. Large text takes the [tight] sides too.
+  static EdgeInsets sides(BuildContext context, {bool tight = false}) =>
+      tight || isLarge(context)
+      ? const EdgeInsets.only(
+          left: PencilPopUp.slotWidth + 6,
+          right: PencilPopUp.tagNotch + AppSpacing.s,
+        )
+      : const EdgeInsets.only(
+          left: PencilPopUp.slotWidth + AppSpacing.l,
+          right: PencilPopUp.tagNotch + AppSpacing.l - 2,
+        );
 
   @override
   Widget build(BuildContext context) {
-    PaperShadowCast.claim(context, this);
-    final style = context.pencil;
-    final c = style.colors;
-    final washed = _washed;
-    final cast = PaperShadowCast.of(context);
-    // With large text the words get all the room: every line, narrow sides
-    // and the glyph above. Text a page holds back does not count.
-    final large =
-        MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
-        BookTokens.largeTextScale;
-    final color = onPressed == null
-        ? c.inkSoft
-        : (washed ? style.onPrimaryWash : c.ink);
-    return PencilPressable(
-      onTap: onPressed,
+    final large = isLarge(context);
+    final color = TagButtonPainter.ink(context.pencil, _look);
+    return PencilTagButton(
+      look: _look,
+      onPressed: onPressed,
       semanticLabel: semanticLabel,
       focusNode: focusNode,
-      builder: (context, press, lift, focused) => ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: _T.buttonHeight,
-          minWidth: AppSizes.tap * 2,
-        ),
-        child: CustomPaint(
-          painter: _painter(
-            style,
-            cast: cast,
-            focused: focused,
-            press: press,
-            lift: lift,
-          ).tiered(context),
-          child: PencilLiftChild(
-            press: press,
-            lift: lift,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                // Room for a second line inside the pill.
-                vertical: AppSpacing.s,
-                horizontal:
-                    _T.buttonBand +
-                    (tight || large
-                        ? AppSpacing.xs
-                        : _T.calmSide + AppSpacing.m) +
-                    (pullTab ? PencilPopUp.slotWidth : 0),
-              ),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: _T.labelLift),
-                  child: ExcludeSemantics(
-                    excluding: semanticLabel != null,
-                    child: _withGlyph(
-                      glyph,
-                      glyphSize,
-                      color,
-                      disabled: onPressed == null,
-                      above: large && stackGlyph,
-                      Text(
-                        label,
-                        maxLines: large ? null : maxLines,
-                        textAlign: TextAlign.center,
-                        overflow: large ? null : TextOverflow.ellipsis,
-                        style: pencilLabelStyle(
-                          context,
-                          AppTextSizes.button,
-                          color,
-                          weight: AppFontWeights.title,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+      index: index,
+      // Room for a second line inside the tag.
+      padding:
+          sides(context, tight: tight) +
+          const EdgeInsets.fromLTRB(0, AppSpacing.s, 0, AppSpacing.s + 2),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: _withGlyph(
+          glyph,
+          glyphSize,
+          color,
+          disabled: onPressed == null,
+          above: large && stackGlyph,
+          gap: tight ? AppSpacing.xs : AppSpacing.xs + 2,
+          Text(
+            label,
+            maxLines: large ? null : maxLines,
+            textAlign: TextAlign.center,
+            overflow: large ? null : TextOverflow.ellipsis,
+            style: pencilLabelStyle(
+              context,
+              AppTextSizes.button,
+              color,
+              weight: AppFontWeights.title,
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The tag of a [PencilButton] round any [child]: an action that needs more
+/// than a label, such as a drawing with a title and a line. With a
+/// [semanticLabel] it says that in place of the texts inside.
+class PencilTagButton extends StatelessWidget {
+  const PencilTagButton({
+    super.key,
+    required this.child,
+    required this.onPressed,
+    this.look = TagLook.other,
+    this.padding = EdgeInsets.zero,
+    this.index = 0,
+    this.semanticLabel,
+    this.focusNode,
+  });
+
+  final Widget child;
+  final VoidCallback? onPressed;
+  final TagLook look;
+  final EdgeInsets padding;
+
+  /// The place among its neighbours: seeds the cut.
+  final int index;
+  final String? semanticLabel;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) => PencilPressable(
+    onTap: onPressed,
+    semanticLabel: semanticLabel,
+    focusNode: focusNode,
+    builder: (context, press, lift, focused) => ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: _T.buttonHeight,
+        minWidth: AppSizes.tap * 2,
+      ),
+      child: CustomPaint(
+        painter: TagButtonPainter(
+          context.pencil,
+          look: look,
+          seed: 2 + pencilHash(index) % 8,
+          focused: focused,
+          press: press,
+          lift: lift,
+        ).tiered(context),
+        child: PencilLiftChild(
+          press: press,
+          lift: lift,
+          child: Padding(
+            padding: padding,
+            child: ExcludeSemantics(
+              excluding: semanticLabel != null,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// [label] after [glyph] (when there is one) in a row that does not grow
@@ -350,6 +362,7 @@ Widget _withGlyph(
   Widget label, {
   bool disabled = false,
   bool above = false,
+  double gap = AppSpacing.xs + 2,
 }) {
   final g = glyph;
   if (g == null) return label;
@@ -368,26 +381,20 @@ Widget _withGlyph(
     mainAxisSize: MainAxisSize.min,
     children: [
       icon,
-      const SizedBox(width: AppSpacing.xs + 2),
+      SizedBox(width: gap),
       Flexible(child: label),
     ],
   );
 }
 
-/// A filter chip: a small pill. Selected: a lavender wash hatched at the
-/// edge and a pencil tick before the label. Unselected: paper only. A
-/// [glyph] takes the tick's place and shows in both states (the wishlist
-/// chip: outline heart off, filled heart on).
+/// One choice of a group, or one filter: a straight paper tag. Not chosen, it
+/// stands over a flat shadow like the buttons. Chosen, it is pressed into the
+/// page in lavender with a check mark before the label, so the state does not
+/// hang on colour. With no [onSelected] it is off: flat, no line, no shadow.
 ///
-/// On a note of the lavender tint the lavender wash would melt into the
-/// note; pass another [selectedTint] there (art pass 3, finding 7).
-///
-/// A tab chip of the pop-up book: the selected chip stands up (wash, tick, a
-/// flat cast shadow); the others are printed on the page (a dashed pencil
-/// outline, no fill, no sliver). State shows by shape and shadow, not by
-/// colour alone. In a `StandUp` that casts its shadow ([PaperShadowCast])
-/// the chosen chip leaves the shadow to the `StandUp`.
-class PencilChip extends StatelessWidget implements PaperSilhouette {
+/// A [glyph] says what the choice is about (the wishlist heart); the check mark
+/// takes its place when it is chosen.
+class PencilChip extends StatelessWidget {
   const PencilChip({
     super.key,
     required this.label,
@@ -396,14 +403,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
     this.index = 0,
     this.glyph,
     this.maxLines = 1,
-    this.selectedTint,
   });
-
-  /// The wash of the selected chip, from `context.pencil.colors` (the
-  /// snapped palette), or null for lavender. On a lavender note pass spruce
-  /// (checked in `contrast_test.dart`); lamp is too light for the cream
-  /// label at night.
-  final Color? selectedTint;
 
   /// How many lines the label may wrap to before it is cut off.
   final int maxLines;
@@ -412,43 +412,32 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
   final bool selected;
   final ValueChanged<bool>? onSelected;
 
-  /// A pencil icon before the label instead of the tick, or null.
+  /// A pencil icon before the label while it is not chosen, or null.
   final PencilGlyph? glyph;
 
   /// The place in the chip row: seeds the cut.
   final int index;
 
-  PillPainter _painter(
-    PencilStyle style, {
-    required bool cast,
-    bool focused = false,
-    Animation<double>? press,
-    bool lift = true,
-  }) => PillPainter(
-    style,
-    accent: selected ? (selectedTint ?? style.colors.lavender) : null,
-    wash: style.chipWash,
-    band: _T.chipBand,
-    seed: 9 + pencilHash(index) % 8,
-    focused: focused,
-    printed: !selected,
-    standing: selected && !cast,
-    press: press,
-    lift: lift,
-  );
-
-  /// The cut of the chosen chip (none while printed).
-  @override
-  Path? silhouetteFor(Size size, PencilStyle style) =>
-      _painter(style, cast: true).silhouetteAt(size);
-
   @override
   Widget build(BuildContext context) {
-    PaperShadowCast.claim(context, this);
     final style = context.pencil;
-    final c = style.colors;
     final cb = onSelected;
-    final cast = PaperShadowCast.of(context);
+    final look = cb == null
+        ? TagLook.off
+        : selected
+        ? TagLook.chosen
+        : TagLook.option;
+    final color = TagButtonPainter.ink(style, look);
+    final icon = selected
+        ? const PencilRadioMark(selected: true, size: _T.chipMark)
+        : glyph == null
+        ? null
+        : PencilIcon(
+            glyph!,
+            size: _T.chipGlyph,
+            ink: color,
+            disabled: cb == null,
+          );
     return PencilPressable(
       onTap: cb == null ? null : () => cb(!selected),
       selected: selected,
@@ -458,9 +447,10 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
           minWidth: AppSizes.tap,
         ),
         child: CustomPaint(
-          painter: _painter(
+          painter: TagButtonPainter(
             style,
-            cast: cast,
+            look: look,
+            seed: 9 + pencilHash(index) % 8,
             focused: focused,
             press: press,
             lift: lift,
@@ -469,28 +459,17 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
             press: press,
             lift: lift,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                _T.chipBand + _T.calmSide + 4,
-                0,
-                _T.chipBand + _T.calmSide + 4,
-                _T.labelLift,
+              padding: EdgeInsets.fromLTRB(
+                icon == null ? AppSpacing.m - 1 : AppSpacing.s,
+                AppSpacing.xs,
+                AppSpacing.m + 2,
+                AppSpacing.xs + 3,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (glyph != null) ...[
-                    PencilIcon(
-                      glyph!,
-                      size: _T.chipGlyph,
-                      ink: c.ink,
-                      disabled: onSelected == null,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                  ] else if (selected) ...[
-                    SizedBox.square(
-                      dimension: _T.tickSize,
-                      child: CustomPaint(painter: TickPainter(style)),
-                    ),
+                  if (icon != null) ...[
+                    icon,
                     const SizedBox(width: AppSpacing.xs),
                   ],
                   Flexible(
@@ -501,7 +480,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
                       style: pencilLabelStyle(
                         context,
                         AppTextSizes.body,
-                        c.ink,
+                        color,
                       ),
                     ),
                   ),
@@ -689,6 +668,7 @@ class PencilStickerButton extends StatelessWidget {
           painter: DiscPainter(
             style,
             star: g == null,
+            off: onPressed == null,
             seed: 3 + pencilHash(index) % 8,
             focused: focused,
             press: press,
@@ -716,9 +696,9 @@ class PencilStickerButton extends StatelessWidget {
 /// card): tilted 2 to 4 degrees by [index], as wide as its text rounded up
 /// to [PencilTokens.tagWidthBucket], so near names share one picture.
 ///
-/// With [hanging] false it is a plain paper label with no string and no
-/// hole (a count, a state on a page: something that does not hang from
-/// anything), tilted only 0.8 to 1.6 degrees.
+/// With [hanging] false it is information (a count, a state on a page): flat
+/// paper with no string, no hole and no line round it, so it cannot be taken
+/// for a button, tilted only 0.8 to 1.6 degrees.
 ///
 /// With [maxLines] above 1 a long name wraps, at the one tag text size,
 /// within the width the parent gives (less the tag's side padding), and the
@@ -1353,9 +1333,8 @@ class _PlateClipper extends CustomClipper<Path> {
   bool shouldReclip(_PlateClipper oldClipper) => oldClipper.seed != seed;
 }
 
-/// The mark of a choice in a list (art pass, decision F): an empty paper
-/// disc, or with [selected] a lavender wash disc with an ink tick (the
-/// selected-chip look; never red). Decoration only: the row it sits in
+/// The mark of a choice: an empty paper disc, or with [selected] the check mark
+/// of a chosen chip (an ink disc with a tick; never red). Decoration only: the row it sits in
 /// carries the selected state for screen readers.
 class PencilRadioMark extends StatelessWidget {
   const PencilRadioMark({

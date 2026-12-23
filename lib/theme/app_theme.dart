@@ -1035,14 +1035,26 @@ abstract final class AppTheme {
       EdgeInsets.symmetric(horizontal: AppSpacing.m),
     );
     const minSize = WidgetStatePropertyAll<Size>(Size(0, AppSizes.tap));
-    // Main buttons are stickers: cottage fill, thick outline, full pill.
+    // Only the pages of Flutter itself (the calendar, the licences) use these.
+    // They follow the paper tags of the kit: red for the main action, white for
+    // another, both straight with a pencil line.
+    final pencil = isDark ? PencilStyle.dark : PencilStyle.light;
+    final tag = WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.s)),
+        side: BorderSide(color: c.ink, width: PencilTokens.lineWidth),
+      ),
+    );
     final filled = ButtonStyle(
       elevation: _flatButton,
-      backgroundColor: WidgetStatePropertyAll<Color>(c.primary),
-      foregroundColor: WidgetStatePropertyAll<Color>(c.onPrimary),
-      shape: WidgetStatePropertyAll<OutlinedBorder>(
-        StadiumBorder(side: sticker.outline),
+      backgroundColor: WidgetStatePropertyAll<Color>(
+        Color.alphaBlend(
+          c.primary.withValues(alpha: pencil.primaryWash),
+          c.card,
+        ),
       ),
+      foregroundColor: WidgetStatePropertyAll<Color>(pencil.onPrimaryWash),
+      shape: tag,
       padding: padding,
       minimumSize: minSize,
       textStyle: WidgetStatePropertyAll<TextStyle?>(
@@ -1052,10 +1064,8 @@ abstract final class AppTheme {
     final outlined = ButtonStyle(
       elevation: _flatButton,
       foregroundColor: WidgetStatePropertyAll<Color>(c.ink),
-      side: WidgetStatePropertyAll<BorderSide>(
-        BorderSide(color: c.pencil, width: 2),
-      ),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(StadiumBorder()),
+      backgroundColor: WidgetStatePropertyAll<Color>(c.card),
+      shape: tag,
       padding: padding,
       minimumSize: minSize,
     );
@@ -1063,7 +1073,6 @@ abstract final class AppTheme {
       elevation: _flatButton,
       // Cottage red on night paper is under 4.5:1, so text buttons use ink.
       foregroundColor: WidgetStatePropertyAll<Color>(c.ink),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(StadiumBorder()),
       padding: padding,
       minimumSize: minSize,
     );
@@ -1116,6 +1125,10 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(style: filled),
       outlinedButtonTheme: OutlinedButtonThemeData(style: outlined),
       textButtonTheme: TextButtonThemeData(style: plain),
+      datePickerTheme: DatePickerThemeData(
+        cancelButtonStyle: outlined,
+        confirmButtonStyle: filled,
+      ),
       iconButtonTheme: const IconButtonThemeData(
         style: ButtonStyle(elevation: _flatButton),
       ),
@@ -1304,9 +1317,8 @@ abstract final class PencilTokens {
   static const double hatchShadeFrom = 0.42;
   static const double crossShadeFrom = 0.62;
 
-  /// Width of the hatch band at the edge of a button, a chip and a tag.
+  /// Width of the hatch band at the edge of a button and a tag.
   static const double buttonBand = 7;
-  static const double chipBand = 4.5;
   static const double tagBand = 4.5;
 
   // Plank grain.
@@ -1373,11 +1385,10 @@ abstract final class PencilTokens {
   static const double signString = 30;
   static const double plankHeight = 54;
 
-  /// The tick on a chip.
-  static const double tickSize = AppIconSizes.small;
+  /// The check mark on a chosen chip.
+  static const double chipMark = AppIconSizes.small;
 
-  /// A leading glyph on a button, and on a chip (where it takes the tick's
-  /// place).
+  /// A leading glyph on a button, and on a chip that is not chosen.
   static const double buttonGlyph = AppIconSizes.small;
   static const double chipGlyph = AppIconSizes.small;
 

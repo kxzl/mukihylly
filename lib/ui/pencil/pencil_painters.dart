@@ -209,175 +209,167 @@ class CardPainter extends PencilPiecePainter {
   }
 }
 
-/// A pill (button, chip): paper cut-out, an optional off-register wash of
-/// [accent] with hatching in a band of [band] at the edge only, so the label
-/// sits on a calm wash; a pencil outline. One shape, no inner patch.
-///
-/// The pop-up book states (owner decisions D3 and D4): with [printed] the
-/// piece is printed on the page, not cut out: a dashed pencil outline, no
-/// fill, no sliver (an unselected chip, a secondary pull-tab). With
-/// [standing] it is a tab standing up from the page: its sliver becomes the
-/// flat cast shadow ([PencilPopUp.shadowOffset], one fixed ink alpha, never
-/// blurred). With [pullTab] the shape is a tab with an arrow tip at its end
-/// and the slot it comes out of at its start.
-class PillPainter extends PencilPiecePainter {
-  PillPainter(
+/// What a paper tag means. One look has one meaning in the whole app.
+enum TagLook {
+  /// The main action: a red tag with a slot and a notch, over its shadow.
+  main,
+
+  /// Any other action: the same tag in white.
+  other,
+
+  /// An action that cannot be used now: flat paper, no line and no shadow.
+  off,
+
+  /// A choice that is not taken: a straight white tag over its shadow.
+  option,
+
+  /// The choice that is taken: pressed into the page, with a check mark.
+  chosen,
+}
+
+/// A paper tag: a button or one choice of a group (see [TagLook]). Paper with
+/// a shadow under it can be pulled; paper with none lies flat.
+class TagButtonPainter extends PencilPiecePainter {
+  TagButtonPainter(
     super.style, {
-    this.accent,
-    this.wash = 0,
-    this.band = _T.buttonBand,
+    required this.look,
     this.seed = 1,
     this.focused = false,
-    this.printed = false,
-    this.standing = false,
-    this.pullTab = false,
     super.press,
     super.lift,
   });
 
-  final Color? accent;
-  final double wash;
-  final double band;
+  final TagLook look;
   final int seed;
   final bool focused;
-  final bool printed;
-  final bool standing;
-  final bool pullTab;
+
+  bool get _action => look == TagLook.main || look == TagLook.other;
 
   @override
-  Object get cacheKey =>
-      (style, accent, wash, band, seed, focused, printed, standing, pullTab);
+  Object get cacheKey => (style, look, seed, focused);
 
   @override
   double get bucket => _T.sizeBucket;
 
   @override
-  Offset? get sliverOffset => printed
-      ? null
-      : (standing ? PencilPopUp.shadowOffset : style.smallSliver);
+  Offset? get sliverOffset =>
+      _action || look == TagLook.option ? PencilPopUp.tagShadow : null;
 
   @override
-  Color get sliverColor => standing ? style.shadowInk : super.sliverColor;
+  Color get sliverColor => style.tagEdge;
 
-  /// The pull-tab outline: a rounded rectangle whose right end is an arrow
-  /// tip ([PencilPopUp.arrowDepth] long), starting after the slot.
-  static Path arrowTab(Rect r) {
-    final depth = math.min(PencilPopUp.arrowDepth, r.width / 3);
-    const round = 5.0;
-    final tipY = r.center.dy;
+  /// The ink of the words on a tag.
+  static Color ink(PencilStyle style, TagLook look) => switch (look) {
+    TagLook.main => style.onPrimaryWash,
+    TagLook.off => style.colors.inkSoft,
+    _ => style.colors.ink,
+  };
+
+  /// The tag of a button: square where it leaves the page, round at its free
+  /// end, with a notch for the thumb.
+  static Path tab(Rect r) {
+    const round = PencilPopUp.tagRound, notch = PencilPopUp.tagNotch;
+    final y = r.center.dy;
     return Path()
-      ..moveTo(r.left + round, r.top)
-      ..lineTo(r.right - depth, r.top)
-      ..lineTo(r.right, tipY)
-      ..lineTo(r.right - depth, r.bottom)
-      ..lineTo(r.left + round, r.bottom)
-      ..quadraticBezierTo(r.left, r.bottom, r.left, r.bottom - round)
-      ..lineTo(r.left, r.top + round)
-      ..quadraticBezierTo(r.left, r.top, r.left + round, r.top)
+      ..moveTo(r.left, r.top)
+      ..lineTo(r.right - round, r.top)
+      ..quadraticBezierTo(r.right, r.top, r.right, r.top + round)
+      ..lineTo(r.right, y - notch)
+      ..arcToPoint(
+        Offset(r.right, y + notch),
+        radius: const Radius.circular(notch),
+        clockwise: false,
+      )
+      ..lineTo(r.right, r.bottom - round)
+      ..quadraticBezierTo(r.right, r.bottom, r.right - round, r.bottom)
+      ..lineTo(r.left, r.bottom)
       ..close();
   }
 
   @override
   Path? draw(Canvas canvas, Size size) {
-    final slot = pullTab ? PencilPopUp.slotWidth : 0.0;
-    final rect = Rect.fromLTWH(
+    final c = style.colors;
+    final slot = _action ? PencilPopUp.slotWidth : 0.0;
+    // Room at the right and the bottom for the shadow.
+    final rect = Rect.fromLTRB(
       1.5 + slot,
       1.5,
-      size.width - 3.5 - slot,
-      size.height - 4,
+      size.width - 4,
+      size.height - 4.5,
     );
-    final r = rect.height / 2;
-    final base = pullTab ? densify(arrowTab(rect)) : null;
-    // The cut of the piece [d] dp inside its edge.
-    List<Offset> cut(double d, int s, double jitter) => pullTab
-        ? scissorCut(
-            d == 0 ? base! : offsetPolygon(base!, -d),
+    // The notch stays smooth: a scissor cut would make it a point.
+    final base = _action ? densify(tab(rect)) : null;
+    List<Offset> cut(double d, int s) => base == null
+        ? scissorRect(
+            rect.deflate(d),
+            math.max(2, PencilPopUp.choiceRound - d),
             s,
-            jitter: jitter,
+            jitter: .6,
           )
-        : scissorRect(rect.deflate(d), r - d, s, jitter: jitter);
-    final poly = cut(0, seed, 0.8);
-    final c = style.colors;
-    if (pullTab) _slot(canvas, rect);
-    if (printed) {
-      _dashed(canvas, poly);
-      if (focused) focusRing(canvas, poly, seed);
-      return null;
-    }
+        : (d == 0 ? base : offsetPolygon(base, -d));
+    final poly = cut(0, seed);
     final fill = polygonPath(poly);
+    if (look == TagLook.off) {
+      canvas.drawPath(fill, Paint()..color = c.card2);
+      return fill;
+    }
     canvas.drawPath(fill, Paint()..color = c.card);
-    final a = accent;
-    if (a != null) {
-      final shift = plateShift(seed);
-      final plate = cut(0.9, seed + 3, _T.cutJitter);
+    if (look == TagLook.main) {
       canvas.drawPath(
-        polygonPath(shiftPolygon(plate, shift)),
-        Paint()..color = a.withValues(alpha: wash),
+        fill,
+        Paint()..color = c.primary.withValues(alpha: style.primaryWash),
       );
-      final ring = PencilRegion([
-        cut(1.6, seed + 6, 0.6),
-        cut(band, seed + 5, 1.2),
-      ]).shifted(shift);
       pencilHatch(
         canvas,
-        region: ring,
-        color: a,
+        region: PencilRegion([cut(1.6, seed), cut(_T.buttonBand, seed)]),
+        color: c.primary,
         alpha: style.hatch(_T.hatchAlpha),
-        spacing: 3.0,
+        spacing: 3,
         seed: seed + 11,
       );
-      PencilGrain.toothIn(canvas, ring.path, c.card, style.knockCoverage);
-    } else {
-      PencilGrain.grainIn(canvas, fill, c.ink, style.grainAlpha);
     }
-    outline(canvas, poly, seed: seed, amp: 0.7);
+    if (_action) {
+      handLine(
+        canvas,
+        Offset(rect.left - 4, rect.top + 3),
+        Offset(rect.left - 4, rect.bottom - 3),
+        c.ink,
+        alpha: style.lineAlpha,
+        width: 2.4,
+        seed: seed + 21,
+        bow: .3,
+        amp: .2,
+      );
+    }
+    if (look == TagLook.chosen) {
+      canvas.drawPath(
+        fill,
+        Paint()..color = c.lavender.withValues(alpha: style.chipWash),
+      );
+      // Pressed into the page: the shadow falls inside, from above and left.
+      canvas
+        ..save()
+        ..clipPath(fill)
+        ..drawPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(rect.inflate(10))
+            ..addPath(fill, PencilPopUp.tagShadow),
+          Paint()
+            ..color = c.inkFixed.withValues(alpha: style.isDark ? .55 : .32),
+        )
+        ..restore();
+    }
+    outline(canvas, poly, seed: seed, amp: .5);
     if (focused) focusRing(canvas, poly, seed);
     return fill;
   }
-
-  /// The slot a pull-tab comes out of: a dark upright slit just before the
-  /// tab, and a paler one beside it, where the paper sinks in.
-  void _slot(Canvas canvas, Rect tab) {
-    final c = style.colors;
-    final y0 = tab.top + tab.height * 0.16, y1 = tab.bottom - tab.height * 0.16;
-    handLine(
-      canvas,
-      Offset(tab.left - 4.5, y0),
-      Offset(tab.left - 4.5, y1),
-      c.ink,
-      alpha: style.lineAlpha,
-      width: 1.8,
-      seed: seed + 21,
-      bow: 0.3,
-      amp: 0.2,
-    );
-    handLine(
-      canvas,
-      Offset(tab.left - 2.2, y0 + 2),
-      Offset(tab.left - 2.2, y1 - 2),
-      c.ink,
-      alpha: style.lineAlpha * 0.35,
-      width: 1.2,
-      seed: seed + 22,
-      bow: 0.2,
-      amp: 0.15,
-    );
-  }
-
-  /// The dashed pencil outline of a printed piece.
-  void _dashed(Canvas canvas, List<Offset> poly) => paintDashes(
-    canvas,
-    poly,
-    style.colors.ink,
-    alpha: style.lineAlpha * 0.8,
-    seed: seed + 40,
-  );
 }
 
 /// A dashed pencil line along the closed polygon [poly]: dashes of
 /// [PencilPopUp.dashLength] with gaps of [PencilPopUp.dashGap], each a short
-/// tapered stroke, all in one path (printed pieces: the unselected chip, the
-/// secondary pull-tab).
+/// tapered stroke, all in one path. Dashed means missing or empty (a mug you do
+/// not have, the empty place on the shelf) and nothing else.
 void paintDashes(
   Canvas canvas,
   List<Offset> poly,
@@ -428,12 +420,14 @@ List<Offset> _star(Offset c, double r, double inner) => [
             (i.isEven ? r : r * inner),
 ];
 
-/// A round paper disc (sticker and icon buttons): outline only. With [star]
+/// A round paper disc (sticker and icon buttons): outline only, or with [off]
+/// flat paper with no line, as every button that is off. With [star]
 /// it carries the lamp star with its off-register plate (test sheet).
 class DiscPainter extends PencilPiecePainter {
   DiscPainter(
     super.style, {
     this.star = false,
+    this.off = false,
     this.seed = 3,
     this.focused = false,
     super.press,
@@ -441,14 +435,15 @@ class DiscPainter extends PencilPiecePainter {
   });
 
   final bool star;
+  final bool off;
   final int seed;
   final bool focused;
 
   @override
-  Object get cacheKey => (style, star, seed, focused);
+  Object get cacheKey => (style, star, off, seed, focused);
 
   @override
-  Offset? get sliverOffset => style.smallSliver;
+  Offset? get sliverOffset => off ? null : style.smallSliver;
 
   @override
   Path? draw(Canvas canvas, Size size) {
@@ -456,6 +451,10 @@ class DiscPainter extends PencilPiecePainter {
     final r = size.shortestSide / 2 - 2.5;
     final poly = scissorOval(Rect.fromCircle(center: c, radius: r), seed);
     final fill = polygonPath(poly);
+    if (off) {
+      canvas.drawPath(fill, Paint()..color = style.colors.card2);
+      return fill;
+    }
     canvas.drawPath(fill, Paint()..color = style.colors.card);
     PencilGrain.grainIn(canvas, fill, style.colors.ink, style.grainAlpha);
     outline(canvas, poly, seed: seed, amp: _T.wobbleSmallMin);
@@ -793,7 +792,7 @@ class TagPainter extends PencilPiecePainter {
       (style, stringLength, twoStrings, seed, accent, radius, hanging);
 
   @override
-  Offset? get sliverOffset => style.smallSliver;
+  Offset? get sliverOffset => hanging ? style.smallSliver : null;
 
   @override
   Path? draw(Canvas canvas, Size size) {
@@ -877,7 +876,7 @@ class TagPainter extends PencilPiecePainter {
     } else {
       PencilGrain.grainIn(canvas, polygonPath(poly), c.ink, style.grainAlpha);
     }
-    outline(canvas, poly, seed: seed, amp: _T.wobbleSmallMin);
+    if (hanging) outline(canvas, poly, seed: seed, amp: _T.wobbleSmallMin);
     for (var i = 0; i < holes.length; i++) {
       outline(
         canvas,
@@ -1560,43 +1559,6 @@ class FieldPainter extends PencilPiecePainter {
   }
 }
 
-/// The pencil tick before a selected chip's label: two strokes, one pass.
-class TickPainter extends PencilPiecePainter {
-  TickPainter(super.style);
-
-  @override
-  Object get cacheKey => style;
-
-  @override
-  Path? draw(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final ink = style.colors.ink;
-    handLine(
-      canvas,
-      Offset(w * 0.12, h * 0.55),
-      Offset(w * 0.4, h * 0.82),
-      ink,
-      alpha: style.lineAlpha,
-      width: 1.6,
-      seed: 61,
-      bow: 0.3,
-      amp: 0.2,
-    );
-    handLine(
-      canvas,
-      Offset(w * 0.4, h * 0.82),
-      Offset(w * 0.9, h * 0.18),
-      ink,
-      alpha: style.lineAlpha,
-      width: 1.6,
-      seed: 62,
-      bow: -0.6,
-      amp: 0.2,
-    );
-    return null;
-  }
-}
-
 /// A sticky note: a near-square scissor cut in a note tint ([paper]), the
 /// faint grain, a pencil outline and, with [tape], a strip of see-through
 /// tape across the top edge. The tape stands [PencilTokens.tapeAbove] above
@@ -1730,9 +1692,9 @@ class PhotoLinePainter extends PencilPiecePainter {
   }
 }
 
-/// The radio mark (art pass, decision F): a paper disc with a pencil ring;
-/// [selected] adds the selected-chip look, a lavender wash off register with
-/// a hatched edge, and an ink tick.
+/// The mark of a choice: an empty paper disc in a pencil ring, or with
+/// [selected] an ink disc with a tick in the colour of the paper, so it shows
+/// without its colour.
 class RadioMarkPainter extends PencilPiecePainter {
   RadioMarkPainter(super.style, {required this.selected, this.seed = 17});
 
@@ -1743,78 +1705,35 @@ class RadioMarkPainter extends PencilPiecePainter {
   Object get cacheKey => (style, selected, seed);
 
   @override
-  Offset? get sliverOffset => style.smallSliver;
+  Offset? get sliverOffset => selected ? null : style.smallSliver;
 
   @override
   Path? draw(Canvas canvas, Size size) {
+    final colors = style.colors;
     final c = Offset((size.width - 1) / 2, (size.height - 1.5) / 2);
     final r = size.shortestSide / 2 - 2;
     final poly = scissorOval(Rect.fromCircle(center: c, radius: r), seed);
     final fill = polygonPath(poly);
-    canvas.drawPath(fill, Paint()..color = style.colors.card);
     if (selected) {
-      final lav = style.colors.lavender;
-      final shift = plateShift(seed);
-      final plate = scissorOval(
-        Rect.fromCircle(center: c, radius: r - 0.8),
-        seed + 1,
-        jitter: 0.5,
-      );
-      canvas.drawPath(
-        polygonPath(shiftPolygon(plate, shift)),
-        Paint()..color = lav.withValues(alpha: style.chipWash),
-      );
-      final ring = PencilRegion([
-        scissorOval(Rect.fromCircle(center: c, radius: r - 1.4), seed + 2),
-        scissorOval(Rect.fromCircle(center: c, radius: r - 4.2), seed + 3),
-      ]).shifted(shift);
-      pencilHatch(
-        canvas,
-        region: ring,
-        color: PencilStyle.under(lav),
-        alpha: style.hatch(0.5),
-        spacing: 2.8,
-        width: 1.2,
-        seed: seed + 4,
-      );
-      PencilGrain.toothIn(
-        canvas,
-        ring.path,
-        style.colors.card,
-        style.knockCoverage,
-      );
-    } else {
-      PencilGrain.grainIn(canvas, fill, style.colors.ink, style.grainAlpha);
+      canvas
+        ..drawPath(fill, Paint()..color = colors.ink)
+        ..drawPath(
+          Path()
+            ..moveTo(c.dx - r * .46, c.dy + r * .04)
+            ..lineTo(c.dx - r * .12, c.dy + r * .38)
+            ..lineTo(c.dx + r * .48, c.dy - r * .34),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * .26
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..color = colors.card,
+        );
+      return fill;
     }
+    canvas.drawPath(fill, Paint()..color = colors.card);
+    PencilGrain.grainIn(canvas, fill, colors.ink, style.grainAlpha);
     outline(canvas, poly, seed: seed, amp: _T.wobbleSmallMin, twoPasses: false);
-    if (selected) {
-      final ink = style.colors.ink;
-      final a = c + Offset(-r * 0.42, r * 0.02);
-      final m = c + Offset(-r * 0.1, r * 0.36);
-      final b = c + Offset(r * 0.46, -r * 0.38);
-      handLine(
-        canvas,
-        a,
-        m,
-        ink,
-        alpha: style.lineAlpha,
-        width: 1.8,
-        seed: seed + 5,
-        bow: 0.3,
-        amp: 0.2,
-      );
-      handLine(
-        canvas,
-        m,
-        b,
-        ink,
-        alpha: style.lineAlpha,
-        width: 1.8,
-        seed: seed + 6,
-        bow: -0.6,
-        amp: 0.2,
-      );
-    }
     return fill;
   }
 }

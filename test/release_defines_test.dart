@@ -13,7 +13,11 @@ void main() {
         ).allMatches(script))
           '${m[1]}=${m[2]}',
       ];
-      expect(defines, ['CATALOG_URL="\$CATALOG_URL"', 'MUKI_LIVE_SEG=true']);
+      expect(defines, [
+        'CATALOG_URL="\$CATALOG_URL"',
+        'MUKI_LIVE_SEG=true',
+        'MUKI_SPONSORS=false',
+      ]);
     },
   );
 }

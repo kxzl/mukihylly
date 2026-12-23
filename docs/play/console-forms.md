@@ -29,7 +29,7 @@ Category: "Utility, Productivity, Communication, or Other" (a catalog tool; not 
 | Gambling or simulated gambling | No |
 | User-generated content or user-to-user interaction (chat, sharing with other users) | No. A copy goes where the user sends it (share sheet) or into a folder the user picks; the app has no user-to-user feature. |
 | Shares the user's location | No |
-| Digital purchases | No (the app has no billing code and no billing permission; see "GitHub Sponsors" below) |
+| Digital purchases | No (the app has no billing code and no billing permission; see "GitHub Sponsors" below; the Play build has no sponsor link) |
 | Web browsing or an unrestricted internet browser | No (links open in the phone's own browser) |
 
 Expected result: IARC 3+ / PEGI 3 / Everyone. Save the questionnaire, then check the certificate shows no surprise.
@@ -76,7 +76,6 @@ Notes for the owner:
   Google's own backup of the user's data is not collection by the developer).
 - A copy the user saves or sends (share sheet, or the folder for the automatic copy) is made on the user's own action
   and goes to a place they choose. The developer gets nothing, so "Files and docs" stays "not collected".
-- The sponsor names on the sponsors page come down with the catalog. Nothing about the user goes up.
 - The app uses the Google Play in-app review API for the one-time rating prompt (see `docs/privacy.md`, "Google Play rating prompt"). Google says this does not by itself add collected data types for the developer, so the answers above stay as they are.
 - The Data safety form can be changed later without a new app release, but it is checked against the app in review.
 
@@ -93,15 +92,15 @@ All "No" / "Not applicable".
 Permissions in the bundle (checked): INTERNET, CAMERA (optional hardware), ACCESS_NETWORK_STATE, and Android's own
 receiver permission of the app. No microphone, storage, location or advertising ID permission.
 
-## GitHub Sponsors in the app (owner decision before the upload)
+## GitHub Sponsors (left out of the Play build)
 
-Settings > **Thank you, sponsors** has a **Become a sponsor** button that opens GitHub Sponsors in the browser. There is
-no form field for it, but Google's Payments policy says apps may not lead users to another way of paying
-(https://support.google.com/googleplay/android-developer/answer/9858738). The possible exception is a tip that goes
-100% to the creator and unlocks nothing (answer/10281818); Google does not say that an app developer counts. Google
-rejected another open source app (AnkiDroid) in August 2026 over a donation link to Open Collective
-(https://github.com/ankidroid/Anki-Android/issues/21656). The safest choice for the first upload is to leave the page out of the Play build and keep
-sponsoring on GitHub. Keeping it risks a rejection.
+`tools/release/build_aab.sh` builds with `MUKI_SPONSORS=false`: the Play version has no sponsor row, button, page or
+text, and does not download the sponsor list. Google's Payments policy says apps may not lead users to another way of
+paying (https://support.google.com/googleplay/android-developer/answer/9858738), and Google rejected another open
+source app (AnkiDroid) in August 2026 over a donation link
+(https://github.com/ankidroid/Anki-Android/issues/21656). The link to the source code stays, because the licence needs
+it. Sponsoring stays on GitHub, so the repository page it opens does show GitHub's own Sponsor button and the README's
+sponsor part.
 
 ## Store assets made with AI
 

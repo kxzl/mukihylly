@@ -140,7 +140,7 @@ class CatalogRefresh extends ChangeNotifier {
       _manifest = null;
     }
     try {
-      final bytes = await _cache.readSponsors();
+      final bytes = AppConfig.sponsors ? await _cache.readSponsors() : null;
       if (bytes != null) {
         _sponsors = Sponsors.parse(bytes);
         _sponsorsSha = sha256.convert(bytes).toString();
@@ -385,6 +385,7 @@ class CatalogRefresh extends ChangeNotifier {
   /// bad or missing list leaves the stored one as it is.
   Future<void> _syncSponsors(http.Client client) async {
     final file = _manifest?.sponsors;
+    if (!AppConfig.sponsors) return;
     if (file == null || file.sha256 == _sponsorsSha) return;
     try {
       final response = await _get(

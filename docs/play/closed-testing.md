@@ -142,7 +142,7 @@ and number of pieces, and the old app's copies in the folder are left as they ar
 - The first upload fixes the application ID. A wrong ID means a new app and a new 14-day test.
 - Every upload needs a higher versionCode than the last (the number after `+` in `pubspec.yaml`).
 - The app is free. Do not add Play Billing or tips: that makes you a "trader" and shows your address and phone number
-  publicly (SPEC, Support). The app has no billing code or permission; support goes through GitHub Sponsors.
+  publicly (SPEC, Support). The app has no billing code or permission; sponsoring stays on GitHub (the Play build has no sponsor page).
 - Testers on the internal testing track do not count for the 14-day rule; use Closed testing.
 - If the account is an organization account (D-U-N-S), the 12-tester rule does not apply. A personal account is
   assumed here.

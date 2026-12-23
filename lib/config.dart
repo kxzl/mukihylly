@@ -26,6 +26,20 @@ abstract final class AppConfig {
   @visibleForTesting
   static bool? debugCatalogPictures;
 
+  /// False in the Google Play build (`--dart-define=MUKI_SPONSORS=false`): the
+  /// app then has no sponsor row, button, page, route or text, and does not
+  /// download the sponsor list. A release build folds this to a constant.
+  static bool get sponsors =>
+      kDebugMode ? debugSponsors ?? _sponsors : _sponsors;
+  static const bool _sponsors = bool.fromEnvironment(
+    'MUKI_SPONSORS',
+    defaultValue: true,
+  );
+
+  /// Lets a test run as the other build. Null: what the build says.
+  @visibleForTesting
+  static bool? debugSponsors;
+
   /// The public source repository, shown on the About screen.
   static const String sourceUrl = 'https://github.com/kxzl/mukihylly';
 

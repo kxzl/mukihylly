@@ -40,11 +40,13 @@ fi
 # Release defines. MUKI_LIVE_SEG=true: the live camera cuts the mug out before it matches, which is
 # what the owner tested on a phone (docs/SPEC.md, section 4, Camera). MUKI_DIAGNOSTICS is for test
 # builds only and is never passed here. TIPS stays off (no money in v1).
+# MUKI_SPONSORS=false: Play's payments policy; a similar open source app was rejected over a sponsor link.
 cd "$ROOT"
 flutter build appbundle --release \
   --build-name "$name" --build-number "$code" \
   --dart-define=CATALOG_URL="$CATALOG_URL" \
-  --dart-define=MUKI_LIVE_SEG=true
+  --dart-define=MUKI_LIVE_SEG=true \
+  --dart-define=MUKI_SPONSORS=false
 
 aab="$ROOT/build/app/outputs/bundle/release/app-release.aab"
 echo "versionName $name, versionCode $code"

@@ -87,12 +87,13 @@ class SettingsScreen extends StatelessWidget {
         PencilDoodleKind.cup,
         AppRoutes.myMugs,
       ),
-      _Line(
-        Strings.sponsorsTitle,
-        Strings.sponsorsState,
-        PencilDoodleKind.flower,
-        AppRoutes.sponsors,
-      ),
+      if (AppConfig.sponsors)
+        _Line(
+          Strings.sponsorsTitle,
+          Strings.sponsorsState,
+          PencilDoodleKind.flower,
+          AppRoutes.sponsors,
+        ),
       _Line(
         Strings.aboutTitle,
         Strings.aboutState,

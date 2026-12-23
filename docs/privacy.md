@@ -12,8 +12,8 @@ same facts hold in every language of the app.
   diagnostics described below.
 - Your collection and photos stay on your phone unless you save a copy, choose a folder for copies, or have Android
   backup on.
-- The app downloads public files (the catalog, mug pictures, extra scenes, the list of public sponsors and what the
-  camera needs to recognise mugs). A web server always sees the IP address of the phone that asks. That is the only
+- The app downloads public files (the catalog, mug pictures, extra scenes, what the
+  camera needs to recognise mugs; the version from GitHub also fetches the list of public sponsors). A web server always sees the IP address of the phone that asks. That is the only
   network traffic the app starts itself, apart from the Google components described under "Google ML Kit" and "Google
   Play rating prompt" below.
 
@@ -28,15 +28,16 @@ them. Uninstalling the app deletes them, unless you made a backup (see below).
 
 The app fetches public files from a static file host on Cloudflare R2
 (`pub-994b1d3903304ab98c3edb280b77effa.r2.dev`), over an encrypted connection (https) only: the list of files
-(`manifest.json`), the catalog, mug pictures, extra scenes, the two files the camera needs to recognise mugs, and the
-names of public sponsors, shown in the app. Cloudflare, like any web host, sees the IP address and the time of each
+(`manifest.json`), the catalog, mug pictures, extra scenes and the two files the camera needs to recognise mugs. The
+version from GitHub also fetches the names of public sponsors, shown in the app; the Google Play version does not. Cloudflare, like any web host, sees the IP address and the time of each
 request and may keep ordinary server logs under its own privacy policy (https://www.cloudflare.com/privacypolicy/).
 The app sends no identifier, no account and no cookie with those requests. Each request carries only ordinary web
 headers, among them the name of the web client of the app's programming language (Dart) and its version. The developer
 reads no logs of them. After a check that worked, the app checks for a new catalog again at most once a day, or when
 you tap **Check for new mugs** in Settings. If you have downloaded what the camera needs, its matching file updates by
-itself. Links on the About screen and the **Become a sponsor** button (GitHub Sponsors) open in your phone's browser;
-from there the website you open applies its own policy.
+itself. Links on the About screen open in your phone's browser; from there the website you open applies its own policy. The
+Google Play version has no sponsor page. The version from GitHub has one, with a **Become a sponsor** button (GitHub
+Sponsors) that opens in the browser too.
 
 ## Camera and photos
 
@@ -96,7 +97,8 @@ The app is made for adult collectors and is not aimed at children. The developer
 ## Your choices and rights
 
 The app gives the developer no data about you. What you send yourself (e-mail, an issue, sponsoring) is used for that
-only. Sponsors who choose to be public are listed by name in the app. To
+only. Sponsors who choose to be public are listed by name in the repository and in the version from GitHub (not in the
+Google Play version). To
 remove what is on the phone, delete a photo or a mug mark in the app, or uninstall the app. To remove cloud copies, delete
 the copies you made, and the Android backup in your Google account.
 

@@ -51,18 +51,20 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.m),
             // The sponsors page: a thank-you, nothing is unlocked by it.
-            Align(
-              alignment: Alignment.centerLeft,
-              child: PencilButton(
-                maxLines: null,
-                primary: false,
-                index: 2,
-                label: Strings.sponsorsTitle,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.sponsors),
+            if (AppConfig.sponsors) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PencilButton(
+                  maxLines: null,
+                  primary: false,
+                  index: 2,
+                  label: Strings.sponsorsTitle,
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.sponsors),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.m),
+              const SizedBox(height: AppSpacing.m),
+            ],
             // The licence page lists the packages and the two bundled fonts.
             Align(
               alignment: Alignment.centerLeft,

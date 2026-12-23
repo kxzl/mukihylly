@@ -505,7 +505,7 @@ class _Note extends StatelessWidget {
   }
 }
 
-/// The slip's one button: a small standing pull-tab.
+/// The slip's one button. White, as every Undo is: red is for the main action.
 class _UndoTab extends StatelessWidget {
   const _UndoTab({required this.label, required this.onPressed});
 
@@ -515,7 +515,7 @@ class _UndoTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PencilButton(
     label: label,
-    pullTab: true,
+    primary: false,
     // Narrow sides keep it on one line, and the slip low.
     tight: true,
     maxLines: 3,

@@ -207,7 +207,6 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
         PencilButton(
           key: const ValueKey('owned-cancel'),
           label: Strings.dialogCancel,
-          pullTab: true,
           primary: false,
           index: 1,
           onPressed: () => Navigator.of(context).pop(),
@@ -215,7 +214,6 @@ class _OwnedSinceSheetState extends State<OwnedSinceSheet> {
         PencilButton(
           key: const ValueKey('owned-save'),
           label: Strings.ownedSave,
-          pullTab: true,
           onPressed: () => Navigator.of(context).pop(_result),
         ),
       ],

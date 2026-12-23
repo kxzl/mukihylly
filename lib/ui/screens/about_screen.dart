@@ -9,7 +9,6 @@ import '../routes.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/link_block.dart';
 import 'thanks/text_card.dart';
-import 'thanks/wrap_button.dart';
 
 /// About: who made the app and what it is not, the picture notice, and the
 /// two links (source code, contact / report a picture). Each link also shows
@@ -52,7 +51,8 @@ class AboutScreen extends StatelessWidget {
             // The sponsors page: a thank-you, nothing is unlocked by it.
             Align(
               alignment: Alignment.centerLeft,
-              child: WrapButton(
+              child: PencilButton(
+                maxLines: null,
                 primary: false,
                 index: 2,
                 label: Strings.sponsorsTitle,
@@ -64,7 +64,8 @@ class AboutScreen extends StatelessWidget {
             // The licence page lists the packages and the two bundled fonts.
             Align(
               alignment: Alignment.centerLeft,
-              child: WrapButton(
+              child: PencilButton(
+                maxLines: null,
                 primary: false,
                 label: Strings.aboutLicenses,
                 onPressed: () => showLicensePage(

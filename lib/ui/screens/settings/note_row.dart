@@ -8,32 +8,28 @@ import 'setting_text.dart';
 
 /// A row of a settings group (printed on the page under the group's band, so
 /// its text reads in the page ink) with a title, a line of state and
-/// optional [actions] under it. With an [onTap] the row is one button that
-/// lifts when pressed (a [PencilPressable]);
-/// [arrow] adds the forward mark of a row that opens a screen.
+/// optional [actions] under it. With an [onTap] the row opens a page or a
+/// question: it is one button with an arrow at its end, and lifts when pressed
+/// (a [PencilPressable]).
 class NoteRow extends StatelessWidget {
   const NoteRow({
     super.key,
     required this.title,
-    required this.state,
+    this.state,
     this.onTap,
     this.error,
-    this.arrow = false,
     this.leading,
     this.actions = const [],
   });
 
   final String title;
 
-  /// What the row says now.
-  final String state;
+  /// What the row says now, or null when the title or a button says it all.
+  final String? state;
   final VoidCallback? onTap;
 
   /// An error line under [state], or null.
   final String? error;
-
-  /// Whether to show the forward mark.
-  final bool arrow;
 
   /// A small drawing before the title, or null.
   final Widget? leading;
@@ -46,7 +42,7 @@ class NoteRow extends StatelessWidget {
     final c = context.pencil.colors;
     final tap = onTap;
     final content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSizes.tap),
+      constraints: BoxConstraints(minHeight: tap == null ? 0 : AppSizes.tap),
       child: Row(
         children: [
           if (leading != null) ...[
@@ -58,11 +54,12 @@ class NoteRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: settingTitle(context)),
-                Text(state, style: settingState(context)),
+                if (state case final line?)
+                  Text(line, style: settingState(context)),
               ],
             ),
           ),
-          if (arrow) ...[
+          if (tap != null) ...[
             const SizedBox(width: AppSpacing.s),
             PencilIcon(
               PencilGlyph.forward,
@@ -81,7 +78,7 @@ class NoteRow extends StatelessWidget {
         else
           PencilPressable(
             onTap: tap,
-            semanticLabel: settingLabel(title, state),
+            semanticLabel: state == null ? title : settingLabel(title, state!),
             builder: (context, press, lift, focused) => DecoratedBox(
               // The focus mark of a keyboard user: a pencil line under the row.
               decoration: BoxDecoration(

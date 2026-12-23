@@ -335,7 +335,7 @@ class _FindRowState extends State<_FindRow> {
   bool _fitsBeside(BuildContext context, String label, double width) {
     final room =
         width -
-        2 * (PencilTokens.buttonBand + AppSpacing.xs) -
+        PencilButton.sides(context, tight: true).horizontal -
         _glyph -
         AppSpacing.s;
     final painter = TextPainter(

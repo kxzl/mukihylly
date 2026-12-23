@@ -129,7 +129,6 @@ class _Line extends StatelessWidget {
       title: title,
       state: state,
       leading: large ? null : PencilDoodleSticker(doodle, size: _doodle),
-      arrow: true,
       onTap: () => Navigator.of(context).pushNamed(route),
     );
   }

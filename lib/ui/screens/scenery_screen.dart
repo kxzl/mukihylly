@@ -205,8 +205,8 @@ Widget _plate(
   );
 }
 
-/// The unlock rule, printed on the page above a group: a small dashed panel
-/// of lamp paper, left-aligned. It is part of the print, so no tape and no
+/// The unlock rule, printed on the page above a group: a small flat panel of
+/// lamp paper, left-aligned. It is part of the print, so no tape and no
 /// tilt.
 class _UnlockRule extends StatelessWidget {
   const _UnlockRule();

@@ -554,22 +554,13 @@ class _MugFloor extends StatelessWidget {
         if (owned)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.l),
-            child: Center(
-              child: TextButton(
-                key: const ValueKey('remove-from-shelf'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(AppSizes.tap, AppSizes.tap),
-                  foregroundColor: context.pencil.colors.ink,
-                  textStyle: text.labelLarge?.copyWith(
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-                onPressed: onRemove,
-                child: Text(
-                  Strings.menuRemoveOwned,
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            child: PencilButton(
+              key: const ValueKey('remove-from-shelf'),
+              label: Strings.menuRemoveOwned,
+              primary: false,
+              index: 5,
+              maxLines: 3,
+              onPressed: onRemove,
             ),
           ),
       ],
@@ -918,6 +909,7 @@ class _PhotoButtons extends StatelessWidget {
       message: Strings.photoRemoveBody,
       confirmLabel: Strings.photoRemoveConfirm,
       cancelLabel: Strings.photoCancel,
+      loses: true,
     );
     if (!confirmed) return;
     store.clearPhoto(mugId);

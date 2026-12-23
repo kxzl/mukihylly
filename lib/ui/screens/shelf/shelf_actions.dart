@@ -51,7 +51,7 @@ class ShelfActions extends StatelessWidget {
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.sm,
+              spacing: AppSpacing.s,
               children: [
                 button(
                   key: 'shelf-add',

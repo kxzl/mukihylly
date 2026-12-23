@@ -19,7 +19,8 @@ class CatalogRow extends StatelessWidget {
     return NoteRow(
       title: Strings.catalogTitle,
       state: switch (state.phase) {
-        RefreshPhase.idle => Strings.catalogCheck,
+        // The button says it.
+        RefreshPhase.idle => null,
         RefreshPhase.running => Strings.catalogChecking,
         RefreshPhase.upToDate => Strings.catalogUpToDate,
         RefreshPhase.updated =>
@@ -28,15 +29,18 @@ class CatalogRow extends StatelessWidget {
               : Strings.catalogUpdatedTo(state.updated!),
         RefreshPhase.failed => state.error ?? Strings.catalogLoadFailed,
       },
-      onTap: state.phase == RefreshPhase.running ? null : refresh.checkNow,
       actions: [
-        if (state.phase == RefreshPhase.failed)
-          PencilButton(
-            key: const ValueKey('catalog-row-retry'),
-            label: Strings.scanRetry,
-            primary: false,
-            onPressed: refresh.checkNow,
-          ),
+        PencilButton(
+          key: const ValueKey('catalog-row-check'),
+          label: state.phase == RefreshPhase.failed
+              ? Strings.scanRetry
+              : Strings.catalogCheck,
+          primary: false,
+          maxLines: 3,
+          onPressed: state.phase == RefreshPhase.running
+              ? null
+              : refresh.checkNow,
+        ),
       ],
     );
   }

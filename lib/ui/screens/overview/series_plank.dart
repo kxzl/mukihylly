@@ -9,6 +9,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../catalog_scope.dart';
 import '../../book/book.dart';
+import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/pet_critter.dart';
@@ -81,6 +82,11 @@ class SeriesRow extends StatelessWidget {
                 ),
                 ExcludeSemantics(
                   child: Text(count, style: printedMeta(context)),
+                ),
+                PencilIcon(
+                  PencilGlyph.forward,
+                  size: AppIconSizes.small,
+                  ink: context.pencil.colors.ink,
                 ),
               ],
             ),

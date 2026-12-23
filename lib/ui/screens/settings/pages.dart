@@ -74,7 +74,6 @@ class _SafeScreenState extends State<SafeScreen> {
     final bringCopy = NoteRow(
       title: Strings.importTitle,
       state: Strings.importState,
-      arrow: true,
       onTap: () => importBackup(context),
     );
     return _RowsPage(
@@ -87,7 +86,6 @@ class _SafeScreenState extends State<SafeScreen> {
         NoteRow(
           title: Strings.newPhoneTitle,
           state: Strings.newPhoneState,
-          arrow: true,
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
         ),
         const RemindRow(),
@@ -136,7 +134,6 @@ class LookScreen extends StatelessWidget {
           state: scene == null
               ? Strings.sceneryRandomState
               : Strings.sceneryFixedState(scene.name),
-          arrow: true,
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.scenery),
         ),
         SettingRow<ThemeSetting>(

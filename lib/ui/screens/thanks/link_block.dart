@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../pencil/pencil.dart';
-import 'wrap_button.dart';
 
 /// Opens [url] outside the app. Tests pass their own.
 typedef OpenUrl = Future<void> Function(Uri url);
@@ -38,7 +37,8 @@ class LinkBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        WrapButton(
+        PencilButton(
+          maxLines: null,
           primary: false,
           index: index,
           label: label,

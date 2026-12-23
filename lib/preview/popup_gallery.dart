@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'popup_kit_gallery.dart';
 
 /// The kit pieces, as slivers for the floor of a gallery page: die-cut mugs
-/// on V-fold steps, photo prints, tab chips, pull-tabs, slips, critters and
+/// on V-fold steps, photo prints, choices, buttons, slips, critters and
 /// frame trees ([PopupKitSections], [PopupKitSections2]).
 class PopupGallery extends StatelessWidget {
   const PopupGallery({super.key});

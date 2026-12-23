@@ -46,6 +46,7 @@ import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
 import 'scan_summary_screen.dart';
+import 'settings/printed_panel.dart';
 import '../widgets/whole_name.dart';
 
 part 'scan_widgets.dart';
@@ -992,6 +993,7 @@ class _ScanScreenState extends State<ScanScreen>
           message: Strings.scanHaveBody,
           confirmLabel: Strings.scanHaveYes,
           cancelLabel: Strings.scanHaveNo,
+          loses: false,
         );
       } finally {
         if (mounted) {

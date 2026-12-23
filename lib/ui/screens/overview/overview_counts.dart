@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import 'printed.dart';
 
@@ -86,6 +87,11 @@ class _Line extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+              PencilIcon(
+                PencilGlyph.forward,
+                size: AppIconSizes.small,
+                ink: c.ink,
               ),
             ],
           ),

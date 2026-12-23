@@ -157,8 +157,7 @@ class _KitGalleryState extends State<KitGallery> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                // A lavender note as on Settings: its chips take a spruce wash
-                // (PencilChip.selectedTint), and the note doodles.
+                // A lavender note: two chips and the note doodles.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: PencilNote(
@@ -171,7 +170,6 @@ class _KitGalleryState extends State<KitGallery> {
                             PencilChip(
                               label: 'All',
                               selected: _chip,
-                              selectedTint: c.spruce,
                               onSelected: (v) => setState(() => _chip = v),
                             ),
                             const SizedBox(width: 8),
@@ -179,7 +177,6 @@ class _KitGalleryState extends State<KitGallery> {
                               label: 'Wishlist',
                               index: 1,
                               selected: !_chip,
-                              selectedTint: c.spruce,
                               onSelected: (v) => setState(() => _chip = !v),
                             ),
                           ],

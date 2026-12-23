@@ -20,6 +20,7 @@ import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_image.dart';
 import '../widgets/sub_page.dart';
 import 'capture_screen.dart';
+import 'settings/printed_panel.dart';
 
 /// The "my photo" flow for one owned mug: the guided camera, then the cutout
 /// and the normalized picture with a short working state, then a preview with
@@ -368,7 +369,8 @@ class _Working extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
-      child: PencilCard(
+      child: PrintedPanel(
+        tint: PencilTint.lamp,
         padding: const EdgeInsets.all(AppSpacing.l),
         child: Text(
           Strings.photoWorking,
@@ -401,7 +403,8 @@ class _Choice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.l,
         children: [
-          PencilCard(
+          PrintedPanel(
+            tint: PencilTint.lamp,
             padding: const EdgeInsets.all(AppSpacing.l),
             child: Text(
               message,

@@ -3,68 +3,31 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 
-/// A group of the page, printed flat (owner decisions D1 and D6, plan
-/// "Printed or standing"): a calm [tint] of note paper with a dashed pencil
-/// outline, no tape, no tilt, no sliver. It is part of the print, so it
-/// never moves; what stands up on it (a doodle, the chosen chip) is its own
-/// piece. The text on it reads in `noteInk`.
+/// Information: a flat field of quiet colour behind the words, with no line, no
+/// shadow and no tilt, so it cannot be taken for a button. In a [tint] of note
+/// paper (heart for what is important; the text on it reads in `noteInk`), or
+/// with none in plain paper, for words over the camera picture.
 class PrintedPanel extends StatelessWidget {
   const PrintedPanel({
     super.key,
-    required this.tint,
+    this.tint,
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.m),
   });
 
-  final PencilTint tint;
+  final PencilTint? tint;
   final Widget child;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
-    return CustomPaint(
-      painter: PrintedPanelPainter(fill: c.noteFill(tint), line: c.pencil),
+    final note = tint;
+    return ColoredBox(
+      color: note == null ? c.card : c.noteFill(note),
       child: Padding(padding: padding, child: child),
     );
   }
-}
-
-/// Fills the panel with its tint and draws the dashed outline in one path.
-class PrintedPanelPainter extends CustomPainter {
-  PrintedPanelPainter({required this.fill, required this.line});
-
-  final Color fill;
-  final Color line;
-
-  /// Corner radius, dash and gap of the outline, in dp.
-  static const double radius = 8, dash = 5, gap = 3;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final box = RRect.fromRectAndRadius(
-      (Offset.zero & size).deflate(PencilTokens.smallLineWidth),
-      const Radius.circular(radius),
-    );
-    canvas.drawRRect(box, Paint()..color = fill);
-    final dashes = Path();
-    for (final metric in (Path()..addRRect(box)).computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += dash + gap) {
-        dashes.addPath(metric.extractPath(at, at + dash), Offset.zero);
-      }
-    }
-    canvas.drawPath(
-      dashes,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = PencilTokens.smallLineWidth
-        ..color = line,
-    );
-  }
-
-  @override
-  bool shouldRepaint(PrintedPanelPainter old) =>
-      old.fill != fill || old.line != line;
 }
 
 /// A thin printed rule between rows: a flat 1 dp line in the soft ink, with

@@ -452,7 +452,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: PencilCard(
+      child: PrintedPanel(
         key: ValueKey(
           working
               ? 'scan-working'
@@ -460,7 +460,6 @@ class _Pill extends StatelessWidget {
               ? 'scan-hint'
               : 'scan-notice',
         ),
-        carriesText: false,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.m,
           vertical: AppSpacing.s,
@@ -989,17 +988,9 @@ double _buttonWidth(
   BuildContext context,
   String label, {
   bool tight = false,
-  bool pullTab = false,
   double least = AppSizes.tap * 2,
 }) {
-  final narrow =
-      tight ||
-      MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
-          BookTokens.largeTextScale;
-  final side =
-      PencilTokens.buttonBand +
-      (narrow ? AppSpacing.xs : PencilTokens.calmSide + AppSpacing.m) +
-      (pullTab ? PencilPopUp.slotWidth : 0);
+  final sides = PencilButton.sides(context, tight: tight).horizontal;
   final word = _textWidth(
     context,
     label,
@@ -1010,7 +1001,7 @@ double _buttonWidth(
       weight: AppFontWeights.title,
     ),
   );
-  return math.max(least, word + 2 * side);
+  return math.max(least, word + sides);
 }
 
 /// A cut-out picture from plain pixels, drawn fitted in its box. It turns the
@@ -1128,11 +1119,10 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    child: PencilCard(
+    child: PrintedPanel(
       key: working
           ? const ValueKey('scan-working')
           : const ValueKey('scan-notice'),
-      carriesText: false,
       tint: working ? null : PencilTint.heart,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
@@ -1154,7 +1144,7 @@ class _StatusCard extends StatelessWidget {
   );
 }
 
-/// "Added X" with a small picture and the Undo tab. It stays a few seconds
+/// "Added X" with a small picture and the Undo button. It stays a few seconds
 /// ([MotionSpecs.noteHoldUndo]); the screen drops it, no animation.
 class _UndoChip extends StatelessWidget {
   const _UndoChip({
@@ -1186,8 +1176,8 @@ class _UndoChip extends StatelessWidget {
     );
     final undo = PencilButton(
       key: const ValueKey('scan-undo'),
-      pullTab: true,
       label: Strings.undo,
+      primary: false,
       onPressed: onUndo,
     );
     return Semantics(
@@ -1211,7 +1201,7 @@ class _UndoChip extends StatelessWidget {
                   box.maxWidth -
                       picture -
                       2 * AppSpacing.s -
-                      _buttonWidth(context, Strings.undo, pullTab: true),
+                      _buttonWidth(context, Strings.undo),
                   2,
                 );
             // Else Undo goes under the words, which get the whole width.

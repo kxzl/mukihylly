@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/scene_art_source.dart';
+import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/eur_rates.dart';
@@ -19,14 +21,17 @@ import '../book/book.dart';
 import '../motion/motion.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
-import '../pencil/pencil_painters.dart' show FieldPainter, TickPainter;
+import '../pencil/pencil_painters.dart' show FieldPainter;
+import '../routes.dart';
 import '../scene/scene_backdrop.dart';
 import '../scene_scope.dart';
 import '../ui_scale.dart';
 import '../widgets/copies_tower.dart';
+import '../widgets/add_mug.dart';
 import '../widgets/catalog_pending.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/toggle_mark.dart';
+import '../widgets/yes_tick.dart';
 import 'my_photo_screen.dart';
 import 'owned_since_sheet.dart';
 import 'overview/overview_stats.dart';
@@ -149,12 +154,33 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     } else {
       mug = catalog.mugs.where((m) => m.id == mugId).firstOrNull;
       if (mug == null) {
-        message = Center(child: Text(Strings.mugNotFound));
+        message = Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.m,
+              children: [
+                Text(Strings.mugNotFound, textAlign: TextAlign.center),
+                PencilButton(
+                  key: const ValueKey('not-found-find'),
+                  label: Strings.findMug,
+                  glyph: PencilGlyph.search,
+                  onPressed: () => openFindByName(context),
+                ),
+              ],
+            ),
+          ),
+        );
       } else {
         title = mug.localName;
       }
     }
-    final header = BookHeader(title: title, back: true);
+    final header = BookHeader(
+      title: title,
+      joints: mug?.nameJoints ?? const [],
+      back: true,
+    );
     if (mug == null) {
       return BookPage(
         pageKey: 'mug:$mugId',
@@ -216,7 +242,7 @@ class _BigMug extends StatelessWidget {
     final entry = CollectionScope.of(context).entryOf(mug.id);
     // The die-cut mug (owner decision D7) stands on the foot of its box. It
     // is not in a StandUp: the Hero lands on its resting rectangle.
-    return MarkHop(
+    final mugHero = MarkHop(
       active: entry?.mark == Mark.owned,
       child: MugHero(
         mugId: mug.id,
@@ -225,6 +251,16 @@ class _BigMug extends StatelessWidget {
         // as it took off, and the state line below says in words what is yours.
         child: MugPicture(mug: mug, size: size, dieCut: true, colour: true),
       ),
+    );
+    // It flies only as this page comes and goes. The page of its series, which
+    // slides over this one, shows the same mug: no flight to or from there.
+    final over = ModalRoute.of(context)?.secondaryAnimation;
+    if (over == null) return mugHero;
+    return AnimatedBuilder(
+      animation: over,
+      child: mugHero,
+      builder: (context, child) =>
+          HeroMode(enabled: over.isDismissed, child: child!),
     );
   }
 }
@@ -406,7 +442,24 @@ class _MugFloor extends StatelessWidget {
           stored: entry.note,
         ),
       if (year != null) _Fact(Strings.detailYear, '$year'),
-      if (series != null) _Fact(Strings.detailSeries, series),
+      if (series != null)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s,
+          children: [
+            _Fact(Strings.detailSeries, series),
+            if (mug.series case final name?)
+              PencilButton(
+                key: const ValueKey('whole-series'),
+                label: Strings.seeWholeSeries,
+                primary: false,
+                index: 2,
+                maxLines: 3,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.series(name)),
+              ),
+          ],
+        ),
       if (guide != null) _Fact(Strings.detailGuide, guide),
       if (entry != null && owned)
         _OwnedSinceRow(
@@ -545,7 +598,11 @@ class _StateLine extends StatelessWidget {
           Row(
             spacing: AppSpacing.s,
             children: [
-              if (owned) const _Tick(),
+              if (owned)
+                const YesTick(
+                  key: ValueKey('mug-tick'),
+                  size: DetailBookTokens.tick,
+                ),
               Expanded(
                 child: Text(
                   owned ? Strings.haveMug : Strings.notHaveMug,
@@ -560,36 +617,6 @@ class _StateLine extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// The green tick before "You have this mug": the sentence says the same, so a
-/// screen reader skips it.
-class _Tick extends StatelessWidget {
-  const _Tick();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pencil.colors;
-    return ExcludeSemantics(
-      child: DecoratedBox(
-        key: const ValueKey('mug-tick'),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: c.noteSpruce,
-          border: Border.all(color: c.pencil, width: PencilTokens.lineWidth),
-        ),
-        child: SizedBox.square(
-          dimension: DetailBookTokens.tick,
-          child: Center(
-            child: SizedBox.square(
-              dimension: DetailBookTokens.tick * 0.55,
-              child: CustomPaint(painter: TickPainter(context.pencil)),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -992,6 +1019,10 @@ class _SlipFieldState extends State<_SlipField> {
   /// line of field text).
   static const double _pad = 12;
 
+  /// Room kept under the typing line when the keyboard is up: the rest of
+  /// the slip and "Saved" under it come into view too.
+  static const double _underCaret = 96;
+
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
@@ -1046,12 +1077,7 @@ class _SlipFieldState extends State<_SlipField> {
                                     padding: const EdgeInsets.symmetric(
                                       vertical: _pad,
                                     ),
-                                    child: Text(
-                                      hint,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: style(c.inkSoft),
-                                    ),
+                                    child: Text(hint, style: style(c.inkSoft)),
                                   )
                                 : const SizedBox.shrink(),
                           ),
@@ -1063,6 +1089,10 @@ class _SlipFieldState extends State<_SlipField> {
                           ),
                           child: TextField(
                             key: widget.fieldKey,
+                            scrollPadding: const EdgeInsets.only(
+                              top: AppSpacing.l,
+                              bottom: _underCaret,
+                            ),
                             controller: widget.controller,
                             onChanged: widget.onChanged,
                             readOnly: locked,
@@ -1107,6 +1137,77 @@ class _SlipFieldState extends State<_SlipField> {
   }
 }
 
+/// The "Saved" line of a field: it comes a moment after the last change, and
+/// only when the collection file holds that change. It is not there after a
+/// failed save.
+mixin _SaysSaved<T extends StatefulWidget> on State<T> {
+  /// The pause in typing after which the line comes, so a screen reader does
+  /// not say it on every letter.
+  static const Duration pause = Duration(milliseconds: 1500);
+
+  Timer? _savedTimer;
+  int _edit = 0;
+  bool _saved = false;
+
+  /// True once the line has been said since the field got the focus.
+  bool _said = false;
+
+  /// The text changed. With [stored] false nothing of it was stored (it is no
+  /// number yet), so there is nothing to confirm.
+  void changed({bool stored = true}) {
+    _savedTimer?.cancel();
+    final edit = ++_edit;
+    if (_saved) {
+      _said = true;
+      setState(() => _saved = false);
+    }
+    if (!stored) return;
+    final store = CollectionScope.storeOf(context);
+    _savedTimer = Timer(pause, () async {
+      final written = await store.flushChecked();
+      if (written && mounted && edit == _edit) setState(() => _saved = true);
+    });
+  }
+
+  /// [field] with the line under it. The line keeps its room, so the page
+  /// does not move under a finger when it comes.
+  Widget withSaved(Widget field, {required String name}) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (!focused) _said = false;
+    },
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        field,
+        Visibility(
+          visible: _saved,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: Semantics(
+            liveRegion: !_said,
+            container: true,
+            child: Text(
+              Strings.fieldSaved,
+              key: ValueKey('saved-$name'),
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  void dispose() {
+    _savedTimer?.cancel();
+    super.dispose();
+  }
+}
+
 class _ValueField extends StatefulWidget {
   const _ValueField({
     super.key,
@@ -1140,7 +1241,7 @@ class _ValueField extends StatefulWidget {
   State<_ValueField> createState() => _ValueFieldState();
 }
 
-class _ValueFieldState extends State<_ValueField> {
+class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
   /// The currency of this field, fixed while it is on screen, so clearing the
   /// text and typing again does not change the currency under the user.
   late final String _currency = widget.stored == null
@@ -1158,8 +1259,12 @@ class _ValueFieldState extends State<_ValueField> {
     RegExp(r'^\d*[.,]?\d*$'),
   );
 
-  /// 25 for 25.0, else the number as it is.
-  static String _plain(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+  /// 25 for 25.0, else the number with the language's decimal mark. Typing
+  /// takes both marks, and the stored number does not change.
+  static String _plain(num v) {
+    if (v == v.roundToDouble()) return '${v.round()}';
+    return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
+  }
 
   @override
   void dispose() {
@@ -1173,12 +1278,14 @@ class _ValueFieldState extends State<_ValueField> {
     if (text.isEmpty) {
       setState(() => _amount = null);
       store.setValue(widget.mugId, null);
+      changed();
       return;
     }
     final typed = double.tryParse(text);
-    if (typed == null || !typed.isFinite) return;
+    if (typed == null || !typed.isFinite) return changed(stored: false);
     setState(() => _amount = typed);
     store.setValue(widget.mugId, typed, currency: _currency);
+    changed();
   }
 
   @override
@@ -1202,7 +1309,7 @@ class _ValueFieldState extends State<_ValueField> {
       suffix: _currency,
       index: 4,
     );
-    return _FactRow(
+    final row = _FactRow(
       label: Strings.worth,
       hint: Strings.forOneMug,
       extra: amount == null
@@ -1216,6 +1323,7 @@ class _ValueFieldState extends State<_ValueField> {
       spoken: false,
       trailing: _stack(context) ? field : SizedBox(width: 152, child: field),
     );
+    return withSaved(row, name: 'value');
   }
 }
 
@@ -1232,7 +1340,7 @@ class _NoteField extends StatefulWidget {
   State<_NoteField> createState() => _NoteFieldState();
 }
 
-class _NoteFieldState extends State<_NoteField> {
+class _NoteFieldState extends State<_NoteField> with _SaysSaved<_NoteField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.stored ?? '',
   );
@@ -1253,21 +1361,26 @@ class _NoteFieldState extends State<_NoteField> {
         ExcludeSemantics(
           child: Text(Strings.detailNote, style: text.labelLarge),
         ),
-        _SlipField(
-          fieldKey: const ValueKey('note-input'),
-          label: Strings.detailNote,
-          controller: _controller,
-          onChanged: (t) =>
-              CollectionScope.storeOf(context).setNote(widget.mugId, t),
-          keyboardType: TextInputType.multiline,
-          textCapitalization: TextCapitalization.sentences,
-          minLines: 3,
-          maxLines: 8,
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
-          ],
-          hint: Strings.noteHint,
-          index: 5,
+        withSaved(
+          name: 'note',
+          _SlipField(
+            fieldKey: const ValueKey('note-input'),
+            label: Strings.detailNote,
+            controller: _controller,
+            onChanged: (t) {
+              CollectionScope.storeOf(context).setNote(widget.mugId, t);
+              changed();
+            },
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            minLines: 3,
+            maxLines: 8,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(CollectionEntry.maxNoteLength),
+            ],
+            hint: Strings.noteHint,
+            index: 5,
+          ),
         ),
       ],
     );

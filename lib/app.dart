@@ -39,7 +39,6 @@ import 'ui/image_pack_scope.dart';
 import 'ui/scene_pack_scope.dart';
 import 'ui/recognition_files_scope.dart';
 import 'ui/recognition_scope.dart';
-import 'ui/flush_on_pause.dart';
 import 'ui/glyph_warm_up.dart';
 import 'ui/book/paper_lift.dart';
 import 'ui/routes.dart';
@@ -139,7 +138,8 @@ class MukihyllyApp extends StatefulWidget {
   State<MukihyllyApp> createState() => _MukihyllyAppState();
 }
 
-class _MukihyllyAppState extends State<MukihyllyApp> {
+class _MukihyllyAppState extends State<MukihyllyApp>
+    with WidgetsBindingObserver {
   late final SceneSession _scenes = SceneSession(random: widget.random);
   late final BackupService _backup =
       widget.backup ?? BackupService.fromConfig(widget.collection);
@@ -186,17 +186,29 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_scanner?.reload());
     // Counts the changes for the backup reminder.
     _backupStatus.watch(widget.collection);
+    // Kept past a restart: the next start no longer finds a bad file.
+    if (widget.collection.keptBadFile) _backupStatus.setUnreadNotice(true);
     // The treat and the rating request wait for the first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.treat != null) unawaited(_treat.start());
     });
   }
 
+  /// Back in front with no list of mugs yet (the internet may be on now).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refresh.checkIfNoCatalog());
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_scanner?.dispose());
     if (widget.backupStatus == null) _backupStatus.dispose();
     _treat.dispose();
@@ -210,44 +222,40 @@ class _MukihyllyAppState extends State<MukihyllyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return FlushOnPause(
+    return BackupLifecycle(
       store: widget.collection,
-      child: BackupLifecycle(
+      status: _backupStatus,
+      autoCopy: _autoCopy,
+      child: CollectionScope(
         store: widget.collection,
-        status: _backupStatus,
-        autoCopy: _autoCopy,
-        child: CollectionScope(
-          store: widget.collection,
-          child: CaptureScope(
-            services: widget.capture,
-            child: RecognitionScope(
-              matcher: widget.matcher,
-              live: _scanner?.current,
-              reload: _scanner?.reload,
-              child: SceneScope(
-                session: _scenes,
-                child: TreatScope(
-                  store: _treat,
-                  child: CatalogScope(
-                    repository: widget.repository,
-                    child: BackupScope(
-                      service: _backup,
-                      status: _backupStatus,
-                      autoCopy: _autoCopy,
-                      measure:
-                          widget.measureBackupSize ?? BackupSize.measureApp,
-                      child: CatalogRefreshScope(
-                        refresh: _refresh,
-                        child: ImagePackScope(
-                          pack: _pack,
-                          child: ScenePackScope(
-                            pack: _scenePack,
-                            child: RecognitionFilesScope(
-                              files: _recognition,
-                              child: CatalogImagesScope(
-                                images: _images,
-                                child: _AppShell(store: widget.collection),
-                              ),
+        child: CaptureScope(
+          services: widget.capture,
+          child: RecognitionScope(
+            matcher: widget.matcher,
+            live: _scanner?.current,
+            reload: _scanner?.reload,
+            child: SceneScope(
+              session: _scenes,
+              child: TreatScope(
+                store: _treat,
+                child: CatalogScope(
+                  repository: widget.repository,
+                  child: BackupScope(
+                    service: _backup,
+                    status: _backupStatus,
+                    autoCopy: _autoCopy,
+                    measure: widget.measureBackupSize ?? BackupSize.measureApp,
+                    child: CatalogRefreshScope(
+                      refresh: _refresh,
+                      child: ImagePackScope(
+                        pack: _pack,
+                        child: ScenePackScope(
+                          pack: _scenePack,
+                          child: RecognitionFilesScope(
+                            files: _recognition,
+                            child: CatalogImagesScope(
+                              images: _images,
+                              child: _AppShell(store: widget.collection),
                             ),
                           ),
                         ),

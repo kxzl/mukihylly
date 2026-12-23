@@ -66,7 +66,7 @@ void main() {
   group('values the kit keeps for itself', () {
     test('toast holds 4 s, 10 s with Undo, peel-off eases in', () {
       expect(MotionSpecs.noteHold, ms(4000));
-      expect(MotionSpecs.noteHoldError, ms(4000));
+      expect(MotionSpecs.noteHoldError, ms(10000));
       expect(MotionSpecs.noteHoldUndo, ms(10000));
       expect(MotionSpecs.noteHoldStamp, ms(4400));
       expect(MotionSpecs.noteOutCurve.transform(0.5), lessThan(0.5));

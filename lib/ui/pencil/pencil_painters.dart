@@ -126,16 +126,12 @@ List<Offset> _grow(List<Offset> poly, double d) {
   ];
 }
 
-/// The page: paper and a faint ink grain (no scene behind it). With [wash]
-/// below 1 it is the flat paper wash over a scene: the paper at that alpha,
-/// one rect, then the grain.
+/// The page: paper and a faint ink grain (no scene behind it).
 class PaperPainter extends PencilPiecePainter {
-  PaperPainter(super.style, {this.wash = 1});
-
-  final double wash;
+  PaperPainter(super.style);
 
   @override
-  Object get cacheKey => (style, wash);
+  Object get cacheKey => style;
 
   /// Two draws: not worth a cached picture per page size (the keyboard
   /// changes the size every frame).
@@ -145,11 +141,8 @@ class PaperPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final r = Offset.zero & size;
-    canvas.drawRect(
-      r,
-      Paint()..color = style.colors.paper.withValues(alpha: wash),
-    );
-    if (style.isDark && wash == 1) paintLampPool(canvas, size);
+    canvas.drawRect(r, Paint()..color = style.colors.paper);
+    if (style.isDark) paintLampPool(canvas, size);
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }
@@ -1019,8 +1012,8 @@ class MugPainter extends PencilPiecePainter {
     );
   }
 
-  @override
-  Path? draw(Canvas canvas, Size size) {
+  /// How the mug of [_geometry] is put in its box.
+  static Matrix4 _place(PencilMugShape shape, Size size, bool dieCut) {
     final (body0, handle0, rim0) = _geometry(shape);
     final bb = body0
         .getBounds()
@@ -1031,7 +1024,7 @@ class MugPainter extends PencilPiecePainter {
       (box.width - 6) / bb.width,
       (box.height - 6) / bb.height,
     );
-    final m = Matrix4.identity()
+    return Matrix4.identity()
       ..translateByDouble(
         box.center.dx - bb.center.dx * k,
         // A die-cut mug stands on the foot of its box.
@@ -1042,6 +1035,23 @@ class MugPainter extends PencilPiecePainter {
         1,
       )
       ..scaleByDouble(k, k, 1, 1);
+  }
+
+  /// The edge of a die-cut mug of [shape] in [size], without its paper margin:
+  /// the body and the handle in one, and the hole in the handle.
+  static Path edgeOf(PencilMugShape shape, Size size) {
+    final (body, handle, rim) = _geometry(shape);
+    return Path.combine(
+      PathOperation.union,
+      Path.combine(PathOperation.union, body, Path()..addOval(rim)),
+      handle,
+    ).transform(_place(shape, size, true).storage);
+  }
+
+  @override
+  Path? draw(Canvas canvas, Size size) {
+    final (body0, handle0, rim0) = _geometry(shape);
+    final m = _place(shape, size, dieCut);
     final bodyU = Path.combine(
       PathOperation.union,
       body0,
@@ -1545,110 +1555,6 @@ class FieldPainter extends PencilPiecePainter {
       seed: seed + 9,
       bow: 1.2,
       amp: 0.5,
-    );
-    return fill;
-  }
-}
-
-/// The switch track: a paper pill, hatched in [accent] when [on].
-class SwitchTrackPainter extends PencilPiecePainter {
-  SwitchTrackPainter(
-    super.style, {
-    required this.on,
-    required this.accent,
-    this.seed = 4,
-    this.focused = false,
-    super.press,
-    super.lift,
-  });
-
-  final bool on;
-  final Color accent;
-  final int seed;
-  final bool focused;
-
-  @override
-  Object get cacheKey => (style, on, accent, seed, focused);
-
-  @override
-  Offset? get sliverOffset => style.smallSliver;
-
-  @override
-  Path? draw(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(1.5, 2.5, size.width - 3.5, size.height - 5.5);
-    final poly = scissorRect(rect, rect.height / 2, seed, jitter: 0.6);
-    final fill = polygonPath(poly);
-    canvas.drawPath(fill, Paint()..color = style.colors.card);
-    if (on) {
-      final wash = shiftPolygon(
-        scissorRect(
-          rect.deflate(0.9),
-          rect.height / 2 - 0.9,
-          seed + 3,
-          jitter: 0.6,
-        ),
-        plateShift(seed),
-      );
-      final washPath = polygonPath(wash);
-      canvas.drawPath(
-        washPath,
-        Paint()..color = accent.withValues(alpha: style.switchWash),
-      );
-      pencilHatch(
-        canvas,
-        region: PencilRegion([wash]),
-        color: PencilStyle.under(accent),
-        alpha: style.hatch(0.55),
-        spacing: 3.0,
-        width: 1.3,
-        seed: seed + 2,
-        inset: 1.2,
-      );
-      PencilGrain.toothIn(
-        canvas,
-        washPath,
-        style.colors.card,
-        style.knockCoverage * PencilTokens.switchToothShare,
-      );
-    }
-    outline(canvas, poly, seed: seed + 1, amp: _T.wobbleSmallMin);
-    if (focused) focusRing(canvas, poly, seed);
-    return fill;
-  }
-}
-
-/// The switch thumb: a paper disc with a small sliver of its own.
-class ThumbPainter extends PencilPiecePainter {
-  ThumbPainter(super.style, {required this.accent, this.seed = 6});
-
-  final Color accent;
-  final int seed;
-
-  @override
-  Object get cacheKey => (style, accent, seed);
-
-  @override
-  Offset? get sliverOffset => const Offset(0.5, 1);
-
-  @override
-  Path? draw(Canvas canvas, Size size) {
-    final c = Offset((size.width - 0.5) / 2, (size.height - 1) / 2);
-    final r = size.shortestSide / 2 - 2;
-    final poly = scissorOval(
-      Rect.fromCircle(center: c, radius: r),
-      seed,
-      jitter: 0.4,
-    );
-    final fill = polygonPath(poly);
-    final base = style.isDark ? style.colors.cream : style.colors.card;
-    canvas.drawPath(fill, Paint()..color = Color.lerp(base, accent, 0.15)!);
-    outline(
-      canvas,
-      poly,
-      seed: seed + 1,
-      amp: 0.3,
-      twoPasses: false,
-      gaps: false,
     );
     return fill;
   }

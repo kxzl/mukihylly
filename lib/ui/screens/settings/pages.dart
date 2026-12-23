@@ -46,34 +46,56 @@ class _RowsPage extends StatelessWidget {
 
 /// Keep my mugs safe: what is true now, one button, then the automatic copy,
 /// bringing a copy back and moving to a new phone.
-class SafeScreen extends StatelessWidget {
+class SafeScreen extends StatefulWidget {
   const SafeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => _RowsPage(
-    title: Strings.safeTitle,
-    rows: [
-      const CopyNowRow(),
-      if (BackupScope.autoCopyOf(context).supported) const AutoCopyRow(),
-      RestoreAsideRow(
-        child: NoteRow(
-          title: Strings.importTitle,
-          state: Strings.importState,
-          arrow: true,
-          onTap: () => importBackup(context),
-        ),
-      ),
-      NoteRow(
-        title: Strings.newPhoneTitle,
-        state: Strings.newPhoneState,
-        arrow: true,
-        onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
-      ),
-      const RemindRow(),
-      const BackupSizeRow(),
-      const DataStaysRow(),
-    ],
+  State<SafeScreen> createState() => _SafeScreenState();
+}
+
+class _SafeScreenState extends State<SafeScreen> {
+  /// When the collection could not be read, the way back to the mugs comes
+  /// first. Read once, so the rows do not move while the page is open.
+  late final bool _unread = () {
+    final store = CollectionScope.storeOf(context);
+    return store.readOnly || store.keptBadFile;
+  }();
+
+  /// Counts the kept collections deleted here: the size is measured again.
+  int _deleted = 0;
+
+  Widget _aside(Widget child) => RestoreAsideRow(
+    onDeleted: () => setState(() => _deleted++),
+    child: child,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final bringCopy = NoteRow(
+      title: Strings.importTitle,
+      state: Strings.importState,
+      arrow: true,
+      onTap: () => importBackup(context),
+    );
+    return _RowsPage(
+      title: Strings.safeTitle,
+      rows: [
+        if (_unread) _aside(const SizedBox.shrink()),
+        const CopyNowRow(),
+        if (BackupScope.autoCopyOf(context).supported) const AutoCopyRow(),
+        if (_unread) bringCopy else _aside(bringCopy),
+        NoteRow(
+          title: Strings.newPhoneTitle,
+          state: Strings.newPhoneState,
+          arrow: true,
+          onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
+        ),
+        const RemindRow(),
+        BackupSizeRow(key: ValueKey(_deleted)),
+        const DataStaysRow(),
+      ],
+    );
+  }
 }
 
 /// Pictures and camera: the downloads.
@@ -113,7 +135,7 @@ class LookScreen extends StatelessWidget {
           title: Strings.sceneryTitle,
           state: scene == null
               ? Strings.sceneryRandomState
-              : Strings.sceneryFixedState(scene.title),
+              : Strings.sceneryFixedState(scene.name),
           arrow: true,
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.scenery),
         ),
@@ -158,8 +180,7 @@ class LookScreen extends StatelessWidget {
   }
 }
 
-/// Order and money: what the app opens with, the order, the money and the
-/// camera's own adding.
+/// Order and money: what the app opens with, the order and the money.
 class MyMugsScreen extends StatelessWidget {
   const MyMugsScreen({super.key});
 
@@ -211,18 +232,6 @@ class MyMugsScreen extends StatelessWidget {
           ],
           value: settings.currency,
           onChanged: (v) => change((s) => s.copyWith(currency: v)),
-        ),
-        SettingRow<bool>(
-          title: Strings.scanAutoTitle,
-          state: settings.autoAddScans
-              ? Strings.scanAutoOnState
-              : Strings.scanAutoOffState,
-          options: [
-            SegmentOption(false, Strings.settingOff),
-            SegmentOption(true, Strings.settingOn),
-          ],
-          value: settings.autoAddScans,
-          onChanged: (v) => change((s) => s.copyWith(autoAddScans: v)),
         ),
       ],
     );

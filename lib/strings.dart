@@ -46,10 +46,23 @@ abstract final class Strings {
   static String get back => _t('back', 'Back');
 
   /// A feature that is not built yet.
-  static String get comingLater => _t('comingLater', 'Coming later');
 
   /// Shown while the catalog is read for the first time.
   static String get loading => _t('loading', 'Loading the catalog.');
+
+  /// The phone has no list of mugs yet: the first one comes from the internet.
+  static String get firstListNeedsInternet => _t(
+    'firstListNeedsInternet',
+    'The list of mugs needs internet the first time.',
+  );
+
+  /// Shown while that first list is being fetched.
+  static String get firstListGetting =>
+      _t('firstListGetting', 'Getting the list of mugs.');
+
+  /// Under it, when something is marked already (a copy was brought back).
+  static String get firstListMarksKept =>
+      _t('firstListMarksKept', 'What you have marked is saved on this phone.');
 
   /// A mug id that is not in the catalog.
   static String get mugNotFound =>
@@ -91,16 +104,31 @@ abstract final class Strings {
 
   /// The easter egg shows one of these, picked at random.
   static List<String> get allOwnedQuotes => [
-    'Every mug found and home. Your shelf is now a museum, and you are the '
-        'proud curator.',
-    'Full set! The kettle has been told, and it is already bracing for a lot of '
-        'overtime.',
-    'Complete! The hard part now is choosing which mug gets the first '
-        'coffee tomorrow.',
-    'You have them all. Somewhere, a cupboard door is quietly begging for '
-        'mercy.',
-    'Not a single mug left to hunt. Invite friends over and pretend you are '
-        'not watching how they hold the good ones.',
+    _t(
+      'allOwnedQuote1',
+      'Every mug found and home. Your shelf is now a museum, and you are the '
+          'proud curator.',
+    ),
+    _t(
+      'allOwnedQuote2',
+      'Full set! The kettle has been told, and it is already bracing for a lot '
+          'of overtime.',
+    ),
+    _t(
+      'allOwnedQuote3',
+      'Complete! The hard part now is choosing which mug gets the first coffee '
+          'tomorrow.',
+    ),
+    _t(
+      'allOwnedQuote4',
+      'You have them all. Somewhere, a cupboard door is quietly begging for '
+          'mercy.',
+    ),
+    _t(
+      'allOwnedQuote5',
+      'Not a single mug left to hunt. Invite friends over and pretend you are '
+          'not watching how they hold the good ones.',
+    ),
   ];
 
   /// A number on screen. Locale formats come later.
@@ -110,6 +138,21 @@ abstract final class Strings {
   static String mugCount(int n) => n == 1
       ? _t('mugCountOne', '1 mug')
       : _f('mugCountMany', '{n} mugs', {'n': n});
+
+  /// The mugs of a kept or current collection: the owned ones, and the
+  /// wishlist named apart, so it is never counted as owned.
+  static String mugsHeld(int owned, int wanted) {
+    if (wanted == 0) return mugCount(owned);
+    if (owned == 0) {
+      return _f('mugsOnWishlist', '{mugs} on the wishlist', {
+        'mugs': mugCount(wanted),
+      });
+    }
+    return _f('mugsAndWishlist', '{mugs}, {wanted} on the wishlist', {
+      'mugs': mugCount(owned),
+      'wanted': wanted,
+    });
+  }
 
   /// The year and series of a mug in a list, or null if it has neither.
   static String? mugMeta(int? year, String? series) => switch ((year, series)) {
@@ -131,17 +174,48 @@ abstract final class Strings {
   /// Sticker on a shelf mug that has extra copies: "x2" for two in all.
   static String copiesBadge(int copies) => 'x$copies';
 
-  /// The shelf is filtered to one series: the chip text.
-  static String shelfSeriesFilter(String series) =>
-      _f('shelfSeriesFilter', 'Series: {series}', {'series': series});
+  // The page of one series.
 
-  /// Tooltip of the cross on the series chip.
-  static String get shelfSeriesClear =>
-      _t('shelfSeriesClear', 'Show every series');
+  /// Top of the page of a series: how many of its mugs the user has.
+  static String seriesCount(int owned, int total) => _f(
+    'seriesCount',
+    'You have {owned} of {total}',
+    {'owned': owned, 'total': total},
+  );
 
-  /// The shelf is filtered to a series the user owns no mug of.
-  static String get shelfSeriesEmpty =>
-      _t('shelfSeriesEmpty', 'You do not own a mug from this series yet.');
+  /// The same when none is missing; [total] is at least 2.
+  static String seriesAll(int total) =>
+      _f('seriesAll', 'You have all {total}', {'total': total});
+
+  /// The state of one mug the user does not have, on the page of its series.
+  static String get isMissing => _t('isMissing', 'Missing');
+
+  /// Button over a long series.
+  static String get showOnlyMissing =>
+      _t('showOnlyMissing', 'Show only the missing');
+
+  /// The state after [showOnlyMissing].
+  static String get onlyMissingShown =>
+      _t('onlyMissingShown', 'Only the missing mugs are shown.');
+
+  /// Button on the page of a mug, and the way back from [showOnlyMissing].
+  static String get seeWholeSeries =>
+      _t('seeWholeSeries', 'See the whole series');
+
+  /// Button in Find a mug, when the search names a series.
+  static String seeSeries(String series) =>
+      _f('seeSeries', 'See the whole series: {series}', {'series': series});
+
+  /// Button that opens the page of a missing mug.
+  static String get moreAboutMug => _t('moreAboutMug', 'More about this mug');
+
+  /// The page of a series that is no longer in the catalog.
+  static String get seriesNotFound =>
+      _t('seriesNotFound', 'This series was not found.');
+
+  /// Slip with Undo after a mug was marked on the page of its series.
+  static String toastOwnedName(String name) =>
+      _f('toastOwnedName', '{name} is on the shelf!', {'name': name});
 
   // Mug detail.
 
@@ -218,20 +292,25 @@ abstract final class Strings {
     {'owned': owned, 'total': total},
   );
 
-  /// An amount of money, rounded to whole units, with thousands separated by
-  /// a comma. EUR gets its sign in front, the others their code.
+  /// An amount of money, rounded to whole units. English: "€1,234" and
+  /// "NOK 1,234". The other languages: "1 234 €", with spaces that do not
+  /// break.
   static String money(num amount, DisplayCurrency currency) {
+    final english = L10n.language == 'en';
     final digits = amount.round().abs().toString();
     final grouped = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        grouped.write(english ? ',' : '\u00a0');
+      }
       grouped.write(digits[i]);
     }
     final sign = amount.round() < 0 ? '-' : '';
-    return switch (currency) {
-      DisplayCurrency.eur => '$sign€$grouped',
-      _ => '$sign${currency.code} $grouped',
-    };
+    final euro = currency == DisplayCurrency.eur;
+    if (!english) {
+      return '$sign$grouped\u00a0${euro ? '€' : currency.code}';
+    }
+    return euro ? '$sign€$grouped' : '$sign${currency.code} $grouped';
   }
 
   /// A value the user typed, with its rough amount in the display currency:
@@ -430,7 +509,14 @@ abstract final class Strings {
   /// Body of the confirm dialog of an import.
   static String get importConfirmBody => _t(
     'importConfirmBody',
-    'Your mugs and photos here are replaced by the ones in the copy. You cannot undo this.',
+    'Your mugs and photos here are replaced by the ones in the copy. You can undo this for 30 days.',
+  );
+
+  /// The same on a phone with no mug: nothing is replaced, and there is no
+  /// Undo to promise.
+  static String get importConfirmEmpty => _t(
+    'importConfirmEmpty',
+    'This phone has no mugs yet. You get the mugs and photos in the copy.',
   );
 
   /// Confirm dialog: what the copy holds, in numbers.
@@ -469,6 +555,112 @@ abstract final class Strings {
     {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
   );
 
+  /// Title of the note after a copy replaced the mugs. It waits for an answer.
+  static String get importDoneTitle =>
+      _t('importDoneTitle', 'The copy is back');
+
+  /// On that note: how long the mugs from before are kept, and where.
+  static String importUndoKept(DateTime until) => _f(
+    'importUndoKept',
+    'The mugs you had before are kept at least until {date}. You find them in Settings, under "{page}".',
+    {'date': date(until), 'page': safeTitle},
+  );
+
+  /// Button on that note: the mugs from the copy stay.
+  static String get importKeep => _t('importKeep', 'Keep these');
+
+  /// Settings row and its question: the undo of bringing a copy back.
+  static String get undoRestoreTitle =>
+      _t('undoRestoreTitle', 'Undo: get back the mugs you had before');
+
+  /// The same for the mugs that an Undo replaced.
+  static String get switchBackTitle =>
+      _t('switchBackTitle', 'Get back the mugs you had before you tapped Undo');
+
+  /// Button of that question.
+  static String get switchBackYes => _t('switchBackYes', 'Get them back');
+
+  /// Undo row state: which mugs, and how long they are kept at least. The time
+  /// of day tells two rows of one day apart.
+  static String undoRestoreState(
+    DateTime day,
+    int mugs,
+    DateTime until, {
+    int wanted = 0,
+  }) => _f(
+    'undoRestoreState',
+    'What you had on {date} ({mugs}). Kept at least until {until}.',
+    {
+      'date': dateAndTime(day),
+      'mugs': mugsHeld(mugs, wanted),
+      'until': date(until),
+    },
+  );
+
+  /// What the undo does, also with changes made since.
+  static String undoRestoreBody(
+    DateTime day,
+    int mugs,
+    DateTime until, {
+    int wanted = 0,
+  }) => _f(
+    'undoRestoreBody',
+    'You get back what you had on {date} ({mugs}). The mugs you have now, with your changes, are kept at least until {until}, so you can switch back.',
+    {
+      'date': dateAndTime(day),
+      'mugs': mugsHeld(mugs, wanted),
+      'until': date(until),
+    },
+  );
+
+  /// Undo row state when the promised day is over: they stay until the user
+  /// deletes them (or the app no longer needs them).
+  static String keptPastState(DateTime day, int mugs, {int wanted = 0}) => _f(
+    'keptPastState',
+    'The mugs from before: what you had on {date} ({mugs}). You can delete them if you do not need them.',
+    {'date': dateAndTime(day), 'mugs': mugsHeld(mugs, wanted)},
+  );
+
+  /// Button in that row, and in its question.
+  static String get deleteKept => _t('deleteKept', 'Delete these');
+
+  /// Title of the question.
+  static String get deleteKeptTitle =>
+      _t('deleteKeptTitle', 'Delete these mugs?');
+
+  /// What the delete takes away, and what stays.
+  static String deleteKeptBody(DateTime day, int mugs, {int wanted = 0}) => _f(
+    'deleteKeptBody',
+    'What you had on {date} ({mugs}) is deleted from this phone, with the photos. The mugs you have now stay. This cannot be undone.',
+    {'date': dateAndTime(day), 'mugs': mugsHeld(mugs, wanted)},
+  );
+
+  /// Sticky note after the delete.
+  static String get deleteKeptDone =>
+      _t('deleteKeptDone', 'The mugs from before are deleted.');
+
+  /// Sticky note when the delete failed.
+  static String get deleteKeptFailed =>
+      _t('deleteKeptFailed', 'They could not be deleted. Nothing is changed.');
+
+  /// Sticky note: mugs are being swapped or a copy is being made.
+  static String get mugsBusy =>
+      _t('mugsBusy', 'The app is busy with your mugs. Try again in a moment.');
+
+  /// Sticky note after the undo.
+  static String get undoRestoreDone =>
+      _t('undoRestoreDone', 'You have the mugs from before again.');
+
+  /// Sticky note: no space to bring a copy back or to undo it.
+  static String get phoneFull => _t(
+    'phoneFull',
+    'The phone is full. Nothing is changed. Free some space and try again.',
+  );
+
+  /// Sticky note: a copy is being saved, so the mugs cannot be swapped.
+  static String get copyBusy =>
+      _t('copyBusy', 'A copy is being saved. Try again in a moment.');
+
   /// Notice when the collection file could not be read this session.
   static String get collectionReadOnly => _t(
     'collectionReadOnly',
@@ -491,6 +683,15 @@ abstract final class Strings {
     'Your saved mugs could not be read. They are kept aside on this phone, and My mugs starts empty.',
   );
 
+  /// The card on My mugs when the collection file was damaged and set aside.
+  static String get unreadCardBody => _t(
+    'unreadCardBody',
+    'Your saved mugs could not be read. They are kept on this phone.',
+  );
+
+  /// Button that puts that card away. Nothing is deleted.
+  static String get unreadCardHide => _t('unreadCardHide', 'Hide this message');
+
   /// Notice when a change could not be saved.
   static String get saveFailed =>
       _t('saveFailed', 'Not saved. The phone may be full.');
@@ -504,17 +705,17 @@ abstract final class Strings {
       _t('restoreAsideTitle', 'Bring back the mugs kept aside');
 
   /// Restore row state: when it was set aside and how many mugs it has.
-  static String restoreAsideState(DateTime day, int mugs) => _f(
-    'restoreAsideState',
-    'Kept aside {date}, {mugs}',
-    {'date': date(day), 'mugs': mugCount(mugs)},
-  );
+  static String restoreAsideState(DateTime day, int mugs, {int wanted = 0}) =>
+      _f('restoreAsideState', 'Kept aside {date}, {mugs}', {
+        'date': date(day),
+        'mugs': mugsHeld(mugs, wanted),
+      });
 
   /// Confirm dialog of the restore: what happens.
-  static String restoreAsideBody(int mugs) => _f(
+  static String restoreAsideBody(int mugs, {int wanted = 0}) => _f(
     'restoreAsideBody',
     'This puts back what was kept aside on this phone: {mugs}. The mugs you have now are kept aside too, so you can switch back.',
-    {'mugs': mugCount(mugs)},
+    {'mugs': mugsHeld(mugs, wanted)},
   );
 
   /// Sticky note after the restore.
@@ -582,6 +783,9 @@ abstract final class Strings {
 
   /// Button: turn the automatic copy off.
   static String get copyTurnOff => _t('copyTurnOff', 'Turn off');
+
+  /// The line under the note and the price once they are on the phone.
+  static String get fieldSaved => _t('fieldSaved', 'Saved');
 
   /// Sticky note: a copy was saved.
   static String get copySaved => _t('copySaved', 'Copy saved.');
@@ -655,10 +859,10 @@ abstract final class Strings {
   );
 
   /// Reminder note: ten mugs and no backup yet.
-  static String remindNever(int mugs) => _f(
+  static String remindNever(int mugs, {int wanted = 0}) => _f(
     'remindNever',
-    'Your {mugs} are only on this phone. Save a copy so they survive a lost phone.',
-    {'mugs': mugCount(mugs)},
+    'Only on this phone: {mugs}. Save a copy so they survive a lost phone.',
+    {'mugs': mugsHeld(mugs, wanted)},
   );
 
   /// Reminder note button: make a backup file now.
@@ -686,7 +890,7 @@ abstract final class Strings {
   /// New phone checklist, step 3 (keep the old phone).
   static String get newPhoneStep3 => _t(
     'newPhoneStep3',
-    'On the new phone: open Settings, Keep my mugs safe, Moving to a new phone, and tap Get my mugs back. If your mugs are already there, you are done.',
+    'On the new phone: open Settings, then "Keep my mugs safe" and "Moving to a new phone". Tap "Get my mugs back". If your mugs are already there, you are done.',
   );
 
   /// About: nothing is collected, so a backup is the only way back.
@@ -932,11 +1136,16 @@ abstract final class Strings {
   /// Button that closes a dialog without doing anything.
   static String get dialogCancel => _t('dialogCancel', 'Cancel');
 
-  /// A file size for the user: kilobytes under one megabyte, else megabytes
-  /// with one decimal.
-  static String fileSize(int bytes) => bytes < 1000000
-      ? '${(bytes / 1000).ceil()} KB'
-      : '${(bytes / 1000000).toStringAsFixed(1)} MB';
+  /// A file size for the user in the app language: whole kilobytes under one
+  /// megabyte, else megabytes with one decimal.
+  static String fileSize(int bytes) {
+    final kb = (bytes / 1000).ceil();
+    if (kb < 1000) return _f('kilobytes', '{kb} KB', {'kb': kb});
+    final mb = (bytes / 1000000).toStringAsFixed(1);
+    return _f('megabytes', '{mb} MB', {
+      'mb': L10n.language == 'en' ? mb : mb.replaceFirst('.', ','),
+    });
+  }
 
   /// Settings row and screen title.
   static String get aboutTitle => _t('aboutTitle', 'About Mukihylly');
@@ -999,6 +1208,10 @@ abstract final class Strings {
 
   /// Scenery screen: line under an ink scene.
   static String get sceneryInkNote => _t('sceneryInkNote', 'Ink print');
+
+  /// Scenery screen: the name of the scene with the kick sled and the houses.
+  static String get sceneWinterVillage =>
+      _t('sceneWinterVillage', 'Winter Village');
 
   /// Note shown once when the everyone's scenes unlock. [title] is the scene
   /// names, joined. It says nothing about ratings.
@@ -1135,6 +1348,12 @@ abstract final class Strings {
   static String get noMatchFilters =>
       _t('noMatchFilters', 'No mugs match these filters.');
 
+  /// The wishlist filter with nothing on the wishlist.
+  static String get wishlistEmpty => _t(
+    'wishlistEmpty',
+    'Your wishlist is empty. Tap the heart on a mug to add it.',
+  );
+
   /// Filter chip: no availability filter.
   static String get filterAll => _t('filterAll', 'All');
 
@@ -1174,6 +1393,14 @@ abstract final class Strings {
 
   /// Tooltip of the heart on a mug that is on the wishlist.
   static String get wishRemove => _t('wishRemove', 'Take off my wishlist');
+
+  /// Spoken for the heart in a list row: [wishAdd] with the mug's name.
+  static String wishAddFor(String name) =>
+      _f('wishAddFor', 'Put {name} on my wishlist', {'name': name});
+
+  /// Spoken for the filled heart in a list row.
+  static String wishRemoveFor(String name) =>
+      _f('wishRemoveFor', 'Take {name} off my wishlist', {'name': name});
 
   // Mug detail: marks, value and copies.
 
@@ -1434,6 +1661,10 @@ abstract final class Strings {
     'The camera is switched off for this app. Turn it on in the phone settings to take a photo.',
   );
 
+  /// The button on the camera-off page.
+  static String get captureOpenSettings =>
+      _t('captureOpenSettings', 'Open phone settings');
+
   /// The phone has no usable camera.
   static String get captureNoCamera =>
       _t('captureNoCamera', 'This phone has no camera we can use.');
@@ -1492,6 +1723,12 @@ abstract final class Strings {
   static String get photoNoCutout => _t(
     'photoNoCutout',
     'This phone cannot cut the mug out of the picture. Retake the photo, or use it as it is.',
+  );
+
+  /// Google Play is still fetching what cuts the mug out (my photo).
+  static String get photoGettingReady => _t(
+    'photoGettingReady',
+    'The camera is getting ready. This needs internet. Meanwhile you can use the photo as it is.',
   );
 
   /// The cutout took too long (the model may still be downloading).
@@ -1609,7 +1846,25 @@ abstract final class Strings {
     'This phone cannot cut the mug out of the picture, so the camera cannot recognise it.',
   );
 
+  /// Google Play is still fetching what cuts the mug out (the camera).
+  static String get scanGettingReady => _t(
+    'scanGettingReady',
+    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name and take its photo there.',
+  );
+
   /// The cutout failed on this photo.
+  /// After about two minutes of getting ready, on My photo.
+  static String get photoStillNotReady => _t(
+    'photoStillNotReady',
+    'The camera is still not ready. You can use the photo as it is.',
+  );
+
+  /// The same on the live camera, over the button "Find a mug".
+  static String get scanStillNotReady => _t(
+    'scanStillNotReady',
+    'The camera is still not ready. You can find the mug by name.',
+  );
+
   static String get scanCutoutFailed => _t(
     'scanCutoutFailed',
     'The mug could not be cut out of this photo. Try again.',
@@ -1710,28 +1965,6 @@ abstract final class Strings {
     'Added with the catalog picture: your photo could not be cut out.',
   );
 
-  /// Settings row title.
-  static String get scanAutoTitle =>
-      _t('scanAutoTitle', 'Add sure matches automatically');
-
-  /// Settings row state when automatic add is on.
-  static String get scanAutoOnState => _t(
-    'scanAutoOnState',
-    'A mug the camera is sure of is added at once. Undo stays on screen for a few seconds.',
-  );
-
-  /// Settings row state when automatic add is off.
-  static String get scanAutoOffState => _t(
-    'scanAutoOffState',
-    'The camera asks "Is this the right mug?" before it adds.',
-  );
-
-  /// Chip: a setting is on.
-  static String get settingOn => _t('settingOn', 'On');
-
-  /// Chip: a setting is off.
-  static String get settingOff => _t('settingOff', 'Off');
-
   /// A day, as in "8 Dec 2026". The order and the month names are the
   /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),
   /// `{monthNumber}` and `{year}`.
@@ -1741,6 +1974,14 @@ abstract final class Strings {
     'monthNumber': day.month,
     'year': day.year,
   });
+
+  /// A day and the time of day: `22 Dec 2026 at 10:04`.
+  static String dateAndTime(DateTime at) =>
+      _f('dateTimeFormat', '{date} at {hour}:{minute}', {
+        'date': date(at),
+        'hour': at.hour.toString().padLeft(2, '0'),
+        'minute': at.minute.toString().padLeft(2, '0'),
+      });
 
   /// The twelve short month names, January first, joined by commas.
   static List<String> get _months => _t(

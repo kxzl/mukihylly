@@ -116,8 +116,16 @@ Made by the owner on 2026-12-03 unless noted.
   The page "Keep my mugs safe" says when the last copy was made ("Last copy: never.") and has one main button,
   "Save a copy now"; the automatic copy to a folder is the second choice. After the share sheet closes the app says
   only what it knows: "The copy was made. Check that you can find it." or that it was not sent anywhere. Bringing a
-  copy back asks first with the numbers on the phone and in the copy, and says it cannot be undone: an import keeps no
-  set-aside copy of what it replaces.
+  copy back asks first with the numbers on the phone and in the copy, and says it can be undone for 30 days. After it a
+  note with no time limit says what came back and offers Undo (while a copy is being saved it says so and stays open);
+  the Undo also stays in Settings, "Keep my mugs safe", for at least 30 days, also after the app was closed. Undo swaps:
+  the mugs from the copy, with every change made since, are kept at least 30 days in turn, so nothing is wiped and the
+  user can switch back. Each kept collection has its own row with day, time and number of mugs; one that the button
+  "Undo" replaced has its own title ("Get them back" makes it "Undo" again). Once the promised day is over the row no
+  longer names it: it says these are the mugs from before and that they can be deleted, with a button "Delete these"
+  under the way to bring them back. That asks first (how many mugs, the wishlist named apart, from which day; the
+  photos go too; the mugs in use stay; it cannot be undone), and the coloured button is "Keep these". It refuses, and
+  says so, while a copy is saved or mugs are swapped. A phone that had no mug gets no Undo, and the question there promises none.
   Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
   steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
@@ -225,8 +233,15 @@ Made by the owner on 2026-12-03 unless noted.
   and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
   have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
   opened from the shelf and from Missing, which has no search field of its own.
+- **The page of a series** (owner, 2026-12-22): every mug of one series on shelves, by year, in a place that never
+  changes. A mug the user has stands in full colour with the tick; a missing one is a pale picture in a dashed line, in
+  its own place. Whole name and year under each. The top says "You have 6 of 12". A tap on a mug opens its page; on a
+  missing one a card with "I have it", "I want it", "More about this mug" and Close, and Undo after a mark. Over 12 mugs
+  there is "Show only the missing", with "See the whole series" back in its place. Opened from the series row in
+  Overview, "See the whole series" on the mug page and the series line in Find a mug (from 3 letters of its name); Back
+  returns to where the user was. It replaces the shelf and the Missing list filtered to a series.
 - **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
-  shelf scrolls (on a screen under 480 dp high they scroll with it), also on a shelf filtered to a series. The ghost
+  shelf scrolls (on a screen under 480 dp high they scroll with it). The ghost
   mug stays. The empty shelf has its own two buttons instead of these.
 - **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug and "Add a mug", the empty shelf, the
   camera's download page) and "Find a mug" (shelf, Missing) open the same page, and Back returns to where the
@@ -281,10 +296,8 @@ Made by the owner on 2026-12-03 unless noted.
   without it), "Scan again" and "Search" (the whole catalog by name; a pick there adds the mug and teaches the phone
   like a strip tap). A shutter or gallery photo's "No" lists the others with "None of these"; **"Add with my own photo"** is the optional extra: it cuts the mug
   again from the whole frame at full resolution and keeps the style C bake of it as the mug's photo (baked in the
-  background; the live cut-out if the full cut fails). It does not add by itself unless the setting "Add sure matches
-  automatically" is on (off by default); then a frame that passed the strict rule is baked (style C) and matched
-  again, and added with the catalog picture only when that match also passes the strict rule for the same mug;
-  otherwise, and for a mug that is sure only by its score, it asks. **The phone learns the user's mugs (owner,
+  background; the live cut-out if the full cut fails). It never adds by itself: it asks every time (owner, 2026-12-22;
+  the setting "Add sure matches automatically" is removed, and a stored `autoAddScans` is ignored). **The phone learns the user's mugs (owner,
   2026-12-20, `docs/plans/scan-strip-learn.md`):** when the user says which mug a live look shows (a strip tap, Yes on
   the card, "Add with my own photo", a pick in the top 5), the look's match vector is kept as that mug's own reference
   in `<documents>/personal_refs.bin` (at most 3 a mug, the oldest goes; tied to the model's hash, so a new model drops
@@ -421,7 +434,8 @@ Manifest (`manifest.json`, next to the catalog on the host):
   neither. An app without them, or an old app, ignores the entries. The app downloads a file only when its SHA-256
   differs from the one it installed (or, for a file put there by hand, its size differs), checks size and SHA-256 and
   that the vectors were made with the model (size and the first 8 bytes of its SHA-256, from the vector header), and
-  only then replaces the old files; any failure keeps them. The first download and any model update (about 25 MB) wait
+  only then replaces the old files; any failure keeps them. A download that broke off, also by closing the app, goes
+  on where it stopped (HTTP `Range`, into a part file named after the SHA-256); the same holds for the image and scene packs. A part is dropped when the user cancels, the phone is full, the manifest names other content or the hash is wrong. The first download and any model update (about 25 MB) wait
   for a tap (the camera's page, or Settings, What the camera needs); a new vector file (about 0.5 MB) is fetched by itself after a catalog
   refresh when both files are already there. The app makes its matcher again when the files change (`MatcherHost`): a match that runs finishes on the old one, the next uses the new files, with no restart. A learned reference of another model is dropped.
 - `sponsors` is the list for the "Thank you, sponsors" page (About): `{"schema":1,"updated":"...","sponsors":[{"name":
@@ -549,7 +563,21 @@ counts.
   next start. Its photos go with it, to `set_aside/photos.bad` (same suffix as the file), so nothing done to `photos/` can
   touch them. Settings shows "Restore set-aside collection" when a readable one exists; restoring swaps it and its photos
   with the current ones. Both moves can be killed at any step and are finished at the next start (the order is in
-  `collection_file.dart`); if a move fails, the app saves nothing until the next start. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
+  `collection_file.dart`); if a move fails, the app saves nothing until the next start. Bringing a copy back is the same
+  swap: the replaced collection goes to `set_aside/` with its photos and an `undo.bad.json` mark (same suffix); the scan
+  references go with it. A start deletes a marked collection only when, for 37 days in a row, the collection in use held
+  at least as many mugs, photos, notes and prices. Those days are counted from start to start, at most 7 each, and the
+  count begins again when the clock went back or jumped more than 30 days ahead, so one wrong clock never makes the
+  promised 30 days shorter; while anything there is damaged or cannot be read,
+  no collection is deleted. "Delete these" deletes one marked collection in the same order: its collection file first,
+  in one step, then its photos, scan references and mark. A stop before that step leaves all of it, a stop after it
+  leaves waste that the next start deletes. At that moment, in the queue of saves and swaps, the app looks again whether
+  the file, its day and its mugs are what the user saw and whether the promised day is over. The phone's clock only
+  decides whether the button is there: the question is always asked and names the day the mugs were replaced, never how
+  long ago it was. A collection without a mark stays for good, and an older app version sees a marked one as any
+  other. Whether a file is there is read from a folder listing, which fails when the disk cannot answer: then nothing is
+  moved or deleted, and the next start tries again. While collections swap, no photo is written: a photo being saved is
+  finished first and stays with the collection it was made for. The automatic copy keeps, besides the newest 3 days, the last copy made on or before the day a
   collection was set aside, and names a copy of that day `-reset` so it never replaces the copy made earlier that day.
   Only copies with this install's tag count and are removed.
 - A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told

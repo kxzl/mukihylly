@@ -91,7 +91,10 @@ class FrameMatched extends FrameOutcome {
 
 /// This phone cannot cut a subject out: the live scan cannot work.
 class FrameUnavailable extends FrameOutcome {
-  const FrameUnavailable(super.timings);
+  const FrameUnavailable(super.timings, {this.downloading = false});
+
+  /// Only for now: the model is still on its way ([SegmenterDownloading]).
+  final bool downloading;
 }
 
 /// The matcher or the cut-out failed on this frame; the next frame may work.
@@ -408,8 +411,11 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
         frame: frame,
         region: region,
       );
-    } on SegmenterUnavailable {
-      return FrameUnavailable(timings());
+    } on SegmenterUnavailable catch (e) {
+      return FrameUnavailable(
+        timings(),
+        downloading: e is SegmenterDownloading,
+      );
     } on CutoutFailed catch (e) {
       return FrameEmpty(timings(), 'no subject: ${e.reason}');
     } on TimeoutException {

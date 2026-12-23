@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -21,6 +23,7 @@ import '../../logic/mug_matcher.dart';
 import '../../logic/outline_region.dart';
 import '../../logic/rgba_image.dart';
 import '../../logic/scan_decider.dart';
+import '../../logic/subject_segmenter.dart';
 import '../../models/catalog.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
@@ -30,6 +33,7 @@ import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion_specs.dart';
 import '../motion/page_turn.dart';
+import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../recognition_scope.dart';
 import '../widgets/camera_parts.dart';
@@ -37,9 +41,14 @@ import '../widgets/camera_session.dart';
 import '../widgets/catalog_mug_image.dart';
 import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_outline.dart';
+import '../routes.dart';
+import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
 import 'scan_summary_screen.dart';
+import '../widgets/whole_name.dart';
+
+part 'scan_widgets.dart';
 
 /// Quick scan: the camera looks at the outline all the time, like a code
 /// scanner. Fit one mug in the outline and hold still; the app cuts it out,
@@ -48,8 +57,7 @@ import 'scan_summary_screen.dart';
 /// to the catalog picture. Yes adds it (with its name, year, series and value
 /// from the catalog, the user's own cut-out kept as the photo) and shows an
 /// Undo chip; No shows the five likeliest to pick from, with "None of these".
-/// With the setting "Add sure matches automatically" on, the question is
-/// skipped. If the app is unsure for a few seconds, a strip of the three
+/// It never adds without that question. If the app is unsure for a few seconds, a strip of the three
 /// likeliest mugs shows above the controls, to tap.
 ///
 /// After a mug was dealt with, the same mug is not offered again until the
@@ -70,7 +78,12 @@ class ScanScreen extends StatefulWidget {
     required this.services,
     required this.matcher,
     this.analyzer,
+    this.fromFind = false,
   });
+
+  /// The camera was asked for on the Find page, so "Find by name" on the
+  /// camera-off page goes back there instead of opening a second one.
+  final bool fromFind;
 
   final CaptureServices services;
   final MugMatcher matcher;
@@ -96,13 +109,18 @@ class ScanScreen extends StatefulWidget {
   }
 
   /// The route [open] pushes, or null when this phone cannot scan now.
-  static Route<void>? route(BuildContext context) {
+  static Route<void>? route(BuildContext context, {bool? fromFind}) {
     final services = CaptureScope.of(context);
     final matcher = RecognitionScope.maybeOf(context);
     if (services == null || matcher == null) return null;
     return PageTurnRoute<void>(
       settings: const RouteSettings(name: '/scan'),
-      builder: (_) => ScanScreen(services: services, matcher: matcher),
+      builder: (_) => ScanScreen(
+        services: services,
+        matcher: matcher,
+        fromFind:
+            fromFind ?? ModalRoute.of(context)?.settings.name == AppRoutes.find,
+      ),
     );
   }
 
@@ -188,6 +206,9 @@ class _ScanScreenState extends State<ScanScreen>
   /// until a card, a list or a strip takes over; the camera's frames do not
   /// take it away.
   String? _notice;
+
+  /// `Mug.nameJoints` of the mug that [_notice] names, if it names one.
+  List<String>? _noticeJoints;
   Timer? _noticeTimer;
 
   /// Why the live view does not look at frames, or null. Shown when there is
@@ -199,11 +220,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The likely mugs to pick from, and what they are for, or null.
   List<Mug>? _choices;
-  Uint8List? _choicePng;
 
   /// The picture of the list is a gallery photo ([_Confirm.gallery]).
   bool _choiceGallery = false;
-  RgbaImage? _choiceCutout;
 
   /// The open "Is this the right mug?" card, or null.
   _Confirm? _confirm;
@@ -244,9 +263,6 @@ class _ScanScreenState extends State<ScanScreen>
 
   final FrameGate _gate = FrameGate();
   final ScanDecider _decider = ScanDecider(
-    oneLookScore:
-        double.tryParse(const String.fromEnvironment('MUKI_ASK_SCORE')) ??
-        ScanDecider.defaultOneLookScore,
     personalAskScore: kLiveSegmentation
         ? ScanDecider.personalAskScoreCutout
         : ScanDecider.defaultPersonalAskScore,
@@ -289,6 +305,22 @@ class _ScanScreenState extends State<ScanScreen>
   /// frames do not count either way: the matcher never saw them.
   int _failedLooks = 0;
   int _startFailures = 0;
+
+  /// True while Google Play fetches what cuts the mug out: the screen says so,
+  /// asks every [moduleCheckEvery] and goes on by itself.
+  bool _gettingReady = false;
+  Timer? _moduleTimer;
+
+  static const Duration moduleCheckEvery = Duration(seconds: 3);
+
+  /// Checks made on this page. After [moduleSlowAfter] of them, about two
+  /// minutes, the text says it is still not ready.
+  int _moduleChecks = 0;
+  static const int moduleSlowAfter = 40;
+
+  String get _waitText => _moduleChecks < moduleSlowAfter
+      ? Strings.scanGettingReady
+      : Strings.scanStillNotReady;
 
   /// What needs time (Google Play fetching the cut-out model) may work a
   /// little later; what is really broken is not tried for ever.
@@ -345,9 +377,68 @@ class _ScanScreenState extends State<ScanScreen>
     // mug (the first match on the phone took 600 ms, later ones 270).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(widget.services.pipeline.segmenter.warmUp());
+      unawaited(_warmSegmenter());
       unawaited(_warmMatcher());
     });
+  }
+
+  /// Warms the segmenter up, and says at once when it is not there yet: a
+  /// look, which would find out too, needs a mug held still first.
+  Future<void> _warmSegmenter() async {
+    final segmenter = widget.services.pipeline.segmenter;
+    await segmenter.warmUp();
+    if (!mounted || segmenter is! CheckableSegmenter) return;
+    if (await segmenter.check() == SegmenterState.downloading && mounted) {
+      _waitForModule();
+    }
+  }
+
+  void _waitForModule() {
+    _noticeTimer?.cancel();
+    _retryTimer?.cancel();
+    _update(() {
+      _gettingReady = true;
+      _unavailable = true;
+      _notice = null;
+      _offReason = _waitText;
+    });
+    _armModuleTimer();
+  }
+
+  void _armModuleTimer() {
+    _moduleTimer?.cancel();
+    // Nothing is asked in the background: the return to the app asks.
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return;
+    _moduleTimer = Timer(moduleCheckEvery, () {
+      _moduleChecks++;
+      _checkModule();
+    });
+  }
+
+  Future<void> _checkModule() async {
+    _moduleTimer?.cancel();
+    final segmenter = widget.services.pipeline.segmenter;
+    // One that cannot be asked is simply tried again.
+    final state = segmenter is CheckableSegmenter
+        ? await segmenter.check()
+        : SegmenterState.ready;
+    if (!mounted || !_gettingReady) return;
+    switch (state) {
+      case SegmenterState.downloading:
+        if (_offReason != _waitText) setState(() => _offReason = _waitText);
+        _armModuleTimer();
+      case SegmenterState.ready:
+        _gettingReady = false;
+        _retries = 0;
+        setState(() => _offReason = null);
+        _lookAgain();
+      case SegmenterState.unavailable:
+        setState(() {
+          _gettingReady = false;
+          _offReason = Strings.scanNoCutout;
+        });
+    }
   }
 
   /// Loads the on-device model before the first real look.
@@ -372,23 +463,15 @@ class _ScanScreenState extends State<ScanScreen>
     _undoTimer?.cancel();
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
+    _moduleTimer?.cancel();
     widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
     disposeCamera();
     super.dispose();
   }
 
-  /// True from the camera's opening until it was zoomed for the scan: a
-  /// camera opened again (after the app was away) starts unzoomed.
-  bool _zoomDue = true;
-
   @override
   void cameraPhaseChanged() {
-    if (phase == CameraPhase.opening) _zoomDue = true;
-    if (phase == CameraPhase.ready && _zoomDue) {
-      _zoomDue = false;
-      unawaited(_camera.setZoom(ScanCamera.zoom));
-    }
     _syncStream();
   }
 
@@ -424,7 +507,10 @@ class _ScanScreenState extends State<ScanScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed && _unavailable) {
+    if (state != AppLifecycleState.resumed) _moduleTimer?.cancel();
+    if (state == AppLifecycleState.resumed && _gettingReady) {
+      unawaited(_checkModule());
+    } else if (state == AppLifecycleState.resumed && _unavailable) {
       _retries = 0;
       _lookAgain();
     }
@@ -607,8 +693,8 @@ class _ScanScreenState extends State<ScanScreen>
         final last = decision.pill == ScanPill.done && decision.sureId == null;
         _seenAt = last ? null : _seenAt ?? started;
         _apply(decision, outcome);
-      case FrameUnavailable():
-        _stopLooking(Strings.scanNoCutout);
+      case FrameUnavailable(:final downloading):
+        downloading ? _waitForModule() : _stopLooking(Strings.scanNoCutout);
       case FrameFailed(:final why):
         diagnostics?.event('live frame failed: $why');
         if (++_failedLooks >= maxFailedLooks) {
@@ -670,24 +756,7 @@ class _ScanScreenState extends State<ScanScreen>
       setState(() => _pill = ScanPill.fit);
       return;
     }
-    // The setting "Add sure matches automatically" adds at once, with the
-    // catalog picture, only a frame that passed the strict auto-add rule; a
-    // mug that is sure only by score (two frames over the ask score) asks.
-    if (CollectionScope.of(context).settings.autoAddScans &&
-        matched.result.autoAdd &&
-        matched.result.top.first.mugId == sure) {
-      unawaited(_addLive(mug, matched));
-    } else {
-      _ask(mug, matched);
-    }
-  }
-
-  static bool _hasAlpha(RgbaImage image) {
-    final px = image.pixels;
-    for (var i = 3; i < px.length; i += 4) {
-      if (px[i] != 255) return true;
-    }
-    return false;
+    _ask(mug, matched);
   }
 
   /// Logs how long the mug in the outline waited for its first answer, and
@@ -699,6 +768,14 @@ class _ScanScreenState extends State<ScanScreen>
       'first $what at ${DateTime.now().difference(seen).inMilliseconds} ms',
     );
     _seenAt = null;
+  }
+
+  static bool _hasAlpha(RgbaImage image) {
+    final px = image.pixels;
+    for (var i = 3; i < px.length; i += 4) {
+      if (px[i] != 255) return true;
+    }
+    return false;
   }
 
   void _ask(Mug mug, FrameMatched matched) {
@@ -713,54 +790,6 @@ class _ScanScreenState extends State<ScanScreen>
         live: matched,
       );
     });
-  }
-
-  /// Adds [mug] from the live loop with the catalog picture, the screen busy
-  /// meanwhile, once the style C bake of the cut-out says the same: the
-  /// auto-add rule was fitted on bakes, the loop matches a faster picture.
-  /// If the bake disagrees (another mug, or not sure), the card asks.
-  Future<void> _addLive(Mug mug, FrameMatched matched) async {
-    _logFirst('add');
-    _update(() => _working = true);
-    var sure = false;
-    try {
-      // A box-crop look has no cut-out to bake: cut the mug out of the
-      // frame first, as for the user's own photo.
-      var cut = matched.cutout;
-      final frame = matched.frame;
-      final region = matched.region;
-      if (!_hasAlpha(cut) && frame != null && region != null) {
-        cut = await _analyzer.cutPhoto(frame, region) ?? cut;
-        // The cut can take seconds: a screen left meanwhile has cancelled
-        // its bakes, so none may start now (review of #157).
-        if (!mounted) return;
-      }
-      final r = await widget.services.pipeline.bakeCutout(
-        cut,
-        seedName: 'scan-check-${_seq++}',
-      );
-      if (r is PhotoReady && r.cutout) {
-        final again = await widget.matcher.match(r.png);
-        diagnostics?.event(
-          'auto check on the bake: ${again.top.firstOrNull?.mugId} '
-          'auto ${again.autoAdd}',
-        );
-        sure = again.autoAdd && again.top.firstOrNull?.mugId == mug.id;
-      }
-    } catch (e) {
-      diagnostics?.event('auto check failed: $e');
-    }
-    if (!mounted) return;
-    if (!sure) {
-      _update(() => _working = false);
-      _ask(mug, matched);
-      return;
-    }
-    try {
-      await _addMug(mug, live: matched);
-    } finally {
-      if (mounted) _update(() => _working = false);
-    }
   }
 
   // ------------------------------------------------------------ a one-off scan
@@ -828,8 +857,19 @@ class _ScanScreenState extends State<ScanScreen>
           _say(Strings.scanRefused);
         case PhotoTimedOut():
           _say(Strings.scanSlow);
-        case PhotoUnavailable():
-          _say(Strings.scanNoCutout);
+        case PhotoUnavailable(:final downloading):
+          if (!downloading) {
+            _say(Strings.scanNoCutout);
+          } else {
+            _waitForModule();
+            // The photo tried is not kept: say that nothing came of it. With
+            // the camera off, the wait itself is told only here.
+            _say(
+              phase == CameraPhase.failed
+                  ? _waitText
+                  : Strings.scanCutoutFailed,
+            );
+          }
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);
       }
@@ -845,16 +885,18 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  void _say(String message) {
+  void _say(String message, {List<String>? joints}) {
     _noticeTimer?.cancel();
     _noticeTimer = Timer(noticeHold, () {
       if (mounted) setState(() => _notice = null);
     });
-    setState(() => _notice = message);
+    setState(() {
+      _notice = message;
+      _noticeJoints = joints;
+    });
   }
 
-  /// The manual path's answer: a sure match asks "Is this the right mug?" (or
-  /// is added at once with the setting "Add sure matches automatically"), else
+  /// The manual path's answer: a sure match asks "Is this the right mug?", else
   /// the list.
   Future<void> _match(Uint8List png, {required bool gallery}) async {
     final MatchResult result;
@@ -878,25 +920,15 @@ class _ScanScreenState extends State<ScanScreen>
       _say(Strings.scanNoMatch);
     } else if (_photoRule.asksOnOneLook(result) &&
         result.top.first.mugId == mugs.first.id) {
-      if (result.autoAdd && CollectionScope.of(context).settings.autoAddScans) {
-        await _addMug(mugs.first, gallery: gallery);
-      } else {
-        _holdUndo(true);
-        _update(
-          () => _confirm = _Confirm(
-            mugs.first,
-            result,
-            png: png,
-            gallery: gallery,
-          ),
-        );
-      }
+      _holdUndo(true);
+      _update(
+        () =>
+            _confirm = _Confirm(mugs.first, result, png: png, gallery: gallery),
+      );
     } else {
       _update(() {
         _choices = mugs;
-        _choicePng = png;
         _choiceGallery = gallery;
-        _choiceCutout = null;
         _choiceVector = null;
       });
       _holdUndo(true);
@@ -937,7 +969,7 @@ class _ScanScreenState extends State<ScanScreen>
     }
     if (adder.owns(mug.id)) {
       if (adder.atCopyLimit(mug.id)) {
-        _say(Strings.scanCopyLimit(mug.localName));
+        _say(Strings.scanCopyLimit(mug.localName), joints: mug.nameJoints);
         return;
       }
       _update(() => _asking = true);
@@ -947,6 +979,16 @@ class _ScanScreenState extends State<ScanScreen>
         more = await showPencilConfirm(
           context,
           title: Strings.scanHaveTitle(mug.localName),
+          heading: Builder(
+            builder: (context) => Semantics(
+              header: true,
+              child: WholeName(
+                Strings.scanHaveTitle(mug.localName),
+                joints: mug.nameJoints,
+                style: context.pencil.sectionTitle,
+              ),
+            ),
+          ),
           message: Strings.scanHaveBody,
           confirmLabel: Strings.scanHaveYes,
           cancelLabel: Strings.scanHaveNo,
@@ -1178,7 +1220,6 @@ class _ScanScreenState extends State<ScanScreen>
       _openChoices(
         c.result,
         cutout: c.cutout,
-        png: c.png,
         gallery: c.gallery,
         except: {c.mug.id},
       );
@@ -1270,7 +1311,6 @@ class _ScanScreenState extends State<ScanScreen>
   void _openChoices(
     MatchResult result, {
     RgbaImage? cutout,
-    Uint8List? png,
     bool gallery = false,
     Set<String> except = const {},
   }) {
@@ -1285,9 +1325,7 @@ class _ScanScreenState extends State<ScanScreen>
       _strip = const [];
       _stripResult = null;
       _choices = mugs;
-      _choicePng = png;
       _choiceGallery = gallery;
-      _choiceCutout = cutout;
       // Only a live look (it has a cut-out): a shutter or gallery picture is
       // not what the live scan sees.
       _choiceVector = cutout != null ? result.vector : null;
@@ -1317,15 +1355,12 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _choose(Mug mug) async {
-    final png = _choicePng;
-    final cutout = _choiceCutout;
     final vector = _choiceVector;
     final gallery = _choiceGallery;
-    if (png == null && cutout == null) return;
+    // A second tap on the closing list.
+    if (_choices == null) return;
     _update(() {
       _choices = null;
-      _choicePng = null;
-      _choiceCutout = null;
       _choiceVector = null;
       _working = true;
     });
@@ -1340,8 +1375,6 @@ class _ScanScreenState extends State<ScanScreen>
   void _noneOfThese() {
     _update(() {
       _choices = null;
-      _choicePng = null;
-      _choiceCutout = null;
       _choiceVector = null;
     });
     _holdUndo(false);
@@ -1372,6 +1405,17 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   void _close() => unawaited(_afterBakes(() => Navigator.of(context).pop()));
+
+  /// The other way to add a mug, from the camera-off page. Find takes this
+  /// page's place; mugs added from gallery photos are saved already.
+  void _findByName() => unawaited(
+    _afterBakes(() {
+      final navigator = Navigator.of(context);
+      widget.fromFind
+          ? navigator.pop()
+          : navigator.pushReplacementNamed(AppRoutes.find);
+    }),
+  );
 
   void _done() {
     if (_added.isEmpty) return _close();
@@ -1414,12 +1458,63 @@ class _ScanScreenState extends State<ScanScreen>
     // Reading the catalog here rebuilds the screen when it loads.
     CatalogScope.of(context);
     final busy = _busy;
-    final status = _status;
+    final undoable = _undoable;
+    final undoMug = undoable == null ? null : _mug(undoable.mugId);
+    final confirm = _confirm;
+    // The Undo chip is away while a question or a list is open, which it
+    // would cover; its clock is held meanwhile ([_holdUndo]).
+    final showUndo =
+        undoMug != null && confirm == null && _choices == null && !_searching;
+    var status = _status;
+    final chip = showUndo
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            child: _UndoChip(mug: undoMug, copy: undoable!.copy, onUndo: _undo),
+          )
+        : null;
+    // With the likely mugs on screen the chip scrolls with them, and the hint
+    // gives its room away: nothing is looked for while they show.
+    final chipInList =
+        chip != null &&
+        !busy &&
+        _strip.isNotEmpty &&
+        phase == CameraPhase.ready;
+    if (chipInList && _notice == null && _pill == ScanPill.fit) status = null;
     final base = switch (phase) {
+      CameraPhase.failed => const SizedBox.shrink(),
+      CameraPhase.opening => const CameraOpening(),
+      _ => _Viewfinder(
+        gateway: _camera,
+        locked: _pill == ScanPill.looking || _pill == ScanPill.done,
+        onSize: (size) => _view = size,
+      ),
+    };
+    // With the camera off, that it is getting ready is beside the point.
+    final offNote = _gettingReady && _notice == null && !_working
+        ? null
+        : status;
+    // Below the top bar: the live controls, or why there is no camera.
+    final controls = switch (phase) {
+      // The status shows here too, so the gallery path has feedback.
+      // The top bar has the Close button.
       CameraPhase.failed => CameraProblem(
         failure: failure,
-        onClose: _close,
+        note: offNote == null
+            ? null
+            : _StatusCard(
+                text: offNote.$1,
+                joints: offNote.$1 == _notice ? _noticeJoints : null,
+                working: offNote.$2 && !_asking,
+              ),
         extra: [
+          PencilButton(
+            key: const ValueKey('scan-find'),
+            glyph: PencilGlyph.search,
+            index: 2,
+            primary: false,
+            onPressed: _findByName,
+            label: Strings.addListTitle,
+          ),
           PencilButton(
             key: const ValueKey('scan-gallery'),
             index: 1,
@@ -1429,21 +1524,23 @@ class _ScanScreenState extends State<ScanScreen>
           ),
         ],
       ),
-      CameraPhase.opening => const CameraOpening(),
-      _ => _Viewfinder(
-        gateway: _camera,
+      CameraPhase.opening =>
+        status == null
+            ? null
+            : _StatusPill(text: status.$1, working: status.$2 && !_asking),
+      _ => _Controls(
         busy: busy,
         status: status,
         strip: busy ? const [] : _strip,
-        locked: _pill == ScanPill.looking || _pill == ScanPill.done,
+        undo: chipInList ? chip : null,
         fake: widget.matcher is FakeMugMatcher,
-        onSize: (size) => _view = size,
         onShoot: _shoot,
         onGallery: busy ? null : _pickFromGallery,
         onStrip: _pickFromStrip,
         onScanAgain: _scanAgain,
         onMore: _more,
         onSearch: _openSearch,
+        onFindByName: _gettingReady && !busy ? _findByName : null,
       ),
     };
     // The readout covers the view: on only when asked for with
@@ -1452,9 +1549,6 @@ class _ScanScreenState extends State<ScanScreen>
     final diagnosticsReadout = const bool.fromEnvironment('MUKI_DIAG_OVERLAY')
         ? widget.services.diagnostics
         : null;
-    final undoable = _undoable;
-    final undoMug = undoable == null ? null : _mug(undoable.mugId);
-    final confirm = _confirm;
     // The back gesture does what the close button does: it waits for the
     // photo bake of the last add, so the mug keeps its own picture.
     return PopScope(
@@ -1462,961 +1556,99 @@ class _ScanScreenState extends State<ScanScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: Scaffold(
-        backgroundColor: colors.inkFixed,
-        body: SafeArea(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              base,
-              // Only in a phone test build; below the buttons and the undo chip.
-              if (diagnosticsReadout != null)
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSizes.tap + AppSpacing.m + 80,
-                    ),
-                    child: FractionallySizedBox(
-                      widthFactor: 0.6,
-                      child: DiagnosticsPanel(diagnostics: diagnosticsReadout),
-                    ),
-                  ),
-                ),
-              // Without the live view (the camera is off or opening) the status
-              // still shows, so the gallery path has feedback.
-              if (status != null &&
-                  (phase == CameraPhase.opening || phase == CameraPhase.failed))
-                _StatusPill(text: status.$1, working: status.$2 && !_asking),
-              if (_choices case final List<Mug> mugs)
-                _ChoiceSheet(mugs: mugs, onPick: _choose, onNone: _noneOfThese),
-              if (_searching)
-                _SearchSheet(onPick: _pickFromSearch, onClose: _closeSearch),
-              if (confirm != null)
-                _ConfirmCard(
-                  data: confirm,
-                  onYes: _confirmYes,
-                  onNo: _confirmNo,
-                  onOwn: _confirmOwn,
-                ),
-              _TopBar(
-                count: _added.length,
-                onClose: _close,
-                onDone: busy ? null : _done,
-              ),
-              if (undoable != null && undoMug != null)
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSizes.tap + AppSpacing.m,
-                      left: AppSpacing.m,
-                      right: AppSpacing.m,
-                    ),
-                    child: _UndoChip(
-                      mug: undoMug,
-                      copy: undoable.copy,
-                      onUndo: _undo,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The close button, the running count and Done.
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.count,
-    required this.onClose,
-    required this.onDone,
-  });
-
-  final int count;
-  final VoidCallback onClose;
-  final VoidCallback? onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s),
-        child: Row(
-          spacing: AppSpacing.s,
-          children: [
-            CameraCloseButton(onClose: onClose),
-            Expanded(
-              child: count == 0
-                  ? const SizedBox.shrink()
-                  : Center(
-                      heightFactor: 1,
-                      child: Semantics(
-                        liveRegion: true,
-                        child: PencilTag(
-                          key: const ValueKey('scan-count'),
-                          label: Strings.scanCount(count),
-                          hanging: false,
-                        ),
-                      ),
-                    ),
-            ),
-            PencilButton(
-              key: const ValueKey('scan-done'),
-              onPressed: onDone,
-              label: Strings.scanDone,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The preview with the outline, the status pill, the strip of likely mugs and
-/// the controls: a small gallery button, a small shutter, the fake badge.
-class _Viewfinder extends StatelessWidget {
-  const _Viewfinder({
-    required this.gateway,
-    required this.busy,
-    required this.status,
-    required this.strip,
-    required this.locked,
-    required this.fake,
-    required this.onSize,
-    required this.onShoot,
-    required this.onGallery,
-    required this.onStrip,
-    required this.onScanAgain,
-    required this.onMore,
-    required this.onSearch,
-  });
-
-  final CameraGateway gateway;
-  final bool busy;
-
-  /// The pill's text and whether it is the "working" one, or null for none.
-  final (String, bool)? status;
-
-  /// The likely mugs to tap, best first, or none.
-  final List<Mug> strip;
-
-  /// True while a mug is in the outline and being dealt with: the outline
-  /// takes the lamp colour.
-  final bool locked;
-
-  /// A fake matcher is on (a debug build): say so on screen.
-  final bool fake;
-
-  /// Told the size of the view, which the live loop maps the outline with.
-  final ValueChanged<Size> onSize;
-  final VoidCallback onShoot;
-  final VoidCallback? onGallery;
-  final ValueChanged<Mug> onStrip;
-  final VoidCallback onScanAgain;
-  final VoidCallback onMore;
-  final VoidCallback onSearch;
-
-  /// The small shutter: a fallback, not the main way in.
-  static const double _shutter = 48;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        CameraPreviewFill(gateway: gateway),
-        LayoutBuilder(
-          builder: (context, box) {
-            final size = Size(box.maxWidth, box.maxHeight);
-            onSize(size);
-            final rect = OutlineGeometry.outlineRect(size);
-            return Stack(
+      child: CameraBars(
+        child: Scaffold(
+          backgroundColor: colors.inkFixed,
+          body: SafeArea(
+            child: CustomMultiChildLayout(
+              delegate: _UnderBar(),
               children: [
-                Positioned.fromRect(
-                  rect: rect,
-                  child: IgnorePointer(
-                    child: MugOutline(
-                      width: rect.width,
-                      color: locked ? colors.lamp : null,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.l),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.s,
-              children: [
-                if (status case (final String text, final bool working))
-                  _Pill(text: text, working: working),
-                if (strip.isNotEmpty)
-                  _Strip(
-                    mugs: strip,
-                    onPick: onStrip,
-                    onMore: onMore,
-                    onSearch: onSearch,
-                    onAgain: onScanAgain,
-                  ),
-                SizedBox(
-                  height: _shutter,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: AppSpacing.s),
-                            child: PencilButton(
-                              key: const ValueKey('scan-gallery'),
-                              index: 1,
-                              primary: false,
-                              onPressed: onGallery,
-                              label: Strings.scanGallery,
-                            ),
+                LayoutId(id: _Slot.view, child: base),
+                // Only in a phone test build; below the buttons and the undo chip.
+                if (diagnosticsReadout != null)
+                  LayoutId(
+                    id: _Slot.readout,
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 80),
+                        child: FractionallySizedBox(
+                          widthFactor: 0.6,
+                          child: DiagnosticsPanel(
+                            diagnostics: diagnosticsReadout,
                           ),
                         ),
                       ),
-                      CaptureShutter(
-                        enabled: !busy,
-                        onPressed: onShoot,
-                        size: _shutter,
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: fake
-                              ? const Padding(
-                                  padding: EdgeInsets.only(right: AppSpacing.s),
-                                  // Developer text, English only: a debug
-                                  // build with a fake matcher adds random mugs.
-                                  child: PencilTag(
-                                    key: ValueKey('scan-fake-badge'),
-                                    label: 'FAKE MATCHER',
-                                    hanging: false,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                if (controls != null)
+                  LayoutId(id: _Slot.controls, child: controls),
+                if (_choices != null || _searching || confirm != null)
+                  LayoutId(
+                    id: _Slot.scrim,
+                    child: _Scrim(
+                      // A touch beside a list closes it; the question stays.
+                      onTap: confirm != null
+                          ? null
+                          : _searching
+                          ? _closeSearch
+                          : _noneOfThese,
+                      scrimKey: _searching || confirm != null
+                          ? null
+                          : const ValueKey('scan-scrim'),
+                    ),
+                  ),
+                if (_choices case final List<Mug> mugs)
+                  LayoutId(
+                    id: _Slot.choices,
+                    child: _ChoiceSheet(
+                      mugs: mugs,
+                      onPick: _choose,
+                      onNone: _noneOfThese,
+                    ),
+                  ),
+                if (_searching)
+                  LayoutId(
+                    id: _Slot.search,
+                    child: _SearchSheet(
+                      onPick: _pickFromSearch,
+                      onClose: _closeSearch,
+                    ),
+                  ),
+                if (confirm != null)
+                  LayoutId(
+                    id: _Slot.confirm,
+                    child: _ConfirmCard(
+                      data: confirm,
+                      onYes: _confirmYes,
+                      onNo: _confirmNo,
+                      onOwn: _confirmOwn,
+                    ),
+                  ),
+                LayoutId(
+                  id: _Slot.bar,
+                  child: _TopBar(
+                    count: _added.length,
+                    // Very large text: the question and the likely mugs need
+                    // the line the count takes.
+                    quiet:
+                        _isCompact(context) && (confirm != null || chipInList),
+                    onClose: _close,
+                    onDone: busy ? null : _done,
+                    // With no camera and nothing added, Done is a second Close.
+                    showDone: phase != CameraPhase.failed || _added.isNotEmpty,
                   ),
                 ),
+                if (chip != null && !chipInList)
+                  LayoutId(
+                    id: _Slot.undo,
+                    child: Align(alignment: Alignment.topCenter, child: chip),
+                  ),
               ],
             ),
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// The status line of the live view: a hint ("Fit a mug in the outline"),
-/// "Hold still", "Looking...", or why the last photo added nothing.
-class _Pill extends StatelessWidget {
-  const _Pill({required this.text, required this.working});
-
-  final String text;
-  final bool working;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: PencilCard(
-        key: ValueKey(
-          working
-              ? 'scan-working'
-              : text == Strings.scanHint
-              ? 'scan-hint'
-              : 'scan-notice',
-        ),
-        carriesText: false,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.m,
-          vertical: AppSpacing.s,
-        ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
       ),
-    );
-  }
-}
-
-/// The live strip: the three likeliest mugs as catalog pictures with their
-/// names, to tap, "More", "Scan again" and "Search". Frozen: the loop does not look
-/// while it shows.
-class _Strip extends StatelessWidget {
-  const _Strip({
-    required this.mugs,
-    required this.onPick,
-    required this.onMore,
-    required this.onSearch,
-    required this.onAgain,
-  });
-
-  final List<Mug> mugs;
-  final ValueChanged<Mug> onPick;
-  final VoidCallback onMore;
-  final VoidCallback onSearch;
-  final VoidCallback onAgain;
-
-  static const double _picture = 56;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
-      child: PencilCard(
-        key: const ValueKey('scan-strip'),
-        carriesText: false,
-        padding: const EdgeInsets.all(AppSpacing.s),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(Strings.scanMaybe, style: text.labelLarge),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.s,
-              children: [
-                for (final mug in mugs)
-                  Flexible(
-                    child: PencilCard(
-                      key: ValueKey('scan-strip-${mug.id}'),
-                      onTap: () => onPick(mug),
-                      semanticLabel: mug.localName,
-                      padding: const EdgeInsets.all(AppSpacing.xs),
-                      child: SizedBox(
-                        width: _picture + AppSpacing.m,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CatalogMugImage(mug: mug, size: _picture),
-                            Text(
-                              mug.localName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: text.labelSmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.s,
-              runSpacing: AppSpacing.xs,
-              children: [
-                PencilButton(
-                  key: const ValueKey('scan-more'),
-                  primary: false,
-                  onPressed: onMore,
-                  label: Strings.scanMore,
-                ),
-                PencilButton(
-                  key: const ValueKey('scan-again'),
-                  primary: false,
-                  onPressed: onAgain,
-                  label: Strings.scanAgain,
-                ),
-                PencilButton(
-                  key: const ValueKey('scan-search'),
-                  primary: false,
-                  onPressed: onSearch,
-                  label: Strings.scanSearch,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "Is this the right mug?": the user's own cut-out on one side and the
-/// catalog picture on the other, the name, year and series, "Yes, add" and
-/// "No". A dimmed screen behind; nothing happens until one is tapped.
-class _ConfirmCard extends StatelessWidget {
-  const _ConfirmCard({
-    required this.data,
-    required this.onYes,
-    required this.onNo,
-    required this.onOwn,
-  });
-
-  final _Confirm data;
-  final VoidCallback onYes;
-  final VoidCallback onNo;
-
-  /// "Add with my photo": the optional extra; "Yes, add" uses the catalog
-  /// picture.
-  final VoidCallback onOwn;
-
-  static const double _picture = 132;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final mug = data.mug;
-    final meta = Strings.mugMeta(mug.year, mug.localSeries);
-    Widget side(String label, Widget picture) => Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.xs,
-      children: [
-        SizedBox(width: _picture, height: _picture, child: picture),
-        Text(label, style: text.labelMedium),
-      ],
-    );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s),
-            child: PencilCard(
-              key: const ValueKey('scan-confirm'),
-              carriesText: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s,
-                children: [
-                  // Read out when the card opens: the question with the name,
-                  // so a screen reader user hears which mug it is about.
-                  Semantics(
-                    key: const ValueKey('scan-confirm-question'),
-                    header: true,
-                    liveRegion: true,
-                    label: Strings.scanConfirmSpoken(mug.localName),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        Strings.scanConfirmTitle,
-                        textAlign: TextAlign.center,
-                        style: text.titleMedium,
-                      ),
-                    ),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      side(
-                        Strings.scanConfirmYours,
-                        _CutoutView(
-                          key: const ValueKey('scan-confirm-yours'),
-                          image: data.cutout,
-                          png: data.png,
-                        ),
-                      ),
-                      side(
-                        Strings.scanConfirmCatalog,
-                        CatalogMugImage(
-                          key: const ValueKey('scan-confirm-catalog'),
-                          mug: mug,
-                          size: _picture,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    mug.localName,
-                    textAlign: TextAlign.center,
-                    style: text.titleSmall,
-                  ),
-                  if (meta != null)
-                    Text(
-                      meta,
-                      textAlign: TextAlign.center,
-                      style: text.bodySmall,
-                    ),
-                  SuggestedPrice(
-                    key: const ValueKey('scan-confirm-price'),
-                    mug: mug,
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium,
-                  ),
-                  Row(
-                    spacing: AppSpacing.s,
-                    children: [
-                      Expanded(
-                        child: PencilButton(
-                          key: const ValueKey('scan-confirm-no'),
-                          index: 1,
-                          primary: false,
-                          onPressed: onNo,
-                          label: Strings.scanConfirmNo,
-                        ),
-                      ),
-                      Expanded(
-                        child: PencilButton(
-                          key: const ValueKey('scan-confirm-yes'),
-                          onPressed: onYes,
-                          label: Strings.scanConfirmYes,
-                        ),
-                      ),
-                    ],
-                  ),
-                  PencilButton(
-                    key: const ValueKey('scan-confirm-own'),
-                    index: 2,
-                    primary: false,
-                    onPressed: onOwn,
-                    label: Strings.scanConfirmOwn,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A cut-out picture from plain pixels, drawn fitted in its box. It turns the
-/// pixels into an engine image once, off the UI thread.
-class _CutoutView extends StatefulWidget {
-  const _CutoutView({super.key, this.image, this.png})
-    : assert(image != null || png != null);
-
-  /// Plain pixels, or a finished PNG.
-  final RgbaImage? image;
-  final Uint8List? png;
-
-  @override
-  State<_CutoutView> createState() => _CutoutViewState();
-}
-
-class _CutoutViewState extends State<_CutoutView> {
-  ui.Image? _image;
-  bool _gone = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final src = widget.image;
-    if (src == null) return;
-    unawaited(_load(src));
-  }
-
-  /// The engine reads the pixels premultiplied. Up to 640x640 pixels: done
-  /// in slices between frames, not in one block in initState.
-  Future<void> _load(RgbaImage src) async {
-    final px = Uint8List.fromList(src.pixels);
-    // About 1 ms of work per frame; 640x640 takes 4 frames.
-    const slice = 4 * 131072;
-    for (var start = 0; start < px.length; start += slice) {
-      if (_gone) return;
-      final end = start + slice < px.length ? start + slice : px.length;
-      for (var i = start; i < end; i += 4) {
-        final a = px[i + 3];
-        if (a == 255) continue;
-        px[i] = px[i] * a ~/ 255;
-        px[i + 1] = px[i + 1] * a ~/ 255;
-        px[i + 2] = px[i + 2] * a ~/ 255;
-      }
-      if (end < px.length) await SchedulerBinding.instance.endOfFrame;
-    }
-    if (_gone) return;
-    ui.decodeImageFromPixels(
-      px,
-      src.width,
-      src.height,
-      ui.PixelFormat.rgba8888,
-      (image) {
-        if (_gone) {
-          image.dispose();
-        } else {
-          setState(() => _image = image);
-        }
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _gone = true;
-    _image?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final png = widget.png;
-    if (png != null) return Image.memory(png, fit: BoxFit.contain);
-    final image = _image;
-    return image == null
-        ? const SizedBox.shrink()
-        : RawImage(image: image, fit: BoxFit.contain);
-  }
-}
-
-/// What the scan is doing ("looking for your mug") or why it added nothing, on
-/// a card above the buttons. Drawn over the camera view and over the problem
-/// view alike, so the gallery path always has feedback.
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.text, required this.working});
-
-  final String text;
-  final bool working;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Padding(
-        padding: const EdgeInsets.only(
-          left: AppSpacing.m,
-          right: AppSpacing.m,
-          bottom: AppSizes.shutter + AppSpacing.l * 2,
-        ),
-        child: Semantics(
-          liveRegion: true,
-          child: PencilCard(
-            key: working
-                ? const ValueKey('scan-working')
-                : const ValueKey('scan-notice'),
-            carriesText: false,
-            tint: working ? null : PencilTint.heart,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.m,
-              vertical: AppSpacing.s,
-            ),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Added X" with a small picture and the Undo tab. It stays a few seconds
-/// ([MotionSpecs.noteHoldUndo]); the screen drops it, no animation.
-class _UndoChip extends StatelessWidget {
-  const _UndoChip({
-    required this.mug,
-    required this.copy,
-    required this.onUndo,
-  });
-
-  final Mug mug;
-  final bool copy;
-  final VoidCallback onUndo;
-
-  @override
-  Widget build(BuildContext context) {
-    final message = copy
-        ? Strings.scanCopyAdded(mug.localName)
-        : Strings.scanAdded(mug.localName);
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      label: message,
-      child: PencilCard(
-        key: const ValueKey('scan-undo-chip'),
-        tint: PencilTint.lamp,
-        carriesText: false,
-        padding: const EdgeInsets.all(AppSpacing.s),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.s,
-          children: [
-            ExcludeSemantics(child: MugPicture(mug: mug, size: 48)),
-            Flexible(
-              child: ExcludeSemantics(
-                child: Text(
-                  message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              ),
-            ),
-            PencilButton(
-              key: const ValueKey('scan-undo'),
-              pullTab: true,
-              label: Strings.undo,
-              onPressed: onUndo,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The list of likely mugs: a dimmed screen with a card at the bottom, one
-/// row per mug (the catalog cut-out, the name, the year) and "None of these".
-class _ChoiceSheet extends StatelessWidget {
-  const _ChoiceSheet({
-    required this.mugs,
-    required this.onPick,
-    required this.onNone,
-  });
-
-  final List<Mug> mugs;
-  final ValueChanged<Mug> onPick;
-  final VoidCallback onNone;
-
-  static const double _picture = 64;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final height = MediaQuery.sizeOf(context).height;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          key: const ValueKey('scan-scrim'),
-          behavior: HitTestBehavior.opaque,
-          // A touch shortcut for "None of these"; that button is the way
-          // for a screen reader.
-          excludeFromSemantics: true,
-          onTap: onNone,
-          child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: height * 0.8),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s),
-              child: PencilCard(
-                key: const ValueKey('scan-sheet'),
-                carriesText: false,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.s,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          Strings.scanWhich,
-                          textAlign: TextAlign.center,
-                          style: text.titleMedium,
-                        ),
-                      ),
-                      for (var i = 0; i < mugs.length; i++)
-                        PencilCard(
-                          key: ValueKey('scan-choice-${mugs[i].id}'),
-                          index: i,
-                          onTap: () => onPick(mugs[i]),
-                          semanticLabel: mugs[i].localName,
-                          padding: const EdgeInsets.all(AppSpacing.s),
-                          child: Row(
-                            spacing: AppSpacing.m,
-                            children: [
-                              CatalogMugImage(mug: mugs[i], size: _picture),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      mugs[i].localName,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: text.bodyLarge,
-                                    ),
-                                    if (Strings.mugMeta(
-                                          mugs[i].year,
-                                          mugs[i].localSeries,
-                                        )
-                                        case final String meta)
-                                      Text(meta, style: text.bodySmall),
-                                    SuggestedPrice(
-                                      key: ValueKey('scan-price-${mugs[i].id}'),
-                                      mug: mugs[i],
-                                      style: text.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      PencilButton(
-                        key: const ValueKey('scan-none'),
-                        index: 1,
-                        primary: false,
-                        onPressed: onNone,
-                        label: Strings.scanNone,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The search of the whole catalog by name, from the strip: a dimmed screen
-/// with a card at the bottom, the search field, the matching mugs (built
-/// lazily) and "Back".
-class _SearchSheet extends StatefulWidget {
-  const _SearchSheet({required this.onPick, required this.onClose});
-
-  final ValueChanged<Mug> onPick;
-  final VoidCallback onClose;
-
-  @override
-  State<_SearchSheet> createState() => _SearchSheetState();
-}
-
-class _SearchSheetState extends State<_SearchSheet> {
-  String _query = '';
-
-  static const double _picture = 48;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final height = MediaQuery.sizeOf(context).height;
-    final lower = _query.trim().toLowerCase();
-    final all = CatalogScope.of(context).catalog?.mugs ?? const <Mug>[];
-    final shown = lower.isEmpty
-        ? all
-        : [
-            for (final m in all)
-              if (m.nameContains(lower)) m,
-          ];
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // A touch shortcut for "Back"; that button is the way for a screen
-          // reader.
-          excludeFromSemantics: true,
-          onTap: widget.onClose,
-          child: ColoredBox(color: colors.inkFixed.withValues(alpha: 0.6)),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s),
-            child: PencilCard(
-              key: const ValueKey('scan-search-sheet'),
-              carriesText: false,
-              child: SizedBox(
-                height: height * 0.7,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        Strings.scanSearchTitle,
-                        textAlign: TextAlign.center,
-                        style: text.titleMedium,
-                      ),
-                    ),
-                    PencilTextField(
-                      key: const ValueKey('scan-search-field'),
-                      hint: Strings.searchHint,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (q) => setState(() => _query = q),
-                    ),
-                    Expanded(
-                      child: shown.isEmpty
-                          ? Center(
-                              child: Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  Strings.scanSearchEmpty,
-                                  style: text.bodyMedium,
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: shown.length,
-                              itemBuilder: (context, i) {
-                                final mug = shown[i];
-                                return Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpacing.xs,
-                                  ),
-                                  child: PencilCard(
-                                    key: ValueKey('scan-search-${mug.id}'),
-                                    onTap: () => widget.onPick(mug),
-                                    semanticLabel: mug.localName,
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.xs,
-                                    ),
-                                    child: Row(
-                                      spacing: AppSpacing.s,
-                                      children: [
-                                        CatalogMugImage(
-                                          mug: mug,
-                                          size: _picture,
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            mug.localName,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: text.bodyLarge,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                    PencilButton(
-                      key: const ValueKey('scan-search-back'),
-                      primary: false,
-                      onPressed: widget.onClose,
-                      label: Strings.back,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -251,3 +251,15 @@ def test_vec_parser_reads_ids():
 def test_first_publish_continues_the_pack_version_phones_were_given(host, local):
     run(host, "publish", "--src", str(local))
     assert manifest(host)["files"]["images"]["version"] == 2  # conftest local manifest says 2
+
+
+@pytest.mark.parametrize("joints", [["Mug|s"], ["Sail|boat"], "Sail|boat", [3]])
+def test_refuses_joints_that_do_not_spell_a_word(local, joints):
+    cat = json.loads((local / "catalog.json").read_text())
+    cat["mugs"][0]["name_joints"] = joints
+    with pytest.raises(P.PublishError, match="name_joints"):
+        P.check_joints(cat["mugs"])
+
+
+def test_accepts_joints_of_any_name():
+    P.check_joints([{"id": "a", "name": "Boat", "name_sv": "(Segelbåt)", "name_joints": ["Segel|båt"]}])

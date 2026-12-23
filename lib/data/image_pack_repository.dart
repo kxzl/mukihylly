@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +10,7 @@ import '../models/manifest.dart';
 import '../strings.dart';
 import 'catalog_refresh.dart';
 import 'download_failure.dart';
+import 'file_download.dart';
 import 'image_pack_state.dart';
 import 'pack_file.dart';
 
@@ -101,11 +101,12 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
   }
 
   /// Reads what is on the phone. Never throws: a missing, unreadable or bad
-  /// pack counts as no pack. A half-done download from an earlier run is
-  /// deleted.
+  /// pack counts as no pack. The part of a broken download stays, for
+  /// [download] to go on from.
   Future<void> restore() async {
     try {
       final folder = await _folder();
+      // Left by an app version that could not go on with a download.
       final tmp = File('${folder.path}/pack.tmp');
       if (tmp.existsSync()) tmp.deleteSync();
       final version = await readVersion(folder);
@@ -141,8 +142,8 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
 
   /// Downloads the pack named in the manifest. Does nothing if a download
   /// runs, the manifest names no pack or the catalog kill switch is on. Never
-  /// throws: a failure ends up in [ImagePackState.error], the temp file is
-  /// deleted and an old pack stays.
+  /// throws: a failure ends up in [ImagePackState.error] and an old pack
+  /// stays. What a broken connection left behind is kept (see [downloadFile]).
   Future<void> download() =>
       _running ??= _download().whenComplete(() => _running = null);
 
@@ -157,60 +158,30 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
         total: entry.bytes,
       ),
     );
-    File? tmp;
-    IOSink? sink;
+    File? part;
     try {
       final uri = refresh.resolveUrl(entry.url);
       final folder = await _folder();
       await folder.create(recursive: true);
-      tmp = File('${folder.path}/pack.tmp');
-      sink = tmp.openWrite();
-      final client = _client = newClient();
-      final digest = _DigestSink();
-      final hasher = sha256.startChunkedConversion(digest);
-
-      final response = await client
-          .send(http.Request('GET', uri))
-          .timeout(connectTimeout);
-      if (response.statusCode != 200) {
-        throw http.ClientException('HTTP ${response.statusCode}', uri);
-      }
-      var received = 0;
       _lastStep = -1;
-      final expected = entry.bytes;
-      await for (final chunk in response.stream.timeout(chunkTimeout)) {
-        if (_cancelled) throw const _Cancelled();
-        received += chunk.length;
-        if (expected != null && received > expected) {
-          throw const FormatException('Pack is larger than the manifest says');
-        }
-        sink.add(chunk);
-        hasher.add(chunk);
-        await sink.flush();
-        _progress(received, expected);
-      }
-      if (_cancelled) throw const _Cancelled();
-      hasher.close();
-      await sink.close();
-      sink = null;
-      if (expected != null && received != expected) {
-        throw const FormatException('Pack is shorter than the manifest says');
-      }
-      if (digest.value.toString() != entry.sha256) {
-        throw const FormatException('Pack hash does not match');
-      }
-      await install(folder, tmp, entry);
+      part = await downloadFile(
+        client: _client = newClient(),
+        uri: uri,
+        entry: entry,
+        path: '${folder.path}/pack.mkh',
+        connectTimeout: connectTimeout,
+        chunkTimeout: chunkTimeout,
+        cancelled: () => _cancelled,
+        onBytes: (n) => _progress(n, entry.bytes),
+      );
+      await install(folder, part, entry);
       _set(ImagePackState(installedVersion: entry.version));
     } catch (e) {
+      // A checked file that could not be installed is of no use.
       try {
-        await sink?.close();
+        if (part != null && part.existsSync()) part.deleteSync();
       } catch (_) {
-        // The download already failed; this is the error that counts.
-      }
-      try {
-        if (tmp != null && tmp.existsSync()) tmp.deleteSync();
-      } catch (_) {
-        // Next start deletes it.
+        // The next download checks it again.
       }
       _set(
         ImagePackState(
@@ -271,7 +242,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
     await part.rename('${folder.path}/pack.json');
   }
 
-  /// Stops a running download and deletes its temp file. The old pack stays.
+  /// Stops a running download and deletes its part file. The old pack stays.
   void cancel() {
     if (!value.downloading) return;
     _cancelled = true;
@@ -291,20 +262,4 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       _set(value.copyWith(error: removeFailedText));
     }
   }
-}
-
-/// Stops a download on purpose; not an error for the user.
-class _Cancelled implements Exception {
-  const _Cancelled();
-}
-
-/// Collects the one digest a chunked hash produces.
-class _DigestSink implements Sink<Digest> {
-  late final Digest value;
-
-  @override
-  void add(Digest data) => value = data;
-
-  @override
-  void close() {}
 }

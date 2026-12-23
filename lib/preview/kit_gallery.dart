@@ -3,7 +3,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../models/app_settings.dart';
 import '../strings.dart';
 import '../theme/app_theme.dart';
 import '../ui/icons/pencil_icons.dart';
@@ -50,7 +49,6 @@ class KitGallery extends StatefulWidget {
 }
 
 /// Sample text of the gallery (a design tool, not a UI string).
-const String _sound = 'Sound', _music = 'Music';
 const String _cardText = 'A card with text keeps a calm core of solid paper.';
 
 /// The room Home's Settings sticker takes, and the same on the left.
@@ -58,7 +56,6 @@ const double _side = AppSizes.tap + AppSpacing.m;
 
 class _KitGalleryState extends State<KitGallery> {
   bool _chip = true;
-  bool _switch = true;
 
   @override
   Widget build(BuildContext context) {
@@ -131,18 +128,6 @@ class _KitGalleryState extends State<KitGallery> {
                         primary: false,
                         index: 1,
                         onPressed: () {},
-                      ),
-                      const Spacer(),
-                      PencilSwitch(
-                        value: _switch,
-                        semanticLabel: _sound,
-                        onChanged: (v) => setState(() => _switch = v),
-                      ),
-                      const SizedBox(width: 8),
-                      PencilSwitch(
-                        value: !_switch,
-                        semanticLabel: _music,
-                        onChanged: (v) => setState(() => _switch = !v),
                       ),
                     ],
                   ),
@@ -466,15 +451,9 @@ class _KitGallery2State extends State<KitGallery2> {
                   const SizedBox(width: 12),
                   const Column(
                     children: [
-                      SceneThumb(
-                        sceneId: 'pencil-meadow-day',
-                        style: SceneStyleSet.pencil,
-                      ),
+                      SceneThumbFrame(child: _TestPhoto()),
                       SizedBox(height: 8),
-                      SceneThumb(
-                        sceneId: 'ink-spruce-wood',
-                        style: SceneStyleSet.ink,
-                      ),
+                      SceneThumbFrame(index: 1, child: _TestPhoto()),
                     ],
                   ),
                   const SizedBox(width: 12),

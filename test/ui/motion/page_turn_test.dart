@@ -95,15 +95,6 @@ void main() {
     expect(route, isA<StandsUpWhileMoving>());
   });
 
-  test('PageTurnTransitionsBuilder runs for 240 ms both ways', () {
-    const PageTurnTransitionsBuilder builder = PageTurnTransitionsBuilder();
-    expect(builder.transitionDuration, const Duration(milliseconds: 240));
-    expect(
-      builder.reverseTransitionDuration,
-      const Duration(milliseconds: 240),
-    );
-  });
-
   test('SlidePose moves flat, by its share of the width', () {
     const SlidePose pose = SlidePose(1, 0);
     const Size size = Size(400, 800);
@@ -342,35 +333,6 @@ void main() {
     await tester.pump(ms(113));
     expect(box.pose.opacityAt(box.animation.value), closeTo(0, 0.02));
     await tester.pumpAndSettle();
-  });
-
-  testWidgets('PageTurnTransitionsBuilder slides MaterialPageRoute pages', (
-    WidgetTester tester,
-  ) async {
-    final ThemeData theme = ThemeData(
-      pageTransitionsTheme: PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          for (final TargetPlatform p in TargetPlatform.values)
-            p: const PageTurnTransitionsBuilder(),
-        },
-      ),
-    );
-    await tester.pumpWidget(
-      motionApp(
-        theme: theme,
-        home: Launcher(
-          route: () => MaterialPageRoute<void>(
-            builder: (BuildContext context) =>
-                const Scaffold(key: pageKey, body: Text('page two')),
-          ),
-        ),
-      ),
-    );
-    await push(tester);
-    expect(pageBox(tester).pose, isA<SlidePose>());
-    await tester.pump(ms(240));
-    expect(pageBox(tester).animation.value, 1);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('no exceptions in the dark theme, both ways', (

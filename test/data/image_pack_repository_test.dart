@@ -35,6 +35,14 @@ void main() {
   File packFile() => File('${folder().path}/pack.mkh');
   File tmpFile() => File('${folder().path}/pack.tmp');
 
+  /// The part files of broken downloads.
+  List<File> parts() => folder().existsSync()
+      ? [
+          for (final f in folder().listSync())
+            if (f is File && f.path.endsWith('.partial')) f,
+        ]
+      : [];
+
   /// A pack with two entries, built with the real writer.
   Future<Uint8List> makePack({String body = 'one'}) async {
     final file = File('${temp.path}/build.mkh');
@@ -111,7 +119,7 @@ void main() {
       final reader = await PackReader.open(packFile());
       expect(reader.names, ['a.webp', 'b.webp']);
       expect(utf8.decode(await reader.readBytes('a.webp')), 'one');
-      expect(tmpFile().existsSync(), isFalse);
+      expect(parts(), isEmpty);
       expect(
         jsonDecode(File('${folder().path}/pack.json').readAsStringSync()),
         {'version': 1},
@@ -147,12 +155,15 @@ void main() {
     });
   });
 
-  group('a bad download deletes the temp file, keeps the old pack and shows '
-      'an error:', () {
-    Future<void> expectFailed({required bool hadPack}) async {
+  group('a bad download keeps the old pack and shows an error, and leaves no '
+      'part of a wrong file:', () {
+    Future<void> expectFailed({required bool hadPack, int? kept}) async {
       expect(pack.value.error, Strings.picturesDownloadFailed);
       expect(pack.value.downloading, isFalse);
-      expect(tmpFile().existsSync(), isFalse);
+      expect(
+        parts().map((f) => f.lengthSync()),
+        kept == null ? isEmpty : [kept],
+      );
       expect(packFile().existsSync(), hadPack);
       expect(pack.value.installedVersion, hadPack ? 1 : isNull);
     }
@@ -235,7 +246,8 @@ void main() {
       stalled.add([1, 2, 3]);
       await done;
 
-      await expectFailed(hadPack: false);
+      // What arrived before the stall is kept, to go on from.
+      await expectFailed(hadPack: false, kept: 3);
       expect(stalled.closed, isTrue);
     });
 
@@ -254,7 +266,7 @@ void main() {
       expect(pack.value.error, Strings.picturesDownloadFailed);
       expect(pack.value.installedVersion, 1);
       expect(packFile().readAsBytesSync(), first);
-      expect(tmpFile().existsSync(), isFalse);
+      expect(parts(), isEmpty);
       expect(packView(pack.value, refresh.manifest), PackView.updateAvailable);
     });
 
@@ -444,7 +456,7 @@ void main() {
       expect(pack.value.percent, isNull);
     });
 
-    test('cancel stops the download and removes the temp file', () async {
+    test('cancel stops the download and removes the part file', () async {
       final bytes = await makePack();
       publish(bytes);
       final client = _ChunkClient();
@@ -454,18 +466,17 @@ void main() {
       await client.requested.future;
       client.add(bytes.sublist(0, 100));
       await waitFor(
-        () => tmpFile().existsSync(),
-        reason: 'the temp file to be started',
+        () => parts().isNotEmpty,
+        reason: 'the part file to be started',
       );
       expect(pack.value.downloading, isTrue);
-      expect(tmpFile().existsSync(), isTrue);
       pack.cancel();
       await done;
 
       expect(pack.value.downloading, isFalse);
       expect(pack.value.error, isNull);
       expect(pack.value.installedVersion, isNull);
-      expect(tmpFile().existsSync(), isFalse);
+      expect(parts(), isEmpty);
       expect(packFile().existsSync(), isFalse);
       expect(client.closed, isTrue);
     });
@@ -491,15 +502,15 @@ void main() {
       await client.requested.future;
       client.add(second.sublist(0, 50));
       await waitFor(
-        () => tmpFile().existsSync(),
-        reason: 'the temp file to be started',
+        () => parts().isNotEmpty,
+        reason: 'the part file to be started',
       );
       again.cancel();
       await done;
 
       expect(again.value.installedVersion, 1);
       expect(packFile().readAsBytesSync(), first);
-      expect(tmpFile().existsSync(), isFalse);
+      expect(parts(), isEmpty);
     });
 
     test('cancel with no download does nothing', () async {
@@ -611,7 +622,7 @@ void main() {
     local.dispose();
 
     await expectLater(done, completes);
-    expect(tmpFile().existsSync(), isFalse);
+    expect(packFile().existsSync(), isFalse);
   });
 }
 

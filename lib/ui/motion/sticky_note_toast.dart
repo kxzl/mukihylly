@@ -10,6 +10,7 @@ import '../pencil/pencil_widgets.dart';
 import 'motion_pose.dart';
 import 'motion_pose_box.dart';
 import 'motion_specs.dart';
+import '../widgets/whole_name.dart';
 
 const MotionPose _reducedPose = FadeInOutPose();
 
@@ -64,6 +65,7 @@ class StickyNoteToast extends StatefulWidget {
   const StickyNoteToast({
     super.key,
     required this.message,
+    this.joints,
     this.tint = StickyTint.lamp,
     this.hold = MotionSpecs.noteHold,
     this.onDismissed,
@@ -75,6 +77,10 @@ class StickyNoteToast extends StatefulWidget {
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
   final String message;
+
+  /// Of the mug that [message] names (`Mug.nameJoints`), or null if it names
+  /// none.
+  final List<String>? joints;
 
   /// Paper tint of the slip.
   final StickyTint tint;
@@ -130,7 +136,7 @@ class StickyNoteToast extends StatefulWidget {
   ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
   /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
-  /// `MotionSpecs.noteHoldError` (4 s) and a slip with a button
+  /// `MotionSpecs.noteHoldError` (10 s) and a slip with a button
   /// `MotionSpecs.noteHoldUndo` (10 s).
   static StickyNoteToastHandle show(
     BuildContext context, {
@@ -142,6 +148,7 @@ class StickyNoteToast extends StatefulWidget {
     VoidCallback? onAction,
     String? stamp,
     VoidCallback? onGone,
+    List<String>? joints,
   }) {
     final Duration holdFor =
         hold ??
@@ -177,6 +184,7 @@ class StickyNoteToast extends StatefulWidget {
               child: StickyNoteToast(
                 key: key,
                 message: message,
+                joints: joints,
                 tint: tint,
                 hold: holdFor,
                 onDismissed: () => handle._remove(),
@@ -363,6 +371,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
         pose: _pose,
         child: _Note(
           message: widget.message,
+          joints: widget.joints,
           tint: widget.tint.pencil,
           ink: context.pencil.colors.noteInk,
           style: Theme.of(context).textTheme.labelLarge,
@@ -382,6 +391,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
 class _Note extends StatelessWidget {
   const _Note({
     required this.message,
+    this.joints,
     required this.tint,
     required this.ink,
     required this.style,
@@ -391,9 +401,32 @@ class _Note extends StatelessWidget {
     this.stampIn,
   });
 
+  /// The width of a short slip with no button.
   static const double _width = 176;
 
+  /// The most a wide slip takes, so it stays a slip on a tablet.
+  static const double _maxWidth = 420;
+
+  /// A message of more lines than this at [_width] gets the wide slip.
+  static const int _shortLines = 3;
+
+  /// True when the message would make a tall, thin slip.
+  bool _isLong(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: message,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: _width - 2 * AppSpacing.m);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    return lines > _shortLines;
+  }
+
   final String message;
+  final List<String>? joints;
   final PencilTint tint;
   final Color ink;
   final TextStyle? style;
@@ -411,11 +444,18 @@ class _Note extends StatelessWidget {
     final AppColors colors = context.pencil.colors;
     // The message is read out by the live region around the slip.
     final Widget text = ExcludeSemantics(
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: style?.copyWith(color: ink),
-      ),
+      child: joints == null
+          ? Text(
+              message,
+              textAlign: TextAlign.center,
+              style: style?.copyWith(color: ink),
+            )
+          : WholeName(
+              message,
+              joints: joints!,
+              align: TextAlign.center,
+              style: style?.copyWith(color: ink),
+            ),
     );
     final String? stampText = stamp;
     final Widget body = stampText == null
@@ -428,8 +468,13 @@ class _Note extends StatelessWidget {
               RubberStamp(text: stampText, thump: stampIn),
             ],
           );
+    // A slip with a button or a long text takes the page width: a thin one
+    // grows tall, covers the page and cuts its own button.
+    final double room = MediaQuery.sizeOf(context).width - 2 * AppSpacing.m;
     return SizedBox(
-      width: _width,
+      width: label != null || _isLong(context)
+          ? room.clamp(_width, _maxWidth)
+          : _width,
       child: CustomPaint(
         painter: SlipPainter(fill: colors.noteFill(tint), line: colors.pencil),
         child: Padding(
@@ -468,8 +513,14 @@ class _UndoTab extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) =>
-      PencilButton(label: label, pullTab: true, onPressed: onPressed);
+  Widget build(BuildContext context) => PencilButton(
+    label: label,
+    pullTab: true,
+    // Narrow sides keep it on one line, and the slip low.
+    tight: true,
+    maxLines: 3,
+    onPressed: onPressed,
+  );
 }
 
 /// A flat slip of paper: the fill and a pencil outline. No shadow, no tape.

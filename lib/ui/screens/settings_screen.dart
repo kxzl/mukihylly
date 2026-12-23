@@ -143,6 +143,8 @@ class _SafeLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = BackupScope.statusOf(context);
+    // A copy brought back, or an Undo, changes what is said here.
+    CollectionScope.of(context);
     final store = CollectionScope.storeOf(context);
     return ListenableBuilder(
       listenable: status,

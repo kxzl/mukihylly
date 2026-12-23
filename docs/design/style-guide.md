@@ -50,7 +50,7 @@ by cached Flutter painters. Where this section and sections 3 to 5 differ, this 
 themes, `PencilStyle` for what differs at night, `AppMotion.press*` for the press). Widgets read only the theme.
 
 **Kit.** `PaperPage` (paper plus grain), `PencilCard`, `PencilButton` (primary and secondary), `PencilChip`,
-`PencilSwitch`, `PencilTextField` (a real `TextField`), `PencilStickerButton`, `PencilTag` (name tag on a string),
+`PencilTextField` (a real `TextField`), `PencilStickerButton`, `PencilTag` (name tag on a string),
 `PencilBadge`, `PencilPlank`, `PencilMug` (placeholder cut-out) and `PencilSignTitle` (the page title on two
 strings). The web preview shows them all in light and dark at `#/kit` (`tools/preview.sh <port> /kit`).
 
@@ -69,12 +69,8 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 - `PencilRadioMark`: an empty paper disc, or selected the lavender wash disc with an ink tick. Never red.
 - `PencilDoodle.steam`, `.stars` and `.sleepyMug`: cached pictures, at most 3 per screen (section 8).
 - `PencilSectionTitle` and `PencilStyle.sectionTitle`: Patrick Hand 22 in ink, 24 above and 8 below, a header.
-- `SubPage(backdrop:)`: the session's scene behind every sub-page. `scene` (Mug, Overview) shows the full diorama;
-  `washedScene` (the default: Settings, Scenery, Say thanks, About, My photo) lays a flat paper wash at 45 % plus the
-  grain over it; `paper` is plain paper. Going: under the pop-up book (owner decision D6, 2026-12-09) every page is
-  a `BookPage` and the wash is removed (section 2). Without a scene session (widget tests) it is plain paper. The scene of a
-  sub-page stands still where Home's scene stood when the page opened (`SceneSession.scroll`), so a fade or a page
-  turn shows each strip in one place and nothing jumps when the page lands or leaves.
+- `SubPage.slivers`: every page but Home is a `BookPage` with the dog-ear and the title sign (owner decision D6,
+  2026-12-09). No wash lies over the scene. Without a scene session (widget tests) the wall is a flat panel.
 - The sign title follows the system text size only up to 1.3. A long title is set smaller until it takes at most two
   lines and its widest word fits on one line (no break inside a word), but never smaller than the same title at text
   size 1.0, which itself stops at 20.
@@ -83,14 +79,12 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 
 **Round 4 pieces** (art pass 2, 2026-12-09, `#/kit2`):
 
-- `PencilSectionTitle(text, onScene: true)`: the title on a non-hanging paper tag, for a title over the scene or the
-  washed scene (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
+- `PencilSectionTitle(text, onScene: true)`: the title on a non-hanging paper tag, for a title over the scene
+  (Overview, Scenery, Say thanks). It wraps within its parent at large text sizes.
 - `PencilStarBurst(filled: on, child: heart)`: three lamp stars pop round a heart once when a tap fills it, in 260 ms
   (scale, rise and fade: transform and opacity only). Never on the first build, never when the heart fills from
   elsewhere (an undo or a sync right after a tap), never under reduced motion. The stars are drawn in the overlay,
   so a clipping card or row does not cut them. There are no static star doodles anywhere.
-- `SceneThumb(sceneId:, style:)`: the scene's own art (sky and strips, the evening art at night) as a tiny diorama in
-  the photo plate, each picture decoded at plate size. Flat colours only while the scene list loads.
 - Placeholder mug (`MugPicture`): colour by series, so a series reads as one family (a mug with no series by its
   id); pattern and shape by its place in its series (`MugPicture.patternOf`, `shapeOf`; owner decision P). Missing
   in effect on every screen: the shelf, Missing and Mug detail still pass the old colour step
@@ -118,7 +112,7 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 | Scissor edge | a vertex every 10 to 26 on straights, 6 to 10 on curves, pushed sideways up to 0.9 (0.6 on small pieces). Card radius 16 to 20 |
 | Sliver | flat paper edge (`AppColors.paperEdge`): cards, fields, planks and mugs 1 right, 2 down; small pieces 0.5 right, 1 down / none. Under colour: the colour times 0.74 |
 | Rim | big pieces (cards, fields) 88 % opaque around a solid core 9 in from the edge |
-| Wash | primary button 45 % / 50 % cottage, chip 40 % / 45 % lavender, tag 60 % / 85 %, badge 75 % / 92 %, switch 50 % / 70 % |
+| Wash | primary button 45 % / 50 % cottage, chip 40 % / 45 % lavender, tag 60 % / 85 %, badge 75 % / 92 % |
 | Hatch | minus 20 degrees, spacing 3.1, width 1.35, alpha 62 % (plus 10 points at night), 1 to 3 pieces, 12 % of ends short. Mugs: from 42 % of the light diagonal, cross at plus 40 degrees from 62 % at half alpha. Bands: button 7, chip and tag 4.5 |
 | Plank grain | minus 1 degree, wavelength 130, amplitude 0.3, 2 layers, front band 10. At night the wood, edge and grain are about 25 % darker than by day, so the plank no longer outshines the mugs |
 | Tooth | one 256 px tile made in code after start (isolate, never awaited before `runApp`), tinted once per colour into its own image and drawn with a plain image shader, never a colour filter. Ready from an idle task, so its one repaint never lands in an animation. A failure logs and keeps plain paper. 0.6 dp per tile pixel. Knock-out over hatch bands 8 % / 12 %. Mug plates 5 % / 6 % in a tint 35 % / 6 % toward the card, never bare paper (at night a darker speck reads as pitting on a yellow mug). Ink grain 6 % / 8 % at its peak |
@@ -137,7 +131,7 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 - Give each list item its index, so cut, seed and tilt stay put on scroll.
 - Measure contrast on the rendered pixels (`test/ui/pencil/contrast_test.dart`): body 4.5:1, hand lettering 3:1.
 - Keep every tap target at 44 dp or more, with a label for icon-only pieces. A tappable `PencilCard` needs a
-  `semanticLabel` (debug assert); `PencilSwitch` always takes one.
+  `semanticLabel` (debug assert).
 - Pass palette colours from `context.pencil.colors` (snapped to light or dark), not `context.appColors`, which
   blends through the theme fade and would record a picture per frame.
 - Leave about 4 dp of room around a pressable: the focus ring draws up to 3.5 dp outside it, and a parent clip
@@ -155,7 +149,7 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 - `PencilStyle.copyWith` in a build method: the cache keys on the style instance.
 - `Opacity`, `saveLayer`, `ShaderMask`, filters, blur, `BoxShadow` or anti-aliased clips. The kit has a test that
   fails on any of them (`test/ui/pencil/guard_test.dart`).
-- Animations other than press-and-lift and the switch thumb inside the kit; anything that repaints per frame at rest.
+- Animations other than press-and-lift inside the kit; anything that repaints per frame at rest.
 
 ## 1. The idea
 
@@ -233,7 +227,7 @@ Rules:
 - **Scroll.** The floor sheet scrolls with the list and slides up over the stage, so far layers are overtaken by near
   ones; its top stops at the header band. The wall moves at 0.25 of the scroll, the far strip at 0.45, the mid strips at
   0.65, all stopping at `SceneDiorama.maxScroll`. The strips lean back up to 25 degrees as the floor covers them
-  (`BookTokens.lean`). Driven by the user's scroll and nothing else; off under Reduced motion. No tilt from sensors.
+  (`BookTokens.leanDegrees`). Driven by the user's scroll and nothing else; off under Reduced motion. No tilt from sensors.
 - **The page pads its own floor.** A list on a `BookPage` adds no bottom padding: the page leaves the larger of the
   tabs' room (`BookTabs.insetOf`) and the front strip's room (`SceneFront.insetOf`), plus the keyboard. Lists use
   `SliverList.builder`.
@@ -380,8 +374,8 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
   buttons, "Show a mug to the camera" and "Find by name" (each an icon, a title of 19 dp and a line of 18 dp), and
   Cancel; the name opens Find a mug. The choice is the same whether the camera has what it needs or not; without it the
-  camera's line says what it needs and how big. A shelf filtered to one series has no ghost mug (it has the two
-  buttons). On the empty shelf it is the only mug, between the cat and the dog.
+  camera's line says what it needs and how big. On the empty
+  shelf it is the only mug, between the cat and the dog.
   Every way to find by name (this choice, the empty shelf, the camera's download page, the shelf's and Missing's
   "Find a mug") opens that one page, and Back returns to where the user was. Its "Add with the camera" also works
   before the download; asked from there, the download page's "Find by name" goes back to it.
@@ -601,4 +595,4 @@ following section 3; it does not ship an SVG renderer.
 - `docs/SPEC.md` section 3: the timing rule in section 10 stands (page turn under 300 ms, pop-up settled within 300 ms after).
 - Issue 8 (theme): tokens from sections 3 to 6.
 - Issue 12 (scenery): add the `diorama` block, tall sky and strips; the header becomes the full-page scene.
-- Issue 26 (settings): the note pad over the paper wash, pencil icons.
+- Issue 26 (settings): the note pad, pencil icons.

@@ -52,8 +52,12 @@ class SceneInfo {
 
   final String id;
 
-  /// The scene name. Scene names are data, like the catalog.
+  /// The scene name, as in the json. Scene names are data, like the catalog.
   final String title;
+
+  /// The name on the screen: [title], or its translation where it has one.
+  String get name =>
+      id == 'pencil-winter-village' ? Strings.sceneWinterVillage : title;
 
   /// [SceneStyleSet.pencil] or [SceneStyleSet.ink].
   final SceneStyleSet style;
@@ -66,12 +70,6 @@ class SceneInfo {
   /// True for a scene of the free scene pack: it is listed only while the
   /// pack is on the phone ([ScenePackLibrary]).
   final bool fromPack;
-
-  /// The line under the title: what kind of picture it is.
-  String get styleNote => switch (style) {
-    SceneStyleSet.ink => Strings.sceneryInkNote,
-    _ => Strings.sceneryPencilNote,
-  };
 
   /// The seasons this scene belongs to; empty means all year.
   final List<Season> seasons;
@@ -122,25 +120,6 @@ const List<SceneInfo> scenes = [
     SceneStyleSet.ink,
     seasons: [Season.spring, Season.summer],
   ),
-  SceneInfo('ink-starry-verandah', 'Starry Verandah', SceneStyleSet.ink),
-  SceneInfo(
-    'ink-northern-lights',
-    'Northern Lights',
-    SceneStyleSet.ink,
-    seasons: [Season.autumn, Season.winter],
-  ),
-  SceneInfo(
-    'ink-aurora-curtains',
-    'Aurora Curtains',
-    SceneStyleSet.ink,
-    seasons: [Season.autumn, Season.winter],
-  ),
-  SceneInfo(
-    'ink-paper-aurora',
-    'Paper Aurora',
-    SceneStyleSet.ink,
-    seasons: [Season.autumn, Season.winter],
-  ),
   SceneInfo(
     'pencil-harbour-morning',
     'Harbour Morning',
@@ -154,7 +133,31 @@ const List<SceneInfo> scenes = [
     seasons: [Season.winter],
   ),
   SceneInfo('pencil-kitchen-table', 'Kitchen Table', SceneStyleSet.pencil),
+  SceneInfo(
+    'pencil-northern-lights',
+    'Northern Lights',
+    SceneStyleSet.pencil,
+    seasons: [Season.autumn, Season.winter],
+  ),
+  SceneInfo(
+    'pencil-winter-village',
+    'Winter Village',
+    SceneStyleSet.pencil,
+    seasons: [Season.winter],
+  ),
+  SceneInfo('pencil-starry-verandah', 'Starry Verandah', SceneStyleSet.pencil),
 ];
+
+/// Scenes that are gone, and the scene that took the place of each. A choice
+/// saved with an old id (on the phone or in a copy) shows the new scene. The
+/// saved id itself stays as it is until the user picks again, so an older
+/// version of the app still finds its own scene.
+const Map<String, String> replacedScenes = {
+  'ink-northern-lights': 'pencil-northern-lights',
+  'ink-aurora-curtains': 'pencil-northern-lights',
+  'ink-paper-aurora': 'pencil-northern-lights',
+  'ink-starry-verandah': 'pencil-starry-verandah',
+};
 
 /// The scenes everyone unlocks with use, all together (`"unlock": "treat"` in
 /// `assets/scenes/scenes.json`). A test checks this list against
@@ -287,14 +290,19 @@ List<SceneInfo> _listed = const [];
 
 /// The scenes of [installed] as list entries: the ones [packScenes] knows in
 /// its order and with its titles and seasons, then the others in the pack's
-/// order.
+/// order. A scene the app bundles, or one that is replaced ([replacedScenes]),
+/// is not listed a second time.
 List<SceneInfo> installedPackScenes(InstalledScenes installed) {
   final byId = {for (final s in installed.scenes) s.id: s};
   return [
     for (final known in packScenes)
       if (byId.containsKey(known.id)) known,
     for (final s in installed.scenes)
-      if (!packScenes.any((known) => known.id == s.id)) _infoOf(s),
+      if (!packScenes.any((known) => known.id == s.id) &&
+          !replacedScenes.containsKey(s.id) &&
+          !scenes.any((bundled) => bundled.id == s.id) &&
+          !treatScenes.any((bundled) => bundled.id == s.id))
+        _infoOf(s),
   ];
 }
 
@@ -306,10 +314,12 @@ SceneInfo _infoOf(PackScene scene) => SceneInfo(
 );
 
 /// The scene with [id] that the user can pick given the [unlocked] ids, or
-/// null for the random choice, an id that is gone or a scene still locked.
+/// null for the random choice, an id that is gone or a scene still locked. An
+/// id in [replacedScenes] gives the scene that took its place.
 SceneInfo? sceneById(String id, {Iterable<String> unlocked = const []}) {
+  final wanted = replacedScenes[id] ?? id;
   for (final scene in allScenes) {
-    if (scene.id == id && scene.isAvailable(unlocked)) return scene;
+    if (scene.id == wanted && scene.isAvailable(unlocked)) return scene;
   }
   return null;
 }

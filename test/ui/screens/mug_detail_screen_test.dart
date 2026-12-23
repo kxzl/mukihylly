@@ -1271,6 +1271,34 @@ void main() {
       expect(tester.getRect(valueField).top, greaterThanOrEqualTo(0));
     });
 
+    // Seen on an Android emulator: the list ran on under the keyboard, so a
+    // field tapped low on the page was never scrolled into view.
+    testWidgets('a note tapped low on the page comes above the keyboard', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.view.resetViewInsets);
+      await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+      final note = find.byKey(const ValueKey('note-input'));
+      await Scrollable.ensureVisible(
+        tester.element(note),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(note);
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320 * 2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(note).bottom, lessThanOrEqualTo(800 - 320));
+    });
+
     testWidgets('the not-found page is a book page with Back', (tester) async {
       await pumpDetail(tester, 'nope');
       expect(find.byType(BookPage), findsOneWidget);

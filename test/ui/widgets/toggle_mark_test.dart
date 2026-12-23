@@ -45,7 +45,8 @@ void main() {
       toggleMark(context, 'a', mark);
       await settleNote(tester);
 
-      expect(find.text(Strings.collectionReadOnly), findsOneWidget);
+      // The card on the shelf says it, and the tap is answered with a slip.
+      expect(find.text(Strings.collectionReadOnly), findsNWidgets(2));
       expect(find.text(Strings.toastOwned), findsNothing);
       expect(find.text(Strings.toastWishlist), findsNothing);
       expect(store.value.entries, isEmpty);

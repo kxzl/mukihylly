@@ -84,9 +84,8 @@ Future<Rig> openRig(
   FakeCameraGateway? camera,
   FakePipeline? pipeline,
   Map<String, CollectionEntry>? entries,
-  bool autoAdd = true,
 }) async {
-  final world = base.World(matcher, entries: entries, autoAdd: autoAdd);
+  final world = base.World(matcher, entries: entries);
   addTearDown(world.dispose);
   final cam = camera ?? FakeCameraGateway();
   final pipe = pipeline ?? world.pipeline;
@@ -494,9 +493,10 @@ void main() {
 
       await base.shoot(tester);
       expect(base.sheet, findsOneWidget);
-      // Longer than the whole countdown: the chip stands behind the list.
+      // Away while the list is open, so it covers nothing; its clock is held
+      // for longer than the whole countdown.
+      expect(base.chip, findsNothing);
       await tester.pump(const Duration(seconds: 30));
-      expect(base.chip, findsOneWidget);
 
       await tester.tap(base.none);
       await tester.pumpAndSettle();

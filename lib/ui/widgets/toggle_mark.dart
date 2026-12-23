@@ -7,6 +7,7 @@ import '../../models/collection_entry.dart';
 import '../../strings.dart';
 import '../collection_scope.dart';
 import '../motion/flipbook_flick.dart';
+import '../motion/motion_specs.dart';
 import '../motion/sticky_note_toast.dart';
 
 /// The last entry a mark action removed, with its "removed" note.
@@ -73,11 +74,18 @@ CollectionEntry? removedByNote(CollectionStore store, String mugId) {
 /// With [note] false (a page that says the state itself) only a note with
 /// something the page does not say is pinned: the rubber stamp of a round
 /// number.
+///
+/// With [undo] the slip has an Undo button that makes the mug what it was
+/// before the tap, unless it was changed again since. [message] replaces the
+/// slip's own words for a mug put on the shelf.
 void toggleMark(
   BuildContext context,
   String mugId,
   Mark mark, {
   bool note = true,
+  bool undo = false,
+  String? message,
+  List<String>? joints,
 }) {
   final store = CollectionScope.storeOf(context);
   if (refuseIfReadOnly(context, store)) return;
@@ -87,7 +95,8 @@ void toggleMark(
   }
   // Before anything comes back: the Undo of a move to the wishlist is only for
   // a mug that was on the shelf at the tap, not one removed on purpose.
-  final wasOwned = store.value.markOf(mugId) == Mark.owned;
+  final before = store.value.entryOf(mugId);
+  final wasOwned = before?.mark == Mark.owned;
   final last = _removed[store];
   if (last != null && last.mugId == mugId && !last.note.isGone) {
     // Does nothing if the mug has a mark again.
@@ -100,6 +109,14 @@ void toggleMark(
     _problem(context, Strings.saveFailed);
     return;
   }
+  final after = store.value.entryOf(mugId);
+  final takeBack = !undo
+      ? null
+      : () {
+          if (!identical(store.value.entryOf(mugId), after)) return;
+          store.unmark(mugId);
+          if (before != null) store.restore(mugId, before);
+        };
   switch (mark) {
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.
@@ -117,9 +134,13 @@ void toggleMark(
       if (!note && due == null) return;
       StickyNoteToast.show(
         context,
-        message: Strings.toastOwned,
+        message: message ?? Strings.toastOwned,
+        joints: joints,
         tint: StickyTint.spruce,
         stamp: due == null ? null : Strings.stampNumber(due),
+        hold: undo ? MotionSpecs.noteHoldUndo : null,
+        actionLabel: undo ? Strings.undo : null,
+        onAction: takeBack,
       );
     case Mark.wishlist when wasOwned && note:
       // The entry keeps everything; marking it owned again is the whole Undo.
@@ -141,6 +162,8 @@ void toggleMark(
         context,
         message: Strings.toastWishlist,
         tint: StickyTint.heart,
+        actionLabel: undo ? Strings.undo : null,
+        onAction: takeBack,
       );
   }
 }

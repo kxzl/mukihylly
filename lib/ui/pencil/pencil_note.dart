@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../motion/motion_pose.dart';
 import '../motion/motion_pose_box.dart';
+import '../ui_scale.dart';
 import 'pencil_geometry.dart';
 import 'pencil_painters.dart';
 import 'pencil_widgets.dart';
@@ -93,12 +94,17 @@ class PencilNoteDialog extends StatelessWidget {
   const PencilNoteDialog({
     super.key,
     required this.title,
+    this.heading,
     this.content,
     this.actions = const [],
     this.tint = PencilTint.lamp,
   });
 
   final String title;
+
+  /// Drawn in place of [title], which a screen reader still says for the
+  /// dialog; null for the title itself.
+  final Widget? heading;
   final Widget? content;
   final List<Widget> actions;
   final PencilTint tint;
@@ -107,6 +113,9 @@ class PencilNoteDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = context.pencil;
     final body = content;
+    // Large text needs the width more than the note needs its margins.
+    final roomy = UiScale.isRoomy(context);
+    final side = roomy ? AppSpacing.m : AppSpacing.l;
     return Material(
       // Text styles and ink for the content, and no paint of its own.
       type: MaterialType.transparency,
@@ -123,7 +132,10 @@ class PencilNoteDialog extends StatelessWidget {
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(_T.dialogMargin),
+                padding: EdgeInsets.symmetric(
+                  horizontal: roomy ? AppSpacing.s : _T.dialogMargin,
+                  vertical: _T.dialogMargin,
+                ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     maxWidth: _T.dialogMaxWidth,
@@ -132,20 +144,21 @@ class PencilNoteDialog extends StatelessWidget {
                     child: PencilNote(
                       tint: tint,
                       index: 0,
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.l,
+                      padding: EdgeInsets.fromLTRB(
+                        side,
                         AppSpacing.m,
-                        AppSpacing.l,
+                        side,
                         AppSpacing.m,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Semantics(
-                            header: true,
-                            child: Text(title, style: style.sectionTitle),
-                          ),
+                          heading ??
+                              Semantics(
+                                header: true,
+                                child: Text(title, style: style.sectionTitle),
+                              ),
                           if (body != null) ...[
                             const SizedBox(height: AppSpacing.s),
                             DefaultTextStyle.merge(
@@ -320,12 +333,14 @@ Future<bool> showPencilConfirm(
   String? message,
   required String confirmLabel,
   required String cancelLabel,
+  Widget? heading,
   PencilTint tint = PencilTint.lamp,
 }) async {
   final ok = await showPencilDialog<bool>(
     context,
     builder: (context) => PencilNoteDialog(
       title: title,
+      heading: heading,
       tint: tint,
       content: message == null ? null : Text(message),
       actions: [

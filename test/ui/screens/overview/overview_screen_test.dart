@@ -9,6 +9,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/series_screen.dart';
 import 'package:mukihylly/ui/screens/overview_screen.dart';
 import 'package:mukihylly/ui/screens/overview/price_tag.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
@@ -90,11 +91,17 @@ void main() {
     );
     tester
         .state<NavigatorState>(find.byType(Navigator))
-        .push(MaterialPageRoute<void>(builder: (_) => const OverviewScreen()));
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => OverviewBody(
+              header: BookHeader(title: Strings.overviewTitle, back: true),
+            ),
+          ),
+        );
     await tester.pumpAndSettle();
     final page = tester.widget<BookPage>(
       find.descendant(
-        of: find.byType(OverviewScreen),
+        of: find.byType(OverviewBody),
         matching: find.byType(BookPage),
       ),
     );
@@ -335,7 +342,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text(Strings.comingLater), findsNothing);
     expect(
       tester
           .widget<PencilChip>(
@@ -348,30 +354,31 @@ void main() {
     expect(find.text(Strings.mugCount(1)), findsOneWidget);
   });
 
-  testWidgets('a series plank opens the shelf filtered to that series', (
-    tester,
-  ) async {
+  testWidgets('a series plank opens the page of that series, also with none '
+      'owned, and Back returns to the same place', (tester) async {
     await pumpOverview(
       tester,
       entries: {
         'vd-1991-lantern': CollectionEntry(mark: Mark.owned, added: _day),
-        'sb-2005-lighthouse': CollectionEntry(mark: Mark.owned, added: _day),
       },
     );
-    await tester.tap(find.text('Valley Days'));
-    await tester.pumpAndSettle();
+    for (final (series, inIt) in [
+      ('Valley Days', 'vd-1991-lantern'),
+      ('Sea Breeze', 'sb-2005-lighthouse'),
+    ]) {
+      final label = find.text(series);
+      await tester.ensureVisible(label);
+      await tester.pumpAndSettle();
+      final at = tester.getTopLeft(label);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.byType(SeriesScreen), findsOneWidget);
+      expect(find.byKey(ValueKey(inIt)), findsOneWidget);
 
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text(Strings.comingLater), findsNothing);
-    expect(find.text(Strings.shelfSeriesFilter('Valley Days')), findsOneWidget);
-    expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
-    expect(find.byKey(const ValueKey('sb-2005-lighthouse')), findsNothing);
-
-    // The chip clears the filter.
-    await tester.tap(find.byKey(const ValueKey('series-filter')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('series-filter')), findsNothing);
-    expect(find.byKey(const ValueKey('sb-2005-lighthouse')), findsOneWidget);
-    expect(find.byKey(const ValueKey('vd-1991-lantern')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(OverviewBody), findsOneWidget);
+      expect(tester.getTopLeft(label), at);
+    }
   });
 }

@@ -73,7 +73,6 @@ class RecognitionState {
     int? received,
     int? total,
     String? error,
-    bool clearError = false,
   }) => RecognitionState(
     hasModel: hasModel,
     hasVectors: hasVectors,
@@ -84,8 +83,8 @@ class RecognitionState {
     downloading: downloading ?? this.downloading,
     received: received ?? this.received,
     total: total ?? this.total,
-    error: clearError ? null : error ?? this.error,
-    failure: clearError ? null : failure,
+    error: error ?? this.error,
+    failure: failure,
   );
 }
 

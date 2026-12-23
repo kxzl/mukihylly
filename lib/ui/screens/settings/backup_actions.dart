@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../../../data/backup_service.dart';
 import '../../../data/backup_status.dart';
+import '../../../data/collection_file.dart';
+import '../../../data/collection_store.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
+import '../../collection_scope.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 
@@ -16,6 +19,8 @@ String backupProblemText(BackupProblem problem) => switch (problem) {
   BackupProblem.badCollection => Strings.importBadCollection,
   BackupProblem.newerVersion => Strings.importNewer,
   BackupProblem.unreadable => Strings.importUnreadable,
+  BackupProblem.notReplaced => Strings.importFailed,
+  BackupProblem.phoneFull => Strings.phoneFull,
 };
 
 /// What a failed automatic copy says.
@@ -23,6 +28,93 @@ String copyProblemText(CopyProblem problem) => switch (problem) {
   CopyProblem.lost => Strings.copyProblemLost,
   CopyProblem.failed => Strings.copyProblemFailed,
 };
+
+/// True, with a note that says so, when the mugs cannot be swapped now: this
+/// session saves nothing, or a copy is being saved.
+bool _cannotSwap(BuildContext context) {
+  final store = CollectionScope.storeOf(context);
+  if (store.readOnly) {
+    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+    return true;
+  }
+  if (BackupScope.autoCopyOf(context).running) {
+    StickyNoteToast.show(context, message: Strings.copyBusy);
+    return true;
+  }
+  return false;
+}
+
+/// Asks, then puts [aside] back: the row on the safe page and the card on My
+/// mugs about mugs that could not be read.
+Future<void> askBringBack(
+  BuildContext context,
+  SetAsideCollection aside,
+) async {
+  final mugs = aside.state.ownedCount;
+  final wanted = aside.state.wishlistIds.length;
+  final undo = aside.until != null;
+  final switchBack = undo && aside.byUndo;
+  final ok = await showPencilConfirm(
+    context,
+    title: switchBack
+        ? Strings.switchBackTitle
+        : undo
+        ? Strings.undoRestoreTitle
+        : Strings.restoreAsideTitle,
+    message: undo
+        ? Strings.undoRestoreBody(
+            aside.at,
+            mugs,
+            DateTime.now().add(CollectionFile.undoKept),
+            wanted: wanted,
+          )
+        : Strings.restoreAsideBody(mugs, wanted: wanted),
+    confirmLabel: switchBack
+        ? Strings.switchBackYes
+        : undo
+        ? Strings.undo
+        : Strings.importReplace,
+    cancelLabel: Strings.importCancel,
+  );
+  if (!ok || !context.mounted) return;
+  await bringBack(
+    context,
+    aside,
+    done: undo ? Strings.undoRestoreDone : Strings.restoreAsideDone,
+  );
+}
+
+/// Puts [aside] back and says so with [done], or says what went wrong. True
+/// when it is back.
+Future<bool> bringBack(
+  BuildContext context,
+  SetAsideCollection aside, {
+  required String done,
+}) async {
+  if (_cannotSwap(context)) return false;
+  final service = BackupScope.of(context);
+  final status = BackupScope.statusOf(context);
+  final store = service.store;
+  try {
+    await service.restoreSetAside(aside);
+    // The mugs kept aside are back; an Undo of a copy is not that.
+    if (aside.until == null) status.setUnreadNotice(false);
+    if (context.mounted) StickyNoteToast.show(context, message: done);
+    return true;
+  } catch (e) {
+    if (!context.mounted) return false;
+    _error(
+      context,
+      // Broken off half way: the next start finishes it.
+      store.readOnly
+          ? Strings.collectionLocked(moveFailed: store.moveFailed)
+          : isPhoneFull(e)
+          ? Strings.phoneFull
+          : Strings.restoreAsideFailed,
+    );
+    return false;
+  }
+}
 
 void _error(BuildContext context, String message) {
   if (!context.mounted) return;
@@ -75,35 +167,34 @@ Future<void> exportBackup(BuildContext context) async {
 /// and shows a message.
 Future<void> importBackup(BuildContext context) async {
   final service = BackupScope.of(context);
-  if (service.busy) return;
-  // A session that cannot save cannot bring a copy back: say so first.
+  final status = BackupScope.statusOf(context);
+  // Said first: this phone may not be able to bring a copy back now.
+  if (_cannotSwap(context) || service.busy) return;
   final store = service.store;
-  if (store.readOnly) {
-    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
-    return;
-  }
+  BackupPreview? preview;
+  SetAsideCollection? replaced;
   service.busy = true;
   try {
     final file = await service.pickFile();
     if (file == null || !context.mounted) return;
-    final preview = await service.inspect(file);
+    final checked = preview = await service.inspect(file);
     if (!context.mounted) return;
     final result = await showPencilDialog<_ImportResult>(
       context,
       barrierDismissible: false,
-      builder: (_) => _ImportDialog(service: service, preview: preview),
+      builder: (_) => _ImportDialog(service: service, preview: checked),
     );
     if (result == null || !context.mounted) return;
     final problem = result.problem;
-    if (problem != null) {
+    if (store.readOnly) {
+      // Broken off half way: the next start finishes it.
+      _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+    } else if (problem != null) {
       _error(context, backupProblemText(problem));
     } else if (result.failed) {
       _error(context, Strings.importFailed);
     } else {
-      StickyNoteToast.show(
-        context,
-        message: Strings.importDone(preview.owned, preview.photos),
-      );
+      replaced = result.replaced;
     }
   } on BackupException catch (e) {
     _error(context, backupProblemText(e.problem));
@@ -112,11 +203,81 @@ Future<void> importBackup(BuildContext context) async {
   } finally {
     service.busy = false;
   }
+  if (preview == null || replaced == null) return;
+  // Cleared before the note: the app may be killed while it is open.
+  final unread = status.unreadNotice;
+  status.setUnreadNotice(false);
+  if (!context.mounted) return;
+  if (replaced.state.entries.isEmpty) {
+    // There was no mug to go back to.
+    StickyNoteToast.show(
+      context,
+      message: Strings.importDone(preview.owned, preview.photos),
+    );
+  } else if (await _askUndo(context, preview, replaced) && context.mounted) {
+    if (await bringBack(context, replaced, done: Strings.undoRestoreDone)) {
+      if (unread) status.setUnreadNotice(true);
+    }
+  }
+}
+
+/// Says what was brought back, with Undo. It has no clock: it waits until the
+/// user chooses, however slowly they read or listen. While a copy is being
+/// saved Undo cannot run: the note says so and stays. True for Undo.
+Future<bool> _askUndo(
+  BuildContext context,
+  BackupPreview preview,
+  SetAsideCollection replaced,
+) async {
+  final autoCopy = BackupScope.autoCopyOf(context);
+  var wait = false;
+  final undo = await showPencilDialog<bool>(
+    context,
+    barrierDismissible: false,
+    builder: (_) => StatefulBuilder(
+      builder: (context, setState) => PencilNoteDialog(
+        title: Strings.importDoneTitle,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(Strings.importDone(preview.owned, preview.photos)),
+            const SizedBox(height: AppSpacing.s),
+            Text(Strings.importUndoKept(replaced.until!)),
+            if (wait) ...[
+              const SizedBox(height: AppSpacing.s),
+              Semantics(liveRegion: true, child: Text(Strings.copyBusy)),
+            ],
+          ],
+        ),
+        actions: [
+          PencilButton(
+            pullTab: true,
+            label: Strings.undo,
+            primary: false,
+            index: 1,
+            onPressed: () => autoCopy.running
+                ? setState(() => wait = true)
+                : Navigator.of(context).pop(true),
+          ),
+          PencilButton(
+            pullTab: true,
+            label: Strings.importKeep,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
+    ),
+  );
+  return undo ?? false;
 }
 
 /// How the confirm dialog ended. A null result means the user cancelled.
 class _ImportResult {
-  const _ImportResult({this.problem, this.failed = false});
+  const _ImportResult({this.replaced, this.problem, this.failed = false});
+
+  /// What the copy replaced.
+  final SetAsideCollection? replaced;
 
   final BackupProblem? problem;
   final bool failed;
@@ -141,8 +302,9 @@ class _ImportDialogState extends State<_ImportDialog> {
     setState(() => _working = true);
     _ImportResult result;
     try {
-      await widget.service.apply(widget.preview);
-      result = const _ImportResult();
+      result = _ImportResult(
+        replaced: await widget.service.apply(widget.preview),
+      );
     } on BackupException catch (e) {
       result = _ImportResult(problem: e.problem);
     } catch (_) {
@@ -155,16 +317,20 @@ class _ImportDialogState extends State<_ImportDialog> {
   Widget build(BuildContext context) {
     final preview = widget.preview;
     final now = widget.service.store.value;
+    // With no mug here nothing is replaced, and there will be no Undo.
+    final empty = now.entries.isEmpty;
     return PopScope(
       // Back does not close the note while it restores: the restore pops it.
       canPop: !_working,
       child: PencilNoteDialog(
-        title: Strings.importConfirmTitle,
+        title: empty ? Strings.importTitle : Strings.importConfirmTitle,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(Strings.importConfirmBody),
+            Text(
+              empty ? Strings.importConfirmEmpty : Strings.importConfirmBody,
+            ),
             const SizedBox(height: AppSpacing.s),
             Text(Strings.importYouHave(now.ownedCount, now.wishlistIds.length)),
             Text(
@@ -187,7 +353,7 @@ class _ImportDialogState extends State<_ImportDialog> {
           ),
           PencilButton(
             pullTab: true,
-            label: Strings.importReplace,
+            label: empty ? Strings.switchBackYes : Strings.importReplace,
             onPressed: _working ? null : _replace,
           ),
         ],

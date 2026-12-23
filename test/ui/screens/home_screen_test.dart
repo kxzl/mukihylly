@@ -144,6 +144,33 @@ void main() {
     },
   );
 
+  // Fault 19: the tabs are a strip that floats above the system bar, and the
+  // list showed under it (mug names below the three tabs on a phone).
+  for (final (name, bar) in [('gesture bar', 24.0), ('three buttons', 48.0)]) {
+    testWidgets('no page list shows under the tabs with a $name', (
+      tester,
+    ) async {
+      tester.view.padding = FakeViewPadding(bottom: bar);
+      tester.view.viewPadding = FakeViewPadding(bottom: bar);
+      for (final route in [
+        AppRoutes.shelf,
+        AppRoutes.missing,
+        AppRoutes.overview,
+      ]) {
+        await pumpHome(tester, route);
+        final foot = 740 - bar - BookTokens.stripFloat - BookTokens.stripEdge;
+        for (final list in find.byType(CustomScrollView).evaluate()) {
+          final box = list.renderObject! as RenderBox;
+          expect(
+            box.localToGlobal(Offset(0, box.size.height)).dy,
+            lessThanOrEqualTo(foot + 0.5),
+            reason: route,
+          );
+        }
+      }
+    });
+  }
+
   testWidgets('the sign is centred on the page', (tester) async {
     await pumpHome(tester, AppRoutes.shelf);
     // Wide enough that both sides of the header take the same room (the test
@@ -202,17 +229,17 @@ void main() {
     final wish = find.widgetWithText(PencilChip, Strings.filterWishlist);
     await tester.tap(wish);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.wishlistEmpty), findsOneWidget);
 
     await tester.tap(tabLabel(Strings.navOverview));
     await tester.pumpAndSettle();
     expect(find.text(Strings.overviewOwned), findsOneWidget);
     // The hidden page does not show, take taps or speak.
-    expect(find.text(Strings.noMatchFilters), findsNothing);
+    expect(find.text(Strings.wishlistEmpty), findsNothing);
 
     await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noMatchFilters), findsOneWidget);
+    expect(find.text(Strings.wishlistEmpty), findsOneWidget);
     expect(tester.widget<PencilChip>(wish).selected, isTrue);
   });
 

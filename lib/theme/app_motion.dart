@@ -162,9 +162,6 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// A marked sticker hops up to this scale and back.
   static const double hopScale = 1.12;
 
-  /// A sticky note starts this many degrees folded up (X axis).
-  static const double noteFlipDegrees = 85;
-
   /// The flying mug card grows to this scale while it lifts off, then back
   /// to 1 as it lands.
   static const double flightLiftScale = 1.06;

@@ -10,7 +10,7 @@ import 'package:mukihylly/ui/screens/missing/missing_body.dart';
 import 'package:mukihylly/ui/screens/missing/missing_chips.dart';
 import 'package:mukihylly/ui/screens/missing/missing_filters.dart';
 import 'package:mukihylly/ui/screens/overview/overview_tiles.dart';
-import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
+import 'package:mukihylly/ui/screens/series_screen.dart';
 
 import '../../helpers/fake_catalog.dart';
 import 'home_screen_test.dart' show pumpHome, selectedTab, tabLabel;
@@ -21,11 +21,12 @@ void main() {
     AppRoutes.overview,
     height: 2400,
     collection: fakeCollection(
+      // One mug of every series.
       entries: {
-        'vd-1998-kettle': CollectionEntry(
-          mark: Mark.owned,
-          added: DateTime(2026),
-        ),
+        for (final mug in {
+          for (final mug in sampleCatalog().mugs) mug.series: mug,
+        }.values)
+          mug.id: CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
       },
     ),
   );
@@ -42,18 +43,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a series row: the shelf of that series, Back to Overview, and '
+  testWidgets('a series row: the page of that series, Back to Overview, and '
       'again', (tester) async {
     await open(tester);
     final row = find.byType(SeriesRow).first;
     final series = tester.widget<SeriesRow>(row).progress.name;
     for (var i = 0; i < 2; i++) {
       await tap(tester, row);
-      expect(selectedTab(tester), 0);
-      expect(find.byType(ShelfView), findsOneWidget);
-      expect(tester.widget<ShelfView>(find.byType(ShelfView)).series, series);
-      expect(find.byKey(const ValueKey('series-filter')), findsOneWidget);
+      final page = tester.widget<SeriesScreen>(find.byType(SeriesScreen));
+      expect(page.series, series);
       await back(tester);
+      expect(find.byType(SeriesScreen), findsNothing);
       expect(selectedTab(tester), 2);
       expect(find.byType(OverviewTiles), findsOneWidget);
     }
@@ -90,19 +90,12 @@ void main() {
     await first.up();
     await second.up();
     await tester.pumpAndSettle();
-    expect(selectedTab(tester), 0);
+    // One page, not two on top of each other.
+    expect(find.byType(SeriesScreen, skipOffstage: false), findsOneWidget);
     await back(tester);
     expect(selectedTab(tester), 2);
     await back(tester);
     expect(selectedTab(tester), 0, reason: 'the opening tab');
-  });
-
-  testWidgets('Back takes the series filter the shortcut set', (tester) async {
-    await open(tester);
-    await tap(tester, find.byType(SeriesRow).first);
-    await back(tester);
-    await tap(tester, tabLabel(Strings.tabShelf));
-    expect(find.byKey(const ValueKey('series-filter')), findsNothing);
   });
 
   testWidgets('Back takes the wishlist filter the shortcut set, and keeps '
@@ -123,7 +116,9 @@ void main() {
 
   testWidgets('a tab tap ends the way back to Overview', (tester) async {
     await open(tester);
-    await tap(tester, find.byType(SeriesRow).first);
+    await tap(tester, find.text(Strings.overviewWishlist));
+    await tester.tap(tabLabel(Strings.tabShelf));
+    await tester.pumpAndSettle();
     await tester.tap(tabLabel(Strings.tabMissing));
     await tester.pumpAndSettle();
     await back(tester);

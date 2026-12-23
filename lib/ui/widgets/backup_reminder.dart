@@ -8,6 +8,7 @@ import '../../data/backup_status.dart';
 import '../../strings.dart';
 import '../backup_scope.dart';
 import '../collection_scope.dart';
+import '../motion/motion_specs.dart';
 import '../motion/sticky_note_toast.dart';
 import '../routes.dart';
 import '../screens/settings/backup_actions.dart';
@@ -35,12 +36,12 @@ class BackupReminderHost extends StatefulWidget {
   static const Duration defaultDelay = Duration(seconds: 3);
 
   /// How long the note stays.
-  static const Duration hold = Duration(seconds: 9);
+  static const Duration hold = MotionSpecs.noteHoldUndo;
 
   /// How soon it looks again when it has to wait.
   static const Duration retry = Duration(seconds: 1);
 
-  /// How long the "could not be read" notice stays.
+  /// How long the "not saved" note stays.
   static const Duration noticeHold = Duration(seconds: 15);
 
   @override
@@ -50,10 +51,6 @@ class BackupReminderHost extends StatefulWidget {
 /// The stores whose failing saves the user has been told about. Home may be
 /// built anew, so it does not belong to one host.
 final Expando<bool> _toldNotSaved = Expando<bool>('toldNotSaved');
-
-/// The stores whose unread collection the user has been told about: once per
-/// run, also when Home is opened anew.
-final Expando<bool> _toldUnread = Expando<bool>('toldUnread');
 
 class _BackupReminderHostState extends State<BackupReminderHost>
     with WidgetsBindingObserver {
@@ -131,29 +128,10 @@ class _BackupReminderHostState extends State<BackupReminderHost>
 
   Future<void> _show() async {
     if (!mounted || _mustWait()) return;
-    // A collection that could not be read comes first: say so, plainly.
+    // A collection that could not be read has its own card on My mugs
+    // ([UnreadCard]); no copy is asked for in such a run.
     final store = CollectionScope.storeOf(context);
-    if (store.readOnly || store.keptBadFile) {
-      if (_toldUnread[store] ?? false) return;
-      final restorable =
-          !store.readOnly && await store.newestSetAside() != null;
-      if (!mounted || _mustWait()) return;
-      _toldUnread[store] = true;
-      StickyNoteToast.show(
-        context,
-        message: store.readOnly
-            ? Strings.collectionLocked(moveFailed: store.moveFailed)
-            : Strings.collectionSetAside,
-        tint: StickyTint.heart,
-        isError: true,
-        hold: BackupReminderHost.noticeHold,
-        actionLabel: restorable ? Strings.collectionNoticeAction : null,
-        onAction: restorable
-            ? () => Navigator.of(context).pushNamed(AppRoutes.safe)
-            : null,
-      );
-      return;
-    }
+    if (store.readOnly || store.keptBadFile) return;
     final status = BackupScope.statusOf(context);
     final now = DateTime.now();
     final due = BackupReminder.evaluate(
@@ -172,7 +150,8 @@ class _BackupReminderHostState extends State<BackupReminderHost>
         ReminderKind.changes => Strings.remindChanges(due.count),
         ReminderKind.month => Strings.remindMonth(due.since!),
         ReminderKind.never => Strings.remindNever(
-          CollectionScope.of(context).entries.length,
+          CollectionScope.of(context).ownedCount,
+          wanted: CollectionScope.of(context).wishlistIds.length,
         ),
         ReminderKind.copyStopped => Strings.remindCopyStopped,
       },

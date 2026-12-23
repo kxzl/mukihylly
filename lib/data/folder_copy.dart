@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import '../models/day.dart';
 import 'backup_service.dart';
 import 'backup_status.dart';
 
@@ -275,7 +276,7 @@ class AutoCopyService {
       covered = status.uncopied;
       final file = await backup.export();
       final setAside = [
-        for (final t in await backup.store.file.setAsideTimes()) _date(t),
+        for (final t in await backup.store.file.setAsideTimes()) formatDay(t),
       ];
       final stem = file.uri.pathSegments.last.replaceFirst(
         RegExp(r'\.mkh$'),
@@ -283,7 +284,7 @@ class AutoCopyService {
       );
       // On a day a collection was set aside, the copy of that day made before
       // it may hold the real collection: never write over it.
-      final reset = setAside.contains(_date(_now())) ? resetSuffix : '';
+      final reset = setAside.contains(formatDay(_now())) ? resetSuffix : '';
       final name = '$stem$reset.mkh';
       await platform.write(uri, name, file.path);
       written = true;
@@ -306,11 +307,6 @@ class AutoCopyService {
 
   /// Added to the name of a copy made on a day a collection was set aside.
   static const String resetSuffix = '-reset';
-
-  static String _date(DateTime t) =>
-      '${t.year.toString().padLeft(4, '0')}-'
-      '${t.month.toString().padLeft(2, '0')}-'
-      '${t.day.toString().padLeft(2, '0')}';
 
   /// Removes our copies of all but the newest [keep] days (a provider may
   /// keep two files of one day, `name (1).mkh`: they count as one day). Only

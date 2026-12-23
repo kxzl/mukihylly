@@ -93,7 +93,12 @@ class _AnniversaryHostState extends State<AnniversaryHost> {
     final message = found.mugs > 1
         ? Strings.anniversaryGroup(found.years, found.mugs)
         : Strings.anniversaryMug(found.years, byId[found.mugId]!.localName);
-    StickyNoteToast.show(context, message: message, hold: AnniversaryHost.hold);
+    StickyNoteToast.show(
+      context,
+      message: message,
+      joints: found.mugs > 1 ? null : byId[found.mugId]!.nameJoints,
+      hold: AnniversaryHost.hold,
+    );
   }
 
   @override

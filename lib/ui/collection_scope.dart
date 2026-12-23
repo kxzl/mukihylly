@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/collection_store.dart';
+import 'catalog_scope.dart';
 
 /// Gives every screen the collection store. A screen that reads [of] rebuilds
 /// when any mark or setting changes.
@@ -26,4 +27,13 @@ class CollectionScope extends InheritedNotifier<CollectionStore> {
     assert(scope != null, 'No CollectionScope above this context');
     return scope!.notifier!;
   }
+}
+
+/// How many mugs stand on My mugs: the owned ones that are in the list of
+/// mugs. A mark on any other id is kept but not shown, so it is not counted.
+/// [context] rebuilds when the list or the collection changes.
+int shownOwnedCount(BuildContext context) {
+  final collection = CollectionScope.of(context);
+  final mugs = CatalogScope.of(context).catalog?.mugs ?? const [];
+  return mugs.where((m) => collection.isOwned(m.id)).length;
 }

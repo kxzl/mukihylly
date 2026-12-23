@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/photo_pipeline.dart';
 import '../../data/photo_store.dart';
+import '../../logic/subject_segmenter.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
@@ -49,7 +50,8 @@ class MyPhotoScreen extends StatefulWidget {
 
 enum _Step { camera, working, choice, preview, saving }
 
-class _MyPhotoScreenState extends State<MyPhotoScreen> {
+class _MyPhotoScreenState extends State<MyPhotoScreen>
+    with WidgetsBindingObserver {
   _Step _step = _Step.camera;
 
   /// The photo the camera just took; deleted when it is no longer needed.
@@ -68,9 +70,27 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
 
   CaptureServices? get _services => CaptureScope.of(context);
 
+  /// Asks for the model while it is being downloaded.
+  Timer? _moduleTimer;
+
+  /// The shot that waits for the model, or null.
+  File? _waiting;
+
+  static const Duration _moduleCheckEvery = Duration(seconds: 3);
+
+  /// Checks made on this page. After [_moduleSlowAfter] of them, about two
+  /// minutes, the text says it is still not ready.
+  int _moduleChecks = 0;
+  static const int _moduleSlowAfter = 40;
+
+  String get _waitText => _moduleChecks < _moduleSlowAfter
+      ? Strings.photoGettingReady
+      : Strings.photoStillNotReady;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // After the first frame: the camera screen is pushed on top of this one,
     // and the segmenter warms up while the user frames the mug.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -88,14 +108,67 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
   PhotoPipeline? _pipeline;
   Object? _visit;
 
+  /// Waits for the model and then makes the picture of [shot] by itself,
+  /// while the user still sees "getting ready".
+  void _waitForModule(File shot) {
+    _waiting = shot;
+    _moduleTimer?.cancel();
+    // Nothing is asked in the background: the return to the app asks.
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return;
+    _moduleTimer = Timer(_moduleCheckEvery, () {
+      _moduleChecks++;
+      _checkModule(shot);
+    });
+  }
+
+  Future<void> _checkModule(File shot) async {
+    final segmenter = _pipeline?.segmenter;
+    final state = segmenter is CheckableSegmenter
+        ? await segmenter.check()
+        : null;
+    // Retaken or used as it is meanwhile: nothing to go on with.
+    if (!mounted || _step != _Step.choice || !identical(shot, _waiting)) return;
+    switch (state) {
+      case SegmenterState.ready:
+        await _process();
+      case SegmenterState.downloading:
+        if (_message != _waitText) setState(() => _message = _waitText);
+        _waitForModule(shot);
+      case SegmenterState.unavailable:
+        _choose(Strings.photoNoCutout);
+      case null:
+        return;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _moduleTimer?.cancel();
+    } else if (_waiting case final File shot) {
+      _moduleTimer?.cancel();
+      unawaited(_checkModule(shot));
+    }
+  }
+
+  /// Ends the wait for the model.
+  void _stopWaiting() {
+    _waiting = null;
+    _moduleTimer?.cancel();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _moduleTimer?.cancel();
     if (_visit case final Object visit) _pipeline?.leave(visit);
     _forgetShot();
     super.dispose();
   }
 
   void _forgetShot() {
+    _stopWaiting();
     final file = _shot;
     _shot = null;
     if (file != null) {
@@ -148,6 +221,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final services = _services;
     final shot = _shot;
     if (services == null || shot == null) return;
+    _stopWaiting();
     setState(() => _step = _Step.working);
     final result = await services.pipeline.makeStandard(
       shot,
@@ -165,6 +239,9 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
         _choose(Strings.photoRefused);
       case PhotoTimedOut():
         _choose(Strings.photoCutoutSlow);
+      case PhotoUnavailable(downloading: true):
+        _choose(_waitText);
+        _waitForModule(shot);
       case PhotoUnavailable():
         _choose(Strings.photoNoCutout);
       case PhotoFailed():
@@ -184,6 +261,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
     final services = _services;
     final shot = _shot;
     if (services == null || shot == null) return;
+    _stopWaiting();
     setState(() => _step = _Step.working);
     try {
       final png = await services.pipeline.useAsItIs(shot);
@@ -263,22 +341,23 @@ class _MyPhotoScreenState extends State<MyPhotoScreen> {
       ),
     };
     final diagnostics = _services?.diagnostics;
-    return SubPage(
+    final page = SubPage.slivers(
       title: Strings.photoTitle,
-      // The readout only in a phone test build.
-      body: diagnostics == null
-          ? body
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                body,
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: DiagnosticsPanel(diagnostics: diagnostics),
-                ),
-              ],
-            ),
+      slivers: [SliverToBoxAdapter(child: body)],
     );
+    // The readout only in a phone test build.
+    return diagnostics == null
+        ? page
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              page,
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: DiagnosticsPanel(diagnostics: diagnostics),
+              ),
+            ],
+          );
   }
 }
 
@@ -287,17 +366,15 @@ class _Working extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: PencilCard(
         padding: const EdgeInsets.all(AppSpacing.l),
-        child: PencilCard(
-          padding: const EdgeInsets.all(AppSpacing.l),
-          child: Text(
-            Strings.photoWorking,
-            key: const ValueKey('photo-working'),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
+        child: Text(
+          Strings.photoWorking,
+          key: const ValueKey('photo-working'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
         ),
       ),
     );
@@ -317,39 +394,39 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.l,
-          children: [
-            PencilCard(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: Text(
-                message,
-                key: const ValueKey('photo-message'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.l,
+        children: [
+          PencilCard(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: Text(
+              message,
+              key: const ValueKey('photo-message'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
-            // Retaking is the main tap; the photo as it is is the other way.
+          ),
+          // Retaking is the main tap; the photo as it is is the other way.
+          PencilButton(
+            key: const ValueKey('photo-retake'),
+            onPressed: onRetake,
+            label: Strings.photoRetake,
+            maxLines: 3,
+          ),
+          if (onUseAsIs != null)
             PencilButton(
-              key: const ValueKey('photo-retake'),
-              onPressed: onRetake,
-              label: Strings.photoRetake,
+              key: const ValueKey('photo-as-is'),
+              index: 1,
+              primary: false,
+              onPressed: onUseAsIs,
+              label: Strings.photoUseAsIs,
+              maxLines: 3,
             ),
-            if (onUseAsIs != null)
-              PencilButton(
-                key: const ValueKey('photo-as-is'),
-                index: 1,
-                primary: false,
-                onPressed: onUseAsIs,
-                label: Strings.photoUseAsIs,
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -372,7 +449,7 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     // The picture sits on a card: the card's padding comes off its side.
-    final size = (width - 2 * AppSpacing.l - 2 * AppSpacing.m).clamp(
+    final size = (width - SubPage.margin().horizontal - 2 * AppSpacing.m).clamp(
       160.0,
       340.0,
     );
@@ -380,54 +457,55 @@ class _Preview extends StatelessWidget {
     final retake = PencilButton(
       key: const ValueKey('photo-retake'),
       primary: false,
+      // Two buttons share the line: less room at the sides keeps words whole.
+      tight: true,
       onPressed: onRetake,
       label: Strings.photoRetake,
     );
     final keep = PencilButton(
       key: const ValueKey('photo-keep'),
       index: 1,
+      tight: true,
       onPressed: onKeep,
       label: Strings.photoKeep,
     );
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.l,
-          children: [
-            Center(
-              child: PencilCard(
-                carriesText: false,
-                child: Semantics(
-                  label: Strings.photoPreviewLabel,
-                  image: true,
-                  child: MugImage(
-                    key: const ValueKey('photo-preview'),
-                    image: MemoryImage(png),
-                    size: size,
-                    cutout: cutout,
-                  ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.l,
+        children: [
+          Center(
+            child: PencilCard(
+              carriesText: false,
+              child: Semantics(
+                label: Strings.photoPreviewLabel,
+                image: true,
+                child: MugImage(
+                  key: const ValueKey('photo-preview'),
+                  image: MemoryImage(png),
+                  size: size,
+                  cutout: cutout,
                 ),
               ),
             ),
-            if (stack)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s,
-                children: [keep, retake],
-              )
-            else
-              Row(
-                spacing: AppSpacing.m,
-                children: [
-                  Expanded(child: retake),
-                  Expanded(child: keep),
-                ],
-              ),
-          ],
-        ),
+          ),
+          if (stack)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.s,
+              children: [keep, retake],
+            )
+          else
+            Row(
+              spacing: AppSpacing.m,
+              children: [
+                Expanded(child: retake),
+                Expanded(child: keep),
+              ],
+            ),
+        ],
       ),
     );
   }

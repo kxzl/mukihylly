@@ -544,28 +544,28 @@ void main() {
       }, reason: 'alpha is back; the import dropped beta');
     });
 
-    test('deleteAt deletes the exact lowercase path', () async {
+    test('deleteAtIf deletes the exact lowercase path', () async {
       final file = photos.file('photos/alpha.png')
         ..parent.createSync(recursive: true)
         ..writeAsBytesSync([1]);
 
-      await photos.deleteAt('photos/alpha.png');
+      await photos.deleteAtIf('photos/alpha.png', () => true);
 
       expect(file.existsSync(), isFalse);
     });
 
-    test('deleteAt leaves a path in another form alone', () async {
+    test('deleteAtIf leaves a path in another form alone', () async {
       final file = photos.file('photos/alpha.png')
         ..parent.createSync(recursive: true)
         ..writeAsBytesSync([1]);
       final outside = File('${docs.path}/keep.txt')..writeAsStringSync('x');
 
       // On a file system that ignores case, these would reach alpha.png.
-      await photos.deleteAt('photos/Alpha.png');
-      await photos.deleteAt('photos/ALPHA.png');
-      await photos.deleteAt('photos/alpha.PNG');
-      await photos.deleteAt('keep.txt');
-      await photos.deleteAt('photos/../keep.txt');
+      await photos.deleteAtIf('photos/Alpha.png', () => true);
+      await photos.deleteAtIf('photos/ALPHA.png', () => true);
+      await photos.deleteAtIf('photos/alpha.PNG', () => true);
+      await photos.deleteAtIf('keep.txt', () => true);
+      await photos.deleteAtIf('photos/../keep.txt', () => true);
 
       expect(file.existsSync(), isTrue);
       expect(outside.existsSync(), isTrue);

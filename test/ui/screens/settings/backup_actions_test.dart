@@ -69,9 +69,15 @@ class FakeBackup extends BackupService {
   }
 
   @override
-  Future<void> apply(BackupPreview preview) async {
+  Future<SetAsideCollection> apply(BackupPreview preview) async {
     applies++;
     if (applyError != null) throw applyError!;
+    return SetAsideCollection(
+      File('replaced'),
+      store.value,
+      DateTime(2026, 12, 22),
+      until: DateTime(2027, 1, 21),
+    );
   }
 }
 
@@ -164,7 +170,6 @@ void main() {
       await tester.pump();
 
       expect(backup.exports, 1);
-      expect(find.text(Strings.comingLater), findsNothing);
       expect(find.text(Strings.exportFailed), findsNothing);
       await tester.pump();
       expect(find.text(Strings.copyMade), findsOneWidget);
@@ -281,7 +286,16 @@ void main() {
       expect(backup.applies, 1);
       expect(find.text(Strings.importConfirmTitle), findsNothing);
       expect(find.text(Strings.importDone(9, 3)), findsOneWidget);
-      await tester.pump(const Duration(seconds: 6));
+      expect(
+        find.text(Strings.importUndoKept(DateTime(2027, 1, 21))),
+        findsOneWidget,
+      );
+      // It has no clock: a slow reader finds it as it was.
+      await tester.pump(const Duration(minutes: 10));
+      expect(find.text(Strings.undo), findsOneWidget);
+      await tester.tap(find.text(Strings.importKeep));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.importDoneTitle), findsNothing);
     });
 
     testWidgets('closing the file picker does nothing', (tester) async {
@@ -314,6 +328,8 @@ void main() {
           BackupProblem.badCollection => Strings.importBadCollection,
           BackupProblem.newerVersion => Strings.importNewer,
           BackupProblem.unreadable => Strings.importUnreadable,
+          BackupProblem.notReplaced => Strings.importFailed,
+          BackupProblem.phoneFull => Strings.phoneFull,
         };
         expect(find.text(message), findsOneWidget);
         expect(find.text(Strings.importConfirmTitle), findsNothing);

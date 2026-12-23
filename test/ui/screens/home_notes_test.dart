@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
@@ -28,7 +29,28 @@ class _LockedStore extends CollectionStore {
   bool get readOnly => true;
 }
 
-Future<void> pump(WidgetTester tester, CollectionStore store) async {
+/// Ten mugs, never copied: the reminder is due.
+CollectionStore _many() {
+  final store = fakeCollection()
+    ..value = CollectionState(
+      loaded: true,
+      entries: {
+        'vd-1998-kettle': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2023, 12, 20),
+        ),
+        for (var i = 0; i < 10; i++)
+          'mug-$i': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+      },
+    );
+  return store;
+}
+
+Future<void> pump(
+  WidgetTester tester,
+  CollectionStore store, {
+  BackupStatus? status,
+}) async {
   tester.view
     ..physicalSize = const Size(400, 800)
     ..devicePixelRatio = 1;
@@ -37,6 +59,7 @@ Future<void> pump(WidgetTester tester, CollectionStore store) async {
     MukihyllyApp(
       repository: fakeRepository(catalog: sampleCatalog()),
       collection: store,
+      backupStatus: status,
     ),
   );
 }
@@ -56,6 +79,7 @@ Future<void> run(WidgetTester tester, Duration time) async {
 
 void main() {
   final notice = find.text(Strings.collectionReadOnly);
+  final reminder = find.text(Strings.remindNever(11));
 
   testWidgets('one set of hosts, also with all three pages built', (
     tester,
@@ -69,35 +93,29 @@ void main() {
     expect(find.byType(AnniversaryHost, skipOffstage: false), findsOneWidget);
   });
 
-  testWidgets('the locked notice comes once and stands above the tabs', (
+  testWidgets('unread mugs are said on a card, never on a slip', (
     tester,
   ) async {
     await pump(tester, locked());
-    await run(tester, const Duration(seconds: 4));
+    await run(tester, const Duration(seconds: 8));
     expect(notice, findsOneWidget);
+    expect(find.byType(StickyNoteToast), findsNothing);
     expect(
-      tester.getRect(find.byType(StickyNoteToast)).bottom,
+      tester.getRect(notice).bottom,
       lessThanOrEqualTo(tester.getRect(find.byType(BookTabs)).top),
     );
-    await run(tester, BackupReminderHost.noticeHold);
-    await run(tester, const Duration(seconds: 2));
-    expect(notice, findsNothing);
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(seconds: 1));
-      expect(notice, findsNothing);
-    }
   });
 
-  testWidgets('it waits while another screen is over Home', (tester) async {
-    await pump(tester, locked());
+  testWidgets('a note waits while another screen is over Home', (tester) async {
+    await pump(tester, _many(), status: BackupStatus()..load());
     await tester.pump();
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     navigator.pushNamed(AppRoutes.about);
     await run(tester, const Duration(seconds: 8));
-    expect(notice, findsNothing);
+    expect(reminder, findsNothing);
     navigator.pop();
     await run(tester, const Duration(seconds: 5));
-    expect(notice, findsOneWidget);
+    expect(reminder, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -110,25 +128,14 @@ void main() {
       AnniversaryHost.now = DateTime.now;
       AnniversaryHost.reset();
     });
-    final store = _LockedStore()
-      ..value = CollectionState(
-        loaded: true,
-        entries: {
-          'vd-1998-kettle': CollectionEntry(
-            mark: Mark.owned,
-            added: DateTime(2023, 12, 20),
-          ),
-        },
-      );
-    addTearDown(store.dispose);
     final slip = find.text(Strings.anniversaryMug(3, 'Kettle on the Stove'));
-    await pump(tester, store);
+    await pump(tester, _many(), status: BackupStatus()..load());
     await run(tester, const Duration(seconds: 4));
     expect(slip, findsOneWidget);
-    expect(notice, findsNothing);
+    expect(reminder, findsNothing);
     await run(tester, const Duration(seconds: 8));
     expect(slip, findsNothing);
-    expect(notice, findsOneWidget);
+    expect(reminder, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

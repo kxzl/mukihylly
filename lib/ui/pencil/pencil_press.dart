@@ -31,8 +31,6 @@ class PencilPressable extends StatefulWidget {
     this.child,
     this.semanticLabel,
     this.selected,
-    this.toggled,
-    this.button = true,
     this.focusNode,
     this.autofocus = false,
   });
@@ -47,8 +45,6 @@ class PencilPressable extends StatefulWidget {
   /// inside.
   final String? semanticLabel;
   final bool? selected;
-  final bool? toggled;
-  final bool button;
   final FocusNode? focusNode;
   final bool autofocus;
 
@@ -103,10 +99,9 @@ class _PencilPressableState extends State<PencilPressable>
     final lift = !context.appMotion.reduced;
     return MergeSemantics(
       child: Semantics(
-        button: widget.button,
+        button: true,
         enabled: _enabled,
         selected: widget.selected,
-        toggled: widget.toggled,
         label: widget.semanticLabel,
         child: FocusableActionDetector(
           enabled: _enabled,

@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/ui/motion/motion_pose.dart';
 import 'package:mukihylly/theme/app_motion.dart';
-import 'package:mukihylly/ui/motion/motion_specs.dart';
 
 const Size page = Size(400, 800);
 
@@ -82,26 +81,6 @@ void main() {
     });
   });
 
-  group('StickyNotePose', () {
-    const StickyNotePose pose = StickyNotePose();
-
-    test('flips down around the top edge, then peels off and fades', () {
-      expect(pose.opacityAt(0), 0);
-      expect(pose.opacityAt(1), 1);
-      expect(pose.writeTransform(Matrix4.identity(), 1, page), isFalse);
-      expect(pose.opacityAt(2), closeTo(0, 1e-9));
-      final Matrix4 peel = write(pose, 2);
-      final Offset pin = MatrixUtils.transformPoint(peel, const Offset(200, 0));
-      expect(pin.dx, closeTo(200 + MotionSpecs.notePeelDx, 1e-6));
-      expect(pin.dy, closeTo(MotionSpecs.notePeelDy, 1e-6));
-    });
-
-    test('a tilted note keeps its tilt at rest', () {
-      const StickyNotePose tilted = StickyNotePose(tilt: 0.03);
-      expect(tilted.writeTransform(Matrix4.identity(), 1, page), isTrue);
-    });
-  });
-
   group('fade poses', () {
     test('FadePose with an early end finishes early', () {
       const FadePose fade = FadePose(end: 0.5);
@@ -174,21 +153,6 @@ void main() {
         ..translateByDouble(-200, -800, 0, 1);
       expectSame(write(pose, t), css);
     });
-
-    test(
-      'sticky note: perspective(500) rotateX(-85deg * (1 - e)) from the top',
-      () {
-        const StickyNotePose pose = StickyNotePose(inCurve: Curves.linear);
-        const double t = 0.4;
-        final double flip = -85 * 3.141592653589793 / 180 * (1 - t);
-        final Matrix4 css = Matrix4.identity()
-          ..translateByDouble(200, 0, 0, 1)
-          ..multiply(persp(500))
-          ..rotateX(flip)
-          ..translateByDouble(-200, 0, 0, 1);
-        expectSame(write(pose, t), css);
-      },
-    );
   });
 
   group('page turn on a wide screen', () {

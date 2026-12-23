@@ -141,52 +141,6 @@ class PopUpPose extends MotionPose {
   }
 }
 
-/// A sticky note, hanging from its top edge at a fixed tilt. Over `t` from 0 to
-/// 1 it flips down around the top edge with a small overshoot. Over `t` from 1
-/// to 2 it peels off, up and to the side, and fades.
-class StickyNotePose extends MotionPose {
-  const StickyNotePose({this.tilt = 0, this.inCurve = Curves.easeOut});
-
-  /// Resting tilt in radians. Fixed per note, never random per frame.
-  final double tilt;
-
-  /// Easing of the flip down, `AppMotion.noteCurve`.
-  final Curve inCurve;
-
-  @override
-  double opacityAt(double t) {
-    if (t <= 1) return inCurve.transform(t).clamp(0.0, 1.0);
-    return 1 - MotionSpecs.noteOutCurve.transform(t - 1);
-  }
-
-  @override
-  bool writeTransform(Matrix4 out, double t, Size size) {
-    if (t == 1 && tilt == 0) return false;
-    final double cx = size.width / 2;
-    out
-      ..translateByDouble(cx, 0, 0, 1)
-      ..rotateZ(tilt);
-    if (t <= 1) {
-      final double e = inCurve.transform(t);
-      out
-        ..applyPerspectiveOf(MotionSpecs.notePerspective)
-        ..rotateX(AppMotion.noteFlipDegrees * _toRadians * (1 - e));
-    } else {
-      final double u = MotionSpecs.noteOutCurve.transform(t - 1);
-      out
-        ..translateByDouble(
-          MotionSpecs.notePeelDx * u,
-          MotionSpecs.notePeelDy * u,
-          0,
-          1,
-        )
-        ..rotateZ(MotionSpecs.notePeelDegrees * _toRadians * u);
-    }
-    out.translateByDouble(-cx, 0, 0, 1);
-    return true;
-  }
-}
-
 /// The mark hop: the sticker grows from 1 to 1.12 and back, standing on its
 /// bottom edge. Each half has the hop curve (an overshoot), like the prototype.
 class HopPose extends MotionPose {

@@ -54,10 +54,3 @@ abstract final class OutlineGeometry {
     ).padded(pad);
   }
 }
-
-/// The camera settings of the quick scan.
-abstract final class ScanCamera {
-  /// The zoom the scan sets: none, the same view as the photo camera (owner,
-  /// 2026-12-19; 2x needed a long arm and doubled the hand shake).
-  static const double zoom = 1.0;
-}

@@ -28,20 +28,14 @@ import 'shelf_order.dart';
 /// the name of each printed under its step. With none it shows [ShelfEmpty].
 ///
 /// The last spot after the last mug is the ghost mug ([GhostMug]): room for
-/// one more, and the way to add it. A shelf filtered to a series has none.
-///
-/// It can be filtered to one series (from an Overview series bar): a chip
-/// above the steps names the series and clears the filter.
+/// one more, and the way to add it.
 ///
 /// Each step is one lazy list row ([ShelfRow], a `StandUp` of the floor), so a
 /// long collection builds only the rows on screen, and a mark rebuilds only
 /// the rows whose mugs it changed. The page ([BookPage]) owns the scroll and
 /// the room at the foot: the rows add no bottom padding.
 class ShelfView extends StatefulWidget {
-  const ShelfView({super.key, this.series});
-
-  /// The series the shelf starts filtered to, or null for every mug.
-  final String? series;
+  const ShelfView({super.key});
 
   /// On a lower screen (landscape) the buttons scroll away with the shelf:
   /// pinned, they would leave no room for the mugs. A 360 x 640 phone with
@@ -81,8 +75,6 @@ class ShelfView extends StatefulWidget {
 }
 
 class _ShelfViewState extends State<ShelfView> {
-  late String? _series = widget.series;
-
   /// The rows built so far, by row: a row whose mugs, copies, steam and
   /// size did not change is the same widget again, so Flutter skips it.
   final Map<int, ({int signature, Widget row})> _rows = {};
@@ -90,12 +82,6 @@ class _ShelfViewState extends State<ShelfView> {
   /// The catalog the rows were built from: a new one may rename a mug or
   /// change its picture under the same id, so no kept row holds then.
   Object? _rowsFor;
-
-  @override
-  void didUpdateWidget(ShelfView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.series != oldWidget.series) _series = widget.series;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,26 +92,19 @@ class _ShelfViewState extends State<ShelfView> {
     }
 
     final collection = CollectionScope.of(context);
-    final owned = sortedOwnedMugs(
+    final mugs = sortedOwnedMugs(
       catalog.mugs,
       collection.isOwned,
       collection.settings.sort,
       entryOf: collection.entryOf,
     );
-    final series = _series;
     if (!identical(catalog, _rowsFor)) {
       _rows.clear();
       _rowsFor = catalog;
     }
-    if (owned.isEmpty && series == null) {
+    if (mugs.isEmpty) {
       return const SliverToBoxAdapter(child: ShelfEmpty());
     }
-    final mugs = series == null
-        ? owned
-        : [
-            for (final mug in owned)
-              if (mug.series == series) mug,
-          ];
 
     return SliverMainAxisGroup(
       slivers: [
@@ -134,57 +113,35 @@ class _ShelfViewState extends State<ShelfView> {
           const PinnedHeaderSliver(child: ShelfActions())
         else
           const SliverToBoxAdapter(child: ShelfActions()),
-        if (series != null)
-          SliverToBoxAdapter(
-            child: _SeriesFilterBar(
-              series:
-                  [
-                    for (final mug in catalog.mugs)
-                      if (mug.series == series) mug.localSeries ?? series,
-                  ].firstOrNull ??
-                  series,
-              onClear: () => setState(() => _series = null),
-            ),
+        // With large text the first mug needs the room.
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: UiScale.isRoomy(context) ? AppSpacing.s : AppSpacing.m,
           ),
-        if (mugs.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: Center(child: Text(Strings.shelfSeriesEmpty)),
-            ),
-          )
-        else ...[
-          // With large text the first mug needs the room.
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: UiScale.isRoomy(context) ? AppSpacing.s : AppSpacing.m,
-            ),
+        ),
+        SliverLayoutBuilder(
+          builder: (context, constraints) => SliverMainAxisGroup(
+            slivers: [
+              _rowList(
+                mugs,
+                collection,
+                constraints.crossAxisExtent,
+                roomy: UiScale.isRoomy(context),
+              ),
+              // Where the cat may lie or the bird perch: a short step of
+              // its own under the last one.
+              const SliverToBoxAdapter(child: ShelfPerch()),
+              // The last page, only when the shelf is longer than a screen.
+              if (_longerThanScreen(
+                mugs.length,
+                constraints.crossAxisExtent,
+                constraints.viewportMainAxisExtent,
+                roomy: UiScale.isRoomy(context),
+              ))
+                const SliverToBoxAdapter(child: ShelfColophon()),
+            ],
           ),
-          SliverLayoutBuilder(
-            builder: (context, constraints) => SliverMainAxisGroup(
-              slivers: [
-                _rowList(
-                  mugs,
-                  collection,
-                  constraints.crossAxisExtent,
-                  ghost: series == null,
-                  roomy: UiScale.isRoomy(context),
-                ),
-                // Where the cat may lie or the bird perch: a short step of
-                // its own under the last one.
-                const SliverToBoxAdapter(child: ShelfPerch()),
-                // The last page, only when the shelf is longer than a screen.
-                if (_longerThanScreen(
-                  mugs.length,
-                  constraints.crossAxisExtent,
-                  constraints.viewportMainAxisExtent,
-                  roomy: UiScale.isRoomy(context),
-                ))
-                  const SliverToBoxAdapter(child: ShelfColophon()),
-              ],
-            ),
-          ),
-        ],
+        ),
       ],
     );
   }
@@ -227,20 +184,19 @@ class _ShelfViewState extends State<ShelfView> {
     List<Mug> mugs,
     CollectionState collection,
     double width, {
-    required bool ghost,
     required bool roomy,
   }) {
     final columns = ShelfView.columnsFor(width, roomy: roomy);
     final mugSize = ShelfView.mugSizeFor(width, columns);
     // The ghost mug takes one more spot, after the last mug.
-    final slots = mugs.length + (ghost ? 1 : 0);
+    final slots = mugs.length + 1;
     final rows = (slots + columns - 1) ~/ columns;
     final steamId = _newest(mugs, collection);
     Widget row(int index) {
       final from = index * columns;
       final to = math.min(from + columns, mugs.length);
       final here = from < to ? mugs.sublist(from, to) : const <Mug>[];
-      final hasGhost = ghost && index == rows - 1;
+      final hasGhost = index == rows - 1;
       final copies = [
         for (final mug in here)
           1 + (collection.entryOf(mug.id)?.duplicates ?? 0),
@@ -394,38 +350,6 @@ class _StepWithShadow extends StatelessWidget {
   );
 }
 
-/// The chip that says which series the shelf shows, and clears the filter.
-class _SeriesFilterBar extends StatelessWidget {
-  const _SeriesFilterBar({required this.series, required this.onClear});
-
-  final String series;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
-      ),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        // A selected chip: it stands, and tapping it takes the filter off.
-        child: Tooltip(
-          message: Strings.shelfSeriesClear,
-          excludeFromSemantics: true,
-          child: PencilChip(
-            key: const ValueKey('series-filter'),
-            label: Strings.shelfSeriesFilter(series),
-            selected: true,
-            onSelected: (_) => onClear(),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// One step with up to [columns] die-cut mugs standing on it, and the names
 /// of the mugs printed under it. The step and the mugs are one standing piece
 /// ([StandUp], floor depth, back to front by [row]); the names are text, so
@@ -460,6 +384,50 @@ class ShelfRow extends StatelessWidget {
 
   /// True when the ghost mug takes the spot after the last mug of this row.
   final bool ghost;
+
+  @override
+  Widget build(BuildContext context) => StepRow(
+    row: row,
+    standing: [
+      for (var i = 0; i < columns; i++)
+        i < mugs.length
+            ? ShelfMug(
+                key: ValueKey(mugs[i].id),
+                mug: mugs[i],
+                size: mugSize,
+                copies: copies[i],
+                steam: mugs[i].id == steamId,
+              )
+            : ghost && i == mugs.length
+            ? GhostMug(size: mugSize, onTap: () => openAddChoice(context))
+            : SizedBox(height: mugSize),
+    ],
+    printed: [
+      for (var i = 0; i < columns; i++)
+        i < mugs.length
+            ? ShelfName(mug: mugs[i])
+            : ghost && i == mugs.length
+            ? GhostName(onTap: () => openAddChoice(context))
+            : const SizedBox.shrink(),
+    ],
+  );
+}
+
+/// One step of a shelf: what is [standing] on it, side by side in cells of the
+/// same width, and what is [printed] under each. The shelf of My mugs and the
+/// series page are built of these.
+class StepRow extends StatelessWidget {
+  const StepRow({
+    super.key,
+    required this.row,
+    required this.standing,
+    required this.printed,
+  });
+
+  /// The step's place from the top: its stand-up order.
+  final int row;
+  final List<Widget> standing;
+  final List<Widget> printed;
 
   @override
   Widget build(BuildContext context) {
@@ -508,23 +476,7 @@ class ShelfRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: HomeBookTokens.shelfGap,
                     children: [
-                      for (var i = 0; i < columns; i++)
-                        Expanded(
-                          child: i < mugs.length
-                              ? ShelfMug(
-                                  key: ValueKey(mugs[i].id),
-                                  mug: mugs[i],
-                                  size: mugSize,
-                                  copies: copies[i],
-                                  steam: mugs[i].id == steamId,
-                                )
-                              : ghost && i == mugs.length
-                              ? GhostMug(
-                                  size: mugSize,
-                                  onTap: () => openAddChoice(context),
-                                )
-                              : SizedBox(height: mugSize),
-                        ),
+                      for (final mug in standing) Expanded(child: mug),
                     ],
                   ),
                 ),
@@ -534,16 +486,7 @@ class ShelfRow extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: HomeBookTokens.shelfGap,
-            children: [
-              for (var i = 0; i < columns; i++)
-                Expanded(
-                  child: i < mugs.length
-                      ? ShelfName(mug: mugs[i])
-                      : ghost && i == mugs.length
-                      ? GhostName(onTap: () => openAddChoice(context))
-                      : const SizedBox.shrink(),
-                ),
-            ],
+            children: [for (final name in printed) Expanded(child: name)],
           ),
         ],
       ),

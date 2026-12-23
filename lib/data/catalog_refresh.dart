@@ -162,6 +162,18 @@ class CatalogRefresh extends ChangeNotifier {
   /// it.
   Future<RefreshState> checkNow() => _start(force: true);
 
+  /// True in a build with a catalog address while the phone has no list of
+  /// mugs: the first one needs the internet.
+  bool get awaitingFirstCatalog =>
+      manifestUrl.isNotEmpty && repository.value.catalog == null;
+
+  /// A check now if the phone still has no list of mugs, else nothing.
+  Future<void> checkIfNoCatalog() async {
+    if (manifestUrl.isEmpty) return;
+    await repository.load();
+    if (awaitingFirstCatalog) await checkNow();
+  }
+
   Future<RefreshState> _start({required bool force}) =>
       _running ??= _check(force).whenComplete(() => _running = null);
 
@@ -176,7 +188,8 @@ class CatalogRefresh extends ChangeNotifier {
     await repository.load();
     final stamp = await _cache.readStamp();
     final checked = stamp.checked;
-    if (!force && checked != null) {
+    // With no list at all, the last check counts for nothing.
+    if (!force && checked != null && repository.value.catalog != null) {
       final age = now().difference(checked);
       if (!age.isNegative && age < minInterval) return _state;
     }
@@ -213,7 +226,11 @@ class CatalogRefresh extends ChangeNotifier {
       uri,
       max: _maxManifestBytes,
       timeout: manifestTimeout,
-      headers: {'If-None-Match': ?(_manifest == null ? null : etag)},
+      headers: {
+        'If-None-Match': ?(_manifest == null || repository.value.catalog == null
+            ? null
+            : etag),
+      },
     );
 
     if (response.statusCode == 304) {

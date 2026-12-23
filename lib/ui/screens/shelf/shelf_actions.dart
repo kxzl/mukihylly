@@ -30,7 +30,8 @@ class ShelfActions extends StatelessWidget {
         glyph: roomy ? null : glyph,
         primary: primary,
         index: primary ? 0 : 1,
-        maxLines: 2,
+        // Huge text takes a third line: "Legg til et …" says nothing.
+        maxLines: roomy ? 3 : 2,
         tight: true,
         onPressed: onPressed,
       ),

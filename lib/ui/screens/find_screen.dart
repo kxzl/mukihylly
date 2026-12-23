@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../data/collection_store.dart';
 import '../../logic/mug_search.dart';
+import '../../logic/series.dart';
 import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/collection_entry.dart';
@@ -24,6 +27,8 @@ import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
 import 'missing/dotted_rule.dart';
 import 'missing/missing_filters.dart';
+import '../widgets/yes_tick.dart';
+import '../widgets/whole_name.dart';
 
 /// Find a mug: one search over the whole catalog that answers "do I have
 /// it?" on every row, and takes "I have it" and "I want it" on the spot. What
@@ -51,6 +56,7 @@ class _FindScreenState extends State<FindScreen> {
   List<Mug> _sorted = const [];
   List<Mug> _shown = const [];
   List<Mug> _close = const [];
+  SeriesHit? _series;
 
   @override
   void dispose() {
@@ -68,6 +74,7 @@ class _FindScreenState extends State<FindScreen> {
     }
     _for = next;
     _shown = searchMugs(catalog, _sorted, query);
+    _series = searchSeries(catalog, query);
     _close = _shown.isEmpty ? closestMugs(catalog, query) : const [];
   }
 
@@ -121,6 +128,8 @@ class _FindScreenState extends State<FindScreen> {
       title: Strings.findMug,
       slivers: [
         SliverToBoxAdapter(child: _field(context)),
+        if (_series case final series?)
+          SliverToBoxAdapter(child: _seriesLine(series)),
         if (shown.isEmpty) ...[
           SliverToBoxAdapter(child: _NoMatch(anyClose: _close.isNotEmpty)),
           _rows(_close, collection),
@@ -143,6 +152,19 @@ class _FindScreenState extends State<FindScreen> {
       ],
     );
   }
+
+  /// The way to the page of the series the search names.
+  Widget _seriesLine(SeriesHit series) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.sm),
+    child: PencilButton(
+      key: ValueKey('find-series-${series.name}'),
+      label: Strings.seeSeries(series.label),
+      primary: false,
+      maxLines: 4,
+      onPressed: () =>
+          Navigator.of(context).pushNamed(AppRoutes.series(series.name)),
+    ),
+  );
 
   Widget _field(BuildContext context) {
     final roomy = UiScale.isRoomy(context);
@@ -308,6 +330,34 @@ class _Spot {
 class _FindRowState extends State<_FindRow> {
   static const double _glyph = AppIconSizes.medium;
 
+  /// Whether [label] takes at most two lines, with no word broken, in a
+  /// button [width] wide with its glyph beside it.
+  bool _fitsBeside(BuildContext context, String label, double width) {
+    final room =
+        width -
+        2 * (PencilTokens.buttonBand + AppSpacing.xs) -
+        _glyph -
+        AppSpacing.s;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: pencilLabelStyle(
+          context,
+          AppTextSizes.button,
+          context.pencil.colors.ink,
+          weight: AppFontWeights.title,
+        ),
+      ),
+      maxLines: 2,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: math.max(0, room));
+    final fits =
+        !painter.didExceedMaxLines && painter.minIntrinsicWidth <= room;
+    painter.dispose();
+    return fits;
+  }
+
   final _Spot _have = _Spot(), _want = _Spot(), _back = _Spot();
 
   @override
@@ -355,16 +405,7 @@ class _FindRowState extends State<_FindRow> {
     Widget answerLine(String words, {required bool tick}) => Row(
       spacing: AppSpacing.xs,
       children: [
-        if (tick)
-          SizedBox.square(
-            dimension: 28,
-            child: CustomPaint(
-              painter: _YesPainter(
-                context.pencil.colors.spruce,
-                context.pencil.colors.paper,
-              ),
-            ),
-          ),
+        if (tick) const YesTick(size: 28),
         Flexible(
           child: Text(
             words,
@@ -391,8 +432,9 @@ class _FindRowState extends State<_FindRow> {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xs,
       children: [
-        Text(
+        WholeName(
           mug.localName,
+          joints: mug.nameJoints,
           style: pencilLabelStyle(context, AppTextSizes.button, ink),
         ),
         if (meta != null) Text(meta, style: text.bodySmall),
@@ -490,12 +532,30 @@ class _FindRowState extends State<_FindRow> {
             if (roomy)
               ...buttons
             else
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.sm,
-                  children: [for (final b in buttons) Expanded(child: b)],
-                ),
+              // Side by side only where both labels fit: else one above the
+              // other, so that no word is cut off.
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final half = (constraints.maxWidth - AppSpacing.sm) / 2;
+                  final fit = [
+                    Strings.iHaveIt,
+                    Strings.iWantIt,
+                  ].every((label) => _fitsBeside(context, label, half));
+                  if (!fit) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.s,
+                      children: buttons,
+                    );
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.sm,
+                      children: [for (final b in buttons) Expanded(child: b)],
+                    ),
+                  );
+                },
               ),
           // Under the buttons, where none was: a second tap never lands on it.
           if (touched)
@@ -530,33 +590,4 @@ class _FindRowState extends State<_FindRow> {
       ),
     );
   }
-}
-
-/// The tick of "You have it": a paper tick on a green disc.
-class _YesPainter extends CustomPainter {
-  _YesPainter(this.disc, this.tick);
-
-  final Color disc;
-  final Color tick;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    canvas.drawCircle(size.center(Offset.zero), w / 2, Paint()..color = disc);
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.25, h * 0.52)
-        ..lineTo(w * 0.43, h * 0.69)
-        ..lineTo(w * 0.75, h * 0.34),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.13
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = tick,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_YesPainter old) => old.disc != disc || old.tick != tick;
 }

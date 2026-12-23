@@ -177,12 +177,12 @@ void main() {
   });
 
   testWidgets('another scene is picked from the settings', (tester) async {
-    await open(tester, AppRoutes.shelf, scenery: 'ink-starry-verandah');
+    await open(tester, AppRoutes.shelf, scenery: 'pencil-starry-verandah');
     final files = sceneFiles(tester).toList();
-    expect(files.first, 'assets/scenes/ink-starry-verandah/sky-tall-day.webp');
-    // The sky and four strips: the narrow post is left out (art pass, 16).
-    expect(files, hasLength(5));
-    expect(files.any((f) => f.contains('strip-5')), isFalse);
+    expect(files.first, 'assets/scenes/pencil-starry-verandah/sky-tall.webp');
+    // The sky and all five strips.
+    expect(files, hasLength(6));
+    expect(files.every((f) => f.contains('/pencil-starry-verandah/')), isTrue);
   });
 
   testWidgets('a mark does not rebuild the scene, a new scenery changes it', (
@@ -194,11 +194,11 @@ void main() {
     store.mark(mug.id, Mark.wishlist);
     await tester.pump();
     expect(identical(tester.widget<SceneDiorama>(stage()), before), isTrue);
-    store.updateSettings((s) => s.copyWith(scenery: 'ink-starry-verandah'));
+    store.updateSettings((s) => s.copyWith(scenery: 'pencil-starry-verandah'));
     await tester.pumpAndSettle();
     expect(
       sceneFiles(tester).first,
-      'assets/scenes/ink-starry-verandah/sky-tall-day.webp',
+      'assets/scenes/pencil-starry-verandah/sky-tall.webp',
     );
   });
 

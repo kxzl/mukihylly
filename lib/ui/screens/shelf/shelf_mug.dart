@@ -11,6 +11,7 @@ import '../../routes.dart';
 import '../../widgets/flyby_target.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
+import '../../widgets/whole_name.dart';
 
 /// One mug standing on a step: the die-cut mug picture (in its slot line) and,
 /// for extra copies, an "x2" badge. It fills its cell, so the gaps beside the mug take the tap
@@ -122,11 +123,11 @@ class ShelfName extends StatelessWidget {
             showMugMenu(context, mug, at: press.globalPosition),
         child: Padding(
           padding: const EdgeInsets.only(top: AppSpacing.xs),
-          child: Text(
+          child: WholeName(
             mug.localName,
+            joints: mug.nameJoints,
             maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
+            align: TextAlign.center,
             style: pencilLabelStyle(
               context,
               AppTextSizes.bodySmall,

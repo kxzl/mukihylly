@@ -68,16 +68,18 @@ void main() {
       expect(store.file(path).readAsBytesSync(), hasLength(1000));
     });
 
-    test('deleteOtherFormat removes the old PNG after a WebP retake', () async {
+    test('keep removes the old PNG after a WebP retake', () async {
       final store = _store(docs, _FakeEncoder(_tenth));
       await PhotoStore(docs).save('alpha', png());
-      final path = await store.save('alpha', png());
       expect(store.file('photos/alpha.png').existsSync(), isTrue);
-      await store.deleteOtherFormat(path);
+      final path = await store.keep(
+        'alpha',
+        png(),
+        record: (_) => true,
+        flush: () async => true,
+      );
       expect(store.file('photos/alpha.png').existsSync(), isFalse);
-      expect(store.file(path).existsSync(), isTrue);
-      await store.deleteOtherFormat(path); // nothing left: no error
-      await store.deleteOtherFormat('../x.png'); // not a photo path: ignored
+      expect(store.file(path!).existsSync(), isTrue);
     });
 
     test('delete removes the photo of either format', () async {

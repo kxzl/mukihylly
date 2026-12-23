@@ -43,6 +43,9 @@ class PhotoStore {
   /// and the mug id), so every [PhotoStore] of one folder shares the locks.
   static final Map<String, Future<void>> _locks = {};
 
+  /// The tail of the queue of [alone], by documents folder.
+  static final Map<String, Future<void>> _alone = {};
+
   /// The relative path of the PNG photo of [mugId], as stored in the entry
   /// (`webp: true` for the WebP one). Throws [ArgumentError] for an id that is
   /// not lowercase letters, digits and hyphens, so an id can never point
@@ -76,21 +79,48 @@ class PhotoStore {
   File file(String path) => File('${documents.path}/$path');
 
   /// Runs [action] when no other action holds the lock of [mugId], and holds
-  /// the lock until it ends. [save], [keep], [delete], [deleteAt],
-  /// [deleteOtherFormat] and [convertToWebp] take it themselves, so [action]
-  /// must not call them (it would wait for itself).
+  /// the lock until it ends. [save], [keep], [delete], [deleteAtIf] and
+  /// [convertToWebp] take it themselves, so [action] must not call them (it
+  /// would wait for itself).
   Future<T> locked<T>(String mugId, Future<T> Function() action) async {
     final key = '${documents.path}|$mugId';
     final previous = _locks[key];
+    final swap = _alone[documents.path];
     final gate = Completer<void>();
     final tail = gate.future;
     _locks[key] = tail;
     if (previous != null) await previous;
+    if (swap != null) await swap;
     try {
       return await action();
     } finally {
       gate.complete();
       if (identical(_locks[key], tail)) _locks.remove(key);
+    }
+  }
+
+  /// Runs [action] while no [locked] action works on a photo in the documents
+  /// folder at [documents]: it waits for those that began, and later ones wait
+  /// for it. Whatever moves the whole photos folder runs in here. [action]
+  /// must not take a lock.
+  static Future<T> alone<T>(
+    String documents,
+    Future<T> Function() action,
+  ) async {
+    final before = [
+      ?_alone[documents],
+      for (final e in _locks.entries)
+        if (e.key.startsWith('$documents|')) e.value,
+    ];
+    final gate = Completer<void>();
+    final tail = gate.future;
+    _alone[documents] = tail;
+    await Future.wait(before);
+    try {
+      return await action();
+    } finally {
+      gate.complete();
+      if (identical(_alone[documents], tail)) _alone.remove(documents);
     }
   }
 
@@ -111,20 +141,24 @@ class PhotoStore {
   /// yes. Returns the new path, or null when [record] refused. [current] is
   /// asked inside the lock before anything is written: false (the add was
   /// undone, the mug was taken away) means nothing is written and the answer
-  /// is null.
+  /// is null. So it is while another collection is taking the place of this
+  /// one ([alone]): the photo is not of a mug in that one.
   Future<String?> keep(
     String mugId,
     Uint8List png, {
     required bool Function(String path) record,
     required Future<bool> Function() flush,
     bool Function()? current,
-  }) => locked(mugId, () async {
-    if (current != null && !current()) return null;
-    final path = await _save(mugId, png);
-    if (!record(path)) return null;
-    if (await flush()) await _deleteOtherFormat(path);
-    return path;
-  });
+  }) {
+    if (_alone.containsKey(documents.path)) return Future.value();
+    return locked(mugId, () async {
+      if (current != null && !current()) return null;
+      final path = await _save(mugId, png);
+      if (!record(path)) return null;
+      if (await flush()) await _deleteOtherFormat(path);
+      return path;
+    });
+  }
 
   Future<String> _save(String mugId, Uint8List png) async {
     var webp = await encoder?.encodeWebp(png);
@@ -241,12 +275,6 @@ class PhotoStore {
 
   /// Deletes the file of the other format for the photo at [keptPath]
   /// (`photos/a.webp` keeps, `photos/a.png` goes, and the reverse).
-  Future<void> deleteOtherFormat(String keptPath) async {
-    final id = mugIdOf(keptPath);
-    if (id == null) return;
-    await locked(id, () => _deleteOtherFormat(keptPath));
-  }
-
   Future<void> _deleteOtherFormat(String keptPath) async {
     final other = otherFormat(keptPath);
     if (other != null) await _deleteAt(other);
@@ -266,12 +294,6 @@ class PhotoStore {
   /// Deletes the file a stored relative [path] stands for. Nothing happens if
   /// there is none, or if [path] is not in the form [relativePath] produces
   /// (see [isCanonicalPath]).
-  Future<void> deleteAt(String path) async {
-    final id = mugIdOf(path);
-    if (id == null) return;
-    await locked(id, () => _deleteAt(path));
-  }
-
   Future<void> _deleteAt(String path) async {
     if (!isCanonicalPath(path)) return;
     try {

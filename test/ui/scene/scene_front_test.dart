@@ -17,10 +17,10 @@ import 'package:mukihylly/models/scene_art.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/scene/scene_backdrop.dart';
 import 'package:mukihylly/ui/scene/scene_diorama.dart';
 import 'package:mukihylly/ui/scene/scene_front.dart';
 import 'package:mukihylly/ui/scene_scope.dart';
-import 'package:mukihylly/ui/widgets/sub_page.dart';
 
 import '../../helpers/fake_catalog.dart';
 import '../perf/first_frame_test.dart' show layerMakers;
@@ -86,13 +86,56 @@ class _SceneBundle extends CachingAssetBundle {
   }
 }
 
-/// A [SubPage] with [backdrop] on a [page] sized phone (bottom safe area
+/// The page the front was first made for: the back of the scene behind the
+/// body, the front above it, and the inset for the body.
+class _FrontPage extends StatefulWidget {
+  const _FrontPage({required this.body});
+
+  final Widget body;
+
+  @override
+  State<_FrontPage> createState() => _FrontPageState();
+}
+
+class _FrontPageState extends State<_FrontPage> {
+  final SceneFrontExtent _extent = SceneFrontExtent();
+
+  @override
+  void dispose() {
+    _extent.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned.fill(
+        child: SceneBackdrop(
+          scroll: AlwaysStoppedAnimation(SceneScope.of(context).scroll),
+          layers: SceneLayers.back,
+        ),
+      ),
+      Scaffold(
+        backgroundColor: const Color(0x00000000),
+        body: Builder(
+          builder: (context) => SceneFrontInset(
+            extent: _extent,
+            below: MediaQuery.paddingOf(context).bottom,
+            child: SafeArea(child: widget.body),
+          ),
+        ),
+      ),
+      Positioned.fill(child: SceneFront(extent: _extent)),
+    ],
+  );
+}
+
+/// A [_FrontPage] on a [page] sized phone (bottom safe area
 /// [safe]) with [scenery], its body a button at the foot that counts taps
 /// and reports [SceneFront.insetOf] to [onInset]. The pictures decode.
-Future<List<int>> _pumpSubPage(
-  WidgetTester tester,
-  SubPageBackdrop backdrop, {
-  bool front = true,
+Future<List<int>> _pumpFrontPage(
+  WidgetTester tester, {
   Size page = const Size(400, 800),
   double safe = 0,
   String scenery = 'pencil-snowy-pond',
@@ -117,10 +160,7 @@ Future<List<int>> _pumpSubPage(
               data: MediaQuery.of(context).copyWith(disableAnimations: true),
               child: child!,
             ),
-            home: SubPage(
-              title: 'Page',
-              backdrop: backdrop,
-              front: front,
+            home: _FrontPage(
               body: Builder(
                 builder: (context) {
                   onInset?.call(SceneFront.insetOf(context));
@@ -207,10 +247,10 @@ void main() {
     });
   });
 
-  group('SubPage places the front on a diorama page', () {
+  group('a page with the front over its body', () {
     testWidgets('front: the back behind the body, the front strip above it, '
         'together the whole scene', (tester) async {
-      await _pumpSubPage(tester, SubPageBackdrop.scene);
+      await _pumpFrontPage(tester);
       final front = find.byType(SceneFront);
       expect(front, findsOneWidget);
       final frontFiles = [
@@ -226,22 +266,12 @@ void main() {
         ),
       );
       expect(back.art.front, 2);
-
-      // Above the page body (the Scaffold) in the page's Stack.
-      final stack = tester.widget<Stack>(
-        find.ancestor(of: front, matching: find.byType(Stack)).first,
-      );
-      final order = [
-        for (final child in stack.children)
-          child is Positioned ? child.child.runtimeType : child.runtimeType,
-      ];
-      expect(order.indexOf(SceneFront), greaterThan(order.indexOf(Scaffold)));
     });
 
     testWidgets('the front takes no taps: a button under it still works', (
       tester,
     ) async {
-      final taps = await _pumpSubPage(tester, SubPageBackdrop.scene);
+      final taps = await _pumpFrontPage(tester);
       expect(find.byType(SceneFront), findsOneWidget);
       // The page foot, under the drawn front picture.
       final foot = tester.getCenter(find.byKey(const ValueKey('foot')));
@@ -271,7 +301,7 @@ void main() {
 
     testWidgets('the front adds no saveLayer: its own repaint boundary, no '
         'opacity, filter or anti-aliased clip layer', (tester) async {
-      await _pumpSubPage(tester, SubPageBackdrop.scene);
+      await _pumpFrontPage(tester);
       for (final (name, finder) in layerMakers) {
         expect(finder, findsNothing, reason: name);
       }
@@ -335,9 +365,8 @@ void main() {
           '${fits ? 'the inset is the drawn front less the safe area' : 'the whole scene behind, no inset'}',
           (tester) async {
             double? inset;
-            await _pumpSubPage(
+            await _pumpFrontPage(
               tester,
-              SubPageBackdrop.scene,
               page: page,
               safe: safe,
               scenery: scenery,
@@ -366,9 +395,8 @@ void main() {
     testWidgets('a resize: the inset follows the drawn front, and goes to 0 '
         'when the page turns wide and the front goes behind', (tester) async {
       final insets = <double>[];
-      await _pumpSubPage(
+      await _pumpFrontPage(
         tester,
-        SubPageBackdrop.scene,
         page: const Size(393, 852),
         onInset: insets.add,
       );
@@ -442,28 +470,6 @@ void main() {
       await tester.pump();
       expect(inset, 0);
     });
-
-    for (final (backdrop, front) in [
-      (SubPageBackdrop.washedScene, true),
-      (SubPageBackdrop.scene, false),
-    ]) {
-      testWidgets('$backdrop, front: $front keeps the whole scene behind the '
-          'body, with no front and no inset', (tester) async {
-        double? inset;
-        await _pumpSubPage(
-          tester,
-          backdrop,
-          front: front,
-          onInset: (v) => inset = v,
-        );
-        expect(find.byType(SceneFront), findsNothing);
-        expect(inset, 0);
-        expect(
-          tester.widget<SceneDiorama>(find.byType(SceneDiorama)).layers,
-          SceneLayers.all,
-        );
-      });
-    }
 
     testWidgets('the Mug page is a book page: the front strip stands in '
         'front of its floor', (tester) async {

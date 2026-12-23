@@ -1,11 +1,16 @@
 package dev.example.mukihylly
 
 import android.graphics.Bitmap
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
@@ -38,6 +43,14 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
             .setMethodCallHandler(folderCopy::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/phone_settings")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "openAppSettings") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                result.success(openAppSettings())
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/segmenter")
             .setMethodCallHandler { call, result -> segment(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.example.mukihylly/photo_encoder")
@@ -69,6 +82,16 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    /** This app's page in the phone's settings. False when the phone has none. */
+    private fun openAppSettings(): Boolean = try {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+        )
+        true
+    } catch (e: Exception) {
+        false
+    }
+
     /**
      * The live scan's cutout: RGBA pixels in, ML Kit's foreground confidence mask out as one byte a
      * pixel (0 to 255), the size of the input. No file and no PNG either way (the plugin writes a PNG
@@ -76,6 +99,17 @@ class MainActivity : FlutterActivity() {
      */
     private fun segment(call: MethodCall, result: MethodChannel.Result) {
         val main = Handler(Looper.getMainLooper())
+        // ML Kit words "still downloading" and "no Google Play" alike. False only when this phone has no
+        // working Google Play services: one that is updating or too old passes with time.
+        if (call.method == "playServices") {
+            val status = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this)
+            result.success(
+                status != ConnectionResult.SERVICE_MISSING &&
+                    status != ConnectionResult.SERVICE_INVALID &&
+                    status != ConnectionResult.SERVICE_DISABLED,
+            )
+            return
+        }
         if (call.method == "release") {
             try {
                 segWorker.execute {

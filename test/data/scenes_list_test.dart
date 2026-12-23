@@ -34,13 +34,13 @@ void main() {
     ]);
   });
 
-  test('the three aurora scenes are free, since tips are gone', () {
+  test('the aurora scenes and the verandah are free', () {
     expect(
       scenes.map((s) => s.id),
       containsAll([
-        'ink-northern-lights',
-        'ink-aurora-curtains',
-        'ink-paper-aurora',
+        'pencil-northern-lights',
+        'pencil-winter-village',
+        'pencil-starry-verandah',
       ]),
     );
     expect(scenes.every((s) => s.isAvailable(const [])), isTrue);

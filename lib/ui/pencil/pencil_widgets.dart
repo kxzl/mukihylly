@@ -3,9 +3,12 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
 import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
+import '../ui_scale.dart';
+import '../widgets/whole_name.dart';
 import 'pencil_cache.dart';
 import 'pencil_geometry.dart';
 import 'pencil_painters.dart';
@@ -190,6 +193,7 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     this.maxLines = 2,
     this.glyphSize = _T.buttonGlyph,
     this.tight = false,
+    this.stackGlyph = true,
     this.semanticLabel,
     this.focusNode,
   });
@@ -202,13 +206,17 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 
   /// How many lines the label may wrap to before it is cut off: two, so large
   /// text does not hide what the button does. A button that says a whole
-  /// sentence takes more.
+  /// sentence takes more. With large text there is no limit.
   final int maxLines;
   final VoidCallback? onPressed;
   final bool primary;
 
   /// The size of [glyph].
   final double glyphSize;
+
+  /// False keeps [glyph] beside the label with large text too, where height
+  /// is what is short.
+  final bool stackGlyph;
 
   /// Less room at the sides, for two buttons side by side.
   final bool tight;
@@ -256,6 +264,11 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
     final c = style.colors;
     final washed = _washed;
     final cast = PaperShadowCast.of(context);
+    // With large text the words get all the room: every line, narrow sides
+    // and the glyph above. Text a page holds back does not count.
+    final large =
+        MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
+        BookTokens.largeTextScale;
     final color = onPressed == null
         ? c.inkSoft
         : (washed ? style.onPrimaryWash : c.ink);
@@ -285,7 +298,9 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                 vertical: AppSpacing.s,
                 horizontal:
                     _T.buttonBand +
-                    (tight ? AppSpacing.xs : _T.calmSide + AppSpacing.m) +
+                    (tight || large
+                        ? AppSpacing.xs
+                        : _T.calmSide + AppSpacing.m) +
                     (pullTab ? PencilPopUp.slotWidth : 0),
               ),
               child: Center(
@@ -300,11 +315,12 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
                       glyphSize,
                       color,
                       disabled: onPressed == null,
+                      above: large && stackGlyph,
                       Text(
                         label,
-                        maxLines: maxLines,
+                        maxLines: large ? null : maxLines,
                         textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
+                        overflow: large ? null : TextOverflow.ellipsis,
                         style: pencilLabelStyle(
                           context,
                           AppTextSizes.button,
@@ -325,20 +341,33 @@ class PencilButton extends StatelessWidget implements PaperSilhouette {
 }
 
 /// [label] after [glyph] (when there is one) in a row that does not grow
-/// past its parent: the label ellipsizes, the glyph keeps its size.
+/// past its parent: the label ellipsizes, the glyph keeps its size. With
+/// [above] the glyph stands over the label.
 Widget _withGlyph(
   PencilGlyph? glyph,
   double size,
   Color ink,
   Widget label, {
   bool disabled = false,
+  bool above = false,
 }) {
   final g = glyph;
   if (g == null) return label;
+  final icon = PencilIcon(g, size: size, ink: ink, disabled: disabled);
+  if (above) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        const SizedBox(height: AppSpacing.xs),
+        label,
+      ],
+    );
+  }
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      PencilIcon(g, size: size, ink: ink, disabled: disabled),
+      icon,
       const SizedBox(width: AppSpacing.xs + 2),
       Flexible(child: label),
     ],
@@ -366,6 +395,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
     required this.onSelected,
     this.index = 0,
     this.glyph,
+    this.maxLines = 1,
     this.selectedTint,
   });
 
@@ -374,6 +404,9 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
   /// (checked in `contrast_test.dart`); lamp is too light for the cream
   /// label at night.
   final Color? selectedTint;
+
+  /// How many lines the label may wrap to before it is cut off.
+  final int maxLines;
 
   final String label;
   final bool selected;
@@ -463,7 +496,7 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
                   Flexible(
                     child: Text(
                       label,
-                      maxLines: 1,
+                      maxLines: maxLines,
                       overflow: TextOverflow.ellipsis,
                       style: pencilLabelStyle(
                         context,
@@ -473,80 +506,6 @@ class PencilChip extends StatelessWidget implements PaperSilhouette {
                     ),
                   ),
                 ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A switch: a paper track hatched spruce when on, a paper thumb that slides
-/// in 150 ms (a transform; it jumps under reduced motion). [semanticLabel]
-/// is what a screen reader says: the setting's name, usually the row text.
-class PencilSwitch extends StatelessWidget {
-  const PencilSwitch({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.semanticLabel,
-  });
-
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-  final String semanticLabel;
-
-  /// Thumb travel as a share of the thumb width.
-  static const double _travel =
-      (_T.switchWidth - 8 - _T.switchThumb) / _T.switchThumb;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = context.pencil;
-    final c = style.colors;
-    final cb = onChanged;
-    final motion = context.appMotion;
-    return PencilPressable(
-      onTap: cb == null ? null : () => cb(!value),
-      toggled: value,
-      button: false,
-      semanticLabel: semanticLabel,
-      builder: (context, press, lift, focused) => SizedBox(
-        width: _T.switchWidth,
-        height: math.max(_T.switchHeight, AppSizes.tap),
-        child: Center(
-          child: SizedBox(
-            width: _T.switchWidth,
-            height: _T.switchHeight,
-            child: CustomPaint(
-              painter: SwitchTrackPainter(
-                style,
-                on: value,
-                accent: c.spruce,
-                focused: focused,
-                press: press,
-                lift: lift,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: AnimatedSlide(
-                    offset: Offset(value ? _travel : 0, 0),
-                    duration: motion.reduced ? Duration.zero : motion.fade,
-                    curve: Curves.easeOut,
-                    child: SizedBox.square(
-                      dimension: _T.switchThumb,
-                      child: CustomPaint(
-                        painter: ThumbPainter(
-                          style,
-                          accent: value ? c.spruce : c.lavender,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               ),
             ),
           ),
@@ -772,10 +731,14 @@ class PencilTag extends StatelessWidget {
     this.accent,
     this.hanging = true,
     this.maxLines = 1,
+    this.textSize = AppTextSizes.tag,
   }) : assert(maxLines >= 1);
 
   final String label;
   final int index;
+
+  /// The size of the words before the phone's text settings.
+  final double textSize;
 
   /// A wash and edge hatch in this colour (a tag that marks a state). From
   /// `context.pencil.colors` (see [PencilMug]).
@@ -800,7 +763,7 @@ class PencilTag extends StatelessWidget {
     final tint = accent;
     final text = pencilLabelStyle(
       context,
-      AppTextSizes.tag,
+      textSize,
       tint == null ? style.colors.ink : style.inkOnWash(tint, style.tagWash),
     );
     final scaler = MediaQuery.textScalerOf(context);
@@ -1065,25 +1028,45 @@ class PencilSignTitle extends StatelessWidget {
     super.key,
     this.stringLength = _T.signString,
     this.size = AppTextSizes.sign,
+    this.joints = const [],
   }) : assert(size >= AppTextSizes.handMin, 'Hand lettering starts at 20 dp');
 
   final String text;
   final double stringLength;
   final double size;
 
+  /// `Mug.nameJoints` when [text] is a mug's name.
+  final List<String> joints;
+
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
-    final base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
+    var base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
+    // As [Text] draws it with "bold text" on: the words are measured so.
+    if (MediaQuery.boldTextOf(context)) {
+      base = base.copyWith(fontWeight: FontWeight.bold);
+    }
     final hand = PencilStyle.hand(base, size, style.colors.ink);
     final jitter = size >= _T.handJitterFrom;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();
     final seed = pencilHashText(text);
     // The size is set in the style and the text is not scaled again, so the
     // sign does not listen to every MediaQuery change (a keyboard frame).
-    Widget word(int i, TextStyle lettering) {
-      final w = Text(
+    final finnish = L10n.language == 'fi';
+    Widget word(int i, TextStyle lettering, double width) {
+      // A word still too wide at the smallest size breaks with a hyphen. One
+      // word alone is scaled down by its header instead: no width there.
+      final shown = wholeText(
         words[i],
+        style: lettering,
+        scaler: TextScaler.noScaling,
+        width: width,
+        joints: joints,
+        finnish: finnish,
+      );
+      final w = Text(
+        shown,
+        textAlign: TextAlign.center,
         style: lettering,
         textScaler: TextScaler.noScaling,
       );
@@ -1115,7 +1098,7 @@ class PencilSignTitle extends StatelessWidget {
           return _board(
             style,
             words,
-            (i) => word(i, lettering),
+            (i) => word(i, lettering, width),
             f * 0.28,
             side,
           );
@@ -1233,7 +1216,7 @@ class PencilSignTitle extends StatelessWidget {
 /// screen readers. Put it on paper or a card.
 ///
 /// With [onScene] the title stands on a non-hanging paper tag, for a title
-/// over the scene or a washed scene (art pass 2, N2): no text ever stands
+/// over the scene (art pass 2, N2): no text ever stands
 /// straight on the scene. The tag is as wide as the title (rounded up to
 /// [PencilTokens.tagWidthBucket]) and wraps a long title within its parent.
 class PencilSectionTitle extends StatelessWidget {

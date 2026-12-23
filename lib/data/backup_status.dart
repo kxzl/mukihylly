@@ -52,6 +52,7 @@ class BackupStatus extends ChangeNotifier {
   String? _savedTag;
   DateTime? _failingSince;
   DateTime? _copyWarnedAt;
+  bool _unreadNotice = false;
   bool _loaded = false;
   bool _dirty = false;
   Future<void> _writing = Future.value();
@@ -96,6 +97,10 @@ class BackupStatus extends ChangeNotifier {
 
   /// When the user was last told that the automatic copy stopped working.
   DateTime? get copyWarnedAt => _copyWarnedAt;
+
+  /// True from a start that found the saved mugs unreadable and set them
+  /// aside, until they are brought back or the card about it is put away.
+  bool get unreadNotice => _unreadNotice;
 
   /// True when the automatic copy has a folder.
   bool get copyOn => _folder != null;
@@ -156,6 +161,7 @@ class BackupStatus extends ChangeNotifier {
     if (tag != null && _tagShape.hasMatch(tag)) _tag = _savedTag = tag;
     _failingSince = time('failingSince');
     _copyWarnedAt = time('copyWarnedAt');
+    _unreadNotice = _unreadNotice || json['unreadNotice'] == true;
   }
 
   /// Starts counting the changes in [store]. Call once, after the store has
@@ -257,6 +263,14 @@ class BackupStatus extends ChangeNotifier {
     _change();
   }
 
+  /// The saved mugs could not be read, or ([unread] false) that is dealt
+  /// with.
+  void setUnreadNotice(bool unread) {
+    if (_unreadNotice == unread) return;
+    _unreadNotice = unread;
+    _change();
+  }
+
   /// A reminder was shown: no other one for [wait].
   void remindLater(Duration wait) {
     _remindAfter = _now().add(wait);
@@ -315,6 +329,7 @@ class BackupStatus extends ChangeNotifier {
     'tag': _tag,
     'failingSince': _failingSince?.toIso8601String(),
     'copyWarnedAt': _copyWarnedAt?.toIso8601String(),
+    'unreadNotice': _unreadNotice,
   };
 
   /// True once [load] has finished.

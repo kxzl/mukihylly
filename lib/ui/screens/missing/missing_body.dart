@@ -21,6 +21,7 @@ import '../../widgets/pet_critter.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
+import '../../widgets/whole_name.dart';
 import '../../ui_scale.dart';
 import '../shelf/home_gags.dart';
 import 'all_owned.dart';
@@ -167,7 +168,13 @@ class _MissingBodyState extends State<MissingBody> {
               child: Column(
                 spacing: AppSpacing.m,
                 children: [
-                  Text(Strings.noMatchFilters, textAlign: TextAlign.center),
+                  Text(
+                    _filters.wishlistOnly &&
+                            !base.any((m) => collection.isWishlisted(m.id))
+                        ? Strings.wishlistEmpty
+                        : Strings.noMatchFilters,
+                    textAlign: TextAlign.center,
+                  ),
                   PencilButton(
                     label: Strings.showAll,
                     primary: false,
@@ -252,8 +259,9 @@ class _MugRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xs,
       children: [
-        Text(
+        WholeName(
           mug.localName,
+          joints: mug.nameJoints,
           style: pencilLabelStyle(
             context,
             AppTextSizes.button,
@@ -429,7 +437,9 @@ class _Heart extends StatelessWidget {
           child: PencilStickerButton(
             size: _heartSize,
             glyph: PencilGlyph.wishlistOutline,
-            label: wished ? Strings.wishRemove : Strings.wishAdd,
+            label: wished
+                ? Strings.wishRemoveFor(mug.localName)
+                : Strings.wishAddFor(mug.localName),
             onPressed: () => toggleMark(context, mug.id, Mark.wishlist),
           ),
         ),

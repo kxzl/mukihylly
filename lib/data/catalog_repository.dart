@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../config.dart';
 import '../models/catalog.dart';
 import '../strings.dart';
 import 'catalog_cache.dart';
@@ -26,9 +27,15 @@ class CatalogRepository extends ValueNotifier<CatalogState> {
   CatalogRepository({required this.cache, this.loadBundled = _loadBundledAsset})
     : super(const CatalogState());
 
-  /// The repository the app uses.
-  factory CatalogRepository.fromConfig() => CatalogRepository(
-    cache: const CatalogCache(getApplicationDocumentsDirectory),
+  /// The repository the app uses. A build with a catalog address never shows
+  /// the bundled sample catalog: its mugs are made up, and marks on them would
+  /// vanish when the real list arrives.
+  factory CatalogRepository.fromConfig({
+    String catalogUrl = AppConfig.catalogUrl,
+    CatalogCache cache = const CatalogCache(getApplicationDocumentsDirectory),
+  }) => CatalogRepository(
+    cache: cache,
+    loadBundled: catalogUrl.isEmpty ? _loadBundledAsset : _noBundled,
   );
 
   final CatalogCache cache;
@@ -96,6 +103,9 @@ class CatalogRepository extends ValueNotifier<CatalogState> {
   /// [UnsupportedCatalogSchema] or a [FormatException] for a bad one.
   static Future<Catalog> parse(Uint8List bytes) =>
       compute(_decodeCatalog, bytes);
+
+  static Future<Uint8List> _noBundled() async =>
+      throw const FormatException('No bundled catalog in this build');
 
   static Future<Uint8List> _loadBundledAsset() async {
     final data = await rootBundle.load('assets/catalog/sample.json');

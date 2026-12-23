@@ -230,27 +230,6 @@ void main() {
     });
   });
 
-  group('off the UI thread', () {
-    test(
-      'normalizeCutout runs in an isolate and returns the PNG bytes',
-      () async {
-        final photo = wide().build();
-
-        final bytes = await normalizeCutout(photo);
-
-        expect(bytes.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10]);
-        expect(bytes, encodePng(normalizeToCanvas(photo)));
-      },
-    );
-
-    test('normalizeCutout reports an empty picture as NormalizeFailed', () {
-      expect(
-        normalizeCutout(RgbaImage.blank(8, 8)),
-        throwsA(isA<NormalizeFailed>()),
-      );
-    });
-  });
-
   group('use the photo as it is', () {
     test('centre-crops to a square, scales to the canvas, no shadow', () async {
       // 800 by 600: 100 px red bands on the left and right, blue between.

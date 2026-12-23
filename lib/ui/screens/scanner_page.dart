@@ -176,7 +176,7 @@ class _ScannerPageState extends State<ScannerPage> {
 
   /// The camera takes this page's place: Back from it does not come here.
   void _openCamera() {
-    final camera = ScanScreen.route(context);
+    final camera = ScanScreen.route(context, fromFind: widget.fromFind);
     if (camera != null) Navigator.of(context).pushReplacement(camera);
   }
 

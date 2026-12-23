@@ -13,6 +13,7 @@ import '../logic/mug_matcher.dart';
 import '../logic/rgba_image.dart';
 import 'personal_refs.dart';
 import 'photo_decode.dart';
+import 'photo_store.dart';
 import 'vector_file.dart';
 
 /// Decodes the bytes of a cut-out to pixels.
@@ -237,7 +238,10 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
   /// Changes the references file one change at a time: read, [change], write
   /// to a temp file and rename it into place. Never throws.
   Future<void> _changeRefs(PersonalRefs Function(PersonalRefs) change) {
-    final job = _refsLock.then((_) async {
+    // Under a lock of the photo folder, so a restore never moves the file
+    // between the read and the write.
+    final photos = PhotoStore(_vectors.parent.parent);
+    Future<void> write() async {
       try {
         final file = _refsFile;
         final dims = MugFeatures.dims;
@@ -255,7 +259,9 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
       } catch (e) {
         debugPrint('recognition: own reference not saved ($e)');
       }
-    });
+    }
+
+    final job = _refsLock.then((_) => photos.locked('.refs', write));
     _refsLock = job;
     return job;
   }
@@ -287,10 +293,6 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
     }
   }
 }
-
-/// Whether the matcher tries the GPU (LiteRT CompiledModel) before the CPU.
-/// `--dart-define=MUKI_GPU=false` keeps it on the CPU.
-const bool _tryGpu = bool.fromEnvironment('MUKI_GPU', defaultValue: true);
 
 /// Runs the model on one input tensor.
 @visibleForTesting
@@ -692,7 +694,7 @@ void _main(_Init init) {
       key: [for (final b in init.sha8) b.toRadixString(16).padLeft(2, '0')]
           .join(),
     );
-    final gpu = _tryGpu ? _gpuIfSame(bytes, cpu, cache) : null;
+    final gpu = _gpuIfSame(bytes, cpu, cache);
     if (gpu != null) cpu.close();
     onGpu = gpu != null;
     runner = gpu == null ? cpu : FallbackRunner(gpu, newCpu);

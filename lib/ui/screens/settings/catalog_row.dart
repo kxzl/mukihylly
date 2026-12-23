@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../data/catalog_refresh.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
+import '../../pencil/pencil.dart';
 import 'note_row.dart';
 
 /// The "Mug catalog" row of Settings. A tap checks for a new catalog at once,
@@ -28,6 +29,15 @@ class CatalogRow extends StatelessWidget {
         RefreshPhase.failed => state.error ?? Strings.catalogLoadFailed,
       },
       onTap: state.phase == RefreshPhase.running ? null : refresh.checkNow,
+      actions: [
+        if (state.phase == RefreshPhase.failed)
+          PencilButton(
+            key: const ValueKey('catalog-row-retry'),
+            label: Strings.scanRetry,
+            primary: false,
+            onPressed: refresh.checkNow,
+          ),
+      ],
     );
   }
 }

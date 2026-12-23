@@ -502,6 +502,12 @@ abstract final class HomeBookTokens {
   static const double ghostAlpha = 0.55;
   static const double ghostScale = 0.82;
 
+  /// The page of a series: how strong the picture of a missing mug is and the
+  /// dashed line round it, and the size of the tick or heart on a mug.
+  static const double missingPale = 0.42;
+  static const double missingLine = 0.85;
+  static const double seriesBadge = 28;
+
   /// The picture of a Not yet owned row, and the room its row needs round it.
   static const double missingMug = 72;
   static const double missingRowPad = 8;
@@ -567,11 +573,6 @@ abstract final class ScenePalettes {
       Color(0xFF6E8C5A),
       Color(0xFF2F3A2B),
     ),
-    'ink-starry-verandah': ScenePalette(
-      Color(0xFF2B3050),
-      Color(0xFF4A3F36),
-      Color(0xFFF1D56B),
-    ),
     'pencil-midsummer-night': ScenePalette(
       Color(0xFFDCD1DE),
       Color(0xFFB7C59A),
@@ -586,21 +587,6 @@ abstract final class ScenePalettes {
       Color(0xFFD4C9D9),
       Color(0xFF9DB57A),
       Color(0xFFE8B04A),
-    ),
-    'ink-northern-lights': ScenePalette(
-      Color(0xFF243042),
-      Color(0xFFC2C7E4),
-      Color(0xFF7FD6A8),
-    ),
-    'ink-aurora-curtains': ScenePalette(
-      Color(0xFF1D223A),
-      Color(0xFF9FA9C5),
-      Color(0xFF7FD6A8),
-    ),
-    'ink-paper-aurora': ScenePalette(
-      Color(0xFF607588),
-      Color(0xFFB8BDD9),
-      Color(0xFF8FD9B5),
     ),
     'pencil-harbour-morning': ScenePalette(
       Color(0xFFF1E7D0),
@@ -631,6 +617,21 @@ abstract final class ScenePalettes {
       Color(0xFFEEE3CB),
       Color(0xFFAFB1B6),
       Color(0xFFB8473A),
+    ),
+    'pencil-northern-lights': ScenePalette(
+      Color(0xFFB9C6CD),
+      Color(0xFFFBF7EE),
+      Color(0xFFB4483C),
+    ),
+    'pencil-winter-village': ScenePalette(
+      Color(0xFFB9C6CD),
+      Color(0xFFFBF7EE),
+      Color(0xFFA8443A),
+    ),
+    'pencil-starry-verandah': ScenePalette(
+      Color(0xFFBFD2D0),
+      Color(0xFFC09A74),
+      Color(0xFFB4483C),
     ),
     'pencil-summer-verandah': ScenePalette(
       Color(0xFFE4E8E1),
@@ -813,10 +814,6 @@ abstract final class DetailBookTokens {
   /// The frame trees on the Mug spread: tallest height.
   static const double treeMaxHeight = 300;
 
-  /// A tiny die-cut mug on an Overview series step (its box includes the
-  /// paper margin and the room for the slot line).
-  static const double tinyMug = 48;
-
   /// The price tag that stands beside the worth on the Overview.
   static const Size priceTag = Size(52, 68);
 
@@ -871,9 +868,6 @@ class AppSticker extends ThemeExtension<AppSticker> {
 
   // TODO(design): round paper stickers sit behind the app bar icons so they
   // stay readable over scene art. Check them on the ink scenes and in dark mode.
-  /// Diameter of a round icon sticker.
-  static const double iconStickerSize = AppSizes.tap;
-
   static const BorderRadius cardRadius = BorderRadius.all(
     Radius.circular(AppRadii.card),
   );
@@ -1321,9 +1315,6 @@ abstract final class PencilTokens {
   static const double plankGrainAmp = 0.3;
   static const double plankGrainSpacing = 4.6;
 
-  /// An on switch gets this share of the knock-out specks.
-  static const double switchToothShare = 0.7;
-
   /// Height of the darker front band of a plank.
   static const double plankFront = 10;
 
@@ -1377,9 +1368,6 @@ abstract final class PencilTokens {
   static const double buttonHeight = 56;
   static const double chipHeight = 48;
   static const double fieldHeight = 56;
-  static const double switchWidth = 64;
-  static const double switchHeight = 40;
-  static const double switchThumb = 32;
   static const double badgeSize = 44;
   static const double tagString = 5;
   static const double signString = 30;
@@ -1441,9 +1429,6 @@ abstract final class PencilTokens {
   /// Corner radius of the scissor cut round a photo.
   static const double photoRadius = 10;
 
-  /// A photo inside a card sits this far in from the card edge.
-  static const double photoInset = 8;
-
   // The radio mark (`PencilRadioMark`).
   static const double radioSize = 28;
 
@@ -1466,10 +1451,6 @@ abstract final class PencilTokens {
 
   /// How long after a tap on the heart its fill still counts as from the tap.
   static const Duration starBurstTapWindow = Duration(seconds: 1);
-
-  /// The paper wash over the scene behind a note-pad page (Settings, Scenery,
-  /// Say thanks, About): paper at this alpha, one flat rect.
-  static const double sceneWash = 0.45;
 
   /// Text field: side padding, the gap after the icon, the room under the
   /// text for the underline, and the padding above and below the text
@@ -1545,6 +1526,21 @@ abstract final class AppBars {
     systemNavigationBarDividerColor: Color(0xFF2A2732),
     systemNavigationBarIconBrightness: Brightness.light,
   );
+
+  /// Over a camera page, which is dark: light status bar icons.
+  static const SystemUiOverlayStyle camera = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  );
+
+  /// Back on the light paper after a camera page: dark status bar icons.
+  static const SystemUiOverlayStyle afterCamera = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+  );
+
   static const SystemUiOverlayStyle day = SystemUiOverlayStyle(
     statusBarColor: Color(0x40000000),
     statusBarIconBrightness: Brightness.light,
@@ -1649,9 +1645,8 @@ abstract final class BookTokens {
   static const double parallaxFloor = 1;
 
   /// Strips lean back up to this many degrees as the floor covers them.
-  /// [lean] switches it off for the perf gate; reduced motion never leans.
+  /// Reduced motion never leans.
   static const double leanDegrees = 25;
-  static const bool lean = true;
 
   /// The valley fold under the crease, flat bands on the floor sheet at the
   /// shadow alpha: [creaseBand] dp, then a stepped second band of
@@ -1674,18 +1669,6 @@ abstract final class BookTokens {
   /// this height: no prop taller than it, so it never covers printed text.
   static const double frontLip = 28;
 
-  /// A resting lean (owner decision O1, for the owner to try on a phone):
-  /// with [restLean] on, the wall and the strips stay tipped back
-  /// [restLeanDegrees] on their base at rest, so the stage is a slight
-  /// trapezoid. It keeps a transform layer on at rest, so it is OFF until it
-  /// passes the perf gate. The scroll lean ([leanDegrees]) then runs from
-  /// this angle. The wall props (the mug, the frame trees) stay upright.
-  /// Off unless the build says `--dart-define=MUKI_REST_LEAN=true` (the
-  /// owner's one-day trial). Not `const`, so a test can flip it; the app
-  /// never does.
-  static bool restLean = const bool.fromEnvironment('MUKI_REST_LEAN');
-  static const double restLeanDegrees = 8;
-
   /// The paper lift at the end of a scroll (`PaperLift`, timing in
   /// `AppMotion.liftSettle`): the floor sheet, hinged at the spine, lifts its
   /// free edge up to [liftRise] dp, and the flat shadow of the lifted edge
@@ -1705,6 +1688,9 @@ abstract final class BookTokens {
   /// strip.
   static const double stripWidth = 480;
   static const double stripFloat = 10;
+
+  /// The drawn lower edge runs up to this far above the strip's own foot.
+  static const double stripEdge = 6;
   static const double stripBody = 74;
   static const double stripPop = 18;
 
@@ -1767,7 +1753,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     required this.chipWash,
     required this.tagWash,
     required this.badgeWash,
-    required this.switchWash,
   });
 
   /// True for the night set.
@@ -1811,7 +1796,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   /// Wash of a coloured tag, of the "x2" badge and of an on switch.
   final double tagWash;
   final double badgeWash;
-  final double switchWash;
 
   /// The flat paper-edge colour (style guide: `#E2D8C3`, `#1B1F2B` at night).
   Color get edge => colors.paperEdge;
@@ -1918,7 +1902,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: 0.40,
     tagWash: 0.60,
     badgeWash: 0.75,
-    switchWash: 0.50,
   );
 
   static const PencilStyle dark = PencilStyle(
@@ -1938,7 +1921,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: 0.45,
     tagWash: 0.92,
     badgeWash: 0.92,
-    switchWash: 0.70,
   );
 
   @override
@@ -1957,7 +1939,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: chipWash,
     tagWash: tagWash,
     badgeWash: badgeWash,
-    switchWash: switchWash,
   );
 
   /// Pencil drawings do not blend: the nearer set wins.

@@ -81,7 +81,13 @@ void main() {
     expect(find.text('Snow Lantern'), findsNothing);
     expect(find.text('Aking'), findsOneWidget);
     // No Norwegian name: the English one stays.
-    expect(find.text('Midsummer'), findsOneWidget);
+    // The test font is wide: the name may be hyphenated on the shelf.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && w.semanticsLabel == 'Midsummer',
+      ),
+      findsOneWidget,
+    );
 
     store.updateSettings((s) => s.copyWith(language: 'en'));
     await tester.pumpAndSettle();

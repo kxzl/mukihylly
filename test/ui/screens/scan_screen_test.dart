@@ -34,6 +34,9 @@ final Finder listDoor = find.byKey(const ValueKey('add-list'));
 /// Opens the scan screen the way a person does: the ghost mug at the end of
 /// the shelf, then the camera door.
 Future<void> openScan(WidgetTester tester) async {
+  // Below the fold when a card stands over the empty shelf.
+  await tester.ensureVisible(ghost);
+  await tester.pumpAndSettle();
   await tester.tap(ghost);
   await tester.pumpAndSettle();
   await tester.tap(cameraDoor);
@@ -110,18 +113,17 @@ class World {
     this.matcher, {
     Map<String, CollectionEntry>? entries,
     PhotoResult? result,
-    bool autoAdd = true,
     bool readOnly = false,
   }) : docs = Directory.systemTemp.createTempSync('scan-docs'),
        store = readOnly
            ? (_ReadOnlyCollection()
                ..value = CollectionState(
-                 settings: AppSettings(autoAddScans: autoAdd),
+                 settings: const AppSettings(),
                  loaded: true,
                ))
            : fakeCollection(
                entries: entries ?? {},
-               settings: AppSettings(autoAddScans: autoAdd),
+               settings: const AppSettings(),
              ) {
     photos = PhotoStore(docs);
     pipeline = FakePipeline(
@@ -161,14 +163,12 @@ Future<World> pumpScan(
   Map<String, CollectionEntry>? entries,
   PhotoResult? result,
   bool openIt = true,
-  bool autoAdd = true,
   bool readOnly = false,
 }) async {
   final w = World(
     matcher,
     entries: entries,
     result: result,
-    autoAdd: autoAdd,
     readOnly: readOnly,
   );
   addTearDown(w.dispose);
@@ -197,8 +197,21 @@ void _phone(WidgetTester tester) {
 }
 
 /// Taps the shutter and waits for the scan to finish (real file work too).
-Future<void> shoot(WidgetTester tester) async {
+Future<void> shoot(WidgetTester tester, {bool sayYes = true}) async {
   await tester.tap(shutter);
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 30)),
+  );
+  await tester.pumpAndSettle();
+  if (sayYes) await answerYes(tester);
+}
+
+/// Answers "Is this the right mug?" with Yes, if the card is up.
+Future<void> answerYes(WidgetTester tester) async {
+  final yes = find.byKey(const ValueKey('scan-confirm-yes'));
+  if (yes.evaluate().isEmpty) return;
+  await tester.tap(yes);
   await tester.pump();
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 30)),
@@ -209,9 +222,18 @@ Future<void> shoot(WidgetTester tester) async {
 /// Waits until the running count on the screen reads [n] (the add is done,
 /// its photo saved) and the frame is drawn.
 Future<void> waitCount(WidgetTester tester, int n) async {
+  final count = find.text(Strings.scanCount(n));
+  final yes = find.byKey(const ValueKey('scan-confirm-yes'));
+  // A gallery photo may still be on its way to the question.
   await pumpUntil(
     tester,
-    () => find.text(Strings.scanCount(n)).evaluate().isNotEmpty,
+    () => count.evaluate().isNotEmpty || yes.evaluate().isNotEmpty,
+    reason: 'the question or the count to read $n',
+  );
+  await answerYes(tester);
+  await pumpUntil(
+    tester,
+    () => count.evaluate().isNotEmpty,
     reason: 'the count to read $n',
   );
   await tester.pump();

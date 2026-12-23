@@ -99,6 +99,25 @@ void main() {
     expect(camera.isOpen, isTrue);
   });
 
+  testWidgets('large text: Close, the hint and Take photo lie apart', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openScreen(tester, FakeCameraGateway());
+    final close = tester.getRect(find.byTooltip(Strings.captureClose));
+    final hint = tester.getRect(find.text(Strings.captureHint));
+    final shoot = tester.getRect(shutter);
+    expect(close.overlaps(hint), isFalse);
+    expect(shoot.overlaps(hint), isFalse);
+    expect(shoot.bottom, lessThanOrEqualTo(640));
+    expect(tester.takeException(), isNull);
+  });
+
   group('diagnostics', () {
     final panel = find.byKey(const ValueKey('diagnostics-panel'));
 
@@ -390,11 +409,12 @@ void main() {
     expect(calls.last, isEmpty);
   });
 
-  testWidgets('the chrome is kit pieces: sticker close, paper hint', (
+  testWidgets('the chrome is kit pieces: Close with its word, paper hint', (
     tester,
   ) async {
     await openScreen(tester, FakeCameraGateway());
-    expect(find.byType(PencilStickerButton), findsOneWidget);
+    expect(find.text(Strings.captureClose), findsOneWidget);
+    expect(find.text(Strings.captureShutter), findsOneWidget);
     expect(
       find.ancestor(
         of: find.text(Strings.captureHint),

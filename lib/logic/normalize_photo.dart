@@ -17,24 +17,17 @@ class NormalizeFailed implements Exception {
   String toString() => 'NormalizeFailed: $message';
 }
 
-/// Turns a cutout (a mug with a transparent background) into the PNG bytes of
-/// the standard canvas, in a background isolate. This is the entry point the
-/// app calls: all the pixel work below runs off the UI thread, never in `build`.
-/// Throws [NormalizeFailed].
-Future<Uint8List> normalizeCutout(RgbaImage cutout) =>
-    Isolate.run(() => encodePng(normalizeToCanvas(cutout)));
-
 /// The "use the photo as it is" path: [photo] centre-cropped to a square and
 /// scaled to the canvas, with no cutout and no shadow. PNG bytes, in a
-/// background isolate.
+/// background isolate, so the UI thread never does the pixel work.
 Future<Uint8List> squarePhoto(RgbaImage photo) =>
     Isolate.run(() => encodePng(squareToCanvas(photo)));
 
 /// Crops [cutout] to the mug, scales it to fit the canvas inside the margins,
 /// centres it, evens out exposure and colour cast, and draws the soft shadow
 /// under it. The result is [PhotoCanvas.size] square with a transparent
-/// background. Plain synchronous code: call it through [normalizeCutout]
-/// unless you are in an isolate already (or in a test). Throws
+/// background. Plain synchronous code: run it in an isolate, never in
+/// `build`. Throws
 /// [NormalizeFailed] if nothing in [cutout] is opaque.
 RgbaImage normalizeToCanvas(RgbaImage cutout) {
   final mug = prepareMug(

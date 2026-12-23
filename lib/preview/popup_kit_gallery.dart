@@ -86,7 +86,7 @@ class PopupKitGallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: context.pencil.colors.paper,
-    child: PencilPrintSheet(
+    child: _PrintSheet(
       kind: PencilPrintKind.floor,
       child: const SafeArea(
         child: SingleChildScrollView(
@@ -332,7 +332,7 @@ class PopupKitSections2 extends StatelessWidget {
         _heading(context, 'Endpaper print under printed text'),
         SizedBox(
           height: 170,
-          child: PencilPrintSheet(
+          child: _PrintSheet(
             kind: PencilPrintKind.endpaper,
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -360,4 +360,31 @@ class PopupKitSections2 extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A print sheet: the print of [kind] behind [child].
+class _PrintSheet extends StatelessWidget {
+  const _PrintSheet({required this.kind, this.child});
+
+  final PencilPrintKind kind;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _PrintPainter(context.pencil, kind), child: child);
+}
+
+class _PrintPainter extends CustomPainter {
+  const _PrintPainter(this.style, this.kind);
+
+  final PencilStyle style;
+  final PencilPrintKind kind;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      PencilPrint.paint(canvas, Offset.zero & size, kind, style);
+
+  @override
+  bool shouldRepaint(_PrintPainter old) =>
+      old.style != style || old.kind != kind;
 }

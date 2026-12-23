@@ -26,10 +26,6 @@ class MissingFilters {
   /// True shows only the mugs on the wishlist.
   final bool wishlistOnly;
 
-  /// True when no filter is on.
-  bool get isAll =>
-      availability == Availability.all && editions.isEmpty && !wishlistOnly;
-
   MissingFilters withAvailability(Availability next) => MissingFilters(
     availability: next,
     editions: editions,

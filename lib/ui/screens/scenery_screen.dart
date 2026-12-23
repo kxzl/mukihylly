@@ -162,7 +162,7 @@ void _pick(
   String id,
 ) {
   void change() => store.updateSettings((s) => s.copyWith(scenery: id));
-  if (settings.scenery == id) {
+  if ((replacedScenes[settings.scenery] ?? settings.scenery) == id) {
     change();
     return;
   }
@@ -184,7 +184,10 @@ Widget _plate(
       key: ValueKey(scene.id),
       scene: scene,
       index: index,
-      selected: settings.scenery == scene.id,
+      // Through the lookup: a saved id may name a scene this one replaced.
+      selected:
+          sceneById(settings.scenery, unlocked: settings.unlockedScenes) ==
+          scene,
       onTap: () => _pick(context, store, settings, scene.id),
     );
   }
@@ -260,8 +263,8 @@ class _RandomThumb extends StatelessWidget {
       );
     }
     return SizedBox(
-      width: SceneThumb.width,
-      height: SceneThumb.height,
+      width: SceneThumbFrame.width,
+      height: SceneThumbFrame.height,
       child: TippedPrint(child: tile),
     );
   }

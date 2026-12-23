@@ -11,6 +11,7 @@ import 'package:mukihylly/ui/routes.dart';
 import '../helpers/a11y.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_catalog.dart';
+import '../helpers/fake_pack.dart';
 
 void main() {
   setUpAll(loadBundledFonts);
@@ -20,6 +21,7 @@ void main() {
     'catalog': AppRoutes.missing,
     'overview': AppRoutes.overview,
     'mug': AppRoutes.mug('vd-1991-lantern'),
+    'series': AppRoutes.series('Valley Days'),
     'settings': AppRoutes.settings,
     'safe': AppRoutes.safe,
     'pictures': AppRoutes.pictures,
@@ -37,10 +39,11 @@ void main() {
         testWidgets('$name, ${size.name}, ${theme.name}', (tester) async {
           final handle = tester.ensureSemantics();
           tester.view
-            // The mug page is taller by a little: at 740 its Year row is
-            // half behind the screen edge, where the contrast guideline still
+            // The mug page is taller by a little: at 740 a row is half
+            // behind the screen edge (at 900 the Series row, since the
+            // "Saved" lines keep their room), where the contrast guideline still
             // reads it and gets pixels of what lies there instead.
-            ..physicalSize = Size(360, name == 'mug' ? 900 : 740)
+            ..physicalSize = Size(360, name == 'mug' ? 960 : 740)
             ..devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           final store = fakeCollection(
@@ -71,9 +74,8 @@ void main() {
               .state<NavigatorState>(find.byType(Navigator))
               .pushReplacementNamed(route);
           await tester.pumpAndSettle();
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 300)),
-          );
+          // The scene and mug pictures, so that contrast reads the finished page.
+          await settleImages(tester);
           await tester.pumpAndSettle();
           await expectAccessible(
             tester,

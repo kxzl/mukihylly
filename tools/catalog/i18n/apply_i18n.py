@@ -7,6 +7,10 @@ English). Running it twice gives the same file: earlier name_<code> and series_<
 replaced. Prints one line per language: how many names were set, how many mugs have no row.
 Exits 1 if a row names an id that is not in the catalog.
 
+A joints.json beside the language files (or `--joints PATH`) adds `name_joints`: `{"joints": ["Sail|boat", ...]}`,
+the good places to break long words, the best entry of a word first. Every mug with that word in a name gets the
+entry. Exits 1 if an entry is no word of any name. With no such file the catalog's `name_joints` stay as they are.
+
 From Python: `from apply_i18n import apply; apply(catalog_dict)` returns the report lines.
 """
 import json
@@ -14,6 +18,8 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).parent
+sys.path.insert(0, str(HERE.parent))
+from muki import joints as joint_rule  # noqa: E402
 CODES = ("nb", "fi", "sv")
 
 
@@ -21,7 +27,22 @@ def load(code, folder=HERE):
     return json.loads((folder / f"{code}.json").read_text(encoding="utf-8"))
 
 
-def apply(catalog, folder=HERE, codes=CODES):
+def apply_joints(catalog, entries, codes=CODES):
+    """Sets `name_joints` on every mug from the word list `entries`. Returns (report line, ok)."""
+    used, mugs = set(), 0
+    for mug in catalog["mugs"]:
+        mug.pop("name_joints", None)
+        names = [mug[k] for k in ("name", *(f"name_{c}" for c in codes)) if mug.get(k)]
+        own = [e for e in entries if joint_rule.problem(e, names) is None]
+        if own:
+            mug["name_joints"] = own
+            used.update(own)
+            mugs += 1
+    unused = [e for e in entries if e not in used]
+    return f"joints: {len(used)} entries on {mugs} mugs, {len(unused)} fit no name {unused}", not unused
+
+
+def apply(catalog, folder=HERE, codes=CODES, joints=None):
     """Merges the translations into `catalog` (a dict with "mugs"). Returns (report lines, ok)."""
     lines, ok = [], True
     ids = {m["id"] for m in catalog["mugs"]}
@@ -46,13 +67,25 @@ def apply(catalog, folder=HERE, codes=CODES):
             ok = False
         lines.append(f"{code}: {set_names} names set, {len(missing)} mugs without a row {missing}, "
                      f"{len(extra)} rows for unknown ids {extra}")
+    joints = pathlib.Path(joints or folder / "joints.json")
+    if joints.is_file():
+        line, fits = apply_joints(catalog, json.loads(joints.read_text(encoding="utf-8"))["joints"])
+        lines.append(line)
+        ok = ok and fits
     return lines, ok
 
 
 if __name__ == "__main__":
-    src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    args, joints = sys.argv[1:], None
+    if "--joints" in args:
+        at = args.index("--joints")
+        joints = pathlib.Path(args[at + 1])
+        if not joints.is_file():
+            sys.exit(f"no such file: {joints}")
+        del args[at : at + 2]
+    src, dst = pathlib.Path(args[0]), pathlib.Path(args[1])
     cat = json.loads(src.read_text(encoding="utf-8"))
-    report, ok = apply(cat)
+    report, ok = apply(cat, joints=joints)
     dst.write_text(json.dumps(cat, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(cat['mugs'])} mugs")
     print("\n".join(report))

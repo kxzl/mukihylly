@@ -11,7 +11,7 @@ abstract final class MotionSpecs {
   static const Duration noteHold = Duration(milliseconds: 4000);
 
   /// How long an error toast stays: longer, so the text can be read.
-  static const Duration noteHoldError = Duration(milliseconds: 4000);
+  static const Duration noteHoldError = Duration(milliseconds: 10000);
 
   /// How long a toast with an Undo button stays: long enough to notice it and
   /// reach for it.
@@ -32,12 +32,4 @@ abstract final class MotionSpecs {
 
   /// Eye distance of the pop-up (prototype `pop-up`).
   static const double popUpPerspective = 600;
-
-  /// Eye distance of the sticky note flip (prototype `note-in`).
-  static const double notePerspective = 500;
-
-  /// The peel-off moves this far right and up, and turns this many degrees.
-  static const double notePeelDx = 48;
-  static const double notePeelDy = -36;
-  static const double notePeelDegrees = 14;
 }

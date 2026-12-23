@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -14,8 +13,8 @@ import 'rgba_image.dart';
 // on the phone from the subject segmenter's mask. The look and the numbers are
 // the same ([StyleC]); the random parts are not (Dart's generator and its own
 // noise), so the geometry and the coverage match, the pixels do not. All of it
-// is plain synchronous code on typed lists: run it through an isolate
-// ([bakeStyleCInIsolate]), never on the UI isolate.
+// is plain synchronous code on typed lists: run it in an isolate, never
+// on the UI isolate.
 
 /// The working canvas is this many times the output size, then averaged down
 /// (the Python tool uses 3). 2 keeps the memory and the time of a phone small.
@@ -86,12 +85,6 @@ CutoutVerdict checkCutoutMask(RgbaImage cutout) {
   }
   return CutoutVerdict.ok;
 }
-
-/// [bakeStyleC] in a background isolate: the UI isolate only waits.
-Future<RgbaImage> bakeStyleCInIsolate(
-  RgbaImage cutout, {
-  required String seedName,
-}) => Isolate.run(() => bakeStyleC(cutout, seedName: seedName));
 
 /// The style C paper cut-out of [cutout] (a mug with a transparent
 /// background): [StyleC.outSize] square, straight RGBA, transparent outside the

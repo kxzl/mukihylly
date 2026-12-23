@@ -109,7 +109,7 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
 ) {
   final c = style.colors;
   return {
-    'paper': (PaperPainter(style), [('wash', PaperPainter(style, wash: 0.7))]),
+    'paper': (PaperPainter(style), const []),
     'card': (
       CardPainter(style),
       [
@@ -262,28 +262,6 @@ Map<String, (PencilPainter, List<(String, PencilPainter)>)> painterVariants(
       [
         ('kind spruce', TreePainter(style, kind: PencilTreeKind.spruce)),
         ('seed', TreePainter(style, kind: PencilTreeKind.birch, seed: 42)),
-      ],
-    ),
-    'switch': (
-      SwitchTrackPainter(style, on: false, accent: c.spruce),
-      [
-        ('on', SwitchTrackPainter(style, on: true, accent: c.spruce)),
-        ('accent', SwitchTrackPainter(style, on: false, accent: c.lavender)),
-        (
-          'seed',
-          SwitchTrackPainter(style, on: false, accent: c.spruce, seed: 5),
-        ),
-        (
-          'focused',
-          SwitchTrackPainter(style, on: false, accent: c.spruce, focused: true),
-        ),
-      ],
-    ),
-    'thumb': (
-      ThumbPainter(style, accent: c.spruce),
-      [
-        ('accent', ThumbPainter(style, accent: c.lavender)),
-        ('seed', ThumbPainter(style, accent: c.spruce, seed: 7)),
       ],
     ),
     'tick': (TickPainter(style), const []),

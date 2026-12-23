@@ -56,6 +56,29 @@ void main() {
     });
   });
 
+  group('Strings.fileSize', () {
+    const sizes = {
+      'en': ['1 KB', '999 KB', '1.0 MB', '12.3 MB'],
+      'nb': ['1 kB', '999 kB', '1,0 MB', '12,3 MB'],
+      'fi': ['1 kt', '999 kt', '1,0 Mt', '12,3 Mt'],
+      'sv': ['1 kB', '999 kB', '1,0 MB', '12,3 MB'],
+    };
+    for (final entry in sizes.entries) {
+      test('is written as ${entry.key} writes it', () {
+        L10n.setLanguage(entry.key);
+        final [one, most, mega, more] = entry.value;
+
+        expect(Strings.fileSize(1000), one);
+        expect(Strings.fileSize(999000), most);
+        // Rounded up it would be 1000 kilobytes: that is one megabyte.
+        expect(Strings.fileSize(999001), mega);
+        expect(Strings.fileSize(999999), mega);
+        expect(Strings.fileSize(1000000), mega);
+        expect(Strings.fileSize(12300000), more);
+      });
+    }
+  });
+
   group('L10n.text', () {
     test('is English until a language is set', () {
       expect(L10n.language, 'en');
@@ -137,7 +160,7 @@ void main() {
         'I kopien: 3 krus, 0 på ønskelisten, 1 bilde.',
       );
       expect(Strings.retiredIn(2019), 'Utgått 2019');
-      expect(Strings.shelfSeriesFilter('Natt'), 'Serie: Natt');
+      expect(Strings.seriesCount(6, 12), 'Du har 6 av 12');
     });
 
     test('keeps the function texts working in every language', () {
@@ -168,5 +191,14 @@ void main() {
       // English and each translation read differently.
       expect(seen.length, L10n.supported.length);
     });
+  });
+
+  test('Norwegian says "dette" on the two mark buttons', () {
+    addTearDown(() => L10n.setLanguage('en'));
+    L10n.setLanguage('nb');
+    expect(Strings.iHaveIt, 'Jeg har dette');
+    expect(Strings.iWantIt, 'Jeg ønsker meg dette');
+    expect(Strings.iHaveItFor('Kopp'), 'Jeg har dette, Kopp');
+    expect(Strings.iWantItFor('Kopp'), 'Jeg ønsker meg dette, Kopp');
   });
 }

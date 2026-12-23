@@ -1,3 +1,4 @@
+import '../../../logic/series.dart';
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/eur_rates.dart';
@@ -107,7 +108,7 @@ class SeriesProgress {
   final int owned;
   final int total;
 
-  /// Every catalog mug of the series (oldest first), owned or not. Empty when
+  /// Every catalog mug of the series ([inSeriesOrder]), owned or not. Empty when
   /// the caller only has the counts: the plank then draws [owned] filled mugs
   /// and the rest as outlines.
   final List<SeriesMug> mugs;
@@ -242,12 +243,8 @@ OverviewStats computeOverviewStats({
       (a, b) => labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase()),
     );
   SeriesProgress progress(String name) {
-    // Oldest first, then by name, so the plank reads like the catalog.
-    final list = [...seriesMugs[name]!]
-      ..sort((a, b) {
-        final byYear = (a.year ?? 0).compareTo(b.year ?? 0);
-        return byYear != 0 ? byYear : a.name.compareTo(b.name);
-      });
+    // The order of the series page.
+    final list = inSeriesOrder(seriesMugs[name]!);
     return SeriesProgress(
       name: name,
       label: labelOf(name),

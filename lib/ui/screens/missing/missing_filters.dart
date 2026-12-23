@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../logic/series.dart';
 import '../../../models/app_settings.dart';
 import '../../../models/mug.dart';
 
@@ -60,7 +61,8 @@ class MissingFilters {
 
 /// [mugs] in the order of the sort setting. By name is A to Z, by year is
 /// newest first with undated mugs last, by series is A to Z with mugs that
-/// have no series last. Ties fall back to the name.
+/// have no series last. Ties fall back to the name, within a series as
+/// [compareShownNames] has it.
 // TODO(design): sort by name, year or series (README "Not decided" 2).
 List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
   int byName(Mug a, Mug b) {
@@ -91,7 +93,7 @@ List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
           final c = as.toLowerCase().compareTo(bs.toLowerCase());
           if (c != 0) return c;
         }
-        return byName(a, b);
+        return compareShownNames(a, b);
     }
   }
 

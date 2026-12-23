@@ -5,7 +5,12 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/logic/mask_rings.dart';
 import 'package:mukihylly/logic/series.dart';
 import 'package:mukihylly/logic/word_breaks.dart';
+import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
+import 'package:mukihylly/models/mug.dart';
+import 'package:mukihylly/ui/screens/missing/missing_filters.dart';
+import 'package:mukihylly/ui/screens/overview/overview_stats.dart';
+import 'package:mukihylly/ui/screens/shelf/shelf_order.dart';
 
 import '../helpers/series_catalog.dart';
 
@@ -32,6 +37,160 @@ void main() {
       ]);
       expect(mugsOfSeries(catalog, 'Nope'), isEmpty);
     });
+  });
+
+  group('a series of letters or names', () {
+    // Years run against the letters, so year order and name order differ.
+    Catalog letters(List<String> names) => Catalog.fromJson({
+      'version': 1,
+      'mugs': [
+        for (final (i, name) in names.indexed)
+          {'id': 'l$i', 'name': name, 'year': 2030 - i, 'series': 'S'},
+      ],
+    });
+    List<String> order(List<String> names) => [
+      for (final mug in mugsOfSeries(letters(names), 'S')) mug.name,
+    ];
+
+    const mixed = [
+      'Letter J',
+      'letter b',
+      'Letter Ö 0.4 L',
+      'Letter I 0.4 L',
+      'Letter Ä 0.4 L',
+      'Letter Å',
+      'Letter Z',
+      'Letter Ø',
+      'Letter Æ',
+      'Letter A',
+    ];
+
+    test('A to Z as each language orders its letters', () {
+      const nordic = ['Letter A', 'letter b', 'Letter I 0.4 L', 'Letter J'];
+      final expected = {
+        'en': [
+          'Letter A',
+          'Letter Ä 0.4 L',
+          'Letter Å',
+          'Letter Æ',
+          'letter b',
+          'Letter I 0.4 L',
+          'Letter J',
+          'Letter Ö 0.4 L',
+          'Letter Ø',
+          'Letter Z',
+        ],
+        'sv': [
+          ...nordic,
+          'Letter Z',
+          'Letter Å',
+          'Letter Ä 0.4 L',
+          'Letter Æ',
+          'Letter Ö 0.4 L',
+          'Letter Ø',
+        ],
+        'nb': [
+          ...nordic,
+          'Letter Z',
+          'Letter Ä 0.4 L',
+          'Letter Æ',
+          'Letter Ö 0.4 L',
+          'Letter Ø',
+          'Letter Å',
+        ],
+      };
+      expected['fi'] = expected['sv']!;
+      for (final MapEntry(key: code, value: names) in expected.entries) {
+        L10n.setLanguage(code);
+        expect(order(mixed), names, reason: code);
+      }
+    });
+
+    test('the size at the end does not move a letter', () {
+      expect(
+        order([
+          'Letter Ab',
+          'Letter A 1 L',
+          'Letter B',
+          'Letter A 0,4 l',
+          'Letter A',
+          'Letter A 30 cl',
+        ]),
+        [
+          'Letter A',
+          'Letter A 30 cl',
+          'Letter A 0,4 l',
+          'Letter A 1 L',
+          'Letter Ab',
+          'Letter B',
+        ],
+      );
+    });
+
+    test('sorts by the name shown in the language in use', () {
+      final catalog = Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          for (final (i, (en, nb)) in const [
+            ('Letter Cat', 'Letter Pus'),
+            ('Letter D', 'Letter D'),
+            ('Letter Eel', 'Letter Ål'),
+            ('Letter F', 'Letter F'),
+            ('Letter Z', 'Letter Z'),
+          ].indexed)
+            {'id': 'm$i', 'name': en, 'name_nb': nb, 'series': 'S'},
+        ],
+      });
+      L10n.setLanguage('nb');
+      expect(mugsOfSeries(catalog, 'S').map((m) => m.localName), [
+        'Letter D',
+        'Letter F',
+        'Letter Pus',
+        'Letter Z',
+        'Letter Ål',
+      ]);
+    });
+
+    test('from 5 mugs and 80 % with one first word, else by year', () {
+      const five = ['Cup E', 'Cup D', 'Cup C', 'Cup B', 'Cup A'];
+      // Year order is the order listed backwards: A first. Name order puts
+      // "Alone" before every "Cup".
+      expect(order([...five.take(4), 'Alone']).first, 'Alone');
+      expect(order([...five.take(3), 'Alone']), [
+        'Alone',
+        'Cup C',
+        'Cup D',
+        'Cup E',
+      ], reason: 'fewer than 5 with the word: year order');
+      expect(order(['Alone', ...five]).take(2), ['Alone', 'Cup A']);
+      expect(order([...five, 'Alone']).first, 'Alone');
+      expect(order([...five, 'Bell', 'Alone']), [
+        'Alone',
+        'Bell',
+        ...five.reversed,
+      ], reason: '5 of 7 is under 80 %: year order');
+    });
+  });
+
+  test('the Overview, My mugs and Missing have the same letter order', () {
+    final mugs = [
+      for (final (i, letter) in const ['Ö', 'E', 'D', 'Ä', 'A'].indexed)
+        Mug(id: 'm$i', name: 'Letter $letter', year: 2000 + i, series: 'S'),
+    ];
+    L10n.setLanguage('sv');
+    const names = ['Letter A', 'Letter D', 'Letter E', 'Letter Ä', 'Letter Ö'];
+    expect(
+      computeOverviewStats(
+        mugs: mugs,
+        entries: const {},
+      ).series.single.mugs.map((m) => m.mug.name),
+      names,
+    );
+    expect(sortedMugs(mugs, SortOrder.series).map((m) => m.name), names);
+    expect(
+      sortedOwnedMugs(mugs, (_) => true, SortOrder.series).map((m) => m.name),
+      names,
+    );
   });
 
   group('searchSeries', () {

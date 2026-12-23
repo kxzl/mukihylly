@@ -1,3 +1,4 @@
+import '../../../logic/series.dart';
 import '../../../models/app_settings.dart';
 import '../../../models/collection_entry.dart';
 import '../../../models/mug.dart';
@@ -55,7 +56,7 @@ int _bySeries(Mug a, Mug b) {
     if (bs == null) return -1;
     return as.compareTo(bs);
   }
-  return _byName(a, b);
+  return compareShownNames(a, b);
 }
 
 int _byOwned(Mug a, Mug b, CollectionEntry? Function(String id)? entryOf) {

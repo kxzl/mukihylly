@@ -15,13 +15,23 @@ const Map<String, String> modelLicenseFiles = {
   'DINOv2-small': 'assets/licenses/DINOv2.txt',
 };
 
-/// Adds the licence of each bundled font and of the camera's model to
-/// Flutter's licence registry, so the licence page (opened from About) shows
-/// them with the package licences.
+/// The app's own additional permission under GPL-3.0 section 7, shown under
+/// the app's package name beside the GPL text.
+const Map<String, String> appLicenseFiles = {
+  'mukihylly': 'LICENSE-EXCEPTION.md',
+};
+
+/// Adds the licence of each bundled font and of the camera's model, and the
+/// app's additional permission, to Flutter's licence registry, so the licence
+/// page (opened from About) shows them with the package licences.
 ///
 /// Only registers a collector: nothing is read until the page opens.
 void registerFontLicenses({AssetBundle? bundle}) {
-  final files = {...fontLicenseFiles, ...modelLicenseFiles};
+  final files = {
+    ...fontLicenseFiles,
+    ...modelLicenseFiles,
+    ...appLicenseFiles,
+  };
   for (final MapEntry(key: name, value: path) in files.entries) {
     LicenseRegistry.addLicense(() async* {
       final text = await (bundle ?? rootBundle).loadString(path);

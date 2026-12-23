@@ -227,7 +227,8 @@ No sponsors yet. You could be the first.
 
 ## Licence
 
-The code is licensed under the GNU General Public License v3.0 (`LICENSE`). The licence covers the code only; mug
-pictures, Moomin names and artwork belong to their owners and are not covered.
+The code is licensed under the GNU General Public License v3.0 (`LICENSE`), with one additional permission under its
+section 7: it may be combined with the Google libraries the app uses and passed on (`LICENSE-EXCEPTION.md`). The
+licence covers the code only; mug pictures, Moomin names and artwork belong to their owners and are not covered.
 Photos that collectors contribute stay theirs and are licensed under CC BY 4.0, with the photographer's credit.
 That licence covers the photo only, not the mug's design or the Moomin artwork on it.

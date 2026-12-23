@@ -31,6 +31,7 @@ import 'data/tflite_mug_matcher.dart';
 import 'logic/mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
+import 'data/picked_files.dart';
 import 'data/review_gateway.dart';
 import 'data/treat_store.dart';
 import 'font_licenses.dart';
@@ -67,6 +68,8 @@ Future<void> main() async {
   // the user's photos.
   final collection = CollectionStore.fromConfig();
   final documents = await getApplicationDocumentsDirectory();
+  // Copies of picked files that an earlier run or version left in the cache.
+  unawaited(sweepPickedCopies());
   // An import cut off half way (the app was killed) is finished or undone
   // before the collection is read. Usually only checks that a file is absent.
   await BackupService.recoverImport(documents);

@@ -407,11 +407,13 @@ void main() {
           'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
         },
       );
+      final discarded = <String>[];
       final service = BackupService(
         store: store,
         documents: () async => Directory('${root.path}/documents'),
         temp: () async => Directory('${root.path}/temp'),
         pickFile: () async => backupFile,
+        discardPicked: (file) async => discarded.add(file.path),
       );
       await tester.pumpWidget(
         MukihyllyApp(
@@ -443,6 +445,7 @@ void main() {
       await tester.tap(find.text(Strings.importCancel));
       await tester.pumpAndSettle();
 
+      expect(discarded, [backupFile.path]);
       expect(store.value.entries.keys, ['a']);
       expect(photos.listSync().map((e) => e.uri.pathSegments.last), [
         'mine.png',

@@ -14,6 +14,7 @@ import 'pack_file.dart';
 import 'personal_refs.dart';
 import 'photo_migrator.dart';
 import 'photo_store.dart';
+import 'picked_files.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
 enum BackupProblem {
@@ -98,6 +99,7 @@ class BackupService {
     this.shareFile = shareBackupFile,
     this.saveFile = saveBackupFile,
     this.pickFile = pickBackupFile,
+    this.discardPicked = deletePickedCopy,
     this.migrator,
     this.status,
   }) : _now = now ?? DateTime.now,
@@ -314,6 +316,9 @@ class BackupService {
   /// Lets the user pick a backup file, or returns null if they cancel. Tests
   /// pass a fake.
   final Future<File?> Function() pickFile;
+
+  /// Called when the app is done with a picked file: the picker's copy goes.
+  final Future<void> Function(File file) discardPicked;
 
   /// The photo migrator, if one runs. An export and an import happen while it
   /// waits ([PhotoMigrator.exclusive]): a pack must not see a photo half way

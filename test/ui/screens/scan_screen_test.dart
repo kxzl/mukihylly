@@ -149,6 +149,7 @@ class World {
         return camera;
       },
       pickPhoto: () async => picked,
+      discardPhoto: (file) async => discarded.add(file.path),
     );
   }
 
@@ -162,6 +163,9 @@ class World {
 
   /// What the gallery picker returns.
   File? picked;
+
+  /// The picked photos the app said it is done with.
+  final List<String> discarded = [];
 
   void dispose() => docs.deleteSync(recursive: true);
 
@@ -734,6 +738,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
+      expect(w.discarded, isEmpty, reason: 'still needed');
 
       segmenter.state = SegmenterState.ready;
       w.pipeline.result = PhotoReady(tinyPng(), cutout: true);
@@ -741,6 +746,7 @@ void main() {
       await tester.pump();
       await waitCount(tester, 1);
       expect(w.pipeline.made, 2);
+      expect(w.discarded, [w.picked!.path]);
       expect(find.text(Strings.scanPhotoWaits), findsNothing);
       await tester.pump(const Duration(seconds: 20));
     });
@@ -766,6 +772,7 @@ void main() {
       expect(w.pipeline.made, 1);
       expect(w.cameras.single.shots, 0);
       expect(file.existsSync(), isTrue);
+      expect(w.discarded, [file.path]);
       expect(find.text(Strings.scanCount(1)), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });

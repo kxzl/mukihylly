@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -180,8 +183,9 @@ Future<void> importBackup(BuildContext context) async {
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
+  File? file;
   try {
-    final file = await service.pickFile();
+    file = await service.pickFile();
     if (file == null || !context.mounted) return;
     final checked = preview = await service.inspect(file);
     if (!context.mounted) return;
@@ -208,6 +212,8 @@ Future<void> importBackup(BuildContext context) async {
     _error(context, Strings.importUnreadable);
   } finally {
     service.busy = false;
+    // Restored or not, the picker's copy of the file is done with.
+    if (file != null) unawaited(service.discardPicked(file));
   }
   if (preview == null || replaced == null) return;
   // Cleared before the note: the app may be killed while it is open.

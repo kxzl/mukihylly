@@ -477,6 +477,7 @@ class _ScanScreenState extends State<ScanScreen>
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
     _moduleTimer?.cancel();
+    if (_held case final held?) _discard(held);
     widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
     disposeCamera();
@@ -840,9 +841,11 @@ class _ScanScreenState extends State<ScanScreen>
     } finally {
       _update(() => _picking = false);
     }
+    if (file == null) return;
     // Looked at again after the wait: something may have started meanwhile.
-    if (file == null || !mounted || _busy) return;
-    // The gallery file is the user's: never deleted here.
+    if (!mounted || _busy) return _discard(file);
+    // The gallery file is the user's: only the picker's copy goes
+    // ([CaptureServices.discardPhoto]).
     await _scan(file, ownsFile: false);
   }
 
@@ -851,7 +854,6 @@ class _ScanScreenState extends State<ScanScreen>
     _update(() {
       _working = true;
       _notice = null;
-      _held = null;
     });
     try {
       final result = await widget.services.pipeline.makeStandard(
@@ -859,6 +861,14 @@ class _ScanScreenState extends State<ScanScreen>
         seedName: 'scan-${_seq++}',
       );
       if (!mounted) return;
+      // A newer picture takes the place of the one held, unless it is a shot
+      // of ours that could not be looked at either.
+      final held = _held;
+      final waits = result is PhotoUnavailable && result.downloading;
+      if (held != null && !(ownsFile && waits)) {
+        _held = null;
+        if (held.path != photo.path) _discard(held);
+      }
       switch (result) {
         case PhotoReady(:final png, :final cutout):
           // The matcher only knows the style C cut-out, not the print card.
@@ -891,10 +901,15 @@ class _ScanScreenState extends State<ScanScreen>
     } finally {
       if (ownsFile) {
         unawaited(photo.delete().then<void>((_) {}, onError: (Object _) {}));
+      } else if (_held?.path != photo.path) {
+        _discard(photo);
       }
       _update(() => _working = false);
     }
   }
+
+  void _discard(File photo) =>
+      unawaited(widget.services.discardPhoto(photo));
 
   void _say(String message, {List<String>? joints}) {
     _noticeTimer?.cancel();

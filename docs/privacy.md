@@ -1,7 +1,7 @@
 # Mukihylly privacy policy
 
 Last updated: 2026-12-23. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
-collectors of Arabia character mugs). The developer is **[developer name as shown on Google Play]**. The code is at https://github.com/kxzl/mukihylly . This text is in English; the
+collectors of Arabia character mugs). The developer is **Roman Slobodchikov**. The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
 ## In short

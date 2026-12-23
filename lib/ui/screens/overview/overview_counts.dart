@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -52,6 +54,8 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
     final text = Theme.of(context).textTheme;
+    final labelStyle = text.labelLarge!.copyWith(color: c.ink);
+    final numberStyle = text.headlineSmall!.copyWith(color: c.ink);
     return PencilPressable(
       onTap: line.onTap,
       semanticLabel: printedLabel(line.label, line.number),
@@ -59,44 +63,91 @@ class _Line extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: AppSizes.tap),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Row(
-            spacing: AppSpacing.s,
-            children: [
-              Expanded(
-                child: ExcludeSemantics(
-                  child: Text(
-                    line.label,
-                    style: text.labelLarge!.copyWith(
-                      color: c.ink,
-                      decoration: focused ? TextDecoration.underline : null,
-                    ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final label = ExcludeSemantics(
+                child: Text(
+                  line.label,
+                  style: labelStyle.copyWith(
+                    decoration: focused ? TextDecoration.underline : null,
                   ),
                 ),
-              ),
+              );
               // The number keeps the right edge; a long one shrinks to fit.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _numberWidth),
-                child: ExcludeSemantics(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      line.number,
-                      maxLines: 1,
-                      style: text.headlineSmall!.copyWith(color: c.ink),
+              final end = Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.s,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _numberWidth),
+                    child: ExcludeSemantics(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          line.number,
+                          maxLines: 1,
+                          style: numberStyle,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              PencilIcon(
-                PencilGlyph.forward,
-                size: AppIconSizes.small,
-                ink: c.ink,
-              ),
-            ],
+                  PencilIcon(
+                    PencilGlyph.forward,
+                    size: AppIconSizes.small,
+                    ink: c.ink,
+                  ),
+                ],
+              );
+              final needs =
+                  _width(context, line.label, labelStyle, word: true) +
+                  _width(context, line.number, numberStyle) +
+                  2 * AppSpacing.s +
+                  AppIconSizes.small;
+              // Very large text: the number goes under the words, so that no
+              // word breaks.
+              if (needs > box.maxWidth) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    label,
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: end,
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                spacing: AppSpacing.s,
+                children: [
+                  Expanded(child: label),
+                  end,
+                ],
+              );
+            },
           ),
         ),
       ),
     );
+  }
+
+  /// The width of [words] on one line, or of the longest [word] in it.
+  static double _width(
+    BuildContext context,
+    String words,
+    TextStyle style, {
+    bool word = false,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: words, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = word
+        ? painter.minIntrinsicWidth
+        : math.min(_numberWidth, painter.width);
+    painter.dispose();
+    return width.ceilToDouble();
   }
 }

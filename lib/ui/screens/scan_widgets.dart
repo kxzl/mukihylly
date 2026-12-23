@@ -727,13 +727,17 @@ class _ConfirmCard extends StatelessWidget {
       if (meta != null && !compact)
         Text(meta, textAlign: TextAlign.center, style: text.bodySmall),
     ];
-    final own = PencilButton(
-      key: const ValueKey('scan-confirm-own'),
-      index: 2,
-      primary: false,
-      onPressed: onOwn,
-      label: Strings.scanConfirmOwn,
-      maxLines: 3,
+    final own = LayoutBuilder(
+      builder: (context, box) => PencilButton(
+        key: const ValueKey('scan-confirm-own'),
+        index: 2,
+        primary: false,
+        // Narrow sides where the usual ones would cost a line of height.
+        tight: _buttonWidth(context, Strings.scanConfirmOwn) > box.maxWidth,
+        onPressed: onOwn,
+        label: Strings.scanConfirmOwn,
+        maxLines: 3,
+      ),
     );
     // The picture size. Where compact, what the height of the card leaves
     // under the question and the name, but never too small to compare.
@@ -905,8 +909,8 @@ class _ConfirmCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
                       children: [
-                        yes(tight: large),
                         no(tight: large),
+                        yes(tight: large),
                       ],
                     );
                   }

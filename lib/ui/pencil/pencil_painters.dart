@@ -349,7 +349,7 @@ class TagButtonPainter extends PencilPiecePainter {
       // Pressed into the page: the shadow falls inside, from above and left.
       canvas
         ..save()
-        ..clipPath(fill)
+        ..clipPath(fill, doAntiAlias: false)
         ..drawPath(
           Path()
             ..fillType = PathFillType.evenOdd

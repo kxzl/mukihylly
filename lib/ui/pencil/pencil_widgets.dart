@@ -402,12 +402,9 @@ class PencilChip extends StatelessWidget {
     required this.onSelected,
     this.index = 0,
     this.glyph,
-    this.maxLines = 1,
   });
 
-  /// How many lines the label may wrap to before it is cut off.
-  final int maxLines;
-
+  /// One line. A word wider than the page shrinks to fit: it is never cut.
   final String label;
   final bool selected;
   final ValueChanged<bool>? onSelected;
@@ -473,14 +470,16 @@ class PencilChip extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                   ],
                   Flexible(
-                    child: Text(
-                      label,
-                      maxLines: maxLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: pencilLabelStyle(
-                        context,
-                        AppTextSizes.body,
-                        color,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: pencilLabelStyle(
+                          context,
+                          AppTextSizes.body,
+                          color,
+                        ),
                       ),
                     ),
                   ),

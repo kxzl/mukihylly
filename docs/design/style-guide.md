@@ -16,8 +16,8 @@ What A means in practice:
   pencil planks, three per plank, each on its own cut-out card, with a small name tag hanging below. The mug detail
   is one card holding the mug cut-out, then one card with the facts. No open-book window, no mugs without cards, no
   small search and tab tags.
-- **Button.** Button 1: one pill, a soft cottage wash over cut-out paper, light hatching only in a band at the edge,
-  the label straight on the wash. Not the underline button, not the stamp.
+- **Button.** A paper tag with a slot and a thumb notch (owner, 2026-12-23, look C "Paper"; it replaces the pill). See
+  "Buttons and what they mean" below.
 - **Card edge.** Card 1: scissor cut, a gentle wobble on a rounded rectangle, a pencil outline and a solid paper-edge
   sliver. Not torn paper, not photo corners. (One exception, owner 2026-12-19: the bottom bar strip has a torn top
   edge; see Bottom bar. Cards keep this rule.)
@@ -41,6 +41,30 @@ and under it.
 
 The kit, icons and doodles in `assets/ui/` and the scenes in `assets/scenes/` already match these choices.
 
+## Buttons and what they mean (owner, 2026-12-23)
+
+One look has one meaning in the whole app. Paper with a flat shadow under it can be pulled; paper with none lies flat.
+The code is `TagLook` in `lib/ui/pencil/pencil_painters.dart`.
+
+| Meaning | Look | Widget |
+|---|---|---|
+| Main action | red tag, slot at the start, thumb notch at the end, shadow | `PencilButton` |
+| Other action, every Undo and Close | the same tag in white | `PencilButton(primary: false)` |
+| Off | flat paper, no line, no shadow | `onPressed: null` |
+| Choice not taken | straight white tag, shadow | `PencilChip` |
+| Choice taken | lavender, pressed into the page, check mark | `PencilChip(selected: true)`, `PencilRadioMark` |
+| Opens a page | a row with an arrow | `NoteRow(onTap:)`, the rows of Overview |
+| Information | words on the page, or a flat field with no line | `PrintedPanel`, `PencilTag(hanging: false)` |
+| Important information | flat pink field | `PrintedPanel(tint: PencilTint.heart)` |
+| Missing mug, empty place | dashed line, and nothing else is dashed | `MissingMug`, `GhostMug` |
+
+**Red is safe.** In a question the red tag is the answer that loses nothing. The answer that deletes, removes, replaces
+or cannot be undone is white. When neither answer loses anything, red is on the main action ("Yes, add"). The answer
+that changes nothing always comes first. Back and a tap outside do the same as that answer. Build questions with
+`showPencilConfirm(loses:)` or `pencilAnswers(loses:)`; `test/ui/questions_test.dart` lists them all.
+
+Where another section says pill, pull-tab, printed chip or dashed chip, this section wins.
+
 ## Hybrid pencil kit (2026-12-09)
 
 The owner chose the hybrid direction of the art director's page "Mukihylly art direction, 2026-12-09" (experiment
@@ -56,8 +80,8 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
 
 **Round 2 pieces** (art pass 2026-12-09, `#/kit2`):
 
-- `PencilButton(glyph:)` and `PencilChip(glyph:)`: a pencil icon before the label; on a chip it takes the tick's place
-  in both states (the wishlist heart: outline off, filled on).
+- `PencilButton(glyph:)` and `PencilChip(glyph:)`: a pencil icon before the label; on a chosen chip the check
+  mark takes its place.
 - `PencilTag(hanging: false)`: a plain label with no string and no hole, for things that do not hang from anything.
   `PencilTag(maxLines: 2)`: a long name wraps at the one tag size and the tag grows; an ellipsis only after line two.
 - `PencilNote` (a sticky note in a `PencilTint`: the light pastel by day, the dimmed note at night; tape, pencil line,
@@ -89,7 +113,6 @@ strings). The web preview shows them all in light and dark at `#/kit` (`tools/pr
   id); pattern and shape by its place in its series (`MugPicture.patternOf`, `shapeOf`; owner decision P). Missing
   in effect on every screen: the shelf, Missing and Mug detail still pass the old colour step
   (`placeholderSlot`, `placeholderSlots`) until the R5-B follow-up removes it.
-- `PencilChip(selectedTint:)`: the selected wash, lavender by default; spruce on a lavender note.
 - `PencilDoodle.note(kind)`: the eight tiny note doodles of section 8.
 - `SceneFront`: the front layer in front of the page body (section 2). No page draws it yet; Mug and Home turn it
   on in the R5-B follow-up.
@@ -160,9 +183,9 @@ and a flat shadow, standing at different depths. Every UI element looks drawn by
 the scenes.
 
 - **Printed or standing: the one rule.** Text is printed flat on the page and never stands up, so it never moves in
-  3D. Printed: all text, list rows, section titles, rules, numbers, unselected chips (a dashed outline), the search
-  slip, fields. Standing: the back wall, scene strips, shelf steps, mugs, hearts, a chosen chip or button, the title
-  sign, doodles, critters, frame trees. A chosen option stands up and casts a shadow; the others are printed. State
+  3D. Printed: all text, list rows, section titles, rules, numbers, the search
+  slip, fields. Standing: the back wall, scene strips, shelf steps, mugs, hearts, the title
+  sign, doodles, critters, frame trees. Buttons and choices: see "Buttons and what they mean". State
   shows by shape and shadow, not by colour alone. The only text that moves: the title sign and a dialog flap, from a
   snapshot.
 - **Die-cut pieces.** A standing piece is cut out along its outline with a 3 dp white paper margin
@@ -345,13 +368,10 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   rectangle of radius 14 to 20 dp), pencil outline (section 3). Depth: a solid paper-edge sliver 2 dp below and
   1 dp right, in `paper edge`. A flat shape: no blur, no `BoxShadow`. On a book page cards give way to printed text
   (D6); the card stays for photos and the dialog flap.
-- **Button.** A pill cut-out, always ONE shape. Main buttons: a soft cottage wash (32 percent over cut-out paper),
-  light hatching only in a band of 6 to 10 dp inside the outline, and the label straight on the calm wash (ink,
-  8.3:1; in dark mode cream on the deeper wash, 7.0:1). No inner label patch. Secondary buttons: paper pill with
-  pencil outline only.
+- **Button.** A paper tag (see "Buttons and what they mean"). Main buttons: a soft cottage wash over cut-out paper,
+  light hatching only in a band inside the outline, and the label straight on the calm wash. No inner label patch.
 - **Icon button** (back, heart, plus, minus). A round paper cut-out, outline only, 44 dp hit area, one style for all.
-- **Chip.** Small pill cut-out. Selected: a soft wash in its colour, hatched at the edge only (2.5 to 4.5 dp), a pencil
-  tick before the label, no label patch. Unselected: paper only.
+- **Chip.** A straight tag (see "Buttons and what they mean").
 - **Tag and page title.** Rounded paper tag, one calm outline, clean punched holes (a small ring). Each string ends
   exactly on a hole centre. The page title has two holes, 22 dp in from each side, and a string from each up to the
   page top. A name tag has one hole at the top centre. Tags, icon buttons and all small pieces of the night set have

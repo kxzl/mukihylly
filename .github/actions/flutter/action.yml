@@ -1,0 +1,35 @@
+name: Flutter
+description: Flutter 3.50.1 from Google's storage, checked against a pinned sha256, and the pub packages.
+
+# To move to a new version: change both lines below. The sha256 is in
+# https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
+runs:
+  using: composite
+  steps:
+    - name: Download Flutter
+      shell: bash
+      env:
+        FLUTTER_VERSION: 3.50.1
+        FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+      run: |
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 -o flutter.tar.xz \
+          "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+        echo "$FLUTTER_SHA256  flutter.tar.xz" | sha256sum -c -
+        tar -xf flutter.tar.xz
+        rm flutter.tar.xz
+        git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+    # Restore only. The one job that saves is "analyze", on a push to main.
+    - name: Restore the pub cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-3.50.1-${{ hashFiles('pubspec.lock') }}
+
+    - name: Get packages
+      shell: bash
+      run: |
+        flutter --disable-analytics > /dev/null
+        flutter pub get --enforce-lockfile

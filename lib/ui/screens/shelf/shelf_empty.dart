@@ -9,8 +9,10 @@ import '../../icons/pencil_icons.dart';
 import '../../widgets/add_mug.dart';
 import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
+import '../settings/backup_actions.dart';
 
-/// The shelf with no mug on it: a heading, the two ways to add the first mug,
+/// The shelf with no mug on it: a heading, the two ways to add the first mug
+/// (and, below them, bringing a saved copy back),
 /// and one step with a sleeping cat and dog on it (the page's one doodle) and
 /// the ghost mug between them, the only mug on the shelf.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
@@ -67,6 +69,16 @@ class ShelfEmpty extends StatelessWidget {
                   primary: false,
                   index: 1,
                   onPressed: () => openFindByName(context),
+                ),
+                // For a new or wiped phone. White and last: most people
+                // here have no copy.
+                PencilButton(
+                  key: const ValueKey('empty-bring-back'),
+                  label: Strings.importTitle,
+                  maxLines: 3,
+                  primary: false,
+                  index: 2,
+                  onPressed: () => importBackup(context),
                 ),
               ],
             ),

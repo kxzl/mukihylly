@@ -170,6 +170,21 @@ void main() {
     expect(find.text(Strings.scanHint), findsOneWidget);
   });
 
+  testWidgets('one look that finds no cut-out on an ordinary phone does not '
+      'last', (tester) async {
+    final phone = _Phone(SegmenterState.ready);
+    final rig = await open(
+      tester,
+      phone,
+      look: const FrameUnavailable(FrameTimings()),
+    );
+    expect(rig.analyzer.withoutCutout, isFalse);
+    await rig.feed(tester, 800);
+    expect(rig.analyzer.withoutCutout, isTrue);
+    await tester.pump(const Duration(seconds: 16));
+    expect(rig.analyzer.withoutCutout, isFalse);
+  });
+
   testWidgets('time away from the page does not count', (tester) async {
     final phone = _Phone(SegmenterState.downloading);
     final rig = await open(tester, phone);

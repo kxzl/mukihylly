@@ -471,6 +471,11 @@ class _ScanScreenState extends State<ScanScreen>
     _retries = 0;
     _offReason = null;
     _lookAgain();
+    // One look or photo may have said so, on a phone that has it.
+    if (widget.services.pipeline.segmenter is CheckableSegmenter &&
+        !(_moduleTimer?.isActive ?? false)) {
+      _armModuleTimer(unavailableCheckEvery);
+    }
     _lookAtHeld();
   }
 
@@ -484,6 +489,7 @@ class _ScanScreenState extends State<ScanScreen>
 
   void _changeLooks() {
     _analyzer.withoutCutout = _square;
+    _noMug = false;
     _decider.looksAre(cutout: kLiveSegmentation && !_square);
     // Looks of the other kind still under way are dropped; likely mugs on
     // screen stay.

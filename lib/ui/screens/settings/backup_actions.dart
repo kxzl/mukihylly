@@ -13,6 +13,7 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
 import '../../collection_scope.dart';
+import '../../motion/motion_specs.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 
@@ -172,7 +173,12 @@ Future<void> finishLatePick(BuildContext context) async {
       await importBackup(context, late: open);
     case LateSave(done: true):
       BackupScope.statusOf(context).noteFileMade();
-      StickyNoteToast.show(context, message: Strings.copySaved);
+      // Longer than usual: they come back to another page than they left.
+      StickyNoteToast.show(
+        context,
+        message: Strings.copySaved,
+        hold: MotionSpecs.noteHoldUndo,
+      );
     case LateSave():
       _error(
         context,

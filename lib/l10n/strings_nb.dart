@@ -539,4 +539,11 @@ const Map<String, String> stringsNb = {
       'Lagt til uten bilde. Kruset på bildet ditt kunne ikke klippes ut.',
   'scenesPageTitle': 'Motiver og kamera',
   'scenesPageState': 'Nye krus, motiver og kamera',
+  'removeAskOwned': 'Fjerne kruset fra hylla di?',
+  'removeAskWishlist': 'Fjerne kruset fra ønskelisten din?',
+  'removeLoses': 'Dette går tapt:',
+  'removeLosesNote': 'Notatet ditt',
+  'removeLosesPhoto': 'Bildet ditt',
+  'removeLosesCount': 'Hvor mange du har: {count}',
+  'removeLosesValue': 'Verdien du skrev inn',
 };

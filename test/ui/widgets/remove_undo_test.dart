@@ -47,6 +47,8 @@ void main() {
     final (store, _) = await pump(tester);
     removeMark(inside(tester), 'alpha');
     await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.photoRemoveConfirm));
+    await tester.pumpAndSettle();
     expect(store.undoHolds.holds('alpha'), isTrue);
     await tester.pump(MotionSpecs.noteHoldUndo - const Duration(seconds: 1));
     expect(find.text(Strings.undo), findsOneWidget);

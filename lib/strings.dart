@@ -1573,6 +1573,26 @@ abstract final class Strings {
   static String get toastWishlist =>
       _t('toastWishlist', 'Added to your wishlist.');
 
+  /// The question before a removal that loses something of the user's own.
+  static String get removeAskOwned =>
+      _t('removeAskOwned', 'Remove it from your shelf?');
+
+  static String get removeAskWishlist =>
+      _t('removeAskWishlist', 'Take it off your wishlist?');
+
+  /// Above the list of what a removal loses.
+  static String get removeLoses => _t('removeLoses', 'This is lost:');
+
+  static String get removeLosesNote => _t('removeLosesNote', 'Your note');
+
+  static String get removeLosesPhoto => _t('removeLosesPhoto', 'Your photo');
+
+  static String removeLosesCount(int count) =>
+      _f('removeLosesCount', 'How many you have: {count}', {'count': '$count'});
+
+  static String get removeLosesValue =>
+      _t('removeLosesValue', 'The value you typed');
+
   /// Sticky note when an owned mug was taken off the shelf.
   static String get toastRemovedOwned =>
       _t('toastRemovedOwned', 'Taken off your shelf.');

@@ -542,4 +542,11 @@ const Map<String, String> stringsSv = {
       'Tillagd utan bild. Muggen i ditt foto kunde inte klippas ut.',
   'scenesPageTitle': 'Motiv och kamera',
   'scenesPageState': 'Nya muggar, motiv och kamera',
+  'removeAskOwned': 'Ta bort muggen från din hylla?',
+  'removeAskWishlist': 'Ta bort muggen från din önskelista?',
+  'removeLoses': 'Det här går förlorat:',
+  'removeLosesNote': 'Din anteckning',
+  'removeLosesPhoto': 'Din bild',
+  'removeLosesCount': 'Hur många du har: {count}',
+  'removeLosesValue': 'Värdet du skrev in',
 };

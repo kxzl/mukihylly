@@ -537,4 +537,11 @@ const Map<String, String> stringsFi = {
       'Lisätty ilman kuvaa: mukia ei voitu rajata kuvastasi.',
   'scenesPageTitle': 'Maisemat ja kamera',
   'scenesPageState': 'Uudet mukit, maisemat ja kamera',
+  'removeAskOwned': 'Poistetaanko muki hyllystäsi?',
+  'removeAskWishlist': 'Poistetaanko muki toivelistaltasi?',
+  'removeLoses': 'Nämä häviävät:',
+  'removeLosesNote': 'Muistiinpanosi',
+  'removeLosesPhoto': 'Kuvasi',
+  'removeLosesCount': 'Kuinka monta sinulla on: {count}',
+  'removeLosesValue': 'Kirjoittamasi arvo',
 };

@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import '../../data/collection_store.dart';
 import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
+import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../collection_scope.dart';
 import '../motion/flipbook_flick.dart';
 import '../motion/motion_specs.dart';
 import '../motion/sticky_note_toast.dart';
+import '../pencil/pencil.dart';
 
 /// The last entry a mark action removed, with its "removed" note.
 typedef _Removed = ({
@@ -34,11 +36,50 @@ void _problem(BuildContext context, String message) => StickyNoteToast.show(
   isError: true,
 );
 
+/// What the user made on [entry] and would lose with it, a line for each.
+List<String> _losses(CollectionEntry entry) => [
+  if (entry.note != null) Strings.removeLosesNote,
+  if (entry.photo != null) Strings.removeLosesPhoto,
+  if (entry.duplicates > 0) Strings.removeLosesCount(1 + entry.duplicates),
+  if (entry.value != null) Strings.removeLosesValue,
+  if (entry.since.kind != OwnedSinceKind.app) Strings.ownedWhen,
+];
+
+/// Whether removing [entry] takes something with it, so it is asked first.
+bool removalLoses(CollectionEntry entry) => _losses(entry).isNotEmpty;
+
+/// The question before a removal that loses something: it names what. Only
+/// for an [entry] that [removalLoses].
+Future<bool> confirmRemoval(BuildContext context, CollectionEntry entry) =>
+    showPencilConfirm(
+      context,
+      title: entry.mark == Mark.owned
+          ? Strings.removeAskOwned
+          : Strings.removeAskWishlist,
+      message: [
+        Strings.removeLoses,
+        for (final line in _losses(entry)) '• $line',
+      ].join('\n'),
+      confirmLabel: Strings.photoRemoveConfirm,
+      cancelLabel: Strings.photoCancel,
+      loses: true,
+    );
+
 /// Removes the mark and pins a sticky note with an Undo button that puts the
-/// entry back exactly as it was (value, copies, date, note, photo).
+/// entry back exactly as it was. An entry with something of the user's own on
+/// it (note, photo, number, value, date) is asked about first.
 void removeMark(BuildContext context, String mugId) {
   final store = CollectionScope.storeOf(context);
   if (refuseIfReadOnly(context, store)) return;
+  final entry = store.value.entryOf(mugId);
+  if (entry == null) return;
+  if (!removalLoses(entry)) return _removeNow(context, store, mugId);
+  confirmRemoval(context, entry).then((yes) {
+    if (yes && context.mounted) _removeNow(context, store, mugId);
+  });
+}
+
+void _removeNow(BuildContext context, CollectionStore store, String mugId) {
   final old = store.value.entryOf(mugId);
   if (old == null) return;
   // Before the removal, and until the note is gone: the photo stays.

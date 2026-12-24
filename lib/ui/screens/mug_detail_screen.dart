@@ -112,11 +112,14 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
   }
 
   /// Takes the mug off the shelf or the wishlist.
-  void _remove() {
+  Future<void> _remove() async {
     final store = CollectionScope.storeOf(context);
     if (refuseIfReadOnly(context, store)) return;
+    final entry = store.value.entryOf(mugId);
+    if (entry == null) return;
+    if (removalLoses(entry) && !await confirmRemoval(context, entry)) return;
     final old = store.value.entryOf(mugId);
-    if (old == null) return;
+    if (!mounted || old == null) return;
     _forget();
     // Before the removal, so the photo is never without a holder.
     final release = store.undoHolds.hold(mugId);

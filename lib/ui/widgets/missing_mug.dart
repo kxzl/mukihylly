@@ -7,11 +7,9 @@ import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../pencil/pencil.dart';
 import '../pencil/pencil_geometry.dart' show contourPolygons;
-import '../pencil/pencil_painters.dart' show MugPainter;
+import '../pencil/pencil_painters.dart' show MugPainter, paintDashes;
 import 'mug_picture.dart';
 import 'picture_rings.dart';
-
-export 'picture_rings.dart' show DashedRingsPainter;
 
 /// A mug the user does not have, in its own place on the page of its series:
 /// the catalog picture, pale, with a dashed line round it (owner decision
@@ -146,4 +144,35 @@ class MissingMug extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Dashed pencil lines along the closed [rings].
+class DashedRingsPainter extends CustomPainter {
+  const DashedRingsPainter(this.rings, this.color, {this.strong = false});
+
+  /// A thick black line in place of the pencil dashes.
+  final bool strong;
+
+  final PictureRings rings;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (i, ring) in rings.indexed) {
+      paintDashes(
+        canvas,
+        ring,
+        color,
+        alpha: strong ? 1 : HomeBookTokens.missingLine,
+        width: strong ? 3 : 1.7,
+        seed: 11 + i,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedRingsPainter old) =>
+      old.color != color ||
+      old.strong != strong ||
+      !sameRings(old.rings, rings);
 }

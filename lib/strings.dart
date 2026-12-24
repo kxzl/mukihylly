@@ -2081,7 +2081,7 @@ abstract final class Strings {
       _t('scenesPageState', 'New mugs, scenes and the camera');
 
   static String get lookState =>
-      _t('lookState', 'Scenery, light or dark, motion');
+      _t('lookState', 'Scenery, light or dark, lines and letters');
 
   /// The Settings line and page of the order, the money and the first page.
   static String get orderTitle => _t('orderTitle', 'Order and money');

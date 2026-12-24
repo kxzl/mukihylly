@@ -71,6 +71,9 @@ void main() {
     expect(none.turnFrom, isNull);
     expect(none.scroll, 0);
     expect(none.motion, MotionSetting.reduced);
+    expect(none.clear, ClearSetting.normal);
+    final clear = PreviewConfig.fromQuery(const {'clear': 'clear'});
+    expect(clear.clear, ClearSetting.clear);
     final frozen = PreviewConfig.fromQuery(const {
       'turn': 'shelf',
       't': '0.45',

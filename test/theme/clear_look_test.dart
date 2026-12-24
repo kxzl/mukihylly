@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/painting.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 
@@ -48,6 +49,43 @@ void main() {
       for (final MapEntry(:key, :value) in edges.entries) {
         final n = _contrast(value.$1, value.$2);
         expect(n, greaterThanOrEqualTo(4.5), reason: key);
+      }
+    });
+  }
+
+  // The pages of Flutter itself: the calendar and the licences.
+  for (final theme in [AppTheme.clearLight, AppTheme.clearDark]) {
+    test('Material pages (${theme.brightness.name}): words 7', () {
+      final c = theme.colorScheme;
+      final chip = theme.chipTheme;
+      const selected = {WidgetState.selected};
+      final pairs = {
+        'surface': (c.onSurface, c.surface),
+        'surface variant': (c.onSurfaceVariant, c.surface),
+        'container': (c.onSurfaceVariant, c.surfaceContainerHighest),
+        'primary': (c.onPrimary, c.primary),
+        'primary container': (c.onPrimaryContainer, c.primaryContainer),
+        'secondary': (c.onSecondary, c.secondary),
+        'secondary container': (c.onSecondaryContainer, c.secondaryContainer),
+        'tertiary': (c.onTertiary, c.tertiary),
+        'tertiary container': (c.onTertiaryContainer, c.tertiaryContainer),
+        'error': (c.onError, c.error),
+        'error as text': (c.error, c.surface),
+        'error container': (c.onErrorContainer, c.errorContainer),
+        'inverse': (c.onInverseSurface, c.inverseSurface),
+        'inverse action': (c.inversePrimary, c.inverseSurface),
+        'chosen chip': (
+          WidgetStateProperty.resolveAs(chip.labelStyle!.color!, selected),
+          chip.selectedColor!,
+        ),
+        'today in the calendar': (
+          theme.datePickerTheme.todayForegroundColor!.resolve(const {})!,
+          theme.dialogTheme.backgroundColor!,
+        ),
+      };
+      for (final MapEntry(:key, :value) in pairs.entries) {
+        final n = _contrast(value.$1, value.$2);
+        expect(n, greaterThanOrEqualTo(7), reason: key);
       }
     });
   }

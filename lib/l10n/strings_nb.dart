@@ -479,7 +479,7 @@ const Map<String, String> stringsNb = {
   'newPhoneKeep': 'Behold den gamle telefonen til du ser krusene på den nye.',
   'picturesPageTitle': 'Bilder og kamera',
   'picturesPageState': 'Nye krus, bilder, motiver og kamera',
-  'lookState': 'Motiv, lys eller mørk, bevegelse',
+  'lookState': 'Motiv, lys eller mørk, streker og bokstaver',
   'orderTitle': 'Rekkefølge og penger',
   'myMugsState': 'Sortering, valuta og startside',
   'findMug': 'Finn et krus',

@@ -483,7 +483,7 @@ const Map<String, String> stringsSv = {
   'newPhoneKeep': 'Behåll den gamla telefonen tills du ser muggarna i den nya.',
   'picturesPageTitle': 'Bilder och kamera',
   'picturesPageState': 'Nya muggar, bilder, motiv och kamera',
-  'lookState': 'Motiv, ljust eller mörkt, rörelse',
+  'lookState': 'Motiv, ljust eller mörkt, linjer och bokstäver',
   'orderTitle': 'Ordning och pengar',
   'myMugsState': 'Sortering, valuta och startvy',
   'findMug': 'Hitta en mugg',

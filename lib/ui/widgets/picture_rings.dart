@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import '../../logic/mask_rings.dart';
 import '../../logic/rgba_image.dart';
 import '../../theme/app_theme.dart';
-import '../pencil/pencil_painters.dart' show paintDashes;
 
 /// The outline of a cut-out picture, in shares of its square ([maskRings]).
 typedef PictureRings = List<List<Offset>>;
@@ -229,41 +228,11 @@ class PictureEdgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PictureEdgePainter old) =>
-      old.color != color || !_sameRings(old.rings, rings);
+      old.color != color || !sameRings(old.rings, rings);
 }
 
-/// Dashed pencil lines along the closed [rings].
-class DashedRingsPainter extends CustomPainter {
-  const DashedRingsPainter(this.rings, this.color, {this.strong = false});
-
-  /// A thick black line in place of the pencil dashes.
-  final bool strong;
-
-  final PictureRings rings;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final (i, ring) in rings.indexed) {
-      paintDashes(
-        canvas,
-        ring,
-        color,
-        alpha: strong ? 1 : HomeBookTokens.missingLine,
-        width: strong ? 3 : 1.7,
-        seed: 11 + i,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(DashedRingsPainter old) =>
-      old.color != color ||
-      old.strong != strong ||
-      !_sameRings(old.rings, rings);
-}
-
-bool _sameRings(PictureRings a, PictureRings b) {
+/// Whether [a] and [b] are the same lines.
+bool sameRings(PictureRings a, PictureRings b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
     if (a[i].length != b[i].length || a[i].first != b[i].first) return false;

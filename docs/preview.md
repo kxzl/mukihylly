@@ -23,7 +23,7 @@ Environment variables: `THEMES="light dark"`, `LANGS="en nb"`, `OWNED=none|some|
 The route is the hash, the rest are query parameters:
 `http://127.0.0.1:8796/phone.html?theme=dark&lang=nb&owned=all#/mug/vd-1991-lantern`.
 Parameters: `theme` (light, dark), `lang` (en, nb, fi, sv), `owned` (none, some, all), `scene`, `unlocked=1`,
-`size` (normal, large, extraLarge), `text` (the phone's font scale; `size=extraLarge&text=2` is the largest), `motion` (reduced is the default, so a shot never catches a half-played animation).
+`size` (normal, large, extraLarge), `text` (the phone's font scale; `size=extraLarge&text=2` is the largest), `clear` (normal, clear: "Lines and letters"), `motion` (reduced is the default, so a shot never catches a half-played animation).
 
 ## The scene in shots
 

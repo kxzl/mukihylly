@@ -955,7 +955,11 @@ abstract final class AppTheme {
   static const WidgetStatePropertyAll<double> _flatButton =
       WidgetStatePropertyAll<double>(_flat);
 
-  static ColorScheme _scheme(AppColors c, Brightness brightness) {
+  static ColorScheme _scheme(
+    AppColors c,
+    Brightness brightness, {
+    required bool clear,
+  }) {
     final isDark = brightness == Brightness.dark;
     // Soft containers: light note tints on light paper, card tones on night.
     return ColorScheme(
@@ -965,7 +969,7 @@ abstract final class AppTheme {
       primaryContainer: isDark ? c.card2 : c.tintHeart,
       onPrimaryContainer: c.ink,
       secondary: c.lavender,
-      onSecondary: c.inkFixed,
+      onSecondary: clear ? c.card : c.inkFixed,
       secondaryContainer: isDark ? c.card2 : c.tintLavender,
       onSecondaryContainer: c.ink,
       tertiary: c.lamp,
@@ -1087,7 +1091,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       brightness: brightness,
-      colorScheme: _scheme(c, brightness),
+      colorScheme: _scheme(c, brightness, clear: pencil.clear),
       // Slots the text theme leaves out (titleSmall, labelMedium) get Nunito.
       fontFamily: AppFonts.body,
       textTheme: text,
@@ -1132,6 +1136,13 @@ abstract final class AppTheme {
       datePickerTheme: DatePickerThemeData(
         cancelButtonStyle: outlined,
         confirmButtonStyle: filled,
+        // The red that marks today is dark on black paper: ink in Clear.
+        todayForegroundColor: pencil.clear
+            ? WidgetStateColor.resolveWith(
+                (states) =>
+                    states.contains(WidgetState.selected) ? c.onPrimary : c.ink,
+              )
+            : null,
       ),
       iconButtonTheme: const IconButtonThemeData(
         style: ButtonStyle(elevation: _flatButton),
@@ -1153,11 +1164,12 @@ abstract final class AppTheme {
         // Selected: lavender with fixed dark ink, in both themes (4.63:1 in
         // light, 5.1:1 in dark). Lavender with cream text was 2.3:1 in the
         // dark theme.
-        selectedColor: c.lavender,
+        selectedColor: pencil.clear ? c.ink : c.lavender,
         labelStyle: text.labelLarge?.copyWith(
           color: WidgetStateColor.resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ? c.inkFixed : c.ink,
+            (states) => states.contains(WidgetState.selected)
+                ? (pencil.clear ? c.card : c.inkFixed)
+                : c.ink,
           ),
         ),
         shape: StadiumBorder(side: BorderSide(color: c.pencil, width: 2)),
@@ -1918,7 +1930,8 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   /// `PencilSectionTitle`, which does both.
   TextStyle get sectionTitle => TextStyle(
     fontFamily: clear ? AppFonts.body : AppFonts.hand,
-    fontSize: clear ? AppTextSizes.title : AppTextSizes.section,
+    // The plain letters are wider than the hand: smaller, for as few lines.
+    fontSize: clear ? AppTextSizes.handMin : AppTextSizes.section,
     fontWeight: clear ? AppFontWeights.title : AppFontWeights.hand,
     height: 1.1,
     color: kDebugMode && debugPencilHideText
@@ -2081,13 +2094,14 @@ abstract final class ClearColors {
     line: _white,
     pencil: _white,
     inkFixed: _black,
+    inkFixedSoft: const Color(0xFF2E2E2E),
     cream: _white,
     cottage: const Color(0xFFFF8A7A),
     spruce: const Color(0xFF5FD38A),
     lavender: const Color(0xFFB9AEFF),
     lamp: const Color(0xFFFFC83D),
     heart: const Color(0xFFFF8FA3),
-    primary: const Color(0xFF9E2418),
+    primary: const Color(0xFF921E14),
     onPrimary: _white,
     tape: const Color(0xFFB79A3A),
     outline: _white,

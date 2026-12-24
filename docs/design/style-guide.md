@@ -86,7 +86,9 @@ its own. Where the drawing itself must differ, ask `context.pencil.clear`.
   mug is gone.
 
 Look at a new page in Clear, light and dark, and run its tests once with `CLEAR_LOOK=1 flutter test <file>`: the phone of
-the test then asks for high contrast.
+the test then asks for high contrast. A test that looks for a drawing only Normal has (the steam, a colour of the cream
+paper, a missing mug with its picture on Overview) fails there, and that is right; a text that is cut or needs scrolling is
+a fault.
 
 ## Hybrid pencil kit (2026-12-09)
 

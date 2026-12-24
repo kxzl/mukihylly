@@ -475,7 +475,7 @@ const Map<String, String> stringsFi = {
   'newPhoneKeep': 'Pidä vanha puhelin, kunnes näet mukit uudessa.',
   'picturesPageTitle': 'Kuvat ja kamera',
   'picturesPageState': 'Uudet mukit, kuvat, maisemat ja kamera',
-  'lookState': 'Maisema, vaalea vai tumma, liike',
+  'lookState': 'Maisema, vaalea vai tumma, viivat ja kirjaimet',
   'orderTitle': 'Järjestys ja raha',
   'myMugsState': 'Lajittelu, valuutta ja aloitusnäkymä',
   'findMug': 'Etsi muki',

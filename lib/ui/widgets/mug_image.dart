@@ -167,8 +167,19 @@ class MugImage extends StatelessWidget {
           aspectRatio: 1,
           child: DecoratedBox(
             // No tile colour of its own: the mug is a cut-out that sits on the
-            // paper or on a kit card, never a second frame inside one.
-            decoration: const BoxDecoration(borderRadius: _corners),
+            // paper or on a kit card, never a second frame inside one. Only
+            // the Clear look frames a photo that is no cut-out: a white
+            // background on white paper has no edge.
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: _corners,
+              border: context.pencil.clear && resized != null
+                  ? Border.all(
+                      color: context.pencil.colors.ink,
+                      width: PencilTokens.lineWidth,
+                    )
+                  : null,
+            ),
             child: resized == null
                 ? placeholder
                 // A hard edge: no anti-aliased clip on scrolling content.

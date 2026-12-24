@@ -45,6 +45,20 @@ void main() {
     }
   });
 
+  testWidgets('has a dark line round it in the Clear look', (tester) async {
+    for (final theme in [AppTheme.clearLight, AppTheme.clearDark]) {
+      await tester.pumpWidget(host(200, theme: theme));
+      final c = theme.extension<AppColors>()!;
+      expect(
+        outlineBox(tester),
+        paints
+          ..path(color: c.inkFixed)
+          ..path(color: c.inkFixed)
+          ..path(color: c.cream),
+      );
+    }
+  });
+
   test('the handle is on the right of the body', () {
     const size = Size(300, 276);
     final body = MugOutlinePainter.body(size).getBounds();

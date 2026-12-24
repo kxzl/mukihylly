@@ -241,27 +241,26 @@ class PencilButton extends StatelessWidget {
 
   /// The room at the two sides of the label: after the slot and before the
   /// notch. Large text takes the [tight] sides too.
-  static EdgeInsets sides(BuildContext context, {bool tight = false}) {
-    final clear = context.pencil.clear;
-    final room = _sides(context, tight: tight);
-    // A thick line needs air.
-    return clear ? room + const EdgeInsets.only(right: 3) : room;
-  }
-
-  static EdgeInsets _sides(BuildContext context, {required bool tight}) =>
+  static EdgeInsets sides(BuildContext context, {bool tight = false}) =>
       tight || isLarge(context)
       ? const EdgeInsets.only(
           left: PencilPopUp.slotWidth + 6,
           right: PencilPopUp.tagNotch + AppSpacing.s,
         )
-      : const EdgeInsets.only(
+      : EdgeInsets.only(
           left: PencilPopUp.slotWidth + AppSpacing.l,
-          right: PencilPopUp.tagNotch + AppSpacing.l - 2,
+          right:
+              PencilPopUp.tagNotch +
+              AppSpacing.l -
+              // The thick line of the Clear look needs air.
+              (context.pencil.clear ? -1 : 2),
         );
 
   @override
   Widget build(BuildContext context) {
     final large = isLarge(context);
+    // The Clear look never cuts a label: it takes one more line.
+    final whole = large || context.pencil.clear;
     final color = TagButtonPainter.ink(context.pencil, _look);
     return PencilTagButton(
       look: _look,
@@ -285,9 +284,9 @@ class PencilButton extends StatelessWidget {
           gap: tight ? AppSpacing.xs : AppSpacing.xs + 2,
           Text(
             label,
-            maxLines: large ? null : maxLines,
+            maxLines: whole ? null : maxLines,
             textAlign: TextAlign.center,
-            overflow: large ? null : TextOverflow.ellipsis,
+            overflow: whole ? null : TextOverflow.ellipsis,
             style: pencilLabelStyle(
               context,
               AppTextSizes.button,

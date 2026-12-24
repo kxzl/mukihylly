@@ -67,7 +67,9 @@ class PictureRingsBuilder extends StatefulWidget {
 }
 
 class _PictureRingsBuilderState extends State<PictureRingsBuilder> {
-  /// The outlines read so far, by picture and size. A few points each.
+  /// The outlines read so far, by picture and size, the one used longest ago
+  /// first. A few points each. None of a [MemoryImage]: its key would hold the
+  /// whole picture file.
   static final Map<
     (ImageProvider, bool),
     ({PictureRings all, PictureRings outer})
@@ -118,7 +120,7 @@ class _PictureRingsBuilderState extends State<PictureRingsBuilder> {
     _failed = false;
     _stream?.removeListener(_listener);
     _stream = null;
-    _rings = image == null ? _none : _known[(image, widget.large)];
+    _rings = image == null ? _none : _recall((image, widget.large));
     if (_rings != null) return;
     final pixels = widget.large ? _pixelsLarge : _pixels;
     _stream = ResizeImage(
@@ -127,6 +129,15 @@ class _PictureRingsBuilderState extends State<PictureRingsBuilder> {
       height: pixels,
       policy: ResizeImagePolicy.fit,
     ).resolve(createLocalImageConfiguration(context))..addListener(_listener);
+  }
+
+  /// The outline kept for [key], now the last to go.
+  static ({PictureRings all, PictureRings outer})? _recall(
+    (ImageProvider, bool) key,
+  ) {
+    final rings = _known.remove(key);
+    if (rings != null) _known[key] = rings;
+    return rings;
   }
 
   Future<void> _read(ImageInfo info, bool _) async {
@@ -149,9 +160,9 @@ class _PictureRingsBuilderState extends State<PictureRingsBuilder> {
     if (!mounted) return;
     final source = _source;
     final rings = found == null ? null : (all: found, outer: outerRings(found));
-    if (rings != null && source != null) {
-      if (_known.length >= _knownMost) _known.clear();
+    if (rings != null && source != null && source is! MemoryImage) {
       _known[(source, widget.large)] = rings;
+      if (_known.length > _knownMost) _known.remove(_known.keys.first);
     }
     setState(() {
       _rings = rings ?? _none;

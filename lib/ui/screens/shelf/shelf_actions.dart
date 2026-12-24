@@ -48,27 +48,35 @@ class ShelfActions extends StatelessWidget {
         child: MediaQuery.withClampedTextScaling(
           // Two words side by side must still be words.
           maxScaleFactor: UiScale.roomyButtonText,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.s,
-              children: [
-                button(
-                  key: 'shelf-add',
-                  label: Strings.addChoiceTitle,
-                  glyph: PencilGlyph.plus,
-                  primary: true,
-                  onPressed: () => openAddChoice(context),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: BookTokens.floorColumn,
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s,
+                  children: [
+                    button(
+                      key: 'shelf-add',
+                      label: Strings.addChoiceTitle,
+                      glyph: PencilGlyph.plus,
+                      primary: true,
+                      onPressed: () => openAddChoice(context),
+                    ),
+                    button(
+                      key: 'shelf-find',
+                      label: Strings.findMug,
+                      glyph: PencilGlyph.search,
+                      primary: false,
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.find),
+                    ),
+                  ],
                 ),
-                button(
-                  key: 'shelf-find',
-                  label: Strings.findMug,
-                  glyph: PencilGlyph.search,
-                  primary: false,
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.find),
-                ),
-              ],
+              ),
             ),
           ),
         ),

@@ -292,6 +292,16 @@ Rules:
   taps at its resting place.
 - Missing or broken scene: the wall is a flat panel of the scene fallback colour, no error.
 
+### Wide pages: an unfolded phone, a tablet
+
+- Printed text, lists and buttons stand in one column in the middle, at most 640 dp (`BookTokens.floorColumn`), so lines
+  stay readable. Only shelves use the whole width (`BookPage.wideFloor`).
+- From 600 dp (`BookTokens.wideFrom`) the stage leaves out the scene's front strip, which would hide the rest of it.
+- Android 16 ignores a portrait request on large screens, so every page, the camera too, must work turned. Folding changes
+  the size of a page that is open: never choose another widget tree by width around a list or a field, or what was typed
+  is lost. The list goes to the same share of its new length.
+- `test/ui/wide_screens_test.dart` holds these rules; `test/ui/wide_shots_test.dart` draws every page at every size.
+
 ### Scene assets
 
 The existing layers are header-sized (720x440, layer 0 opaque, the rest transparent). The diorama reuses them:

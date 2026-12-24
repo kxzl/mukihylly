@@ -53,10 +53,23 @@ class ShelfView extends StatefulWidget {
 
   /// The mugs of one step at page width [width]: [phoneColumns] on a phone.
   /// With large text ([roomy]) a phone step holds two, so they are bigger.
-  static int columnsFor(double width, {bool roomy = false}) =>
-      width < phoneWidth
+  /// On a [largeScreen] the mugs stand closer.
+  static int columnsFor(
+    double width, {
+    bool roomy = false,
+    bool large = false,
+  }) => width < phoneWidth
       ? (roomy ? 2 : phoneColumns)
-      : (width ~/ HomeBookTokens.shelfTargetCell).clamp(phoneColumns, 6);
+      : (width ~/
+                (large
+                    ? HomeBookTokens.shelfLargeCell
+                    : HomeBookTokens.shelfTargetCell))
+            .clamp(phoneColumns, 6);
+
+  /// True on an unfolded phone or a tablet, not on a phone turned sideways.
+  static bool largeScreen(BuildContext context) =>
+      MediaQuery.sizeOf(context).shortestSide * UiScale.factorOf(context) >=
+      HomeBookTokens.shelfLargeSide;
 
   /// The width and height of a mug picture on a page [width] wide with
   /// [columns] mugs to a step.
@@ -127,6 +140,7 @@ class _ShelfViewState extends State<ShelfView> {
                 collection,
                 constraints.crossAxisExtent,
                 roomy: UiScale.isRoomy(context),
+                large: ShelfView.largeScreen(context),
               ),
               // Where the cat may lie or the bird perch: a short step of
               // its own under the last one.
@@ -137,6 +151,7 @@ class _ShelfViewState extends State<ShelfView> {
                 constraints.crossAxisExtent,
                 constraints.viewportMainAxisExtent,
                 roomy: UiScale.isRoomy(context),
+                large: ShelfView.largeScreen(context),
               ))
                 const SliverToBoxAdapter(child: ShelfColophon()),
             ],
@@ -169,8 +184,9 @@ class _ShelfViewState extends State<ShelfView> {
     double width,
     double viewport, {
     required bool roomy,
+    required bool large,
   }) {
-    final columns = ShelfView.columnsFor(width, roomy: roomy);
+    final columns = ShelfView.columnsFor(width, roomy: roomy, large: large);
     final rows = (count + columns - 1) ~/ columns;
     final row =
         ShelfView.mugSizeFor(width, columns) +
@@ -185,8 +201,9 @@ class _ShelfViewState extends State<ShelfView> {
     CollectionState collection,
     double width, {
     required bool roomy,
+    required bool large,
   }) {
-    final columns = ShelfView.columnsFor(width, roomy: roomy);
+    final columns = ShelfView.columnsFor(width, roomy: roomy, large: large);
     final mugSize = ShelfView.mugSizeFor(width, columns);
     // The ghost mug takes one more spot, after the last mug.
     final slots = mugs.length + 1;

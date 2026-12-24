@@ -113,7 +113,7 @@ Made by the owner on 2026-12-03 unless noted.
      needed, because data only changes while the app is open. Settings shows the folder and the date of the last
      copy; a lost folder or a failed write is shown calmly with a way to pick again. iPhone: a stub behind
      `FolderCopyPlatform` until the iOS build exists (security-scoped bookmark).
-  The page "Keep my mugs safe" says when the last copy was made ("Last copy: never.") and has one main button,
+  The page "Keep my mugs safe" says when the last copy was made ("No copy yet.") and has one main button,
   "Save a copy now"; the automatic copy to a folder is the second choice. After the share sheet closes the app says
   only what it knows: "The copy was made. Check that you can find it." or that it was not sent anywhere. Bringing a
   copy back asks first with the numbers on the phone and in the copy, and says it can be undone for 30 days. After it a

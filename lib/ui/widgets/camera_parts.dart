@@ -60,12 +60,15 @@ class CameraPreviewFill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRect(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: 1000 * gateway.previewAspect,
-          height: 1000,
-          child: gateway.buildPreview(),
+      child: ListenableBuilder(
+        listenable: gateway.turned ?? const AlwaysStoppedAnimation(0),
+        builder: (context, _) => FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: 1000 * gateway.previewAspect,
+            height: 1000,
+            child: gateway.buildPreview(),
+          ),
         ),
       ),
     );

@@ -35,7 +35,11 @@ class SceneBackdrop extends StatefulWidget {
     this.scroll,
     this.layers = SceneLayers.all,
     this.frontExtent,
+    this.wholeIfTall = true,
   });
+
+  /// Passed on to [SceneWhenReady.wholeIfTall].
+  final bool wholeIfTall;
 
   /// Passed on to [SceneDiorama.frontExtent] (a [SceneFront]).
   final SceneFrontExtent? frontExtent;
@@ -147,6 +151,7 @@ class _SceneBackdropState extends State<SceneBackdrop> {
           scroll: widget.scroll,
           layers: widget.layers,
           frontExtent: widget.frontExtent,
+          wholeIfTall: widget.wholeIfTall,
         );
       },
     );

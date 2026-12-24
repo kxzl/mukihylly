@@ -78,4 +78,33 @@ void main() {
       );
     }
   });
+
+  test('no change of the screen or of its settings restarts the page', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    final handled = RegExp(r'android:configChanges="([^"]*)"')
+        .firstMatch(manifest)!
+        .group(1)!
+        .split('|');
+
+    // Folding and unfolding, turning, splitting, a second display with other
+    // colours, a keyboard or mouse.
+    for (final change in [
+      'orientation',
+      'screenSize',
+      'smallestScreenSize',
+      'screenLayout',
+      'density',
+      'colorMode',
+      'touchscreen',
+      'keyboard',
+      'navigation',
+      'grammaticalGender',
+    ]) {
+      expect(handled, contains(change));
+    }
+    // Flutter reads the phone's bold text only when the activity starts, so
+    // that change must start it again.
+    expect(handled, isNot(contains('fontWeightAdjustment')));
+  });
 }

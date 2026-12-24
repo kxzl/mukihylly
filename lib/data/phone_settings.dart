@@ -19,6 +19,18 @@ Future<bool> openPhoneSettings() async {
   }
 }
 
+/// How far Android's screen is turned from the way the device is built to
+/// stand: 0, 90, 180 or 270 degrees. 0 where it cannot be read.
+Future<int> readDisplayRotation() async {
+  try {
+    return await phoneSettingsChannel.invokeMethod<int>('displayRotation') ?? 0;
+  } on PlatformException {
+    return 0;
+  } on MissingPluginException {
+    return 0;
+  }
+}
+
 /// Whether the phone's "High contrast text" is on, as last read. Flutter
 /// tells of the other setting, the colour contrast of Android 14 and newer,
 /// by itself (`MediaQuery.highContrast`), but not of this one.

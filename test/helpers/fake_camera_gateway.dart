@@ -48,6 +48,15 @@ class FakeCameraGateway implements CameraGateway {
   @override
   double get previewAspect => 0.75;
 
+  /// How often the screen told the camera that it may have turned.
+  int turns = 0;
+
+  @override
+  Future<void> screenTurned() async => turns++;
+
+  @override
+  Listenable? get turned => null;
+
   @override
   Widget buildPreview() =>
       const ColoredBox(key: ValueKey('fake-preview'), color: Colors.blueGrey);

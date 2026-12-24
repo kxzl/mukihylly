@@ -1,0 +1,14 @@
+<en-US>
+• Pictures of the mugs are easier to get: one tap, right where you see the mugs.
+• New: choose “Clear” in Settings for strong lines and plain letters.
+• Works better on tablets and phones that fold.
+• The camera works on more phones.
+• Clearer words, and many small things repaired.
+</en-US>
+<no-NO>
+• Det er lettere å hente bilder av krusene: ett trykk, der du ser krusene.
+• Nytt: velg «Tydelig» i Innstillinger, så får du sterke streker og enkle bokstaver.
+• Fungerer bedre på nettbrett og telefoner som kan brettes.
+• Kameraet virker på flere telefoner.
+• Tydeligere ord, og mange småting er rettet.
+</no-NO>

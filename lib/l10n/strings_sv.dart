@@ -356,6 +356,7 @@ const Map<String, String> stringsSv = {
   'catalogNoSource': 'Den här versionen av appen har ingen katalogadress.',
   'exportFailed': 'Det gick inte att göra kopian.',
   'importNotAPack': 'Den här filen är ingen kopia från Mukihylly.',
+  'importDamaged': 'Den här filen är skadad eller inte hel. Prova en annan kopia om du har en.',
   'importNoCollection': 'Det finns inga muggar i den här kopian.',
   'importBadCollection': 'Den här kopian är skadad.',
   'importNewer': 'Kopian är från en nyare version av Mukihylly. Uppdatera appen för att öppna den.',

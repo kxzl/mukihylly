@@ -75,8 +75,8 @@ void main() {
     expect(find.text(Strings.meteredAsk('4.6 MB')), findsOneWidget);
     expectAnswers(
       tester,
-      red: Strings.meteredYes,
-      white: Strings.meteredNo,
+      red: Strings.meteredNo,
+      white: Strings.meteredYes,
       no: Strings.meteredNo,
     );
     await tester.tap(find.text(Strings.meteredNo));

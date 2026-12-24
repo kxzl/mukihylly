@@ -16,6 +16,7 @@ import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/data/recognition_repository.dart';
 import 'package:mukihylly/data/recognition_state.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/subject_segmenter.dart';
 import 'package:mukihylly/models/manifest.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
@@ -26,6 +27,7 @@ import 'package:mukihylly/ui/screens/scanner_page.dart';
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
+import '../../helpers/fake_segmenter.dart';
 
 const String _hash =
     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -138,6 +140,12 @@ class FakePictures extends ImagePackRepository {
   void cancel() => value = const ImagePackState();
 }
 
+/// The cut-out of a phone without Google Play services.
+class _NoGoogle extends FakeSegmenter implements CheckableSegmenter {
+  @override
+  Future<SegmenterState> check() async => SegmenterState.unavailable;
+}
+
 class FakeScanner implements MugMatcher {
   @override
   Future<MatchResult> match(Uint8List cutout) async =>
@@ -161,6 +169,7 @@ Future<Rig> pump(
   WidgetTester tester, {
   void Function(Rig)? before,
   Size size = const Size(822, 1828),
+  FakeSegmenter? segmenter,
 }) async {
   final rig = Rig();
   final repository = fakeRepository(catalog: sampleCatalog());
@@ -181,7 +190,7 @@ Future<Rig> pump(
       imagePack: rig.pictures,
       capture: CaptureServices(
         photos: PhotoStore(Directory.systemTemp),
-        pipeline: FakePipeline(),
+        pipeline: FakePipeline(segmenter: segmenter),
         camera: () => rig.camera,
       ),
       loadMatcher: () async =>
@@ -295,6 +304,21 @@ void main() {
     expect(find.text(Strings.catalogNeedsNewApp), findsNothing);
     expect(find.text(Strings.scanFailed), findsNothing);
     expect(rig.files.downloads, 0);
+  });
+
+  testWidgets('a phone without Google, with no camera files and no pictures: '
+      'both are offered here, and then the camera works', (tester) async {
+    final rig = await pump(tester, segmenter: _NoGoogle());
+    expect(get, findsOneWidget);
+    expect(getPictures, findsOneWidget);
+    expect(byName, findsOneWidget);
+    await tap(tester, get);
+    rig.files.finish();
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanScreen), findsOneWidget);
+    expect(find.text(Strings.scanHintFill), findsOneWidget);
+    expect(find.byKey(const ValueKey('scan-find')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('progress, then the camera opens by itself', (tester) async {

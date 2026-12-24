@@ -491,6 +491,12 @@ abstract final class Strings {
   static String get importNotAPack =>
       _t('importNotAPack', 'This file is not a copy from Mukihylly.');
 
+  /// Sticky note: the picked file begins as a backup, but is cut off or damaged.
+  static String get importDamaged => _t(
+    'importDamaged',
+    'This file is damaged or not whole. Try another copy if you have one.',
+  );
+
   /// Sticky note: the backup holds no collection.
   static String get importNoCollection =>
       _t('importNoCollection', 'There are no mugs in this copy.');

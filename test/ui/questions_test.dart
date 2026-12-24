@@ -27,7 +27,7 @@ void main() {
     // Remove the pictures, the scenes or what the camera needs.
     'lib/ui/screens/settings/room.dart': ['loses: true'],
     // A download on a connection that may cost money.
-    'lib/ui/widgets/download_block.dart': ['loses: false'],
+    'lib/ui/widgets/download_block.dart': ['loses: true'],
     // Get the mugs from before; undo a copy brought back; bring a copy back.
     'lib/ui/screens/settings/backup_actions.dart': [
       'loses: BackupScope.of(context).store.value.entries.isNotEmpty',

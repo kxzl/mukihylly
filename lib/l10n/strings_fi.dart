@@ -351,6 +351,7 @@ const Map<String, String> stringsFi = {
   'catalogNoSource': 'Tässä versiossa ei ole luettelon osoitetta.',
   'exportFailed': 'Kopiota ei voitu tehdä.',
   'importNotAPack': 'Tämä tiedosto ei ole Mukihyllyn kopio.',
+  'importDamaged': 'Tämä tiedosto on vioittunut tai vajaa. Kokeile toista kopiota, jos sinulla on sellainen.',
   'importNoCollection': 'Tässä kopiossa ei ole mukeja.',
   'importBadCollection': 'Tämä kopio on vioittunut.',
   'importNewer': 'Kopio on tehty uudemmalla Mukihyllyllä. Päivitä sovellus, niin se aukeaa.',

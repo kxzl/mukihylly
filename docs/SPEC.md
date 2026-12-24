@@ -126,6 +126,9 @@ Made by the owner on 2026-12-03 unless noted.
   under the way to bring them back. That asks first (how many mugs, the wishlist named apart, from which day; the
   photos go too; the mugs in use stay; it cannot be undone), and the coloured button is "Keep these". It refuses, and
   says so, while a copy is saved or mugs are swapped. A phone that had no mug gets no Undo, and the question there promises none.
+  Android may close the app while the file picker, the "save as" screen or the folder picker is open. The app starts
+  anew and goes on with what was chosen (`FolderCopy.kt`, `LatePick`): a copy to bring back is asked about as usual, a
+  copy to save is written before Dart is up. If that fails, no empty file is left and a note offers "Try again".
   Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
   steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the

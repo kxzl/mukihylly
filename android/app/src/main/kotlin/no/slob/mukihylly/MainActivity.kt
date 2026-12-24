@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -42,6 +43,16 @@ class MainActivity : FlutterActivity() {
     // The live scan's cutouts, one at a time, off the UI thread, apart from the photo encoder.
     private val segWorker = Executors.newSingleThreadExecutor()
     private var segmenter: SubjectSegmenter? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        folderCopy.restoreState(savedInstanceState)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        folderCopy.saveState(outState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

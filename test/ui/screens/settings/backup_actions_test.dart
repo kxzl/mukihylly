@@ -5,12 +5,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/backup_platform.dart';
 import 'package:mukihylly/data/backup_service.dart';
+import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
@@ -33,6 +37,7 @@ class FakeBackup extends BackupService {
     this.applyError,
     this.exportError,
     this.sent = true,
+    this.late,
   }) : super(
          documents: () async => Directory.systemTemp,
          temp: () async => Directory.systemTemp,
@@ -44,7 +49,25 @@ class FakeBackup extends BackupService {
   final Object? applyError;
   final Object? exportError;
   final bool sent;
+
+  /// What waits from before this start of the app; taken once.
+  LatePick? late;
+  int saves = 0;
   int picks = 0;
+
+  @override
+  Future<LatePick?> Function() get takeLate => () async {
+    final pick = late;
+    late = null;
+    return pick;
+  };
+
+  @override
+  Future<bool> exportAndSave() async {
+    saves++;
+    return true;
+  }
+
   int inspects = 0;
   int applies = 0;
   int exports = 0;
@@ -147,7 +170,183 @@ class _Path implements File {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// The app started anew with [late] waiting. It stays on My mugs.
+Future<(FakeBackup, BackupStatus)> pumpLate(
+  WidgetTester tester,
+  LatePick? late, {
+  Object? inspectError,
+  FolderCopyPlatform platform = const NoFolderCopy(),
+}) async {
+  final backup = FakeBackup(
+    store: fakeCollection(
+      entries: {'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026))},
+    ),
+    inspectError: inspectError,
+    late: late,
+  );
+  final status = BackupStatus();
+  addTearDown(status.dispose);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: sampleCatalog()),
+      collection: backup.store,
+      backup: backup,
+      backupStatus: status,
+      autoCopy: AutoCopyService(
+        backup: backup,
+        status: status,
+        platform: platform,
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  return (backup, status);
+}
+
+/// A folder that takes no copy.
+class _FullFolder extends NoFolderCopy {
+  const _FullFolder();
+
+  @override
+  Future<bool> stillAllowed(String uri) async => true;
+}
+
 void main() {
+  group('Android closed the app while a system screen was open', () {
+    testWidgets('a file picked then asks the usual question first', (
+      tester,
+    ) async {
+      final (backup, _) = await pumpLate(
+        tester,
+        LateOpen(() async => const _Path('late.mkh')),
+      );
+      expect(backup.picks, 0, reason: 'the file was chosen already');
+      expect(backup.inspects, 1);
+      expect(backup.applies, 0);
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.importCancel,
+        white: Strings.importReplace,
+        no: Strings.importCancel,
+      );
+      await tester.tap(find.text(Strings.importReplace));
+      await tester.pumpAndSettle();
+      expect(backup.applies, 1);
+      expect(find.text(Strings.importDone(9, 3)), findsOneWidget);
+      await tester.tap(find.text(Strings.importKeep));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Cancel brings nothing back, and it is not asked again', (
+      tester,
+    ) async {
+      final (backup, _) = await pumpLate(
+        tester,
+        LateOpen(() async => const _Path('late.mkh')),
+      );
+      await tester.tap(find.text(Strings.importCancel));
+      await tester.pumpAndSettle();
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+      expect(backup.applies, 0);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a file that comes only when the app is back is not missed', (
+      tester,
+    ) async {
+      final (backup, _) = await pumpLate(tester, null);
+      expect(find.text(Strings.importConfirmTitle), findsNothing);
+      backup.late = LateOpen(() async => const _Path('late.mkh'));
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      expect(backup.applies, 0);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final (name, open, error, message) in [
+      (
+        'cannot be fetched',
+        () async => throw const FileSystemException('gone'),
+        null,
+        () => Strings.importUnreadable,
+      ),
+      (
+        'is cut off',
+        () async => const _Path('late.mkh'),
+        const BackupException(BackupProblem.damaged),
+        () => Strings.importDamaged,
+      ),
+    ]) {
+      testWidgets('a file that $name says so, with "Try again"', (
+        tester,
+      ) async {
+        final (backup, _) = await pumpLate(
+          tester,
+          LateOpen(open),
+          inspectError: error,
+        );
+        expect(find.text(message()), findsOneWidget);
+        expect(backup.applies, 0);
+        await tester.tap(find.text(Strings.scanRetry));
+        await tester.pump();
+        expect(backup.picks, 1, reason: 'the picker opens');
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('a copy that was saved is told and remembered', (tester) async {
+      final (_, status) = await pumpLate(tester, const LateSave(done: true));
+      expect(find.text(Strings.copySaved), findsOneWidget);
+      expect(status.lastBackupAt, isNotNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a copy that was not saved says so, with "Try again"', (
+      tester,
+    ) async {
+      final (backup, status) = await pumpLate(
+        tester,
+        const LateSave(done: false),
+      );
+      expect(find.text(Strings.exportFailed), findsOneWidget);
+      expect(status.lastBackupAt, isNull);
+      await tester.tap(find.text(Strings.scanRetry));
+      await tester.pump();
+      expect(backup.saves, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a folder for the automatic copy is used; what went wrong is '
+        'told', (tester) async {
+      final (_, status) = await pumpLate(
+        tester,
+        const LateFolder(PickedFolder('content://tree/x', 'Copies')),
+        platform: const _FullFolder(),
+      );
+      expect(status.folder, 'content://tree/x');
+      expect(find.text(Strings.copySaved), findsNothing);
+      expect(find.byType(StickyNoteToast), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
   testWidgets('a session that cannot save says so before the file picker', (
     tester,
   ) async {
@@ -328,6 +527,7 @@ void main() {
 
         final message = switch (problem) {
           BackupProblem.notAPack => Strings.importNotAPack,
+          BackupProblem.damaged => Strings.importDamaged,
           BackupProblem.noCollection => Strings.importNoCollection,
           BackupProblem.badCollection => Strings.importBadCollection,
           BackupProblem.newerVersion => Strings.importNewer,

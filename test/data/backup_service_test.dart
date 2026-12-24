@@ -518,9 +518,12 @@ void main() {
     test('a pack cut off in the middle', () async {
       final good = await phone.service.export();
       final bytes = good.readAsBytesSync();
-      final cut = File('${root.path}/cut.mkh')
-        ..writeAsBytesSync(bytes.sublist(0, bytes.length - 3));
-      await expectRefused(cut, BackupProblem.notAPack);
+      final cut = File('${root.path}/cut.mkh');
+      // In the photos, in the header, right after the first four bytes, in them.
+      for (final left in [bytes.length - 3, 20, 4, 2]) {
+        cut.writeAsBytesSync(bytes.sublist(0, left));
+        await expectRefused(cut, BackupProblem.damaged);
+      }
     });
 
     test('a missing file', () async {

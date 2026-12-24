@@ -355,6 +355,7 @@ const Map<String, String> stringsNb = {
   'catalogNoSource': 'Denne versjonen av appen har ingen katalogadresse.',
   'exportFailed': 'Kunne ikke lage kopien.',
   'importNotAPack': 'Denne filen er ikke en kopi fra Mukihylly.',
+  'importDamaged': 'Denne filen er skadet eller ikke hel. Prøv en annen kopi hvis du har en.',
   'importNoCollection': 'Det er ingen krus i denne kopien.',
   'importBadCollection': 'Denne kopien er skadet.',
   'importNewer': 'Kopien er fra en nyere versjon av Mukihylly. Oppdater appen for å åpne den.',
@@ -377,7 +378,8 @@ const Map<String, String> stringsNb = {
   'picturesRemoveAsk':
       'De slettes fra denne telefonen. Du kan laste dem ned igjen senere.',
   'dialogCancel': 'Avbryt',
-  'treatReady': 'Nye bakgrunner er klare: {title}. Du finner dem i Innstillinger.',
+  'treatReady':
+      'Nye bakgrunner er klare: {title}. Du finner dem i Innstillinger.',
   'captureOpening': 'Starter kameraet. Bildet blir på telefonen din.',
   'captureHint': 'Vend motivet mot kameraet, med hanken til høyre.',
   'captureShutter': 'Ta bilde',

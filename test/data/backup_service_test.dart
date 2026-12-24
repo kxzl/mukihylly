@@ -585,6 +585,47 @@ void main() {
     });
   });
 
+  group('"Lines and letters" and a copy', () {
+    /// Brings [settings] (as the copy's JSON) onto a phone set to Clear.
+    Future<ClearSetting> bringBack(Map<String, dynamic>? settings) async {
+      final pack = File('${root.path}/old.mkh');
+      final writer = PackWriter()
+        ..addBytes(
+          BackupService.collectionEntry,
+          utf8.encode(
+            jsonEncode({
+              'schema': CollectionStore.schema,
+              'entries': <String, Object>{},
+              'settings': ?settings,
+            }),
+          ),
+        );
+      await writer.writeTo(pack);
+      final phone = newPhone();
+      phone.store.value = const CollectionState(
+        settings: AppSettings(clear: ClearSetting.clear),
+        loaded: true,
+      );
+      await phone.service.apply(await phone.service.inspect(pack));
+      return phone.store.value.settings.clear;
+    }
+
+    test('a copy made before the setting keeps the look', () async {
+      final old = const AppSettings(theme: ThemeSetting.dark).toJson()
+        ..remove('clear');
+      expect(await bringBack(old), ClearSetting.clear);
+    });
+
+    test('a copy with no settings at all keeps the look', () async {
+      expect(await bringBack(null), ClearSetting.clear);
+    });
+
+    test('a copy that names a look brings it', () async {
+      expect(await bringBack({'clear': 'system'}), ClearSetting.system);
+      expect(await bringBack({'clear': 'normal'}), ClearSetting.normal);
+    });
+  });
+
   group('owned since in a backup', () {
     test('every kind survives export and import, added stays', () async {
       final a = newPhone();

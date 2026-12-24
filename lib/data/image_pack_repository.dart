@@ -17,7 +17,7 @@ import 'pack_file.dart';
 /// The image pack on the phone (`docs/SPEC.md`, sections 4 and 6): download,
 /// check, keep and remove. It keeps `<documents>/image_pack/pack.mkh` and
 /// `pack.json` (the version). Nothing downloads until [download] is called, and
-/// the UI calls it only after the user has confirmed.
+/// the UI calls it only after a tap on a button that names the size.
 ///
 /// The download, its checks, the cancel and the remove are shared with the
 /// scene pack (`ScenePackRepository`), which overrides the protected parts:

@@ -271,6 +271,11 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
+- **Getting downloads (owner, 2026-12-24):** one tap starts a download, with the size on the button and no second
+  question. Only when the phone says that the connection may cost money does the app ask once first; no answer means no
+  question. While the mugs are drawings, My mugs offers the pictures under the first step, and Find a mug at its top;
+  "No thanks" takes both offers away for good. Pictures that arrive fade in on the mugs on screen (300 ms, none with
+  reduced motion). Removing is one row, "Make room on the phone", and asks first.
 - **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
   is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
@@ -450,7 +455,7 @@ Manifest (`manifest.json`, next to the catalog on the host):
   `scenes-pack.json` is `{"schema":1,"scenes":[{"id","title","style","diorama","diorama_dark"}]}` (the blocks of
   `assets/scenes/scenes.json`, file paths `<scene id>/<file>`), the other entries are exactly the files those blocks
   name. Built by `tools/scenes/build_pack.py`, published from `SRC/scenes.pack` (a publish without one keeps the live
-  pack; a rollback carries it). Settings, Mug pictures group, "Extra scenes": download (asks first, shows the size),
+  pack; a rollback carries it). Settings, Pictures and camera, "Extra scenes": one tap downloads (the size is on the button),
   update when the `version` goes up, remove. The app checks size and SHA-256, refuses a pack whose index does not
   parse or names a file it lacks, unpacks it to `<documents>/scene_pack/v<version>/` and only then switches; any
   failure keeps the old pack. Its scenes join the Scenery list and the random pick and load as files, decoded at the

@@ -758,6 +758,29 @@ void main() {
       await tester.pump(const Duration(seconds: 20));
     });
 
+    testWidgets('a waiting photo is let go of when the camera cannot be had', (
+      tester,
+    ) async {
+      final segmenter = _Fetching();
+      final w = await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('delta')]),
+        segmenter: segmenter,
+        result: const PhotoUnavailable(downloading: true),
+      );
+      w.picked = File('${w.docs.path}/from-gallery.jpg')
+        ..writeAsBytesSync(tinyPng());
+      await tester.tap(gallery);
+      await tester.pump();
+      await tester.pump();
+      segmenter.state = SegmenterState.unavailable;
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(find.text(Strings.scanNoCutout), findsOneWidget);
+      expect(w.discarded, [w.picked!.path]);
+      await tester.pump(const Duration(seconds: 20));
+    });
+
     testWidgets('scans a picked photo like a shot, and keeps the file', (
       tester,
     ) async {

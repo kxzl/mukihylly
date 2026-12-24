@@ -448,6 +448,7 @@ class _ScanScreenState extends State<ScanScreen>
         _lookAgain();
         if (held != null) await _scan(held, ownsFile: false);
       case SegmenterState.unavailable:
+        if (_held case final held?) _discard(held);
         setState(() {
           _held = null;
           _gettingReady = false;

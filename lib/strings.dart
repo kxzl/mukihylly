@@ -2107,21 +2107,22 @@ abstract final class Strings {
       _t('picturesNew', 'There are new mug pictures.');
 
   // The number and its unit never part at the end of a line.
-  static String _sized(String key, String english, String size) =>
-      _f(key, english, {'size': size.replaceAll(' ', '\u00a0')});
+  static Map<String, Object> _unbroken(String size) => {
+    'size': size.replaceAll(' ', '\u00a0'),
+  };
 
   static String picturesGet(String size) =>
-      _sized('picturesGet', 'Get the mug pictures, {size}', size);
+      _f('picturesGet', 'Get the mug pictures, {size}', _unbroken(size));
 
   /// Where the words over the button have said that they are of mugs.
   static String picturesGetShort(String size) =>
-      _sized('picturesGetShort', 'Get the pictures, {size}', size);
+      _f('picturesGetShort', 'Get the pictures, {size}', _unbroken(size));
 
   static String get picturesGetNoSize =>
       _t('picturesGetNoSize', 'Get the mug pictures');
 
   static String picturesGetNew(String size) =>
-      _sized('picturesGetNew', 'Get the new pictures, {size}', size);
+      _f('picturesGetNew', 'Get the new pictures, {size}', _unbroken(size));
 
   static String get picturesGetNewNoSize =>
       _t('picturesGetNewNoSize', 'Get the new pictures');
@@ -2132,12 +2133,12 @@ abstract final class Strings {
   static String get scenesNew => _t('scenesNew', 'There are new scenes.');
 
   static String scenesGet(String size) =>
-      _sized('scenesGet', 'Get more scenes, {size}', size);
+      _f('scenesGet', 'Get more scenes, {size}', _unbroken(size));
 
   static String get scenesGetNoSize => _t('scenesGetNoSize', 'Get more scenes');
 
   static String scenesGetNew(String size) =>
-      _sized('scenesGetNew', 'Get the new scenes, {size}', size);
+      _f('scenesGetNew', 'Get the new scenes, {size}', _unbroken(size));
 
   static String get scenesGetNewNoSize =>
       _t('scenesGetNewNoSize', 'Get the new scenes');
@@ -2149,13 +2150,13 @@ abstract final class Strings {
       _t('cameraNew', 'There is something newer for the camera.');
 
   static String cameraGet(String size) =>
-      _sized('cameraGet', 'Get what the camera needs, {size}', size);
+      _f('cameraGet', 'Get what the camera needs, {size}', _unbroken(size));
 
   static String get cameraGetNoSize =>
       _t('cameraGetNoSize', 'Get what the camera needs');
 
   static String cameraGetNew(String size) =>
-      _sized('cameraGetNew', 'Get the newer files, {size}', size);
+      _f('cameraGetNew', 'Get the newer files, {size}', _unbroken(size));
 
   static String get cameraGetNewNoSize =>
       _t('cameraGetNewNoSize', 'Get the newer files');
@@ -2163,10 +2164,10 @@ abstract final class Strings {
   /// Asked before a download on a connection that may cost money.
   static String get meteredTitle => _t('meteredTitle', 'Download now?');
 
-  static String meteredAsk(String size) => _sized(
+  static String meteredAsk(String size) => _f(
     'meteredAsk',
     'Your phone says this connection may cost money. The download is {size}.',
-    size,
+    _unbroken(size),
   );
 
   static String get meteredAskNoSize =>

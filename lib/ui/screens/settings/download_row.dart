@@ -24,7 +24,15 @@ class DownloadRow extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(title, style: settingTitle(context)),
+      // A node of its own: a screen reader reads the name, then what it does.
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Semantics(
+          container: true,
+          header: true,
+          child: Text(title, style: settingTitle(context)),
+        ),
+      ),
       const SizedBox(height: AppSpacing.xs),
       child,
     ],

@@ -1568,7 +1568,7 @@ class _ScanScreenState extends State<ScanScreen>
         strip: busy ? const [] : _strip,
         undo: chipInList ? chip : null,
         fake: widget.matcher is FakeMugMatcher,
-        onShoot: _shoot,
+        onShoot: _gettingReady ? null : _shoot,
         onGallery: busy ? null : _pickFromGallery,
         onStrip: _pickFromStrip,
         onScanAgain: _scanAgain,

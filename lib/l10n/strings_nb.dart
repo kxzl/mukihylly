@@ -12,7 +12,7 @@ const Map<String, String> stringsNb = {
   'firstListGetting': 'Henter listen over krus.',
   'firstListMarksKept': 'Det du har merket av, er lagret på telefonen.',
   'photoGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du bruke bildet som det er.',
-  'scanGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du søke på navnet og ta bilde av kruset der.',
+  'scanGettingReady': 'Kameraet gjør seg klart. Det trenger internett. Imens kan du søke på navnet. Bildet ditt kan du legge til på siden til kruset.',
   'photoStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan bruke bildet som det er.',
   'scanPhotoWaits': 'Kameraet gjør seg klart. Det trenger internett. Vi ser på bildet ditt så snart det er klart.',
   'scanStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan finne kruset ved å søke på navnet.',

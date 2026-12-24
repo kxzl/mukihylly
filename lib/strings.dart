@@ -1868,7 +1868,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (the camera).
   static String get scanGettingReady => _t(
     'scanGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name and take its photo there.',
+    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name. Add your photo on the page of the mug.',
   );
 
   /// The cutout failed on this photo.

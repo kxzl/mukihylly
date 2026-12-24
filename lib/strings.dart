@@ -2201,6 +2201,15 @@ abstract final class Strings {
     {'percent': percent},
   );
 
+  /// The offer on Find a mug, while the phone has no catalog pictures.
+  static String findGetPictures(String size) => _f(
+    'findGetPictures',
+    'Get the mug pictures, {size}',
+    {'size': size},
+  );
+
+  static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
+
   static String get picturesStop => _t('picturesStop', 'Stop the pictures');
 
   static String get picturesHere =>

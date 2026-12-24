@@ -544,4 +544,6 @@ const Map<String, String> stringsFi = {
   'removeLosesPhoto': 'Kuvasi',
   'removeLosesCount': 'Kuinka monta sinulla on: {count}',
   'removeLosesValue': 'Kirjoittamasi arvo',
+  'findGetPictures': 'Hae mukien kuvat, {size}',
+  'findPicturesNotNow': 'Ei nyt',
 };

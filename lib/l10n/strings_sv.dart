@@ -549,4 +549,6 @@ const Map<String, String> stringsSv = {
   'removeLosesPhoto': 'Din bild',
   'removeLosesCount': 'Hur många du har: {count}',
   'removeLosesValue': 'Värdet du skrev in',
+  'findGetPictures': 'Hämta muggbilderna, {size}',
+  'findPicturesNotNow': 'Inte nu',
 };

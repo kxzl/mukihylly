@@ -22,7 +22,7 @@ that worktree.
 
        tools/release/publish.py
 
-4. It stops there and shows a line `adb install -r ...`. Connect your phone and run that line. It installs the very file
+4. It stops there and shows a line with `adb install -r`. Connect your phone and run that line. It installs the very file
    that will go on GitHub, over the app you have, and your mugs stay. (Or update from the test on Google Play, when it
    is there.) Look at My mugs, one mug and the camera. No check has run this file before you.
 5. Is it good? Then put it on GitHub, where everyone can get it:
@@ -119,7 +119,7 @@ release. It does not talk to Google then. Step 1 under "Once" (installer check o
 5. Check the file and try it on your phone, then publish. Put in the name of the downloaded file:
 
        tools/release/publish.py --apk ~/Downloads/FILE.apk --dry-run
-       adb install -r ~/Downloads/FILE.apk
+       (run the "adb install" line that it shows)
        tools/release/publish.py --apk ~/Downloads/FILE.apk
 
 The file gets the same checks as in the automatic way: version, Google's signature and no installer check. This does not

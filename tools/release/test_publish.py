@@ -435,6 +435,11 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.world.build_env["HOME"], "/home/x")
         self.assertLessEqual(set(self.world.build_env), set(publish.BUILD_VARIABLES))
 
+    def test_the_install_line_finds_adb_when_it_is_not_on_the_path(self):
+        (self.root / "android/local.properties").write_text("sdk.dir=/sdk\n")
+        with mock.patch.object(publish.shutil, "which", lambda n: None if n == "adb" else n):
+            self.assertIn("/sdk/platform-tools/adb install -r", self.publish())
+
     def test_one_run_at_a_time(self):
         with publish.own_run():
             self.stops("already running")

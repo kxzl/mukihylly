@@ -301,16 +301,20 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def build_tool(name):
-    """The newest [name] of the Android SDK that Flutter builds with."""
+def android_sdk():
+    """The Android SDK that Flutter builds with."""
     props = ROOT / "android" / "local.properties"
     match = re.search(r"^sdk\.dir=(.+)$", props.read_text(), re.M) if props.exists() else None
     # Flutter writes the file at its first build. Before that: the usual places.
-    sdk = match[1].strip() if match else os.environ.get("ANDROID_HOME") or next(
+    return Path(match[1].strip() if match else os.environ.get("ANDROID_HOME") or next(
         (p for p in ("/opt/homebrew/share/android-commandlinetools", Path.home() / "Library/Android/sdk")
-         if Path(p).exists()), "")
+         if Path(p).exists()), "/nowhere"))
+
+
+def build_tool(name):
+    """The newest [name] of that SDK."""
     number = lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)]
-    found = sorted(Path(sdk or "/nowhere").glob(f"build-tools/*/{name}"), key=number)
+    found = sorted(android_sdk().glob(f"build-tools/*/{name}"), key=number)
     if not found:
         raise Stop(f"{name} is not in the Android SDK build-tools, so the APK cannot be checked.")
     return str(found[-1])
@@ -539,8 +543,9 @@ def to_github(tag, name, notes, commit, apk, certificate, release, work):
 
 
 def try_it(apk, then):
+    adb = shutil.which("adb") or android_sdk() / "platform-tools" / "adb"  # often not on the PATH
     say(f"\nNow look at it on your own phone, before everyone can get it from GitHub. No check has run this file.\n"
-        f"1. Install it over the app you have (your mugs stay):  adb install -r {apk}\n"
+        f"1. Install it over the app you have (your mugs stay):  {adb} install -r {apk}\n"
         f"   Or update from the test on Google Play, when it is there.\n"
         f"2. Open it. Look at My mugs, one mug and the camera.\n"
         f"3. Is it good? Then run:  {then}")

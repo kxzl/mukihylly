@@ -203,7 +203,6 @@ Bug reports, catalog corrections, translations and code are welcome:
 - Every pull request must pass `flutter analyze`, `flutter test` and `flutter build apk --debug`.
 - The main copy of the code is on a private server and is synced to GitHub. An accepted pull request is merged there and
   shows up here with the next sync.
-- The app is built with the help of AI coding tools. A person reviews the work and decides.
 
 ## Licence
 

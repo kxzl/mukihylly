@@ -2,14 +2,16 @@
 """Publish one version: Google Play's closed test, then the same app on GitHub Releases.
 
     tools/release/publish.py --dry-run   check, show the plan, send nothing
-    tools/release/publish.py             do it; run it again after a stop, it goes on where it was
-    tools/release/publish.py --apk FILE  only GitHub, with the APK downloaded by hand from the Play Console
+    tools/release/publish.py             to Google Play; run it again after a stop, it goes on where it was
+    tools/release/publish.py --github    then to GitHub, when you have tried the app on your phone
 
 Only the closed track is possible here, never production. Setup, daily use and undo:
 docs/release.md. Python standard library only.
 """
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -34,6 +36,11 @@ SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 LANGUAGES = ("en-US", "no-NO")
 NOTE_LIMIT = 500  # Google Play's, per language
 APK_TRIES, APK_WAIT = 20, 30  # ten minutes for Google to make the APK
+CANCEL_REVIEW = ("Takes EVERY change of the app that Google is reviewing out of review and sends all of them again, "
+                 "also store texts, pictures and forms.")
+# All that a build gets to see. Nothing that build_aab.sh or Gradle could take as a setting.
+BUILD_VARIABLES = ("HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "LANG", "LC_ALL",
+                   "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "PUB_CACHE")
 
 
 class Stop(Exception):
@@ -44,9 +51,10 @@ class Stop(Exception):
 
 
 def run(args, stream=False, env=None):
-    """Runs a command and returns its output. [stream] lets the output through instead."""
+    """Runs a command and returns its output. [stream] lets the output through instead.
+    [env] is the whole environment, when it is not this one."""
     pipe = None if stream else subprocess.PIPE
-    done = subprocess.run(args, cwd=ROOT, text=True, env={**os.environ, **(env or {})}, stdout=pipe, stderr=pipe)
+    done = subprocess.run(args, cwd=ROOT, text=True, env=env, stdout=pipe, stderr=pipe)
     if done.returncode != 0:
         raise Stop(f"'{' '.join(map(str, args[:3]))}' failed.\n{(done.stderr or '').strip()}")
     return done.stdout or ""
@@ -138,18 +146,28 @@ def read_record(code):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def check_source(code, by_hand):
+def write_record(code, record):
+    path = record_file(code)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.with_suffix(".new").write_text(json.dumps(record))
+    path.with_suffix(".new").replace(path)
+
+
+def check_source(code, options):
     """The checkout is exactly main, with nothing changed. Returns (commit, may main be further on)."""
     run(["git", "fetch", "--quiet", "origin", "main"])
     if run(["git", "status", "--porcelain"]).strip():
         raise Stop("There are files here that are not committed. Use a clean checkout of main.")
     commit = run(["git", "rev-parse", "HEAD"]).strip()
-    # A version that was begun, or sent to Google by hand, may be finished after main has moved on.
-    record = read_record(code)
-    if by_hand and record and record["commit"] != commit:
-        raise Stop(f"Version code {code} was built from {record['commit'][:8]}. "
-                   f"Run: git checkout --detach {record['commit']}")
-    begun = by_hand or record.get("commit") == commit
+    built_from = read_record(code).get("commit")
+    if not built_from and (options.apk or options.github):
+        raise Stop(f"This tool has not built version code {code}, so nothing says which code is in the file. "
+                   "Build with it first (docs/release.md).")
+    if built_from and built_from != commit:
+        raise Stop(f"Version code {code} was built from {built_from[:8]}, and this is {commit[:8]}. To finish it, run: "
+                   f"git checkout --detach {built_from}\nFor newer code, raise the version in pubspec.yaml.")
+    # A version that was built may be finished after main has moved on.
+    begun = built_from == commit
     if begun:
         run(["git", "merge-base", "--is-ancestor", commit, "origin/main"])
     elif commit != run(["git", "rev-parse", "origin/main"]).strip():
@@ -189,21 +207,18 @@ def check_github(commit, begun):
                 f"{check['conclusion'] or check['status']} {check['html_url']}")
 
 
-def github_release(tag):
-    """The release with this tag, also a draft, or None."""
-    for release in json.loads(run(["gh", "api", f"repos/{GITHUB}/releases?per_page=100"])):
-        if release["tag_name"] == tag:
-            return release
-    return None
-
-
 def check_tag(tag, commit):
-    """The version is new, or it is this commit's own release from an earlier run."""
-    out = json.loads(run(["gh", "api", f"repos/{GITHUB}/git/matching-refs/tags/{tag}"]))
-    for ref in out:
+    """The version is new. Returns this commit's own release from an earlier run (maybe a draft), or None."""
+    for ref in json.loads(run(["gh", "api", f"repos/{GITHUB}/git/matching-refs/tags/{tag}"])):
         if ref["ref"] == f"refs/tags/{tag}" and ref["object"]["sha"] != commit:
             raise Stop(f"{tag} is already on GitHub for another commit. Raise the version in pubspec.yaml.")
-    release = github_release(tag)
+    releases = json.loads(run(["gh", "api", f"repos/{GITHUB}/releases?per_page=100"]))
+    number = lambda t: [int(n) for n in t[1:].split(".")]
+    numbered = [r["tag_name"] for r in releases if re.fullmatch(r"v\d+\.\d+\.\d+", r["tag_name"])]
+    newest = max(numbered, key=number, default=tag)
+    if number(newest) > number(tag):
+        raise Stop(f"GitHub already has {newest}, which is newer than {tag}. Raise the version in pubspec.yaml.")
+    release = next((r for r in releases if r["tag_name"] == tag), None)
     if release and release["target_commitish"] != commit:
         raise Stop(f"GitHub already has a release {tag} for other code. Raise the version in pubspec.yaml.")
     return release
@@ -239,8 +254,9 @@ class Play:
         found = self.call("GET", f"/edits/{edit}/bundles").get("bundles") or []
         return {b["versionCode"]: b["sha256"] for b in found}
 
-    def releases(self, edit):
-        return self.call("GET", f"/edits/{edit}/tracks/{TRACK}").get("releases") or []
+    def tracks(self, edit):
+        found = self.call("GET", f"/edits/{edit}/tracks").get("tracks") or []
+        return {t["track"]: t.get("releases") or [] for t in found}
 
     def upload(self, edit, aab):
         url = f"{PLAY}/upload/androidpublisher/v3/applications/{PACKAGE}/edits/{edit}/bundles?uploadType=media"
@@ -289,7 +305,10 @@ def build_tool(name):
     """The newest [name] of the Android SDK that Flutter builds with."""
     props = ROOT / "android" / "local.properties"
     match = re.search(r"^sdk\.dir=(.+)$", props.read_text(), re.M) if props.exists() else None
-    sdk = match[1].strip() if match else os.environ.get("ANDROID_HOME", "")
+    # Flutter writes the file at its first build. Before that: the usual places.
+    sdk = match[1].strip() if match else os.environ.get("ANDROID_HOME") or next(
+        (p for p in ("/opt/homebrew/share/android-commandlinetools", Path.home() / "Library/Android/sdk")
+         if Path(p).exists()), "")
     number = lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)]
     found = sorted(Path(sdk or "/nowhere").glob(f"build-tools/*/{name}"), key=number)
     if not found:
@@ -301,7 +320,7 @@ def java():
     """The environment for a tool that needs Java: macOS has only a stub (see make_upload_key.sh)."""
     for home in (os.environ.get("JAVA_HOME"), "/opt/homebrew/opt/openjdk@21", "/opt/homebrew/opt/openjdk@17"):
         if home and Path(home, "bin", "java").exists():
-            return {"JAVA_HOME": home, "PATH": f"{home}/bin:{os.environ.get('PATH', '')}"}
+            return {**os.environ, "JAVA_HOME": home, "PATH": f"{home}/bin:{os.environ.get('PATH', '')}"}
     raise Stop("No Java found, so the signature cannot be checked. Run: brew install openjdk@17")
 
 
@@ -362,73 +381,134 @@ def say(text):
     print(text, flush=True)
 
 
+def own_run():
+    """Two runs at once would build into the same folder and undo each other's edit."""
+    CONFIG.mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock = open(CONFIG / "lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.close()
+        raise Stop("This tool is already running in another window.") from None
+    return lock
+
+
+def check_tools(options):
+    """Everything a later step needs is here now, before minutes of building."""
+    google = not (options.apk or options.github or options.build_only)
+    for command, get in [("gh", "gh")] + ([("gcloud", "--cask gcloud-cli")] if google else []):
+        if not shutil.which(command):
+            raise Stop(f"{command} is not installed. Run: brew install {get}")
+    java()
+    build_tool("aapt2")
+    build_tool("apksigner")
+    if not (options.apk or options.github) and not (ROOT / "android/key.properties").exists():
+        raise Stop("android/key.properties is not in this checkout, so the bundle cannot be signed. "
+                   "It is in the worktree 'release' (docs/release.md).")
+    if google:
+        play_token()
+
+
+def look(play, edit, code, record):
+    """What Google Play has. Stops if [code] may not go there. Returns (is it uploaded, its release or None)."""
+    known, tracks = play.bundles(edit), play.tracks(edit)
+    on = {t: [int(c) for r in found for c in r.get("versionCodes", [])] for t, found in tracks.items()}
+    highest = max([c for c in [*known, *sum(on.values(), [])] if c != code], default=0)
+    say(f"On Google Play: highest other version code {highest}; "
+        + "; ".join(f"{t}: {', '.join(map(str, codes)) or 'nothing'}" for t, codes in on.items()))
+    releases, here = tracks.get(TRACK, []), on.get(TRACK, [])
+    if not here:
+        raise Stop(f"The track '{TRACK}' has no release, so it is not the closed test that people are in.")
+    if code < highest:
+        raise Stop(f"Version code {code} is not higher than {highest}, the last on Google Play.")
+    if code not in here and highest not in here:
+        raise Stop(f"The newest version on Google Play ({highest}) is not on the track '{TRACK}'. "
+                   "Is the closed test still there? Look in the Play Console.")
+    if code in known and known[code] != record.get("sha256"):
+        raise Stop(f"Google Play already has version code {code}, from another build. Raise it in pubspec.yaml.")
+    mine = next((r for r in releases if str(code) in r.get("versionCodes", [])), None)
+    if mine and mine["status"] not in ("completed", "draft"):
+        raise Stop(f"Version code {code} is '{mine['status']}' on Google Play. Decide in the Play Console.")
+    others = [r for r in releases if r is not mine and r["status"] in ("draft", "inProgress")]
+    if others and not (mine and mine["status"] == "completed"):
+        raise Stop(f"The closed test has an unfinished release ({others[0].get('name')}). "
+                   "Finish or discard it in the Play Console first.")
+    return code in known, mine
+
+
+@contextlib.contextmanager
+def edit_of(play):
+    """An edit that is thrown away, unless it was committed (then Google has closed it)."""
+    edit = play.open()
+    try:
+        yield edit
+    finally:
+        try:
+            play.drop(edit)
+        except Stop:
+            pass  # Committed, or gone by itself.
+
+
+def built(name, code, commit, work):
+    """The bundle of this version, from an earlier run or built now. Returns (file, record)."""
+    record, aab = read_record(code), work / "app-release.aab"
+    if record and aab.exists() and sha256(aab) == record["sha256"]:
+        return aab, record
+    say("Building. This takes some minutes.")
+    # Only these variables: an exported CATALOG_URL or the like must not end up in a release.
+    clean = {k: os.environ[k] for k in BUILD_VARIABLES if k in os.environ}
+    run([str(ROOT / "tools/release/build_aab.sh"), name, str(code)], stream=True, env=clean)
+    if run(["git", "rev-parse", "HEAD"]).strip() != commit or run(["git", "status", "--porcelain"]).strip():
+        raise Stop(f"The checkout changed during the build, so the bundle is not exactly {commit[:8]}. "
+                   "Look at: git status. Then start again.")
+    shutil.copyfile(ROOT / "build/app/outputs/bundle/release/app-release.aab", aab)
+    record = {"commit": commit, "sha256": sha256(aab)}
+    write_record(code, record)
+    return aab, record
+
+
 def to_play(play, name, code, notes, commit, work, options):
     """Puts the version in the closed test, unless an earlier run already did."""
-    record = read_record(code)
-    if record and record["commit"] != commit:
-        raise Stop(f"Version code {code} was built from {record['commit'][:8]}, and this is {commit[:8]}. "
-                   "Raise the version in pubspec.yaml.")
-    aab = work / "app-release.aab"
-    edit = play.open()
-    committed = False
-    try:
-        known, releases = play.bundles(edit), play.releases(edit)
-        if code in known and known[code] != record.get("sha256"):
-            raise Stop(f"Google Play already has version code {code}, from another build. Raise it in pubspec.yaml.")
-        mine = [r for r in releases if str(code) in r.get("versionCodes", [])]
-        if mine and (mine[0]["status"] == "completed" or options.draft):
-            say(f"Google Play already has {name} ({code}): {mine[0]['status']}.")
+
+    def there(mine):
+        if mine and (mine["status"] == "completed" or options.draft):
+            say(f"Google Play already has {name} ({code}): {mine['status']}.")
+            return True
+
+    with edit_of(play) as edit:  # Only to look: a build is long, and an edit can go stale.
+        uploaded, mine = look(play, edit, code, read_record(code))
+        if there(mine):
             return
-        if mine and mine[0]["status"] != "draft":
-            raise Stop(f"{name} ({code}) is '{mine[0]['status']}' on Google Play. Decide in the Play Console.")
-        highest = max([c for c in known if c != code], default=0)
-        if code < highest:
-            raise Stop(f"Version code {code} is not higher than {highest}, the last on Google Play.")
-        others = [r for r in releases if r not in mine and r["status"] in ("draft", "inProgress")]
-        if others:
-            raise Stop(f"The closed test has an unfinished release ({others[0].get('name')}). "
-                       "Finish or discard it in the Play Console first.")
-        if code not in known:
-            if not (record and aab.exists() and sha256(aab) == record["sha256"]):
-                # The edit can go stale during a build, so the build comes first.
-                play.drop(edit)
-                edit = None
-                build(name, code, aab)
-                record = {"commit": commit, "sha256": sha256(aab)}
-                record_file(code).parent.mkdir(parents=True, exist_ok=True)
-                record_file(code).write_text(json.dumps(record))
-                edit = play.open()
+    if uploaded:
+        aab, record = None, read_record(code)
+    else:
+        aab, record = built(name, code, commit, work)
+    with edit_of(play) as edit:
+        # Again, in the edit that counts: something may have changed meanwhile.
+        uploaded, mine = look(play, edit, code, record)
+        if there(mine):
+            return
+        if not uploaded:
+            if not aab:
+                raise Stop(f"Google Play no longer has version code {code}. Run the same command again.")
             say("Uploading to Google Play.")
             sent = play.upload(edit, aab)
             if sent["versionCode"] != code or sent["sha256"] != record["sha256"]:
                 raise Stop("Google Play received something else than what was built. Nothing was published.")
+        if options.cancel_review:
+            say(CANCEL_REVIEW)
         play.publish(edit, {
             "name": f"{name} ({code})",
             "versionCodes": [str(code)],
             "status": "draft" if options.draft else "completed",
             "releaseNotes": [{"language": k, "text": v} for k, v in notes.items()],
         }, options.cancel_review)
-        committed = True
-        say("Sent to the closed test. Google may review it before testers get it."
-            if not options.draft else "A draft is in the closed test. Nobody gets it yet.")
-    finally:
-        if edit and not committed:
-            try:
-                play.drop(edit)
-            except Stop:
-                pass  # Google throws an unused edit away by itself.
+    say("A draft is in the closed test. Nobody gets it yet." if options.draft
+        else "Sent to the closed test. Google may review it before testers get it.")
 
 
-def build(name, code, aab):
-    say("Building. This takes some minutes.")
-    run([str(ROOT / "tools/release/build_aab.sh"), name, str(code)], stream=True)
-    if run(["git", "status", "--porcelain"]).strip():
-        raise Stop("The build changed files in the checkout, so it is not exactly main. Look at: git status")
-    shutil.copyfile(ROOT / "build/app/outputs/bundle/release/app-release.aab", aab)
-
-
-def fetch_apk(play, name, code, work):
-    """Google's universal APK, checked. Returns (file, certificate)."""
+def fetch_apk(play, name, code, apk):
+    """Google's universal APK, checked. Returns its certificate."""
     for left in reversed(range(APK_TRIES)):
         found = play.universal(code)
         if found:
@@ -438,10 +518,9 @@ def fetch_apk(play, name, code, work):
         say("Waiting for Google to make the APK.")
         time.sleep(APK_WAIT)
     download_id, certificate = found
-    apk = work / f"mukihylly-{name}.apk"
     play.download(code, download_id, apk)
     check_apk(apk, name, code, certificate)
-    return apk, certificate
+    return certificate
 
 
 def to_github(tag, name, notes, commit, apk, certificate, release, work):
@@ -456,73 +535,114 @@ def to_github(tag, name, notes, commit, apk, certificate, release, work):
              "--title", f"Mukihylly {name}", "--notes-file", str(text)])
     run(["gh", "release", "upload", tag, "-R", GITHUB, "--clobber", str(apk), str(sums)])
     run(["gh", "release", "edit", tag, "-R", GITHUB, "--notes-file", str(text), "--draft=false", "--latest"])
+    say(f"Published: https://github.com/{GITHUB}/releases/tag/{tag}")
+
+
+def try_it(apk, then):
+    say(f"\nNow look at it on your own phone, before everyone can get it from GitHub. No check has run this file.\n"
+        f"1. Install it over the app you have (your mugs stay):  adb install -r {apk}\n"
+        f"   Or update from the test on Google Play, when it is there.\n"
+        f"2. Open it. Look at My mugs, one mug and the camera.\n"
+        f"3. Is it good? Then run:  {then}")
+
+
+def options_of(argv):
+    parser = argparse.ArgumentParser(description="Publish to Google Play's closed test, then to GitHub Releases.")
+    step = parser.add_mutually_exclusive_group()
+    step.add_argument("--github", action="store_true",
+                      help="make the GitHub release, from the APK that you have tried on your phone")
+    step.add_argument("--build-only", action="store_true",
+                      help="only build the bundle, for an upload by hand in the Play Console")
+    step.add_argument("--apk", type=Path, metavar="FILE",
+                      help="make the GitHub release after an upload by hand, from the universal APK of the Play Console")
+    parser.add_argument("--dry-run", action="store_true", help="check and show the plan, build and send nothing")
+    parser.add_argument("--draft", action="store_true", help="only make a draft on Google Play, for a first try")
+    parser.add_argument("--cancel-review", action="store_true", help=CANCEL_REVIEW)
+    options = parser.parse_args(argv)
+    if (options.apk or options.github or options.build_only) and (options.draft or options.cancel_review):
+        parser.error("--draft and --cancel-review are only for the upload to Google Play")
+    return options
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Publish to Google Play's closed test and to GitHub Releases.")
-    parser.add_argument("--dry-run", action="store_true", help="check and show the plan, build and send nothing")
-    parser.add_argument("--draft", action="store_true", help="only make a draft on Google Play, for a first try")
-    parser.add_argument("--cancel-review", action="store_true",
-                        help="replace a version that Google is still reviewing")
-    parser.add_argument("--apk", type=Path, metavar="FILE",
-                        help="only make the GitHub release, from the universal APK of the Play Console")
-    options = parser.parse_args(argv)
-    if options.apk and (options.draft or options.cancel_review):
-        parser.error("--apk does not talk to Google Play, so --draft and --cancel-review do not go with it")
+    options = options_of(argv)
+    with own_run():
+        publish(options)
 
+
+def publish(options):
     name, code = version()
     tag = f"v{name}"
     notes = read_notes(name)
-    commit, begun = check_source(code, bool(options.apk))
+    check_tools(options)
+    commit, begun = check_source(code, options)
     check_github(commit, begun)
     release = check_tag(tag, commit)
     say(f"{name} ({code}) from {commit[:8]}: main is clean and its checks are green.")
+    if release and not release["draft"]:
+        say(f"Already published: {release['html_url']}")
+        return
+    work = ROOT / "build" / "publish" / str(code)
+    apk = work / f"mukihylly-{name}.apk"
+    record = read_record(code)
+
     if options.apk:
         if not options.apk.is_file():
             raise Stop(f"There is no file {options.apk}.")
         certificate = google_certificate()
         check_apk(options.apk, name, code, certificate)
-        say(f"The APK is {name} ({code}), has Google's signature and no installer check.\n"
-            f"{tag} will point to {commit}. That must be the code the bundle was built from: "
-            "the file cannot tell.")
+        say(f"The APK is {name} ({code}), has Google's signature and no installer check.")
+        if options.dry_run:
+            try_it(options.apk, f"tools/release/publish.py --apk {options.apk}")
+            say("\nNothing was sent.")
+            return
+        work.mkdir(parents=True, exist_ok=True)
+        if options.apk.resolve() != apk.resolve():
+            shutil.copyfile(options.apk, apk)
+        to_github(tag, name, notes, commit, apk, certificate, release, work)
+        return
+
+    if options.github:
+        if "apk" not in record or not apk.exists() or sha256(apk) != record["apk"]:
+            raise Stop("The APK from Google that you tried is not here. Run tools/release/publish.py first.")
+        check_apk(apk, name, code, record["certificate"])
         if options.dry_run:
             say(f"A real run would now make the release {tag} on github.com/{GITHUB}. Nothing was sent.")
             return
+        to_github(tag, name, notes, commit, apk, record["certificate"], release, work)
+        return
 
     if options.dry_run:
-        say(f"\nA real run would now:\n"
-            f"1. Ask Google Play for the last version code ({code} must be higher).\n"
-            f"2. Build the signed bundle.\n"
-            f"3. Upload it to the closed test ({TRACK}) as "
-            f"{'a draft, and stop there' if options.draft else 'a full release'}.")
-        if not options.draft:
-            say(f"4. Fetch the APK that Google signed, and check it.\n"
-                f"5. Make the release {tag} on github.com/{GITHUB} with mukihylly-{name}.apk and its SHA-256.")
+        say("\nA real run would now build the signed bundle" + (" and stop." if options.build_only else
+            f",\nupload it to the closed test ({TRACK}) as {'a draft' if options.draft else 'a full release'}"
+            + (", and stop." if options.draft else
+               ",\nfetch the APK that Google signed and check it, and stop for you to try it.\n"
+               f"The release {tag} on github.com/{GITHUB} comes after that, with --github.")))
+        if options.cancel_review:
+            say(CANCEL_REVIEW)
         for language, note in notes.items():
             say(f"\nWhat is new, {language}:\n{note}")
+        if not options.build_only:
+            say("\nReading what Google Play has.")
+            play = Play()
+            with edit_of(play) as edit:
+                look(play, edit, code, record)
         say("\nNothing was sent.")
         return
 
-    if release and not release["draft"]:
-        say(f"Already published: {release['html_url']}")
-        return
-    if not options.apk and not (ROOT / "android/key.properties").exists():
-        raise Stop("android/key.properties is not in this checkout, so the bundle cannot be signed. "
-                   "It is in the worktree 'release' (docs/release.md).")
-    work = ROOT / "build" / "publish" / str(code)
     work.mkdir(parents=True, exist_ok=True)
-    if options.apk:
-        apk = work / f"mukihylly-{name}.apk"
-        if options.apk.resolve() != apk.resolve():
-            shutil.copyfile(options.apk, apk)
-    else:
-        play = Play()
-        to_play(play, name, code, notes, commit, work, options)
-        if options.draft:
-            return
-        apk, certificate = fetch_apk(play, name, code, work)
-    to_github(tag, name, notes, commit, apk, certificate, release, work)
-    say(f"Published: https://github.com/{GITHUB}/releases/tag/{tag}")
+    if options.build_only:
+        aab, _ = built(name, code, commit, work)
+        say(f"\nUpload this file in the Play Console: {aab}\n"
+            f"Leave this checkout as it is until the GitHub release is made (docs/release.md, 'Upload by hand').")
+        return
+    play = Play()
+    to_play(play, name, code, notes, commit, work, options)
+    if options.draft:
+        return
+    certificate = fetch_apk(play, name, code, apk)
+    write_record(code, {**read_record(code), "apk": sha256(apk), "certificate": certificate})
+    try_it(apk, "tools/release/publish.py --github")
 
 
 if __name__ == "__main__":
@@ -531,4 +651,4 @@ if __name__ == "__main__":
     except Stop as stop:
         sys.exit(f"STOPPED: {stop}")
     except KeyboardInterrupt:
-        sys.exit("STOPPED by you. Run the same command to go on.")
+        sys.exit("STOPPED by you. docs/release.md says how to go on.")

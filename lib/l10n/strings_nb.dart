@@ -16,7 +16,6 @@ const Map<String, String> stringsNb = {
   'photoStillNotReady':
       'Kameraet er fortsatt ikke klart. Du kan bruke bildet som det er.',
   'scanPhotoWaits': 'Kameraet gjør seg klart. Det trenger internett. Vi ser på bildet ditt så snart kameraet er klart.',
-  'scanStillNotReady': 'Kameraet er fortsatt ikke klart. Du kan finne kruset ved å søke på navnet.',
   'mugNotFound': 'Fant ikke dette kruset i katalogen.',
   'navOverview': 'Oversikt',
   'navSettings': 'Innstillinger',
@@ -245,6 +244,7 @@ const Map<String, String> stringsNb = {
   'addListTitle': 'Søk på navn',
   'addListLine': 'Skriv navn eller årstall for å finne kruset.',
   'scanHint': 'Få kruset inn i rammen',
+  'scanHintFill': 'Hold kruset slik at det fyller rammen',
   'scanChoosePhoto': 'Velg et bilde',
   'scanGallery': 'Galleri',
   'scanDone': 'Ferdig',
@@ -257,7 +257,6 @@ const Map<String, String> stringsNb = {
   'scanNoMatch': 'Vi klarte ikke å finne ut hvilket krus dette er. Prøv igjen, eller bruk et bilde.',
   'scanRefused': 'Vi fant ikke ett tydelig krus i bildet. Prøv en ensfarget, mørkere bakgrunn, langt fra vinduer.',
   'scanSlow': 'Det tar for lang tid å klippe ut kruset. Sjekk nettforbindelsen (Wi-Fi fungerer best), og prøv igjen.',
-  'scanNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet, så kameraet kan ikke kjenne det igjen.',
   'scanLiveBroken': 'Kameraet kan ikke kjenne igjen krus akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset med Søk på navn.',
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Trykk på «Ta bilde» eller «Galleri».',
@@ -416,7 +415,7 @@ const Map<String, String> stringsNb = {
   'photoKeep': 'Behold',
   'photoRetake': 'Ta på nytt',
   'photoUseAsIs': 'Bruk bildet som det er',
-  'photoNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet. Ta bildet på nytt, eller bruk det som det er.',
+  'photoNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet. Du kan bruke bildet som det er.',
   'photoCutoutFailed': 'Kruset kunne ikke klippes ut fra dette bildet. Ta det på nytt, eller bruk det som det er.',
   'photoRefused': 'Vi fant ikke ett tydelig krus i bildet. Prøv en ensfarget, mørkere bakgrunn, langt fra vinduer, eller bruk bildet som det er.',
   'photoFailed': 'Bildet kunne ikke lagres. Prøv igjen.',

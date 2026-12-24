@@ -28,14 +28,19 @@ import 'scan_screen_test.dart' show ScriptedMatcher, sure;
 
 /// A segmenter Google Play is still fetching.
 class _Fetching extends FakeSegmenter implements CheckableSegmenter {
+  _Fetching([this.state = SegmenterState.downloading]);
+
+  final SegmenterState state;
+
   @override
-  Future<SegmenterState> check() async => SegmenterState.downloading;
+  Future<SegmenterState> check() async => state;
 }
 
-enum _State { gettingReady, noPermission, noCamera, failed, offer }
+enum _State { gettingReady, noCutout, noPermission, noCamera, failed, offer }
 
 const Map<_State, List<String>> _buttons = {
   _State.gettingReady: ['scan-find', 'scan-gallery', 'scan-done'],
+  _State.noCutout: ['scan-find', 'shutter', 'scan-gallery', 'scan-done'],
   _State.noPermission: ['camera-settings', 'scan-find', 'scan-gallery'],
   _State.noCamera: ['scan-find', 'scan-gallery'],
   _State.failed: ['scan-find', 'scan-gallery'],
@@ -101,7 +106,11 @@ Future<void> _open(
       capture: CaptureServices(
         photos: PhotoStore(Directory.systemTemp),
         pipeline: FakePipeline(
-          segmenter: state == _State.gettingReady ? _Fetching() : null,
+          segmenter: switch (state) {
+            _State.gettingReady => _Fetching(),
+            _State.noCutout => _Fetching(SegmenterState.unavailable),
+            _ => null,
+          },
         ),
         camera: () => FakeCameraGateway(
           openFailure: failure == null ? null : CameraGatewayException(failure),

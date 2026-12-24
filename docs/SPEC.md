@@ -332,7 +332,17 @@ Made by the owner on 2026-12-03 unless noted.
   set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
   matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
   is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
-  "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
+  **A phone without the cut-out still scans (2026-12-24, for the APK outside Google Play):** the live view, the shutter
+  and a gallery photo then use the square box crop (59/49%; a gallery photo uses its middle, which is not measured), with
+  the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). How much of the square the mug
+  fills decides most: on 73 catalog pictures pasted on drawn, cluttered scenes (easier than real photos) the right mug
+  came first in 97% at 0.8 of the width, 95% at 0.65, 68% at 0.5 and 25% at 0.35, and every question asked was right. So
+  a small mug in a gallery photo gives a list, often without the right mug. The hint asks to fill the outline, and "Find by name" is always there, as in every state where the camera cannot recognise a mug. No Google Play
+  services: at once. A download that hangs, or a phone that only looks as if it had Google Play (microG): after 30 s on
+  the page, on later visits 3 s (`no_cutout` in the documents folder, in no backup). The phone is asked again every 3 s
+  (15 s when it said no), and the cut-out takes over as soon as it is there (`_goWithoutCutout` in
+  `lib/ui/screens/scan_screen.dart`).
+  "Add with my own photo" uses the ML Kit cut-out; without one it keeps the square photo as it is, as "My photo" does. The
   ask-first rule above is the same for box crops and cut-outs (until 2026-12-21 the bar was 0.83 and 0.88 on three
   looks, fitted for at most 2% wrong). The catalog vectors stay segmented cut-outs.
   `tools/push_frames.sh`).

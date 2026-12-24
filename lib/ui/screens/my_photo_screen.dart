@@ -333,6 +333,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
         message: _message,
         onRetake: _retake,
         onUseAsIs: _canUseAsIs ? _useAsIs : null,
+        asIsFirst: _message == Strings.photoNoCutout,
       ),
       _Step.preview => _Preview(
         png: _png!,
@@ -388,14 +389,26 @@ class _Choice extends StatelessWidget {
     required this.message,
     required this.onRetake,
     required this.onUseAsIs,
+    this.asIsFirst = false,
   });
 
   final String message;
   final VoidCallback onRetake;
   final VoidCallback? onUseAsIs;
 
+  /// This phone never cuts a mug out: another photo would change nothing, so
+  /// the photo as it is leads.
+  final bool asIsFirst;
+
   @override
   Widget build(BuildContext context) {
+    final retake = PencilButton(
+      key: const ValueKey('photo-retake'),
+      primary: !asIsFirst,
+      onPressed: onRetake,
+      label: Strings.photoRetake,
+      maxLines: 3,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
       child: Column(
@@ -414,21 +427,17 @@ class _Choice extends StatelessWidget {
             ),
           ),
           // Retaking is the main tap; the photo as it is is the other way.
-          PencilButton(
-            key: const ValueKey('photo-retake'),
-            onPressed: onRetake,
-            label: Strings.photoRetake,
-            maxLines: 3,
-          ),
+          if (!asIsFirst) retake,
           if (onUseAsIs != null)
             PencilButton(
               key: const ValueKey('photo-as-is'),
               index: 1,
-              primary: false,
+              primary: asIsFirst,
               onPressed: onUseAsIs,
               label: Strings.photoUseAsIs,
               maxLines: 3,
             ),
+          if (asIsFirst) retake,
         ],
       ),
     );

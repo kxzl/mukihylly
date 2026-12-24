@@ -5,8 +5,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
+import 'package:mukihylly/data/photo_decode.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/mask_check.dart';
+import 'package:mukihylly/logic/mug_features.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
 import 'package:mukihylly/logic/subject_segmenter.dart';
@@ -338,6 +341,52 @@ void main() {
       ).makeStandard(anyPhoto, seedName: 'alpha');
 
       expect(d.values['cutout'], startsWith('timed out'));
+    });
+  });
+
+  group('squareCrop', () {
+    // Upright, 300 by 600: red on top, green in the middle, blue below.
+    Future<RgbaImage> crop({FrameRegion Function(double)? region}) async {
+      final photo = RgbaImage.blank(300, 600);
+      for (var y = 0; y < 600; y++) {
+        for (var x = 0; x < 300; x++) {
+          final i = (y * 300 + x) * 4;
+          photo.pixels[i + y ~/ 200] = 255;
+          photo.pixels[i + 3] = 255;
+        }
+      }
+      final dir = Directory.systemTemp.createTempSync('square');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/a.png')
+        ..writeAsBytesSync(encodePng(photo));
+      return decodeToRgba(
+        await PhotoPipeline(FakeSegmenter.unavailable())
+            .squareCrop(file, region: region),
+      );
+    }
+
+    testWidgets('the middle of a gallery photo, opaque, as the matcher '
+        'takes it', (tester) async {
+      final out = (await tester.runAsync(crop))!;
+      expect((out.width, out.height), (MugFeatures.size, MugFeatures.size));
+      final middle = (256 * 512 + 256) * 4;
+      expect(out.pixels.sublist(middle, middle + 4), [0, 255, 0, 255]);
+      expect(out.pixels[3], 255);
+    });
+
+    testWidgets('a shot: the square round the outline', (tester) async {
+      double? asked;
+      final out = (await tester.runAsync(
+        () => crop(
+          region: (aspect) {
+            asked = aspect;
+            return const FrameRegion(0.2, 0, 0.8, 0.3);
+          },
+        ),
+      ))!;
+      expect(asked, 0.5);
+      final middle = (256 * 512 + 256) * 4;
+      expect(out.pixels.sublist(middle, middle + 4), [255, 0, 0, 255]);
     });
   });
 

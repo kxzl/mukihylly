@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
@@ -97,7 +96,7 @@ void main() {
         for (final button in buttons.evaluate()) {
           expect(
             button.size!.width,
-            lessThanOrEqualTo(BookTokens.floorColumn),
+            lessThanOrEqualTo(640),
             reason: '$route: ${(button.widget as PencilButton).label}',
           );
         }
@@ -123,6 +122,31 @@ void main() {
     });
   }
 
+  testWidgets('a wide stage leaves out the front strip of the scene, a phone '
+      'keeps it', (tester) async {
+    Future<void> scene() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    // The harbour: a pier in the middle (1), the planks in front (3).
+    final middle = find.byKey(const ValueKey('diorama-strip-1'));
+    final front = find.byKey(const ValueKey('diorama-strip-3'));
+    await open(tester, _folded, AppRoutes.safe);
+    await scene();
+    expect(middle, findsOneWidget);
+    expect(front, findsOneWidget);
+    await fold(tester, _unfolded);
+    await scene();
+    expect(middle, findsOneWidget);
+    expect(front, findsNothing);
+    await close(tester);
+  });
+
   testWidgets('My mugs keeps its place when the phone is unfolded and folded', (
     tester,
   ) async {
@@ -137,10 +161,10 @@ void main() {
       return row.row * row.columns / 60;
     }
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1900));
     await wait(tester);
     final before = place();
-    expect(before, greaterThan(0.2));
+    expect(before, greaterThan(0.4));
     await fold(tester, _unfolded);
     expect(place(), moreOrLessEquals(before, epsilon: 0.12));
     await fold(tester, _folded);

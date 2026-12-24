@@ -460,7 +460,7 @@ void main() {
       ..physicalSize = const Size(412, 915)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await pumpMissing(tester);
+    await pumpMissing(tester, tall: false);
 
     final button = find.byKey(const ValueKey('show-only'));
     expect(tester.getTopLeft(button).dx, lessThan(24));

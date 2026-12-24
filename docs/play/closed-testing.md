@@ -44,6 +44,8 @@ https://support.google.com/googleplay/android-developer/answer/14151465)
 
 ## Build and upload
 
+This is how the first version went in by hand. Every later one goes out with one command: `docs/release.md`.
+
 10. The first upload is version 0.2.0 (2025). For a later one raise the number after `+` in `pubspec.yaml` (or pass it
     below). Build the signed bundle:
 
@@ -52,8 +54,9 @@ https://support.google.com/googleplay/android-developer/answer/14151465)
     Output: `~/git/mukihylly/build/app/outputs/bundle/release/app-release.aab`. The script stops if `android/key.properties`
     is missing, so you cannot upload a debug-signed bundle by mistake.
 11. In the Play Console left menu open **Test and release > Testing > Closed testing** (direct from the app page:
-    https://play.google.com/console/ then your app, Testing, Closed testing). Press **Create track** if none exists,
-    name it `Friends`, and open it.
+    https://play.google.com/console/ then your app, Testing, Closed testing). Open the track
+    that is there already, **Closed testing - Alpha** (`alpha` for the release tool). Do not make a new track: the
+    testers and the release tool use this one.
 12. Press **Create new release**. Accept **Play App Signing** if asked (recommended: Google keeps the app signing key,
     you keep the upload key). Upload `app-release.aab` in "App bundles".
 13. Release name: leave the version. Release notes, English and Norwegian:

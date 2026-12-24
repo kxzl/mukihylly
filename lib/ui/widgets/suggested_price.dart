@@ -7,7 +7,7 @@ import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../screens/overview/overview_stats.dart';
 
-/// "Suggested price: €30 to €40" for a scanned mug: the catalog's rough value
+/// "Rough price: €30 to €40" for a scanned mug: the catalog's rough value
 /// in the display currency. Draws nothing when the catalog has no value for
 /// the mug.
 class SuggestedPrice extends StatelessWidget {

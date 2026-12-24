@@ -259,7 +259,7 @@ abstract final class Strings {
       _t('overviewCatalog', 'Mugs in the catalog');
 
   /// Overview tile for the total value.
-  static String get overviewWorth => _t('overviewWorth', 'Roughly worth');
+  static String get overviewWorth => _t('overviewWorth', 'Total value');
 
   /// The total value on the worth tile, with [amount] from [money].
   static String overviewAbout(String amount) =>
@@ -348,7 +348,7 @@ abstract final class Strings {
   static String get themeTitle => _t('themeTitle', 'Light or dark');
 
   /// Theme pill and state: follow the phone.
-  static String get themeSystem => _t('themeSystem', 'System');
+  static String get themeSystem => _t('themeSystem', 'Automatic');
   static String get themeSystemState =>
       _t('themeSystemState', 'Follows my phone');
 
@@ -376,7 +376,7 @@ abstract final class Strings {
   static String get motionTitle => _t('motionTitle', 'Motion');
 
   /// Motion pill and state: follow the phone.
-  static String get motionSystem => _t('motionSystem', 'System');
+  static String get motionSystem => _t('motionSystem', 'Automatic');
   static String get motionSystemState =>
       _t('motionSystemState', 'Follows my phone');
 
@@ -951,7 +951,7 @@ abstract final class Strings {
 
   /// Pictures row state when the catalog has switched the pictures off.
   static String get picturesSwitchedOff =>
-      _t('picturesSwitchedOff', 'Switched off by the catalog');
+      _t('picturesSwitchedOff', 'Not available right now');
 
   /// Pictures row state when a newer pack can be downloaded and its size is
   /// not known.
@@ -1718,7 +1718,7 @@ abstract final class Strings {
   /// The camera failed to start or to take the picture.
   static String get captureError => _t(
     'captureError',
-    'The camera did not work. Close this screen and try again.',
+    'The camera did not work. Close this page and try again.',
   );
 
   // My photo of a mug.
@@ -1790,7 +1790,7 @@ abstract final class Strings {
   /// The camera would not start the live view; the shutter and Gallery stay.
   static String get scanLiveFailed => _t(
     'scanLiveFailed',
-    'The live view could not start. Use the shutter or Gallery.',
+    'The live view could not start. Tap "Take photo" or "Gallery".',
   );
 
   /// The live scan failed several times in a row (its data cannot be read).
@@ -1921,7 +1921,7 @@ abstract final class Strings {
   /// A gallery photo was picked while the camera was getting ready.
   static String get scanPhotoWaits => _t(
     'scanPhotoWaits',
-    'The camera is getting ready. This needs internet. Your photo is looked at as soon as it is.',
+    'The camera is getting ready. This needs internet. We look at your photo as soon as the camera is ready.',
   );
 
   static String get scanCutoutFailed => _t(
@@ -1999,7 +1999,7 @@ abstract final class Strings {
   /// The catalog's rough price of a scanned mug, under its name. [price] is
   /// text such as "€30 to €40".
   static String scanPrice(String price) =>
-      _f('scanPrice', 'Suggested price: {price}', {'price': price});
+      _f('scanPrice', 'Rough price: {price}', {'price': price});
 
   /// Heading of the live strip of likely mugs on the scan screen.
   static String get scanMaybe => _t('scanMaybe', 'Maybe one of these?');
@@ -2060,7 +2060,7 @@ abstract final class Strings {
   static String get onlyOnPhone =>
       _t('onlyOnPhone', 'Your mugs are only on this phone.');
 
-  static String get lastCopyNever => _t('lastCopyNever', 'Last copy: never.');
+  static String get lastCopyNever => _t('lastCopyNever', 'No copy yet.');
 
   static String lastCopyOn(DateTime day) =>
       _f('lastCopyOn', 'Last copy: {date}.', {'date': date(day)});

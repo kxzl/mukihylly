@@ -10,7 +10,7 @@ body:
 
         **Before you send**, read the short [photo guide](https://github.com/kxzl/mukihylly/blob/main/docs/contributing/photos.md). In short: daylight, a plain white or grey background, the side with the print straight towards the camera, the whole mug, no watermark, at least 1500 px on the short side.
 
-        Nothing is added to the app automatically. The maintainer looks at every photo first. Replies in this issue come from a bot account that belongs to the project.
+        Nothing is added to the app automatically. The maintainer looks at every photo first. Replies in this issue come from a bot account that belongs to the project. An automatic helper with AI (Anthropic's Claude) reads and answers reports here; the app itself sends nothing here.
   - type: input
     id: mug
     attributes:

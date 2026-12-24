@@ -88,7 +88,7 @@ void main() {
         .split('|');
 
     // Folding and unfolding, turning, splitting, a second display with other
-    // colours, a keyboard or mouse, and the phone's bold text.
+    // colours, a keyboard or mouse.
     for (final change in [
       'orientation',
       'screenSize',
@@ -99,10 +99,12 @@ void main() {
       'touchscreen',
       'keyboard',
       'navigation',
-      'fontWeightAdjustment',
       'grammaticalGender',
     ]) {
       expect(handled, contains(change));
     }
+    // Flutter reads the phone's bold text only when the activity starts, so
+    // that change must start it again.
+    expect(handled, isNot(contains('fontWeightAdjustment')));
   });
 }

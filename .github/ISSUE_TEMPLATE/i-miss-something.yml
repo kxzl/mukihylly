@@ -1,0 +1,36 @@
+name: I miss something / Jeg savner noe
+description: An idea or a wish for the app. / En idé eller et ønske til appen.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. Only the first box is required. Write in English or Norwegian.
+        Takk for ideen. Bare den første ruten må fylles ut. Skriv på norsk eller engelsk.
+
+        Everyone can read this page. Do not write your name, e-mail address or other private things.
+        Alle kan lese denne siden. Ikke skriv navn, e-postadresse eller annet privat.
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you miss? / Hva savner du?
+      description: What would you like to do with the app? / Hva vil du kunne gjøre med appen?
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Which page in the app? / Hvilken side i appen?
+      placeholder: "Mine krus, Mangler, Oversikt, Finn et krus, kameraet ..."
+  - type: input
+    id: phone
+    attributes:
+      label: Which phone? / Hvilken telefon?
+      placeholder: "Samsung Galaxy A54"
+  - type: input
+    id: version
+    attributes:
+      label: App version / Versjon av appen
+      description: >-
+        In the phone's settings, under Apps, then Mukihylly. Skip it if you do not find it. /
+        I telefonens innstillinger, under Apper og så Mukihylly. Hopp over hvis du ikke finner den.

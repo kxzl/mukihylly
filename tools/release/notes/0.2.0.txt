@@ -1,0 +1,6 @@
+<en-US>
+First test version. Browse the catalog, mark the mugs you have and want, try showing a mug to the camera. Please report bugs and ideas.
+</en-US>
+<no-NO>
+Første testversjon. Bla i katalogen, merk av krusene du har og krusene du ønsker deg, og prøv kameraet. Si gjerne fra om feil og ønsker.
+</no-NO>

@@ -1,173 +1,116 @@
 <div align="center">
 
-<img src="docs/readme/icon.png" width="96" alt="Mukihylly app icon: a mug with a hand-lettered m">
+<img src="docs/readme/icon.png" width="96" alt="The Mukihylly app icon: a mug with a hand-drawn m">
 
 # Mukihylly
 
-**Your mug shelf, drawn in pencil.**<br>
-A free app for collectors of Arabia character mugs. Mark what you own, wish for the rest. No account, no limit.
+**Your mug collection on a paper shelf.**
 
-[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-2f6b3a)](LICENSE)
-[![Platform: Android](https://img.shields.io/badge/platform-Android-3ddc84)](#get-it)
-[![Built with Flutter](https://img.shields.io/badge/built%20with-Flutter-02569b)](https://flutter.dev)
-[![Fan project](https://img.shields.io/badge/fan%20project-unofficial-e0a526)](#a-fan-project)
+A free app for people who collect Arabia character mugs.<br>
+See which mugs you have, which are missing, and what they are roughly worth.
 
-<img src="docs/readme/hero.png" width="880" alt="Four phone screens: My mugs on wooden boards, the Missing catalog, the overview with the collection value, and the shelf at night">
+<picture><source media="(max-width: 600px)" srcset="docs/readme/hero-small.webp"><img src="docs/readme/hero.webp" width="880" alt="Mukihylly on phones: the shelf My mugs under a harbour scene, and the same shelf at night under northern lights. On a wide screen also a series with two missing mugs, and the page of one mug."></picture>
+
+No account. No ads. Nothing to buy. In English, Norwegian, Swedish and Finnish.
 
 </div>
-
-## A paper book you can drink tea from
-
-Mukihylly looks like a pencil-drawn pop-up book. Scenery stands up behind the page, mugs sit on wooden shelves,
-the bottom bar is a strip of torn paper and the titles are hand-lettered. It is also built to be quick and light: fast to start, smooth with hundreds of mugs and small to download.
-
-<div align="center">
-<table>
-<tr>
-<td align="center"><img src="docs/readme/tabs.gif" width="250" alt="Turning the pages between My mugs, Missing and Overview"><br><sub>Turn the page</sub></td>
-<td align="center"><img src="docs/readme/heart.gif" width="250" alt="Tapping a heart adds a mug to the wishlist with a little burst"><br><sub>Tap a heart to wish</sub></td>
-<td align="center"><img src="docs/readme/size.gif" width="250" alt="Settings: the text and buttons grow from Normal to Large and Extra large"><br><sub>Make it bigger</sub></td>
-</tr>
-</table>
-</div>
-
-## What it does
-
-<table>
-<tr>
-<td width="250"><img src="docs/readme/shelf.png" width="230" alt="My mugs: owned mugs standing on wooden boards, one with a badge for three copies"></td>
-<td width="630" valign="middle">
-
-### My mugs
-
-Every mug you own stands on a wooden board. Own two or three of the same one? A small badge counts the copies. Add the date you got a mug, what it is worth to you, and a photo of your own. There is no limit on mugs.
-
-</td>
-</tr>
-<tr>
-<td width="630" valign="middle">
-
-### Everything ever made
-
-The catalog lists the mugs with name, year and series. Search by name, filter for what is in the shops, retired, seasonal or limited, and tap the heart on the ones you want. Mug names show in your language where the catalog has them. New mugs arrive without an app update.
-
-</td>
-<td width="250"><img src="docs/readme/mug.png" width="230" alt="A mug page with a big pencil mug in front of a birch meadow, the Owned and Wishlist buttons, and the year and series"></td>
-</tr>
-<tr>
-<td width="250"><img src="docs/readme/overview.png" width="230" alt="The overview: a price tag with the rough worth, and counts of mugs owned, copies, wishlist and mugs left"></td>
-<td width="630" valign="middle">
-
-### What it is all worth
-
-The overview adds it up: how many mugs, how many copies, what is on the wishlist, how much is left to find and a rough value of the collection. Values are rough guides, not valuations.
-
-</td>
-</tr>
-<tr>
-<td width="630" valign="middle">
-
-### Easy to read, your way
-
-Three sizes for text and buttons, light and dark paper, calm or full motion, and a choice of scenery from a snowy pond to a midsummer night. The app comes in English, Norwegian, Swedish and Finnish.
-
-</td>
-<td width="250"><img src="docs/readme/settings.png" width="230" alt="Settings: scenery, light or dark theme, motion, and text and button size"></td>
-</tr>
-</table>
-
-<div align="center">
-<img src="docs/readme/languages.png" width="760" alt="The Missing catalog in Norwegian, Swedish and Finnish">
-</div>
-
-### Point the camera at a mug
-
-Found one at a flea market? Hold the camera next to the side of the mug. The app suggests the matching catalog mug,
-with its price when the catalog has one, and tells you if you already own it. You confirm before anything is added.
-The matching runs on your phone.
-
-### Private by design
-
-Your mugs and photos stay on your phone. No account, no ads, no tracking. Save a copy and get your mugs back
-on a new phone when you want to.
 
 ## Get it
 
-- **Google Play:** a closed test is coming soon. Watch this repo.
-- **Build from source:** see [Build and test](#build-and-test). Flutter 3.50.1 and the Android SDK.
+<!-- The one place for the Google Play link. When the test or the app is open, replace the next line with the link. -->
+**Google Play:** a closed test is coming soon. The link will be here.
 
-**iPhone:** an iPhone version is in the works. It runs from the same code base and already builds in the iOS
-simulator. Publishing on the App Store costs 99 USD a year for the Apple Developer Program, so the iPhone version
-needs sponsors to cover that fee. See [Support](#support).
+The app is for Android phones. An iPhone version is planned. Developers can [build it](#build-and-test) today.
 
-## A fan project
+## Turn the page
 
-This is an unofficial fan app. It is not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars. Moomin
-is a trademark of Moomin Characters Oy. The app uses no Moomin logo and no Moomin name in its own name, icon or
-interface. Mug pictures belong to their owners; if you own a picture and want it removed, open an issue at
-https://github.com/kxzl/mukihylly/issues. The app has no ads, no purchases and no paid features.
+The app is a small pop-up book, drawn in pencil. My mugs, Missing and Overview are pages you turn with one tap.
 
-The pictures on this page come from the invented sample catalog and the app's own pencil art. They show no real mug.
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/shelf.webp"><img src="docs/readme/turn.webp" width="270" alt="Animation: a finger taps the tabs, and the paper page turns from My mugs to Missing, to Overview and back"></picture><br><sub>One tap turns the page</sub></td>
+<td align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/scenes-still.webp"><img src="docs/readme/scenes.webp" width="270" alt="Animation: the scene above the shelf changes from a harbour morning to midsummer, a bonfire, a starry night, northern lights and snow"></picture><br><sub>The scene follows the season</sub></td>
+</tr>
+</table>
+</div>
 
-## Status
+## Show a mug to the camera
 
-Early. See `docs/SPEC.md` for what the app should do, and the open issues for what is next.
+At a flea market and not sure if you have that one? Hold your phone in front of it. The app
+suggests which mug it is and tells you if you already have it. You answer yes or no, and nothing is added before you
+do. The camera needs one download first. After that it works on your phone, and your pictures are not sent anywhere.
 
-## Stack
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/camera.webp"><img src="docs/readme/add.webp" width="270" alt="Animation: Add a mug, then the camera, a picture of a mug, the answer Yes, and the new mug stands on the shelf"></picture><br><sub>From the table to the shelf</sub></td>
+<td align="center" valign="top"><img src="docs/readme/camera.webp" width="270" alt="The camera asks: Is this the right mug? It shows your mug next to the catalog picture, with the name, the year and buttons for yes and no"><br><sub>You always decide</sub></td>
+</tr>
+</table>
+</div>
 
-- Flutter 3.50.1 (Dart 3.14), Android and iPhone from one code base (Android is built first)
-- Catalog: a JSON file loaded from a configurable URL and cached on the device; a bundled sample in
-  `assets/catalog/sample.json`
-- Few dependencies on purpose: the app must start in under 1.5 s and stay small (`docs/SPEC.md`, section 3)
+No camera needed: you can also find a mug by its name or year.
 
-## Build and test
+## See what is missing
 
-You need the Flutter SDK (3.50.1). For Android builds: the Android SDK with a JDK 17 or newer. For iPhone builds: a Mac
-with Xcode.
+Open a series to see the mugs you have and the gaps between them. Tap a gap when you find that mug, or put it on your
+wishlist.
 
-    flutter pub get
-    flutter analyze
-    flutter test
-    flutter run                     # a connected device or an emulator
-    flutter build apk --debug
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/series.webp"><img src="docs/readme/fill.webp" width="270" alt="Animation: two missing mugs in a series are tapped and marked I have it, until the series is full"></picture><br><sub>Fill the gaps</sub></td>
+<td align="center" valign="top"><img src="docs/readme/missing.webp" width="270" alt="The page Missing: a list of mugs you do not have, each with a heart for the wishlist"><br><sub>The heart means: I want it</sub></td>
+</tr>
+</table>
+</div>
 
-Release size: the target is the arm64 download size under 15 MB, measured with `bundletool` on `flutter build appbundle`
-(`docs/SPEC.md`, section 3). `flutter build apk --release --split-per-abi` gives the APK sizes, for information. Start a
-release build on a phone before you trust it: R8 can break ML Kit.
+## Remember more than the name
 
-The Android application id is `no.slob.mukihylly` (`applicationId` and `namespace` in `android/app/build.gradle.kts`, the
-Kotlin package of `MainActivity.kt`, and the method channel names). It is permanent once the app is on Google Play.
+Write down when you got a mug, what it is worth to you and a note. Add your own photo, and count your extra copies.
+Overview adds it all up. Values are rough guides, not valuations.
 
-### Release build for Google Play
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/readme/mug.webp" width="270" alt="The page of one mug: You have this mug, how many, what it is worth, and the note A present from grandma"><br><sub>A mug and its story</sub></td>
+<td align="center" valign="top"><img src="docs/readme/overview.webp" width="270" alt="Overview: a rough worth, and how many mugs you own, want and miss"><br><sub>The whole collection</sub></td>
+</tr>
+</table>
+</div>
 
-`tools/release/make_upload_key.sh` creates the upload key outside the repository and writes `android/key.properties`
-(gitignored). `tools/release/build_aab.sh [versionName versionCode]` builds the signed bundle with the release
-defines. Without `android/key.properties` the release build is signed with the debug key, so contributors can still
-build; Google Play rejects such a bundle. The steps for the closed test are in `docs/play/closed-testing.md`; the store
-texts and form answers are in `docs/play/`.
+## Easy to read
 
-Config at build time:
+Three text sizes, light or dark, and less motion if you like it calm. Every button says what it does.
 
-    flutter run --dart-define=CATALOG_URL=https://example.org/catalog.json
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/readme/settings.webp" width="270" alt="Settings in normal size: text size, language and the other choices"><br><sub>Normal</sub></td>
+<td align="center" valign="top"><img src="docs/readme/settings-large.webp" width="270" alt="The same Settings in extra large: bigger words and bigger buttons"><br><sub>Extra large</sub></td>
+</tr>
+</table>
+</div>
 
-Every pull request must pass `flutter analyze`, `flutter test` and `flutter build apk --debug`.
+<div align="center">
+<img src="docs/readme/languages.webp" width="800" alt="My mugs in Norwegian, Swedish and Finnish, each with another scene: a snowy yard, midsummer and a kitchen table"><br>
+<sub>Norsk, svenska, suomi</sub>
+</div>
 
-To look at the screens in a browser without a phone, see `docs/preview.md`. The pictures on this page are made by
-`tools/readme/`.
+## Your mugs stay yours
 
-## Removing a picture
+Your mugs, notes and photos are kept on your phone. The developer cannot see them. Save a copy when you want, and get
+your mugs back on a new phone.
 
-On a complaint, the maintainer drops the mug's `image` entry from the catalog and publishes a new catalog (new
-`version`, new SHA-256 in `manifest.json`). Phones fetch it on their daily check or from Settings, and the mug then
-shows its no-picture state. Then the pack is rebuilt without the file. For a quick stop of all pictures, set
-`images_enabled: false` in `manifest.json`. The steps are in `docs/SPEC.md`, section 4, "Removing a picture".
+The app has no analytics of its own. Google's ML Kit, which cuts the mug out of a picture, can send diagnostics to
+Google, but not your photos or your collection. The full story is in the [privacy policy](docs/privacy.md).
 
-## Contribute a mug photo
+## Do you have a good photo of a mug?
 
-Do you own an Arabia mug? A good photo of it helps everyone. The catalog pictures come from shops, and a shop can take
-a picture down at any time. A clear photo from a collector is a safety net: it can stand in for a missing picture, or
-replace a weak one, with your name on it: in the list below and in the catalog data now, and as "Photo: your
-name" on the mug page and the Thanks page from a coming app version. Nothing goes in automatically: the maintainer looks at every photo first.
+The catalog pictures come from shops and collector sites, and they can be taken down at any time. Your photo can stand
+in for a missing picture or replace a weak one. Your name goes with it: in the list below and in the catalog data now, and in
+the app from a coming version. The maintainer looks at every photo first.
 
 How to shoot it (the full guide is in [`docs/contributing/photos.md`](docs/contributing/photos.md)):
 
@@ -179,7 +122,7 @@ How to shoot it (the full guide is in [`docs/contributing/photos.md`](docs/contr
 
 Then [**send your photo with the form**](https://github.com/kxzl/mukihylly/issues/new?template=mug-photo.yml): drag the
 photo in, say which mug it is, give the name or nick you want shown, and tick the licence box. You need a free GitHub
-account and no other skills. You keep your copyright and license the photo under
+account. You keep your copyright and license the photo under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); you can ask for it to be removed at any time.
 
 ### Thank you, photographers
@@ -188,34 +131,27 @@ account and no other skills. You keep your copyright and license the photo under
 No contributed photos yet. Yours could be the first.
 <!-- photographers:end -->
 
-## Contributing
+## A fan project
 
-Contributions are welcome: bug reports, catalog corrections, translations and code.
+Mukihylly is an unofficial fan app. It is not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars.
+Moomin is a trademark of Moomin Characters Oy. The app uses no Moomin logo, and no Moomin name in its own name, icon or
+interface.
 
-- Open an issue or a pull request on GitHub: <https://github.com/kxzl/mukihylly>.
-- Have a mug on your shelf? [Contribute a photo of it](#contribute-a-mug-photo).
-- The maintainer keeps the source of truth on a private Forgejo server and syncs it to GitHub. Accepted pull requests are
-  merged there and appear on GitHub with the next sync.
-- Read `AGENTS.md` (rules for automated workers, and good rules for people too) and `docs/SPEC.md` first.
+Mug pictures in the app belong to their owners. **Is one of them yours, and you want it removed?**
+[Open an issue](https://github.com/kxzl/mukihylly/issues) and it is taken out of the catalog. Phones get the change
+at their next daily check, with no new app version. The steps are in [`docs/SPEC.md`](docs/SPEC.md), "Removing a picture".
 
-## Privacy
-
-No account, no ads, no analytics. The app sends nothing about you or your collection. Read the full policy (including
-what Google's ML Kit component does) in [`docs/privacy.md`](docs/privacy.md).
+The mugs on this page are invented. No real mug is shown.
 
 ## Support
 
-The app is free and has no ads or purchases. If you want to help, you can support the project through
-[GitHub Sponsors](https://github.com/sponsors/kxzl) (the Sponsor button on this repo). Donations are entirely
-optional and never unlock anything in the app.
+The app is free. If you want to help, you can sponsor it.
 
-What the money covers:
+<a href="https://github.com/sponsors/kxzl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/sponsor-dark.webp"><img src="docs/readme/sponsor.webp" height="60" alt="Become a sponsor on GitHub"></picture></a>
 
-- **The iPhone version.** Apple charges 99 USD a year to publish on the App Store. Sponsors make the iPhone app
-  possible.
-- **Google Play** (a one-time fee, already paid) and the hosting for the catalog and pictures.
+The money covers the hosting of the catalog and pictures, and the 99 USD a year that Apple asks for an iPhone version.
 
-## Thank you, sponsors
+### Thank you, sponsors
 
 <!-- sponsors:start -->
 Mukihylly is free. Sponsors cover the store fees and the hosting. Thank you!
@@ -225,10 +161,54 @@ No sponsors yet. You could be the first.
 [Become a sponsor](https://github.com/sponsors/kxzl). Sponsoring unlocks nothing in the app.
 <!-- sponsors:end -->
 
+---
+
+## For developers
+
+Mukihylly is a Flutter app with few dependencies on purpose. It should start fast, scroll well with 500 mugs and be small
+to download.
+
+- The catalog is a JSON file. The app loads it from an address set at build time and keeps it on the phone.
+- The camera match runs on the phone, with a small model that is downloaded when it is needed.
+- The scenes are layers of paper that slide as you scroll. The rules for the look are in the
+  [style guide](docs/design/style-guide.md).
+- What the app should do, and why: [`docs/SPEC.md`](docs/SPEC.md).
+
+### Build and test
+
+You need Flutter 3.50.1. For Android also the Android SDK and JDK 17 or newer, for iPhone a Mac with Xcode.
+
+    flutter pub get
+    flutter analyze
+    flutter test
+    flutter run                     # a connected device or an emulator
+    flutter build apk --debug
+
+Your own build shows a few invented sample mugs. For another catalog, name its address:
+
+    flutter run --dart-define=CATALOG_URL=https://example.org/manifest.json
+
+The Android application id is `no.slob.mukihylly`. It is permanent once the app is on Google Play.
+
+- [Screens in a browser, without a phone](docs/preview.md)
+- [Release builds and app size](docs/building.md)
+- [How the pictures on this page are made](tools/readme/README.md)
+
+### Contributing
+
+Bug reports, catalog corrections, translations and code are welcome:
+[open an issue](https://github.com/kxzl/mukihylly/issues) or a pull request.
+
+- Read [`AGENTS.md`](AGENTS.md) first. The rules are for automated workers, and good for people too.
+- Every pull request must pass `flutter analyze`, `flutter test` and `flutter build apk --debug`.
+- The main copy of the code is on a private server and is synced to GitHub. An accepted pull request is merged there and
+  shows up here with the next sync.
+- The app is built with the help of AI coding tools. A person reviews the work and decides.
+
 ## Licence
 
-The code is licensed under the GNU General Public License v3.0 (`LICENSE`), with one additional permission under its
-section 7: it may be combined with the Google libraries the app uses and passed on (`LICENSE-EXCEPTION.md`). The
+The code is licensed under the GNU General Public License v3.0 ([`LICENSE`](LICENSE)), with one additional permission under its
+section 7: it may be combined with the Google libraries the app uses and passed on ([`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md)). The
 licence covers the code only; mug pictures, Moomin names and artwork belong to their owners and are not covered.
 Photos that collectors contribute stay theirs and are licensed under CC BY 4.0, with the photographer's credit.
 That licence covers the photo only, not the mug's design or the Moomin artwork on it.

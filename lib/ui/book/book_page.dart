@@ -630,9 +630,13 @@ class _BookPageState extends State<BookPage>
                       alignment: Alignment.topCenter,
                       minHeight: size.height,
                       maxHeight: size.height,
-                      child: CustomPaint(
-                        size: size,
-                        painter: BookPrintPainter(widget.print, dark: dark),
+                      // The print is only its marks: the paper goes under.
+                      child: ColoredBox(
+                        color: colors.paper,
+                        child: CustomPaint(
+                          size: size,
+                          painter: BookPrintPainter(widget.print, dark: dark),
+                        ),
                       ),
                     ),
                   ),

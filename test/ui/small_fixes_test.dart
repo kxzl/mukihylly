@@ -30,6 +30,16 @@ void main() {
       final paper = find.byKey(const ValueKey('status-bar-paper'));
       expect(tester.getRect(paper).top, 0);
       expect(tester.getSize(paper).height, 28);
+      // Solid paper, not only its print: the scenery must not show through.
+      expect(
+        find.descendant(
+          of: paper,
+          matching: find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color.a == 1,
+          ),
+        ),
+        findsOneWidget,
+      );
     });
   }
 }

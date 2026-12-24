@@ -11,7 +11,7 @@ import 'thanks/link_block.dart';
 import 'thanks/text_card.dart';
 
 /// About: who made the app and what it is not, the picture notice, and the
-/// two links (source code, contact / report a picture). Each link also shows
+/// links (source code, contact / report a picture, e-mail). Each link also shows
 /// its address as selectable text, so it can be copied when no browser opens.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, this.openUrl = openInBrowser});
@@ -48,6 +48,14 @@ class AboutScreen extends StatelessWidget {
               url: AppConfig.reportUrl,
               openUrl: openUrl,
               index: 1,
+            ),
+            const SizedBox(height: AppSpacing.m),
+            LinkBlock(
+              label: Strings.aboutMail,
+              url: '${AppConfig.contactMailUri()}',
+              address: AppConfig.contactMail,
+              openUrl: openUrl,
+              index: 3,
             ),
             const SizedBox(height: AppSpacing.m),
             // The sponsors page: a thank-you, nothing is unlocked by it.

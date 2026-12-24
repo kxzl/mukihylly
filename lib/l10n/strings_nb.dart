@@ -548,4 +548,5 @@ const Map<String, String> stringsNb = {
   'removeLosesValue': 'Verdien du skrev inn',
   'findGetPictures': 'Hent krusbildene, {size}',
   'findPicturesNotNow': 'Ikke nå',
+  'aboutMail': 'Send oss en e-post',
 };

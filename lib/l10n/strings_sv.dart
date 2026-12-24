@@ -551,4 +551,5 @@ const Map<String, String> stringsSv = {
   'removeLosesValue': 'Värdet du skrev in',
   'findGetPictures': 'Hämta muggbilderna, {size}',
   'findPicturesNotNow': 'Inte nu',
+  'aboutMail': 'Skicka e-post till oss',
 };

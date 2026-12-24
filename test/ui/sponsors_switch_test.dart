@@ -71,7 +71,11 @@ void main() {
             .widgetList<LinkBlock>(find.byType(LinkBlock))
             .map((l) => l.url)
             .toList();
-        expect(links, [AppConfig.sourceUrl, AppConfig.reportUrl]);
+        expect(links, [
+          AppConfig.sourceUrl,
+          AppConfig.reportUrl,
+          '${AppConfig.contactMailUri()}',
+        ]);
       });
 
       testWidgets('the route', (tester) async {

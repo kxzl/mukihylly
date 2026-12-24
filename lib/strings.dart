@@ -1287,6 +1287,9 @@ abstract final class Strings {
   static String get aboutReport =>
       _t('aboutReport', 'Contact / report a picture');
 
+  /// About: heading line of the e-mail link.
+  static String get aboutMail => _t('aboutMail', 'Send us an e-mail');
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,

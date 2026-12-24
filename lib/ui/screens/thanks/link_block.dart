@@ -22,11 +22,15 @@ class LinkBlock extends StatelessWidget {
     required this.url,
     required this.openUrl,
     this.index = 0,
+    this.address,
   });
 
   final String label;
   final String url;
   final OpenUrl openUrl;
+
+  /// The address shown under the button, when it is not [url] itself.
+  final String? address;
 
   /// The place among its neighbours: seeds the cut of the button.
   final int index;
@@ -46,7 +50,7 @@ class LinkBlock extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         SelectableText(
-          url,
+          address ?? url,
           style: pencilLabelStyle(
             context,
             AppTextSizes.body,

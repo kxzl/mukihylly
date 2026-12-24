@@ -546,4 +546,5 @@ const Map<String, String> stringsFi = {
   'removeLosesValue': 'Kirjoittamasi arvo',
   'findGetPictures': 'Hae mukien kuvat, {size}',
   'findPicturesNotNow': 'Ei nyt',
+  'aboutMail': 'Lähetä meille sähköpostia',
 };

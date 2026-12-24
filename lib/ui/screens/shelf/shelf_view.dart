@@ -103,7 +103,7 @@ class _ShelfViewState extends State<ShelfView> {
       _rowsFor = catalog;
     }
     if (mugs.isEmpty) {
-      return const SliverToBoxAdapter(child: ShelfEmpty());
+      return SliverToBoxAdapter(child: ShelfEmpty(host: context));
     }
 
     return SliverMainAxisGroup(

@@ -18,7 +18,12 @@ import '../settings/backup_actions.dart';
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
 class ShelfEmpty extends StatelessWidget {
-  const ShelfEmpty({super.key});
+  const ShelfEmpty({super.key, required this.host});
+
+  /// The page this stands on. Bringing a copy back fills the shelf and takes
+  /// this widget away, so the message and Undo after it need a context that
+  /// stays.
+  final BuildContext host;
 
   /// The step is this wide at most, and the buttons are as wide.
   static const double _stepWidth = 312;
@@ -78,7 +83,7 @@ class ShelfEmpty extends StatelessWidget {
                   maxLines: 3,
                   primary: false,
                   index: 2,
-                  onPressed: () => importBackup(context),
+                  onPressed: () => importBackup(host),
                 ),
               ],
             ),

@@ -15,10 +15,10 @@ class PrintedRule extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: context.pencil.colors.inkSoft.withValues(
-      alpha: context.pencil.clear.on ? 1 : DetailBookTokens.ruleAlpha,
+      alpha: context.pencil.clear ? 1 : DetailBookTokens.ruleAlpha,
     ),
     child: SizedBox(
-      height: context.pencil.clear.on ? 1.5 : 1,
+      height: context.pencil.clear ? 1.5 : 1,
       width: double.infinity,
     ),
   );

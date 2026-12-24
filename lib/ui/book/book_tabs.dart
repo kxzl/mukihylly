@@ -260,9 +260,9 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
         child: ExcludeSemantics(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              style.clear.on ? AppSpacing.s : AppSpacing.xs,
+              style.clear ? AppSpacing.s : AppSpacing.xs,
               BookTokens.stripPop + 10,
-              style.clear.on ? AppSpacing.s : AppSpacing.xs,
+              style.clear ? AppSpacing.s : AppSpacing.xs,
               AppSpacing.s - 3,
             ),
             child: Column(
@@ -299,11 +299,7 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
                                 PencilIcon(
                                   item.glyph,
                                   size: icon,
-                                  ink: rise <= 0.5
-                                      ? c.ink
-                                      : style.clear.isPlain
-                                      ? c.paper
-                                      : c.noteInk,
+                                  ink: rise > 0.5 ? c.noteInk : c.ink,
                                 ),
                               ],
                             ),
@@ -325,7 +321,7 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
                     style: pencilLabelStyle(
                       context,
                       AppTextSizes.word,
-                      selected || style.clear.on ? c.ink : c.inkSoft,
+                      selected || style.clear ? c.ink : c.inkSoft,
                       weight: selected
                           ? AppFontWeights.title
                           : AppFontWeights.label,

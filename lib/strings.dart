@@ -360,9 +360,14 @@ abstract final class Strings {
   static String get themeDark => _t('themeDark', 'Dark');
   static String get themeDarkState => _t('themeDarkState', 'Night paper');
 
-  /// Settings row: the look for people who find it hard to see (samples only).
+  /// Settings row: the pencil look, or the Clear one for people who find it
+  /// hard to read. "High contrast" is what the phone calls it.
   static String get clearTitle => _t('clearTitle', 'Lines and letters');
+  static String get clearSystemState =>
+      _t('clearSystemState', 'High contrast when my phone asks for it');
   static String get clearOff => _t('clearOff', 'Normal');
+  static String get clearOffState =>
+      _t('clearOffState', 'Pencil lines, handwritten titles');
   static String get clearOn => _t('clearOn', 'Clear');
   static String get clearOnState =>
       _t('clearOnState', 'High contrast, plain letters');
@@ -1821,8 +1826,7 @@ abstract final class Strings {
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
   /// The same, on the screen for a camera that is refused or broken.
-  static String get scanChoosePhoto =>
-      _t('scanChoosePhoto', 'Choose a photo');
+  static String get scanChoosePhoto => _t('scanChoosePhoto', 'Choose a photo');
 
   /// Button that ends the scan session and shows what was added.
   static String get scanDone => _t('scanDone', 'Done');

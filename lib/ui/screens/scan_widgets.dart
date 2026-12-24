@@ -1033,6 +1033,7 @@ class _CutoutView extends StatefulWidget {
 
 class _CutoutViewState extends State<_CutoutView> {
   ui.Image? _image;
+  PictureRings? _rings;
   bool _gone = false;
 
   @override
@@ -1087,11 +1088,27 @@ class _CutoutViewState extends State<_CutoutView> {
   @override
   Widget build(BuildContext context) {
     final png = widget.png;
-    if (png != null) return Image.memory(png, fit: BoxFit.contain);
+    final clear = context.pencil.clear;
+    if (png != null) {
+      final picture = Image.memory(png, fit: BoxFit.contain);
+      if (!clear) return picture;
+      return PictureEdge(
+        image: MemoryImage(png),
+        side: PictureEdgePainter.large,
+        child: picture,
+      );
+    }
     final image = _image;
-    return image == null
-        ? const SizedBox.shrink()
-        : RawImage(image: image, fit: BoxFit.contain);
+    if (image == null) return const SizedBox.shrink();
+    final picture = RawImage(image: image, fit: BoxFit.contain);
+    if (!clear) return picture;
+    return CustomPaint(
+      foregroundPainter: PictureEdgePainter(
+        _rings ??= ringsOfPixels(widget.image!),
+        context.pencil.colors.ink,
+      ),
+      child: picture,
+    );
   }
 }
 

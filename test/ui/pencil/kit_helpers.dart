@@ -27,6 +27,7 @@ Future<void> pumpGallery(
   bool reduced = true,
   double dpr = 2,
   int page = 1,
+  bool clear = false,
 }) async {
   tester.view.physicalSize = kitPage * dpr;
   tester.view.devicePixelRatio = dpr;
@@ -37,7 +38,9 @@ Future<void> pumpGallery(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: dark ? AppTheme.dark : AppTheme.light,
+      theme: clear
+          ? (dark ? AppTheme.clearDark : AppTheme.clearLight)
+          : (dark ? AppTheme.dark : AppTheme.light),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
         child: child!,

@@ -78,9 +78,9 @@ class SeriesMugPiece extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => _piece(context, context.pencil.clear);
+  Widget build(BuildContext context) => _piece(context.pencil.clear);
 
-  Widget _piece(BuildContext context, ClearLook clear) => PencilPressable(
+  Widget _piece(bool clear) => PencilPressable(
     onTap: onTap,
     semanticLabel: look.spoken(mug),
     builder: (context, press, lift, focused) => ExcludeSemantics(
@@ -104,20 +104,14 @@ class SeriesMugPiece extends StatelessWidget {
                   ),
                 ),
               ),
-              if (clear.on && !look.owned && look.known)
-                clear.isPlain
-                    ? Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: PencilPopUp.mugSlotRoom + size * .1,
-                        child: const Center(child: _MissingWord()),
-                      )
-                    : const Positioned(
-                        left: 0,
-                        bottom: PencilPopUp.mugSlotRoom - 2,
-                        child: _Empty(),
-                      ),
-              if (clear.on && look.wished && !look.owned)
+              if (clear && !look.owned && look.known)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Center(child: MissingWord()),
+                ),
+              if (clear && look.wished && !look.owned)
                 const Positioned(top: -6, right: 0, child: _Heart())
               else if (look.owned || look.wished)
                 Positioned(
@@ -214,15 +208,17 @@ class SeriesSigns extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           sign(const _Tick(), Strings.youHaveIt),
-          sign(
-            context.pencil.clear == ClearLook.book
-                ? const _Empty()
-                : const PencilIcon(
-                    PencilGlyph.missing,
-                    size: HomeBookTokens.seriesBadge,
-                  ),
-            Strings.isMissing,
-          ),
+          // In the Clear look the sign on the mug is the word itself.
+          if (context.pencil.clear)
+            const MissingWord()
+          else
+            sign(
+              const PencilIcon(
+                PencilGlyph.missing,
+                size: HomeBookTokens.seriesBadge,
+              ),
+              Strings.isMissing,
+            ),
           sign(const _Heart(), Strings.iWantIt),
         ],
       ),
@@ -237,35 +233,26 @@ class _Tick extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _disc(
     context,
-    rim: context.pencil.clear.on
+    rim: context.pencil.clear
         ? context.pencil.colors.ink
         : context.pencil.colors.card,
     child: const YesTick(size: HomeBookTokens.seriesBadge - 4),
   );
 }
 
-/// Clear look A: the place of the tick, empty.
-class _Empty extends StatelessWidget {
-  const _Empty();
-
-  @override
-  Widget build(BuildContext context) => _disc(
-    context,
-    rim: context.pencil.colors.ink,
-    width: 4,
-    child: const SizedBox.shrink(),
-  );
-}
-
-/// Clear look B: the word on the mug.
-class _MissingWord extends StatelessWidget {
-  const _MissingWord();
+/// The Clear look: the word itself on a missing mug.
+class MissingWord extends StatelessWidget {
+  const MissingWord({super.key});
 
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
-    return ColoredBox(
-      color: c.ink,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.ink,
+        // A paper rim, so it stands out on a black mug and on the plank.
+        border: Border.all(color: c.paper, width: 1.5),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         child: FittedBox(
@@ -304,7 +291,6 @@ class _Heart extends StatelessWidget {
 Widget _disc(
   BuildContext context, {
   required Color rim,
-  double width = 1.5,
   required Widget child,
 }) => Container(
   width: HomeBookTokens.seriesBadge,
@@ -313,7 +299,7 @@ Widget _disc(
   decoration: BoxDecoration(
     shape: BoxShape.circle,
     color: context.pencil.colors.card,
-    border: Border.all(color: rim, width: width),
+    border: Border.all(color: rim, width: 1.5),
   ),
   child: child,
 );

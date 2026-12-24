@@ -432,7 +432,7 @@ extension PencilShadowInk on PencilStyle {
   );
 
   /// What shows under a paper tag you can pull (see [PencilPopUp.tagShadow]).
-  Color get tagEdge => clear.on
+  Color get tagEdge => clear
       ? PencilTokens.clearTagEdge
       : isDark
       ? colors.pencil

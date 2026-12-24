@@ -1,4 +1,4 @@
-// The normal look must work without colour. Every pair of colours whose
+// Every look must work without colour. Every pair of colours whose
 // difference says something, or that a sign needs to be seen, is checked as
 // drawn, in the three kinds of colour blindness at full strength and in grey,
 // in light and dark. Simulation: Machado, Oliveira and Fernandes, "A
@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/pencil/pencil_painters.dart';
 
 const _sights = <String, List<List<double>>>{
   'normal': [
@@ -54,7 +55,12 @@ Color see(String sight, Color colour) {
   double row(List<double> m) =>
       _encode(m[0] * rgb[0] + m[1] * rgb[1] + m[2] * rgb[2]);
   final m = _sights[sight]!;
-  return Color.from(alpha: 1, red: row(m[0]), green: row(m[1]), blue: row(m[2]));
+  return Color.from(
+    alpha: 1,
+    red: row(m[0]),
+    green: row(m[1]),
+    blue: row(m[2]),
+  );
 }
 
 /// WCAG 2 contrast ratio of two opaque colours.
@@ -135,6 +141,8 @@ void main() {
   for (final (mode, theme) in [
     ('light', AppTheme.light),
     ('dark', AppTheme.dark),
+    ('Clear light', AppTheme.clearLight),
+    ('Clear dark', AppTheme.clearDark),
   ]) {
     final style = theme.extension<PencilStyle>()!;
     final c = style.colors;
@@ -144,11 +152,19 @@ void main() {
     // The faces of the paper tags (`TagButtonPainter`).
     final other = c.card;
     final main = on(c.primary, style.primaryWash, c.card);
-    final chosen = on(c.lavender, style.chipWash, c.card);
+    final chosen = style.clear ? c.ink : on(c.lavender, style.chipWash, c.card);
+    final onChosen = TagButtonPainter.ink(style, TagLook.chosen);
+    final missing = style.clear ? 1.0 : HomeBookTokens.missingLine;
+    // The Clear look asks more: edges and signs 4.5:1, words 7:1.
+    final edge = style.clear ? 4.5 : 3.0, word = style.clear ? 7.0 : 4.5;
     // The paper a sign can stand on: at night also the lit middle.
-    final papers = [c.paper, c.card, if (style.isDark) LampTokens.steps.last];
+    final papers = [
+      c.paper,
+      c.card,
+      if (style.isDark && !style.clear) LampTokens.steps.last,
+    ];
     Color line(Color under) => on(c.ink, style.lineAlpha, under);
-    Color dashes(Color under) => on(c.ink, HomeBookTokens.missingLine, under);
+    Color dashes(Color under) => on(c.ink, missing, under);
 
     // Two looks that mean different things. Beside the colour each has a
     // second sign, named here; the colours still have to differ by
@@ -166,16 +182,16 @@ void main() {
         'outline of a button, field or card, paper $i': (
           line(paper),
           paper,
-          3,
+          edge,
         ),
-        'dashed line of a missing mug, paper $i': (dashes(paper), paper, 3),
-        'green disc of "You have it", paper $i': (c.spruce, paper, 3),
+        'dashed line of a missing mug, paper $i': (dashes(paper), paper, edge),
+        'green disc of "You have it", paper $i': (c.spruce, paper, edge),
       },
-      'tick on the green disc': (c.paper, c.spruce, 3),
-      'words on the main tag': (style.onPrimaryWash, main, 4.5),
-      'words on the other tag': (c.ink, other, 4.5),
-      'words on the chosen tag': (c.ink, chosen, 4.5),
-      'check mark on the chosen tag': (c.ink, chosen, 3),
+      'tick on the green disc': (c.paper, c.spruce, edge),
+      'words on the main tag': (style.onPrimaryWash, main, word),
+      'words on the other tag': (c.ink, other, word),
+      'words on the chosen tag': (onChosen, chosen, word),
+      'check mark on the chosen tag': (onChosen, chosen, edge),
     };
 
     for (final sight in _sights.keys) {
@@ -188,8 +204,7 @@ void main() {
       });
 
       test('$mode, $sight: signs, lines and words stand out', () {
-        for (final MapEntry(key: what, value: (a, b, least))
-            in signs.entries) {
+        for (final MapEntry(key: what, value: (a, b, least)) in signs.entries) {
           expect(
             contrast(see(sight, a), see(sight, b)),
             greaterThanOrEqualTo(least),

@@ -115,7 +115,7 @@ class PicturesScreen extends StatelessWidget {
   );
 }
 
-/// Look: scenery, light or dark, motion.
+/// Look: scenery, light or dark, lines and letters, motion.
 class LookScreen extends StatelessWidget {
   const LookScreen({super.key});
 
@@ -159,19 +159,21 @@ class LookScreen extends StatelessWidget {
           value: settings.theme,
           onChanged: (v) => store.updateSettings((s) => s.copyWith(theme: v)),
         ),
-        // Only in the samples of the clear look, where nothing is saved yet.
-        if (ClearLook.current.on)
-          SettingRow<int>(
-            title: Strings.clearTitle,
-            state: Strings.clearOnState,
-            options: [
-              SegmentOption(0, Strings.themeSystem),
-              SegmentOption(1, Strings.clearOff),
-              SegmentOption(2, Strings.clearOn),
-            ],
-            value: 2,
-            onChanged: (_) {},
-          ),
+        SettingRow<ClearSetting>(
+          title: Strings.clearTitle,
+          state: switch (settings.clear) {
+            ClearSetting.system => Strings.clearSystemState,
+            ClearSetting.normal => Strings.clearOffState,
+            ClearSetting.clear => Strings.clearOnState,
+          },
+          options: [
+            SegmentOption(ClearSetting.system, Strings.themeSystem),
+            SegmentOption(ClearSetting.normal, Strings.clearOff),
+            SegmentOption(ClearSetting.clear, Strings.clearOn),
+          ],
+          value: settings.clear,
+          onChanged: (v) => store.updateSettings((s) => s.copyWith(clear: v)),
+        ),
         SettingRow<MotionSetting>(
           title: Strings.motionTitle,
           state: switch (settings.motion) {

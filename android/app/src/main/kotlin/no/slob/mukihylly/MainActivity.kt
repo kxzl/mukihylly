@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.tasks.Tasks
@@ -45,11 +46,11 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(folderCopy::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/phone_settings")
             .setMethodCallHandler { call, result ->
-                if (call.method != "openAppSettings") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
+                when (call.method) {
+                    "openAppSettings" -> result.success(openAppSettings())
+                    "highContrastText" -> result.success(highContrastText())
+                    else -> result.notImplemented()
                 }
-                result.success(openAppSettings())
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/segmenter")
             .setMethodCallHandler { call, result -> segment(call, result) }
@@ -195,6 +196,11 @@ class MainActivity : FlutterActivity() {
             result.error("segmenter", "The activity is closing.", null)
         }
     }
+
+    /** The phone's "High contrast text". Apps may ask from Android 16 (API 36); older phones say no. */
+    private fun highContrastText(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            getSystemService(AccessibilityManager::class.java)?.isHighContrastTextEnabled == true
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {

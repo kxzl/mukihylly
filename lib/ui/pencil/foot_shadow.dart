@@ -18,7 +18,7 @@ void paintFootShadow(
   required double y,
 }) {
   final w = right - left;
-  if (w <= 0 || style.clear.isPlain) return;
+  if (w <= 0) return;
   final reach = w * 0.2;
   final h = (w * 0.085).clamp(2.5, 11.0);
   final shape = Path()

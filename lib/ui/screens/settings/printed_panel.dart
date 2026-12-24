@@ -23,7 +23,7 @@ class PrintedPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
     final note = tint;
-    if (context.pencil.clear.on && note != null) {
+    if (context.pencil.clear && note != null) {
       // White, with a thick bar at the start: not a frame, so not a button.
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -59,7 +59,7 @@ class PrintedRule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
-    final clear = context.pencil.clear.on;
+    final clear = context.pencil.clear;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: space),
       child: ExcludeSemantics(

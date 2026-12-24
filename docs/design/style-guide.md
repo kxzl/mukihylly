@@ -65,6 +65,29 @@ that changes nothing always comes first. Back and a tap outside do the same as t
 
 Where another section says pill, pull-tab, printed chip or dashed chip, this section wins.
 
+## Clear: high contrast and plain letters (owner, 2026-12-24)
+
+A second look for people who find the pencil book hard to read: the same book, in black on white (or white on black).
+Settings, Look, "Lines and letters": System, Normal, Clear. System is Clear when the phone asks for high contrast.
+A page gets it from the theme (`AppTheme.clearLight`, `clearDark`), so a page that follows this guide needs no code of
+its own. Where the drawing itself must differ, ask `context.pencil.clear`.
+
+- **Contrast.** Words 7:1, edges of controls and signs 4.5:1. Take colours from `context.pencil.colors`; a new pair goes
+  into `test/theme/clear_look_test.dart` and `colour_blind_test.dart`.
+- **Paper.** White or black, with no print, grain, lamp pool or note tint. A tinted panel is a thick bar at its start.
+- **Lines.** One firm line, 1.8 times as wide (`PencilStyle.lineScale`), no gaps. Write no thin or half-transparent line.
+- **Letters.** Nunito only. Take titles from `sectionTitle`, `PencilSignTitle` or the text theme, never the hand font by name.
+- **Chosen** is a filled tag with a check mark, not a tint.
+- **Mugs.** `MugImage` draws an edge round every cut-out, so white china shows on white. A missing mug carries the word
+  "Missing" (`MissingWord`) and the line at the top shows the same slip. On the small steps of Overview a missing mug is an
+  empty dashed mug, the sign of the Missing tab.
+- **On the camera** the light outline and the shutter have a dark line round them.
+- **Kept:** the scene, washed 35 % towards the paper, the pets, the torn strip and the paper tags. The steam over the big
+  mug is gone.
+
+Look at a new page in Clear, light and dark, and run its tests once with `CLEAR_LOOK=1 flutter test <file>`: the phone of
+the test then asks for high contrast.
+
 ## Hybrid pencil kit (2026-12-09)
 
 The owner chose the hybrid direction of the art director's page "Mukihylly art direction, 2026-12-09" (experiment

@@ -731,14 +731,12 @@ class _Picture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.pencil.colors;
-    final wash = context.pencil.clear.sceneWash;
     return RepaintBoundary(
       child: Image(
         image: image,
         // The clear look: a calmer scene, washed towards the paper on the
         // image paint itself (no layer).
-        color: wash == 0 ? null : colors.paper.withValues(alpha: wash),
+        color: context.pencil.sceneWash,
         colorBlendMode: BlendMode.srcATop,
         fit: fit,
         opacity: opacity,

@@ -7,6 +7,10 @@ enum ThemeSetting { system, light, dark }
 /// reduced-motion request from the phone, [reduced] always uses the 150 ms fade.
 enum MotionSetting { system, full, reduced }
 
+/// "Lines and letters". [clear] is high contrast and plain letters, [normal]
+/// the pencil look. [system] is clear when the phone asks for high contrast.
+enum ClearSetting { system, normal, clear }
+
 /// How big text, icons and buttons are. [normal] is the large default for
 /// older eyes; the other steps multiply it. The phone's own font size still
 /// applies on top (see `UiScale`).
@@ -52,6 +56,7 @@ class AppSettings {
   const AppSettings({
     this.theme = ThemeSetting.system,
     this.motion = MotionSetting.system,
+    this.clear = ClearSetting.system,
     this.uiSize = UiSize.normal,
     this.homeView = HomeView.shelf,
     this.sort = SortOrder.name,
@@ -88,6 +93,7 @@ class AppSettings {
     return AppSettings(
       theme: pick(ThemeSetting.values, 'theme', ThemeSetting.system),
       motion: pick(MotionSetting.values, 'motion', MotionSetting.system),
+      clear: pick(ClearSetting.values, 'clear', ClearSetting.system),
       uiSize: pick(UiSize.values, 'uiSize', UiSize.normal),
       homeView: pick(HomeView.values, 'homeView', HomeView.shelf),
       sort: pick(SortOrder.values, 'sort', SortOrder.name),
@@ -122,6 +128,9 @@ class AppSettings {
 
   final ThemeSetting theme;
   final MotionSetting motion;
+
+  /// "Lines and letters": the pencil look or the Clear one.
+  final ClearSetting clear;
 
   /// "Text and button size": how big the whole interface is.
   final UiSize uiSize;
@@ -163,6 +172,7 @@ class AppSettings {
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
+    ClearSetting? clear,
     UiSize? uiSize,
     HomeView? homeView,
     SortOrder? sort,
@@ -179,6 +189,7 @@ class AppSettings {
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
+    clear: clear ?? this.clear,
     uiSize: uiSize ?? this.uiSize,
     homeView: homeView ?? this.homeView,
     sort: sort ?? this.sort,
@@ -197,6 +208,7 @@ class AppSettings {
   Map<String, dynamic> toJson() => {
     'theme': theme.name,
     'motion': motion.name,
+    'clear': clear.name,
     'uiSize': uiSize.name,
     'homeView': homeView.name,
     'sort': sort.name,
@@ -217,6 +229,7 @@ class AppSettings {
       other is AppSettings &&
       other.theme == theme &&
       other.motion == motion &&
+      other.clear == clear &&
       other.uiSize == uiSize &&
       other.homeView == homeView &&
       other.sort == sort &&
@@ -235,6 +248,7 @@ class AppSettings {
   int get hashCode => Object.hash(
     theme,
     motion,
+    clear,
     uiSize,
     homeView,
     sort,

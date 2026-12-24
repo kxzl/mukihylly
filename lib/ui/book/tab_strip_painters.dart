@@ -45,21 +45,6 @@ class TornStripPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final c = style.colors;
-    if (style.clear.isPlain) {
-      final poly = cutRect(
-        Rect.fromLTRB(
-          2,
-          topInset + tearRoom,
-          size.width - 3.5,
-          size.height - 3.5,
-        ),
-        10,
-        seed,
-      );
-      canvas.drawPath(polygonPath(poly), Paint()..color = c.card);
-      outline(canvas, poly);
-      return polygonPath(poly);
-    }
     final l = 2.0, r = size.width - 3.5;
     final top = topInset + tearRoom;
     final bot = size.height - 3.5;
@@ -119,7 +104,7 @@ class TornStripPainter extends PencilPiecePainter {
     // Pencil only on the cut edges.
     _line(canvas, cut, c.ink, seed + 3);
     // White paper on a white page: the torn edge needs its line too.
-    if (style.clear.on) _line(canvas, tear, c.ink, seed + 5);
+    if (style.clear) _line(canvas, tear, c.ink, seed + 5);
     return body;
   }
 
@@ -160,7 +145,7 @@ class TornStripPainter extends PencilPiecePainter {
         wobbled(dense, s, 0.7),
         PencilTokens.frameLineWidth * style.lineScale,
         seed: s,
-        minF: style.clear.on ? .8 : PencilTokens.taperMin,
+        minF: style.clear ? .8 : PencilTokens.taperMin,
       ),
       Paint()..color = color.withValues(alpha: style.lineAlpha),
     );
@@ -218,11 +203,11 @@ class StickerDiscPainter extends PencilPiecePainter {
     final centre = Offset((size.width - 1) / 2, (size.height - 1) / 2);
     final outerR = size.shortestSide / 2 - 2;
     final innerR = outerR - BookTokens.dieCutMargin;
-    final outer = cutOval(
+    final outer = scissorOval(
       Rect.fromCircle(center: centre, radius: outerR),
       seed,
     );
-    final inner = cutOval(
+    final inner = scissorOval(
       Rect.fromCircle(center: centre, radius: innerR),
       seed + 1,
     );
@@ -231,15 +216,12 @@ class StickerDiscPainter extends PencilPiecePainter {
       fill,
       Paint()..color = style.isDark ? Color.lerp(c.card, c.ink, 0.18)! : c.card,
     );
-    canvas.drawPath(
-      polygonPath(inner),
-      Paint()..color = style.clear.isPlain ? c.ink : c.noteFill(tint),
-    );
+    canvas.drawPath(polygonPath(inner), Paint()..color = c.noteFill(tint));
     pencilHatch(
       canvas,
       region: PencilRegion([
         inner,
-        cutOval(
+        scissorOval(
           Rect.fromCircle(center: centre, radius: innerR - band),
           seed + 2,
         ),

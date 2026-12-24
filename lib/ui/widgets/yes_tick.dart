@@ -17,12 +17,7 @@ class YesTick extends StatelessWidget {
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(
-          painter: YesPainter(
-            context.pencil.clear.isPlain ? c.ink : c.spruce,
-            c.paper,
-          ),
-        ),
+        child: CustomPaint(painter: YesPainter(c.spruce, c.paper)),
       ),
     );
   }

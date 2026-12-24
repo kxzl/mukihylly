@@ -144,7 +144,7 @@ class _SignSlip extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.card,
-          border: context.pencil.clear.on
+          border: context.pencil.clear
               ? Border.all(color: colors.ink, width: 2)
               : null,
         ),
@@ -435,7 +435,6 @@ class BookGutter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.pencil.clear.isPlain) return const SizedBox.shrink();
     return IgnorePointer(
       child: CustomPaint(
         size: Size(width, double.infinity),
@@ -478,7 +477,6 @@ class PageStackEdge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.pencil.clear.isPlain) return const SizedBox.shrink();
     return IgnorePointer(
       child: CustomPaint(
         size: Size.infinite,

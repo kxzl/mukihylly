@@ -46,6 +46,7 @@ import '../widgets/mug_outline.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
+import '../widgets/picture_rings.dart';
 import '../widgets/suggested_price.dart';
 import 'missing/missing_filters.dart';
 import 'scan_summary_screen.dart';

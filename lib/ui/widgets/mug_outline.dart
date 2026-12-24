@@ -28,6 +28,8 @@ class MugOutline extends StatelessWidget {
         painter: MugOutlinePainter(
           color: color ?? palette.cream,
           strokeWidth: AppSizes.outlineStroke,
+          // On a white table a light line needs a dark one round it.
+          halo: context.pencil.clear ? palette.inkFixed : null,
         ),
       ),
     );
@@ -36,7 +38,14 @@ class MugOutline extends StatelessWidget {
 
 /// Paints the mug outline into its whole [Size].
 class MugOutlinePainter extends CustomPainter {
-  const MugOutlinePainter({required this.color, required this.strokeWidth});
+  const MugOutlinePainter({
+    required this.color,
+    required this.strokeWidth,
+    this.halo,
+  });
+
+  /// A wider line under the line, or null for none.
+  final Color? halo;
 
   final Color color;
   final double strokeWidth;
@@ -85,11 +94,18 @@ class MugOutlinePainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
+    if (halo case final under?) {
+      final wide = Paint.from(paint)
+        ..color = under
+        ..strokeWidth = strokeWidth * 2;
+      canvas.drawPath(body(size), wide);
+      canvas.drawPath(handle(size), wide);
+    }
     canvas.drawPath(body(size), paint);
     canvas.drawPath(handle(size), paint);
   }
 
   @override
   bool shouldRepaint(MugOutlinePainter old) =>
-      old.color != color || old.strokeWidth != strokeWidth;
+      old.color != color || old.strokeWidth != strokeWidth || old.halo != halo;
 }

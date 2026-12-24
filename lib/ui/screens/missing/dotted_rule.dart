@@ -15,7 +15,7 @@ class DottedRule extends StatelessWidget {
       size: const Size(double.infinity, HomeBookTokens.ruleDot),
       painter: DottedRulePainter(
         context.pencil.colors.pencil,
-        strong: context.pencil.clear.on,
+        strong: context.pencil.clear,
       ),
     ),
   );

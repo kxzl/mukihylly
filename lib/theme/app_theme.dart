@@ -944,16 +944,12 @@ extension AppThemeContext on BuildContext {
 
 /// The flat theme: paper surface, Cottage palette, stickers, no shadows.
 abstract final class AppTheme {
-  /// The themes of the look of the moment ([ClearLook.current]).
-  static ThemeData get light => _light[ClearLook.current.index];
-  static ThemeData get dark => _dark[ClearLook.current.index];
+  static final ThemeData light = _build(PencilStyle.light);
+  static final ThemeData dark = _build(PencilStyle.dark);
 
-  static final List<ThemeData> _light = [
-    for (final look in ClearLook.values) _build(Brightness.light, look),
-  ];
-  static final List<ThemeData> _dark = [
-    for (final look in ClearLook.values) _build(Brightness.dark, look),
-  ];
+  /// The Clear look: high contrast and plain letters.
+  static final ThemeData clearLight = _build(PencilStyle.clearLight);
+  static final ThemeData clearDark = _build(PencilStyle.clearDark);
 
   static const double _flat = 0;
   static const WidgetStatePropertyAll<double> _flatButton =
@@ -999,12 +995,12 @@ abstract final class AppTheme {
     );
   }
 
-  static TextTheme _text(AppColors c, ClearLook look) {
+  static TextTheme _text(AppColors c, {required bool clear}) {
     // Hand-lettered: the big numbers, the headline and the page and note titles.
     TextStyle hand(double size, Color color, {double? height}) => TextStyle(
-      fontFamily: look.on ? AppFonts.body : AppFonts.hand,
+      fontFamily: clear ? AppFonts.body : AppFonts.hand,
       fontSize: size,
-      fontWeight: look.on ? AppFontWeights.title : AppFontWeights.hand,
+      fontWeight: clear ? AppFontWeights.title : AppFontWeights.hand,
       height: height,
       color: color,
     );
@@ -1033,11 +1029,12 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData _build(Brightness brightness, ClearLook look) {
-    final isDark = brightness == Brightness.dark;
-    final c = ClearColors.of(look, dark: isDark);
+  static ThemeData _build(PencilStyle pencil) {
+    final isDark = pencil.isDark;
+    final brightness = isDark ? Brightness.dark : Brightness.light;
+    final c = pencil.colors;
     final sticker = isDark ? AppSticker.dark : AppSticker.light;
-    final text = _text(c, look);
+    final text = _text(c, clear: pencil.clear);
 
     const padding = WidgetStatePropertyAll<EdgeInsetsGeometry>(
       EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -1046,7 +1043,6 @@ abstract final class AppTheme {
     // Only the pages of Flutter itself (the calendar, the licences) use these.
     // They follow the paper tags of the kit: red for the main action, white for
     // another, both straight with a pencil line.
-    final pencil = PencilStyle.of(look, dark: isDark);
     final tag = WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.s)),
@@ -1205,7 +1201,7 @@ abstract final class AppTheme {
 /// kit"). All lengths are logical pixels (dp), angles degrees, alphas 0 to 1.
 /// The same in light and dark; what differs per theme is in [PencilStyle].
 abstract final class PencilTokens {
-  /// Under a paper tag in the samples of the clear look.
+  /// Under a paper tag in the Clear look.
   static const Color clearTagEdge = Color(0xFF7A7A7A);
 
   // The pencil line (from experiment 01, calm variant A).
@@ -1779,12 +1775,13 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     required this.chipWash,
     required this.tagWash,
     required this.badgeWash,
-    this.clear = ClearLook.off,
+    this.clear = false,
     this.lineScale = 1,
   });
 
-  /// The look for people who find it hard to see, or off.
-  final ClearLook clear;
+  /// True for the Clear look: high contrast and plain letters (style guide,
+  /// "Clear").
+  final bool clear;
 
   /// Every pencil outline is this much wider.
   final double lineScale;
@@ -1836,15 +1833,18 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
 
   /// The rough paper fibre under a torn edge (the bottom bar): white by day,
   /// the paper-edge colour at night.
-  Color get tearFibre => clear.on
+  Color get tearFibre => clear
       ? colors.card
       : isDark
       ? edge
       : const Color(0xFFFFFFFF);
 
   /// The hatch alpha [a] for this theme.
-  double hatch(double a) =>
-      clear.isPlain ? 0 : (a + hatchBoost).clamp(0.0, 1.0);
+  double hatch(double a) => (a + hatchBoost).clamp(0.0, 1.0);
+
+  /// What the scene pictures are washed with in the Clear look, on the image
+  /// paint itself: a calmer scene. Null for none.
+  Color? get sceneWash => clear ? colors.paper.withValues(alpha: .35) : null;
 
   /// A darker tone of [c] for hatching and the sliver under colour.
   static Color under(Color c) => Color.from(
@@ -1910,16 +1910,16 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   }
 
   /// Label colour on the primary wash: ink by day, cream at night.
-  Color get onPrimaryWash => isDark || clear.on ? colors.onPrimary : colors.ink;
+  Color get onPrimaryWash => isDark || clear ? colors.onPrimary : colors.ink;
 
   /// A section title (art pass, finding 5): Patrick Hand 22 in ink. Put it
   /// [AppSpacing.sectionAbove] below what comes before and
   /// [AppSpacing.sectionBelow] above what follows, or use
   /// `PencilSectionTitle`, which does both.
   TextStyle get sectionTitle => TextStyle(
-    fontFamily: clear.on ? AppFonts.body : AppFonts.hand,
-    fontSize: clear.on ? AppTextSizes.title : AppTextSizes.section,
-    fontWeight: clear.on ? AppFontWeights.title : AppFontWeights.hand,
+    fontFamily: clear ? AppFonts.body : AppFonts.hand,
+    fontSize: clear ? AppTextSizes.title : AppTextSizes.section,
+    fontWeight: clear ? AppFontWeights.title : AppFontWeights.hand,
     height: 1.1,
     color: kDebugMode && debugPencilHideText
         ? AppColors.transparent
@@ -1962,12 +1962,15 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     badgeWash: 0.92,
   );
 
-  static PencilStyle _clear(ClearLook look, {required bool dark}) =>
+  static final PencilStyle clearLight = _clear(ClearColors.light, dark: false);
+  static final PencilStyle clearDark = _clear(ClearColors.dark, dark: true);
+
+  static PencilStyle _clear(AppColors colors, {required bool dark}) =>
       PencilStyle(
         isDark: dark,
-        colors: ClearColors.of(look, dark: dark),
-        clear: look,
-        lineScale: look.isPlain ? 2.1 : 1.8,
+        colors: colors,
+        clear: true,
+        lineScale: 1.8,
         lineAlpha: 1,
         // One firm line, no grain, no specks.
         secondPassAlpha: 0,
@@ -1982,18 +1985,6 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
         tagWash: .3,
         badgeWash: 1,
       );
-
-  static final List<PencilStyle> _clears = [
-    for (final look in [ClearLook.book, ClearLook.plain]) ...[
-      _clear(look, dark: false),
-      _clear(look, dark: true),
-    ],
-  ];
-
-  /// The one style of [look]: the cache keys on the instance.
-  static PencilStyle of(ClearLook look, {required bool dark}) => look.on
-      ? _clears[(look.index - 1) * 2 + (dark ? 1 : 0)]
-      : (dark ? PencilStyle.dark : PencilStyle.light);
 
   @override
   PencilStyle copyWith({AppColors? colors}) => PencilStyle(
@@ -2036,41 +2027,13 @@ extension PencilThemeContext on BuildContext {
 /// can measure the pixels behind it. Honoured in debug builds only.
 bool debugPencilHideText = false;
 
-/// Samples of a look for people who find it hard to read or see contrast
-/// (branch design/clear-look), for the owner to choose from. Not for the app
-/// yet: nothing sets [ClearLook.current] outside the picture test.
-enum ClearLook {
-  /// The normal look of the book.
-  off,
-
-  /// A: the book in black on white: thick drawn lines, plain bold letters, a
-  /// calmer scene. Pets, the torn strip and the paper tags stay.
-  book,
-
-  /// B: as plain and strong as possible: straight lines, no shadows, no
-  /// decoration, the scene only a pale picture.
-  plain;
-
-  /// The look of the whole app.
-  static ClearLook current = ClearLook.off;
-
-  bool get on => this != ClearLook.off;
-  bool get isPlain => this == ClearLook.plain;
-
-  /// How strongly the scene pictures are washed towards the paper.
-  double get sceneWash => switch (this) {
-    ClearLook.off => 0,
-    ClearLook.book => .35,
-    ClearLook.plain => .62,
-  };
-}
-
-/// The palettes of [ClearLook].
+/// The palettes of the Clear look: black on white, and white on black. Words
+/// reach 7:1, edges and signs 4.5:1 (`test/theme/clear_look_test.dart`).
 abstract final class ClearColors {
   static const Color _white = Color(0xFFFFFFFF);
   static const Color _black = Color(0xFF000000);
 
-  static final AppColors bookLight = AppColors.light.copyWith(
+  static final AppColors light = AppColors.light.copyWith(
     paper: _white,
     card: _white,
     card2: const Color(0xFFE4E4E4),
@@ -2106,7 +2069,7 @@ abstract final class ClearColors {
     paperEdge: const Color(0xFF8C8C8C),
   );
 
-  static final AppColors bookDark = AppColors.dark.copyWith(
+  static final AppColors dark = AppColors.dark.copyWith(
     paper: _black,
     card: _black,
     card2: const Color(0xFF333333),
@@ -2140,24 +2103,4 @@ abstract final class ClearColors {
     sceneDim: const Color(0x99000000),
     paperEdge: const Color(0xFF8C8C8C),
   );
-
-  static final AppColors plainLight = bookLight.copyWith(
-    noteLamp: _white,
-    noteLavender: _white,
-    noteSpruce: _white,
-    noteHeart: _white,
-  );
-
-  static final AppColors plainDark = bookDark.copyWith(
-    noteLamp: _black,
-    noteLavender: _black,
-    noteSpruce: _black,
-    noteHeart: _black,
-  );
-
-  static AppColors of(ClearLook look, {required bool dark}) => switch (look) {
-    ClearLook.off => dark ? AppColors.dark : AppColors.light,
-    ClearLook.book => dark ? bookDark : bookLight,
-    ClearLook.plain => dark ? plainDark : plainLight,
-  };
 }

@@ -277,6 +277,14 @@ void main() {
     testWidgets('theme, motion, opens with, sort and currency', (tester) async {
       final store = await pumpApp(tester, route: AppRoutes.look);
 
+      expect(find.text(Strings.clearSystemState), findsOneWidget);
+      await pick(tester, Strings.clearTitle, Strings.clearOn);
+      expect(store.value.settings.clear, ClearSetting.clear);
+      expect(find.text(Strings.clearOnState), findsOneWidget);
+      await pick(tester, Strings.clearTitle, Strings.clearOff);
+      expect(store.value.settings.clear, ClearSetting.normal);
+      expect(find.text(Strings.clearOffState), findsOneWidget);
+
       await pick(tester, Strings.themeTitle, Strings.themeDark);
       expect(store.value.settings.theme, ThemeSetting.dark);
       await pick(tester, Strings.themeTitle, Strings.themeLight);

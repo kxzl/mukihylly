@@ -79,7 +79,7 @@ class ShelfMug extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (steam && !context.pencil.clear.isPlain)
+                    if (steam)
                       Positioned(
                         top: -_steamRise,
                         left: size * 0.42 - PencilTokens.steamSize.width / 2,

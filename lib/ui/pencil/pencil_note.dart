@@ -49,7 +49,7 @@ class PencilNote extends StatelessWidget {
     final paper = CustomPaint(
       painter: NotePainter(
         style,
-        paper: style.clear.on ? style.colors.card : style.colors.noteFill(tint),
+        paper: style.clear ? style.colors.card : style.colors.noteFill(tint),
         seed: 15 + (i == null ? 0 : pencilHash(i) % 4),
         tape: tape,
       ),
@@ -57,7 +57,7 @@ class PencilNote extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: i == null || style.clear.isPlain
+          child: i == null
               ? paper
               : Transform.rotate(
                   angle: pencilTilt(i, _T.noteTiltMin, _T.noteTiltMax),
@@ -162,7 +162,7 @@ class PencilNoteDialog extends StatelessWidget {
                                   style: style.sectionTitle,
                                   // The plain letters are wider: a long word
                                   // must still fit the note.
-                                  textScaler: style.clear.on
+                                  textScaler: style.clear
                                       ? MediaQuery.textScalerOf(context)
                                             .clamp(maxScaleFactor: 1.4)
                                       : null,
@@ -220,7 +220,7 @@ Future<T?> showPencilDialog<T>(
       barrierDismissible: barrierDismissible,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: style.colors.inkFixed.withValues(
-        alpha: style.clear.on
+        alpha: style.clear
             ? .65
             : style.isDark
             ? _T.dialogScrimNight

@@ -136,7 +136,7 @@ class PencilIcon extends StatelessWidget {
           cream: colors.cream,
           spruce: colors.spruce,
           solid: disabled ? colors.inkDisabled : null,
-          bold: context.pencil.clear.on ? 1.35 : 1,
+          bold: context.pencil.clear ? 1.35 : 1,
         ),
       ),
     );

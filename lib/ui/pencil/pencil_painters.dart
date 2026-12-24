@@ -37,11 +37,7 @@ abstract class PencilPiecePainter extends PencilPainter {
   void paint(Canvas canvas, Size size) {
     final t = press?.value ?? 0;
     if (t == 0) {
-      paintPiece(
-        canvas,
-        size,
-        sliver: style.clear.isPlain ? null : sliverOffset,
-      );
+      paintPiece(canvas, size, sliver: sliverOffset);
       return;
     }
     // The spring back dips under 0; the sliver never shrinks past rest
@@ -62,30 +58,6 @@ abstract class PencilPiecePainter extends PencilPainter {
       (oldDelegate as PencilPiecePainter).press != press ||
       oldDelegate.lift != lift;
 
-  /// The scissor cut of a rounded rectangle, or of an oval: straight and
-  /// smooth in the plain look.
-  List<Offset> cutRect(
-    Rect r,
-    double radius,
-    int seed, {
-    double jitter = _T.cutJitter,
-    double straightMin = _T.cutStraightMin,
-    double straightMax = _T.cutStraightMax,
-  }) => style.clear.isPlain
-      ? densify(roundedRectPath(r, radius))
-      : scissorRect(
-          r,
-          radius,
-          seed,
-          jitter: jitter,
-          straightMin: straightMin,
-          straightMax: straightMax,
-        );
-  List<Offset> cutOval(Rect r, int seed, {double jitter = _T.cutJitterSmall}) =>
-      style.clear.isPlain
-      ? densify(Path()..addOval(r))
-      : scissorOval(r, seed, jitter: jitter);
-
   /// The ink outline in this theme.
   void outline(
     Canvas canvas,
@@ -97,29 +69,18 @@ abstract class PencilPiecePainter extends PencilPainter {
     double? alpha,
     bool gaps = true,
   }) {
-    if (style.clear.isPlain) {
-      canvas.drawPath(
-        polygonPath(poly),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = width * style.lineScale
-          ..color = style.colors.ink,
-      );
-      return;
-    }
     pencilOutline(
       canvas,
       poly,
       style.colors.ink,
-      alpha: style.clear.on ? 1 : alpha ?? style.lineAlpha,
+      alpha: style.clear ? 1 : alpha ?? style.lineAlpha,
       secondAlpha: style.secondPassAlpha,
       width: width * style.lineScale,
       seed: seed,
       amp: amp,
       twoPasses: twoPasses,
-      gaps: gaps && !style.clear.on,
-      minF: style.clear.on ? .8 : _T.taperMin,
+      gaps: gaps && !style.clear,
+      minF: style.clear ? .8 : _T.taperMin,
     );
   }
 
@@ -184,7 +145,7 @@ class PaperPainter extends PencilPiecePainter {
   Path? draw(Canvas canvas, Size size) {
     final r = Offset.zero & size;
     canvas.drawRect(r, Paint()..color = style.colors.paper);
-    if (style.isDark && !style.clear.on) paintLampPool(canvas, size);
+    if (style.isDark && !style.clear) paintLampPool(canvas, size);
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }
@@ -202,7 +163,7 @@ class CardPainter extends PencilPiecePainter {
     this.tint,
     super.press,
     super.lift,
-  }) : rim = style.clear.on ? 1 : rim;
+  }) : rim = style.clear ? 1 : rim;
 
   final int seed;
   final double radius;
@@ -225,12 +186,12 @@ class CardPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final rect = Rect.fromLTWH(1.5, 1.5, size.width - 4, size.height - 5);
-    final poly = cutRect(rect, radius, seed);
+    final poly = scissorRect(rect, radius, seed);
     final fill = polygonPath(poly);
     final paper = tint ?? style.colors.card;
     canvas.drawPath(fill, Paint()..color = paper.withValues(alpha: rim));
     if (rim < 1) {
-      final core = cutRect(
+      final core = scissorRect(
         rect.deflate(_T.rimCore),
         math.max(4, radius - 7),
         seed + 4,
@@ -304,7 +265,7 @@ class TagButtonPainter extends PencilPiecePainter {
   static Color ink(PencilStyle style, TagLook look) => switch (look) {
     TagLook.main => style.onPrimaryWash,
     TagLook.off => style.colors.inkSoft,
-    TagLook.chosen when style.clear.on => style.colors.card,
+    TagLook.chosen when style.clear => style.colors.card,
     _ => style.colors.ink,
   };
 
@@ -332,8 +293,7 @@ class TagButtonPainter extends PencilPiecePainter {
   @override
   Path? draw(Canvas canvas, Size size) {
     final c = style.colors;
-    final plain = style.clear.isPlain;
-    final slot = _action && !plain ? PencilPopUp.slotWidth : 0.0;
+    final slot = _action ? PencilPopUp.slotWidth : 0.0;
     // Room at the right and the bottom for the shadow.
     final rect = Rect.fromLTRB(
       1.5 + slot,
@@ -342,14 +302,11 @@ class TagButtonPainter extends PencilPiecePainter {
       size.height - 4.5,
     );
     // The notch stays smooth: a scissor cut would make it a point.
-    final base = _action && !plain ? densify(tab(rect)) : null;
+    final base = _action ? densify(tab(rect)) : null;
     List<Offset> cut(double d, int s) => base == null
-        ? cutRect(
+        ? scissorRect(
             rect.deflate(d),
-            // Plain: an action has corners, a choice is round.
-            plain && (look == TagLook.option || look == TagLook.chosen)
-                ? rect.shortestSide / 2 - d
-                : math.max(2, PencilPopUp.choiceRound - d),
+            math.max(2, PencilPopUp.choiceRound - d),
             s,
             jitter: .6,
           )
@@ -369,13 +326,13 @@ class TagButtonPainter extends PencilPiecePainter {
       pencilHatch(
         canvas,
         region: PencilRegion([cut(1.6, seed), cut(_T.buttonBand, seed)]),
-        color: style.clear.on ? c.inkFixed : c.primary,
-        alpha: style.hatch(style.clear.on ? .3 : _T.hatchAlpha),
+        color: style.clear ? c.inkFixed : c.primary,
+        alpha: style.hatch(style.clear ? .3 : _T.hatchAlpha),
         spacing: 3,
         seed: seed + 11,
       );
     }
-    if (slot > 0) {
+    if (_action) {
       handLine(
         canvas,
         Offset(rect.left - 4, rect.top + 3),
@@ -392,12 +349,12 @@ class TagButtonPainter extends PencilPiecePainter {
       canvas.drawPath(
         fill,
         Paint()
-          ..color = style.clear.on
+          ..color = style.clear
               ? c.ink
               : c.lavender.withValues(alpha: style.chipWash),
       );
       // Pressed into the page: the shadow falls inside, from above and left.
-      if (!style.clear.on) {
+      if (!style.clear) {
         canvas
           ..save()
           ..clipPath(fill, doAntiAlias: false)
@@ -501,7 +458,7 @@ class DiscPainter extends PencilPiecePainter {
   Path? draw(Canvas canvas, Size size) {
     final c = Offset((size.width - 1) / 2, (size.height - 1.5) / 2);
     final r = size.shortestSide / 2 - 2.5;
-    final poly = cutOval(Rect.fromCircle(center: c, radius: r), seed);
+    final poly = scissorOval(Rect.fromCircle(center: c, radius: r), seed);
     final fill = polygonPath(poly);
     if (off) {
       canvas.drawPath(fill, Paint()..color = style.colors.card2);
@@ -567,7 +524,7 @@ class PlankPainter extends PencilPiecePainter {
   Path? draw(Canvas canvas, Size size) {
     final c = style.colors;
     final rect = Rect.fromLTWH(1.5, 1.5, size.width - 4, size.height - 5);
-    final poly = cutRect(
+    final poly = scissorRect(
       rect,
       _T.plankRadius,
       seed,
@@ -711,12 +668,6 @@ class StepPainter extends PencilPiecePainter {
     final left = 1.5, right = size.width - 1.5;
     final bottom = size.height - 1.5;
     final crease = bottom - lip;
-    if (style.clear.isPlain) {
-      final bar = Path()..addRect(Rect.fromLTRB(left, crease, right, bottom));
-      canvas.drawPath(bar, Paint()..color = c.ink);
-      // No outline to cast: no shadow under the bar.
-      return null;
-    }
     final back = crease - top;
     final hex = [
       Offset(left + inset, back),
@@ -862,7 +813,7 @@ class TagPainter extends PencilPiecePainter {
       size.width - 3.5,
       size.height - top - 3,
     );
-    final holes = !hanging || style.clear.isPlain
+    final holes = !hanging
         ? const <Offset>[]
         : twoStrings
         ? [
@@ -883,7 +834,7 @@ class TagPainter extends PencilPiecePainter {
         amp: 0.3,
       );
     }
-    final poly = cutRect(rect, radius, seed, jitter: 0.7);
+    final poly = scissorRect(rect, radius, seed, jitter: 0.7);
     final holePolys = [
       for (var i = 0; i < holes.length; i++)
         blobPolygon(holes[i], holeR, seed + 40 + i, 8),
@@ -902,7 +853,7 @@ class TagPainter extends PencilPiecePainter {
     final a = accent;
     if (a != null) {
       final shift = plateShift(seed);
-      final plate = cutRect(
+      final plate = scissorRect(
         rect.deflate(0.9),
         radius - 0.9,
         seed + 3,
@@ -913,8 +864,8 @@ class TagPainter extends PencilPiecePainter {
         Paint()..color = a.withValues(alpha: style.tagWash),
       );
       final ring = PencilRegion([
-        cutRect(rect.deflate(1.6), radius - 1.6, seed + 6, jitter: 0.5),
-        cutRect(
+        scissorRect(rect.deflate(1.6), radius - 1.6, seed + 6, jitter: 0.5),
+        scissorRect(
           rect.deflate(_T.tagBand),
           math.max(2, radius - _T.tagBand),
           seed + 5,
@@ -967,7 +918,7 @@ class BadgePainter extends PencilPiecePainter {
     final c = Offset((size.width - 1) / 2, (size.height - 1.5) / 2);
     final r = size.shortestSide / 2 - 2;
     final lamp = style.colors.lamp;
-    final poly = cutOval(
+    final poly = scissorOval(
       Rect.fromCircle(center: c, radius: r),
       seed,
       jitter: 0.5,
@@ -975,7 +926,7 @@ class BadgePainter extends PencilPiecePainter {
     final fill = polygonPath(poly);
     canvas.drawPath(fill, Paint()..color = style.colors.card);
     final shift = plateShift(seed);
-    final plate = cutOval(
+    final plate = scissorOval(
       Rect.fromCircle(center: c, radius: r - 0.8),
       seed + 3,
       jitter: 0.5,
@@ -985,12 +936,12 @@ class BadgePainter extends PencilPiecePainter {
       Paint()..color = lamp.withValues(alpha: style.badgeWash),
     );
     final ring = PencilRegion([
-      cutOval(
+      scissorOval(
         Rect.fromCircle(center: c, radius: r - 1.4),
         seed + 6,
         jitter: 0.4,
       ),
-      cutOval(Rect.fromCircle(center: c, radius: r - 4.6), seed + 5),
+      scissorOval(Rect.fromCircle(center: c, radius: r - 4.6), seed + 5),
     ]).shifted(shift);
     pencilHatch(
       canvas,
@@ -1156,7 +1107,7 @@ class MugPainter extends PencilPiecePainter {
     if (pattern == PencilMugPattern.band) {
       final y0 = bounds.top + bounds.height * 0.40,
           y1 = y0 + bounds.height * 0.16;
-      final strip = cutRect(
+      final strip = scissorRect(
         Rect.fromLTRB(bounds.left - 6, y0, bounds.right + 6, y1),
         1.5,
         sd + 20,
@@ -1215,7 +1166,7 @@ class MugPainter extends PencilPiecePainter {
       // from the middle so the highlight stays on plain paper.
       for (final (i, fx) in const [0.46, 0.68].indexed) {
         final x0 = bounds.left + bounds.width * fx;
-        final strip = cutRect(
+        final strip = scissorRect(
           Rect.fromLTRB(
             x0,
             bounds.top - 6,
@@ -1288,7 +1239,7 @@ class MugPainter extends PencilPiecePainter {
       rim0.right * rs[0] + rs[12],
       rim0.bottom * rs[5] + rs[13],
     );
-    final mouth = cutOval(rim.deflate(2.6), sd + 50, jitter: 0.4);
+    final mouth = scissorOval(rim.deflate(2.6), sd + 50, jitter: 0.4);
     canvas.drawPath(
       polygonPath(shiftPolygon(mouth, shift)),
       Paint()..color = under,
@@ -1461,7 +1412,7 @@ class MugPrintPainter extends PencilPiecePainter {
   Path? draw(Canvas canvas, Size size) {
     final c = style.colors;
     final paper = paperRect(size);
-    final poly = cutRect(paper, 4, seed, jitter: 0.5);
+    final poly = scissorRect(paper, 4, seed, jitter: 0.5);
     final slotW = math.max(14.0, paper.width * 0.6);
     final whole = polygonPath(poly);
     canvas.drawPath(whole, Paint()..color = c.card);
@@ -1546,16 +1497,21 @@ class FieldPainter extends PencilPiecePainter {
             size.height - 5,
           )
         : Rect.fromLTWH(1.5, 1.5, size.width - 4, size.height - 5);
-    final poly = cutRect(rect, slip ? 3 : _T.fieldRadius, seed, jitter: 0.8);
+    final poly = scissorRect(
+      rect,
+      slip ? 3 : _T.fieldRadius,
+      seed,
+      jitter: 0.8,
+    );
     final fill = polygonPath(poly);
     if (slip) {
       canvas.drawPath(fill, Paint()..color = c.card);
     } else {
       canvas.drawPath(
         fill,
-        Paint()..color = c.card.withValues(alpha: style.clear.on ? 1 : _T.rim),
+        Paint()..color = c.card.withValues(alpha: style.clear ? 1 : _T.rim),
       );
-      final core = cutRect(rect.deflate(6), 5, seed + 4, jitter: 0.5);
+      final core = scissorRect(rect.deflate(6), 5, seed + 4, jitter: 0.5);
       canvas.drawPath(polygonPath(core), Paint()..color = c.card);
     }
     PencilGrain.grainIn(canvas, fill, c.ink, style.grainAlpha);
@@ -1568,7 +1524,7 @@ class FieldPainter extends PencilPiecePainter {
       twoPasses: false,
       alpha: style.lineAlpha * 0.55,
     );
-    if (slip && !style.clear.isPlain) {
+    if (slip) {
       // Two slot lines, one before each end of the slip: a dark slit and a
       // paler one beside it where the paper sinks in.
       final y0 = rect.top + rect.height * 0.2,
@@ -1599,20 +1555,18 @@ class FieldPainter extends PencilPiecePainter {
         );
       }
     }
-    if (!style.clear.isPlain || focused) {
-      handLine(
-        canvas,
-        Offset(rect.left + 8, rect.bottom - 5),
-        Offset(rect.right - 8, rect.bottom - 5),
-        focused ? c.lavender : c.ink,
-        alpha: focused ? 1 : style.lineAlpha,
-        secondAlpha: style.secondPassAlpha,
-        width: focused ? 2 : 1.5,
-        seed: seed + 9,
-        bow: 1.2,
-        amp: 0.5,
-      );
-    }
+    handLine(
+      canvas,
+      Offset(rect.left + 8, rect.bottom - 5),
+      Offset(rect.right - 8, rect.bottom - 5),
+      focused ? c.lavender : c.ink,
+      alpha: focused ? 1 : style.lineAlpha,
+      secondAlpha: style.secondPassAlpha,
+      width: focused ? 2 : 1.5,
+      seed: seed + 9,
+      bow: 1.2,
+      amp: 0.5,
+    );
     return fill;
   }
 }
@@ -1649,7 +1603,7 @@ class NotePainter extends PencilPiecePainter {
   Path? draw(Canvas canvas, Size size) {
     final top = paperTop(tape);
     final rect = Rect.fromLTWH(1.5, top, size.width - 4, size.height - top - 5);
-    final poly = cutRect(rect, _T.noteRadius, seed, jitter: 0.7);
+    final poly = scissorRect(rect, _T.noteRadius, seed, jitter: 0.7);
     final fill = polygonPath(poly);
     canvas.drawPath(fill, Paint()..color = paper);
     PencilGrain.grainIn(canvas, fill, style.colors.ink, style.grainAlpha);
@@ -1660,7 +1614,7 @@ class NotePainter extends PencilPiecePainter {
       seed: seed,
       amp: seededRange(seed, _T.wobbleFrameMin, _T.wobbleFrameMax),
     );
-    if (tape && !style.clear.isPlain) {
+    if (tape) {
       final g = PencilRandom(seed + 70);
       final c = Offset(rect.center.dx + g.range(-6, 6), rect.top + 1);
       final a = g.range(-3.5, 3.5) * math.pi / 180;
@@ -1778,11 +1732,11 @@ class RadioMarkPainter extends PencilPiecePainter {
     final colors = style.colors;
     final c = Offset((size.width - 1) / 2, (size.height - 1.5) / 2);
     final r = size.shortestSide / 2 - 2;
-    final poly = cutOval(Rect.fromCircle(center: c, radius: r), seed);
+    final poly = scissorOval(Rect.fromCircle(center: c, radius: r), seed);
     final fill = polygonPath(poly);
     if (selected) {
       // On the black tag of the clear look the disc is paper.
-      final flip = onTag && style.clear.on;
+      final flip = onTag && style.clear;
       canvas
         ..drawPath(fill, Paint()..color = flip ? colors.card : colors.ink)
         ..drawPath(

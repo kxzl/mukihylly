@@ -345,6 +345,7 @@ void main() {
       final settings = AppSettings(
         theme: ThemeSetting.light,
         motion: MotionSetting.reduced,
+        clear: ClearSetting.clear,
         homeView: HomeView.missing,
         sort: SortOrder.series,
         currency: DisplayCurrency.sek,

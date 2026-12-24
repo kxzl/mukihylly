@@ -104,16 +104,22 @@ void main() {
   };
 
   for (final (page, want) in [(1, texts), (2, texts2)]) {
-    for (final dark in [false, true]) {
-      final theme = dark ? 'dark' : 'light';
+    for (final (dark, clear) in [
+      (false, false),
+      (true, false),
+      // The Clear look: every word 7:1.
+      (false, true),
+      (true, true),
+    ]) {
+      final theme = '${dark ? 'dark' : 'light'}${clear ? ', Clear' : ''}';
       testWidgets('kit text reaches its contrast on the real pixels, page '
           '$page, $theme', (tester) async {
-        await pumpGallery(tester, dark: dark, page: page);
+        await pumpGallery(tester, dark: dark, page: page, clear: clear);
         final boxes = {for (final t in want.keys) t: _textBox(tester, t)};
         debugPencilHideText = true;
         addTearDown(() => debugPencilHideText = false);
         await tester.pumpWidget(const SizedBox());
-        await pumpGallery(tester, dark: dark, page: page);
+        await pumpGallery(tester, dark: dark, page: page, clear: clear);
         final img = await shoot(tester, 2);
         final px = (await tester.runAsync(() => img.toByteData()))!;
         final lines = <String>[];
@@ -122,7 +128,7 @@ void main() {
           lines.add('$text ${worst.toStringAsFixed(1)}:1');
           expect(
             worst,
-            greaterThanOrEqualTo(want[text]!),
+            greaterThanOrEqualTo(clear ? 7 : want[text]!),
             reason: '$text on $theme: ${lines.last}',
           );
         }

@@ -339,7 +339,7 @@ class _MugStage extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (!context.pencil.clear.isPlain) _FrameTrees(height: tree),
+            _FrameTrees(height: tree),
             if (size > 0)
               _StaysPut(
                 child: SizedBox.square(
@@ -350,7 +350,7 @@ class _MugStage extends StatelessWidget {
                       Positioned.fill(
                         child: _BigMug(mug: mug, size: size),
                       ),
-                      if (!context.pencil.clear.on)
+                      if (!context.pencil.clear)
                         Positioned(
                           left: size * 0.5 - PencilTokens.steamSize.width / 2,
                           bottom: size,

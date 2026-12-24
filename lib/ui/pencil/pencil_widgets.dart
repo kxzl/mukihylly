@@ -132,7 +132,7 @@ class PencilCard extends StatelessWidget {
             style,
             seed: seed,
             radius: radius,
-            tint: tint == null || style.clear.on
+            tint: tint == null || style.clear
                 ? null
                 : style.colors.noteFill(tint!),
             focused: focused,
@@ -244,11 +244,8 @@ class PencilButton extends StatelessWidget {
   static EdgeInsets sides(BuildContext context, {bool tight = false}) {
     final clear = context.pencil.clear;
     final room = _sides(context, tight: tight);
-    // Straight buttons have no slot and no notch; a thick line needs air.
-    if (clear.isPlain) {
-      return EdgeInsets.symmetric(horizontal: room.horizontal / 2);
-    }
-    return clear.on ? room + const EdgeInsets.only(right: 3) : room;
+    // A thick line needs air.
+    return clear ? room + const EdgeInsets.only(right: 3) : room;
   }
 
   static EdgeInsets _sides(BuildContext context, {required bool tight}) =>
@@ -1034,7 +1031,7 @@ class PencilSignTitle extends StatelessWidget {
     final style = context.pencil;
     // The plain letters are wider than the hand: a little smaller, so a title
     // takes no more lines.
-    final size = style.clear.on
+    final size = style.clear
         ? math.max(AppTextSizes.handMin, this.size * .88)
         : this.size;
     var base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
@@ -1043,7 +1040,7 @@ class PencilSignTitle extends StatelessWidget {
       base = base.copyWith(fontWeight: FontWeight.bold);
     }
     final hand = PencilStyle.hand(base, size, style.colors.ink);
-    final jitter = size >= _T.handJitterFrom && !style.clear.on;
+    final jitter = size >= _T.handJitterFrom && !style.clear;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();
     final seed = pencilHashText(text);
     // The size is set in the style and the text is not scaled again, so the
@@ -1089,7 +1086,17 @@ class PencilSignTitle extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth - 2 * side;
-          final f = fitSize(words, hand, size, full, width);
+          var f = fitSize(words, hand, size, full, width);
+          // A little smaller still when that saves a line.
+          if (style.clear && width.isFinite && words.isNotEmpty) {
+            final least = math.max(AppTextSizes.handMin, f * .84);
+            final lines = _lines(words, hand, f, width);
+            if (_lines(words, hand, least, width) < lines) {
+              while (_lines(words, hand, f, width) == lines) {
+                f = math.max(least, f - .5);
+              }
+            }
+          }
           final lettering = PencilStyle.hand(hand, f, style.colors.ink);
           return _board(
             style,
@@ -1122,6 +1129,33 @@ class PencilSignTitle extends StatelessWidget {
     final floor = _shrink(words, hand, size, width, AppTextSizes.handMin);
     if (full <= floor) return full;
     return math.max(floor, _shrink(words, hand, full, width, floor));
+  }
+
+  /// How many lines [words] take at [size] in [width].
+  static int _lines(
+    List<String> words,
+    TextStyle hand,
+    double size,
+    double width,
+  ) {
+    var n = 1;
+    var x = 0.0;
+    for (final word in words) {
+      final w = _measureLabel(
+        word,
+        PencilStyle.hand(hand, size, hand.color!),
+        TextScaler.noScaling,
+      ).width;
+      final add = (x == 0 ? 0 : size * 0.28) + w;
+      // 1 dp spare for rounding.
+      if (x > 0 && x + add > width - 1) {
+        n++;
+        x = w;
+      } else {
+        x += add;
+      }
+    }
+    return n;
   }
 
   /// [full], or smaller in steps of 5 % down to [min], until [words] fit.

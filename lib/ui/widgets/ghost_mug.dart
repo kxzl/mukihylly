@@ -66,7 +66,7 @@ class GhostMugDrawing extends StatelessWidget {
               child: CustomPaint(
                 painter: GhostMugPainter(
                   color: c.ink,
-                  strong: context.pencil.clear.on,
+                  strong: context.pencil.clear,
                 ),
               ),
             ),
@@ -153,9 +153,7 @@ class GhostName extends StatelessWidget {
             context,
             AppTextSizes.bodySmall,
             context.pencil.colors.ink.withValues(
-              alpha: context.pencil.clear.on
-                  ? 1
-                  : HomeBookTokens.ghostAlpha + 0.3,
+              alpha: context.pencil.clear ? 1 : HomeBookTokens.ghostAlpha + 0.3,
             ),
           ),
         ),

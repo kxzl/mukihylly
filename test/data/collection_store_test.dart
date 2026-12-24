@@ -359,6 +359,7 @@ void main() {
       const s = AppSettings();
       expect(s.theme, ThemeSetting.system);
       expect(s.motion, MotionSetting.system);
+      expect(s.clear, ClearSetting.system);
       expect(s.homeView, HomeView.shelf);
       expect(s.sort, SortOrder.name);
       expect(s.currency, DisplayCurrency.eur);
@@ -369,11 +370,13 @@ void main() {
       final s = AppSettings.fromJson({
         'theme': 'dark',
         'motion': 'wobbly',
+        'clear': 1,
         'currency': 'NOK',
         'sort': 7,
       });
       expect(s.theme, ThemeSetting.dark);
       expect(s.motion, MotionSetting.system);
+      expect(s.clear, ClearSetting.system);
       expect(s.currency, DisplayCurrency.nok);
       expect(s.sort, SortOrder.name);
     });
@@ -390,6 +393,7 @@ void main() {
         (s) => s.copyWith(
           theme: ThemeSetting.dark,
           motion: MotionSetting.reduced,
+          clear: ClearSetting.clear,
           homeView: HomeView.missing,
           sort: SortOrder.series,
           currency: DisplayCurrency.sek,

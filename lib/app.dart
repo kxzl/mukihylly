@@ -17,6 +17,7 @@ import 'data/catalog_images.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
 import 'data/image_pack_repository.dart';
+import 'data/phone_settings.dart';
 import 'data/scene_pack_repository.dart';
 import 'data/recognition_repository.dart';
 import 'data/collection_store.dart';
@@ -326,14 +327,28 @@ class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
   /// walks about a hundred framework elements and the whole page stack.
   _Look? _built;
 
-  static _Look _lookOf(AppSettings s) =>
-      (theme: s.theme, motion: s.motion, size: s.uiSize, language: s.language);
+  static _Look _lookOf(AppSettings s) => (
+    theme: s.theme,
+    motion: s.motion,
+    clear: s.clear,
+    size: s.uiSize,
+    language: s.language,
+  );
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.store.addListener(_onCollection);
+    phoneContrastText.addListener(_onPhoneContrast);
+  }
+
+  void _onPhoneContrast() => setState(() {});
+
+  /// Back from the phone's settings: "High contrast text" may have changed.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(readPhoneContrastText());
   }
 
   /// The phone's language list changed while the app runs.
@@ -362,6 +377,7 @@ class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     widget.store.removeListener(_onCollection);
+    phoneContrastText.removeListener(_onPhoneContrast);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -393,12 +409,19 @@ class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
     final settings = widget.store.value.settings;
     _built = _lookOf(settings);
     _applyLanguage(settings.language);
+    final normal = settings.clear == ClearSetting.normal;
+    final clear =
+        settings.clear == ClearSetting.clear ||
+        !normal && phoneContrastText.value;
     return MaterialApp(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
       scrollBehavior: const PaperLiftScrollBehavior(),
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: clear ? AppTheme.clearLight : AppTheme.light,
+      darkTheme: clear ? AppTheme.clearDark : AppTheme.dark,
+      // Used while the phone asks for high contrast.
+      highContrastTheme: normal ? AppTheme.light : AppTheme.clearLight,
+      highContrastDarkTheme: normal ? AppTheme.dark : AppTheme.clearDark,
       themeMode: switch (settings.theme) {
         ThemeSetting.system => ThemeMode.system,
         ThemeSetting.light => ThemeMode.light,
@@ -463,10 +486,11 @@ class _EveningBarsState extends State<_EveningBars> {
   }
 }
 
-/// The settings the app shell reads: theme, motion, text size and language.
+/// The settings the app shell reads.
 typedef _Look = ({
   ThemeSetting theme,
   MotionSetting motion,
+  ClearSetting clear,
   UiSize size,
   String language,
 });

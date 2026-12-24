@@ -4,11 +4,10 @@ import '../../theme/app_theme.dart';
 
 /// A piece whose outline its flat shadow follows (`PaperShadow.cut`). The
 /// kit pieces that stand implement it: a `DieCut`, a die-cut `PencilMug`, a
-/// `PencilPlank` step, a chosen `PencilChip`, a primary pull-tab
-/// `PencilButton`, a `PencilCritter`, a `PencilFrameTree`.
+/// `PencilPlank` step, a `PencilCritter`, a `PencilFrameTree`.
 abstract interface class PaperSilhouette {
   /// The outline in a box of [size] on a page drawn in [style], or null when
-  /// the piece casts no shadow (a printed chip).
+  /// the piece casts no shadow (a plain mug).
   Path? silhouetteFor(Size size, PencilStyle style);
 }
 
@@ -90,29 +89,14 @@ class PaperShadow {
   int get hashCode => Object.hash(kind, path, mask, steps);
 }
 
-/// Put by a `StandUp` around its piece when it casts the piece's cut
-/// shadow, so a kit piece that would draw its own small cast shadow (a
-/// chosen chip, a primary pull-tab) leaves it to the `StandUp`: one shadow,
-/// and one that folds with the piece.
+/// Put by a `StandUp` around its piece, so a kit piece deeper down can hand in
+/// the outline its cut shadow follows.
 class PaperShadowCast extends InheritedWidget {
-  const PaperShadowCast({
-    super.key,
-    required this.casts,
-    this.slot,
-    required super.child,
-  });
-
-  /// True: the `StandUp` casts the piece's shadow.
-  final bool casts;
+  const PaperShadowCast({super.key, this.slot, required super.child});
 
   /// Where a piece deeper down hands in its outline (a `StandUp` with a cut
   /// shadow whose child is not a [PaperSilhouette] itself), or null.
   final PaperSilhouetteSlot? slot;
-
-  /// True when a `StandUp` above [context] casts its cut shadow.
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PaperShadowCast>()?.casts ??
-      false;
 
   /// A kit piece calls this from its build: when it sits deeper inside a
   /// `StandUp` with a cut shadow (behind a `MugPicture`, a `ShelfMug`, a
@@ -123,8 +107,7 @@ class PaperShadowCast extends InheritedWidget {
       ?.claim(piece, context);
 
   @override
-  bool updateShouldNotify(PaperShadowCast oldWidget) =>
-      casts != oldWidget.casts || slot != oldWidget.slot;
+  bool updateShouldNotify(PaperShadowCast oldWidget) => slot != oldWidget.slot;
 }
 
 /// The piece whose outline a `StandUp`'s cut shadow follows when the

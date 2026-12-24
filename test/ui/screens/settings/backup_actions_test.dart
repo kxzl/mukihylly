@@ -14,6 +14,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
 
 /// A service whose checks and file work are scripted. It never touches a disk,
@@ -236,6 +237,12 @@ void main() {
       expect(find.text(Strings.importConfirmBody), findsOneWidget);
       expect(find.text(Strings.importFileHas(9, 0, 3)), findsOneWidget);
       expect(find.text(Strings.importYouHave(1, 1)), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.importCancel,
+        white: Strings.importReplace,
+        no: Strings.importCancel,
+      );
       // Nothing is replaced while the dialog is up.
       expect(backup.applies, 0);
 
@@ -262,17 +269,14 @@ void main() {
       expect(backup.applies, 0);
       expect(store.value, same(before));
 
-      // The note is not dismissed by a tap outside: only Cancel or Replace.
+      // A tap outside is a Cancel too.
       await tester.tap(find.text(Strings.importTitle));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(2, 2));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
-      expect(backup.applies, 0);
-      await tester.tap(find.text(Strings.importCancel));
-      await tester.pumpAndSettle();
       expect(find.text(Strings.importConfirmTitle), findsNothing);
       expect(backup.applies, 0);
+      expect(store.value, same(before));
     });
 
     testWidgets('Replace restores and says what came back', (tester) async {
@@ -407,11 +411,13 @@ void main() {
           'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
         },
       );
+      final discarded = <String>[];
       final service = BackupService(
         store: store,
         documents: () async => Directory('${root.path}/documents'),
         temp: () async => Directory('${root.path}/temp'),
         pickFile: () async => backupFile,
+        discardPicked: (file) async => discarded.add(file.path),
       );
       await tester.pumpWidget(
         MukihyllyApp(
@@ -443,6 +449,7 @@ void main() {
       await tester.tap(find.text(Strings.importCancel));
       await tester.pumpAndSettle();
 
+      expect(discarded, [backupFile.path]);
       expect(store.value.entries.keys, ['a']);
       expect(photos.listSync().map((e) => e.uri.pathSegments.last), [
         'mine.png',

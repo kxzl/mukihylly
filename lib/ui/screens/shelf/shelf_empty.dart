@@ -9,14 +9,21 @@ import '../../icons/pencil_icons.dart';
 import '../../widgets/add_mug.dart';
 import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
+import '../settings/backup_actions.dart';
 
-/// The shelf with no mug on it: a heading, the two ways to add the first mug,
+/// The shelf with no mug on it: a heading, the two ways to add the first mug
+/// (and, below them, bringing a saved copy back),
 /// and one step with a sleeping cat and dog on it (the page's one doodle) and
 /// the ghost mug between them, the only mug on the shelf.
 // TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
 // too.
 class ShelfEmpty extends StatelessWidget {
-  const ShelfEmpty({super.key});
+  const ShelfEmpty({super.key, required this.host});
+
+  /// The page this stands on. Bringing a copy back fills the shelf and takes
+  /// this widget away, so the message and Undo after it need a context that
+  /// stays.
+  final BuildContext host;
 
   /// The step is this wide at most, and the buttons are as wide.
   static const double _stepWidth = 312;
@@ -67,6 +74,16 @@ class ShelfEmpty extends StatelessWidget {
                   primary: false,
                   index: 1,
                   onPressed: () => openFindByName(context),
+                ),
+                // For a new or wiped phone. White and last: most people
+                // here have no copy.
+                PencilButton(
+                  key: const ValueKey('empty-bring-back'),
+                  label: Strings.importTitle,
+                  maxLines: 3,
+                  primary: false,
+                  index: 2,
+                  onPressed: () => importBackup(host),
                 ),
               ],
             ),

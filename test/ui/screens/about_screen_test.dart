@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +11,6 @@ import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 import 'package:mukihylly/ui/screens/thanks/text_card.dart';
-import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 String _text(String key) => switch (key) {
   'aboutTitle' => Strings.aboutTitle,
@@ -26,6 +27,14 @@ String _text(String key) => switch (key) {
 };
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   testWidgets('About shows every paragraph and the disclosure', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);
     tester.view.devicePixelRatio = 1;
@@ -154,7 +163,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(Strings.aboutLicenses), findsOneWidget);
-    expect(find.byType(WrapButton), findsNWidgets(4));
+    expect(find.byType(PencilButton), findsNWidgets(4));
     expect(tester.takeException(), isNull);
   });
 
@@ -257,5 +266,17 @@ void main() {
     expect(others.join(' ').toLowerCase(), isNot(contains('moomin')));
     final all = Strings.aboutParagraphs.join(' ');
     expect(all, isNot(contains('—')));
+  });
+
+  test('the e-mail subject holds the app and its version, nothing else', () {
+    final uri = AppConfig.contactMailUri(name: '0.2.0', number: '2025');
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, AppConfig.contactMail);
+    expect(uri.queryParameters, {'subject': 'Mukihylly 0.2.0 (2025)'});
+    expect('$uri', isNot(contains('+')));
+    expect(
+      File('docs/privacy.md').readAsStringSync(),
+      contains(AppConfig.contactMail),
+    );
   });
 }

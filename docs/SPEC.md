@@ -196,8 +196,7 @@ Made by the owner on 2026-12-03 unless noted.
   every release:
   1. **No logos, no Moomin in the identity.** No Moomin logo anywhere. No "Moomin", "Mummi" or similar word in the app
      name, launcher icon, store title, package name or developer name. Character names appear only as plain mug names
-     in the catalog. `applicationId` `dev.example.mukihylly` is a placeholder and needs a real id before the first
-     release (README, Build and test).
+     in the catalog. `applicationId` is `no.slob.mukihylly` (permanent once on Google Play; README, Build and test).
   2. **Unofficial fan app notice** on the About screen, in all four app languages (en, nb, fi, sv): "Mukihylly is an
      unofficial fan app for collectors. It is not affiliated with or endorsed by Moomin Characters Oy or
      Arabia/Fiskars. Moomin is a trademark of Moomin Characters Oy. Mug pictures belong to their owners; if you own a
@@ -329,9 +328,11 @@ Made by the owner on 2026-12-03 unless noted.
   the suggestions change many times a second). The strip also has "Search", the whole catalog by name. Leaving waits up to 20 s for "own photo" bakes, so they are not lost. The loop stops while a card, sheet or question is open and while the app is in the background. The gallery
   button and a small shutter stay as a second way in, with the same question; there, too, only "Add with my own
   photo" keeps the photo. A photo asks the question by the same one-look rule as the live view. Debug builds can feed the loop from picture files (`--dart-define=FRAMES=fake`,
-  The live look matches a square box crop around the outline, with no segmenter (about 300 ms faster; benchmark of
-  real photos 2026-12-19: top-1 59/49% clean/degraded against 67/46% with ML Kit); `--dart-define=MUKI_LIVE_SEG=true`
-  cuts the mug out first instead. "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
+  The release build cuts the mug out of the live look with ML Kit before it matches (`--dart-define=MUKI_LIVE_SEG=true`,
+  set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
+  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
+  is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
+  "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
   ask-first rule above is the same for box crops and cut-outs (until 2026-12-21 the bar was 0.83 and 0.88 on three
   looks, fitted for at most 2% wrong). The catalog vectors stay segmented cut-outs.
   `tools/push_frames.sh`).
@@ -569,9 +570,10 @@ counts.
   at least as many mugs, photos, notes and prices. Those days are counted from start to start, at most 7 each, and the
   count begins again when the clock went back or jumped more than 30 days ahead, so one wrong clock never makes the
   promised 30 days shorter; while anything there is damaged or cannot be read,
-  no collection is deleted. "Delete these" deletes one marked collection in the same order: its collection file first,
-  in one step, then its photos, scan references and mark. A stop before that step leaves all of it, a stop after it
-  leaves waste that the next start deletes. At that moment, in the queue of saves and swaps, the app looks again whether
+  no collection is deleted. "Delete these" deletes one marked collection in the same order: its collection file is first
+  renamed to `gone.bad.json` (same suffix), then its photos, scan references and mark go, and that file last. A stop before
+  the rename leaves all of it, a stop after it leaves waste that the next start deletes. Photos in `set_aside/` whose
+  collection is missing without such a file stay: an older app version may have put that collection back without them. At that moment, in the queue of saves and swaps, the app looks again whether
   the file, its day and its mugs are what the user saw and whether the promised day is over. The phone's clock only
   decides whether the button is there: the question is always asked and names the day the mugs were replaced, never how
   long ago it was. A collection without a mark stays for good, and an older app version sees a marked one as any

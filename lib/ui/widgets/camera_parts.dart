@@ -9,6 +9,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
+import '../screens/settings/printed_panel.dart';
 import '../ui_scale.dart';
 
 /// Light status bar icons while a camera page, which is dark, is on screen,
@@ -196,7 +197,7 @@ class CameraOpening extends StatelessWidget {
         Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
-            child: PencilCard(
+            child: PrintedPanel(
               padding: const EdgeInsets.all(AppSpacing.l),
               child: Text(
                 Strings.captureOpening,
@@ -260,7 +261,7 @@ class CameraProblem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSpacing.s,
                   children: [
-                    PencilCard(
+                    PrintedPanel(
                       padding: EdgeInsets.all(
                         large ? AppSpacing.m : AppSpacing.l,
                       ),
@@ -284,6 +285,7 @@ class CameraProblem extends StatelessWidget {
             if (onClose != null)
               PencilButton(
                 key: const ValueKey('capture-close'),
+                primary: false,
                 onPressed: onClose,
                 label: Strings.captureClose,
               ),

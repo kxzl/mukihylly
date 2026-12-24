@@ -8,11 +8,11 @@ import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
-import '../pencil/pencil.dart';
 import '../widgets/camera_parts.dart';
 import '../widgets/camera_session.dart';
 import '../widgets/diagnostics_panel.dart';
 import '../widgets/mug_outline.dart';
+import 'settings/printed_panel.dart';
 
 /// Guided capture: a full-screen camera preview with the mug outline in the
 /// middle and a round shutter. Closing returns null; a photo returns the path
@@ -160,8 +160,7 @@ class _Viewfinder extends StatelessWidget {
                             spacing: AppSpacing.m,
                             children: [
                               MugOutline(width: width),
-                              PencilCard(
-                                carriesText: false,
+                              PrintedPanel(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.m,
                                   vertical: AppSpacing.s,

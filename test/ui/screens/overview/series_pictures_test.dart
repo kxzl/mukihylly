@@ -10,6 +10,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/overview/series_plank.dart';
+import 'package:mukihylly/ui/widgets/missing_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 
 import '../../../helpers/fake_catalog.dart';
@@ -88,8 +89,13 @@ void main() {
           ),
         ))
           p.name,
+      // A missing mug is pale in its dashed line.
+      for (final image in tester.widgetList<Image>(find.byType(Image)))
+        if (image.image case ResizeImage(imageProvider: PackImageProvider p))
+          p.name,
     ];
     expect(names.toSet(), {'m0.webp', 'm1.webp', 'm2.webp'});
+    expect(find.byType(MissingMug), findsNWidgets(2));
     for (final picture in tester.widgetList<MugImage>(find.byType(MugImage))) {
       expect(picture.size, SeriesRow.mugSize);
     }

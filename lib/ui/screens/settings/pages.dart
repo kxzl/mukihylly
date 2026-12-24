@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../config.dart';
 import '../../../data/scene_pack_library.dart';
 import '../../../models/app_settings.dart';
 import '../../../strings.dart';
@@ -74,7 +75,6 @@ class _SafeScreenState extends State<SafeScreen> {
     final bringCopy = NoteRow(
       title: Strings.importTitle,
       state: Strings.importState,
-      arrow: true,
       onTap: () => importBackup(context),
     );
     return _RowsPage(
@@ -87,7 +87,6 @@ class _SafeScreenState extends State<SafeScreen> {
         NoteRow(
           title: Strings.newPhoneTitle,
           state: Strings.newPhoneState,
-          arrow: true,
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.newPhone),
         ),
         const RemindRow(),
@@ -104,8 +103,15 @@ class PicturesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _RowsPage(
-    title: Strings.picturesPageTitle,
-    rows: const [PicturesRow(), ScenePackRow(), QuickScanRow(), CatalogRow()],
+    title: AppConfig.catalogPictures
+        ? Strings.picturesPageTitle
+        : Strings.scenesPageTitle,
+    rows: [
+      if (AppConfig.catalogPictures) const PicturesRow(),
+      const ScenePackRow(),
+      const QuickScanRow(),
+      const CatalogRow(),
+    ],
   );
 }
 
@@ -136,7 +142,6 @@ class LookScreen extends StatelessWidget {
           state: scene == null
               ? Strings.sceneryRandomState
               : Strings.sceneryFixedState(scene.name),
-          arrow: true,
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.scenery),
         ),
         SettingRow<ThemeSetting>(

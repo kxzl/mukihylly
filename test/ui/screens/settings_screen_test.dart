@@ -4,6 +4,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/backup_service.dart';
 import 'package:mukihylly/data/backup_size.dart';
@@ -154,6 +155,14 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   testWidgets('the contents page: size and language first, then the lines', (
     tester,
   ) async {

@@ -539,7 +539,6 @@ class _StandUpBoxState extends State<_StandUpBox> {
         };
     final cut = shadow.kind == PaperShadowKind.cut;
     Widget piece = PaperShadowCast(
-      casts: casts && cut,
       slot: cut && steps > 0 && widget.child is! PaperSilhouette
           ? _outline
           : null,
@@ -564,8 +563,7 @@ class _StandUpBoxState extends State<_StandUpBox> {
       );
     }
     final pencil = context.pencil;
-    // One tree shape whether it casts or not (a chip that gets chosen keeps
-    // its state).
+    // One tree shape whether it casts or not, so the piece keeps its state.
     final Widget shape = !casts
         ? const SizedBox.shrink()
         : shadow.kind == PaperShadowKind.mask

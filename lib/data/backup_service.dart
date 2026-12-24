@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../models/day.dart';
 import 'backup_platform.dart';
 import 'backup_status.dart';
 import 'collection_file.dart';
@@ -14,6 +15,7 @@ import 'pack_file.dart';
 import 'personal_refs.dart';
 import 'photo_migrator.dart';
 import 'photo_store.dart';
+import 'picked_files.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
 enum BackupProblem {
@@ -96,7 +98,9 @@ class BackupService {
     DateTime Function()? now,
     OffThread? run,
     this.shareFile = shareBackupFile,
+    this.saveFile = saveBackupFile,
     this.pickFile = pickBackupFile,
+    this.discardPicked = deletePickedCopy,
     this.migrator,
     this.status,
   }) : _now = now ?? DateTime.now,
@@ -143,7 +147,7 @@ class BackupService {
     try {
       if (atStart) await _delete('$root/$_photosFolder.import');
       String? before, after;
-      final here = await _namesIn(documents);
+      final here = await namesIn(documents);
       final hasJournal = here.contains(importJournal);
       if (hasJournal) {
         final bytes = await journal.readAsBytes();
@@ -179,17 +183,17 @@ class BackupService {
         } else if (hasJournal && after != null && current == after) {
           // The import is on disk: the old photos are waste, but an old
           // file the new folder lacks is kept (an orphan costs a little).
-          await _merge(from: old, into: photos, kept: kept, preferInto: true);
+          await _merge(from: old, into: photos, kept: kept);
         } else if (hasJournal && current != null && current == before) {
           // The old collection is on disk: its photos come back. The
           // imported ones (nothing else wrote there) are kept aside.
           await kept.create(recursive: true);
-          await _merge(from: photos, into: kept, kept: kept, preferInto: true);
+          await _merge(from: photos, into: kept, kept: kept);
           await old.rename(photos.path);
         } else {
           // No journal (the import finished) or a stale one: the folder in
           // use wins, and nothing is lost.
-          await _merge(from: old, into: photos, kept: kept, preferInto: true);
+          await _merge(from: old, into: photos, kept: kept);
         }
       }
       if (hasJournal) await journal.delete();
@@ -200,27 +204,21 @@ class BackupService {
   }
 
   /// Moves every file of [from] into [into] and removes [from]. A file whose
-  /// name [into] already has goes to [kept] instead (with [preferInto]).
+  /// name [into] already has goes to [kept] instead.
   static Future<void> _merge({
     required Directory from,
     required Directory into,
     required Directory kept,
-    required bool preferInto,
   }) async {
-    final names = await _namesIn(into);
+    final names = await namesIn(into);
     await for (final f in from.list()) {
-      if (f is! File) {
-        // Not a photo file, but not ours to delete either: kept aside.
-        await _keepAside(f, _nameOf(f), kept);
-        continue;
+      final name = nameOf(f);
+      // What is not a photo file is not ours to delete either: kept aside.
+      if (f is File && names.add(name)) {
+        await f.rename('${into.path}/$name');
+      } else {
+        await _keepAside(f, name, kept);
       }
-      final name = f.uri.pathSegments.last;
-      final to = File('${into.path}/$name');
-      if (names.add(name)) {
-        await f.rename(to.path);
-        continue;
-      }
-      await _keepAside(f, name, kept);
     }
     await from.delete();
   }
@@ -232,25 +230,12 @@ class BackupService {
     Directory kept,
   ) async {
     await kept.create(recursive: true);
-    final used = await _namesIn(kept);
+    final used = await namesIn(kept);
     var target = name;
     for (var n = 2; used.contains(target); n++) {
       target = '$n-$name';
     }
     await e.rename('${kept.path}/$target');
-  }
-
-  static String _nameOf(FileSystemEntity e) =>
-      e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
-
-  /// The names in [dir], none when it is not there. Throws when that cannot be
-  /// read, where `exists` would say no.
-  static Future<Set<String>> _namesIn(Directory dir) async {
-    try {
-      return {await for (final e in dir.list()) _nameOf(e)};
-    } on PathNotFoundException {
-      return {};
-    }
   }
 
   /// Removes from [kept] every file that is the same, byte for byte, as the
@@ -307,9 +292,15 @@ class BackupService {
   /// when the user closed the sheet without choosing). Tests pass a fake.
   final Future<bool> Function(File file) shareFile;
 
+  /// Saves a file where the user says ([saveBackupFile]).
+  final Future<bool> Function(File file) saveFile;
+
   /// Lets the user pick a backup file, or returns null if they cancel. Tests
   /// pass a fake.
   final Future<File?> Function() pickFile;
+
+  /// Called when the app is done with a picked file: the picker's copy goes.
+  final Future<void> Function(File file) discardPicked;
 
   /// The photo migrator, if one runs. An export and an import happen while it
   /// waits ([PhotoMigrator.exclusive]): a pack must not see a photo half way
@@ -331,10 +322,7 @@ class BackupService {
 
   /// The file name of a backup made on [day]: `mukihylly-backup-2026-12-08.mkh`.
   static String fileName(DateTime day) =>
-      'mukihylly-backup-'
-      '${day.year.toString().padLeft(4, '0')}-'
-      '${day.month.toString().padLeft(2, '0')}-'
-      '${day.day.toString().padLeft(2, '0')}.mkh';
+      'mukihylly-backup-${formatDay(day)}.mkh';
 
   /// True for `photos/<id>.webp` or `photos/<id>.png`: one plain name, no
   /// folder. Both formats are read, so an old backup restores and a new one
@@ -383,8 +371,13 @@ class BackupService {
   /// [BackupException] if the file cannot be written. The date is kept only
   /// when the file was sent somewhere. Returns that: false when the share
   /// sheet was closed without a choice.
-  Future<bool> exportAndShare() async {
-    final sent = await shareFile(await export());
+  Future<bool> exportAndShare() => _exportTo(shareFile);
+
+  /// The same, to a place the user picks on the "save as" screen.
+  Future<bool> exportAndSave() => _exportTo(saveFile);
+
+  Future<bool> _exportTo(Future<bool> Function(File file) send) async {
+    final sent = await send(await export());
     if (sent) status?.noteFileMade();
     return sent;
   }
@@ -468,7 +461,7 @@ class BackupService {
   static Future<void> _recoverNow(Directory documents) =>
       PhotoStore.alone(documents.path, () async {
         await recoverImport(documents, atStart: false);
-        if ((await _namesIn(documents)).contains('$_photosFolder.old')) {
+        if ((await namesIn(documents)).contains('$_photosFolder.old')) {
           throw const FileSystemException('An old import is not finished');
         }
       });

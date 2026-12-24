@@ -831,6 +831,38 @@ void main() {
       expect(lines.single, isNot(contains('photos/')));
     });
 
+    final comesBack = <String, void Function(CollectionStore)>{
+      'the mug is marked again': (c) => c.mark('alpha', Mark.owned),
+      'an Undo is on offer': (c) => c.undoHolds.hold('alpha'),
+      'another mug has the photo': (c) =>
+          c.restore('beta', _owned('photos/alpha.webp')),
+    };
+    for (final MapEntry(key: name, value: change) in comesBack.entries) {
+      test('$name while the janitor waits for the lock: it stays', () async {
+        put('photos/alpha.webp', 7, length: 100);
+        final c = await storeWith({'alpha': _owned('photos/alpha.webp')});
+        final photos = PhotoStore(docs);
+        final janitor = PhotoJanitor(
+          collection: c,
+          photos: photos,
+          grace: Duration.zero,
+        )..start();
+        addTearDown(janitor.dispose);
+        final gate = Completer<void>();
+        final work = photos.locked('alpha', () => gate.future);
+        c.unmark('alpha');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(janitor.pendingMugs, isEmpty, reason: 'it waits for the lock');
+
+        change(c);
+        gate.complete();
+        await work;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(photoFile('photos/alpha.webp').existsSync(), isTrue);
+      });
+    }
+
     test('the janitor deletes a leftover of the other format too', () async {
       put('photos/alpha.webp', 7, length: 100);
       put('photos/alpha.png', 1);

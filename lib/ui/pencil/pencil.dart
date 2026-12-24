@@ -25,6 +25,7 @@ export 'pencil_painters.dart'
         PencilMugPattern,
         PencilDoodleKind,
         PencilPiecePainter,
+        TagLook,
         CardPainter;
 export 'pencil_press.dart';
 export 'pencil_print.dart';

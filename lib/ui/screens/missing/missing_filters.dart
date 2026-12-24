@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../logic/series.dart';
 import '../../../models/app_settings.dart';
 import '../../../models/mug.dart';
 
@@ -60,19 +61,15 @@ class MissingFilters {
 
 /// [mugs] in the order of the sort setting. By name is A to Z, by year is
 /// newest first with undated mugs last, by series is A to Z with mugs that
-/// have no series last. Ties fall back to the name.
+/// have no series last. Ties fall back to the name. Names are in the order of
+/// the language in use ([compareShownNames]).
 // TODO(design): sort by name, year or series (README "Not decided" 2).
 List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
-  int byName(Mug a, Mug b) {
-    final c = a.localName.toLowerCase().compareTo(b.localName.toLowerCase());
-    return c != 0 ? c : a.id.compareTo(b.id);
-  }
-
   int compare(Mug a, Mug b) {
     switch (order) {
       case SortOrder.name:
       case SortOrder.owned:
-        return byName(a, b);
+        return compareShownNames(a, b);
       case SortOrder.year:
         final ay = a.year;
         final by = b.year;
@@ -81,17 +78,17 @@ List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
         } else if (ay != by) {
           return by.compareTo(ay);
         }
-        return byName(a, b);
+        return compareShownNames(a, b);
       case SortOrder.series:
         final as = a.localSeries;
         final bs = b.localSeries;
         if (as == null || bs == null) {
           if (as != bs) return as == null ? 1 : -1;
         } else {
-          final c = as.toLowerCase().compareTo(bs.toLowerCase());
+          final c = compareShownText(as, bs);
           if (c != 0) return c;
         }
-        return byName(a, b);
+        return compareShownNames(a, b);
     }
   }
 

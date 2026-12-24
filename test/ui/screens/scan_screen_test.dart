@@ -12,6 +12,7 @@ import 'package:mukihylly/data/fake_mug_matcher.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
+import 'package:mukihylly/logic/subject_segmenter.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
@@ -20,6 +21,7 @@ import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
+import '../../helpers/answers.dart';
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
@@ -94,6 +96,14 @@ class ScriptedMatcher implements MugMatcher {
   Future<void> dispose() async {}
 }
 
+/// A segmenter Google Play is still fetching.
+class _Fetching extends FakeSegmenter implements CheckableSegmenter {
+  SegmenterState state = SegmenterState.downloading;
+
+  @override
+  Future<SegmenterState> check() async => state;
+}
+
 /// A session whose collection could not be read.
 class _ReadOnlyCollection extends CollectionStore {
   _ReadOnlyCollection()
@@ -113,6 +123,7 @@ class World {
     this.matcher, {
     Map<String, CollectionEntry>? entries,
     PhotoResult? result,
+    FakeSegmenter? segmenter,
     bool readOnly = false,
   }) : docs = Directory.systemTemp.createTempSync('scan-docs'),
        store = readOnly
@@ -127,6 +138,7 @@ class World {
              ) {
     photos = PhotoStore(docs);
     pipeline = FakePipeline(
+      segmenter: segmenter,
       result: result ?? PhotoReady(tinyPng(), cutout: true),
     );
     services = CaptureServices(
@@ -138,6 +150,7 @@ class World {
         return camera;
       },
       pickPhoto: () async => picked,
+      discardPhoto: (file) async => discarded.add(file.path),
     );
   }
 
@@ -152,6 +165,9 @@ class World {
   /// What the gallery picker returns.
   File? picked;
 
+  /// The picked photos the app said it is done with.
+  final List<String> discarded = [];
+
   void dispose() => docs.deleteSync(recursive: true);
 
   bool photoFile(String id) => File('${docs.path}/photos/$id.png').existsSync();
@@ -162,6 +178,7 @@ Future<World> pumpScan(
   MugMatcher? matcher,
   Map<String, CollectionEntry>? entries,
   PhotoResult? result,
+  FakeSegmenter? segmenter,
   bool openIt = true,
   bool readOnly = false,
 }) async {
@@ -169,6 +186,7 @@ Future<World> pumpScan(
     matcher,
     entries: entries,
     result: result,
+    segmenter: segmenter,
     readOnly: readOnly,
   );
   addTearDown(w.dispose);
@@ -559,6 +577,12 @@ void main() {
       await shoot(tester);
 
       expect(find.text(Strings.scanHaveTitle('Alpha Mug')), findsOneWidget);
+      expectAnswers(
+        tester,
+        red: Strings.scanHaveYes,
+        white: Strings.scanHaveNo,
+        no: Strings.scanHaveNo,
+      );
       expect(w.store.value.entryOf('alpha')!.duplicates, 1);
       // The hint pill gives way to the question.
       expect(find.byKey(const ValueKey('scan-hint')), findsNothing);
@@ -704,6 +728,59 @@ void main() {
   });
 
   group('the gallery', () {
+    testWidgets('a photo picked while the camera gets ready is kept', (
+      tester,
+    ) async {
+      final segmenter = _Fetching();
+      final matcher = ScriptedMatcher([sure('delta')]);
+      final w = await pumpScan(
+        tester,
+        matcher: matcher,
+        segmenter: segmenter,
+        result: const PhotoUnavailable(downloading: true),
+      );
+      w.picked = File('${w.docs.path}/from-gallery.jpg')
+        ..writeAsBytesSync(tinyPng());
+      await tester.tap(gallery);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
+      expect(w.discarded, isEmpty, reason: 'still needed');
+
+      segmenter.state = SegmenterState.ready;
+      w.pipeline.result = PhotoReady(tinyPng(), cutout: true);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      await waitCount(tester, 1);
+      expect(w.pipeline.made, 2);
+      expect(w.discarded, [w.picked!.path]);
+      expect(find.text(Strings.scanPhotoWaits), findsNothing);
+      await tester.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('a waiting photo is let go of when the camera cannot be had', (
+      tester,
+    ) async {
+      final segmenter = _Fetching();
+      final w = await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('delta')]),
+        segmenter: segmenter,
+        result: const PhotoUnavailable(downloading: true),
+      );
+      w.picked = File('${w.docs.path}/from-gallery.jpg')
+        ..writeAsBytesSync(tinyPng());
+      await tester.tap(gallery);
+      await tester.pump();
+      await tester.pump();
+      segmenter.state = SegmenterState.unavailable;
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(find.text(Strings.scanNoCutout), findsOneWidget);
+      expect(w.discarded, [w.picked!.path]);
+      await tester.pump(const Duration(seconds: 20));
+    });
+
     testWidgets('scans a picked photo like a shot, and keeps the file', (
       tester,
     ) async {
@@ -725,6 +802,7 @@ void main() {
       expect(w.pipeline.made, 1);
       expect(w.cameras.single.shots, 0);
       expect(file.existsSync(), isTrue);
+      expect(w.discarded, [file.path]);
       expect(find.text(Strings.scanCount(1)), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
@@ -834,6 +912,8 @@ void main() {
 
       expect(find.text(Strings.capturePermissionDenied), findsOneWidget);
       expect(gallery, findsOneWidget);
+      // A button says what it does.
+      expect(find.text(Strings.scanChoosePhoto), findsOneWidget);
       w.picked = File('${w.docs.path}/p.jpg')..writeAsBytesSync(tinyPng());
       await tester.tap(gallery);
       await tester.pump();

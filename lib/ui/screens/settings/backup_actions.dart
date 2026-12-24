@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -75,6 +78,8 @@ Future<void> askBringBack(
         ? Strings.undo
         : Strings.importReplace,
     cancelLabel: Strings.importCancel,
+    // It takes the place of the mugs of now, if there are any.
+    loses: BackupScope.of(context).store.value.entries.isNotEmpty,
   );
   if (!ok || !context.mounted) return;
   await bringBack(
@@ -127,10 +132,10 @@ void _error(BuildContext context, String message) {
 }
 
 /// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
-/// sheet. A second tap while the file is being made does nothing. After the
+/// sheet, or with [onPhone] the "save as" screen. A second tap while the file is being made does nothing. After the
 /// sheet closes it says only what is known. With no mug there is nothing to
 /// send or to remember.
-Future<void> exportBackup(BuildContext context) async {
+Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final service = BackupScope.of(context);
   if (service.busy) return;
   final store = service.store;
@@ -146,11 +151,17 @@ Future<void> exportBackup(BuildContext context) async {
   }
   service.busy = true;
   try {
-    final sent = await service.exportAndShare();
+    final sent = onPhone
+        ? await service.exportAndSave()
+        : await service.exportAndShare();
     if (context.mounted) {
       StickyNoteToast.show(
         context,
-        message: sent ? Strings.copyMade : Strings.copyNotSent,
+        message: !sent
+            ? Strings.copyNotSent
+            : onPhone
+            ? Strings.copySaved
+            : Strings.copyMade,
       );
     }
   } on BackupException catch (e) {
@@ -174,14 +185,14 @@ Future<void> importBackup(BuildContext context) async {
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
+  File? file;
   try {
-    final file = await service.pickFile();
+    file = await service.pickFile();
     if (file == null || !context.mounted) return;
     final checked = preview = await service.inspect(file);
     if (!context.mounted) return;
     final result = await showPencilDialog<_ImportResult>(
       context,
-      barrierDismissible: false,
       builder: (_) => _ImportDialog(service: service, preview: checked),
     );
     if (result == null || !context.mounted) return;
@@ -202,6 +213,8 @@ Future<void> importBackup(BuildContext context) async {
     _error(context, Strings.importUnreadable);
   } finally {
     service.busy = false;
+    // Restored or not, the picker's copy of the file is done with.
+    if (file != null) unawaited(service.discardPicked(file));
   }
   if (preview == null || replaced == null) return;
   // Cleared before the note: the app may be killed while it is open.
@@ -222,7 +235,8 @@ Future<void> importBackup(BuildContext context) async {
 }
 
 /// Says what was brought back, with Undo. It has no clock: it waits until the
-/// user chooses, however slowly they read or listen. While a copy is being
+/// user chooses, however slowly they read or listen. Back and a tap outside
+/// keep the mugs; the Undo then waits on the safe page. While a copy is being
 /// saved Undo cannot run: the note says so and stays. True for Undo.
 Future<bool> _askUndo(
   BuildContext context,
@@ -233,7 +247,6 @@ Future<bool> _askUndo(
   var wait = false;
   final undo = await showPencilDialog<bool>(
     context,
-    barrierDismissible: false,
     builder: (_) => StatefulBuilder(
       builder: (context, setState) => PencilNoteDialog(
         title: Strings.importDoneTitle,
@@ -250,22 +263,15 @@ Future<bool> _askUndo(
             ],
           ],
         ),
-        actions: [
-          PencilButton(
-            pullTab: true,
-            label: Strings.undo,
-            primary: false,
-            index: 1,
-            onPressed: () => autoCopy.running
-                ? setState(() => wait = true)
-                : Navigator.of(context).pop(true),
-          ),
-          PencilButton(
-            pullTab: true,
-            label: Strings.importKeep,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ],
+        actions: pencilAnswers(
+          no: Strings.importKeep,
+          onNo: () => Navigator.of(context).pop(false),
+          yes: Strings.undo,
+          onYes: () => autoCopy.running
+              ? setState(() => wait = true)
+              : Navigator.of(context).pop(true),
+          loses: true,
+        ),
       ),
     ),
   );
@@ -320,7 +326,8 @@ class _ImportDialogState extends State<_ImportDialog> {
     // With no mug here nothing is replaced, and there will be no Undo.
     final empty = now.entries.isEmpty;
     return PopScope(
-      // Back does not close the note while it restores: the restore pops it.
+      // Back and a tap outside do not close the note while it restores: the
+      // restore pops it.
       canPop: !_working,
       child: PencilNoteDialog(
         title: empty ? Strings.importTitle : Strings.importConfirmTitle,
@@ -343,20 +350,13 @@ class _ImportDialogState extends State<_ImportDialog> {
             if (_working) Text(Strings.importWorking),
           ],
         ),
-        actions: [
-          PencilButton(
-            pullTab: true,
-            label: Strings.importCancel,
-            primary: false,
-            index: 1,
-            onPressed: _working ? null : () => Navigator.of(context).pop(),
-          ),
-          PencilButton(
-            pullTab: true,
-            label: empty ? Strings.switchBackYes : Strings.importReplace,
-            onPressed: _working ? null : _replace,
-          ),
-        ],
+        actions: pencilAnswers(
+          no: Strings.importCancel,
+          onNo: _working ? null : () => Navigator.of(context).pop(),
+          yes: empty ? Strings.switchBackYes : Strings.importReplace,
+          onYes: _working ? null : _replace,
+          loses: !empty,
+        ),
       ),
     );
   }

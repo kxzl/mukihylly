@@ -228,7 +228,15 @@ void main() {
     );
     expect(find.text(Strings.overviewNoValue(1)), findsOneWidget);
     expect(find.text(Strings.overviewFromGuide(0, 2)), findsOneWidget);
-    expect(find.text(Strings.overviewSeriesCount(2, 3)), findsOneWidget);
+    final series = find.text(Strings.overviewSeriesCount(2, 3));
+    final page = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(series, 100, scrollable: page);
+    expect(series, findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(Strings.overviewNoValue(1)),
+      -100,
+      scrollable: page,
+    );
 
     store.updateSettings((s) => s.copyWith(currency: DisplayCurrency.nok));
     await tester.pumpAndSettle();

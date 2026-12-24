@@ -11,6 +11,7 @@ import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/logic/subject_segmenter.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 
 import '../helpers/fake_camera_gateway.dart';
@@ -53,6 +54,9 @@ void main() {
       expect(find.text(Strings.scanGettingReady), findsOneWidget);
       expect(find.text(Strings.scanNoCutout), findsNothing);
       expect(find_, findsOneWidget);
+      // A picture now would be thrown away: no shutter, and Find leads.
+      expect(find.byKey(const ValueKey('shutter')), findsNothing);
+      expect(tester.widget<PencilButton>(find_).primary, isTrue);
       expect(tester.takeException(), isNull);
       // Still coming: asked again, the text stays.
       await tester.pump(const Duration(seconds: 4));
@@ -63,6 +67,7 @@ void main() {
       expect(find.text(Strings.scanGettingReady), findsNothing);
       expect(find.text(Strings.scanHint), findsOneWidget);
       expect(find_, findsNothing);
+      expect(find.byKey(const ValueKey('shutter')), findsOneWidget);
     });
   }
 
@@ -120,7 +125,7 @@ void main() {
     await leaveAndReturn(tester, segmenter);
   });
 
-  testWidgets('a gallery photo tried while getting ready gets an answer', (
+  testWidgets('a gallery photo tried while getting ready says it is kept', (
     tester,
   ) async {
     final rig = await live.openLive(
@@ -132,10 +137,9 @@ void main() {
     rig.pipeline.result = const PhotoUnavailable(downloading: true);
     await tester.tap(scan.gallery);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanCutoutFailed), findsOneWidget);
-    // Then the wait is told again.
+    expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
     await tester.pump(const Duration(seconds: 30));
-    expect(find.text(Strings.scanGettingReady), findsOneWidget);
+    expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
   });
 
   testWidgets('a model that can never come keeps the old text', (tester) async {
@@ -342,9 +346,9 @@ void main() {
     );
     expect(find.text(Strings.captureClose), findsOneWidget);
     expect(find.text(Strings.scanDone).hitTestable(), findsNothing);
-    expect(find.text(Strings.scanGallery), findsOneWidget);
+    expect(find.text(Strings.scanChoosePhoto), findsOneWidget);
     await tester.tap(find.text(Strings.captureClose));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanGallery), findsNothing);
+    expect(find.text(Strings.scanChoosePhoto), findsNothing);
   });
 }

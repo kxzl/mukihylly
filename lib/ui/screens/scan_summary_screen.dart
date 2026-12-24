@@ -61,44 +61,41 @@ class ScanSummaryScreen extends StatelessWidget {
             final (mug, copies) = mugs[i];
             final meta = Strings.mugMeta(mug.year, mug.localSeries);
             return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s),
-              child: PencilCard(
-                key: ValueKey('scan-added-${mug.id}'),
-                index: i,
-                padding: const EdgeInsets.all(AppSpacing.s),
-                child: Row(
-                  spacing: AppSpacing.m,
-                  children: [
-                    MugPicture(mug: mug, size: _picture),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          WholeName(
-                            mug.localName,
-                            joints: mug.nameJoints,
-                            maxLines: 2,
-                            style: text.bodyLarge,
-                          ),
-                          if (meta != null) Text(meta, style: text.bodySmall),
-                          SuggestedPrice(
-                            key: ValueKey('scan-price-${mug.id}'),
-                            mug: mug,
+              key: ValueKey('scan-added-${mug.id}'),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
+              // A line of what was done, not a card: nothing here is tapped.
+              child: Row(
+                spacing: AppSpacing.m,
+                children: [
+                  MugPicture(mug: mug, size: _picture),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WholeName(
+                          mug.localName,
+                          joints: mug.nameJoints,
+                          maxLines: 2,
+                          style: text.bodyLarge,
+                        ),
+                        if (meta != null) Text(meta, style: text.bodySmall),
+                        SuggestedPrice(
+                          key: ValueKey('scan-price-${mug.id}'),
+                          mug: mug,
+                          style: text.bodySmall,
+                        ),
+                        if (extra.contains(mug.id))
+                          Text(
+                            Strings.scanSummaryCopy,
+                            key: ValueKey('scan-copy-${mug.id}'),
                             style: text.bodySmall,
                           ),
-                          if (extra.contains(mug.id))
-                            Text(
-                              Strings.scanSummaryCopy,
-                              key: ValueKey('scan-copy-${mug.id}'),
-                              style: text.bodySmall,
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
-                    if (copies > 1)
-                      Text(Strings.copiesBadge(copies), style: text.bodyLarge),
-                  ],
-                ),
+                  ),
+                  if (copies > 1)
+                    Text(Strings.copiesBadge(copies), style: text.bodyLarge),
+                ],
               ),
             );
           },

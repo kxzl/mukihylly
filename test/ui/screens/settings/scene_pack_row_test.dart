@@ -12,6 +12,7 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/scene_pack_scope.dart';
 import 'package:mukihylly/ui/screens/settings/scene_pack_row.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/fake_scene_pack.dart';
 
 ManifestFile entry({int version = 1, int? bytes = 8100000}) => ManifestFile(
@@ -106,6 +107,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(text(Strings.scenePackDownloadAskTitle), findsOneWidget);
     expect(text(Strings.scenePackDownloadAsk('8.1 MB')), findsOneWidget);
+    expectAnswers(
+      tester,
+      red: Strings.picturesDownloadButton,
+      white: Strings.dialogCancel,
+      no: Strings.dialogCancel,
+    );
     expect(pack.downloads, 0);
 
     await tester.tap(
@@ -147,6 +154,12 @@ void main() {
     await tester.tap(text(Strings.picturesRemoveButton));
     await tester.pumpAndSettle();
     expect(text(Strings.scenePackRemoveAskTitle), findsOneWidget);
+    expectAnswers(
+      tester,
+      red: Strings.dialogCancel,
+      white: Strings.picturesRemoveButton,
+      no: Strings.dialogCancel,
+    );
     await tester.tap(
       find.descendant(
         of: find.byType(PencilNoteDialog),

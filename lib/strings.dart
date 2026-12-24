@@ -1,3 +1,4 @@
+import 'config.dart';
 import 'l10n/l10n.dart';
 import 'models/app_settings.dart';
 import 'models/mug.dart';
@@ -1246,6 +1247,9 @@ abstract final class Strings {
         'removed, contact us.',
   );
 
+  /// [aboutReport] in a build with no catalog pictures.
+  static String get aboutContact => _t('aboutContact', 'Contact');
+
   /// About: the AI note.
   static String get aboutAi => _t(
     'aboutAi',
@@ -1283,11 +1287,14 @@ abstract final class Strings {
   static String get aboutReport =>
       _t('aboutReport', 'Contact / report a picture');
 
+  /// About: heading line of the e-mail link.
+  static String get aboutMail => _t('aboutMail', 'Send us an e-mail');
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,
     aboutRights,
-    aboutPictures,
+    if (AppConfig.catalogPictures) aboutPictures,
     aboutAi,
     aboutPrivacy,
     aboutNoData,
@@ -1311,6 +1318,13 @@ abstract final class Strings {
     'sponsorsIntro',
     'Mukihylly is free for everyone. Sponsors cover the store fees and the '
         'hosting of the catalog and pictures. Thank you!',
+  );
+
+  /// [sponsorsIntro] in a build with no catalog pictures.
+  static String get sponsorsIntroNoPictures => _t(
+    'sponsorsIntroNoPictures',
+    'Mukihylly is free for everyone. Sponsors cover the store fees and the '
+        'hosting of the catalog. Thank you!',
   );
 
   /// Sponsors page: sponsoring buys nothing in the app.
@@ -1562,6 +1576,26 @@ abstract final class Strings {
   static String get toastWishlist =>
       _t('toastWishlist', 'Added to your wishlist.');
 
+  /// The question before a removal that loses something of the user's own.
+  static String get removeAskOwned =>
+      _t('removeAskOwned', 'Remove it from your shelf?');
+
+  static String get removeAskWishlist =>
+      _t('removeAskWishlist', 'Take it off your wishlist?');
+
+  /// Above the list of what a removal loses.
+  static String get removeLoses => _t('removeLoses', 'This is lost:');
+
+  static String get removeLosesNote => _t('removeLosesNote', 'Your note');
+
+  static String get removeLosesPhoto => _t('removeLosesPhoto', 'Your photo');
+
+  static String removeLosesCount(int count) =>
+      _f('removeLosesCount', 'How many you have: {count}', {'count': '$count'});
+
+  static String get removeLosesValue =>
+      _t('removeLosesValue', 'The value you typed');
+
   /// Sticky note when an owned mug was taken off the shelf.
   static String get toastRemovedOwned =>
       _t('toastRemovedOwned', 'Taken off your shelf.');
@@ -1696,6 +1730,10 @@ abstract final class Strings {
     'The photo is deleted from this phone. The catalog picture comes back.',
   );
 
+  /// [photoRemoveBody] in a build with no catalog pictures.
+  static String get photoRemoveBodyAlone =>
+      _t('photoRemoveBodyAlone', 'The photo is deleted from this phone.');
+
   /// Confirm button of the remove dialog.
   static String get photoRemoveConfirm => _t('photoRemoveConfirm', 'Remove');
 
@@ -1798,6 +1836,9 @@ abstract final class Strings {
   /// Button on the scan screen that scans a photo from the gallery.
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
+  /// The same, on the screen for a camera that is refused or broken.
+  static String get scanChoosePhoto => _t('scanChoosePhoto', 'Choose a photo');
+
   /// Button that ends the scan session and shows what was added.
   static String get scanDone => _t('scanDone', 'Done');
 
@@ -1849,7 +1890,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (the camera).
   static String get scanGettingReady => _t(
     'scanGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name and take its photo there.',
+    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name. Add your photo on the page of the mug.',
   );
 
   /// The cutout failed on this photo.
@@ -1863,6 +1904,12 @@ abstract final class Strings {
   static String get scanStillNotReady => _t(
     'scanStillNotReady',
     'The camera is still not ready. You can find the mug by name.',
+  );
+
+  /// A gallery photo was picked while the camera was getting ready.
+  static String get scanPhotoWaits => _t(
+    'scanPhotoWaits',
+    'The camera is getting ready. This needs internet. Your photo is looked at as soon as it is.',
   );
 
   static String get scanCutoutFailed => _t(
@@ -1965,6 +2012,12 @@ abstract final class Strings {
     'Added with the catalog picture: your photo could not be cut out.',
   );
 
+  /// [scanOwnPhotoFailed] in a build with no catalog pictures.
+  static String get scanOwnPhotoFailedNoPicture => _t(
+    'scanOwnPhotoFailedNoPicture',
+    'Added without a photo: your photo could not be cut out.',
+  );
+
   /// A day, as in "8 Dec 2026". The order and the month names are the
   /// language's own: `dateFormat` has `{day}`, `{month}` (the short name),
   /// `{monthNumber}` and `{year}`.
@@ -2003,6 +2056,9 @@ abstract final class Strings {
   static String get changesSinceCopy =>
       _t('changesSinceCopy', 'Changes made since then are only on this phone.');
 
+  /// The button that saves a copy as a file on the phone.
+  static String get copyOnPhone => _t('copyOnPhone', 'Save on this phone');
+
   static String get copyMade =>
       _t('copyMade', 'The copy was made. Check that you can find it.');
 
@@ -2026,6 +2082,14 @@ abstract final class Strings {
 
   static String get picturesPageState =>
       _t('picturesPageState', 'New mugs, pictures, scenes and the camera');
+
+  /// [picturesPageTitle] and [picturesPageState] in a build with no catalog
+  /// pictures.
+  static String get scenesPageTitle =>
+      _t('scenesPageTitle', 'Scenes and camera');
+
+  static String get scenesPageState =>
+      _t('scenesPageState', 'New mugs, scenes and the camera');
 
   static String get lookState =>
       _t('lookState', 'Scenery, light or dark, motion');
@@ -2138,6 +2202,15 @@ abstract final class Strings {
     'Downloading the pictures: {percent}%',
     {'percent': percent},
   );
+
+  /// The offer on Find a mug, while the phone has no catalog pictures.
+  static String findGetPictures(String size) =>
+      // The number and its unit never part at the end of a line.
+      _f('findGetPictures', 'Get the mug pictures, {size}', {
+        'size': size.replaceAll(' ', '\u00a0'),
+      });
+
+  static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
 
   static String get picturesStop => _t('picturesStop', 'Stop the pictures');
 

@@ -11,6 +11,8 @@ A joints.json beside the language files (or `--joints PATH`) adds `name_joints`:
 the good places to break long words, the best entry of a word first. Every mug with that word in a name gets the
 entry. Exits 1 if an entry is no word of any name. With no such file the catalog's `name_joints` stay as they are.
 
+The nine letter mugs that are on no checklist (ABC_LETTERS) are put in the series "ABC letter mugs".
+
 From Python: `from apply_i18n import apply; apply(catalog_dict)` returns the report lines.
 """
 import json
@@ -21,6 +23,9 @@ HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))
 from muki import joints as joint_rule  # noqa: E402
 CODES = ("nb", "fi", "sv")
+# Letter mugs that are on no checklist: the assemble step files them under "Other cups" (published 9006 moved them).
+ABC_LETTERS = tuple(f"o-abc-{letter}" for letter in ("a", "ae", "d", "f", "i", "n", "r", "s", "y"))
+ABC_SERIES = "ABC letter mugs"
 
 
 def load(code, folder=HERE):
@@ -45,6 +50,9 @@ def apply_joints(catalog, entries, codes=CODES):
 def apply(catalog, folder=HERE, codes=CODES, joints=None):
     """Merges the translations into `catalog` (a dict with "mugs"). Returns (report lines, ok)."""
     lines, ok = [], True
+    for mug in catalog["mugs"]:
+        if mug["id"] in ABC_LETTERS:
+            mug["series"] = ABC_SERIES
     ids = {m["id"] for m in catalog["mugs"]}
     for code in codes:
         data = load(code, folder)

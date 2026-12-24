@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../strings.dart';
@@ -65,8 +66,12 @@ class SettingsScreen extends StatelessWidget {
       ),
       const _SafeLine(),
       _Line(
-        Strings.picturesPageTitle,
-        Strings.picturesPageState,
+        AppConfig.catalogPictures
+            ? Strings.picturesPageTitle
+            : Strings.scenesPageTitle,
+        AppConfig.catalogPictures
+            ? Strings.picturesPageState
+            : Strings.scenesPageState,
         PencilDoodleKind.frame,
         AppRoutes.pictures,
       ),
@@ -82,12 +87,13 @@ class SettingsScreen extends StatelessWidget {
         PencilDoodleKind.cup,
         AppRoutes.myMugs,
       ),
-      _Line(
-        Strings.sponsorsTitle,
-        Strings.sponsorsState,
-        PencilDoodleKind.flower,
-        AppRoutes.sponsors,
-      ),
+      if (AppConfig.sponsors)
+        _Line(
+          Strings.sponsorsTitle,
+          Strings.sponsorsState,
+          PencilDoodleKind.flower,
+          AppRoutes.sponsors,
+        ),
       _Line(
         Strings.aboutTitle,
         Strings.aboutState,
@@ -129,7 +135,6 @@ class _Line extends StatelessWidget {
       title: title,
       state: state,
       leading: large ? null : PencilDoodleSticker(doodle, size: _doodle),
-      arrow: true,
       onTap: () => Navigator.of(context).pushNamed(route),
     );
   }

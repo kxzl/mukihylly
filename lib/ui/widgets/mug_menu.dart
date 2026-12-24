@@ -43,7 +43,7 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
   final action = await showMenu<_MugAction>(
     context: context,
     position: position,
-    // The menu is a few cut-out cards on the page: the route's own paper is
+    // The menu is a few paper tags on the page: the route's own paper is
     // transparent, with no outline, shadow or tint.
     elevation: 0,
     color: clear,
@@ -89,7 +89,7 @@ Future<void> showMugMenu(BuildContext context, Mug mug, {Offset? at}) async {
   }
 }
 
-/// One action of the menu: a tappable paper card with its label as real text.
+/// One action of the menu: a white tag, as every other action.
 class _MenuCard extends PopupMenuEntry<_MugAction> {
   const _MenuCard({
     required this.value,
@@ -114,7 +114,6 @@ class _MenuCard extends PopupMenuEntry<_MugAction> {
 class _MenuCardState extends State<_MenuCard> {
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s,
@@ -122,15 +121,12 @@ class _MenuCardState extends State<_MenuCard> {
       ),
       child: SizedBox(
         width: double.infinity,
-        child: PencilCard(
+        child: PencilButton(
+          label: widget.label,
+          primary: false,
           index: widget.index,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.m,
-            vertical: AppSpacing.sm,
-          ),
-          semanticLabel: widget.label,
-          onTap: () => Navigator.of(context).pop(widget.value),
-          child: Text(widget.label, style: text.bodyLarge),
+          maxLines: 3,
+          onPressed: () => Navigator.of(context).pop(widget.value),
         ),
       ),
     );

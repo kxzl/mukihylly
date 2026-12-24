@@ -305,7 +305,7 @@ double seededRange(int seed, double a, double b) =>
     PencilRandom(seed + 555).range(a, b);
 
 /// Tokens of the pop-up book pieces of the kit (die-cut mugs, steps, tab
-/// chips, pull-tabs, critters, trees). The book tokens of the foundation
+/// tags, critters, trees). The book tokens of the foundation
 /// package (`BookTokens`) own the page-level numbers; these are the shapes.
 abstract final class PencilPopUp {
   /// The white paper margin round a die-cut piece, in dp (owner decision D7).
@@ -315,12 +315,17 @@ abstract final class PencilPopUp {
   /// foot (there is no tab).
   static const double mugSlotRoom = 8;
 
-  /// The flat cast shadow of a small standing piece (a chosen chip, a
-  /// pull-tab): offset right and down, one fixed ink alpha, never blurred
-  /// (owner decision D4). Bigger pieces take their shadow from `StandUp`.
-  static const Offset shadowOffset = Offset(2, 3);
+  /// The flat shadow under a paper tag you can pull (a button, a choice not
+  /// taken): offset right and down, never blurred. It says "tap me", so
+  /// nothing else on a page of the book has it.
+  static const Offset tagShadow = Offset(3, 4);
 
-  /// Ink alpha of that shadow by day and at night (a dark ink in both).
+  /// Its ink alpha on a light page. At night no shadow shows, so there it is
+  /// the edge of thick paper, in pencil.
+  static const double tagShadowAlpha = .55;
+
+  /// Ink alpha of the cast shadow of a standing piece by day and at night (a
+  /// dark ink in both).
   static const double shadowAlphaDay = BookTokens.shadowAlphaDay,
       shadowAlphaNight = BookTokens.shadowAlphaNight;
 
@@ -328,11 +333,15 @@ abstract final class PencilPopUp {
   /// `StepPainter.top` and `StepPainter.lip`).
   static const double stepHeight = 26;
 
-  /// The dashes of a printed (unselected) outline: dash and gap in dp.
+  /// The dashes of a missing mug or an empty place: dash and gap in dp.
   static const double dashLength = 5, dashGap = 3.5;
 
-  /// A pull-tab: the slot at its start and the arrow tip at its end (dp).
-  static const double slotWidth = 8, arrowDepth = 16;
+  /// The tag of a button: the slot it comes out of at its start, the round
+  /// of its free corners and the notch for the thumb at its end (dp).
+  static const double slotWidth = 6, tagRound = 12, tagNotch = 6;
+
+  /// The corner radius of a straight tag: a choice, or a button that is off.
+  static const double choiceRound = 6;
 
   /// A slip field: room taken at each end by its slot line.
   static const double slipSlot = 10;
@@ -421,4 +430,9 @@ extension PencilShadowInk on PencilStyle {
   Color get shadowInk => colors.inkFixed.withValues(
     alpha: isDark ? PencilPopUp.shadowAlphaNight : PencilPopUp.shadowAlphaDay,
   );
+
+  /// What shows under a paper tag you can pull (see [PencilPopUp.tagShadow]).
+  Color get tagEdge => isDark
+      ? colors.pencil
+      : colors.inkFixed.withValues(alpha: PencilPopUp.tagShadowAlpha);
 }

@@ -29,21 +29,13 @@ Future<bool> askDeleteKept(
             wanted: aside.state.wishlistIds.length,
           ),
         ),
-        actions: [
-          PencilButton(
-            pullTab: true,
-            label: Strings.deleteKept,
-            primary: false,
-            index: 1,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-          // The safe answer is the coloured one, as a tap outside and Back are.
-          PencilButton(
-            pullTab: true,
-            label: Strings.importKeep,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ],
+        actions: pencilAnswers(
+          no: Strings.importKeep,
+          onNo: () => Navigator.of(context).pop(false),
+          yes: Strings.deleteKept,
+          onYes: () => Navigator.of(context).pop(true),
+          loses: true,
+        ),
       );
     },
   );

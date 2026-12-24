@@ -61,7 +61,7 @@ void main() {
   Future<void> tapRow(WidgetTester tester, CatalogRefresh refresh) async {
     // The check does file I/O, so the tap and the wait run in the real zone.
     await tester.runAsync(() async {
-      await tester.tap(find.text(Strings.catalogTitle));
+      await tester.tap(find.byKey(const ValueKey('catalog-row-check')));
       await refresh.checkNow();
     });
     await tester.pump();
@@ -79,7 +79,11 @@ void main() {
 
     await tapRow(tester, refresh);
 
-    expect(find.text(Strings.catalogUpdatedTo('2026-12-02')), findsOneWidget);
+    // The date in the language's own form, not as sent (2026-12-02).
+    expect(
+      find.text(Strings.catalogUpdatedTo(Strings.date(DateTime(2026, 12, 2)))),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows Up to date when nothing is new', (tester) async {
@@ -128,13 +132,13 @@ void main() {
     );
 
     await tester.runAsync(() async {
-      await tester.tap(find.text(Strings.catalogTitle));
+      await tester.tap(find.byKey(const ValueKey('catalog-row-check')));
       // The check reads its files first: wait for the request itself.
       await waitFor(() => requests == 1, reason: 'the manifest request');
     });
     await tester.pump();
     expect(find.text(Strings.catalogChecking), findsOneWidget);
-    await tester.tap(find.text(Strings.catalogTitle));
+    await tester.tap(find.byKey(const ValueKey('catalog-row-check')));
     await tester.pump();
     expect(requests, 1);
 

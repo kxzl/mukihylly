@@ -87,19 +87,16 @@ class PackRow extends StatelessWidget {
       actions: [
         if (view == PackView.notDownloaded && entry != null)
           PencilButton(
-            pullTab: true,
             onPressed: () => _askDownload(context, entry, update: false),
             label: Strings.picturesDownloadButton,
           ),
         if (view == PackView.updateAvailable && entry != null)
           PencilButton(
-            pullTab: true,
             onPressed: () => _askDownload(context, entry, update: true),
             label: Strings.picturesUpdateButton,
           ),
         if (view == PackView.downloading)
           PencilButton(
-            pullTab: true,
             primary: false,
             index: 1,
             onPressed: pack.cancel,
@@ -107,7 +104,6 @@ class PackRow extends StatelessWidget {
           ),
         if (installed && view != PackView.downloading)
           PencilButton(
-            pullTab: true,
             primary: false,
             index: 2,
             onPressed: () => _askRemove(context),
@@ -134,6 +130,7 @@ class PackRow extends StatelessWidget {
           ? Strings.picturesUpdateButton
           : Strings.picturesDownloadButton,
       cancelLabel: Strings.dialogCancel,
+      loses: false,
     );
     if (confirmed) pack.download();
   }
@@ -145,6 +142,7 @@ class PackRow extends StatelessWidget {
       message: texts.removeAsk,
       confirmLabel: Strings.picturesRemoveButton,
       cancelLabel: Strings.dialogCancel,
+      loses: true,
     );
     if (confirmed) pack.remove();
   }

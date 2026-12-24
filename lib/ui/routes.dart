@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import 'motion/flipbook_flick.dart';
 import 'motion/mug_flight.dart';
 import 'motion/page_turn.dart';
@@ -130,7 +131,8 @@ abstract final class AppRoutes {
       ['settings', 'my-mugs'] => const MyMugsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
       ['settings', 'about'] => const AboutScreen(),
-      ['settings', 'sponsors'] => const SponsorsScreen(),
+      ['settings', 'sponsors'] when AppConfig.sponsors =>
+        const SponsorsScreen(),
       ['settings', 'new-phone'] => const NewPhoneScreen(),
       _ => null,
     };

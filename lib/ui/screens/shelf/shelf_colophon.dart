@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../config.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
 import '../../routes.dart';
@@ -15,7 +16,8 @@ import '../missing/dotted_rule.dart';
 /// kept on the phone) as small pencil signatures, a few each day so every name
 /// comes round, or, while there is no one yet, a gentle "Your name could be
 /// here." that opens the sponsors page. A thank-you only: nothing is unlocked
-/// by it. Printed flat on the page, static, and only built when the shelf is
+/// by it, and a build without [AppConfig.sponsors] leaves the sponsors out.
+/// Printed flat on the page, static, and only built when the shelf is
 /// longer than one screen ([ShelfView]).
 class ShelfColophon extends StatelessWidget {
   const ShelfColophon({super.key});
@@ -81,8 +83,10 @@ class ShelfColophon extends StatelessWidget {
               weight: AppFontWeights.body,
             ),
           ),
-          const SizedBox(height: AppSpacing.m),
-          _Sponsors(ink: ink),
+          if (AppConfig.sponsors) ...[
+            const SizedBox(height: AppSpacing.m),
+            _Sponsors(ink: ink),
+          ],
         ],
       ),
     );

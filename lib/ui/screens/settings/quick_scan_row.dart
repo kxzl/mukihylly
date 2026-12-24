@@ -47,7 +47,6 @@ class QuickScanRow extends StatelessWidget {
         if (view == QuickScanView.notDownloaded ||
             view == QuickScanView.updateAvailable)
           PencilButton(
-            pullTab: true,
             onPressed: () => _askDownload(
               context,
               files,
@@ -60,7 +59,6 @@ class QuickScanRow extends StatelessWidget {
           ),
         if (view == QuickScanView.downloading)
           PencilButton(
-            pullTab: true,
             primary: false,
             index: 1,
             onPressed: files.cancel,
@@ -68,7 +66,6 @@ class QuickScanRow extends StatelessWidget {
           ),
         if (state.installed && view != QuickScanView.downloading)
           PencilButton(
-            pullTab: true,
             primary: false,
             index: 2,
             onPressed: () => _askRemove(context, files),
@@ -94,6 +91,7 @@ class QuickScanRow extends StatelessWidget {
           ? Strings.picturesUpdateButton
           : Strings.picturesDownloadButton,
       cancelLabel: Strings.dialogCancel,
+      loses: false,
     );
     if (confirmed) files.download();
   }
@@ -108,6 +106,7 @@ class QuickScanRow extends StatelessWidget {
       message: Strings.quickScanRemoveAsk,
       confirmLabel: Strings.picturesRemoveButton,
       cancelLabel: Strings.dialogCancel,
+      loses: true,
     );
     if (confirmed) files.remove();
   }

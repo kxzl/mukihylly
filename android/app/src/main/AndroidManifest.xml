@@ -13,6 +13,11 @@
          which would keep phones without a camera from installing the app. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:node="replace"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <!-- The camera plugin also adds storage permissions for Android 9 and older
+         (video files). Photos go to the app's own folders and copies through the
+         system file picker, so the app needs neither. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <application
         android:label="Mukihylly"
         android:name="${applicationName}"

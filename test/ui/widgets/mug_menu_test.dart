@@ -53,7 +53,7 @@ Finder signTitle(String name) =>
 
 void main() {
   group('on the Shelf', () {
-    testWidgets('the menu is one paper card per action, no Material sheet', (
+    testWidgets('the menu is one white tag per action, no Material sheet', (
       tester,
     ) async {
       await pumpRoute(
@@ -67,17 +67,17 @@ void main() {
         Strings.menuMoveToWishlist,
         Strings.menuRemoveOwned,
       ]) {
-        final card = find.ancestor(
+        final tag = find.ancestor(
           of: find.text(label),
-          matching: find.byType(PencilCard),
+          matching: find.byType(PencilButton),
         );
-        expect(card, findsOneWidget, reason: label);
-        expect(tester.widget<PencilCard>(card).semanticLabel, label);
+        expect(tag, findsOneWidget, reason: label);
+        expect(tester.widget<PencilButton>(tag).primary, isFalse);
       }
       final material = tester.widget<Material>(
         find
             .ancestor(
-              of: find.byType(PencilCard).first,
+              of: find.text(Strings.menuRemoveOwned),
               matching: find.byType(Material),
             )
             .first,
@@ -145,6 +145,9 @@ void main() {
       await longPress(tester, find.text('Alpha Mug'));
       await tester.tap(find.text(Strings.menuRemoveOwned));
       await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      // It has a note: asked first.
+      await tester.tap(find.text(Strings.photoRemoveConfirm));
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
       expect(store.value.markOf('alpha'), isNull);
       expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
@@ -199,6 +202,9 @@ void main() {
       );
       await longPress(tester, find.text('Alpha Mug'));
       await tester.tap(find.text(Strings.wishRemove).last);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      // It has a note: asked first.
+      await tester.tap(find.text(Strings.photoRemoveConfirm));
       await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
       expect(store.value.markOf('alpha'), isNull);

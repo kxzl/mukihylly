@@ -62,6 +62,16 @@ class CopyNowRow extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(Strings.exportState, style: settingState(context)),
+            // The share sheet may offer only apps to send with.
+            if (BackupScope.autoCopyOf(context).supported) ...[
+              const SizedBox(height: AppSpacing.sm),
+              PencilButton(
+                key: const ValueKey('copy-on-phone'),
+                label: Strings.copyOnPhone,
+                primary: false,
+                onPressed: () => exportBackup(context, onPhone: true),
+              ),
+            ],
           ],
         );
       },
@@ -142,7 +152,6 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
           actions: [
             if (folder == null)
               PencilButton(
-                pullTab: true,
                 label: Strings.copyPick,
                 onPressed: _busy
                     ? null
@@ -150,14 +159,12 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
               )
             else ...[
               PencilButton(
-                pullTab: true,
                 label: Strings.copyFolderNow,
                 onPressed: _busy
                     ? null
                     : () => _run(copy.copyNow, announce: true),
               ),
               PencilButton(
-                pullTab: true,
                 primary: false,
                 index: 1,
                 label: Strings.copyChange,
@@ -166,7 +173,6 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
                     : () => _run(copy.choose, announce: true),
               ),
               PencilButton(
-                pullTab: true,
                 primary: false,
                 index: 2,
                 label: Strings.copyTurnOff,

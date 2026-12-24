@@ -5,6 +5,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/frame_analyzer.dart';
@@ -510,33 +511,40 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('a box-crop look whose full cut fails says the own photo '
-        'could not be used', (tester) async {
-      // The box crop is an opaque square: no cut-out to fall back on.
-      final rig = await openLive(tester, [
-        always(
-          FrameMatched(
-            const FrameTimings(),
-            run('alpha'),
-            boxCrop,
-            frame: frame(0),
-            region: const FrameRegion(0, 0, 1, 1),
+    for (final pictures in [true, false]) {
+      testWidgets('a box-crop look whose full cut fails says the own photo '
+          'could not be used (catalog pictures: $pictures)', (tester) async {
+        AppConfig.debugCatalogPictures = pictures;
+        addTearDown(() => AppConfig.debugCatalogPictures = null);
+        final said = pictures
+            ? Strings.scanOwnPhotoFailed
+            : Strings.scanOwnPhotoFailedNoPicture;
+        // The box crop is an opaque square: no cut-out to fall back on.
+        final rig = await openLive(tester, [
+          always(
+            FrameMatched(
+              const FrameTimings(),
+              run('alpha'),
+              boxCrop,
+              frame: frame(0),
+              region: const FrameRegion(0, 0, 1, 1),
+            ),
           ),
-        ),
-      ]);
-      await rig.feed(tester, 1600);
-      await tester.tap(own);
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => find.text(Strings.scanOwnPhotoFailed).evaluate().isNotEmpty,
-        reason: 'the notice',
-      );
-      expect(rig.store.value.entryOf('alpha'), isNotNull);
-      expect(rig.store.value.entryOf('alpha')?.photo, isNull);
-      expect(rig.pipeline.lastBakeInput, isNull);
-      await tester.pump(const Duration(seconds: 5));
-    });
+        ]);
+        await rig.feed(tester, 1600);
+        await tester.tap(own);
+        await tester.pump();
+        await pumpUntil(
+          tester,
+          () => find.text(said).evaluate().isNotEmpty,
+          reason: 'the notice',
+        );
+        expect(rig.store.value.entryOf('alpha'), isNotNull);
+        expect(rig.store.value.entryOf('alpha')?.photo, isNull);
+        expect(rig.pipeline.lastBakeInput, isNull);
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
 
     /// A clear look of alpha with gamma, beta and delta behind it.
     MatchResult clear() => MatchResult(
@@ -695,6 +703,15 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(Strings.scanSearchEmpty), findsOneWidget);
+      // All of them are by name: the catalog has gamma before delta.
+      await tester.enterText(
+        find.byKey(const ValueKey('scan-search-field')),
+        'mug',
+      );
+      await tester.pumpAndSettle();
+      double top(String id) =>
+          tester.getTopLeft(find.byKey(ValueKey('scan-search-$id'))).dy;
+      expect(top('delta'), lessThan(top('gamma')));
       await tester.enterText(
         find.byKey(const ValueKey('scan-search-field')),
         'alpha',

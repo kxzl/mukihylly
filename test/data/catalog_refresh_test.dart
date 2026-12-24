@@ -14,6 +14,7 @@ import 'package:mukihylly/data/catalog_repository.dart';
 import 'package:mukihylly/data/download_failure.dart';
 import 'package:mukihylly/strings.dart';
 
+import '../helpers/fake_catalog.dart';
 import '../helpers/fake_host.dart';
 import '../helpers/wait_for.dart';
 
@@ -22,6 +23,26 @@ final Uint8List sample = File('assets/catalog/sample.json').readAsBytesSync();
 const String old = '{"version": 1, "mugs": [{"id": "z", "name": "Old"}]}';
 
 void main() {
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
+  test('a file the manifest names comes over https only', () {
+    final refresh = CatalogRefresh(
+      repository: fakeRepository(),
+      manifestUrl: 'https://example.org/data/manifest.json',
+    );
+    expect(
+      refresh.resolveUrl('catalog.json').toString(),
+      'https://example.org/data/catalog.json',
+    );
+    for (final url in ['http://example.org/c.json', 'ftp://example.org/c']) {
+      expect(() => refresh.resolveUrl(url), throwsFormatException, reason: url);
+    }
+    // A host on this machine, for development.
+    expect(refresh.resolveUrl('http://127.0.0.1:8000/c').scheme, 'http');
+  });
+
   late Directory temp;
   late File cached;
   late FakeHost host;

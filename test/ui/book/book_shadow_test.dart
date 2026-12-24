@@ -5,7 +5,6 @@ import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
-import 'package:mukihylly/ui/pencil/pencil_painters.dart' show PillPainter;
 
 import '../../helpers/bundled_fonts.dart';
 import '../motion/motion_test_utils.dart';
@@ -123,8 +122,7 @@ void main() {
     Path? shape(Widget piece, Size size) =>
         StandUp.shadowShape(const PaperShadow.cut(), piece, size, style);
 
-    test('die-cut mug, print, step, chosen chip, primary pull-tab, critter, '
-        'tree', () {
+    test('die-cut mug, print, step, critter, tree', () {
       final pieces = <(Widget, Size)>[
         (PencilMug(color: c.lamp, dieCut: true), const Size(96, 96)),
         (
@@ -132,14 +130,6 @@ void main() {
           const Size(100, 100),
         ),
         (const PencilPlank(step: true), const Size(300, 26)),
-        (
-          PencilChip(label: 'a', selected: true, onSelected: (_) {}),
-          const Size(80, 36),
-        ),
-        (
-          PencilButton(label: 'a', onPressed: () {}, pullTab: true),
-          const Size(160, 48),
-        ),
         (
           const PencilCritter(PencilCritterKind.catSitting),
           PencilCritter.defaultSize(PencilCritterKind.catSitting),
@@ -163,43 +153,9 @@ void main() {
       }
     });
 
-    test('printed and plain pieces cast none', () {
-      expect(
-        shape(
-          PencilChip(label: 'a', selected: false, onSelected: (_) {}),
-          const Size(80, 36),
-        ),
-        isNull,
-      );
+    test('plain pieces cast none', () {
       expect(shape(PencilMug(color: c.lamp), const Size(96, 96)), isNull);
       expect(shape(const SizedBox(), const Size(96, 96)), isNull);
-    });
-
-    testWidgets('a chosen chip in a StandUp leaves its shadow to it', (
-      tester,
-    ) async {
-      PillPainter pill() => tester
-          .widgetList<CustomPaint>(
-            find.descendant(
-              of: find.byType(PencilChip),
-              matching: find.byType(CustomPaint),
-            ),
-          )
-          .map((w) => w.painter)
-          .whereType<PillPainter>()
-          .single;
-      final chip = PencilChip(label: 'a', selected: true, onSelected: (_) {});
-      await tester.pumpWidget(motionApp(home: Center(child: chip)));
-      expect(pill().standing, isTrue, reason: 'alone: its own small shadow');
-      await tester.pumpWidget(
-        motionApp(
-          home: Center(
-            child: StandUp(depth: BookDepth.floor, child: chip),
-          ),
-        ),
-      );
-      expect(pill().standing, isFalse);
-      expect(_shadowShape, findsOneWidget);
     });
   });
 

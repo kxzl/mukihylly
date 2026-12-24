@@ -86,6 +86,18 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// The question before a removal of a mug with something of the user's on it.
+Future<void> sayRemove(WidgetTester tester) async {
+  await tester.tap(find.text(Strings.photoRemoveConfirm));
+  await tester.pumpAndSettle();
+}
+
+/// Taps [button], which removes such a mug, and says yes.
+Future<void> takeOff(WidgetTester tester, Finder button) async {
+  await tapAndSettle(tester, button);
+  await sayRemove(tester);
+}
+
 Future<void> leavePage(WidgetTester tester) async {
   tester
       .state<NavigatorState>(find.byType(Navigator))
@@ -96,6 +108,24 @@ Future<void> leavePage(WidgetTester tester) async {
 String? howManyText(WidgetTester tester) => tester.widget<Text>(howMany).data;
 
 void main() {
+  testWidgets('scrolled, the big mug stays under the sign', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 800)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 28);
+    addTearDown(tester.view.reset);
+    await pumpDetail(
+      tester,
+      'alpha',
+      store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+    );
+    final mug = find.byType(MugHero);
+    final rest = tester.getRect(mug);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(mug).top, closeTo(rest.top, 0.5));
+  });
+
   group('removing', () {
     CollectionEntry full(Mark mark) => CollectionEntry(
       mark: mark,
@@ -123,7 +153,7 @@ void main() {
       testWidgets('${mark.name}: Undo has no clock and puts the whole entry '
           'back', (tester) async {
         final store = await pumpFull(tester, mark);
-        await tapAndSettle(tester, button);
+        await takeOff(tester, button);
         expect(store.value.entryOf('alpha'), isNull);
         expect(find.text(message()), findsOneWidget);
         expect(find.text(Strings.notHaveMug), findsOneWidget);
@@ -143,7 +173,7 @@ void main() {
         tester,
       ) async {
         final store = await pumpFull(tester, mark);
-        await tapAndSettle(tester, button);
+        await takeOff(tester, button);
         expect(store.undoHolds.holds('alpha'), isTrue);
         await leavePage(tester);
         expect(store.undoHolds.holds('alpha'), isFalse);
@@ -155,7 +185,7 @@ void main() {
       tester,
     ) async {
       final store = await pumpFull(tester, Mark.owned);
-      await tapAndSettle(tester, removeLine);
+      await takeOff(tester, removeLine);
       await tapAndSettle(tester, owned);
       expect(store.value.entryOf('alpha'), full(Mark.owned));
       expect(pageUndo, findsNothing);
@@ -164,7 +194,7 @@ void main() {
 
     testWidgets('the wishlist after Remove keeps the data', (tester) async {
       final store = await pumpFull(tester, Mark.owned);
-      await tapAndSettle(tester, removeLine);
+      await takeOff(tester, removeLine);
       await tapAndSettle(tester, wishlist);
       expect(
         store.value.entryOf('alpha'),
@@ -180,7 +210,7 @@ void main() {
       await pumpFull(tester, Mark.owned);
       await tester.ensureVisible(removeLine);
       expect(tester.getSize(removeLine).height, greaterThanOrEqualTo(48));
-      await tapAndSettle(tester, removeLine);
+      await takeOff(tester, removeLine);
       expect(tester.getSize(pageUndo).height, greaterThanOrEqualTo(48));
     });
 
@@ -189,7 +219,7 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       await pumpFull(tester, Mark.owned);
-      await tapAndSettle(tester, removeLine);
+      await takeOff(tester, removeLine);
       final node = find.bySemanticsLabel(
         Strings.removedSpoken(Strings.removedHere),
       );
@@ -209,7 +239,7 @@ void main() {
       tester,
     ) async {
       final store = await pumpFull(tester, Mark.owned);
-      await tapAndSettle(tester, removeLine);
+      await takeOff(tester, removeLine);
       await leavePage(tester);
       tester
           .state<NavigatorState>(find.byType(Navigator))
@@ -244,6 +274,7 @@ void main() {
           await tester.pumpAndSettle();
           removeMark(tester.element(find.byType(Text).first), 'alpha');
           await tester.pumpAndSettle();
+          await sayRemove(tester);
           expect(find.text(Strings.undo), findsOneWidget);
 
           tester
@@ -273,6 +304,7 @@ void main() {
       final context = tester.element(state);
       removeMark(context, 'alpha');
       await tester.pumpAndSettle();
+      await sayRemove(tester);
       toggleMark(context, 'alpha', Mark.wishlist);
       await tester.pumpAndSettle();
       expect(store.value.markOf('alpha'), Mark.wishlist);
@@ -286,6 +318,7 @@ void main() {
       final store = await pumpFull(tester, Mark.owned);
       removeMark(tester.element(state), 'alpha');
       await tester.pumpAndSettle();
+      await sayRemove(tester);
       expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
 
       await tapAndSettle(tester, owned);
@@ -1101,28 +1134,28 @@ void main() {
       expect(find.text(Strings.edition(MugEdition.regular)), findsNothing);
     });
 
-    testWidgets('no pull-tabs; the heart is filled on the wishlist', (
-      tester,
-    ) async {
-      PencilButton button(Finder of) => tester.widget<PencilButton>(
-        find.descendant(
-          of: of,
-          matching: find.byType(PencilButton),
-          matchRoot: true,
-        ),
-      );
-      await pumpDetail(tester, 'alpha');
-      expect(button(wishlist).glyph, PencilGlyph.wishlistOutline);
-      expect(button(wishlist).pullTab, isFalse);
-      expect(button(owned).pullTab, isFalse);
-      expect(button(owned).primary, isTrue);
-      await pumpDetail(
-        tester,
-        'alpha',
-        store: fakeCollection(entries: {'alpha': entry(Mark.wishlist)}),
-      );
-      expect(button(wishlist).glyph, PencilGlyph.wishlistFilled);
-    });
+    testWidgets(
+      'red is "I have this mug"; the heart is filled on the wishlist',
+      (tester) async {
+        PencilButton button(Finder of) => tester.widget<PencilButton>(
+          find.descendant(
+            of: of,
+            matching: find.byType(PencilButton),
+            matchRoot: true,
+          ),
+        );
+        await pumpDetail(tester, 'alpha');
+        expect(button(wishlist).glyph, PencilGlyph.wishlistOutline);
+        expect(button(wishlist).primary, isFalse);
+        expect(button(owned).primary, isTrue);
+        await pumpDetail(
+          tester,
+          'alpha',
+          store: fakeCollection(entries: {'alpha': entry(Mark.wishlist)}),
+        );
+        expect(button(wishlist).glyph, PencilGlyph.wishlistFilled);
+      },
+    );
 
     for (final (language, scale) in [
       ('en', 1.0),

@@ -60,12 +60,27 @@ def test_apply_is_idempotent_and_sets_fields():
     cat = {"mugs": [{"id": "m-1", "name": "Green", "series": "First colours"},
                     {"id": "m-43", "name": "Siesta", "series": "Summer mugs"}]}
     lines, _ = apply_i18n.apply(cat)  # ok is False: the side files hold rows for mugs this tiny catalog lacks
-    assert len(lines) == 3
+    assert len(lines) == 4  # one per language, one for joints.json
     assert cat["mugs"][0]["name_sv"] == "Grön" and cat["mugs"][0]["series_fi"] == "Ensimmäiset värit"
     assert not any(k.startswith("name_") for k in cat["mugs"][1])  # unchanged: English shown
     again = json.loads(json.dumps(cat))
     apply_i18n.apply(again)
     assert again == cat
+
+
+def test_letter_mugs_go_in_the_abc_series():
+    cat = {"mugs": [{"id": "o-abc-a", "name": "ABC A 0.4 L", "series": "Other cups"},
+                    {"id": "o-beach-day", "name": "Beach Day", "series": "Other cups"}]}
+    apply_i18n.apply(cat)
+    letter, other = cat["mugs"]
+    assert (letter["series"], letter["series_nb"]) == ("ABC letter mugs", "ABC-bokstavkrus")
+    assert other["series"] == "Other cups"
+
+
+def test_the_side_joints_file_is_applied():
+    cat = {"mugs": [{"id": "m-42", "name": "Winter Bonfire"}]}
+    apply_i18n.apply(cat)
+    assert "Vinter|leir|bål" in cat["mugs"][0]["name_joints"]
 
 
 def test_unknown_id_in_a_side_file_fails(tmp_path):

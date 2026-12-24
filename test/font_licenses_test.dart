@@ -36,4 +36,31 @@ void main() {
       expect(byPackage['Nunito'], contains('OFL-Nunito.txt'));
     },
   );
+
+  test('the permission for the Google libraries is on the page', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    registerFontLicenses();
+    final entry = await LicenseRegistry.licenses.lastWhere(
+      (e) => e.packages.contains('mukihylly'),
+    );
+    final text = entry.paragraphs.map((p) => p.text).join(' ');
+    expect(text, contains('section 7'));
+    expect(text, contains('Google Play services'));
+  });
+
+  test(
+    'the camera model is named, with its licence and what changed',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      registerFontLicenses();
+      // The newest entry: the one above, with the fake bundle, stays listed.
+      final entry = await LicenseRegistry.licenses.lastWhere(
+        (e) => e.packages.contains('DINOv2-small'),
+      );
+      final text = entry.paragraphs.map((p) => p.text).join(' ');
+      expect(text, contains('Apache License'));
+      expect(text, contains('Modified for this app'));
+      expect(text, contains('END OF TERMS AND CONDITIONS'));
+    },
+  );
 }

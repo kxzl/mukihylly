@@ -19,7 +19,6 @@ import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
 import 'package:mukihylly/ui/screens/sponsors_screen.dart';
 import 'package:mukihylly/ui/screens/thanks/link_block.dart';
-import 'package:mukihylly/ui/screens/thanks/wrap_button.dart';
 
 const names = ['Anna Berg', 'Bob', 'Ørjan Å. Lund'];
 
@@ -35,6 +34,14 @@ Uint8List listOf(List<String> names) => Uint8List.fromList(
 );
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
+  // About the pictures: the build that has them, whatever the define says.
+  setUp(() => AppConfig.debugCatalogPictures = true);
+  tearDown(() => AppConfig.debugCatalogPictures = null);
+
   late Directory temp;
 
   setUp(() => temp = Directory.systemTemp.createTempSync('sponsors_screen'));
@@ -213,7 +220,7 @@ void main() {
         },
       ),
     );
-    expect(find.widgetWithText(WrapButton, Strings.sponsorsTitle), findsOne);
+    expect(find.widgetWithText(PencilButton, Strings.sponsorsTitle), findsOne);
     await tester.tap(find.text(Strings.sponsorsTitle));
     await tester.pumpAndSettle();
     expect(opened, [AppRoutes.sponsors]);

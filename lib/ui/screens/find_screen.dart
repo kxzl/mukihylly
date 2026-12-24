@@ -16,6 +16,7 @@ import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
+import 'find_pictures_offer.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
@@ -127,6 +128,7 @@ class _FindScreenState extends State<FindScreen> {
     return SubPage.slivers(
       title: Strings.findMug,
       slivers: [
+        const SliverToBoxAdapter(child: FindPicturesOffer()),
         SliverToBoxAdapter(child: _field(context)),
         if (_series case final series?)
           SliverToBoxAdapter(child: _seriesLine(series)),
@@ -335,7 +337,7 @@ class _FindRowState extends State<_FindRow> {
   bool _fitsBeside(BuildContext context, String label, double width) {
     final room =
         width -
-        2 * (PencilTokens.buttonBand + AppSpacing.xs) -
+        PencilButton.sides(context, tight: true).horizontal -
         _glyph -
         AppSpacing.s;
     final painter = TextPainter(

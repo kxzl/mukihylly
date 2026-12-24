@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
@@ -55,6 +56,10 @@ void unawaitedPush(WidgetTester tester, String name) {
 }
 
 void main() {
+  // The build with sponsoring, whatever the define says.
+  setUp(() => AppConfig.debugSponsors = true);
+  tearDown(() => AppConfig.debugSponsors = null);
+
   final firstMug = sampleCatalog().mugs.first;
 
   group('route table', () {

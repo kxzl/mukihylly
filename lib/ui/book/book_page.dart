@@ -467,10 +467,22 @@ class _BookPageState extends State<BookPage>
     final body = LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final band = padding.top + _headerHeight + BookTokens.headerBandGap;
+        // A phone on its side with the keyboard up: the sign and Back leave,
+        // so the field being typed in has the room. They are back with the
+        // keyboard gone.
+        final low =
+            keyboard > 0 &&
+            size.width > size.height &&
+            size.height - keyboard < BookTokens.lowWindow;
+        final band = low
+            ? padding.top
+            : padding.top + _headerHeight + BookTokens.headerBandGap;
+        // The crease stays where it was with the header there, so the print
+        // under it does not move on the screen.
+        final rest = padding.top + _headerHeight + BookTokens.headerBandGap;
         final crease = large || widget.compact
-            ? band
-            : math.max(band, widget.crease.fraction * size.height);
+            ? rest
+            : math.max(rest, widget.crease.fraction * size.height);
         _crease = crease;
         _band = band;
         // The wall panel inside the stage box (the page from its top to the
@@ -603,6 +615,33 @@ class _BookPageState extends State<BookPage>
                   lip: widget.tabs == null ? BookTokens.frontLip : null,
                 ),
               ),
+            // Paper behind the status bar: scenery that moves up when the
+            // page is scrolled stops here, so the icons stay readable.
+            if (padding.top > 0)
+              Positioned(
+                key: const ValueKey('status-bar-paper'),
+                left: 0,
+                right: 0,
+                top: 0,
+                height: padding.top,
+                child: IgnorePointer(
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      minHeight: size.height,
+                      maxHeight: size.height,
+                      // The print is only its marks: the paper goes under.
+                      child: ColoredBox(
+                        color: colors.paper,
+                        child: CustomPaint(
+                          size: size,
+                          painter: BookPrintPainter(widget.print, dark: dark),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // 7. Book chrome.
             Positioned(
               left: 0,
@@ -628,7 +667,10 @@ class _BookPageState extends State<BookPage>
                 left: 0,
                 right: BookTokens.stackEdge,
                 top: padding.top,
-                child: KeyedSubtree(key: _headerKey, child: widget.header!),
+                child: Offstage(
+                  offstage: low,
+                  child: KeyedSubtree(key: _headerKey, child: widget.header!),
+                ),
               ),
             if (widget.tabs != null)
               Positioned(

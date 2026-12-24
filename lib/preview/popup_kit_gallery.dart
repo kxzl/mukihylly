@@ -33,7 +33,7 @@ class _CastPainter extends CustomPainter {
     final path = piece.silhouetteAt(size);
     if (path == null) return;
     canvas.drawPath(
-      path.shift(PencilPopUp.shadowOffset),
+      path.shift(const Offset(2, 3)),
       Paint()..color = style.shadowInk,
     );
   }
@@ -98,7 +98,7 @@ class PopupKitGallery extends StatelessWidget {
   );
 }
 
-/// Die-cut mugs on V-fold steps, photo prints, tab chips, pull-tabs and
+/// Die-cut mugs on V-fold steps, photo prints, choices, buttons and
 /// slips, for the floor of a page (the `#/book` gallery lists them as
 /// slivers, see `PopupGallery`).
 class PopupKitSections extends StatefulWidget {
@@ -203,7 +203,7 @@ class _PopupKitSectionsState extends State<PopupKitSections> {
               ),
           ],
         ),
-        _heading(context, 'Tab chips: chosen stands, others are printed'),
+        _heading(context, 'Choices: chosen is pressed in, the others stand'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(
@@ -220,7 +220,7 @@ class _PopupKitSectionsState extends State<PopupKitSections> {
             ],
           ),
         ),
-        _heading(context, 'Pull-tabs: primary stands, secondary printed'),
+        _heading(context, 'Buttons: the main action and another'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -228,7 +228,6 @@ class _PopupKitSectionsState extends State<PopupKitSections> {
               Expanded(
                 child: PencilButton(
                   label: 'Owned',
-                  pullTab: true,
                   onPressed: () => setState(() => _owned = !_owned),
                   primary: _owned,
                 ),
@@ -237,7 +236,6 @@ class _PopupKitSectionsState extends State<PopupKitSections> {
               Expanded(
                 child: PencilButton(
                   label: 'Wishlist',
-                  pullTab: true,
                   primary: false,
                   index: 1,
                   glyph: null,

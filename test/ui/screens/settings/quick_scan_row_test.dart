@@ -12,6 +12,7 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/recognition_files_scope.dart';
 import 'package:mukihylly/ui/screens/settings/quick_scan_row.dart';
 
+import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
 
 final String hash = 'cd' * 32;
@@ -94,6 +95,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.quickScanDownloadAskTitle), findsOneWidget);
     expect(files.downloads, 0);
+    expectAnswers(
+      tester,
+      red: Strings.picturesDownloadButton,
+      white: Strings.dialogCancel,
+      no: Strings.dialogCancel,
+    );
     await tester.tap(find.text(Strings.picturesDownloadButton).last);
     await tester.pumpAndSettle();
     expect(files.downloads, 1);
@@ -137,6 +144,15 @@ void main() {
     expect(find.text(Strings.quickScanDownloaded), findsOneWidget);
     expect(find.text(Strings.picturesRemoveButton), findsOneWidget);
     expect(find.text(Strings.picturesDownloadButton), findsNothing);
+
+    await tester.tap(find.text(Strings.picturesRemoveButton));
+    await tester.pumpAndSettle();
+    expectAnswers(
+      tester,
+      red: Strings.dialogCancel,
+      white: Strings.picturesRemoveButton,
+      no: Strings.dialogCancel,
+    );
   });
 
   testWidgets('new vectors in the manifest show an update', (tester) async {

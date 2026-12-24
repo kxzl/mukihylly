@@ -108,12 +108,10 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
                 ? Strings.switchBackTitle
                 : Strings.undoRestoreTitle,
             state: _stateOf(a),
-            arrow: true,
             onTap: () => _restore(a),
             actions: [
               if (a.deletable)
                 PencilButton(
-                  pullTab: true,
                   primary: false,
                   label: Strings.deleteKept,
                   // Two rows can have the same button: say which mugs.
@@ -141,7 +139,6 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
               aside.state.ownedCount,
               wanted: aside.state.wishlistIds.length,
             ),
-            arrow: true,
             onTap: () => _restore(aside),
           ),
         ],

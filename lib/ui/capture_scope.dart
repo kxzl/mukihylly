@@ -8,6 +8,7 @@ import '../data/frame_analyzer.dart';
 import '../data/photo_migrator.dart';
 import '../data/photo_pipeline.dart';
 import '../data/photo_picker.dart';
+import '../data/picked_files.dart';
 import '../data/photo_store.dart';
 import '../logic/mug_matcher.dart';
 
@@ -20,6 +21,7 @@ class CaptureServices {
     required this.camera,
     this.diagnostics,
     this.pickPhoto = pickGalleryPhoto,
+    this.discardPhoto = deletePickedCopy,
     this.frameAnalyzer,
     this.migrator,
   });
@@ -36,6 +38,9 @@ class CaptureServices {
   /// Lets the user pick one photo from the gallery (the scan screen's second
   /// input), or null when they cancel. Tests give a fake.
   final Future<File?> Function() pickPhoto;
+
+  /// Called when the app is done with a picked photo: the picker's copy goes.
+  final Future<void> Function(File file) discardPhoto;
 
   /// Makes the analyzer of the scan screen's live loop for a matcher, or null
   /// for the real one ([LiveFrameAnalyzer]). Tests give a fake.

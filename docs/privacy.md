@@ -1,50 +1,65 @@
 # Mukihylly privacy policy
 
-Last updated: 2026-12-22. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
-collectors of Arabia character mugs). The code is at https://github.com/kxzl/mukihylly . This text is in English; the
+Last updated: 2026-12-23. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
+collectors of Arabia character mugs). The developer is **Roman Slobodchikov**. The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
 ## In short
 
-- No account, no sign-in, no ads, no analytics, no tracking, no purchases.
-- The app does not collect your data and does not send your collection, your photos or any personal data to the
-  developer or to anyone else.
-- Your collection and your photos stay on your phone.
-- The app downloads public files (the catalog, the picture pack and what the camera needs to recognise mugs). A web server always sees the IP
-  address of the phone that asks. That is the only network traffic the app starts itself, apart from the Google
-  components described under "Google ML Kit" and "Google Play rating prompt" below.
+- No account, no sign-in, no ads, no tracking, no purchases. The app has no analytics of its own; Google's ML Kit
+  sends some diagnostics to Google (see "Google ML Kit").
+- The developer receives nothing about you: not your collection, notes or photos. Google receives the ML Kit
+  diagnostics described below.
+- Your collection and photos stay on your phone unless you save a copy, choose a folder for copies, or have Android
+  backup on.
+- The app downloads public files (the catalog, mug pictures, extra scenes, what the
+  camera needs to recognise mugs; the version from GitHub also fetches the list of public sponsors). A web server always sees the IP address of the phone that asks. That is the only
+  network traffic the app starts itself, apart from the Google components described under "Google ML Kit" and "Google
+  Play rating prompt" below.
 
 ## What the app stores on your phone
 
-Your marks (owned, wishlist), notes, values, dates, number of copies and the photos you take of your own mugs are
-stored in the app's private folder on the phone. The developer never receives them. Uninstalling the app deletes them,
-unless you made a backup (see below).
+Your marks (owned, wishlist), notes, values, dates, number of copies, the photos you take of your own mugs, your
+settings, what the camera has learned from mugs you confirmed (numbers, no pictures), and earlier collections that a
+copy replaced (kept at least 30 days) are stored in the app's private folder on the phone. The developer never receives
+them. Uninstalling the app deletes them, unless you made a backup (see below).
 
 ## What the app downloads
 
-The app fetches the public catalog (`manifest.json`, the catalog file, the picture pack, the two files the camera needs to
-recognise mugs) from a static file host on Cloudflare R2 (`pub-994b1d3903304ab98c3edb280b77effa.r2.dev`). Cloudflare, like any
-web host, sees the IP address and the time of each request and may keep ordinary server logs under its own privacy
-policy (https://www.cloudflare.com/privacypolicy/). The app sends no identifier, no account, no device information and
-no cookie with those requests, and the developer reads no logs of them. The app checks for a new catalog at most once
-a day, or when you tap the refresh in Settings. Links on the About screen open in your phone's browser; from there the
-website you open applies its own policy.
+The app fetches public files from a static file host on Cloudflare R2
+(`pub-994b1d3903304ab98c3edb280b77effa.r2.dev`), over an encrypted connection (https) only: the list of files
+(`manifest.json`), the catalog, mug pictures, extra scenes and the two files the camera needs to recognise mugs. The
+version from GitHub also fetches the names of public sponsors, shown in the app; the Google Play version does not. Cloudflare, like any web host, sees the IP address and the time of each
+request and may keep ordinary server logs under its own privacy policy (https://www.cloudflare.com/privacypolicy/).
+The app sends no identifier, no account and no cookie with those requests. Each request carries only ordinary web
+headers, among them the name of the web client of the app's programming language (Dart) and its version. The developer
+reads no logs of them. After a check that worked, the app checks for a new catalog again at most once a day, or when
+you tap **Check for new mugs** in Settings. If you have downloaded what the camera needs, its matching file updates by
+itself. Links on the About screen open in your phone's browser; from there the website you open applies its own policy. The
+e-mail button on that screen opens your own e-mail app with our address and the app's version as the subject. Nothing
+about you or your mugs is filled in, and nothing is sent until you send it. The
+Google Play version has no sponsor page. The version from GitHub has one, with a **Become a sponsor** button (GitHub
+Sponsors) that opens in the browser too.
 
 ## Camera and photos
 
 The camera is used only when you show a mug to it or photograph one. Camera pictures are processed on the phone: the matcher
 that suggests which mug you hold runs on the phone, and photos are never uploaded. A photo you choose to keep is
-saved in the app's private folder. You can delete it from the mug. The app asks for the camera permission only; it
-does not ask for the microphone, your location, your contacts or your files.
+saved in the app's private folder. You can delete it from the mug. A photo you pick from the gallery is copied to the
+app's temporary folder while the app uses it, and that copy is then deleted. A copy of your collection that you pick to
+bring back also goes through the temporary folder, and is deleted from it after use, whether you brought it back or
+not. If the app is closed before it gets that far, it is deleted the next time the app starts. The app asks for the camera permission only; it
+does not ask for the microphone, your location, your contacts or access to your storage. It reads a file or a folder
+only when you pick it in the phone's own file picker.
 
 ## Backups
 
-- **Copies you make.** "Save a copy now" and the automatic copy to a folder create a file with your mugs and
-  photos. It stays where you put it: on the phone, or in a folder or app you pick (for example a cloud drive app that
+- **Copies you make.** "Save a copy now" and the automatic copy to a folder create a file with your mugs, notes,
+  values, settings, photos and what the camera has learned. It stays where you put it: on the phone, or in a folder or app you pick (for example a cloud drive app that
   you already use). The app itself never signs in to any cloud and never sees an account or a token. The copy
   is not encrypted. Keep it where you trust.
 - **Android Auto Backup.** The app allows Android's own backup. If Auto Backup is on in your phone's settings, Android
-  copies your collection file and your photos (and nothing else of the app) to your own Google account, and may
+  copies your collection file, earlier collections the app has set aside, and your photos (and nothing else of the app) to your own Google account, and may
   move them to a new phone you set up. That is Google's service under your Google account and Google's privacy policy;
   the developer cannot see it. You can turn it off in the phone's settings, or in Settings > Google > Backup.
 
@@ -80,11 +95,13 @@ The app itself sends nothing for this. It never learns whether you rated the app
 
 ## Children
 
-The app is made for adult collectors and is not aimed at children. It collects no personal data.
+The app is made for adult collectors and is not aimed at children. The developer collects no personal data. See "Google ML Kit" for what Google gets.
 
 ## Your choices and rights
 
-The developer holds no data about you, so there is nothing to look up, correct or delete on the developer's side. To
+The app gives the developer no data about you. What you send yourself (e-mail, an issue, sponsoring) is used for that
+only. Sponsors who choose to be public are listed by name in the repository and in the version from GitHub (not in the
+Google Play version). To
 remove what is on the phone, delete a photo or a mug mark in the app, or uninstall the app. To remove cloud copies, delete
 the copies you made, and the Android backup in your Google account.
 
@@ -96,5 +113,6 @@ https://github.com/kxzl/mukihylly/issues , or write to roman@slob.no.
 
 ## How to check this (for people who want to)
 
-The app is open source. Build it from the repository and watch its network traffic (for example with a proxy such as
-mitmproxy on a test phone): the app talks only to the catalog host above, and Google Play services may talk to Google.
+The app is open source. Build it from the repository, or watch the network traffic of the installed app with a packet
+capture such as PCAPdroid, filtered to Mukihylly. The app does not use the phone's proxy setting, so a proxy will not
+show its traffic. The app itself talks only to the catalog host above; Google Play services may talk to Google.

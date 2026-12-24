@@ -305,7 +305,8 @@ class _Controls extends StatelessWidget {
   /// A fake matcher is on (a debug build): say so on screen.
   final bool fake;
 
-  final VoidCallback onShoot;
+  /// Null while the camera cannot use a picture: no shutter then.
+  final VoidCallback? onShoot;
   final VoidCallback? onGallery;
   final ValueChanged<Mug> onStrip;
   final VoidCallback onScanAgain;
@@ -345,9 +346,10 @@ class _Controls extends StatelessWidget {
       onPressed: onGallery,
       label: Strings.scanGallery,
     );
+    final shoot = onShoot;
     final shutter = CaptureShutter(
       enabled: !busy,
-      onPressed: onShoot,
+      onPressed: shoot ?? () {},
       size: _shutter,
       // Large text leaves little height for the word under it.
       wordBeside: stacked,
@@ -386,7 +388,8 @@ class _Controls extends StatelessWidget {
                       PencilButton(
                         key: const ValueKey('scan-find'),
                         glyph: PencilGlyph.search,
-                        primary: false,
+                        // With no shutter this is the main button.
+                        primary: shoot == null,
                         maxLines: 3,
                         onPressed: find,
                         label: Strings.addListTitle,
@@ -404,9 +407,9 @@ class _Controls extends StatelessWidget {
                 ),
               ),
             ),
-          if (stacked) ...[
+          if (stacked || shoot == null) ...[
             ?badge,
-            shutter,
+            if (shoot != null) shutter,
             if (!galleryScrolls) gallery,
           ] else
             Row(
@@ -452,7 +455,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: PencilCard(
+      child: PrintedPanel(
         key: ValueKey(
           working
               ? 'scan-working'
@@ -460,7 +463,6 @@ class _Pill extends StatelessWidget {
               ? 'scan-hint'
               : 'scan-notice',
         ),
-        carriesText: false,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.m,
           vertical: AppSpacing.s,
@@ -728,13 +730,17 @@ class _ConfirmCard extends StatelessWidget {
       if (meta != null && !compact)
         Text(meta, textAlign: TextAlign.center, style: text.bodySmall),
     ];
-    final own = PencilButton(
-      key: const ValueKey('scan-confirm-own'),
-      index: 2,
-      primary: false,
-      onPressed: onOwn,
-      label: Strings.scanConfirmOwn,
-      maxLines: 3,
+    final own = LayoutBuilder(
+      builder: (context, box) => PencilButton(
+        key: const ValueKey('scan-confirm-own'),
+        index: 2,
+        primary: false,
+        // Narrow sides where the usual ones would cost a line of height.
+        tight: _buttonWidth(context, Strings.scanConfirmOwn) > box.maxWidth,
+        onPressed: onOwn,
+        label: Strings.scanConfirmOwn,
+        maxLines: 3,
+      ),
     );
     // The picture size. Where compact, what the height of the card leaves
     // under the question and the name, but never too small to compare.
@@ -819,15 +825,18 @@ class _ConfirmCard extends StatelessWidget {
                                   png: data.png,
                                 ),
                               ),
-                              side(
-                                most,
-                                Strings.scanConfirmCatalog,
-                                CatalogMugImage(
-                                  key: const ValueKey('scan-confirm-catalog'),
-                                  mug: mug,
-                                  size: _picture,
+                              // No catalog pictures in this build: only
+                              // the user's own, and the name below.
+                              if (AppConfig.catalogPictures)
+                                side(
+                                  most,
+                                  Strings.scanConfirmCatalog,
+                                  CatalogMugImage(
+                                    key: const ValueKey('scan-confirm-catalog'),
+                                    mug: mug,
+                                    size: _picture,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                           if (!nameFirst) ...named,
@@ -869,7 +878,13 @@ class _ConfirmCard extends StatelessWidget {
                   }
                   // Narrow sides, and each its share of the words.
                   int needs(String word) =>
-                      _buttonWidth(context, word, tight: true).ceil() + 1;
+                      _buttonWidth(
+                        context,
+                        word,
+                        tight: true,
+                        least: AppSizes.tap + AppSpacing.s,
+                      ).ceil() +
+                      1;
                   final noNeeds = needs(Strings.scanConfirmNo);
                   final yesNeeds = needs(Strings.scanConfirmYes);
                   if (noNeeds + yesNeeds + AppSpacing.s > box.maxWidth) {
@@ -906,8 +921,8 @@ class _ConfirmCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
                       children: [
-                        yes(tight: large),
                         no(tight: large),
+                        yes(tight: large),
                       ],
                     );
                   }
@@ -989,17 +1004,9 @@ double _buttonWidth(
   BuildContext context,
   String label, {
   bool tight = false,
-  bool pullTab = false,
   double least = AppSizes.tap * 2,
 }) {
-  final narrow =
-      tight ||
-      MediaQuery.textScalerOf(context).scale(1) * UiScale.factorOf(context) >=
-          BookTokens.largeTextScale;
-  final side =
-      PencilTokens.buttonBand +
-      (narrow ? AppSpacing.xs : PencilTokens.calmSide + AppSpacing.m) +
-      (pullTab ? PencilPopUp.slotWidth : 0);
+  final sides = PencilButton.sides(context, tight: tight).horizontal;
   final word = _textWidth(
     context,
     label,
@@ -1010,7 +1017,7 @@ double _buttonWidth(
       weight: AppFontWeights.title,
     ),
   );
-  return math.max(least, word + 2 * side);
+  return math.max(least, word + sides);
 }
 
 /// A cut-out picture from plain pixels, drawn fitted in its box. It turns the
@@ -1128,11 +1135,10 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    child: PencilCard(
+    child: PrintedPanel(
       key: working
           ? const ValueKey('scan-working')
           : const ValueKey('scan-notice'),
-      carriesText: false,
       tint: working ? null : PencilTint.heart,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
@@ -1154,7 +1160,7 @@ class _StatusCard extends StatelessWidget {
   );
 }
 
-/// "Added X" with a small picture and the Undo tab. It stays a few seconds
+/// "Added X" with a small picture and the Undo button. It stays a few seconds
 /// ([MotionSpecs.noteHoldUndo]); the screen drops it, no animation.
 class _UndoChip extends StatelessWidget {
   const _UndoChip({
@@ -1186,8 +1192,8 @@ class _UndoChip extends StatelessWidget {
     );
     final undo = PencilButton(
       key: const ValueKey('scan-undo'),
-      pullTab: true,
       label: Strings.undo,
+      primary: false,
       onPressed: onUndo,
     );
     return Semantics(
@@ -1211,7 +1217,7 @@ class _UndoChip extends StatelessWidget {
                   box.maxWidth -
                       picture -
                       2 * AppSpacing.s -
-                      _buttonWidth(context, Strings.undo, pullTab: true),
+                      _buttonWidth(context, Strings.undo),
                   2,
                 );
             // Else Undo goes under the words, which get the whole width.
@@ -1382,12 +1388,10 @@ class _SearchSheetState extends State<_SearchSheet> {
     final large = _isLarge(context);
     final lower = _query.trim().toLowerCase();
     final all = CatalogScope.of(context).catalog?.mugs ?? const <Mug>[];
-    final shown = lower.isEmpty
-        ? all
-        : [
-            for (final m in all)
-              if (m.nameContains(lower)) m,
-          ];
+    final shown = sortedMugs(
+      lower.isEmpty ? all : all.where((m) => m.nameContains(lower)),
+      SortOrder.name,
+    );
     final title = Semantics(
       header: true,
       child: Text(

@@ -92,6 +92,9 @@ class CatalogRefresh extends ChangeNotifier {
   /// has the old one and must not be told "not changed".
   bool _catalogKept = true;
   Future<RefreshState>? _running;
+
+  /// True while the running check says nothing about itself.
+  bool _quiet = false;
   bool _disposed = false;
 
   /// The result of the last refresh.
@@ -108,9 +111,11 @@ class CatalogRefresh extends ChangeNotifier {
   /// True once [restore] has read the stored manifest.
   bool get restored => _restored;
 
-  /// The kill switch. Only `false` in the manifest turns it off, so this is
-  /// true until a manifest says otherwise.
-  bool get imagesEnabled => _manifest?.imagesEnabled ?? true;
+  /// Whether catalog pictures may be fetched and shown: the build allows them
+  /// ([AppConfig.catalogPictures]) and the kill switch is not on. Only `false`
+  /// in the manifest turns the switch on.
+  bool get imagesEnabled =>
+      AppConfig.catalogPictures && (_manifest?.imagesEnabled ?? true);
 
   @override
   void dispose() {
@@ -135,7 +140,7 @@ class CatalogRefresh extends ChangeNotifier {
       _manifest = null;
     }
     try {
-      final bytes = await _cache.readSponsors();
+      final bytes = AppConfig.sponsors ? await _cache.readSponsors() : null;
       if (bytes != null) {
         _sponsors = Sponsors.parse(bytes);
         _sponsorsSha = sha256.convert(bytes).toString();
@@ -167,15 +172,27 @@ class CatalogRefresh extends ChangeNotifier {
   bool get awaitingFirstCatalog =>
       manifestUrl.isNotEmpty && repository.value.catalog == null;
 
-  /// A check now if the phone still has no list of mugs, else nothing.
-  Future<void> checkIfNoCatalog() async {
+  /// A check now if the phone still has no list of mugs, else nothing. With
+  /// [quiet] the screens do not show that it runs, only what came of it.
+  Future<void> checkIfNoCatalog({bool quiet = false}) async {
     if (manifestUrl.isEmpty) return;
     await repository.load();
-    if (awaitingFirstCatalog) await checkNow();
+    if (awaitingFirstCatalog) await _start(force: true, quiet: quiet);
   }
 
-  Future<RefreshState> _start({required bool force}) =>
-      _running ??= _check(force).whenComplete(() => _running = null);
+  Future<RefreshState> _start({required bool force, bool quiet = false}) {
+    final running = _running;
+    if (running != null) {
+      // A tap during a quiet check: show that one.
+      if (_quiet && !quiet) {
+        _quiet = false;
+        _set(state: const RefreshState(RefreshPhase.running));
+      }
+      return running;
+    }
+    _quiet = quiet;
+    return _running = _check(force).whenComplete(() => _running = null);
+  }
 
   /// Never throws: a failure ends up in [state] and the old files stay.
   Future<RefreshState> _check(bool force) async {
@@ -193,7 +210,7 @@ class CatalogRefresh extends ChangeNotifier {
       final age = now().difference(checked);
       if (!age.isNegative && age < minInterval) return _state;
     }
-    _set(state: const RefreshState(RefreshPhase.running));
+    if (!_quiet) _set(state: const RefreshState(RefreshPhase.running));
     http.Client? client;
     try {
       client = newClient();
@@ -279,10 +296,13 @@ class CatalogRefresh extends ChangeNotifier {
 
   /// The address of a file the manifest names, which is relative to the
   /// manifest URL or absolute. Throws a [FormatException] for anything that is
-  /// not an http or https address.
+  /// not an https address: Dart does not follow Android's block of cleartext.
+  /// http is left for a host on this machine, in development.
   Uri resolveUrl(String url) {
     final uri = Uri.parse(manifestUrl).resolve(url);
-    if (uri.scheme != 'https' && uri.scheme != 'http') {
+    const local = {'localhost', '127.0.0.1', '10.0.2.2'};
+    if (uri.scheme != 'https' &&
+        !(uri.scheme == 'http' && local.contains(uri.host))) {
       throw FormatException('Not a web address: $url');
     }
     return uri;
@@ -365,6 +385,7 @@ class CatalogRefresh extends ChangeNotifier {
   /// bad or missing list leaves the stored one as it is.
   Future<void> _syncSponsors(http.Client client) async {
     final file = _manifest?.sponsors;
+    if (!AppConfig.sponsors) return;
     if (file == null || file.sha256 == _sponsorsSha) return;
     try {
       final response = await _get(

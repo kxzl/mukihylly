@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../config.dart';
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../data/fake_mug_matcher.dart';
@@ -24,6 +25,7 @@ import '../../logic/outline_region.dart';
 import '../../logic/rgba_image.dart';
 import '../../logic/scan_decider.dart';
 import '../../logic/subject_segmenter.dart';
+import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
@@ -45,7 +47,9 @@ import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/suggested_price.dart';
+import 'missing/missing_filters.dart';
 import 'scan_summary_screen.dart';
+import 'settings/printed_panel.dart';
 import '../widgets/whole_name.dart';
 
 part 'scan_widgets.dart';
@@ -318,9 +322,15 @@ class _ScanScreenState extends State<ScanScreen>
   int _moduleChecks = 0;
   static const int moduleSlowAfter = 40;
 
-  String get _waitText => _moduleChecks < moduleSlowAfter
-      ? Strings.scanGettingReady
-      : Strings.scanStillNotReady;
+  String get _waitText => _moduleChecks >= moduleSlowAfter
+      ? Strings.scanStillNotReady
+      : _held != null
+      ? Strings.scanPhotoWaits
+      : Strings.scanGettingReady;
+
+  /// A gallery photo picked while the camera was getting ready: it is looked
+  /// at when it is.
+  File? _held;
 
   /// What needs time (Google Play fetching the cut-out model) may work a
   /// little later; what is really broken is not tried for ever.
@@ -429,12 +439,18 @@ class _ScanScreenState extends State<ScanScreen>
         if (_offReason != _waitText) setState(() => _offReason = _waitText);
         _armModuleTimer();
       case SegmenterState.ready:
+        final held = _held;
+        // The picker or the search is open: the photo waits for it.
+        if (held != null && _busy) return _armModuleTimer();
         _gettingReady = false;
         _retries = 0;
         setState(() => _offReason = null);
         _lookAgain();
+        if (held != null) await _scan(held, ownsFile: false);
       case SegmenterState.unavailable:
+        if (_held case final held?) _discard(held);
         setState(() {
+          _held = null;
           _gettingReady = false;
           _offReason = Strings.scanNoCutout;
         });
@@ -464,6 +480,7 @@ class _ScanScreenState extends State<ScanScreen>
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
     _moduleTimer?.cancel();
+    if (_held case final held?) _discard(held);
     widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
     disposeCamera();
@@ -827,9 +844,11 @@ class _ScanScreenState extends State<ScanScreen>
     } finally {
       _update(() => _picking = false);
     }
+    if (file == null) return;
     // Looked at again after the wait: something may have started meanwhile.
-    if (file == null || !mounted || _busy) return;
-    // The gallery file is the user's: never deleted here.
+    if (!mounted || _busy) return _discard(file);
+    // The gallery file is the user's: only the picker's copy goes
+    // ([CaptureServices.discardPhoto]).
     await _scan(file, ownsFile: false);
   }
 
@@ -845,6 +864,14 @@ class _ScanScreenState extends State<ScanScreen>
         seedName: 'scan-${_seq++}',
       );
       if (!mounted) return;
+      // A newer picture takes the place of the one held, unless it is a shot
+      // of ours that could not be looked at either.
+      final held = _held;
+      final waits = result is PhotoUnavailable && result.downloading;
+      if (held != null && !(ownsFile && waits)) {
+        _held = null;
+        if (held.path != photo.path) _discard(held);
+      }
       switch (result) {
         case PhotoReady(:final png, :final cutout):
           // The matcher only knows the style C cut-out, not the print card.
@@ -861,14 +888,11 @@ class _ScanScreenState extends State<ScanScreen>
           if (!downloading) {
             _say(Strings.scanNoCutout);
           } else {
+            // The user's own file stays; a shot of ours is deleted below.
+            if (!ownsFile) _held = photo;
             _waitForModule();
-            // The photo tried is not kept: say that nothing came of it. With
-            // the camera off, the wait itself is told only here.
-            _say(
-              phase == CameraPhase.failed
-                  ? _waitText
-                  : Strings.scanCutoutFailed,
-            );
+            // With the camera off, the wait itself is told only here.
+            if (phase == CameraPhase.failed) _say(_waitText);
           }
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);
@@ -880,10 +904,14 @@ class _ScanScreenState extends State<ScanScreen>
     } finally {
       if (ownsFile) {
         unawaited(photo.delete().then<void>((_) {}, onError: (Object _) {}));
+      } else if (_held?.path != photo.path) {
+        _discard(photo);
       }
       _update(() => _working = false);
     }
   }
+
+  void _discard(File photo) => unawaited(widget.services.discardPhoto(photo));
 
   void _say(String message, {List<String>? joints}) {
     _noticeTimer?.cancel();
@@ -992,6 +1020,7 @@ class _ScanScreenState extends State<ScanScreen>
           message: Strings.scanHaveBody,
           confirmLabel: Strings.scanHaveYes,
           cancelLabel: Strings.scanHaveNo,
+          loses: false,
         );
       } finally {
         if (mounted) {
@@ -1033,9 +1062,13 @@ class _ScanScreenState extends State<ScanScreen>
         // there is no cut-out of the user's photo to keep. Say so instead of
         // dropping it without a word (review of #157).
         if (!_hasAlpha(best)) {
-          diagnostics?.event('own photo: no cut-out, catalog picture kept');
+          diagnostics?.event('own photo: no cut-out, added without it');
           if (mounted && !_undone.contains(added)) {
-            _say(Strings.scanOwnPhotoFailed);
+            _say(
+              AppConfig.catalogPictures
+                  ? Strings.scanOwnPhotoFailed
+                  : Strings.scanOwnPhotoFailedNoPicture,
+            );
           }
           return;
         }
@@ -1520,7 +1553,7 @@ class _ScanScreenState extends State<ScanScreen>
             index: 1,
             primary: false,
             onPressed: busy ? null : _pickFromGallery,
-            label: Strings.scanGallery,
+            label: Strings.scanChoosePhoto,
           ),
         ],
       ),
@@ -1534,7 +1567,7 @@ class _ScanScreenState extends State<ScanScreen>
         strip: busy ? const [] : _strip,
         undo: chipInList ? chip : null,
         fake: widget.matcher is FakeMugMatcher,
-        onShoot: _shoot,
+        onShoot: _gettingReady ? null : _shoot,
         onGallery: busy ? null : _pickFromGallery,
         onStrip: _pickFromStrip,
         onScanAgain: _scanAgain,

@@ -1,5 +1,4 @@
-// The round 5 kit pieces (art pass 3): the chip's selected tint (finding
-// 7), the eight note doodles (finding 9), the stripe pattern of the mug
+// The round 5 kit pieces (art pass 3): the eight note doodles (finding 9), the stripe pattern of the mug
 // (finding 3) and kit gallery page 1 as the app ships it (finding 14).
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -21,49 +20,8 @@ Future<void> _pump(WidgetTester tester, Widget child, {bool dark = false}) =>
       ),
     );
 
-PillPainter _pill(WidgetTester tester, String label) => tester
-    .widgetList<CustomPaint>(
-      find.descendant(
-        of: find.widgetWithText(PencilChip, label),
-        matching: find.byType(CustomPaint),
-      ),
-    )
-    .map((p) => p.painter)
-    .whereType<PillPainter>()
-    .single;
-
 void main() {
   setUpAll(loadBundledFonts);
-
-  group('PencilChip.selectedTint', () {
-    testWidgets('a selected chip takes the tint it is given, lavender by '
-        'default; an unselected chip takes none', (tester) async {
-      final c = PencilStyle.light.colors;
-      await _pump(
-        tester,
-        Row(
-          children: [
-            PencilChip(label: 'A', selected: true, onSelected: (_) {}),
-            PencilChip(
-              label: 'B',
-              selected: true,
-              selectedTint: c.spruce,
-              onSelected: (_) {},
-            ),
-            PencilChip(
-              label: 'C',
-              selected: false,
-              selectedTint: c.spruce,
-              onSelected: (_) {},
-            ),
-          ],
-        ),
-      );
-      expect(_pill(tester, 'A').accent, c.lavender);
-      expect(_pill(tester, 'B').accent, c.spruce);
-      expect(_pill(tester, 'C').accent, isNull);
-    });
-  });
 
   group('note doodles', () {
     test('a kind that is not a note doodle is refused', () {

@@ -378,54 +378,7 @@ void main() {
     }
   });
 
-  group('tab chip', () {
-    testWidgets('the chosen chip stands with a flat shadow, the others are '
-        'printed: dashed, no fill, no sliver', (tester) async {
-      await tester.runAsync(PencilGrain.ensure);
-      await _pump(
-        tester,
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PencilChip(label: 'On', selected: true, onSelected: (_) {}),
-            PencilChip(label: 'Off', selected: false, onSelected: (_) {}),
-          ],
-        ),
-      );
-      final on = _painter<PillPainter>(
-        tester,
-        find.widgetWithText(PencilChip, 'On'),
-      );
-      final off = _painter<PillPainter>(
-        tester,
-        find.widgetWithText(PencilChip, 'Off'),
-      );
-      expect(on.standing, isTrue);
-      expect(on.printed, isFalse);
-      expect(on.sliverOffset, PencilPopUp.shadowOffset);
-      expect(on.sliverColor, PencilStyle.light.shadowInk);
-      expect(on.accent, isNotNull);
-      expect(off.printed, isTrue);
-      expect(off.standing, isFalse);
-      expect(off.sliverOffset, isNull);
-      expect(off.accent, isNull);
-      expect(find.byType(BoxShadow), findsNothing);
-      expect(
-        tester
-            .widget<Semantics>(
-              find
-                  .descendant(
-                    of: find.widgetWithText(PencilChip, 'On'),
-                    matching: find.byType(Semantics),
-                  )
-                  .first,
-            )
-            .properties
-            .selected,
-        isTrue,
-      );
-    });
-
+  group('choice chip', () {
     test('the shadow is a dark ink at one fixed alpha by theme, never a '
         'blur', () {
       final day = PencilStyle.light.shadowInk;
@@ -463,7 +416,7 @@ void main() {
       expect(tester.getSize(find.byType(PencilChip)).height, before.height);
     });
 
-    testWidgets('printed chip text keeps 4.5:1 on the floor print and on the '
+    testWidgets('chip text keeps 4.5:1 on the floor print and on the '
         'endpaper print', (tester) async {
       for (final dark in [false, true]) {
         for (final kind in PencilPrintKind.values) {
@@ -517,91 +470,6 @@ void main() {
           debugPencilHideText = false;
         }
       }
-    });
-  });
-
-  group('pull-tab', () {
-    testWidgets('a primary pull-tab stands (wash, shadow); a secondary or a '
-        'disabled one is printed; both keep the label and the tap', (
-      tester,
-    ) async {
-      await tester.runAsync(PencilGrain.ensure);
-      var taps = 0;
-      await _pump(
-        tester,
-        SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PencilButton(
-                label: 'Owned',
-                pullTab: true,
-                onPressed: () => taps++,
-              ),
-              PencilButton(
-                label: 'Wishlist',
-                pullTab: true,
-                primary: false,
-                onPressed: () => taps++,
-              ),
-              const PencilButton(
-                label: 'Later',
-                pullTab: true,
-                onPressed: null,
-              ),
-              PencilButton(label: 'Plain', onPressed: () {}),
-            ],
-          ),
-        ),
-      );
-      PillPainter of(String l) =>
-          _painter<PillPainter>(tester, find.widgetWithText(PencilButton, l));
-      expect(of('Owned').pullTab, isTrue);
-      expect(of('Owned').standing, isTrue);
-      expect(of('Owned').printed, isFalse);
-      expect(of('Owned').sliverOffset, PencilPopUp.shadowOffset);
-      expect(of('Wishlist').printed, isTrue);
-      expect(of('Wishlist').standing, isFalse);
-      expect(of('Later').printed, isTrue, reason: 'disabled is printed');
-      expect(of('Plain').pullTab, isFalse);
-      expect(of('Plain').printed, isFalse);
-      await tester.tap(find.text('Owned'));
-      await tester.tap(find.text('Wishlist'));
-      await tester.tap(find.text('Later'));
-      expect(taps, 2);
-      final b = tester.getSize(find.widgetWithText(PencilButton, 'Owned'));
-      expect(b.height, greaterThanOrEqualTo(48));
-    });
-
-    testWidgets('the arrow tab is a pentagon whose tip is at the right middle '
-        'and whose slot lies before it', (tester) async {
-      final path = PillPainter.arrowTab(const Rect.fromLTWH(9, 2, 200, 48));
-      final b = path.getBounds();
-      expect(b.right, 209);
-      expect(path.contains(const Offset(205, 26)), isTrue, reason: 'tip');
-      expect(path.contains(const Offset(205, 5)), isFalse, reason: 'shoulder');
-      expect(path.contains(const Offset(100, 26)), isTrue);
-    });
-
-    testWidgets('large text: the label stays whole and the tab grows', (
-      tester,
-    ) async {
-      await tester.runAsync(PencilGrain.ensure);
-      await _pump(
-        tester,
-        SizedBox(
-          width: 170,
-          child: PencilButton(
-            label: 'Wishlist',
-            pullTab: true,
-            onPressed: () {},
-          ),
-        ),
-        textScale: 2,
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Wishlist'), findsOneWidget);
     });
   });
 

@@ -232,7 +232,7 @@ void main() {
           }
         }
       }
-      expect(drawn, 258, reason: '86 variants at 3 sizes');
+      expect(drawn, 243, reason: '81 variants at 3 sizes');
     });
   }
 

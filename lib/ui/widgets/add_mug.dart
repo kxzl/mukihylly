@@ -146,36 +146,35 @@ class _Door extends StatelessWidget {
     // With large text the words take the whole width: the icon goes above
     // them, and at the largest sizes it goes, so both choices stay in view.
     final large = UiScale.textFactorOf(context) >= BookTokens.largeTextScale;
-    return PencilCard(
+    return PencilTagButton(
       index: index + 1,
-      onTap: onTap,
+      onPressed: onTap,
       semanticLabel: spoken,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.m,
-        vertical: AppSpacing.sm,
-      ),
-      child: ExcludeSemantics(
-        child: large
-            ? words
-            : UiScale.isRoomy(context)
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: icon,
-                  ),
-                  words,
-                ],
-              )
-            : Row(
-                spacing: AppSpacing.m,
-                children: [
-                  icon,
-                  Expanded(child: words),
-                ],
-              ),
-      ),
+      padding:
+          PencilButton.sides(context, tight: true) +
+          const EdgeInsets.fromLTRB(
+            AppSpacing.s,
+            AppSpacing.sm,
+            AppSpacing.xs,
+            AppSpacing.sm + 2,
+          ),
+      child: large
+          ? words
+          : UiScale.isRoomy(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(alignment: AlignmentDirectional.centerStart, child: icon),
+                words,
+              ],
+            )
+          : Row(
+              spacing: AppSpacing.m,
+              children: [
+                icon,
+                Expanded(child: words),
+              ],
+            ),
     );
   }
 }

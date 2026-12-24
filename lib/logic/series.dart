@@ -46,8 +46,8 @@ bool isNameSeries(List<Mug> mugs) {
 /// after Z. A size at the end ("0.4 L") counts only between equal names, the
 /// smaller first and no size before any. Then by id.
 int compareShownNames(Mug a, Mug b) {
-  final (an, asize) = _nameAndSize(a.localName);
-  final (bn, bsize) = _nameAndSize(b.localName);
+  final (an, asize) = _splitName(a.localName);
+  final (bn, bsize) = _splitName(b.localName);
   var c = compareShownText(an, bn);
   if (c == 0) c = asize.compareTo(bsize);
   return c != 0 ? c : a.id.compareTo(b.id);
@@ -56,10 +56,37 @@ int compareShownNames(Mug a, Mug b) {
 /// [a] to [b] as the language in use orders its letters ([compareShownNames]),
 /// for names that are not a mug's: the series.
 int compareShownText(String a, String b) {
-  final al = a.toLowerCase(), bl = b.toLowerCase();
-  final c = _letterKey(al).compareTo(_letterKey(bl));
+  final (al, ak) = _keyOf(a);
+  final (bl, bk) = _keyOf(b);
+  final c = ak.compareTo(bk);
   // "a" and "ä" are one letter in English: the plain one first.
   return c != 0 ? c : al.compareTo(bl);
+}
+
+/// How many names each cache below holds. A catalog has far fewer.
+const int _cacheMost = 4096;
+
+/// A sort asks for the same names again and again, and a search box sorts on
+/// every letter typed: each name is worked out once per language.
+final Map<String, (String, double)> _splits = {};
+final Map<String, (String, String)> _keys = {};
+String _keysFor = '';
+
+(String, double) _splitName(String name) {
+  if (_splits.length >= _cacheMost) _splits.clear();
+  return _splits[name] ??= _nameAndSize(name);
+}
+
+/// [text] in lower case, and its letter key in the language in use.
+(String, String) _keyOf(String text) {
+  if (_keysFor != L10n.language || _keys.length >= _cacheMost) {
+    _keys.clear();
+    _keysFor = L10n.language;
+  }
+  return _keys[text] ??= () {
+    final lower = text.toLowerCase();
+    return (lower, _letterKey(lower));
+  }();
 }
 
 final RegExp _size = RegExp(r'\s+(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)$');

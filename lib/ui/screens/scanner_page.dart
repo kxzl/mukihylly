@@ -305,8 +305,9 @@ class _PicturesState extends State<_Pictures> {
         _Heading(Strings.picturesOfferTitle),
         _Line(
           Strings.picturesOfferBody(
-            Strings.megabytes(size),
-            Strings.megabytes(size + widget.scannerBytes),
+            // The pictures say the same size here as in Settings.
+            Strings.fileSize(size),
+            Strings.fileSize(size + widget.scannerBytes),
           ),
         ),
         if (state.downloading) ...[

@@ -69,12 +69,18 @@ void main() {
 
   for (final (name, start, line) in [
     ('a note', entry(note: 'n'), () => Strings.removeLosesNote),
-    ('a photo', entry(photo: 'photos/alpha.png'),
-        () => Strings.removeLosesPhoto),
+    (
+      'a photo',
+      entry(photo: 'photos/alpha.png'),
+      () => Strings.removeLosesPhoto,
+    ),
     ('two pieces', entry(duplicates: 1), () => Strings.removeLosesCount(2)),
     ('an own value', entry(value: 5), () => Strings.removeLosesValue),
-    ('a chosen date', entry(since: const OwnedSince.inYear(2001)),
-        () => Strings.ownedWhen),
+    (
+      'a chosen date',
+      entry(since: const OwnedSince.inYear(2001)),
+      () => Strings.ownedWhen,
+    ),
   ]) {
     testWidgets('$name: asked first, named, and Cancel keeps all', (
       tester,

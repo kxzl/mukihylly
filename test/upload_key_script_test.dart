@@ -52,9 +52,9 @@ while [ $# -gt 0 ]; do [ "$1" = "-keystore" ] && echo "$0" > "$2"; shift; done''
     );
   }
 
-  String madeBy() => File(
-    '${tmp.path}/home/.config/mukihylly-release/upload-keystore.jks',
-  ).readAsStringSync();
+  String madeBy() =>
+      File('${tmp.path}/home/.config/mukihylly-release/upload-keystore.jks')
+          .readAsStringSync();
 
   test('a working JAVA_HOME is used', () {
     jdk('java');

@@ -361,17 +361,20 @@ class _MugStage extends StatelessWidget {
                           child: IgnorePointer(child: PencilDoodle.steam()),
                         ),
                       ),
-                      Positioned(
-                        right: -size * 0.1,
-                        top: size * 0.22,
-                        child: const BookGag(
-                          spot: MugDetailScreen.handleSpot,
-                          child: StandUp(
-                            depth: BookDepth.floor,
-                            child: PencilCritter(PencilCritterKind.bird),
+                      // A short stage (a phone on its side) makes the mug
+                      // small, and the bird would sit on top of it.
+                      if (size >= DetailBookTokens.mugSize * 0.75)
+                        Positioned(
+                          right: -size * 0.1,
+                          top: size * 0.22,
+                          child: const BookGag(
+                            spot: MugDetailScreen.handleSpot,
+                            child: StandUp(
+                              depth: BookDepth.floor,
+                              child: PencilCritter(PencilCritterKind.bird),
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -574,9 +577,7 @@ class _MugFloor extends StatelessWidget {
             const PrintedRule(),
           ],
         ],
-        if (entry?.photo != null &&
-            owned &&
-            CaptureScope.of(context) != null)
+        if (entry?.photo != null && owned && CaptureScope.of(context) != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
             child: _RemovePhoto(mugId: mug.id),

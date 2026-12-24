@@ -54,7 +54,12 @@ Color see(String sight, Color colour) {
   double row(List<double> m) =>
       _encode(m[0] * rgb[0] + m[1] * rgb[1] + m[2] * rgb[2]);
   final m = _sights[sight]!;
-  return Color.from(alpha: 1, red: row(m[0]), green: row(m[1]), blue: row(m[2]));
+  return Color.from(
+    alpha: 1,
+    red: row(m[0]),
+    green: row(m[1]),
+    blue: row(m[2]),
+  );
 }
 
 /// WCAG 2 contrast ratio of two opaque colours.
@@ -163,11 +168,7 @@ void main() {
     // What has to be seen: WCAG 1.4.11 wants 3:1, words 4.5:1.
     final signs = <String, (Color, Color, double)>{
       for (final (i, paper) in papers.indexed) ...{
-        'outline of a button, field or card, paper $i': (
-          line(paper),
-          paper,
-          3,
-        ),
+        'outline of a button, field or card, paper $i': (line(paper), paper, 3),
         'dashed line of a missing mug, paper $i': (dashes(paper), paper, 3),
         'green disc of "You have it", paper $i': (c.spruce, paper, 3),
       },
@@ -199,8 +200,7 @@ void main() {
       });
 
       test('$mode, $sight: signs, lines and words stand out', () {
-        for (final MapEntry(key: what, value: (a, b, least))
-            in signs.entries) {
+        for (final MapEntry(key: what, value: (a, b, least)) in signs.entries) {
           expect(
             contrast(see(sight, a), see(sight, b)),
             greaterThanOrEqualTo(least),

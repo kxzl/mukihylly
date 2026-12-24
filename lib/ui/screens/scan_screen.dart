@@ -911,8 +911,7 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  void _discard(File photo) =>
-      unawaited(widget.services.discardPhoto(photo));
+  void _discard(File photo) => unawaited(widget.services.discardPhoto(photo));
 
   void _say(String message, {List<String>? joints}) {
     _noticeTimer?.cancel();

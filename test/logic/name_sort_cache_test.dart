@@ -8,10 +8,9 @@ import 'package:mukihylly/models/mug.dart';
 void main() {
   tearDown(() => L10n.setLanguage('en'));
 
-  List<String> sorted(List<String> names) =>
-      ([for (final n in names) Mug(id: n, name: n)]..sort(compareShownNames))
-          .map((m) => m.name)
-          .toList();
+  List<String> sorted(List<String> names) => ([
+    for (final n in names) Mug(id: n, name: n),
+  ]..sort(compareShownNames)).map((m) => m.name).toList();
 
   test('the kept keys follow the language in use', () {
     const names = ['Åre', 'Zulu', 'Alpha', 'Ärm'];

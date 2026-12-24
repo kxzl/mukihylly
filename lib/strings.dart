@@ -1837,8 +1837,7 @@ abstract final class Strings {
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
   /// The same, on the screen for a camera that is refused or broken.
-  static String get scanChoosePhoto =>
-      _t('scanChoosePhoto', 'Choose a photo');
+  static String get scanChoosePhoto => _t('scanChoosePhoto', 'Choose a photo');
 
   /// Button that ends the scan session and shows what was added.
   static String get scanDone => _t('scanDone', 'Done');
@@ -2205,11 +2204,8 @@ abstract final class Strings {
   );
 
   /// The offer on Find a mug, while the phone has no catalog pictures.
-  static String findGetPictures(String size) => _f(
-    'findGetPictures',
-    'Get the mug pictures, {size}',
-    {'size': size},
-  );
+  static String findGetPictures(String size) =>
+      _f('findGetPictures', 'Get the mug pictures, {size}', {'size': size});
 
   static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
 

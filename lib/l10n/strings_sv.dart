@@ -12,9 +12,11 @@ const Map<String, String> stringsSv = {
   'firstListMarksKept': 'Det du har markerat finns sparat i telefonen.',
   'photoGettingReady': 'Kameran gör sig redo. Det kräver internet. Under tiden kan du använda bilden som den är.',
   'scanGettingReady': 'Kameran gör sig redo. Det kräver internet. Under tiden kan du söka på namnet. Ditt foto lägger du till på muggens sida.',
-  'photoStillNotReady': 'Kameran är fortfarande inte redo. Du kan använda bilden som den är.',
+  'photoStillNotReady':
+      'Kameran är fortfarande inte redo. Du kan använda bilden som den är.',
   'scanPhotoWaits': 'Kameran gör sig redo. Det kräver internet. Vi tittar på din bild så snart den är klar.',
-  'scanStillNotReady': 'Kameran är fortfarande inte redo. Du kan söka upp muggen på namnet.',
+  'scanStillNotReady':
+      'Kameran är fortfarande inte redo. Du kan söka upp muggen på namnet.',
   'mugNotFound': 'Den här muggen finns inte i katalogen.',
   'navOverview': 'Översikt',
   'navSettings': 'Inställningar',

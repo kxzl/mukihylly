@@ -9,7 +9,6 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
 import 'package:mukihylly/ui/image_pack_scope.dart';
-import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/ui/collection_scope.dart';

@@ -103,7 +103,7 @@ class MugImage extends StatelessWidget {
                 height: side,
                 filter: cutoutFilter(
                   owned: !greyed,
-                  dark: context.pencil.isDark,
+                  dark: context.pencil.isDark && !context.pencil.clear.on,
                   china: foot != null,
                 ),
                 placeholder: placeholder,

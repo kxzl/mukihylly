@@ -297,13 +297,13 @@ abstract final class PencilGrain {
 
   /// Faint ink grain over [rect] (paper or a card).
   static void drawGrain(Canvas canvas, Rect rect, Color ink, double alpha) {
-    if (_mask == null) return;
+    if (_mask == null || alpha <= 0) return;
     canvas.drawRect(rect, _dust(ink, alpha));
   }
 
   /// Ink grain inside [clip] (a hard-edged clip, no anti-aliasing).
   static void grainIn(Canvas canvas, Path clip, Color ink, double alpha) {
-    if (_mask == null) return;
+    if (_mask == null || alpha <= 0) return;
     canvas.save();
     canvas.clipPath(clip, doAntiAlias: false);
     canvas.drawRect(clip.getBounds(), _dust(ink, alpha));
@@ -312,7 +312,7 @@ abstract final class PencilGrain {
 
   /// Tooth specks of [tint] inside [clip], on [coverage] of the area.
   static void toothIn(Canvas canvas, Path clip, Color tint, double coverage) {
-    if (_mask == null) return;
+    if (_mask == null || coverage <= 0) return;
     canvas.save();
     canvas.clipPath(clip, doAntiAlias: false);
     canvas.drawRect(clip.getBounds(), _speck(tint, coverage));

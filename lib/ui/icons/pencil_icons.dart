@@ -136,6 +136,7 @@ class PencilIcon extends StatelessWidget {
           cream: colors.cream,
           spruce: colors.spruce,
           solid: disabled ? colors.inkDisabled : null,
+          bold: context.pencil.clear.on ? 1.35 : 1,
         ),
       ),
     );
@@ -155,7 +156,11 @@ class _PencilPainter extends CustomPainter {
     required this.cream,
     required this.spruce,
     this.solid,
+    this.bold = 1,
   });
+
+  /// The outline is this much wider.
+  final double bold;
 
   /// The shared list from [PencilPaths]: compared by identity.
   final List<PencilLayer> layers;
@@ -200,7 +205,7 @@ class _PencilPainter extends CustomPainter {
           : layer.alpha;
       paint
         ..color = alpha == 1 ? color : color.withValues(alpha: color.a * alpha)
-        ..strokeWidth = layer.width;
+        ..strokeWidth = layer.width * (layer.hue == PencilHue.ink ? bold : 1);
       canvas.drawPath(layer.path, paint);
     }
   }
@@ -215,5 +220,6 @@ class _PencilPainter extends CustomPainter {
       old.heart != heart ||
       old.cream != cream ||
       old.spruce != spruce ||
-      old.solid != solid;
+      old.solid != solid ||
+      old.bold != bold;
 }

@@ -27,7 +27,18 @@ class MissingMug extends StatefulWidget {
     required this.mug,
     required this.size,
     this.slotRoom = PencilPopUp.mugSlotRoom,
-  });
+  }) : edge = false;
+
+  /// Only a firm line round the picture of a mug the user has, to lay over it
+  /// (the clear look: white china on white paper).
+  const MissingMug.edge({
+    super.key,
+    required this.mug,
+    required this.size,
+    this.slotRoom = PencilPopUp.mugSlotRoom,
+  }) : edge = true;
+
+  final bool edge;
 
   /// Room under a cut-out for its slot line. 0 on a plank whose mugs stand
   /// in no slot (Overview), so the missing ones stand like the others.
@@ -137,6 +148,9 @@ class _MissingMugState extends State<MissingMug> {
     final size = widget.size;
     final source = mugSourceOf(context, widget.mug);
     final image = _failed ? null : source.image;
+    if (widget.edge && (image == null || !source.cutout)) {
+      return const SizedBox.shrink();
+    }
     if (image == null) {
       final catalog = CatalogScope.of(context).catalog;
       return _dashed(
@@ -164,6 +178,7 @@ class _MissingMugState extends State<MissingMug> {
       box = PencilMugPrint.photoRect(size);
       lines = [];
     }
+    if (widget.edge) return _dashed(lines);
     final pixels = (box.longestSide * MediaQuery.devicePixelRatioOf(context))
         .ceil();
     return _dashed(
@@ -194,7 +209,9 @@ class _MissingMugState extends State<MissingMug> {
             policy: ResizeImagePolicy.fit,
           ),
           // On the image paint itself: no layer.
-          opacity: const AlwaysStoppedAnimation(HomeBookTokens.missingPale),
+          opacity: AlwaysStoppedAnimation(
+            context.pencil.clear.on ? .5 : HomeBookTokens.missingPale,
+          ),
           fit: BoxFit.contain,
           gaplessPlayback: true,
           excludeFromSemantics: true,
@@ -208,7 +225,12 @@ class _MissingMugState extends State<MissingMug> {
     child: SizedBox.square(
       dimension: widget.size,
       child: CustomPaint(
-        foregroundPainter: DashedRingsPainter(lines, context.pencil.colors.ink),
+        foregroundPainter: DashedRingsPainter(
+          lines,
+          context.pencil.colors.ink,
+          strong: context.pencil.clear.on,
+          solid: widget.edge,
+        ),
         child: child,
       ),
     ),
@@ -217,20 +239,42 @@ class _MissingMugState extends State<MissingMug> {
 
 /// Dashed pencil lines along the closed [rings].
 class DashedRingsPainter extends CustomPainter {
-  const DashedRingsPainter(this.rings, this.color);
+  const DashedRingsPainter(
+    this.rings,
+    this.color, {
+    this.strong = false,
+    this.solid = false,
+  });
+
+  /// A whole line in place of dashes.
+  final bool solid;
+
+  /// A thick black line in place of the pencil dashes.
+  final bool strong;
 
   final List<List<Offset>> rings;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (solid) {
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round
+        ..color = color;
+      for (final ring in rings) {
+        canvas.drawPath(Path()..addPolygon(ring, true), line);
+      }
+      return;
+    }
     for (final (i, ring) in rings.indexed) {
       paintDashes(
         canvas,
         ring,
         color,
-        alpha: HomeBookTokens.missingLine,
-        width: 1.7,
+        alpha: strong ? 1 : HomeBookTokens.missingLine,
+        width: strong ? 3 : 1.7,
         seed: 11 + i,
       );
     }
@@ -238,7 +282,10 @@ class DashedRingsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DashedRingsPainter old) =>
-      old.color != color || !_same(old.rings, rings);
+      old.color != color ||
+      old.strong != strong ||
+      old.solid != solid ||
+      !_same(old.rings, rings);
 
   static bool _same(List<List<Offset>> a, List<List<Offset>> b) {
     if (a.length != b.length) return false;

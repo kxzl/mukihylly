@@ -49,7 +49,7 @@ class PencilNote extends StatelessWidget {
     final paper = CustomPaint(
       painter: NotePainter(
         style,
-        paper: style.colors.noteFill(tint),
+        paper: style.clear.on ? style.colors.card : style.colors.noteFill(tint),
         seed: 15 + (i == null ? 0 : pencilHash(i) % 4),
         tape: tape,
       ),
@@ -57,7 +57,7 @@ class PencilNote extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: i == null
+          child: i == null || style.clear.isPlain
               ? paper
               : Transform.rotate(
                   angle: pencilTilt(i, _T.noteTiltMin, _T.noteTiltMax),
@@ -157,7 +157,16 @@ class PencilNoteDialog extends StatelessWidget {
                           heading ??
                               Semantics(
                                 header: true,
-                                child: Text(title, style: style.sectionTitle),
+                                child: Text(
+                                  title,
+                                  style: style.sectionTitle,
+                                  // The plain letters are wider: a long word
+                                  // must still fit the note.
+                                  textScaler: style.clear.on
+                                      ? MediaQuery.textScalerOf(context)
+                                            .clamp(maxScaleFactor: 1.4)
+                                      : null,
+                                ),
                               ),
                           if (body != null) ...[
                             const SizedBox(height: AppSpacing.s),
@@ -211,7 +220,11 @@ Future<T?> showPencilDialog<T>(
       barrierDismissible: barrierDismissible,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: style.colors.inkFixed.withValues(
-        alpha: style.isDark ? _T.dialogScrimNight : _T.dialogScrim,
+        alpha: style.clear.on
+            ? .65
+            : style.isDark
+            ? _T.dialogScrimNight
+            : _T.dialogScrim,
       ),
       transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
       pageBuilder: (context, _, _) => builder(context),

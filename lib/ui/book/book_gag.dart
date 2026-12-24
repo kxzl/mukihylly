@@ -97,7 +97,9 @@ class BookGag extends StatelessWidget {
         .dependOnInheritedWidgetOfExactType<BookGagScope>()
         ?.gag;
     final page = BookPage.maybeOf(context);
-    if (page == null || picked != spot) return const SizedBox.shrink();
+    if (page == null || picked != spot || context.pencil.clear.isPlain) {
+      return const SizedBox.shrink();
+    }
     final critter = interactive
         ? child
         : ExcludeSemantics(child: IgnorePointer(child: child));

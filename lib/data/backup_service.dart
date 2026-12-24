@@ -19,8 +19,11 @@ import 'picked_files.dart';
 
 /// Why a backup file could not be used. The screen turns each into a message.
 enum BackupProblem {
-  /// Not a pack file at all, or cut off.
+  /// Not a pack file at all.
   notAPack,
+
+  /// A pack file that is cut off or damaged.
+  damaged,
 
   /// A pack with no `collection.json`.
   noCollection,
@@ -101,6 +104,7 @@ class BackupService {
     this.saveFile = saveBackupFile,
     this.pickFile = pickBackupFile,
     this.discardPicked = deletePickedCopy,
+    this.takeLate = takeLatePick,
     this.migrator,
     this.status,
   }) : _now = now ?? DateTime.now,
@@ -301,6 +305,10 @@ class BackupService {
 
   /// Called when the app is done with a picked file: the picker's copy goes.
   final Future<void> Function(File file) discardPicked;
+
+  /// What was chosen on a system screen before this start of the app
+  /// ([takeLatePick]).
+  final Future<LatePick?> Function() takeLate;
 
   /// The photo migrator, if one runs. An export and an import happen while it
   /// waits ([PhotoMigrator.exclusive]): a pack must not see a photo half way
@@ -639,7 +647,11 @@ Future<_CollectionRead> _readCollection(String path) async {
   try {
     reader = await PackReader.open(File(path));
   } on FormatException {
-    throw const BackupException(BackupProblem.notAPack);
+    throw BackupException(
+      await PackReader.startsLikeOne(File(path))
+          ? BackupProblem.damaged
+          : BackupProblem.notAPack,
+    );
   } on FileSystemException {
     throw const BackupException(BackupProblem.unreadable);
   }
@@ -647,7 +659,7 @@ Future<_CollectionRead> _readCollection(String path) async {
   // add up to more than it holds would write far more than it is (a full disk).
   final total = await File(path).length();
   final claimed = reader.entries.fold<int>(0, (sum, e) => sum + e.length);
-  if (claimed > total) throw const BackupException(BackupProblem.notAPack);
+  if (claimed > total) throw const BackupException(BackupProblem.damaged);
   if (!reader.contains(BackupService.collectionEntry)) {
     throw const BackupException(BackupProblem.noCollection);
   }
@@ -724,7 +736,7 @@ Future<String> _stagePhotos(String path, String stagePath) async {
     }
   } on FormatException {
     await stage.delete(recursive: true);
-    throw const BackupException(BackupProblem.notAPack);
+    throw const BackupException(BackupProblem.damaged);
   }
   return read.document;
 }

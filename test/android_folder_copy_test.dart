@@ -21,20 +21,26 @@ void main() {
     expect(body, isNot(contains('query(')));
   });
 
-  test('a lost save request drops only the empty file of a backup', () {
+  test('a copy that was not written removes only a file it opened or one that '
+      'is empty', () {
     final source = File(
       'android/app/src/main/kotlin/no/slob/mukihylly/FolderCopy.kt',
     ).readAsStringSync();
-    final start = source.indexOf('private fun dropEmpty(');
+    final start = source.indexOf('private fun save(');
     expect(start, isNot(-1));
     final body = source.substring(
       start,
       source.indexOf('private fun', start + 1),
     );
 
-    expect(body, contains('getLong(1) == 0L'));
-    expect(body, contains('startsWith(BACKUP_PREFIX)'));
-    expect(source, contains('BACKUP_PREFIX = "mukihylly-backup-"'));
-    expect(source, contains('requestCode == REQUEST_SAVE && resultCode'));
+    // The user may have chosen a copy that was there.
+    expect(body, contains('if (opened || isEmpty(document))'));
+    // The source is opened first: when it is gone, the target is untouched.
+    expect(
+      body.indexOf('inputStream()'),
+      lessThan(body.indexOf('openOutputStream(')),
+    );
+    // Which file to write outlives the activity.
+    expect(source, contains('state.putString(STATE_SAVE_PATH, savePath)'));
   });
 }

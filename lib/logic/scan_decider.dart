@@ -90,7 +90,21 @@ class ScanDecider {
   static const double stripScoreBox = 0.6;
 
   /// See [defaultStripScore].
-  final double stripScore;
+  double stripScore;
+
+  /// The looks from now on are cut-outs, or box crops: the bars that differ
+  /// between them follow. The screen changes over when a phone turns out to
+  /// have no cut-out, or gets it after all.
+  void looksAre({required bool cutout}) {
+    personalAskScore = cutout
+        ? personalAskScoreCutout
+        : defaultPersonalAskScore;
+    personalAskMargin = cutout
+        ? personalAskMarginCutout
+        : defaultPersonalAskMargin;
+    stripScore = cutout ? stripScoreCutout : stripScoreBox;
+  }
+
   String? _unsureId;
   Set<String> _unsurePair = const {};
   int? _nearSince;
@@ -140,14 +154,14 @@ class ScanDecider {
   /// for another photo of the same mug passed 0.92 in 17% (cut-out) to 36%
   /// (box) of pairs, twin pairs never (6 of 66 passed 0.88) and other mugs
   /// never (0 of 86,960). Fitted per pair, so one look is enough.
-  final double personalAskScore;
+  double personalAskScore;
 
   static const double defaultPersonalAskScore = 0.92;
   static const double defaultPersonalAskMargin = 0.03;
 
   /// How far a look lifted by the user's own reference must be ahead of the
   /// second mug (twins included) to ask.
-  final double personalAskMargin;
+  double personalAskMargin;
 
   /// The own-reference rule for cut-out looks (MUKI_LIVE_SEG): a score of
   /// 0.82 or more and 0.15 ahead of every other mug. Fitted on the real-photo

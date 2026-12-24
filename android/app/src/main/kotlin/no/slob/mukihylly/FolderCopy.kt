@@ -4,23 +4,31 @@ import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * The folder the user picks in the system picker (Storage Access Framework) for "Save a copy automatically".
  * The app never sees an account: it holds a persisted permission for one folder and writes plain files into it
  * through the content resolver. Drive, Dropbox or Nextcloud apps upload the files themselves.
  *
- * "saveFile" is "Save on this phone": one file, written where the system's "save as" screen says. No
- * permission is kept.
+ * "saveFile" is "Save on this phone": one file, written where the system's "save as" screen says. "openFile" is
+ * "Bring a copy back": it answers with the address of the chosen file, and "copyIn" copies that into the cache. No
+ * permission is kept for either.
+ *
+ * Android may destroy the activity, and Dart with it, while one of these screens is open. The answer then comes to
+ * a new activity with nobody waiting: it is kept in [late], and Dart asks for it with "takeLate" when it is up.
  *
  * Errors reach Dart as a PlatformException: code "lost" when the permission or the folder is gone (the user
  * should pick again), code "failed" for anything else.
@@ -32,13 +40,20 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     /** The file a "saveFile" in progress writes. */
     private var savePath: String? = null
 
+    /** What was chosen for a request whose activity was destroyed, until Dart takes it. */
+    @Volatile
+    private var late: Map<String, Any?>? = null
+
     private val resolver: ContentResolver get() = activity.contentResolver
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pickFolder" -> pick(result)
             "saveFile" -> saveAs(call, result)
+            "openFile" -> open(result)
+            "takeLate" -> takeLate(result)
             "stillAllowed", "list", "write", "delete", "release" -> background(call, result)
+            "copyIn" -> fetch(call, result)
             else -> result.notImplemented()
         }
     }
@@ -63,6 +78,42 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         }
     }
 
+    private fun open(result: MethodChannel.Result) {
+        if (pending != null) {
+            result.error("failed", "A picker is already open", null)
+            return
+        }
+        // Any file: Android does not know the extension of a copy.
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        pending = result
+        try {
+            activity.startActivityForResult(intent, REQUEST_OPEN)
+        } catch (e: Exception) { // no picker on this phone
+            pending = null
+            result.error("failed", "No file picker", null)
+        }
+    }
+
+    /** After the worker's other jobs, so a late "saveFile" has been written, or not, before Dart hears of it. */
+    private fun takeLate(result: MethodChannel.Result) {
+        try {
+            worker.execute {
+                val answer = late
+                late = null
+                main.post { result.success(answer) }
+            }
+        } catch (e: RejectedExecutionException) {
+            result.success(null)
+        }
+    }
+
+    /** The file of a "saveFile" in progress outlives the activity. */
+    fun saveState(state: Bundle) = state.putString(STATE_SAVE_PATH, savePath)
+
+    fun restoreState(state: Bundle?) {
+        savePath = state?.getString(STATE_SAVE_PATH)
+    }
+
     private fun saveAs(call: MethodCall, result: MethodChannel.Result) {
         val path = call.argument<String>("path")
         val name = call.argument<String>("name")
@@ -80,86 +131,87 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             activity.startActivityForResult(intent, REQUEST_SAVE)
         } catch (e: Exception) { // no picker on this phone
             pending = null
+            savePath = null
             result.error("failed", "No save screen", null)
         }
     }
 
-    /** Copies the file of [saveAs] into the new, empty [document]. A half written one is removed. */
-    private fun saved(result: MethodChannel.Result, document: Uri) {
-        val path = savePath!!
+    /**
+     * Copies the file at [path] into the new, empty [document], and tells [result], or [late] when nobody waits.
+     * A document that did not get the whole file is removed.
+     */
+    private fun save(document: Uri, path: String?, result: MethodChannel.Result?) {
         try {
             worker.execute {
+                var opened = false
                 val done = try {
-                    resolver.openOutputStream(document, "wt")!!.use { out ->
-                        File(path).inputStream().use { it.copyTo(out) }
+                    File(path!!).inputStream().use { file ->
+                        resolver.openOutputStream(document, "wt")!!.use { out ->
+                            opened = true
+                            file.copyTo(out)
+                        }
                     }
                     true
                 } catch (e: Throwable) {
                     try {
-                        DocumentsContract.deleteDocument(resolver, document)
+                        // The user may have chosen a file that was there: untouched, it stays.
+                        if (opened || isEmpty(document)) DocumentsContract.deleteDocument(resolver, document)
                     } catch (ignored: Exception) {
                     }
                     false
                 }
-                main.post {
-                    if (done) result.success(true) else result.error("failed", null, null)
+                if (result == null) {
+                    late = mapOf("kind" to "save", "done" to done)
+                } else {
+                    main.post {
+                        if (done) result.success(true) else result.error("failed", null, null)
+                    }
                 }
             }
         } catch (e: RejectedExecutionException) {
-            result.error("failed", "The activity is closing", null)
+            result?.error("failed", "The activity is closing", null)
         }
     }
 
+    private fun isEmpty(document: Uri): Boolean = resolver.openInputStream(document)!!.use { it.read() == -1 }
+
     /** Called from [MainActivity.onActivityResult]. Returns true when the result was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_PICK && requestCode != REQUEST_SAVE) return false
-        val uri = data?.data
+        if (requestCode != REQUEST_PICK && requestCode != REQUEST_SAVE && requestCode != REQUEST_OPEN) return false
+        // Null when the activity was destroyed while the screen was open.
         val result = pending
-        if (result == null) {
-            // The activity was made again while the save screen was open: nothing will be written.
-            if (requestCode == REQUEST_SAVE && resultCode == Activity.RESULT_OK && uri != null) dropEmpty(uri)
-            return true
-        }
         pending = null
-        if (requestCode == REQUEST_SAVE) {
-            if (resultCode != Activity.RESULT_OK || uri == null) result.success(false) else saved(result, uri)
-            return true
-        }
-        if (resultCode != Activity.RESULT_OK || uri == null) {
-            result.success(null)
-            return true
-        }
-        try {
-            resolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-            result.success(mapOf("uri" to uri.toString(), "name" to displayName(uri)))
-        } catch (e: Exception) {
-            result.error("failed", "The folder cannot be kept", null)
+        val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+        when (requestCode) {
+            REQUEST_SAVE -> {
+                val path = savePath
+                savePath = null
+                if (uri == null) result?.success(false) else save(uri, path, result)
+            }
+            REQUEST_OPEN -> when {
+                result != null -> result.success(uri?.toString())
+                uri != null -> late = mapOf("kind" to "open", "uri" to uri.toString())
+            }
+            else -> if (uri == null) result?.success(null) else picked(uri, result)
         }
         return true
     }
 
-    /**
-     * Deletes the file the save screen made for a request that was lost, and only that: an empty one with
-     * a backup's name. A file with anything in it stays.
-     */
-    private fun dropEmpty(document: Uri) {
-        try {
-            worker.execute {
-                try {
-                    val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-                    val empty = resolver.query(document, columns, null, null, null)?.use {
-                        it.moveToFirst() && !it.isNull(1) && it.getLong(1) == 0L &&
-                            it.getString(0)?.startsWith(BACKUP_PREFIX) == true
-                    } ?: false
-                    if (empty) DocumentsContract.deleteDocument(resolver, document)
-                } catch (ignored: Exception) {
-                    // It stays: an empty file is not worth a message.
-                }
-            }
-        } catch (ignored: RejectedExecutionException) {
+    private fun picked(uri: Uri, result: MethodChannel.Result?) {
+        val folder = try {
+            resolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            mapOf("uri" to uri.toString(), "name" to displayName(uri))
+        } catch (e: Exception) {
+            null
+        }
+        when {
+            // With no "uri" the folder cannot be kept.
+            result == null -> late = mapOf("kind" to "folder") + folder.orEmpty()
+            folder != null -> result.success(folder)
+            else -> result.error("failed", "The folder cannot be kept", null)
         }
     }
 
@@ -217,6 +269,64 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             true
         }
         else -> throw IllegalArgumentException(call.method)
+    }
+
+    /**
+     * Copies the chosen file into a folder of its own in the cache and answers with its path. The folder is named as
+     * the file_selector plugin does, so picked_files.dart clears it.
+     *
+     * A cloud provider may be slow or hang, so this has a thread of its own. After [STALL_MS] with no data (not a
+     * limit on the whole time) the answer is the error "stalled" and the thread is left behind.
+     */
+    private fun fetch(call: MethodCall, result: MethodChannel.Result) {
+        val uriText = call.argument<String>("uri")
+        if (uriText == null) {
+            result.error("failed", "uri missing", null)
+            return
+        }
+        val folder = File(activity.cacheDir, UUID.randomUUID().toString())
+        val copy = File(folder, "copy.mkh")
+        val signal = CancellationSignal()
+        // Set on the main thread only, by whoever answers first.
+        var answered = false
+        val givenUp = AtomicBoolean()
+        val giveUp = Runnable {
+            answered = true
+            givenUp.set(true)
+            signal.cancel()
+            result.error("stalled", null, null)
+        }
+        main.postDelayed(giveUp, STALL_MS)
+        thread {
+            var code: String? = null
+            try {
+                folder.mkdirs()
+                resolver.openAssetFileDescriptor(Uri.parse(uriText), "r", signal)!!.createInputStream().use { input ->
+                    copy.outputStream().use { out ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (!givenUp.get()) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            out.write(buffer, 0, count)
+                            main.removeCallbacks(giveUp)
+                            main.postDelayed(giveUp, STALL_MS)
+                        }
+                    }
+                }
+            } catch (e: SecurityException) {
+                code = "lost"
+            } catch (e: Throwable) {
+                code = "failed"
+            }
+            val failure = code
+            main.post {
+                main.removeCallbacks(giveUp)
+                if (answered || failure != null) folder.deleteRecursively()
+                if (answered) return@post
+                answered = true
+                if (failure == null) result.success(copy.path) else result.error(failure, null, null)
+            }
+        }
     }
 
     /** Only the permission: an offline provider is a failed write, not a lost folder. */
@@ -315,10 +425,12 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     }
 
     companion object {
+        /** How long a file being fetched may give no data. */
+        private const val STALL_MS = 120_000L
         const val REQUEST_PICK = 4711
         const val REQUEST_SAVE = 4712
-        /** As the backup file names begin (backup_service.dart). */
-        private const val BACKUP_PREFIX = "mukihylly-backup-"
+        const val REQUEST_OPEN = 4713
+        private const val STATE_SAVE_PATH = "folder_copy_save_path"
         const val CHANNEL = "no.slob.mukihylly/folder_copy"
     }
 }

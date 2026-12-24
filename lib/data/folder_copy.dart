@@ -10,6 +10,14 @@ import 'backup_status.dart';
 class PickedFolder {
   const PickedFolder(this.uri, this.name);
 
+  /// The answer of `FolderCopy.kt`, or null when it names no folder.
+  static PickedFolder? from(Map<Object?, Object?>? raw) {
+    final uri = raw?['uri'];
+    if (uri is! String || uri.isEmpty) return null;
+    final name = raw?['name'];
+    return PickedFolder(uri, name is String && name.isNotEmpty ? name : null);
+  }
+
   /// The persisted address of the folder (a content address on Android).
   final String uri;
 
@@ -114,13 +122,9 @@ class ChannelFolderCopy extends FolderCopyPlatform {
   }
 
   @override
-  Future<PickedFolder?> pickFolder() async {
-    final raw = await _call<Map<Object?, Object?>>('pickFolder', const {});
-    final uri = raw?['uri'];
-    if (uri is! String || uri.isEmpty) return null;
-    final name = raw?['name'];
-    return PickedFolder(uri, name is String && name.isNotEmpty ? name : null);
-  }
+  Future<PickedFolder?> pickFolder() async => PickedFolder.from(
+    await _call<Map<Object?, Object?>>('pickFolder', const {}),
+  );
 
   @override
   Future<bool> stillAllowed(String uri) async {
@@ -218,13 +222,23 @@ class AutoCopyService {
       status.noteCopyTried(problem: e.problem);
       return false;
     }
-    if (picked == null) return null;
-    final old = status.folder;
-    status.setFolder(picked.uri, picked.name);
-    // Opening the picker may have started a copy to the old folder.
+    return picked == null ? null : use(picked);
+  }
+
+  /// Waits until no copy is being written.
+  Future<void> idle() async {
     while (_copying != null) {
       await _copying;
     }
+  }
+
+  /// Turns the automatic copy on for the folder [picked] and writes the first
+  /// copy. Returns whether one was written.
+  Future<bool> use(PickedFolder picked) async {
+    final old = status.folder;
+    status.setFolder(picked.uri, picked.name);
+    // Opening the picker may have started a copy to the old folder.
+    await idle();
     if (old != null && old != picked.uri) unawaited(platform.release(old));
     return copyNow();
   }

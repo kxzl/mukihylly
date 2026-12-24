@@ -2,9 +2,12 @@ package no.slob.mukihylly
 
 import android.graphics.Bitmap
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -41,6 +44,16 @@ class MainActivity : FlutterActivity() {
     private val segWorker = Executors.newSingleThreadExecutor()
     private var segmenter: SubjectSegmenter? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        folderCopy.restoreState(savedInstanceState)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        folderCopy.saveState(outState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
@@ -51,6 +64,7 @@ class MainActivity : FlutterActivity() {
                     "openAppSettings" -> result.success(openAppSettings())
                     "highContrastText" -> result.success(highContrastText())
                     "displayRotation" -> result.success(displayRotation())
+                    "isActiveNetworkMetered" -> result.success(isActiveNetworkMetered())
                     else -> result.notImplemented()
                 }
             }
@@ -93,6 +107,17 @@ class MainActivity : FlutterActivity() {
         true
     } catch (e: Exception) {
         false
+    }
+
+    /**
+     * True when the connection in use may cost money, null when the phone cannot say. With no
+     * connection at all Android answers "metered", so that case is null: there is nothing to ask.
+     */
+    private fun isActiveNetworkMetered(): Boolean? = try {
+        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (connectivity.activeNetwork == null) null else connectivity.isActiveNetworkMetered
+    } catch (e: Exception) {
+        null
     }
 
     /** How far the screen is turned from the device's natural way, in degrees, for the camera. */

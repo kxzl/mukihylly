@@ -126,6 +126,9 @@ Made by the owner on 2026-12-03 unless noted.
   under the way to bring them back. That asks first (how many mugs, the wishlist named apart, from which day; the
   photos go too; the mugs in use stay; it cannot be undone), and the coloured button is "Keep these". It refuses, and
   says so, while a copy is saved or mugs are swapped. A phone that had no mug gets no Undo, and the question there promises none.
+  Android may close the app while the file picker, the "save as" screen or the folder picker is open. The app starts
+  anew and goes on with what was chosen (`FolderCopy.kt`, `LatePick`): a copy to bring back is asked about as usual, a
+  copy to save is written before Dart is up. If that fails, no empty file is left and a note offers "Try again".
   Texts (en, nb, fi, sv): plain words (no "export", "import" or "data"): the status lines, the reminder, the three
   steps of "Moving to a new phone" (with "Send my mugs" and "Get my mugs back") and the "no guarantees, no promised uptime" note in About, worded "made by a small
   group of fans". Backup files are not encrypted; say so if someone asks for encryption. Sign-in to Google Drive in the
@@ -271,6 +274,11 @@ Made by the owner on 2026-12-03 unless noted.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
+- **Getting downloads (owner, 2026-12-24):** one tap starts a download, with the size on the button and no second
+  question. Only when the phone says that the connection may cost money does the app ask once first; no answer means no
+  question. While the mugs are drawings, My mugs offers the pictures under the first step, and Find a mug at its top;
+  "No thanks" takes both offers away for good. Pictures that arrive fade in on the mugs on screen (300 ms, none with
+  reduced motion). Removing is one row, "Make room on the phone", and asks first.
 - **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
   is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
@@ -332,7 +340,17 @@ Made by the owner on 2026-12-03 unless noted.
   set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
   matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
   is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
-  "Add with my own photo" and an automatic add always use the ML Kit cut-out. The
+  **A phone without the cut-out still scans (2026-12-24, for the APK outside Google Play):** the live view, the shutter
+  and a gallery photo then use the square box crop (59/49%; a gallery photo uses its middle, which is not measured), with
+  the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). How much of the square the mug
+  fills decides most: on 73 catalog pictures pasted on drawn, cluttered scenes (easier than real photos) the right mug
+  came first in 97% at 0.8 of the width, 95% at 0.65, 68% at 0.5 and 25% at 0.35, and every question asked was right. So
+  a small mug in a gallery photo gives a list, often without the right mug. The hint asks to fill the outline, and "Find by name" is always there, as in every state where the camera cannot recognise a mug. No Google Play
+  services: at once. A download that hangs, or a phone that only looks as if it had Google Play (microG): after 30 s on
+  the page, on later visits 3 s (`no_cutout` in the documents folder, in no backup). The phone is asked again every 3 s
+  (15 s when it said no), and the cut-out takes over as soon as it is there (`_goWithoutCutout` in
+  `lib/ui/screens/scan_screen.dart`).
+  "Add with my own photo" uses the ML Kit cut-out; without one it keeps the square photo as it is, as "My photo" does. The
   ask-first rule above is the same for box crops and cut-outs (until 2026-12-21 the bar was 0.83 and 0.88 on three
   looks, fitted for at most 2% wrong). The catalog vectors stay segmented cut-outs.
   `tools/push_frames.sh`).
@@ -450,7 +468,7 @@ Manifest (`manifest.json`, next to the catalog on the host):
   `scenes-pack.json` is `{"schema":1,"scenes":[{"id","title","style","diorama","diorama_dark"}]}` (the blocks of
   `assets/scenes/scenes.json`, file paths `<scene id>/<file>`), the other entries are exactly the files those blocks
   name. Built by `tools/scenes/build_pack.py`, published from `SRC/scenes.pack` (a publish without one keeps the live
-  pack; a rollback carries it). Settings, Mug pictures group, "Extra scenes": download (asks first, shows the size),
+  pack; a rollback carries it). Settings, Pictures and camera, "Extra scenes": one tap downloads (the size is on the button),
   update when the `version` goes up, remove. The app checks size and SHA-256, refuses a pack whose index does not
   parse or names a file it lacks, unpacks it to `<documents>/scene_pack/v<version>/` and only then switches; any
   failure keeps the old pack. Its scenes join the Scenery list and the random pick and load as files, decoded at the

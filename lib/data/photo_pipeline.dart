@@ -5,8 +5,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../logic/camera_frame.dart';
 import '../logic/cutout_bake.dart';
 import '../logic/mask_check.dart';
+import '../logic/mug_features.dart';
 import '../logic/normalize_photo.dart';
 import '../logic/png_encoder.dart';
 import '../logic/rgba_image.dart';
@@ -385,6 +387,43 @@ class PhotoPipeline {
       d.set('photo', 'unreadable: $e');
     }
   }
+
+  /// Without a cut-out: the square of [photo] the matcher looks at, opaque, as
+  /// PNG bytes of the matcher's size. [region] gives the outline on a photo of
+  /// that width-to-height ratio (a shot); null takes the middle (a gallery
+  /// photo). Throws if the file cannot be read as an image.
+  Future<Uint8List> squareCrop(
+    File photo, {
+    FrameRegion Function(double aspect)? region,
+  }) async {
+    final image = await decodeScaled(photo, maxSide: 1600);
+    final RgbaImage pixels;
+    try {
+      pixels = await toRgba(image);
+    } finally {
+      image.dispose();
+    }
+    final at =
+        region?.call(pixels.width / pixels.height) ??
+        const FrameRegion(0, 0, 1, 1);
+    return _squareOf(pixels, at);
+  }
+
+  /// An opaque square from the live view as the photo to keep: PNG bytes of
+  /// the canvas size.
+  Future<Uint8List> squarePng(RgbaImage square) => squarePhoto(square);
+
+  static Future<Uint8List> _squareOf(RgbaImage photo, FrameRegion at) =>
+      Isolate.run(() {
+        final square = squareAround(at, photo.width, photo.height);
+        final frame = CameraFrame.rgba(photo, atMs: 0);
+        return encodePng(
+          squareToCanvas(
+            frame.crop(square, maxSide: 1600),
+            size: MugFeatures.size,
+          ),
+        );
+      });
 
   /// The photo as it is: centre-cropped to a square and scaled to the canvas
   /// size, no cutout and no shadow. PNG bytes. Throws if the file cannot be

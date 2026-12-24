@@ -195,6 +195,21 @@ class PackReader {
   /// entry does not read the others.
   int bytesRead = 0;
 
+  /// True when [file] begins as a pack does, however little of it there is: a
+  /// file that [open] refuses is then a damaged pack, not another kind of file.
+  static Future<bool> startsLikeOne(File file) async {
+    final raf = await file.open();
+    try {
+      final start = await raf.read(_magic.length);
+      for (var i = 0; i < start.length; i++) {
+        if (start[i] != _magic[i]) return false;
+      }
+      return start.isNotEmpty;
+    } finally {
+      await raf.close();
+    }
+  }
+
   /// Opens [file] and checks its header and every entry range against the file
   /// length. Throws a [FormatException] for a bad magic, a cut-off file, a
   /// header longer than the file, an entry outside the file or a refused name.

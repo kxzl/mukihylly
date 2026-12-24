@@ -24,13 +24,10 @@ void main() {
     'lib/ui/widgets/toggle_mark.dart': ['loses: true'],
     // Remove your photo.
     'lib/ui/screens/mug_detail_screen.dart': ['loses: true'],
-    // Get or update the pictures or the scenes; remove them.
-    'lib/ui/screens/settings/pack_row.dart': ['loses: false', 'loses: true'],
-    // Get or update what the camera needs; remove it.
-    'lib/ui/screens/settings/quick_scan_row.dart': [
-      'loses: false',
-      'loses: true',
-    ],
+    // Remove the pictures, the scenes or what the camera needs.
+    'lib/ui/screens/settings/room.dart': ['loses: true'],
+    // A download on a connection that may cost money.
+    'lib/ui/widgets/download_block.dart': ['loses: true'],
     // Get the mugs from before; undo a copy brought back; bring a copy back.
     'lib/ui/screens/settings/backup_actions.dart': [
       'loses: BackupScope.of(context).store.value.entries.isNotEmpty',

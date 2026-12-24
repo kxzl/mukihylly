@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -15,6 +18,33 @@ Future<bool> openPhoneSettings() async {
   } on PlatformException {
     return false;
   } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Set by tests that play the phone's answer: they run on a computer, where
+/// there is nothing to ask.
+@visibleForTesting
+bool? debugAsksPhoneAboutNetwork;
+
+/// True when the phone says that the connection it uses now may cost money
+/// (mobile data, a hotspot). False when it is free, or the phone cannot say:
+/// then nothing is asked.
+Future<bool> isMeteredConnection() async {
+  // Only Android answers.
+  if (!(debugAsksPhoneAboutNetwork ?? (!kIsWeb && Platform.isAndroid))) {
+    return false;
+  }
+  try {
+    return await phoneSettingsChannel
+            .invokeMethod<bool>('isActiveNetworkMetered')
+            .timeout(const Duration(seconds: 1)) ??
+        false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  } on TimeoutException {
     return false;
   }
 }

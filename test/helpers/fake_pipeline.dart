@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/logic/camera_frame.dart';
 import 'package:mukihylly/logic/mask_check.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
@@ -30,6 +32,9 @@ class FakePipeline extends PhotoPipeline {
        super(segmenter ?? FakeSegmenter.unavailable());
 
   PhotoResult result;
+
+  /// When set, `makeStandard` waits for it (a slow cut).
+  Completer<void>? hold;
   final Uint8List asItIs;
   final FakeSegmenter fakeSegmenter;
 
@@ -52,6 +57,7 @@ class FakePipeline extends PhotoPipeline {
   }) async {
     made++;
     lastSeed = seedName;
+    await hold?.future;
     return result;
   }
 
@@ -77,6 +83,31 @@ class FakePipeline extends PhotoPipeline {
     lastBakeInput = cutout;
     if (bakeDelay > Duration.zero) await Future<void>.delayed(bakeDelay);
     return result;
+  }
+
+  /// The squares made of photos without a cut-out: true for a shot (under the
+  /// outline), false for a gallery photo (the middle).
+  final List<bool> squares = [];
+
+  /// What [squareCrop] gives: opaque.
+  final Uint8List square = tinyPng(width: 12, height: 12);
+
+  @override
+  Future<Uint8List> squareCrop(
+    File photo, {
+    FrameRegion Function(double aspect)? region,
+  }) async {
+    squares.add(region != null);
+    return square;
+  }
+
+  /// The live squares made into a photo.
+  final List<RgbaImage> livePhotos = [];
+
+  @override
+  Future<Uint8List> squarePng(RgbaImage square) async {
+    livePhotos.add(square);
+    return this.square;
   }
 
   @override

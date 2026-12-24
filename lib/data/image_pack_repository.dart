@@ -17,7 +17,7 @@ import 'pack_file.dart';
 /// The image pack on the phone (`docs/SPEC.md`, sections 4 and 6): download,
 /// check, keep and remove. It keeps `<documents>/image_pack/pack.mkh` and
 /// `pack.json` (the version). Nothing downloads until [download] is called, and
-/// the UI calls it only after the user has confirmed.
+/// the UI calls it only after a tap on a button that names the size.
 ///
 /// The download, its checks, the cancel and the remove are shared with the
 /// scene pack (`ScenePackRepository`), which overrides the protected parts:
@@ -100,10 +100,16 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
     return File('${(await _folder()).path}/pack.mkh');
   }
 
+  /// True while [restore] reads the phone: nothing is offered until it is
+  /// known whether the pack is there.
+  bool get restoring => _restoring;
+  bool _restoring = false;
+
   /// Reads what is on the phone. Never throws: a missing, unreadable or bad
   /// pack counts as no pack. The part of a broken download stays, for
   /// [download] to go on from.
   Future<void> restore() async {
+    _restoring = true;
     try {
       final folder = await _folder();
       // Left by an app version that could not go on with a download.
@@ -111,9 +117,11 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       if (tmp.existsSync()) tmp.deleteSync();
       final version = await readVersion(folder);
       await check(folder, version);
+      _restoring = false;
       _set(value.copyWith(installedVersion: version));
     } catch (_) {
       lost();
+      _restoring = false;
       _set(value.copyWith(clearInstalled: true));
     }
   }

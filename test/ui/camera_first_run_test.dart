@@ -52,7 +52,7 @@ void main() {
         segmenter: segmenter,
       );
       expect(find.text(Strings.scanGettingReady), findsOneWidget);
-      expect(find.text(Strings.scanNoCutout), findsNothing);
+      expect(find.text(Strings.scanHintFill), findsNothing);
       expect(find_, findsOneWidget);
       // A picture now would be thrown away: no shutter, and Find leads.
       expect(find.byKey(const ValueKey('shutter')), findsNothing);
@@ -79,24 +79,29 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('after two minutes it says still not ready, and goes on', (
-    tester,
-  ) async {
+  testWidgets('a slow download: after half a minute the camera goes on '
+      'without, and changes over by itself when it is there', (tester) async {
     final segmenter = _Checkable(SegmenterState.downloading);
-    await live.openLive(tester, [
+    final rig = await live.openLive(tester, [
       live.always(const FrameUnavailable(FrameTimings())),
     ], segmenter: segmenter);
-    await tester.pump(const Duration(seconds: 30));
-    expect(find.text(Strings.scanStillNotReady), findsNothing);
-    await waitLong(tester);
-    expect(find.text(Strings.scanStillNotReady), findsOneWidget);
+    await tester.pump(const Duration(seconds: 25));
+    expect(find.text(Strings.scanGettingReady), findsOneWidget);
+    expect(rig.camera.streaming, isFalse);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     expect(find.text(Strings.scanGettingReady), findsNothing);
+    expect(find.text(Strings.scanHintFill), findsOneWidget);
     expect(find_, findsOneWidget);
+    expect(find.byKey(const ValueKey('shutter')), findsOneWidget);
+    expect(rig.camera.streaming, isTrue);
     segmenter.state = SegmenterState.ready;
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanStillNotReady), findsNothing);
+    expect(find.text(Strings.scanHintFill), findsNothing);
     expect(find.text(Strings.scanHint), findsOneWidget);
+    expect(find_, findsNothing);
+    expect(rig.camera.streaming, isTrue);
   });
 
   Future<void> leaveAndReturn(WidgetTester tester, _Checkable segmenter) async {
@@ -138,20 +143,15 @@ void main() {
     await tester.tap(scan.gallery);
     await tester.pumpAndSettle();
     expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
-    await tester.pump(const Duration(seconds: 30));
+    await tester.pump(const Duration(seconds: 25));
     expect(find.text(Strings.scanPhotoWaits), findsOneWidget);
-  });
-
-  testWidgets('a model that can never come keeps the old text', (tester) async {
-    final segmenter = _Checkable(SegmenterState.downloading);
-    await live.openLive(tester, [
-      live.always(const FrameUnavailable(FrameTimings())),
-    ], segmenter: segmenter);
-    segmenter.state = SegmenterState.unavailable;
-    await tester.pump(const Duration(seconds: 4));
+    expect(rig.matcher.calls, 0);
+    // Not for ever: then it is looked at without the cut-out.
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanNoCutout), findsOneWidget);
-    expect(find.text(Strings.scanGettingReady), findsNothing);
+    expect(find.text(Strings.scanPhotoWaits), findsNothing);
+    expect(rig.pipeline.squares, [false]);
+    expect(live.confirm, findsOneWidget);
   });
 
   testWidgets('a look that finds the model missing says getting ready', (

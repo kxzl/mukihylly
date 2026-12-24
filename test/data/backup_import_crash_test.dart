@@ -153,7 +153,7 @@ void main() {
         isA<BackupException>().having(
           (e) => e.problem,
           'problem',
-          BackupProblem.notAPack,
+          BackupProblem.damaged,
         ),
       ),
     );

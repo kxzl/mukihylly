@@ -5,7 +5,7 @@ import '../../../data/image_pack_state.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
 import '../../scene_pack_scope.dart';
-import 'pack_row.dart';
+import 'download_row.dart';
 
 /// The "Extra scenes" row of Settings, next to the mug pictures: the free
 /// scene pack. Only this row rebuilds while a download progresses.
@@ -16,21 +16,21 @@ class ScenePackRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final pack = ScenePackScope.of(context);
     final manifest = CatalogRefreshScope.of(context).manifest;
-    return PackRow(
+    return PackDownloadRow(
+      id: 'settings-scenes',
       pack: pack,
       view: scenePackView(pack.value, manifest),
       entry: manifest?.scenes,
-      texts: PackTexts(
+      words: PackWords(
         title: Strings.scenePackTitle,
-        notDownloadedNoSize: Strings.scenePackNotDownloadedNoSize,
-        notDownloaded: Strings.scenePackNotDownloaded,
-        downloaded: Strings.scenePackDownloaded,
-        downloadAskTitle: Strings.scenePackDownloadAskTitle,
-        updateAskTitle: Strings.scenePackUpdateAskTitle,
-        downloadAskNoSize: Strings.scenePackDownloadAskNoSize,
-        downloadAsk: Strings.scenePackDownloadAsk,
-        removeAskTitle: Strings.scenePackRemoveAskTitle,
-        removeAsk: Strings.scenePackRemoveAsk,
+        why: Strings.scenesWhy,
+        newOnes: Strings.scenesNew,
+        done: Strings.scenePackDownloaded,
+        get: Strings.scenesGet,
+        getNoSize: Strings.scenesGetNoSize,
+        getNew: Strings.scenesGetNew,
+        getNewNoSize: Strings.scenesGetNewNoSize,
+        missing: Strings.scenePackNotDownloadedNoSize,
       ),
     );
   }

@@ -22,7 +22,8 @@ import '../screens/settings/backup_actions.dart';
 ///
 /// It also says that a change could not be saved: once, again when saving fails
 /// anew after it worked, and each time the user comes back to the app while
-/// saving still fails.
+/// saving still fails. And it goes on with a file that was picked while Android
+/// had closed the app ([finishLatePick]).
 class BackupReminderHost extends StatefulWidget {
   const BackupReminderHost({super.key, required this.child, this.delay});
 
@@ -71,6 +72,7 @@ class _BackupReminderHostState extends State<BackupReminderHost>
       _toldNotSaved[CollectionScope.storeOf(context)] = false;
     }
     _notSaved();
+    if (state == AppLifecycleState.resumed) unawaited(finishLatePick(context));
   }
 
   @override
@@ -83,6 +85,9 @@ class _BackupReminderHostState extends State<BackupReminderHost>
     }
     if (_checked) return;
     _checked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(finishLatePick(context));
+    });
     _timer = Timer(widget.delay ?? BackupReminderHost.defaultDelay, _show);
   }
 

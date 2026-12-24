@@ -156,6 +156,52 @@ void main() {
     expect(pixels.lastSize, isNotNull);
   });
 
+  group('without a cut-out', () {
+    test(
+      'a look is a box crop though the build cuts live, and back again',
+      () async {
+        final pixels = PixelRecordingMatcher();
+        final seg = FakeSegmenter(cutout: drawnCutout());
+        analyzer = LiveFrameAnalyzer(
+          segmentLive: true,
+          segmenter: seg,
+          matcher: pixels,
+        )..withoutCutout = true;
+        expect(await analyzer.analyze(mugFrame(), all), isA<FrameMatched>());
+        expect(seg.cuts, 0);
+        expect(pixels.lastPixels!.pixels[3], 255);
+        analyzer.withoutCutout = false;
+        expect(await analyzer.analyze(mugFrame(), all), isA<FrameMatched>());
+        expect(seg.cuts, 1);
+      },
+    );
+
+    test('the photo is the opaque square, not a cut', () async {
+      final seg = FakeSegmenter(cutout: drawnCutout());
+      analyzer = LiveFrameAnalyzer(segmenter: seg, matcher: RecordingMatcher())
+        ..withoutCutout = true;
+      final photo = (await analyzer.cutPhoto(mugFrame(), all))!;
+      expect(photo.width, photo.height);
+      expect(photo.pixels[3], 255);
+      expect(seg.cuts, 0);
+    });
+
+    test('a cut that never ends does not hold up the box crops', () async {
+      final slow = _Gated(Completer<Cutout>());
+      analyzer = LiveFrameAnalyzer(
+        segmentLive: true,
+        segmenter: slow,
+        matcher: RecordingMatcher(),
+        cutTimeout: const Duration(milliseconds: 50),
+      );
+      expect(await analyzer.analyze(mugFrame(), all), isA<FrameFailed>());
+      expect(analyzer.readyForNext, isFalse);
+      analyzer.withoutCutout = true;
+      expect(analyzer.readyForNext, isTrue);
+      expect(await analyzer.analyze(mugFrame(), all), isA<FrameMatched>());
+    });
+  });
+
   group('box crop (no segmenter, the default)', () {
     test('matches a 512 square box crop, the segmenter never runs', () async {
       final pixels = PixelRecordingMatcher();

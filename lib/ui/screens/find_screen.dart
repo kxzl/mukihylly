@@ -16,13 +16,13 @@ import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
-import 'find_pictures_offer.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/add_mug.dart';
 import '../widgets/catalog_pending.dart';
+import '../widgets/pictures_offer.dart';
 import '../widgets/mug_picture.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/toggle_mark.dart';
@@ -128,7 +128,7 @@ class _FindScreenState extends State<FindScreen> {
     return SubPage.slivers(
       title: Strings.findMug,
       slivers: [
-        const SliverToBoxAdapter(child: FindPicturesOffer()),
+        const SliverToBoxAdapter(child: PicturesOffer.find()),
         SliverToBoxAdapter(child: _field(context)),
         if (_series case final series?)
           SliverToBoxAdapter(child: _seriesLine(series)),

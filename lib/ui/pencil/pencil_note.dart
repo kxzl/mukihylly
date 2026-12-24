@@ -362,8 +362,8 @@ class _NoteSnapshotState extends State<_NoteSnapshot> {
 /// when the confirm button was pressed; a tap outside or Back is false. Labels
 /// come from `lib/strings.dart`.
 ///
-/// [loses] says whether the yes deletes, removes or replaces something, or
-/// cannot be undone. Then the red button is the way out, and the yes is white;
+/// [loses] says whether the yes deletes, removes or replaces something, may
+/// cost money, or cannot be undone. Then the red button is the way out, and the yes is white;
 /// else red is on the yes, the main action. Every question must say which.
 Future<bool> showPencilConfirm(
   BuildContext context, {

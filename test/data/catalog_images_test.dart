@@ -302,6 +302,30 @@ void main() {
       probe = PackProbe(temp);
     });
   });
+
+  test('arrivals count a pack downloaded, not one there at start', () async {
+    await writePack(temp, [0]);
+    probe = PackProbe(temp);
+    Future<void> opened() => waitFor(() => probe.images.active);
+
+    probe.install();
+    await opened();
+    expect(probe.images.arrivals, 0);
+
+    probe.pack.value = const ImagePackState();
+    probe.pack.value = const ImagePackState(downloading: true);
+    probe.pack.value = const ImagePackState(installedVersion: 2);
+    await opened();
+    expect(probe.images.arrivals, 1);
+
+    // A download that failed leaves nothing to tell of.
+    probe.pack.value = const ImagePackState();
+    probe.pack.value = const ImagePackState(downloading: true);
+    probe.pack.value = const ImagePackState(error: 'x');
+    probe.pack.value = const ImagePackState(installedVersion: 3);
+    await opened();
+    expect(probe.images.arrivals, 1);
+  });
 }
 
 extension on Mug {

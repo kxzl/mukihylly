@@ -3,7 +3,9 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../data/backup_platform.dart';
 import '../../../data/backup_service.dart';
 import '../../../data/backup_status.dart';
 import '../../../data/collection_file.dart';
@@ -12,12 +14,14 @@ import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
 import '../../collection_scope.dart';
+import '../../motion/motion_specs.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
 
 /// What a backup problem says on a sticky note.
 String backupProblemText(BackupProblem problem) => switch (problem) {
   BackupProblem.notAPack => Strings.importNotAPack,
+  BackupProblem.damaged => Strings.importDamaged,
   BackupProblem.noCollection => Strings.importNoCollection,
   BackupProblem.badCollection => Strings.importBadCollection,
   BackupProblem.newerVersion => Strings.importNewer,
@@ -121,14 +125,79 @@ Future<bool> bringBack(
   }
 }
 
-void _error(BuildContext context, String message) {
+/// With [again] the note has a "Try again" button.
+void _error(BuildContext context, String message, {VoidCallback? again}) {
   if (!context.mounted) return;
   StickyNoteToast.show(
     context,
     message: message,
     tint: StickyTint.heart,
     isError: true,
+    actionLabel: again == null ? null : Strings.scanRetry,
+    onAction: again,
   );
+}
+
+/// Says how a try at the automatic copy ended: [written], or why not.
+void tellCopy(BuildContext context, {required bool written}) {
+  final problem = written ? null : BackupScope.statusOf(context).problem;
+  var message = Strings.copySaved;
+  if (problem != null) {
+    message = copyProblemText(problem);
+  } else if (!written) {
+    // Nothing was copied: say why in one line, never "saved".
+    final store = CollectionScope.storeOf(context);
+    message = store.value.entries.isEmpty && !store.readOnly
+        ? Strings.copyNothingYet
+        : Strings.copyNotNow;
+  }
+  StickyNoteToast.show(
+    context,
+    message: message,
+    tint: problem == null ? StickyTint.lamp : StickyTint.heart,
+    isError: problem != null,
+  );
+}
+
+/// Goes on with what the user chose on a system screen when Android had closed
+/// the app behind it ([LatePick]): they come back to a newly started app. A
+/// copy is brought back only after the usual question.
+Future<void> finishLatePick(BuildContext context) async {
+  final copy = BackupScope.autoCopyOf(context);
+  final pick = await BackupScope.of(context).takeLate();
+  if (pick == null) return;
+  // The start may have begun an automatic copy: nothing is swapped meanwhile.
+  await copy.idle();
+  if (!context.mounted) return;
+  switch (pick) {
+    case LateOpen(:final open):
+      // The choice is taken only once: it waits for a job that runs now.
+      final service = BackupScope.of(context);
+      while (service.busy) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!context.mounted) return;
+      }
+      await importBackup(context, late: open);
+    case LateSave(done: true):
+      BackupScope.statusOf(context).noteFileMade();
+      // Longer than usual: they come back to another page than they left.
+      StickyNoteToast.show(
+        context,
+        message: Strings.copySaved,
+        hold: MotionSpecs.noteHoldUndo,
+      );
+    case LateSave():
+      _error(
+        context,
+        Strings.exportFailed,
+        again: () => exportBackup(context, onPhone: true),
+      );
+    case LateFolder(:final folder?):
+      final written = await copy.use(folder);
+      if (context.mounted) tellCopy(context, written: written);
+    case LateFolder():
+      _error(context, copyProblemText(CopyProblem.lost));
+  }
 }
 
 /// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
@@ -137,7 +206,10 @@ void _error(BuildContext context, String message) {
 /// send or to remember.
 Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final service = BackupScope.of(context);
-  if (service.busy) return;
+  if (service.busy) {
+    if (fetchingCopy.value) _waitForFetch(context);
+    return;
+  }
   final store = service.store;
   // A session that cannot read the mugs cannot copy them: say that, not that
   // a file could not be read.
@@ -173,21 +245,56 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   }
 }
 
+/// The note about a copy being fetched, so it can be taken away.
+StickyNoteToastHandle? _fetchNote;
+
+/// Says [message] until the file is here or given up.
+void _tellFetch(BuildContext context, String message) {
+  _fetchNote = StickyNoteToast.show(
+    context,
+    message: message,
+    hold: const Duration(hours: 1),
+  );
+}
+
+/// A tap while a copy is still being fetched.
+void _waitForFetch(BuildContext context) =>
+    _tellFetch(context, Strings.fetchingCopyWait);
+
 /// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
 /// anything, then restores it. Any problem leaves the collection as it was
-/// and shows a message.
-Future<void> importBackup(BuildContext context) async {
+/// and shows a message. With [late] the file was picked before this start of
+/// the app: a problem then offers "Try again", for the button is on another page.
+Future<void> importBackup(
+  BuildContext context, {
+  Future<File> Function()? late,
+}) async {
   final service = BackupScope.of(context);
   final status = BackupScope.statusOf(context);
   // Said first: this phone may not be able to bring a copy back now.
-  if (_cannotSwap(context) || service.busy) return;
+  if (_cannotSwap(context)) return;
+  if (service.busy) {
+    if (fetchingCopy.value) _waitForFetch(context);
+    return;
+  }
   final store = service.store;
+  final again = late == null ? null : () => importBackup(context);
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
   File? file;
+  // A file from a cloud folder can be slow: say so while it is fetched.
+  void note() {
+    if (!fetchingCopy.value) {
+      _fetchNote?.dismiss();
+    } else if (context.mounted) {
+      _tellFetch(context, Strings.fetchingCopy);
+    }
+  }
+
+  fetchingCopy.addListener(note);
   try {
-    file = await service.pickFile();
+    file = await (late ?? service.pickFile)();
     if (file == null || !context.mounted) return;
     final checked = preview = await service.inspect(file);
     if (!context.mounted) return;
@@ -208,11 +315,18 @@ Future<void> importBackup(BuildContext context) async {
       replaced = result.replaced;
     }
   } on BackupException catch (e) {
-    _error(context, backupProblemText(e.problem));
+    _error(context, backupProblemText(e.problem), again: again);
+  } on PlatformException catch (e) {
+    _error(
+      context,
+      e.code == 'stalled' ? Strings.fetchStalled : Strings.importUnreadable,
+      again: again,
+    );
   } catch (_) {
-    _error(context, Strings.importUnreadable);
+    _error(context, Strings.importUnreadable, again: again);
   } finally {
     service.busy = false;
+    fetchingCopy.removeListener(note);
     // Restored or not, the picker's copy of the file is done with.
     if (file != null) unawaited(service.discardPicked(file));
   }

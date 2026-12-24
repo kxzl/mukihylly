@@ -15,6 +15,7 @@ import '../../ui_scale.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
+import '../../widgets/pictures_offer.dart';
 import 'home_gags.dart';
 import 'shelf_actions.dart';
 import 'shelf_add.dart';
@@ -244,7 +245,14 @@ class _ShelfViewState extends State<ShelfView> {
 
     return SliverList.builder(
       itemCount: rows,
-      itemBuilder: (context, index) => row(index),
+      // The offer of the mug pictures stands under the first step; it takes
+      // no room when there is nothing to offer.
+      itemBuilder: (context, index) => index == 0
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [row(index), const PicturesOffer.shelf()],
+            )
+          : row(index),
     );
   }
 }

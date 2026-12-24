@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'rgba_image.dart';
@@ -27,6 +28,24 @@ class FrameRegion {
 
   @override
   String toString() => 'FrameRegion($left, $top, $right, $bottom)';
+}
+
+/// The square around the middle of [region] with the side of its longer
+/// side (in pixels of a [width] x [height] frame), moved inside the frame.
+FrameRegion squareAround(FrameRegion region, int width, int height) {
+  final w = (region.right - region.left) * width;
+  final h = (region.bottom - region.top) * height;
+  final side = math.min(math.max(w, h), math.min(width, height).toDouble());
+  final cx = (region.left + region.right) / 2 * width;
+  final cy = (region.top + region.bottom) / 2 * height;
+  final x0 = (cx - side / 2).clamp(0.0, width - side);
+  final y0 = (cy - side / 2).clamp(0.0, height - side);
+  return FrameRegion(
+    x0 / width,
+    y0 / height,
+    (x0 + side) / width,
+    (y0 + side) / height,
+  );
 }
 
 /// One picture from the camera's live stream, for the quick scan loop. Plain

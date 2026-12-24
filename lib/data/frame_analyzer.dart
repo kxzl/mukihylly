@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../logic/camera_frame.dart';
@@ -124,6 +123,12 @@ abstract interface class FrameAnalyzer {
   /// then keeps the live cut-out). Never throws.
   Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region);
 
+  /// True while this phone has no cut-out to use: every look is then a box
+  /// crop, and [cutPhoto] gives the square under the outline, opaque. The
+  /// screen turns it on and, when the cut-out arrives after all, off again.
+  bool get withoutCutout;
+  set withoutCutout(bool value);
+
   /// Frees what the analyzer holds (its background isolate). Safe twice.
   Future<void> dispose();
 }
@@ -146,24 +151,6 @@ class _CropResult {
 /// 2026-12-19: 59/49 clean/degraded, against 67/46 cut out). The user's own photo is always cut
 /// out with the segmenter.
 const bool kLiveSegmentation = bool.fromEnvironment('MUKI_LIVE_SEG');
-
-/// The square around the middle of [region] with the side of its longer
-/// side (in pixels of a [width] x [height] frame), moved inside the frame.
-FrameRegion squareAround(FrameRegion region, int width, int height) {
-  final w = (region.right - region.left) * width;
-  final h = (region.bottom - region.top) * height;
-  final side = math.min(math.max(w, h), math.min(width, height).toDouble());
-  final cx = (region.left + region.right) / 2 * width;
-  final cy = (region.top + region.bottom) / 2 * height;
-  final x0 = (cx - side / 2).clamp(0.0, width - side);
-  final y0 = (cy - side / 2).clamp(0.0, height - side);
-  return FrameRegion(
-    x0 / width,
-    y0 / height,
-    (x0 + side) / width,
-    (y0 + side) / height,
-  );
-}
 
 /// [image] scaled (nearest) to exactly [side] x [side].
 RgbaImage scaleSquare(RgbaImage image, int side) {
@@ -221,6 +208,12 @@ _CropResult _cropJob(_CropJob job) {
 /// The crop for [LiveFrameAnalyzer.cutPhoto], as a BMP, run in the worker.
 Uint8List _photoCropJob(_CropJob job) =>
     encodeBmp(job.frame.crop(job.region, maxSide: job.side));
+
+/// [LiveFrameAnalyzer.cutPhoto] without a cut-out, run in the worker.
+RgbaImage _photoSquareJob(_CropJob job) => job.frame.crop(
+  squareAround(job.region, job.frame.width, job.frame.height),
+  maxSide: job.side,
+);
 
 /// What the render job gets: the cut-out, and whether to make the fast match
 /// picture ([renderMatchInput]) instead of the style C bake.
@@ -282,6 +275,10 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
 
   /// See [kLiveSegmentation]. False: the look matches a box crop.
   final bool segmentLive;
+
+  @override
+  bool withoutCutout = false;
+
   final Directory _temp;
   PixelWorker? _worker;
   bool _disposed = false;
@@ -294,12 +291,15 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
   bool _cropping = false;
 
   @override
-  bool get readyForNext => !_cropping && _cutRunning == null;
+  bool get readyForNext => !_cropping && !_cutBlocks;
+
+  /// A cut that never ended holds up the next cut, but no box crop.
+  bool get _cutBlocks => _cutRunning != null && !withoutCutout;
 
   @override
   Future<FrameOutcome> analyze(CameraFrame frame, FrameRegion region) async {
     if (_disposed) return const FrameFailed(FrameTimings(), 'disposed');
-    if (_cutRunning != null || _cropping) {
+    if (_cutBlocks || _cropping) {
       return const FrameFailed(FrameTimings(), 'the last cut is still running');
     }
     final worker = _worker ??= PixelWorker();
@@ -308,7 +308,7 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
     FrameTimings timings() =>
         FrameTimings(cropMs: crop, cutMs: cut, renderMs: render);
     _cropping = true;
-    if (!segmentLive) {
+    if (!segmentLive || withoutCutout) {
       try {
         final box = await worker.run(
           _boxJob,
@@ -433,6 +433,17 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
 
   @override
   Future<RgbaImage?> cutPhoto(CameraFrame frame, FrameRegion region) async {
+    if (withoutCutout) {
+      if (_disposed) return null;
+      try {
+        return await (_worker ??= PixelWorker()).run(
+          _photoSquareJob,
+          _CropJob(frame, region, photoSide),
+        );
+      } catch (_) {
+        return null;
+      }
+    }
     // A live look's cut still running is waited for, not a reason to give
     // up: the user asked for their own photo.
     while (_cutRunning != null && !_disposed) {

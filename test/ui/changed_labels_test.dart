@@ -35,7 +35,7 @@ void main() {
       L10n.setLanguage(language);
       final labels = [
         if (language == 'fi') ...[Strings.scanMore, Strings.scanSearch],
-        if (language == 'nb') Strings.picturesStop,
+        if (language == 'nb') Strings.downloadStop,
       ];
       await tester.pumpWidget(
         MaterialApp(

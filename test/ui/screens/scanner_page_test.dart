@@ -407,7 +407,7 @@ void main() {
     await tap(tester, getPictures);
     expect(rig.pictures.downloads, 1);
     expect(rig.files.downloads, 0);
-    expect(find.text(Strings.picturesGetting(30)), findsOneWidget);
+    expect(find.text(Strings.picturesDownloading(30)), findsOneWidget);
     rig.pictures.value = const ImagePackState(installedVersion: 1);
     await tester.pumpAndSettle();
     expect(find.text(Strings.picturesHere), findsOneWidget);

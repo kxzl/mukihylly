@@ -46,6 +46,13 @@ class CatalogImages extends ChangeNotifier {
 
   PackReader? _reader;
 
+  /// Goes up each time pictures open after a download in this run of the app,
+  /// never for the pack that was there at start: a mug on screen then fades
+  /// from its drawing to its picture.
+  int get arrivals => _arrivals;
+  int _arrivals = 0;
+  bool _expected = false;
+
   /// The version `_reader` was opened for, or the version that failed to
   /// open, so a corrupt pack is tried once and not on every change.
   int? _triedVersion;
@@ -105,6 +112,11 @@ class CatalogImages extends ChangeNotifier {
   void _sync() {
     if (_disposed) return;
     final version = pack.value.installedVersion;
+    if (pack.value.downloading) {
+      _expected = true;
+    } else if (version == null) {
+      _expected = false;
+    }
     final wanted = version != null && _active;
     if (!wanted) {
       final had = _reader != null;
@@ -139,6 +151,10 @@ class CatalogImages extends ChangeNotifier {
     if (_disposed) return;
     _triedVersion = version;
     _reader = reader;
+    if (reader != null && _expected && !pack.value.downloading) {
+      _expected = false;
+      _arrivals++;
+    }
     notifyListeners();
     // The version or the switch may have changed while the file was opened.
     _sync();

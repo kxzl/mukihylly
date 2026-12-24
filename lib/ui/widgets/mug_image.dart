@@ -64,6 +64,34 @@ class MugImage extends StatelessWidget {
   /// Width and height of the frame, in logical pixels.
   final double size;
 
+  /// What a mug picture of [size] loads for [image]: the same provider [build]
+  /// draws, for a caller that waits until it is decoded.
+  static ImageProvider providerFor(
+    ImageProvider image, {
+    required double size,
+    required double devicePixelRatio,
+    bool cutout = false,
+    bool print = false,
+    MugFoot? foot,
+  }) {
+    var width = size;
+    var height = size;
+    if (cutout) {
+      if (print || foot != null)
+        width = height = size - PencilPopUp.mugSlotRoom;
+    } else if (print) {
+      final photo = PencilMugPrint.photoRect(size);
+      width = photo.width;
+      height = photo.height;
+    }
+    return ResizeImage(
+      image,
+      width: (width * devicePixelRatio).ceil(),
+      height: (height * devicePixelRatio).ceil(),
+      policy: ResizeImagePolicy.fit,
+    );
+  }
+
   static const BorderRadius _corners = BorderRadius.all(
     Radius.circular(AppRadii.m),
   );
@@ -75,7 +103,16 @@ class MugImage extends StatelessWidget {
     );
     final source = image;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final pixels = (size * dpr).ceil();
+    final resized = source == null
+        ? null
+        : providerFor(
+            source,
+            size: size,
+            devicePixelRatio: dpr,
+            cutout: cutout,
+            print: print,
+            foot: foot,
+          );
     if (cutout && source != null) {
       final foot = this.foot;
       // The pencil mug's footprint: everything above the slot room. A close cut
@@ -83,7 +120,6 @@ class MugImage extends StatelessWidget {
       final side = print || foot != null
           ? size - PencilPopUp.mugSlotRoom
           : size;
-      final px = (side * dpr).ceil();
       Widget edged(Widget picture) => context.pencil.clear
           ? PictureEdge(image: source, side: side, child: picture)
           : picture;
@@ -98,12 +134,7 @@ class MugImage extends StatelessWidget {
                   : FootShadowPainter(context.pencil, foot),
               child: edged(
                 _FilteredPicture(
-                  image: ResizeImage(
-                    source,
-                    width: px,
-                    height: px,
-                    policy: ResizeImagePolicy.fit,
-                  ),
+                  image: resized!,
                   width: side,
                   height: side,
                   filter: cutoutFilter(
@@ -121,24 +152,18 @@ class MugImage extends StatelessWidget {
     }
     if (print && source != null) {
       final photo = PencilMugPrint.photoRect(size);
-      final resized = ResizeImage(
-        source,
-        width: (photo.width * dpr).ceil(),
-        height: (photo.height * dpr).ceil(),
-        policy: ResizeImagePolicy.fit,
-      );
       return PencilMugPrint(
         size: size,
         child: greyed
             ? _FilteredPicture(
-                image: resized,
+                image: resized!,
                 width: photo.width,
                 height: photo.height,
                 filter: cutoutFilter(owned: false, dark: false),
                 placeholder: placeholder,
               )
             : Image(
-                image: resized,
+                image: resized!,
                 width: photo.width,
                 height: photo.height,
                 fit: BoxFit.contain,
@@ -148,14 +173,6 @@ class MugImage extends StatelessWidget {
       );
     }
 
-    final resized = source == null
-        ? null
-        : ResizeImage(
-            source,
-            width: pixels,
-            height: pixels,
-            policy: ResizeImagePolicy.fit,
-          );
     // The frame stays square: Align absorbs a width or height forced by the
     // parent, and AspectRatio shrinks both sides if the parent is below [size].
     return Align(

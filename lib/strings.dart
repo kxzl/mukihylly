@@ -924,11 +924,6 @@ abstract final class Strings {
   /// Settings row state.
   static String get picturesState => _t('picturesState', 'Not downloaded');
 
-  /// Pictures row state when the pack can be downloaded. [size] is like
-  /// "6.3 MB".
-  static String picturesNotDownloaded(String size) =>
-      _f('picturesNotDownloaded', 'Not downloaded ({size})', {'size': size});
-
   /// Pictures row state while the pack comes in.
   static String picturesDownloading(int percent) =>
       _f('picturesDownloading', 'Downloading {percent}%', {'percent': percent});
@@ -941,22 +936,9 @@ abstract final class Strings {
   static String get picturesDownloaded =>
       _t('picturesDownloaded', 'Downloaded');
 
-  /// Pictures row state when a newer pack can be downloaded. [size] is like
-  /// "6.3 MB".
-  static String picturesUpdateAvailable(String size) => _f(
-    'picturesUpdateAvailable',
-    'Update available ({size})',
-    {'size': size},
-  );
-
   /// Pictures row state when the catalog has switched the pictures off.
   static String get picturesSwitchedOff =>
       _t('picturesSwitchedOff', 'Switched off by the catalog');
-
-  /// Pictures row state when a newer pack can be downloaded and its size is
-  /// not known.
-  static String get picturesUpdateAvailableNoSize =>
-      _t('picturesUpdateAvailableNoSize', 'Update available');
 
   /// Pictures row error line after a failed download.
   static String get picturesDownloadFailed => _t(
@@ -969,42 +951,8 @@ abstract final class Strings {
       _t('picturesRemoveFailed', 'Could not remove the pictures.');
 
   /// Pictures row button.
-  static String get picturesDownloadButton =>
-      _t('picturesDownloadButton', 'Download');
-
-  /// Pictures row button.
-  static String get picturesUpdateButton =>
-      _t('picturesUpdateButton', 'Update');
-
-  /// Pictures row button while a download runs.
-  static String get picturesCancelButton =>
-      _t('picturesCancelButton', 'Cancel download');
-
-  /// Pictures row button.
   static String get picturesRemoveButton =>
       _t('picturesRemoveButton', 'Remove');
-
-  /// Title of the dialog that asks before a download.
-  static String get picturesDownloadAskTitle =>
-      _t('picturesDownloadAskTitle', 'Download mug pictures?');
-
-  /// Body of the dialog that asks before a download. [size] is like "6.3 MB".
-  static String picturesDownloadAsk(String size) => _f(
-    'picturesDownloadAsk',
-    'The pictures are {size}. Use Wi-Fi if you can.',
-    {'size': size},
-  );
-
-  /// Body of the dialog that asks before a download, when the size is not
-  /// known.
-  static String get picturesDownloadAskNoSize => _t(
-    'picturesDownloadAskNoSize',
-    'The pictures are a large download. Use Wi-Fi if you can.',
-  );
-
-  /// Title of the dialog that asks before an update.
-  static String get picturesUpdateAskTitle =>
-      _t('picturesUpdateAskTitle', 'Update mug pictures?');
 
   /// Title of the dialog that asks before the pictures are removed.
   static String get picturesRemoveAskTitle =>
@@ -1018,13 +966,6 @@ abstract final class Strings {
 
   /// Scene pack row: the free download of extra scenes.
   static String get scenePackTitle => _t('scenePackTitle', 'Extra scenes');
-
-  /// Scene pack row state before the download, with the size.
-  static String scenePackNotDownloaded(String size) => _f(
-    'scenePackNotDownloaded',
-    'Free, not downloaded ({size})',
-    {'size': size},
-  );
 
   /// Scene pack row state before the download, when the size is not known.
   static String get scenePackNotDownloadedNoSize =>
@@ -1043,28 +984,6 @@ abstract final class Strings {
   /// Scene pack row error after a failed removal.
   static String get scenePackRemoveFailed =>
       _t('scenePackRemoveFailed', 'Could not remove the scenes.');
-
-  /// Title of the dialog that asks before the scene pack downloads.
-  static String get scenePackDownloadAskTitle =>
-      _t('scenePackDownloadAskTitle', 'Download the extra scenes?');
-
-  /// Body of that dialog, with the size.
-  static String scenePackDownloadAsk(String size) => _f(
-    'scenePackDownloadAsk',
-    'More scenes for your shelf, free. The download is {size}. Use Wi-Fi if '
-        'you can.',
-    {'size': size},
-  );
-
-  /// Body of that dialog when the size is not known.
-  static String get scenePackDownloadAskNoSize => _t(
-    'scenePackDownloadAskNoSize',
-    'More scenes for your shelf, free. Use Wi-Fi if you can.',
-  );
-
-  /// Title of the dialog that asks before the scene pack updates.
-  static String get scenePackUpdateAskTitle =>
-      _t('scenePackUpdateAskTitle', 'Update the extra scenes?');
 
   /// Title of the dialog that asks before the scene pack is removed.
   static String get scenePackRemoveAskTitle =>
@@ -1085,32 +1004,6 @@ abstract final class Strings {
   static String get quickScanUnavailable =>
       _t('quickScanUnavailable', 'Not available yet');
 
-  /// Quick scan row state when it can be downloaded. [size] is like "25.3 MB".
-  static String quickScanNotDownloaded(String size) =>
-      _f('quickScanNotDownloaded', 'Not downloaded ({size})', {'size': size});
-
-  /// Quick scan row state while the files come in.
-  static String quickScanDownloading(int percent) => _f(
-    'quickScanDownloading',
-    'Downloading {percent}%',
-    {'percent': percent},
-  );
-
-  /// Quick scan row state while the files come in and the size is not known.
-  static String get quickScanDownloadingNoSize =>
-      _t('quickScanDownloadingNoSize', 'Downloading');
-
-  /// Quick scan row state when the files are on the phone.
-  static String get quickScanDownloaded =>
-      _t('quickScanDownloaded', 'Downloaded');
-
-  /// Quick scan row state when newer files can be downloaded.
-  static String quickScanUpdateAvailable(String size) => _f(
-    'quickScanUpdateAvailable',
-    'Update available ({size})',
-    {'size': size},
-  );
-
   /// Quick scan row error line after a failed download.
   static String get quickScanDownloadFailed => _t(
     'quickScanDownloadFailed',
@@ -1120,21 +1013,6 @@ abstract final class Strings {
   /// Quick scan row error line after a failed removal.
   static String get quickScanRemoveFailed =>
       _t('quickScanRemoveFailed', 'Could not remove what the camera needs.');
-
-  /// Title of the dialog that asks before a download.
-  static String get quickScanDownloadAskTitle =>
-      _t('quickScanDownloadAskTitle', 'Download what the camera needs?');
-
-  /// Title of the dialog that asks before an update.
-  static String get quickScanUpdateAskTitle =>
-      _t('quickScanUpdateAskTitle', 'Update what the camera needs?');
-
-  /// Body of the dialog that asks before a download. [size] is like "25.3 MB".
-  static String quickScanDownloadAsk(String size) => _f(
-    'quickScanDownloadAsk',
-    'This is {size}. Use Wi-Fi if you can.',
-    {'size': size},
-  );
 
   /// Title of the dialog that asks before the files are removed.
   static String get quickScanRemoveAskTitle =>
@@ -2206,26 +2084,115 @@ abstract final class Strings {
     {'size': size, 'total': total},
   );
 
-  static String get picturesOfferButton =>
-      _t('picturesOfferButton', 'Download the pictures');
+  static String get downloadStop => _t('downloadStop', 'Stop the download');
 
-  static String picturesGetting(int percent) => _f(
-    'picturesGetting',
-    'Downloading the pictures: {percent}%',
-    {'percent': percent},
-  );
-
-  /// The offer on Find a mug, while the phone has no catalog pictures.
-  static String findGetPictures(String size) =>
-      // The number and its unit never part at the end of a line.
-      _f('findGetPictures', 'Get the mug pictures, {size}', {
-        'size': size.replaceAll(' ', '\u00a0'),
-      });
-
-  static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
-
-  static String get picturesStop => _t('picturesStop', 'Stop the pictures');
+  static String get downloadMeanwhile =>
+      _t('downloadMeanwhile', 'You can use the app meanwhile.');
 
   static String get picturesHere =>
       _t('picturesHere', 'The pictures are on your phone.');
+
+  /// The offer on My mugs, while the mugs are drawings.
+  static String get picturesOffer => _t(
+    'picturesOffer',
+    'The mugs are drawings. Do you want pictures of them?',
+  );
+
+  static String get picturesNoThanks => _t('picturesNoThanks', 'No thanks');
+
+  static String get picturesWhy =>
+      _t('picturesWhy', 'See your mugs as they are, not as drawings.');
+
+  static String get picturesNew =>
+      _t('picturesNew', 'There are new mug pictures.');
+
+  // The number and its unit never part at the end of a line.
+  static String _sized(String key, String english, String size) =>
+      _f(key, english, {'size': size.replaceAll(' ', '\u00a0')});
+
+  static String picturesGet(String size) =>
+      _sized('picturesGet', 'Get the mug pictures, {size}', size);
+
+  /// Where the words over the button have said that they are of mugs.
+  static String picturesGetShort(String size) =>
+      _sized('picturesGetShort', 'Get the pictures, {size}', size);
+
+  static String get picturesGetNoSize =>
+      _t('picturesGetNoSize', 'Get the mug pictures');
+
+  static String picturesGetNew(String size) =>
+      _sized('picturesGetNew', 'Get the new pictures, {size}', size);
+
+  static String get picturesGetNewNoSize =>
+      _t('picturesGetNewNoSize', 'Get the new pictures');
+
+  static String get scenesWhy =>
+      _t('scenesWhy', 'More free drawings behind the pages.');
+
+  static String get scenesNew => _t('scenesNew', 'There are new scenes.');
+
+  static String scenesGet(String size) =>
+      _sized('scenesGet', 'Get more scenes, {size}', size);
+
+  static String get scenesGetNoSize => _t('scenesGetNoSize', 'Get more scenes');
+
+  static String scenesGetNew(String size) =>
+      _sized('scenesGetNew', 'Get the new scenes, {size}', size);
+
+  static String get scenesGetNewNoSize =>
+      _t('scenesGetNewNoSize', 'Get the new scenes');
+
+  static String get cameraWhy =>
+      _t('cameraWhy', 'Needed before the camera can know your mugs.');
+
+  static String get cameraNew =>
+      _t('cameraNew', 'There is something newer for the camera.');
+
+  static String cameraGet(String size) =>
+      _sized('cameraGet', 'Get what the camera needs, {size}', size);
+
+  static String get cameraGetNoSize =>
+      _t('cameraGetNoSize', 'Get what the camera needs');
+
+  static String cameraGetNew(String size) =>
+      _sized('cameraGetNew', 'Get the newer files, {size}', size);
+
+  static String get cameraGetNewNoSize =>
+      _t('cameraGetNewNoSize', 'Get the newer files');
+
+  /// Asked before a download on a connection that may cost money.
+  static String get meteredTitle => _t('meteredTitle', 'Download now?');
+
+  static String meteredAsk(String size) => _sized(
+    'meteredAsk',
+    'Your phone says this connection may cost money. The download is {size}.',
+    size,
+  );
+
+  static String get meteredAskNoSize =>
+      _t('meteredAskNoSize', 'Your phone says this connection may cost money.');
+
+  static String get meteredYes => _t('meteredYes', 'Yes, download');
+
+  static String get meteredNo => _t('meteredNo', 'No, not now');
+
+  static String get roomTitle => _t('roomTitle', 'Make room on the phone');
+
+  static String get roomState =>
+      _t('roomState', 'Remove pictures, scenes or what the camera needs');
+
+  static String get roomStateNoPictures =>
+      _t('roomStateNoPictures', 'Remove scenes or what the camera needs');
+
+  static String get roomEmpty => _t('roomEmpty', 'There is nothing to remove.');
+
+  static String get roomBack => _t('roomBack', 'Go back');
+
+  static String get picturesRemove =>
+      _t('picturesRemove', 'Remove the pictures');
+
+  static String get scenesRemove => _t('scenesRemove', 'Remove the scenes');
+
+  static String get cameraRemove =>
+      _t('cameraRemove', 'Remove what the camera needs');
 }

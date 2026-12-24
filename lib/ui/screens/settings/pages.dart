@@ -19,6 +19,7 @@ import 'pictures_row.dart';
 import 'printed_panel.dart';
 import 'quick_scan_row.dart';
 import 'restore_aside_row.dart';
+import 'room.dart';
 import 'scene_pack_row.dart';
 import 'scenes.dart';
 import 'setting_row.dart';
@@ -26,10 +27,13 @@ import 'setting_segments.dart';
 
 /// A short page under Settings: its rows, split by pencil rules.
 class _RowsPage extends StatelessWidget {
-  const _RowsPage({required this.title, required this.rows});
+  const _RowsPage({required this.title, required this.rows, this.tail});
 
   final String title;
   final List<Widget> rows;
+
+  /// A last row that brings its own rule, as it may be nothing.
+  final Widget? tail;
 
   @override
   Widget build(BuildContext context) => SubPage.slivers(
@@ -40,6 +44,7 @@ class _RowsPage extends StatelessWidget {
         itemBuilder: (context, index) => rows[index],
         separatorBuilder: (context, index) => const PrintedRule(),
       ),
+      if (tail case final last?) SliverToBoxAdapter(child: last),
       const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.l)),
     ],
   );
@@ -112,6 +117,7 @@ class PicturesScreen extends StatelessWidget {
       const QuickScanRow(),
       const CatalogRow(),
     ],
+    tail: const RoomRow(),
   );
 }
 

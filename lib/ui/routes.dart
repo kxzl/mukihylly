@@ -14,6 +14,7 @@ import 'screens/scanner_page.dart';
 import 'screens/scenery_screen.dart';
 import 'screens/series_screen.dart';
 import 'screens/settings/pages.dart';
+import 'screens/settings/room.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sponsors_screen.dart';
 
@@ -33,6 +34,9 @@ abstract final class AppRoutes {
   static const String safe = '/settings/safe';
   static const String pictures = '/settings/pictures';
   static const String look = '/settings/look';
+
+  /// Removing downloads, under Pictures and camera.
+  static const String room = '/settings/room';
   static const String myMugs = '/settings/my-mugs';
   static const String scenery = '/settings/scenery';
   static const String about = '/settings/about';
@@ -128,6 +132,7 @@ abstract final class AppRoutes {
       ['settings', 'safe'] => const SafeScreen(),
       ['settings', 'pictures'] => const PicturesScreen(),
       ['settings', 'look'] => const LookScreen(),
+      ['settings', 'room'] => const RoomScreen(),
       ['settings', 'my-mugs'] => const MyMugsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
       ['settings', 'about'] => const AboutScreen(),

@@ -2,6 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- To fetch the catalog. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Only to ask before a download on a connection that may cost money. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- For the guided photo of the user's own mug. The camera is optional, so
          phones without one can still install the app. -->
     <uses-permission android:name="android.permission.CAMERA"/>

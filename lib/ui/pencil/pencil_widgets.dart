@@ -286,7 +286,8 @@ class PencilButton extends StatelessWidget {
             label,
             maxLines: whole ? null : maxLines,
             textAlign: TextAlign.center,
-            overflow: whole ? null : TextOverflow.ellipsis,
+            // An ellipsis with no line limit would cut to one line.
+            overflow: whole || maxLines == null ? null : TextOverflow.ellipsis,
             style: pencilLabelStyle(
               context,
               AppTextSizes.button,

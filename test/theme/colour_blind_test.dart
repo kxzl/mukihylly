@@ -185,6 +185,17 @@ void main() {
           // About 2 is just visible; 5 is seen at a glance side by side.
           expect(difference, greaterThan(5), reason: what);
         }
+        // The red answer is the safe one: it has to stand apart by lightness
+        // too, not only by hue (dark mode failed this with a thin red).
+        final (red, white) = states.values.first;
+        expect(
+          deltaE(_lab(see(sight, red)), _lab(see(sight, white))),
+          greaterThan(14),
+        );
+        expect(
+          contrast(see(sight, red), see(sight, white)),
+          greaterThanOrEqualTo(1.6),
+        );
       });
 
       test('$mode, $sight: signs, lines and words stand out', () {

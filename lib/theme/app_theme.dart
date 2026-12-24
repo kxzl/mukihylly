@@ -1932,7 +1932,7 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     plateToothMix: 0.06,
     grainAlpha: 0.08,
     smallSliver: null,
-    primaryWash: 0.50,
+    primaryWash: 0.90,
     chipWash: 0.45,
     tagWash: 0.92,
     badgeWash: 0.92,

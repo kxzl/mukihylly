@@ -1329,35 +1329,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the choice is words on flat paper and two kit buttons', (
-      tester,
-    ) async {
-      bigText(tester);
-      await pumpDetail(
-        tester,
-        'alpha',
-        world: World(pipeline: FakePipeline(result: const PhotoUnavailable())),
-      );
-      await tester.scrollUntilVisible(
-        add,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(add);
-      await tester.pumpAndSettle();
-      await takePhoto(tester);
+    for (final result in [const PhotoFailed(), const PhotoUnavailable()]) {
+      testWidgets('the choice is words on flat paper and two kit buttons '
+          '(${result.runtimeType})', (tester) async {
+        bigText(tester);
+        await pumpDetail(
+          tester,
+          'alpha',
+          world: World(pipeline: FakePipeline(result: result)),
+        );
+        await tester.scrollUntilVisible(
+          add,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        await takePhoto(tester);
 
-      expect(
-        find.ancestor(
-          of: find.byKey(const ValueKey('photo-message')),
-          matching: find.byType(PrintedPanel),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.widget<PencilButton>(retake).primary, isTrue);
-      expect(tester.widget<PencilButton>(asIs).primary, isFalse);
-      expect(tester.takeException(), isNull);
-    });
+        expect(
+          find.ancestor(
+            of: find.byKey(const ValueKey('photo-message')),
+            matching: find.byType(PrintedPanel),
+          ),
+          findsOneWidget,
+        );
+        // A phone that never cuts out: the photo as it is leads.
+        final never = result is PhotoUnavailable;
+        expect(tester.widget<PencilButton>(retake).primary, !never);
+        expect(tester.widget<PencilButton>(asIs).primary, never);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     for (final pictures in [true, false]) {
       testWidgets(

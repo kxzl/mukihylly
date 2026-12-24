@@ -113,6 +113,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
     return BookPage(
       pageKey: 'series:${widget.series}',
       crease: BookCrease.low,
+      wideFloor: true,
       compact: roomy,
       front: !roomy,
       header: BookHeader(
@@ -148,7 +149,18 @@ class _SeriesScreenState extends State<SeriesScreen> {
                 if (_signs &&
                     !unknown &&
                     _mugs.length > SeriesScreen.filterFrom)
-                  _filterButton(collection, missing),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: BookTokens.floorColumn,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: _filterButton(collection, missing),
+                      ),
+                    ),
+                  ),
                 if (only != null)
                   Semantics(
                     liveRegion: true,

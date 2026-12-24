@@ -20,13 +20,18 @@ abstract final class OutlineGeometry {
   /// top, 1 the bottom.
   static const double alignY = -0.2;
 
+  /// The most of the view's height the outline takes. A phone held upright
+  /// never gets there; on a wide view the width alone would put the outline
+  /// off the screen.
+  static const double heightShare = 0.56;
+
   /// How much of its own size the crop grows round the outline, so a mug that
   /// is a little off still fits.
   static const double pad = 0.12;
 
   /// The outline in a view of [view] size.
   static Rect outlineRect(Size view) {
-    final w = view.width * widthShare;
+    final w = min(view.width * widthShare, view.height * heightShare / aspect);
     final h = w * aspect;
     return Rect.fromLTWH(
       (view.width - w) / 2,

@@ -57,4 +57,25 @@ void main() {
     expect(wide.left, inInclusiveRange(0.0, 0.5));
     expect(wide.right, inInclusiveRange(0.5, 1.0));
   });
+
+  test('a wide view keeps the whole outline; a phone keeps its size', () {
+    for (final view in const [
+      Size(673, 791),
+      Size(841, 623),
+      Size(1280, 750),
+      Size(960, 550),
+    ]) {
+      final r = OutlineGeometry.outlineRect(view);
+      expect(r.top, greaterThan(0));
+      expect(r.height, lessThanOrEqualTo(view.height * 0.56 + 0.01));
+      expect(r.height / r.width, closeTo(OutlineGeometry.aspect, 0.001));
+      expect(r.center.dx, view.width / 2);
+    }
+    for (final view in const [Size(320, 548), Size(360, 590), Size(412, 865)]) {
+      expect(
+        OutlineGeometry.outlineRect(view).width,
+        closeTo(view.width * OutlineGeometry.widthShare, 0.001),
+      );
+    }
+  });
 }

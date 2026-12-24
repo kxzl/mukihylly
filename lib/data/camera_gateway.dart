@@ -1,4 +1,5 @@
 import 'package:camera/camera.dart' as plugin;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -43,6 +44,15 @@ abstract interface class CameraGateway {
   /// Width divided by height of the preview in portrait (for example 0.75).
   /// Only meaningful after [open].
   double get previewAspect;
+
+  /// Keeps the picture upright for a phone held upright ([on], the start), or
+  /// lets it follow the way the screen is turned. Large screens turn although
+  /// the camera page asks for portrait: Android 16 ignores the request there.
+  /// Works before and after [open].
+  Future<void> holdUpright(bool on);
+
+  /// Fires when [previewAspect] may have changed, or null if it never does.
+  Listenable? get turned;
 
   /// The live preview. It repaints by itself, not through the widget tree.
   Widget buildPreview();
@@ -89,6 +99,9 @@ class PluginCameraGateway implements CameraGateway {
   int _sensorOrientation = 90;
   final Stopwatch _clock = Stopwatch()..start();
   bool _streaming = false;
+
+  /// What [holdUpright] asked for. The iPhone's plugin turns its own frames.
+  bool _held = true;
 
   /// Counts opens and releases. An [open] that finds the number changed was
   /// overtaken (a pause, a close, a newer open): it frees only its own camera
@@ -165,7 +178,7 @@ class PluginCameraGateway implements CameraGateway {
     _sensorOrientation = back.sensorOrientation;
     try {
       await controller.initialize();
-      if (mine == _generation) {
+      if (mine == _generation && _held) {
         await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
       }
     } on plugin.CameraException catch (e) {
@@ -208,7 +221,35 @@ class PluginCameraGateway implements CameraGateway {
   double get previewAspect {
     final ratio = _controller?.value.aspectRatio ?? 4 / 3;
     // The plugin reports the sensor (landscape) ratio.
-    return ratio > 1 ? 1 / ratio : ratio;
+    final upright = ratio > 1 ? 1 / ratio : ratio;
+    return _sideways ? 1 / upright : upright;
+  }
+
+  /// True while the screen, and so the picture, is wider than tall.
+  bool get _sideways => switch (_controller?.value.deviceOrientation) {
+    DeviceOrientation.landscapeLeft ||
+    DeviceOrientation.landscapeRight => !_held,
+    _ => false,
+  };
+
+  @override
+  Listenable? get turned => _controller;
+
+  @override
+  Future<void> holdUpright(bool on) async {
+    final held = on || defaultTargetPlatform != TargetPlatform.android;
+    if (held == _held) return;
+    _held = held;
+    final controller = _controller;
+    // Not open yet: [open] reads [_held].
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      await (held
+          ? controller.lockCaptureOrientation(DeviceOrientation.portraitUp)
+          : controller.unlockCaptureOrientation());
+    } on plugin.CameraException catch (e) {
+      diagnostics?.set('camera error', '${e.code}: ${e.description}');
+    }
   }
 
   @override
@@ -243,7 +284,12 @@ class PluginCameraGateway implements CameraGateway {
       await controller.startImageStream((image) {
         final frame = frameOf(
           image,
-          rotation: _sensorOrientation,
+          rotation: _held
+              ? _sensorOrientation
+              : frameRotation(
+                  _sensorOrientation,
+                  controller.value.deviceOrientation,
+                ),
           atMs: _clock.elapsedMilliseconds,
         );
         if (frame != null && _streaming) onFrame(frame);
@@ -293,6 +339,28 @@ CameraGatewayException mapCameraException(plugin.CameraException e) {
         : CameraFailure.error,
     '${e.code}: ${e.description}',
   );
+}
+
+/// How far a frame of a back camera is turned clockwise to stand upright on a
+/// screen turned to [screen]. A camera at 90 or 270 degrees sits in a phone
+/// (upright by nature), one at 0 or 180 in a tablet that is wide by nature.
+int frameRotation(int sensorOrientation, DeviceOrientation screen) {
+  final fromUpright = switch (screen) {
+    DeviceOrientation.portraitUp => 0,
+    DeviceOrientation.landscapeLeft => 90,
+    DeviceOrientation.portraitDown => 180,
+    DeviceOrientation.landscapeRight => 270,
+  };
+  // The plugin calls the first two turns of a wide tablet landscapeLeft and
+  // portraitUp, the last two landscapeRight and portraitDown.
+  final fromWide = switch (screen) {
+    DeviceOrientation.landscapeLeft => 0,
+    DeviceOrientation.portraitUp => 90,
+    DeviceOrientation.landscapeRight => 180,
+    DeviceOrientation.portraitDown => 270,
+  };
+  final turned = sensorOrientation % 180 == 0 ? fromWide : fromUpright;
+  return (sensorOrientation - turned) % 360;
 }
 
 /// The live-scan frame of a plugin picture: three planes (Android) or two, the

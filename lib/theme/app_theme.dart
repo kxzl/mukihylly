@@ -1614,6 +1614,14 @@ abstract final class BookTokens {
   /// for the header ([BookPage]).
   static const double lowWindow = 320;
 
+  /// From this page width on (an unfolded phone, a tablet) the scene stands
+  /// without its front strip, which would hide the rest of it.
+  static const double wideFrom = 600;
+
+  /// The widest printed column: on a wider page it stands in the middle, so
+  /// lines stay readable and buttons stay buttons.
+  static const double floorColumn = 640;
+
   /// The back wall stands this far in from both sides of the page, and
   /// starts this far below the top safe area.
   static const double wallInset = 16;

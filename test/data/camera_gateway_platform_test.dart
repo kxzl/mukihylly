@@ -67,9 +67,12 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Stream<CameraErrorEvent> onCameraError(int cameraId) =>
       StreamController<CameraErrorEvent>.broadcast().stream;
 
+  final StreamController<DeviceOrientationChangedEvent> turns =
+      StreamController.broadcast(sync: true);
+
   @override
   Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() =>
-      const Stream.empty();
+      turns.stream;
 
   @override
   Future<void> initializeCamera(
@@ -87,7 +90,11 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Future<void> lockCaptureOrientation(
     int cameraId,
     DeviceOrientation orientation,
-  ) async {}
+  ) async => log.add('lock $cameraId');
+
+  @override
+  Future<void> unlockCaptureOrientation(int cameraId) async =>
+      log.add('unlock $cameraId');
 
   @override
   Future<XFile> takePicture(int cameraId) async => XFile('/cache/shot.jpg');
@@ -342,4 +349,57 @@ void main() {
       await gateway.dispose();
     },
   );
+
+  test('on a phone the picture is locked upright', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway();
+    await gateway.open();
+    platform.turns.add(
+      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft),
+    );
+    expect(platform.log, contains('lock 0'));
+    expect(gateway.previewAspect, 720 / 1280);
+    await gateway.dispose();
+  });
+
+  test('on a large screen the picture turns with the screen', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway();
+    await gateway.holdUpright(false);
+    await gateway.open();
+    expect(platform.log, isNot(contains('lock 0')));
+    expect(gateway.previewAspect, 720 / 1280);
+
+    var told = 0;
+    gateway.turned!.addListener(() => told++);
+    platform.turns.add(
+      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft),
+    );
+    expect(told, 1);
+    expect(gateway.previewAspect, 1280 / 720);
+
+    // Folded while the camera is open, then unfolded.
+    await gateway.holdUpright(true);
+    expect(platform.log.last, 'lock 0');
+    expect(gateway.previewAspect, 720 / 1280);
+    await gateway.holdUpright(false);
+    expect(platform.log.last, 'unlock 0');
+    await gateway.dispose();
+  });
+
+  test('a frame is turned upright however the screen is held', () {
+    const up = DeviceOrientation.portraitUp;
+    const left = DeviceOrientation.landscapeLeft;
+    const down = DeviceOrientation.portraitDown;
+    const right = DeviceOrientation.landscapeRight;
+    List<int> turns(int sensor, List<DeviceOrientation> order) => [
+      for (final screen in order) frameRotation(sensor, screen),
+    ];
+    // Android's rule: the sensor's angle less the angle of the display. A
+    // phone goes up, left, down, right; a tablet wide by nature left, up,
+    // right, down (the names the plugin gives those turns).
+    expect(turns(90, [up, left, down, right]), [90, 0, 270, 180]);
+    expect(turns(270, [up, left, down, right]), [270, 180, 90, 0]);
+    expect(turns(0, [left, up, right, down]), [0, 270, 180, 90]);
+  });
 }

@@ -781,9 +781,9 @@
    "name": "Sniff blå"
   },
   "m-139": {
-   "en": "Love Blue 0.4 L",
+   "en": "Love Blue",
    "source": "translated",
-   "name": "Kjærlighet blå 0,4 L"
+   "name": "Kjærlighet blå"
   },
   "m-140": {
    "en": "Berry Season",
@@ -1013,7 +1013,9 @@
   },
   "o-summer-dance": {
    "en": "Summer Dance",
-   "source": "unchanged"
+   "source": "translated",
+   "name": "Sommerdans",
+   "note": "Retailer name (finmug.fi/no)."
   },
   "o-holiday-rush": {
    "en": "Holiday Rush",
@@ -1105,7 +1107,9 @@
   },
   "o-mini-summer-dance": {
    "en": "Mini: Summer Dance",
-   "source": "unchanged"
+   "source": "translated",
+   "name": "Mini: Sommerdans",
+   "note": "From the 0.3 L name."
   },
   "o-mini-ferieklar": {
    "en": "Mini: Holiday Rush",

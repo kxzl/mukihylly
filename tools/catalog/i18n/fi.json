@@ -713,10 +713,9 @@
    "name": "Nipsu sininen"
   },
   "m-139": {
-   "en": "Love Blue 0.4 L",
+   "en": "Love Blue",
    "source": "official",
-   "name": "Rakkaus sininen 0,4 L",
-   "note": "size suffix added"
+   "name": "Rakkaus sininen"
   },
   "m-140": {
    "en": "Berry Season",
@@ -949,7 +948,8 @@
   },
   "o-summer-dance": {
    "en": "Summer Dance",
-   "source": "unchanged"
+   "source": "official",
+   "name": "Kesätanssit"
   },
   "o-holiday-rush": {
    "en": "Holiday Rush",
@@ -1042,7 +1042,8 @@
   },
   "o-mini-summer-dance": {
    "en": "Mini: Summer Dance",
-   "source": "unchanged"
+   "source": "official",
+   "name": "Mini: Kesätanssit"
   },
   "o-mini-ferieklar": {
    "en": "Mini: Holiday Rush",

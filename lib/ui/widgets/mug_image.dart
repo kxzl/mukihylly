@@ -77,8 +77,9 @@ class MugImage extends StatelessWidget {
     var width = size;
     var height = size;
     if (cutout) {
-      if (print || foot != null)
+      if (print || foot != null) {
         width = height = size - PencilPopUp.mugSlotRoom;
+      }
     } else if (print) {
       final photo = PencilMugPrint.photoRect(size);
       width = photo.width;

@@ -67,7 +67,7 @@ void main() {
     ]) {
       final r = OutlineGeometry.outlineRect(view);
       expect(r.top, greaterThan(0));
-      expect(r.height, lessThanOrEqualTo(view.height * 0.56 + 0.01));
+      expect(r.height, lessThanOrEqualTo(view.height * 0.46 + 0.01));
       expect(r.height / r.width, closeTo(OutlineGeometry.aspect, 0.001));
       expect(r.center.dx, view.width / 2);
     }

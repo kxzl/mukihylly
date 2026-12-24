@@ -455,6 +455,11 @@ void main() {
   testWidgets('the filters start at the left edge, like the tabs', (
     tester,
   ) async {
+    // A phone: on a tablet the column stands in the middle.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpMissing(tester);
 
     final button = find.byKey(const ValueKey('show-only'));

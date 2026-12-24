@@ -5,11 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for the idea. Only the first box is required. Write in English or Norwegian.
-        Takk for ideen. Bare den første ruten må fylles ut. Skriv på norsk eller engelsk.
+        Thank you for the idea. Only the first box is required. Write in English or Norwegian; Swedish and Finnish are welcome too.
+        Takk for ideen. Bare den første ruten må fylles ut. Skriv på norsk eller engelsk; svensk og finsk går også fint.
 
         Everyone can read this page. Do not write your name, e-mail address or other private things.
+        An automatic helper with AI (Anthropic's Claude) reads and answers reports here; the app itself sends nothing here.
         Alle kan lese denne siden. Ikke skriv navn, e-postadresse eller annet privat.
+        En automatisk hjelper med AI (Claude fra Anthropic) leser og svarer på meldinger her; appen selv sender ingenting hit.
   - type: textarea
     id: what
     attributes:

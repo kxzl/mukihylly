@@ -1,6 +1,6 @@
 # Mukihylly privacy policy
 
-Last updated: 2026-12-23. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
+Last updated: 2026-12-24. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
 collectors of Arabia character mugs). The developer is **Roman Slobodchikov**. The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
@@ -100,7 +100,8 @@ The app is made for adult collectors and is not aimed at children. The developer
 ## Your choices and rights
 
 The app gives the developer no data about you. What you send yourself (e-mail, an issue, sponsoring) is used for that
-only. Sponsors who choose to be public are listed by name in the repository and in the version from GitHub (not in the
+only. An automatic helper with AI (Anthropic's Claude) reads and answers reports on GitHub, so their text is sent to
+Anthropic; the app itself sends nothing there. Sponsors who choose to be public are listed by name in the repository and in the version from GitHub (not in the
 Google Play version). To
 remove what is on the phone, delete a photo or a mug mark in the app, or uninstall the app. To remove cloud copies, delete
 the copies you made, and the Android backup in your Google account.

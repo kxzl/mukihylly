@@ -1,0 +1,980 @@
+{
+ "checked": "2026-12-24",
+ "base_version": 9006,
+ "mugs": {
+  "m-6": {
+   "set": {
+    "retired": 1999
+   },
+   "was": {
+    "retired": 1996
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "Sold to 1999 (maker and collector list; the Finnish wiki says 1996)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mug-8-dark-rosa-by-arabia",
+    "https://nordicmugs.com/en/moomin-mugs/8-mug-dark-rose"
+   ]
+  },
+  "m-38": {
+   "set": {
+    "retired": 2023
+   },
+   "was": {
+    "retired": null
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "Sold 2008 to 2023."
+   ],
+   "sources": [
+    "https://moomin.com/en/mugs/page/3",
+    "https://nordicmugs.com/en/moomin-mugs/40-sniff-turquoise"
+   ]
+  },
+  "m-47": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Anniversary mug (Moomin 65), sold only in 2010."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/sniffs-father-has-his-own-moomin-mug-history-of-moomin-mugs-by-arabia-part-12",
+    "https://nordicmugs.com/en/moomin-mugs/46-night-sailing"
+   ]
+  },
+  "m-67": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "The glasses variant of the jubilee mug, which is already in Special editions."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/the-first-and-only-moomin-mug-with-an-illustration-also-on-the-inside-the-history-of-moomin-mugs-by-arabia-part-16",
+    "https://nordicmugs.com/en/moomin-mugs/63-tove-s-jubilee"
+   ]
+  },
+  "m-74": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Made exclusively for the Keep Sweden Tidy foundation, for a limited time."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mug-71-keep-waters-clean",
+    "https://nordicmugs.com/en/moomin-mugs/69-keep-waters-clean"
+   ]
+  },
+  "m-76": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Made exclusively for the Keep Sweden Tidy foundation."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/the-blue-hall-sverige-rent-moomin-mug-available-now",
+    "https://nordicmugs.com/en/moomin-mugs/74-our-coast"
+   ]
+  },
+  "m-115": {
+   "set": {
+    "year": 2022
+   },
+   "was": {
+    "year": 2021
+   },
+   "sure": {
+    "year": "certain"
+   },
+   "why": [
+    "On sale from 8 February 2022."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mug-little-my-stinky",
+    "https://nordicmugs.com/en/moomin-mugs/114-little-my-and-meadow"
+   ]
+  },
+  "m-116": {
+   "set": {
+    "year": 2022
+   },
+   "was": {
+    "year": 2021
+   },
+   "sure": {
+    "year": "certain"
+   },
+   "why": [
+    "On sale from 8 February 2022."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mug-little-my-stinky",
+    "https://nordicmugs.com/en/moomin-mugs/113-stinky-in-action"
+   ]
+  },
+  "m-131": {
+   "set": {
+    "series": "Moomin Day"
+   },
+   "was": {
+    "series": "Special editions"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "The Moomin's Day 2023 mug."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/2023-moomins-day-mug",
+    "https://nordicmugs.com/en/moomin-mugs/133-sea-breeze"
+   ]
+  },
+  "m-132": {
+   "set": {
+    "series": "Moomin Day"
+   },
+   "was": {
+    "series": "Special editions"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "The Moomin's Day 2023 mug."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/2023-moomins-day-mug",
+    "https://nordicmugs.com/en/moomin-mugs/133-sea-breeze"
+   ]
+  },
+  "m-133": {
+   "set": {
+    "year": 2023,
+    "retired": null
+   },
+   "was": {
+    "year": 2024,
+    "retired": 2024
+   },
+   "sure": {
+    "year": "certain",
+    "retired": "certain"
+   },
+   "why": [
+    "Came out in summer 2023 and is still listed as current."
+   ],
+   "sources": [
+    "https://nordicmugs.com/en/moomin-mugs/131-love-0-4l",
+    "https://moomin.com/en/blog/moomin-mugs",
+    "https://fi.wikipedia.org/wiki/Muumimuki"
+   ]
+  },
+  "m-134": {
+   "set": {
+    "year": 2023
+   },
+   "was": {
+    "year": 2024
+   },
+   "sure": {
+    "year": "certain"
+   },
+   "why": [
+    "Came out in summer 2023."
+   ],
+   "sources": [
+    "https://nordicmugs.com/en/moomin-mugs/132-peace-0-4l",
+    "https://fi.wikipedia.org/wiki/Muumimuki"
+   ]
+  },
+  "m-139": {
+   "set": {
+    "name": "Love Blue",
+    "size_l": 0.3,
+    "retired": 2025,
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "name": "Love Blue 0.4 L",
+    "size_l": 0.4,
+    "retired": null,
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "name": "certain",
+    "size_l": "certain",
+    "retired": "certain",
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "The 0.3 L blue Love mug: limited edition, sold to the end of 2025."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/blue-love-moomin-mug",
+    "https://nordicmugs.com/en/moomin-mugs/144-blue-love",
+    "https://finmug.fi/en/products/moomin-mug-love-blue"
+   ]
+  },
+  "m-153": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Hand painted, 8000 numbered copies, sold by raffle."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/home-moomin-mug",
+    "https://nordicmugs.com/en/moomin-mugs/160-home"
+   ]
+  },
+  "m-154": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "0.3 L sold only in Japan."
+   ],
+   "sources": [
+    "https://moomin.com/en/mugs/page/10",
+    "https://nordicmugs.com/en/moomin-mugs/171-home-at-last"
+   ]
+  },
+  "m-163": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Sold only in Japan, through one shop."
+   ],
+   "sources": [
+    "https://moominarabia.com/pages/opera-collection-for-scope",
+    "https://nordicmugs.com/en/moomin-mugs/163-opera"
+   ]
+  },
+  "m-164": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "likely",
+    "edition": "likely"
+   },
+   "why": [
+    "The anniversary charity mug in 0.4 L, sold only in 2025."
+   ],
+   "sources": [
+    "https://nordicmugs.com/en/moomin-mugs/173-home-at-last-0-4l"
+   ]
+  },
+  "m-166": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited",
+    "retired": 2026
+   },
+   "was": {
+    "series": "Character mugs",
+    "edition": "regular",
+    "retired": 2025
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain",
+    "retired": "likely"
+   },
+   "why": [
+    "Hand painted BEAMS Japan collaboration.",
+    "Also sold in the Nordics for a short time from June 2026."
+   ],
+   "sources": [
+    "https://beams.co.jp/en/news/4526",
+    "https://nordicmugs.com/en/moomin-mugs/177-beams-japan",
+    "https://moominarabia.com/pages/beams-japan-x-moomin-arabia"
+   ]
+  },
+  "o-primadonna-s-horse-pink": {
+   "set": {
+    "series": "Character mugs",
+    "year": 2027
+   },
+   "was": {
+    "series": "Other cups",
+    "year": null
+   },
+   "sure": {
+    "series": "certain",
+    "year": "certain"
+   },
+   "why": [
+    "The maker's 2027 character collection, on sale 20 January 2027."
+   ],
+   "sources": [
+    "https://moominarabia.com/en-gb/collections/2027-character-collections",
+    "https://moominarabia.com/en-gb/products/moomin-mug-0-3l-primadonnas-h-fuchsia"
+   ]
+  },
+  "o-snufkin-blue": {
+   "set": {
+    "series": "Character mugs",
+    "year": 2027
+   },
+   "was": {
+    "series": "Other cups",
+    "year": null
+   },
+   "sure": {
+    "series": "certain",
+    "year": "certain"
+   },
+   "why": [
+    "The maker's 2027 character collection, on sale 20 January 2027."
+   ],
+   "sources": [
+    "https://moominarabia.com/en-gb/collections/2027-character-collections",
+    "https://moominarabia.com/products/moomin-mug-0-3l-snufkin-blue"
+   ]
+  },
+  "o-winternight-glow": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Other cups",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Limited museum mug, sold 26 October 2026 to 28 February 2027."
+   ],
+   "sources": [
+    "https://muumimuseo.fi/en/news/moomin-museum-gets-a-new-moomin-mug-in-cooperation-with-moomin-arabia-moomintroll-and-the-groke-meet-in-winternight-glow",
+    "https://nordicmugs.com/en/moomin-mugs/190-winternight-glow"
+   ]
+  },
+  "o-love-beige-0-4-l": {
+   "set": {
+    "year": 2026,
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "year": null,
+    "series": "Other cups",
+    "edition": "regular"
+   },
+   "sure": {
+    "year": "certain",
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Sold as a limited edition from 11 August 2026."
+   ],
+   "sources": [
+    "https://moominarabia.com/en-gb/collections/love-beige",
+    "https://moominarabia.com/products/moomin-mug-0-4l-love-beige"
+   ]
+  },
+  "o-summer-dance": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited"
+   },
+   "was": {
+    "series": "Other cups",
+    "edition": "regular"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "Limited, sold only in Sweden."
+   ],
+   "sources": [
+    "https://moomin.com/en/mugs/page/11",
+    "https://nordicmugs.com/en/moomin-mugs/183-summer-dance"
+   ]
+  },
+  "o-holiday-rush": {
+   "set": {
+    "series": "Summer mugs",
+    "edition": "seasonal",
+    "season": "summer"
+   },
+   "was": {
+    "series": "Other cups",
+    "edition": "regular",
+    "season": null
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain",
+    "season": "certain"
+   },
+   "why": [
+    "The 2026 summer seasonal."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-2026-summer-collection",
+    "https://nordicmugs.com/en/moomin-mugs/182-holiday-rush"
+   ]
+  },
+  "o-abc-ae": {
+   "set": {
+    "year": 2026
+   },
+   "was": {
+    "year": null
+   },
+   "sure": {
+    "year": "likely"
+   },
+   "why": [
+    "Three shops and lists say 2026, one says 2025."
+   ],
+   "sources": [
+    "https://finlandquality.com/en/mugs/7082-moomin-large-abc-mug-0-4-l-alphabet---2026-6411801026382.html",
+    "https://finmug.fi/en/products/4dl-moomin-mug-abc-u-1",
+    "https://moominmugs.com/moomin-mug-abc-a-04l-2"
+   ]
+  },
+  "o-mini-primadonnas-hest-rosa": {
+   "set": {
+    "year": 2027,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "The maker's 2027 character collection.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moominarabia.com/en-gb/collections/2027-character-collections",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-snusmumrikken-bla": {
+   "set": {
+    "year": 2027,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "The maker's 2027 character collection.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moominarabia.com/en-gb/collections/2027-character-collections",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-kjaerlighetsgave": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "The 2026 Gift of Love collection.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/gift-of-love-moomin-mug",
+    "https://finmug.fi/en/products/mini-moomin-mug-gift-of-love",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-bisamrotta": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-muskrat",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-sniff": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-sniff-on-the-beach",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-haru-snorkfroken": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-haru-snorkmaiden",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-summer-dance": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "The Swedish 2026 collection.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moomin.com/en/mugs/page/11",
+    "https://finmug.fi/en/products/mini-moomin-mug-summer-dance",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-ferieklar": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "The 2026 summer collection.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-2026-summer-collection",
+    "https://finmug.fi/en/products/mini-moomin-mug-holiday-rush",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-haru-mummitrollet": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-haru-moomintroll",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-lille-my-i-engen": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-little-my-and-meadow",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-mummitrollet-gronn": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-moomintroll-green",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-snorkfroken-lilla": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-snorkmaiden-lilac",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-mummipappa-gra": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-moominpappa-grey-2026",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-mummimamma-marmelade": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "Same batch as the other 2026 classic minis (product numbers 1083231 to 1083236).",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moominarabia.com/products/moomin-mini-mug-family-time",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-familietid": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "One shop list gives 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://finmug.fi/en/products/mini-moomin-mug-family-time",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-kjaerester": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "Came with the collection of 21 January 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/new-moomin-mugs-2026",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-omtanke": {
+   "set": {
+    "year": 2026,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "Came with the collection of 21 January 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/new-moomin-mugs-2026",
+    "https://moominarabia.com/products/moomin-mini-mug-loving-care-box",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-venner-for-alltid": {
+   "set": {
+    "year": 2025,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "certain",
+    "size_l": "certain"
+   },
+   "why": [
+    "Came with the 2025 Friends Forever collection.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-arabia-classics-2025",
+    "https://finmug.fi/en/products/mini-moomin-mug-friends-forever",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-mini-kjaerlighet": {
+   "set": {
+    "year": 2024,
+    "size_l": 0.012
+   },
+   "was": {
+    "year": null,
+    "size_l": null
+   },
+   "sure": {
+    "year": "likely",
+    "size_l": "certain"
+   },
+   "why": [
+    "Shop list: 2024 to 2026.",
+    "Mini mugs hold 12 ml (maker)."
+   ],
+   "sources": [
+    "https://cards.keenable.ai/w/01a2a8d8-1528-7ac3-bf68-ccf4d74b7458",
+    "https://moominarabia.com/products/moomin-minimug-love"
+   ]
+  },
+  "o-beach-day": {
+   "set": {
+    "series": "Summer mugs",
+    "edition": "seasonal",
+    "season": "summer",
+    "retired": 2025
+   },
+   "was": {
+    "series": "Other cups",
+    "edition": "regular",
+    "season": null,
+    "retired": null
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain",
+    "season": "certain",
+    "retired": "likely"
+   },
+   "why": [
+    "The 2025 summer seasonal.",
+    "A summer seasonal is sold for its one summer, like the others in that series."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mug-beach-day",
+    "https://nordicmugs.com/en/moomin-mugs/172-beach-day"
+   ]
+  }
+ }
+}

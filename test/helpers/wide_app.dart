@@ -45,14 +45,14 @@ const bigSeries = 'Island Summer';
 
 String wideName(int i) => '${_first[i % 10]} ${_second[i ~/ 10]}';
 
-/// Eighty invented mugs, `m0` to `m79`.
-Catalog wideCatalog() => Catalog.fromJson({
+/// Eighty invented mugs, `m0` to `m79`. [names] renames the first ones.
+Catalog wideCatalog([List<String> names = const []]) => Catalog.fromJson({
   'version': 1,
   'mugs': [
     for (var i = 0; i < 80; i++)
       {
         'id': 'm$i',
-        'name': wideName(i),
+        'name': i < names.length ? names[i] : wideName(i),
         'year': 1990 + i % 35,
         'series': wideSeries[i > 74 ? 6 : i ~/ 10],
       },
@@ -134,6 +134,7 @@ Future<Widget> wideApp(
   bool answers = true,
   String scenery = 'pencil-harbour-morning',
   WideCamera? camera,
+  List<String> names = const [],
   Key? key,
 }) async {
   addTearDown(() => L10n.setLanguage('en'));
@@ -166,7 +167,7 @@ Future<Widget> wideApp(
   return RepaintBoundary(
     key: key,
     child: MukihyllyApp(
-      repository: fakeRepository(catalog: wideCatalog()),
+      repository: fakeRepository(catalog: wideCatalog(names)),
       collection: store,
       matcher: _Matcher(),
       backup: BackupService(

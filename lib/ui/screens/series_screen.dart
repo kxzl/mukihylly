@@ -218,7 +218,11 @@ class _SeriesScreenState extends State<SeriesScreen> {
     required bool roomy,
     required bool unknown,
   }) {
-    final columns = ShelfView.columnsFor(width, roomy: roomy);
+    final columns = ShelfView.columnsFor(
+      width,
+      roomy: roomy,
+      large: ShelfView.largeScreen(context),
+    );
     final size = ShelfView.mugSizeFor(width, columns);
     return SliverList.builder(
       itemCount: (mugs.length + columns - 1) ~/ columns,

@@ -944,14 +944,22 @@ extension AppThemeContext on BuildContext {
 
 /// The flat theme: paper surface, Cottage palette, stickers, no shadows.
 abstract final class AppTheme {
-  static final ThemeData light = _build(Brightness.light);
-  static final ThemeData dark = _build(Brightness.dark);
+  static final ThemeData light = _build(PencilStyle.light);
+  static final ThemeData dark = _build(PencilStyle.dark);
+
+  /// The Clear look: high contrast and plain letters.
+  static final ThemeData clearLight = _build(PencilStyle.clearLight);
+  static final ThemeData clearDark = _build(PencilStyle.clearDark);
 
   static const double _flat = 0;
   static const WidgetStatePropertyAll<double> _flatButton =
       WidgetStatePropertyAll<double>(_flat);
 
-  static ColorScheme _scheme(AppColors c, Brightness brightness) {
+  static ColorScheme _scheme(
+    AppColors c,
+    Brightness brightness, {
+    required bool clear,
+  }) {
     final isDark = brightness == Brightness.dark;
     // Soft containers: light note tints on light paper, card tones on night.
     return ColorScheme(
@@ -961,7 +969,7 @@ abstract final class AppTheme {
       primaryContainer: isDark ? c.card2 : c.tintHeart,
       onPrimaryContainer: c.ink,
       secondary: c.lavender,
-      onSecondary: c.inkFixed,
+      onSecondary: clear ? c.card : c.inkFixed,
       secondaryContainer: isDark ? c.card2 : c.tintLavender,
       onSecondaryContainer: c.ink,
       tertiary: c.lamp,
@@ -991,12 +999,12 @@ abstract final class AppTheme {
     );
   }
 
-  static TextTheme _text(AppColors c) {
+  static TextTheme _text(AppColors c, {required bool clear}) {
     // Hand-lettered: the big numbers, the headline and the page and note titles.
     TextStyle hand(double size, Color color, {double? height}) => TextStyle(
-      fontFamily: AppFonts.hand,
+      fontFamily: clear ? AppFonts.body : AppFonts.hand,
       fontSize: size,
-      fontWeight: AppFontWeights.hand,
+      fontWeight: clear ? AppFontWeights.title : AppFontWeights.hand,
       height: height,
       color: color,
     );
@@ -1025,11 +1033,12 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData _build(Brightness brightness) {
-    final isDark = brightness == Brightness.dark;
-    final c = isDark ? AppColors.dark : AppColors.light;
+  static ThemeData _build(PencilStyle pencil) {
+    final isDark = pencil.isDark;
+    final brightness = isDark ? Brightness.dark : Brightness.light;
+    final c = pencil.colors;
     final sticker = isDark ? AppSticker.dark : AppSticker.light;
-    final text = _text(c);
+    final text = _text(c, clear: pencil.clear);
 
     const padding = WidgetStatePropertyAll<EdgeInsetsGeometry>(
       EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -1038,7 +1047,6 @@ abstract final class AppTheme {
     // Only the pages of Flutter itself (the calendar, the licences) use these.
     // They follow the paper tags of the kit: red for the main action, white for
     // another, both straight with a pencil line.
-    final pencil = isDark ? PencilStyle.dark : PencilStyle.light;
     final tag = WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.s)),
@@ -1083,7 +1091,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       brightness: brightness,
-      colorScheme: _scheme(c, brightness),
+      colorScheme: _scheme(c, brightness, clear: pencil.clear),
       // Slots the text theme leaves out (titleSmall, labelMedium) get Nunito.
       fontFamily: AppFonts.body,
       textTheme: text,
@@ -1097,7 +1105,7 @@ abstract final class AppTheme {
         c,
         sticker,
         AppMotion.standard,
-        if (isDark) PencilStyle.dark else PencilStyle.light,
+        pencil,
       ],
       // A plain ripple: the Material 3 default on Android is a sparkle shader.
       splashFactory: InkRipple.splashFactory,
@@ -1128,6 +1136,13 @@ abstract final class AppTheme {
       datePickerTheme: DatePickerThemeData(
         cancelButtonStyle: outlined,
         confirmButtonStyle: filled,
+        // The red that marks today is dark on black paper: ink in Clear.
+        todayForegroundColor: pencil.clear
+            ? WidgetStateColor.resolveWith(
+                (states) =>
+                    states.contains(WidgetState.selected) ? c.onPrimary : c.ink,
+              )
+            : null,
       ),
       iconButtonTheme: const IconButtonThemeData(
         style: ButtonStyle(elevation: _flatButton),
@@ -1149,11 +1164,12 @@ abstract final class AppTheme {
         // Selected: lavender with fixed dark ink, in both themes (4.63:1 in
         // light, 5.1:1 in dark). Lavender with cream text was 2.3:1 in the
         // dark theme.
-        selectedColor: c.lavender,
+        selectedColor: pencil.clear ? c.ink : c.lavender,
         labelStyle: text.labelLarge?.copyWith(
           color: WidgetStateColor.resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ? c.inkFixed : c.ink,
+            (states) => states.contains(WidgetState.selected)
+                ? (pencil.clear ? c.card : c.inkFixed)
+                : c.ink,
           ),
         ),
         shape: StadiumBorder(side: BorderSide(color: c.pencil, width: 2)),
@@ -1197,6 +1213,9 @@ abstract final class AppTheme {
 /// kit"). All lengths are logical pixels (dp), angles degrees, alphas 0 to 1.
 /// The same in light and dark; what differs per theme is in [PencilStyle].
 abstract final class PencilTokens {
+  /// Under a paper tag in the Clear look.
+  static const Color clearTagEdge = Color(0xFF7A7A7A);
+
   // The pencil line (from experiment 01, calm variant A).
 
   /// Width of the main line on pieces and icons.
@@ -1769,7 +1788,16 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     required this.chipWash,
     required this.tagWash,
     required this.badgeWash,
+    this.clear = false,
+    this.lineScale = 1,
   });
+
+  /// True for the Clear look: high contrast and plain letters (style guide,
+  /// "Clear").
+  final bool clear;
+
+  /// Every pencil outline is this much wider.
+  final double lineScale;
 
   /// True for the night set.
   final bool isDark;
@@ -1818,10 +1846,18 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
 
   /// The rough paper fibre under a torn edge (the bottom bar): white by day,
   /// the paper-edge colour at night.
-  Color get tearFibre => isDark ? edge : const Color(0xFFFFFFFF);
+  Color get tearFibre => clear
+      ? colors.card
+      : isDark
+      ? edge
+      : const Color(0xFFFFFFFF);
 
   /// The hatch alpha [a] for this theme.
   double hatch(double a) => (a + hatchBoost).clamp(0.0, 1.0);
+
+  /// What the scene pictures are washed with in the Clear look, on the image
+  /// paint itself: a calmer scene. Null for none.
+  Color? get sceneWash => clear ? colors.paper.withValues(alpha: .35) : null;
 
   /// A darker tone of [c] for hatching and the sliver under colour.
   static Color under(Color c) => Color.from(
@@ -1887,16 +1923,17 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
   }
 
   /// Label colour on the primary wash: ink by day, cream at night.
-  Color get onPrimaryWash => isDark ? colors.onPrimary : colors.ink;
+  Color get onPrimaryWash => isDark || clear ? colors.onPrimary : colors.ink;
 
   /// A section title (art pass, finding 5): Patrick Hand 22 in ink. Put it
   /// [AppSpacing.sectionAbove] below what comes before and
   /// [AppSpacing.sectionBelow] above what follows, or use
   /// `PencilSectionTitle`, which does both.
   TextStyle get sectionTitle => TextStyle(
-    fontFamily: AppFonts.hand,
-    fontSize: AppTextSizes.section,
-    fontWeight: AppFontWeights.hand,
+    fontFamily: clear ? AppFonts.body : AppFonts.hand,
+    // The plain letters are wider than the hand: smaller, for as few lines.
+    fontSize: clear ? AppTextSizes.handMin : AppTextSizes.section,
+    fontWeight: clear ? AppFontWeights.title : AppFontWeights.hand,
     height: 1.1,
     color: kDebugMode && debugPencilHideText
         ? AppColors.transparent
@@ -1939,6 +1976,30 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     badgeWash: 0.92,
   );
 
+  static final PencilStyle clearLight = _clear(ClearColors.light, dark: false);
+  static final PencilStyle clearDark = _clear(ClearColors.dark, dark: true);
+
+  static PencilStyle _clear(AppColors colors, {required bool dark}) =>
+      PencilStyle(
+        isDark: dark,
+        colors: colors,
+        clear: true,
+        lineScale: 1.8,
+        lineAlpha: 1,
+        // One firm line, no grain, no specks.
+        secondPassAlpha: 0,
+        hatchBoost: 0,
+        knockCoverage: 0,
+        plateToothCoverage: 0,
+        plateToothMix: 0,
+        grainAlpha: 0,
+        smallSliver: null,
+        primaryWash: 1,
+        chipWash: 1,
+        tagWash: .3,
+        badgeWash: 1,
+      );
+
   @override
   PencilStyle copyWith({AppColors? colors}) => PencilStyle(
     isDark: isDark,
@@ -1955,6 +2016,8 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     chipWash: chipWash,
     tagWash: tagWash,
     badgeWash: badgeWash,
+    clear: clear,
+    lineScale: lineScale,
   );
 
   /// Pencil drawings do not blend: the nearer set wins.
@@ -1977,3 +2040,82 @@ extension PencilThemeContext on BuildContext {
 /// Test switch: when true, every kit text is drawn transparent, so a test
 /// can measure the pixels behind it. Honoured in debug builds only.
 bool debugPencilHideText = false;
+
+/// The palettes of the Clear look: black on white, and white on black. Words
+/// reach 7:1, edges and signs 4.5:1 (`test/theme/clear_look_test.dart`).
+abstract final class ClearColors {
+  static const Color _white = Color(0xFFFFFFFF);
+  static const Color _black = Color(0xFF000000);
+
+  static final AppColors light = AppColors.light.copyWith(
+    paper: _white,
+    card: _white,
+    card2: const Color(0xFFE4E4E4),
+    cover: _white,
+    sceneFallback: const Color(0xFFE8E8E8),
+    ink: _black,
+    inkSoft: const Color(0xFF2E2E2E),
+    inkDisabled: const Color(0xFF6B6B6B),
+    line: _black,
+    pencil: _black,
+    inkFixed: _black,
+    inkFixedSoft: const Color(0xFF2E2E2E),
+    pencilFixed: _black,
+    cream: _white,
+    cottage: const Color(0xFFA3261A),
+    spruce: const Color(0xFF0B5A2C),
+    lavender: const Color(0xFF4B3FA0),
+    lamp: const Color(0xFFFFC83D),
+    heart: const Color(0xFFC2183A),
+    primary: const Color(0xFF8E1F14),
+    onPrimary: _white,
+    tape: const Color(0xFFFFD75E),
+    outline: _black,
+    danger: const Color(0xFF8E1F14),
+    onDanger: _white,
+    noteLamp: const Color(0xFFFFF0B8),
+    noteLavender: const Color(0xFFE6E2FF),
+    noteSpruce: const Color(0xFFD9F2E0),
+    noteHeart: const Color(0xFFFFE0E4),
+    noteInk: _black,
+    noteInkSoft: const Color(0xFF2E2E2E),
+    notePencil: _black,
+    paperEdge: const Color(0xFF8C8C8C),
+  );
+
+  static final AppColors dark = AppColors.dark.copyWith(
+    paper: _black,
+    card: _black,
+    card2: const Color(0xFF333333),
+    cover: _black,
+    sceneFallback: const Color(0xFF1C1C1C),
+    ink: _white,
+    inkSoft: const Color(0xFFE6E6E6),
+    inkDisabled: const Color(0xFF8F8F8F),
+    line: _white,
+    pencil: _white,
+    inkFixed: _black,
+    inkFixedSoft: const Color(0xFF2E2E2E),
+    cream: _white,
+    cottage: const Color(0xFFFF8A7A),
+    spruce: const Color(0xFF5FD38A),
+    lavender: const Color(0xFFB9AEFF),
+    lamp: const Color(0xFFFFC83D),
+    heart: const Color(0xFFFF8FA3),
+    primary: const Color(0xFF921E14),
+    onPrimary: _white,
+    tape: const Color(0xFFB79A3A),
+    outline: _white,
+    danger: const Color(0xFFFF8A7A),
+    onDanger: _black,
+    noteLamp: const Color(0xFF4A3500),
+    noteLavender: const Color(0xFF332C66),
+    noteSpruce: const Color(0xFF123D24),
+    noteHeart: const Color(0xFF5A1626),
+    noteInk: _white,
+    noteInkSoft: const Color(0xFFE6E6E6),
+    notePencil: _white,
+    sceneDim: const Color(0x99000000),
+    paperEdge: const Color(0xFF8C8C8C),
+  );
+}

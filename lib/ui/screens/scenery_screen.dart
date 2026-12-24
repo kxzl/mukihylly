@@ -252,8 +252,13 @@ class _RandomThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
     final tile = ColoredBox(
-      color: c.lavender,
-      child: Center(child: PencilIcon(PencilGlyph.shuffle, ink: c.inkFixed)),
+      color: context.pencil.clear ? c.card : c.lavender,
+      child: Center(
+        child: PencilIcon(
+          PencilGlyph.shuffle,
+          ink: context.pencil.clear ? c.ink : c.inkFixed,
+        ),
+      ),
     );
     if (selected) {
       return StandUp(

@@ -484,7 +484,7 @@ class BackupService {
       }
       reading = true;
       final document = await _run(() => _stagePhotos(path, photosPath));
-      final state = _decodeChecked(document);
+      final state = _keepingLook(_decodeChecked(document), document);
       await _run(() => _stageRefs(path, refsPath, newRefsPath));
       reading = false;
       // A side folder left by an import of an earlier version that was cut off
@@ -511,6 +511,20 @@ class BackupService {
     final state = store.decode(document);
     if (state == null) throw const BackupException(BackupProblem.badCollection);
     return state;
+  }
+
+  /// [state], read from [document], with this phone's "Lines and letters" when
+  /// the copy was made before there was such a setting: who needs the Clear
+  /// look keeps it.
+  CollectionState _keepingLook(CollectionState state, String document) {
+    final settings = (jsonDecode(document) as Map)['settings'];
+    if (settings is Map && settings.containsKey('clear')) return state;
+    return CollectionState(
+      entries: state.entries,
+      settings: state.settings.copyWith(clear: store.value.settings.clear),
+      loaded: state.loaded,
+      unknown: state.unknown,
+    );
   }
 
   static Future<void> _delete(String path) async {

@@ -353,14 +353,15 @@ class _MugStage extends StatelessWidget {
                       Positioned.fill(
                         child: _BigMug(mug: mug, size: size),
                       ),
-                      Positioned(
-                        left: size * 0.5 - PencilTokens.steamSize.width / 2,
-                        bottom: size,
-                        child: const StandUp(
-                          depth: BookDepth.floor,
-                          child: IgnorePointer(child: PencilDoodle.steam()),
+                      if (!context.pencil.clear)
+                        Positioned(
+                          left: size * 0.5 - PencilTokens.steamSize.width / 2,
+                          bottom: size,
+                          child: const StandUp(
+                            depth: BookDepth.floor,
+                            child: IgnorePointer(child: PencilDoodle.steam()),
+                          ),
                         ),
-                      ),
                       // A short stage (a phone on its side) makes the mug
                       // small, and the bird would sit on top of it.
                       if (size >= DetailBookTokens.mugSize * 0.75)

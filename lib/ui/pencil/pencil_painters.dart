@@ -68,18 +68,21 @@ abstract class PencilPiecePainter extends PencilPainter {
     bool? twoPasses,
     double? alpha,
     bool gaps = true,
-  }) => pencilOutline(
-    canvas,
-    poly,
-    style.colors.ink,
-    alpha: alpha ?? style.lineAlpha,
-    secondAlpha: style.secondPassAlpha,
-    width: width,
-    seed: seed,
-    amp: amp,
-    twoPasses: twoPasses,
-    gaps: gaps,
-  );
+  }) {
+    pencilOutline(
+      canvas,
+      poly,
+      style.colors.ink,
+      alpha: style.clear ? 1 : alpha ?? style.lineAlpha,
+      secondAlpha: style.secondPassAlpha,
+      width: width * style.lineScale,
+      seed: seed,
+      amp: amp,
+      twoPasses: twoPasses,
+      gaps: gaps && !style.clear,
+      minF: style.clear ? .8 : _T.taperMin,
+    );
+  }
 
   /// The silhouette of the piece in a box of [size], the shape its flat
   /// cast shadow follows, or null for a piece that has none. It comes from
@@ -142,7 +145,7 @@ class PaperPainter extends PencilPiecePainter {
   Path? draw(Canvas canvas, Size size) {
     final r = Offset.zero & size;
     canvas.drawRect(r, Paint()..color = style.colors.paper);
-    if (style.isDark) paintLampPool(canvas, size);
+    if (style.isDark && !style.clear) paintLampPool(canvas, size);
     PencilGrain.drawGrain(canvas, r, style.colors.ink, style.grainAlpha);
     return null;
   }
@@ -155,12 +158,12 @@ class CardPainter extends PencilPiecePainter {
     super.style, {
     this.seed = 1,
     this.radius = _T.cardRadius,
-    this.rim = _T.rim,
+    double rim = _T.rim,
     this.focused = false,
     this.tint,
     super.press,
     super.lift,
-  });
+  }) : rim = style.clear ? 1 : rim;
 
   final int seed;
   final double radius;
@@ -262,6 +265,7 @@ class TagButtonPainter extends PencilPiecePainter {
   static Color ink(PencilStyle style, TagLook look) => switch (look) {
     TagLook.main => style.onPrimaryWash,
     TagLook.off => style.colors.inkSoft,
+    TagLook.chosen when style.clear => style.colors.card,
     _ => style.colors.ink,
   };
 
@@ -322,8 +326,8 @@ class TagButtonPainter extends PencilPiecePainter {
       pencilHatch(
         canvas,
         region: PencilRegion([cut(1.6, seed), cut(_T.buttonBand, seed)]),
-        color: c.primary,
-        alpha: style.hatch(_T.hatchAlpha),
+        color: style.clear ? c.inkFixed : c.primary,
+        alpha: style.hatch(style.clear ? .3 : _T.hatchAlpha),
         spacing: 3,
         seed: seed + 11,
       );
@@ -344,21 +348,26 @@ class TagButtonPainter extends PencilPiecePainter {
     if (look == TagLook.chosen) {
       canvas.drawPath(
         fill,
-        Paint()..color = c.lavender.withValues(alpha: style.chipWash),
+        Paint()
+          ..color = style.clear
+              ? c.ink
+              : c.lavender.withValues(alpha: style.chipWash),
       );
       // Pressed into the page: the shadow falls inside, from above and left.
-      canvas
-        ..save()
-        ..clipPath(fill, doAntiAlias: false)
-        ..drawPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(rect.inflate(10))
-            ..addPath(fill, PencilPopUp.tagShadow),
-          Paint()
-            ..color = c.inkFixed.withValues(alpha: style.isDark ? .55 : .32),
-        )
-        ..restore();
+      if (!style.clear) {
+        canvas
+          ..save()
+          ..clipPath(fill, doAntiAlias: false)
+          ..drawPath(
+            Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect(rect.inflate(10))
+              ..addPath(fill, PencilPopUp.tagShadow),
+            Paint()
+              ..color = c.inkFixed.withValues(alpha: style.isDark ? .55 : .32),
+          )
+          ..restore();
+      }
     }
     outline(canvas, poly, seed: seed, amp: .5);
     if (focused) focusRing(canvas, poly, seed);
@@ -1498,7 +1507,10 @@ class FieldPainter extends PencilPiecePainter {
     if (slip) {
       canvas.drawPath(fill, Paint()..color = c.card);
     } else {
-      canvas.drawPath(fill, Paint()..color = c.card.withValues(alpha: _T.rim));
+      canvas.drawPath(
+        fill,
+        Paint()..color = c.card.withValues(alpha: style.clear ? 1 : _T.rim),
+      );
       final core = scissorRect(rect.deflate(6), 5, seed + 4, jitter: 0.5);
       canvas.drawPath(polygonPath(core), Paint()..color = c.card);
     }
@@ -1696,13 +1708,21 @@ class PhotoLinePainter extends PencilPiecePainter {
 /// [selected] an ink disc with a tick in the colour of the paper, so it shows
 /// without its colour.
 class RadioMarkPainter extends PencilPiecePainter {
-  RadioMarkPainter(super.style, {required this.selected, this.seed = 17});
+  RadioMarkPainter(
+    super.style, {
+    required this.selected,
+    this.seed = 17,
+    this.onTag = false,
+  });
+
+  /// On the filled tag of a chosen choice.
+  final bool onTag;
 
   final bool selected;
   final int seed;
 
   @override
-  Object get cacheKey => (style, selected, seed);
+  Object get cacheKey => (style, selected, seed, onTag);
 
   @override
   Offset? get sliverOffset => selected ? null : style.smallSliver;
@@ -1715,8 +1735,10 @@ class RadioMarkPainter extends PencilPiecePainter {
     final poly = scissorOval(Rect.fromCircle(center: c, radius: r), seed);
     final fill = polygonPath(poly);
     if (selected) {
+      // On the black tag of the clear look the disc is paper.
+      final flip = onTag && style.clear;
       canvas
-        ..drawPath(fill, Paint()..color = colors.ink)
+        ..drawPath(fill, Paint()..color = flip ? colors.card : colors.ink)
         ..drawPath(
           Path()
             ..moveTo(c.dx - r * .46, c.dy + r * .04)
@@ -1727,8 +1749,9 @@ class RadioMarkPainter extends PencilPiecePainter {
             ..strokeWidth = r * .26
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round
-            ..color = colors.card,
+            ..color = flip ? colors.ink : colors.card,
         );
+      if (flip) outline(canvas, poly, seed: seed, width: 1);
       return fill;
     }
     canvas.drawPath(fill, Paint()..color = colors.card);

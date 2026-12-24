@@ -13,21 +13,26 @@ class DottedRule extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: const Size(double.infinity, HomeBookTokens.ruleDot),
-      painter: DottedRulePainter(context.pencil.colors.pencil),
+      painter: DottedRulePainter(
+        context.pencil.colors.pencil,
+        strong: context.pencil.clear,
+      ),
     ),
   );
 }
 
 /// Paints the dots of a [DottedRule] along the middle of its box.
 class DottedRulePainter extends CustomPainter {
-  DottedRulePainter(this.color);
+  DottedRulePainter(this.color, {this.strong = false});
+
+  final bool strong;
 
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color.withValues(alpha: HomeBookTokens.ruleAlpha);
+      ..color = color.withValues(alpha: strong ? 1 : HomeBookTokens.ruleAlpha);
     const dot = HomeBookTokens.ruleDot;
     const step = dot + HomeBookTokens.ruleGap;
     for (var x = dot / 2; x < size.width; x += step) {
@@ -36,5 +41,6 @@ class DottedRulePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(DottedRulePainter old) => old.color != color;
+  bool shouldRepaint(DottedRulePainter old) =>
+      old.color != color || old.strong != strong;
 }

@@ -63,7 +63,12 @@ class GhostMugDrawing extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: GhostMugPainter(color: c.ink)),
+              child: CustomPaint(
+                painter: GhostMugPainter(
+                  color: c.ink,
+                  strong: context.pencil.clear,
+                ),
+              ),
             ),
             // The plus sits in the middle of the body, not of the handle.
             Positioned(
@@ -81,7 +86,9 @@ class GhostMugDrawing extends StatelessWidget {
 /// Paints the mug of [MugOutlinePainter] as a dashed pencil line: the body
 /// and the handle, each a closed ring, in [color] at the ghost alpha.
 class GhostMugPainter extends CustomPainter {
-  const GhostMugPainter({required this.color});
+  const GhostMugPainter({required this.color, this.strong = false});
+
+  final bool strong;
 
   final Color color;
 
@@ -109,8 +116,8 @@ class GhostMugPainter extends CustomPainter {
           canvas,
           ring,
           color,
-          alpha: HomeBookTokens.ghostAlpha,
-          width: 1.7,
+          alpha: strong ? 1 : HomeBookTokens.ghostAlpha,
+          width: strong ? 2.6 : 1.7,
           seed: seed++,
         );
       }
@@ -118,7 +125,8 @@ class GhostMugPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(GhostMugPainter old) => old.color != color;
+  bool shouldRepaint(GhostMugPainter old) =>
+      old.color != color || old.strong != strong;
 }
 
 /// The word under the ghost mug, where a mug's name stands: the same text
@@ -145,7 +153,7 @@ class GhostName extends StatelessWidget {
             context,
             AppTextSizes.bodySmall,
             context.pencil.colors.ink.withValues(
-              alpha: HomeBookTokens.ghostAlpha + 0.3,
+              alpha: context.pencil.clear ? 1 : HomeBookTokens.ghostAlpha + 0.3,
             ),
           ),
         ),

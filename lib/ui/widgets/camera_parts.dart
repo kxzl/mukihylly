@@ -141,6 +141,8 @@ class CaptureShutter extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  // Clear: dark round and inside the ring, for a white table.
+                  color: context.pencil.clear ? colors.inkFixed : null,
                   border: Border.all(color: colors.cream, width: 4),
                 ),
                 child: Padding(

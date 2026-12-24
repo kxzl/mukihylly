@@ -179,6 +179,7 @@ void pencilOutline(
   double amp = PencilTokens.wobbleFrameMin,
   bool? twoPasses,
   bool gaps = true,
+  double minF = PencilTokens.taperMin,
 }) {
   // A piece with no room has no outline: a tiny box leaves no points.
   if (poly.isEmpty) return;
@@ -191,7 +192,13 @@ void pencilOutline(
   final paint = Paint()..color = color.withValues(alpha: alpha);
   final line = handLoop(poly, seed, amp: amp, overshoot: ov);
   canvas.drawPath(
-    ribbon(line, width, seed: seed, gaps: gaps ? _gaps(rng, line) : const []),
+    ribbon(
+      line,
+      width,
+      seed: seed,
+      minF: minF,
+      gaps: gaps ? _gaps(rng, line) : const [],
+    ),
     paint,
   );
   if (!big || secondAlpha <= 0) return;
@@ -309,6 +316,7 @@ void pencilHatch(
   double endShort = PencilTokens.hatchEndShort,
   double inset = 0.8,
 }) {
+  if (alpha <= 0) return;
   final rng = PencilRandom(seed);
   final a = angle * math.pi / 180;
   final d = Offset(math.cos(a), math.sin(a));

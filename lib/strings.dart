@@ -360,6 +360,18 @@ abstract final class Strings {
   static String get themeDark => _t('themeDark', 'Dark');
   static String get themeDarkState => _t('themeDarkState', 'Night paper');
 
+  /// Settings row: the pencil look, or the Clear one for people who find it
+  /// hard to read. "High contrast" is what the phone calls it.
+  static String get clearTitle => _t('clearTitle', 'Lines and letters');
+  static String get clearSystemState =>
+      _t('clearSystemState', 'High contrast when my phone asks for it');
+  static String get clearOff => _t('clearOff', 'Normal');
+  static String get clearOffState =>
+      _t('clearOffState', 'Pencil lines, handwritten titles');
+  static String get clearOn => _t('clearOn', 'Clear');
+  static String get clearOnState =>
+      _t('clearOnState', 'High contrast, plain letters');
+
   /// Settings row.
   static String get motionTitle => _t('motionTitle', 'Motion');
 
@@ -2092,7 +2104,7 @@ abstract final class Strings {
       _t('scenesPageState', 'New mugs, scenes and the camera');
 
   static String get lookState =>
-      _t('lookState', 'Scenery, light or dark, motion');
+      _t('lookState', 'Scenery, light or dark, lines and letters');
 
   /// The Settings line and page of the order, the money and the first page.
   static String get orderTitle => _t('orderTitle', 'Order and money');

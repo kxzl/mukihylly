@@ -141,8 +141,13 @@ class _SignSlip extends StatelessWidget {
     final colors = context.pencil.colors;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: ColoredBox(
-        color: colors.card,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.card,
+          border: context.pencil.clear
+              ? Border.all(color: colors.ink, width: 2)
+              : null,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.sm,
@@ -263,6 +268,7 @@ class RibbonBookmark extends StatelessWidget {
             painter: RibbonPainter(
               fill: colors.noteFill(tint),
               line: colors.pencil,
+              width: PencilTokens.lineWidth * context.pencil.lineScale,
             ),
             child: Padding(
               padding: const EdgeInsets.only(bottom: RibbonPainter.notch),
@@ -280,8 +286,13 @@ class RibbonBookmark extends StatelessWidget {
 /// The ribbon: a band from the top edge, narrower than its hit box, with a
 /// V notch cut in its free end.
 class RibbonPainter extends CustomPainter {
-  RibbonPainter({required this.fill, required this.line});
+  RibbonPainter({
+    required this.fill,
+    required this.line,
+    this.width = PencilTokens.lineWidth,
+  });
 
+  final double width;
   final Color fill;
   final Color line;
 
@@ -309,7 +320,7 @@ class RibbonPainter extends CustomPainter {
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = PencilTokens.lineWidth
+        ..strokeWidth = width
         ..color = line,
     );
   }
@@ -352,6 +363,7 @@ class DogEarBack extends StatelessWidget {
               fold: colors.card,
               under: colors.paperEdge,
               line: colors.pencil,
+              width: PencilTokens.lineWidth * context.pencil.lineScale,
             ),
             child: Center(
               child: _IconWord(PencilGlyph.back, Strings.back, ink: colors.ink),
@@ -366,7 +378,14 @@ class DogEarBack extends StatelessWidget {
 /// The folded corner: the page's corner turned over, its far tip folded once
 /// more so it still reads as paper.
 class DogEarPainter extends CustomPainter {
-  DogEarPainter({required this.fold, required this.under, required this.line});
+  DogEarPainter({
+    required this.fold,
+    required this.under,
+    required this.line,
+    this.width = PencilTokens.lineWidth,
+  });
+
+  final double width;
 
   final Color fold;
   final Color under;
@@ -392,7 +411,7 @@ class DogEarPainter extends CustomPainter {
       ..close();
     final pencil = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = PencilTokens.lineWidth
+      ..strokeWidth = width
       ..color = line;
     canvas.drawPath(flap, Paint()..color = fold);
     canvas.drawPath(flap, pencil);

@@ -103,6 +103,8 @@ class TornStripPainter extends PencilPiecePainter {
 
     // Pencil only on the cut edges.
     _line(canvas, cut, c.ink, seed + 3);
+    // White paper on a white page: the torn edge needs its line too.
+    if (style.clear) _line(canvas, tear, c.ink, seed + 5);
     return body;
   }
 
@@ -139,7 +141,12 @@ class TornStripPainter extends PencilPiecePainter {
     }
 
     canvas.drawPath(
-      ribbon(wobbled(dense, s, 0.7), PencilTokens.frameLineWidth, seed: s),
+      ribbon(
+        wobbled(dense, s, 0.7),
+        PencilTokens.frameLineWidth * style.lineScale,
+        seed: s,
+        minF: style.clear ? .8 : PencilTokens.taperMin,
+      ),
       Paint()..color = color.withValues(alpha: style.lineAlpha),
     );
     canvas.drawPath(

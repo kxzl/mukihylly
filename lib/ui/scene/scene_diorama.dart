@@ -734,6 +734,10 @@ class _Picture extends StatelessWidget {
     return RepaintBoundary(
       child: Image(
         image: image,
+        // The clear look: a calmer scene, washed towards the paper on the
+        // image paint itself (no layer).
+        color: context.pencil.sceneWash,
+        colorBlendMode: BlendMode.srcATop,
         fit: fit,
         opacity: opacity,
         alignment: Alignment.bottomCenter,

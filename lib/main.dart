@@ -22,6 +22,7 @@ import 'data/fake_frames_gateway.dart';
 import 'data/fake_mug_matcher.dart';
 import 'data/fake_subject_segmenter.dart';
 import 'data/mlkit_subject_segmenter.dart';
+import 'data/phone_settings.dart';
 import 'data/photo_encoder.dart';
 import 'data/photo_janitor.dart';
 import 'data/photo_migrator.dart';
@@ -67,6 +68,8 @@ Future<void> main() async {
   // documents folder is asked at the same time: the shelf needs it to find
   // the user's photos.
   final collection = CollectionStore.fromConfig();
+  // So the first frame already has the right look.
+  final contrastRead = readPhoneContrastText();
   final documents = await getApplicationDocumentsDirectory();
   // Copies of picked files that an earlier run or version left in the cache.
   unawaited(sweepPickedCopies());
@@ -75,6 +78,7 @@ Future<void> main() async {
   await BackupService.recoverImport(documents);
   await collection.load();
   await scenesRead;
+  await contrastRead;
   // The scene Home opens on starts decoding now, while the app builds. The
   // app's scene pick gets a random source from the same seed, so it picks
   // the scene warmed here. The splash is not held (`startHold` is zero):

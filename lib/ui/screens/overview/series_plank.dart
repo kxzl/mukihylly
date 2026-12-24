@@ -245,8 +245,16 @@ class _PlankRow extends StatelessWidget {
   Widget _piece(BuildContext context, int i) {
     final mug = mugs[i];
     if (mug == null) return _pencilMug(i);
-    if (!have[i] && mugSourceOf(context, mug).image != null) {
-      return MissingMug(mug: mug, size: SeriesRow.mugSize, slotRoom: 0);
+    // In the Clear look an empty place: only the dashed line, the sign of the
+    // Missing tab. A word has no room on a mug this small.
+    final clear = context.pencil.clear;
+    if (!have[i] && (clear || mugSourceOf(context, mug).image != null)) {
+      return MissingMug(
+        mug: mug,
+        size: SeriesRow.mugSize,
+        slotRoom: 0,
+        empty: clear,
+      );
     }
     return MugPicture(
       mug: mug,

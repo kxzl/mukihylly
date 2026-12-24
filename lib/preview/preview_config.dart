@@ -7,7 +7,7 @@ import '../ui/screens/settings/scenes.dart';
 ///
 /// `?theme=light|dark`, `?lang=en|nb|fi|sv`, `?owned=none|some|all`,
 /// `?scene=<scene id>`, `?unlocked=1` (every treat scene unlocked),
-/// `?motion=reduced|full`, `?turn=<from>&t=<0..1>` (freeze a page change
+/// `?motion=reduced|full`, `?clear=normal|clear` ("Lines and letters"), `?turn=<from>&t=<0..1>` (freeze a page change
 /// from tab `<from>`, an index or a Home tab name, into the shown page at
 /// `t`; motion is then full unless `motion=` says otherwise), `?scroll=<dp>`
 /// (book pages start scrolled), `?platform=android|ios` (scroll like that
@@ -29,6 +29,7 @@ class PreviewConfig {
     this.scene,
     this.unlocked = false,
     this.motion = MotionSetting.reduced,
+    this.clear = ClearSetting.normal,
     this.turnFrom,
     this.turnT = 1,
     this.scroll = 0,
@@ -68,6 +69,7 @@ class PreviewConfig {
       owned: pick(PreviewOwned.values, 'owned', PreviewOwned.some),
       scene: query['scene'],
       unlocked: query['unlocked'] == '1',
+      clear: pick(ClearSetting.values, 'clear', ClearSetting.normal),
       motion: pick(
         MotionSetting.values,
         'motion',
@@ -119,6 +121,7 @@ class PreviewConfig {
 
   /// Reduced by default, so a screenshot never catches a half-played motion.
   final MotionSetting motion;
+  final ClearSetting clear;
 
   /// The settings these parameters stand for.
   AppSettings get settings => AppSettings(
@@ -126,6 +129,7 @@ class PreviewConfig {
     language: language,
     uiSize: uiSize,
     motion: motion,
+    clear: clear,
     scenery: scene ?? AppSettings.randomScenery,
     unlockedScenes: unlocked
         ? [

@@ -259,10 +259,10 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
         constraints: const BoxConstraints(minHeight: BookTokens.tabMinHeight),
         child: ExcludeSemantics(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xs,
+            padding: EdgeInsets.fromLTRB(
+              style.clear ? AppSpacing.s : AppSpacing.xs,
               BookTokens.stripPop + 10,
-              AppSpacing.xs,
+              style.clear ? AppSpacing.s : AppSpacing.xs,
               AppSpacing.s - 3,
             ),
             child: Column(
@@ -321,7 +321,7 @@ class _TabSlotState extends State<_TabSlot> with TickerProviderStateMixin {
                     style: pencilLabelStyle(
                       context,
                       AppTextSizes.word,
-                      selected ? c.ink : c.inkSoft,
+                      selected || style.clear ? c.ink : c.inkSoft,
                       weight: selected
                           ? AppFontWeights.title
                           : AppFontWeights.label,

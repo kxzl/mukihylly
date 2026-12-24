@@ -452,7 +452,10 @@ class _BookPageState extends State<BookPage>
     final large = UiScale.textFactorOf(context) >= BookTokens.largeTextScale;
     final reduced = AppMotion.of(context).reduced;
     final scene = SceneBackdrop.canShow(context);
+    final clear = context.pencil.clear;
     final front = widget.front && scene;
+    // No print behind the words in the clear look.
+    final print = clear ? BookPrint.plain : widget.print;
     final gutter = BookGutter.width;
     // The tabs are a short strip that floats above the system bar: the list
     // ends just above the strip's drawn lower edge, so no mug or name shows
@@ -501,7 +504,7 @@ class _BookPageState extends State<BookPage>
           fit: StackFit.expand,
           children: [
             // 1. The page sheet.
-            CustomPaint(painter: BookPrintPainter(widget.print, dark: dark)),
+            CustomPaint(painter: BookPrintPainter(print, dark: dark)),
             // 2. The back wall: the sky, clipped to the panel.
             Positioned(
               left: 0,
@@ -576,8 +579,8 @@ class _BookPageState extends State<BookPage>
                         ? BookTokens.creaseBandNight
                         : PaperShadow.colorOf(colors.inkFixed, dark: false),
                     lift: _lift,
-                    print: BookPrintPainter(widget.print, dark: dark),
-                    pool: dark,
+                    print: BookPrintPainter(print, dark: dark),
+                    pool: dark && !clear,
                     above: band - BookTokens.sheetEdgeShadow,
                   ),
                 ),

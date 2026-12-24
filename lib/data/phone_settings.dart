@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// The app's own call into Android's settings (see `MainActivity`).
@@ -15,5 +16,24 @@ Future<bool> openPhoneSettings() async {
     return false;
   } on MissingPluginException {
     return false;
+  }
+}
+
+/// Whether the phone's "High contrast text" is on, as last read. Flutter
+/// tells of the other setting, the colour contrast of Android 14 and newer,
+/// by itself (`MediaQuery.highContrast`), but not of this one.
+final ValueNotifier<bool> phoneContrastText = ValueNotifier(false);
+
+/// Reads [phoneContrastText] again. Android tells it from version 16; every
+/// other phone leaves it false. Never throws.
+Future<void> readPhoneContrastText() async {
+  try {
+    phoneContrastText.value =
+        await phoneSettingsChannel.invokeMethod<bool>('highContrastText') ??
+        false;
+  } on PlatformException {
+    phoneContrastText.value = false;
+  } on MissingPluginException {
+    phoneContrastText.value = false;
   }
 }

@@ -9,6 +9,7 @@ import '../book/paper_shadow.dart';
 import '../icons/pencil_icons.dart';
 import '../pencil/pencil.dart';
 import 'cutout_tone.dart';
+import 'picture_rings.dart';
 
 /// A mug picture in a square frame of [size], whatever the size of the source.
 ///
@@ -83,6 +84,9 @@ class MugImage extends StatelessWidget {
           ? size - PencilPopUp.mugSlotRoom
           : size;
       final px = (side * dpr).ceil();
+      Widget edged(Widget picture) => context.pencil.clear
+          ? PictureEdge(image: source, side: side, child: picture)
+          : picture;
       return SizedBox.square(
         dimension: size,
         child: Align(
@@ -92,21 +96,23 @@ class MugImage extends StatelessWidget {
               painter: foot == null
                   ? null
                   : FootShadowPainter(context.pencil, foot),
-              child: _FilteredPicture(
-                image: ResizeImage(
-                  source,
-                  width: px,
-                  height: px,
-                  policy: ResizeImagePolicy.fit,
+              child: edged(
+                _FilteredPicture(
+                  image: ResizeImage(
+                    source,
+                    width: px,
+                    height: px,
+                    policy: ResizeImagePolicy.fit,
+                  ),
+                  width: side,
+                  height: side,
+                  filter: cutoutFilter(
+                    owned: !greyed,
+                    dark: context.pencil.isDark && !context.pencil.clear,
+                    china: foot != null,
+                  ),
+                  placeholder: placeholder,
                 ),
-                width: side,
-                height: side,
-                filter: cutoutFilter(
-                  owned: !greyed,
-                  dark: context.pencil.isDark,
-                  china: foot != null,
-                ),
-                placeholder: placeholder,
               ),
             ),
           ),
@@ -161,8 +167,19 @@ class MugImage extends StatelessWidget {
           aspectRatio: 1,
           child: DecoratedBox(
             // No tile colour of its own: the mug is a cut-out that sits on the
-            // paper or on a kit card, never a second frame inside one.
-            decoration: const BoxDecoration(borderRadius: _corners),
+            // paper or on a kit card, never a second frame inside one. Only
+            // the Clear look frames a photo that is no cut-out: a white
+            // background on white paper has no edge.
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: _corners,
+              border: context.pencil.clear && resized != null
+                  ? Border.all(
+                      color: context.pencil.colors.ink,
+                      width: PencilTokens.lineWidth,
+                    )
+                  : null,
+            ),
             child: resized == null
                 ? placeholder
                 // A hard edge: no anti-aliased clip on scrolling content.

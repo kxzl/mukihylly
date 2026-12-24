@@ -132,7 +132,9 @@ class PencilCard extends StatelessWidget {
             style,
             seed: seed,
             radius: radius,
-            tint: tint == null ? null : style.colors.noteFill(tint!),
+            tint: tint == null || style.clear
+                ? null
+                : style.colors.noteFill(tint!),
             focused: focused,
             press: press,
             lift: lift,
@@ -245,14 +247,20 @@ class PencilButton extends StatelessWidget {
           left: PencilPopUp.slotWidth + 6,
           right: PencilPopUp.tagNotch + AppSpacing.s,
         )
-      : const EdgeInsets.only(
+      : EdgeInsets.only(
           left: PencilPopUp.slotWidth + AppSpacing.l,
-          right: PencilPopUp.tagNotch + AppSpacing.l - 2,
+          right:
+              PencilPopUp.tagNotch +
+              AppSpacing.l -
+              // The thick line of the Clear look needs air.
+              (context.pencil.clear ? -1 : 2),
         );
 
   @override
   Widget build(BuildContext context) {
     final large = isLarge(context);
+    // The Clear look never cuts a label: it takes one more line.
+    final whole = large || context.pencil.clear;
     final color = TagButtonPainter.ink(context.pencil, _look);
     return PencilTagButton(
       look: _look,
@@ -276,9 +284,9 @@ class PencilButton extends StatelessWidget {
           gap: tight ? AppSpacing.xs : AppSpacing.xs + 2,
           Text(
             label,
-            maxLines: large ? null : maxLines,
+            maxLines: whole ? null : maxLines,
             textAlign: TextAlign.center,
-            overflow: large ? null : TextOverflow.ellipsis,
+            overflow: whole ? null : TextOverflow.ellipsis,
             style: pencilLabelStyle(
               context,
               AppTextSizes.button,
@@ -426,7 +434,7 @@ class PencilChip extends StatelessWidget {
         : TagLook.option;
     final color = TagButtonPainter.ink(style, look);
     final icon = selected
-        ? const PencilRadioMark(selected: true, size: _T.chipMark)
+        ? const PencilRadioMark(selected: true, size: _T.chipMark, onTag: true)
         : glyph == null
         ? null
         : PencilIcon(
@@ -1020,13 +1028,18 @@ class PencilSignTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.pencil;
+    // The plain letters are wider than the hand: a little smaller, so a title
+    // takes no more lines.
+    final size = style.clear
+        ? math.max(AppTextSizes.handMin, this.size * .88)
+        : this.size;
     var base = Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
     // As [Text] draws it with "bold text" on: the words are measured so.
     if (MediaQuery.boldTextOf(context)) {
       base = base.copyWith(fontWeight: FontWeight.bold);
     }
     final hand = PencilStyle.hand(base, size, style.colors.ink);
-    final jitter = size >= _T.handJitterFrom;
+    final jitter = size >= _T.handJitterFrom && !style.clear;
     final words = text.split(' ').where((w) => w.isNotEmpty).toList();
     final seed = pencilHashText(text);
     // The size is set in the style and the text is not scaled again, so the
@@ -1072,7 +1085,17 @@ class PencilSignTitle extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth - 2 * side;
-          final f = fitSize(words, hand, size, full, width);
+          var f = fitSize(words, hand, size, full, width);
+          // A little smaller still when that saves a line.
+          if (style.clear && width.isFinite && words.isNotEmpty) {
+            final least = math.max(AppTextSizes.handMin, f * .84);
+            final lines = _lines(words, hand, f, width);
+            if (_lines(words, hand, least, width) < lines) {
+              while (_lines(words, hand, f, width) == lines) {
+                f = math.max(least, f - .5);
+              }
+            }
+          }
           final lettering = PencilStyle.hand(hand, f, style.colors.ink);
           return _board(
             style,
@@ -1105,6 +1128,33 @@ class PencilSignTitle extends StatelessWidget {
     final floor = _shrink(words, hand, size, width, AppTextSizes.handMin);
     if (full <= floor) return full;
     return math.max(floor, _shrink(words, hand, full, width, floor));
+  }
+
+  /// How many lines [words] take at [size] in [width].
+  static int _lines(
+    List<String> words,
+    TextStyle hand,
+    double size,
+    double width,
+  ) {
+    var n = 1;
+    var x = 0.0;
+    for (final word in words) {
+      final w = _measureLabel(
+        word,
+        PencilStyle.hand(hand, size, hand.color!),
+        TextScaler.noScaling,
+      ).width;
+      final add = (x == 0 ? 0 : size * 0.28) + w;
+      // 1 dp spare for rounding.
+      if (x > 0 && x + add > width - 1) {
+        n++;
+        x = w;
+      } else {
+        x += add;
+      }
+    }
+    return n;
   }
 
   /// [full], or smaller in steps of 5 % down to [min], until [words] fit.
@@ -1340,17 +1390,25 @@ class PencilRadioMark extends StatelessWidget {
     super.key,
     required this.selected,
     this.size = _T.radioSize,
+    this.onTag = false,
   });
 
   final bool selected;
   final double size;
+
+  /// On the filled tag of a chosen choice (the clear look turns it round).
+  final bool onTag;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: RadioMarkPainter(context.pencil, selected: selected),
+        painter: RadioMarkPainter(
+          context.pencil,
+          selected: selected,
+          onTag: onTag,
+        ),
       ),
     ),
   );

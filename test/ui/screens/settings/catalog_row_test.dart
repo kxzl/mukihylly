@@ -79,7 +79,11 @@ void main() {
 
     await tapRow(tester, refresh);
 
-    expect(find.text(Strings.catalogUpdatedTo('2026-12-02')), findsOneWidget);
+    // The date in the language's own form, not as sent (2026-12-02).
+    expect(
+      find.text(Strings.catalogUpdatedTo(Strings.date(DateTime(2026, 12, 2)))),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows Up to date when nothing is new', (tester) async {

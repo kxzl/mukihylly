@@ -26,7 +26,7 @@ class CatalogRow extends StatelessWidget {
         RefreshPhase.updated =>
           state.updated == null
               ? Strings.catalogUpdated
-              : Strings.catalogUpdatedTo(state.updated!),
+              : Strings.catalogUpdatedTo(_day(state.updated!)),
         RefreshPhase.failed => state.error ?? Strings.catalogLoadFailed,
       },
       actions: [
@@ -44,4 +44,10 @@ class CatalogRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The publish date in the language's own form; as sent when it is no date.
+String _day(String updated) {
+  final day = DateTime.tryParse(updated);
+  return day == null ? updated : Strings.date(day);
 }

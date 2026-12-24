@@ -36,6 +36,8 @@ headers, among them the name of the web client of the app's programming language
 reads no logs of them. After a check that worked, the app checks for a new catalog again at most once a day, or when
 you tap **Check for new mugs** in Settings. If you have downloaded what the camera needs, its matching file updates by
 itself. Links on the About screen open in your phone's browser; from there the website you open applies its own policy. The
+e-mail button on that screen opens your own e-mail app with our address and the app's version as the subject. Nothing
+about you or your mugs is filled in, and nothing is sent until you send it. The
 Google Play version has no sponsor page. The version from GitHub has one, with a **Become a sponsor** button (GitHub
 Sponsors) that opens in the browser too.
 

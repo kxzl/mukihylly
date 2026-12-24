@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 
 /// Values set at build time.
 abstract final class AppConfig {
@@ -45,6 +46,29 @@ abstract final class AppConfig {
 
   /// Where to contact the maintainer or report a picture (GitHub issues).
   static const String reportUrl = 'https://github.com/kxzl/mukihylly/issues';
+
+  /// The address About offers for e-mail: the one in docs/privacy.md. Testers
+  /// need no GitHub account for it.
+  static const String contactMail = 'roman@slob.no';
+
+  /// The e-mail to [contactMail], with the app's version as its subject and
+  /// nothing about the user or their mugs.
+  static Uri contactMailUri({
+    String? name = appBuildName,
+    String? number = appBuildNumber,
+  }) {
+    final subject = [
+      'Mukihylly',
+      ?name,
+      if (number != null) '($number)',
+    ].join(' ');
+    // Not `queryParameters`: that writes a space as "+", which mail apps show.
+    return Uri(
+      scheme: 'mailto',
+      path: contactMail,
+      query: 'subject=${Uri.encodeComponent(subject)}',
+    );
+  }
 
   /// Where a person becomes a sponsor (GitHub Sponsors). Sponsoring unlocks
   /// nothing in the app.

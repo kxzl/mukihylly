@@ -13,9 +13,11 @@ const Map<String, String> stringsFi = {
   'firstListMarksKept': 'Merkintäsi ovat tallessa puhelimessa.',
   'photoGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit käyttää kuvaa sellaisenaan.',
   'scanGettingReady': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Sillä välin voit hakea mukin nimellä. Voit lisätä kuvasi mukin sivulla.',
-  'photoStillNotReady': 'Kamera ei ole vieläkään valmis. Voit käyttää kuvaa sellaisenaan.',
+  'photoStillNotReady':
+      'Kamera ei ole vieläkään valmis. Voit käyttää kuvaa sellaisenaan.',
   'scanPhotoWaits': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Katsomme kuvasi heti, kun se on valmis.',
-  'scanStillNotReady': 'Kamera ei ole vieläkään valmis. Voit hakea mukin nimellä.',
+  'scanStillNotReady':
+      'Kamera ei ole vieläkään valmis. Voit hakea mukin nimellä.',
   'mugNotFound': 'Tätä mukia ei löydy katalogista.',
   'navOverview': 'Yhteenveto',
   'navSettings': 'Asetukset',
@@ -544,4 +546,7 @@ const Map<String, String> stringsFi = {
   'removeLosesPhoto': 'Kuvasi',
   'removeLosesCount': 'Kuinka monta sinulla on: {count}',
   'removeLosesValue': 'Kirjoittamasi arvo',
+  'findGetPictures': 'Hae mukien kuvat, {size}',
+  'findPicturesNotNow': 'Ei nyt',
+  'aboutMail': 'Lähetä meille sähköpostia',
 };

@@ -361,17 +361,20 @@ class _MugStage extends StatelessWidget {
                           child: IgnorePointer(child: PencilDoodle.steam()),
                         ),
                       ),
-                      Positioned(
-                        right: -size * 0.1,
-                        top: size * 0.22,
-                        child: const BookGag(
-                          spot: MugDetailScreen.handleSpot,
-                          child: StandUp(
-                            depth: BookDepth.floor,
-                            child: PencilCritter(PencilCritterKind.bird),
+                      // A short stage (a phone on its side) makes the mug
+                      // small, and the bird would sit on top of it.
+                      if (size >= DetailBookTokens.mugSize * 0.75)
+                        Positioned(
+                          right: -size * 0.1,
+                          top: size * 0.22,
+                          child: const BookGag(
+                            spot: MugDetailScreen.handleSpot,
+                            child: StandUp(
+                              depth: BookDepth.floor,
+                              child: PencilCritter(PencilCritterKind.bird),
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -515,6 +518,11 @@ class _MugFloor extends StatelessWidget {
           const SizedBox(height: AppSpacing.m),
         ],
         _StateLine(owned: owned, wished: wished),
+        // Right under "You have this mug", on the first screen.
+        if (entry != null && owned && CaptureScope.of(context) != null) ...[
+          const SizedBox(height: AppSpacing.s),
+          _TakePhoto(mugId: mug.id, hasPhoto: entry.photo != null),
+        ],
         if (!owned) ...[
           const SizedBox(height: AppSpacing.s),
           ConstrainedBox(
@@ -569,10 +577,10 @@ class _MugFloor extends StatelessWidget {
             const PrintedRule(),
           ],
         ],
-        if (entry != null && owned && CaptureScope.of(context) != null)
+        if (entry?.photo != null && owned && CaptureScope.of(context) != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
-            child: _PhotoButtons(mugId: mug.id, hasPhoto: entry.photo != null),
+            child: _RemovePhoto(mugId: mug.id),
           ),
         if (guide != null)
           Padding(
@@ -919,13 +927,32 @@ class _OwnedSinceRow extends StatelessWidget {
   }
 }
 
-/// "Add my photo" (or "Retake my photo") and, when there is a photo, "Remove my
-/// photo" with a confirm. Only for owned mugs.
-class _PhotoButtons extends StatelessWidget {
-  const _PhotoButtons({required this.mugId, required this.hasPhoto});
+/// "Add my photo", or "Retake my photo" when there is one. Only for owned mugs.
+class _TakePhoto extends StatelessWidget {
+  const _TakePhoto({required this.mugId, required this.hasPhoto});
 
   final String mugId;
   final bool hasPhoto;
+
+  @override
+  Widget build(BuildContext context) => PencilButton(
+    key: const ValueKey('photo-add'),
+    index: 2,
+    primary: false,
+    onPressed: () {
+      final store = CollectionScope.storeOf(context);
+      if (refuseIfReadOnly(context, store)) return;
+      MyPhotoScreen.open(context, mugId);
+    },
+    label: hasPhoto ? Strings.photoReplace : Strings.photoAdd,
+  );
+}
+
+/// "Remove my photo", low on the page, with a confirm.
+class _RemovePhoto extends StatelessWidget {
+  const _RemovePhoto({required this.mugId});
+
+  final String mugId;
 
   Future<void> _remove(BuildContext context) async {
     final store = CollectionScope.storeOf(context);
@@ -957,33 +984,13 @@ class _PhotoButtons extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s,
-      children: [
-        PencilButton(
-          key: const ValueKey('photo-add'),
-          index: 2,
-          primary: false,
-          onPressed: () {
-            final store = CollectionScope.storeOf(context);
-            if (refuseIfReadOnly(context, store)) return;
-            MyPhotoScreen.open(context, mugId);
-          },
-          label: hasPhoto ? Strings.photoReplace : Strings.photoAdd,
-        ),
-        if (hasPhoto)
-          PencilButton(
-            key: const ValueKey('photo-remove'),
-            index: 3,
-            primary: false,
-            onPressed: () => _remove(context),
-            label: Strings.photoRemove,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => PencilButton(
+    key: const ValueKey('photo-remove'),
+    index: 3,
+    primary: false,
+    onPressed: () => _remove(context),
+    label: Strings.photoRemove,
+  );
 }
 
 /// A text field on the white paper slip of the pop-up book (`FieldPainter`

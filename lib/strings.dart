@@ -1287,6 +1287,9 @@ abstract final class Strings {
   static String get aboutReport =>
       _t('aboutReport', 'Contact / report a picture');
 
+  /// About: heading line of the e-mail link.
+  static String get aboutMail => _t('aboutMail', 'Send us an e-mail');
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,
@@ -1834,8 +1837,7 @@ abstract final class Strings {
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
   /// The same, on the screen for a camera that is refused or broken.
-  static String get scanChoosePhoto =>
-      _t('scanChoosePhoto', 'Choose a photo');
+  static String get scanChoosePhoto => _t('scanChoosePhoto', 'Choose a photo');
 
   /// Button that ends the scan session and shows what was added.
   static String get scanDone => _t('scanDone', 'Done');
@@ -2200,6 +2202,15 @@ abstract final class Strings {
     'Downloading the pictures: {percent}%',
     {'percent': percent},
   );
+
+  /// The offer on Find a mug, while the phone has no catalog pictures.
+  static String findGetPictures(String size) =>
+      // The number and its unit never part at the end of a line.
+      _f('findGetPictures', 'Get the mug pictures, {size}', {
+        'size': size.replaceAll(' ', '\u00a0'),
+      });
+
+  static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
 
   static String get picturesStop => _t('picturesStop', 'Stop the pictures');
 

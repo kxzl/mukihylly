@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -264,5 +266,17 @@ void main() {
     expect(others.join(' ').toLowerCase(), isNot(contains('moomin')));
     final all = Strings.aboutParagraphs.join(' ');
     expect(all, isNot(contains('—')));
+  });
+
+  test('the e-mail subject holds the app and its version, nothing else', () {
+    final uri = AppConfig.contactMailUri(name: '0.2.0', number: '2025');
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, AppConfig.contactMail);
+    expect(uri.queryParameters, {'subject': 'Mukihylly 0.2.0 (2025)'});
+    expect('$uri', isNot(contains('+')));
+    expect(
+      File('docs/privacy.md').readAsStringSync(),
+      contains(AppConfig.contactMail),
+    );
   });
 }

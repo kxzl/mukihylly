@@ -615,6 +615,33 @@ class _BookPageState extends State<BookPage>
                   lip: widget.tabs == null ? BookTokens.frontLip : null,
                 ),
               ),
+            // Paper behind the status bar: scenery that moves up when the
+            // page is scrolled stops here, so the icons stay readable.
+            if (padding.top > 0)
+              Positioned(
+                key: const ValueKey('status-bar-paper'),
+                left: 0,
+                right: 0,
+                top: 0,
+                height: padding.top,
+                child: IgnorePointer(
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      minHeight: size.height,
+                      maxHeight: size.height,
+                      // The print is only its marks: the paper goes under.
+                      child: ColoredBox(
+                        color: colors.paper,
+                        child: CustomPaint(
+                          size: size,
+                          painter: BookPrintPainter(widget.print, dark: dark),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // 7. Book chrome.
             Positioned(
               left: 0,

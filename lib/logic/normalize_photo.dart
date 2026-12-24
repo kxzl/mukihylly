@@ -80,7 +80,7 @@ class PreparedMug {
 
 /// [photo] centre-cropped to a square and scaled to [PhotoCanvas.size], fully
 /// opaque. Synchronous: see [squarePhoto].
-RgbaImage squareToCanvas(RgbaImage photo) {
+RgbaImage squareToCanvas(RgbaImage photo, {int size = PhotoCanvas.size}) {
   final side = min(photo.width, photo.height);
   final box = _Box(
     (photo.width - side) ~/ 2,
@@ -93,7 +93,6 @@ RgbaImage squareToCanvas(RgbaImage photo) {
   for (var i = 3; i < square.length; i += 4) {
     square[i] = 1;
   }
-  final size = PhotoCanvas.size;
   final scaled = _resample(square, side, side, size, size);
   final out = Uint8List(size * size * 4);
   for (var i = 0; i < size * size; i++) {

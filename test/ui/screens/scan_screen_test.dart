@@ -708,17 +708,14 @@ void main() {
       expect(matcher.calls, 0);
     });
 
-    testWidgets('an unavailable cut-out and a failed one have their words', (
+    testWidgets('a failed cut-out and a slow one have their words', (
       tester,
     ) async {
       final w = await pumpScan(
         tester,
         matcher: ScriptedMatcher([sure('alpha')]),
-        result: const PhotoUnavailable(),
+        result: const PhotoFailed(),
       );
-      await shoot(tester);
-      expect(find.text(Strings.scanNoCutout), findsOneWidget);
-      w.pipeline.result = const PhotoFailed();
       await shoot(tester);
       expect(find.text(Strings.scanCutoutFailed), findsOneWidget);
       w.pipeline.result = const PhotoTimedOut();
@@ -758,7 +755,7 @@ void main() {
       await tester.pump(const Duration(seconds: 20));
     });
 
-    testWidgets('a waiting photo is let go of when the camera cannot be had', (
+    testWidgets('a waiting photo is looked at when the cut-out cannot be had', (
       tester,
     ) async {
       final segmenter = _Fetching();
@@ -776,9 +773,10 @@ void main() {
       segmenter.state = SegmenterState.unavailable;
       await tester.pump(const Duration(seconds: 4));
       await tester.pump();
-      expect(find.text(Strings.scanNoCutout), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(w.pipeline.squares, [false]);
+      expect(find.byKey(const ValueKey('scan-confirm')), findsOneWidget);
       expect(w.discarded, [w.picked!.path]);
-      await tester.pump(const Duration(seconds: 20));
     });
 
     testWidgets('scans a picked photo like a shot, and keeps the file', (

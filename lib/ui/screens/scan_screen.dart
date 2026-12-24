@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import '../../config.dart';
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
+import '../../data/cutout_note.dart';
 import '../../data/fake_mug_matcher.dart';
 import '../../data/frame_analyzer.dart';
 import '../../data/matcher_host.dart';
@@ -72,6 +73,11 @@ part 'scan_widgets.dart';
 /// background and when the screen closes. The gallery button and a small
 /// shutter stay as a second way in: one photo, the same checks, and the same
 /// card for a sure match.
+///
+/// A phone without the cut-out (no Google Play services, or it does not come
+/// in time) scans all the same, on the square under the outline: less exact,
+/// with the box crop's own rules, and with "Find by name" always there. The
+/// cut-out takes over as soon as it arrives.
 ///
 /// The camera lifecycle is the guided capture's ([CameraSession]); the live
 /// frames come from the camera gateway; the cut-out and the bake are the "my
@@ -142,6 +148,7 @@ class _Confirm {
     this.png,
     this.live,
     this.gallery = false,
+    this.square = false,
   }) : assert(cutout != null || png != null);
 
   final Mug mug;
@@ -159,6 +166,10 @@ class _Confirm {
 
   /// A gallery photo: says nothing about the mug in the outline.
   final bool gallery;
+
+  /// Looked at without the cut-out: "Add with my photo" keeps the photo as it
+  /// is, a square.
+  final bool square;
 }
 
 class _ScanScreenState extends State<ScanScreen>
@@ -286,6 +297,9 @@ class _ScanScreenState extends State<ScanScreen>
     personalAskMargin: ScanDecider.personalAskMarginCutout,
   );
 
+  /// The same for a photo looked at without the cut-out ([_square]).
+  static final ScanDecider _squareRule = ScanDecider();
+
   /// When the mug now in the outline was first looked at (wall clock), for
   /// the "first card at" diagnostic. Cleared by an empty outline and by an
   /// answer (a card, a strip, an add); a look at the mug that was just dealt
@@ -318,16 +332,33 @@ class _ScanScreenState extends State<ScanScreen>
 
   static const Duration moduleCheckEvery = Duration(seconds: 3);
 
-  /// Checks made on this page. After [moduleSlowAfter] of them, about two
-  /// minutes, the text says it is still not ready.
-  int _moduleChecks = 0;
-  static const int moduleSlowAfter = 40;
+  /// One check at a time: one that hangs is not joined by more.
+  bool _checking = false;
 
-  String get _waitText => _moduleChecks >= moduleSlowAfter
-      ? Strings.scanStillNotReady
-      : _held != null
-      ? Strings.scanPhotoWaits
-      : Strings.scanGettingReady;
+  /// True while this phone has no cut-out to use: the looks are the square
+  /// under the outline ([FrameAnalyzer.withoutCutout]). The cut-out is still
+  /// asked for, and takes over when it is there.
+  bool _square = false;
+
+  /// Runs from the start until the phone says whether it has the cut-out. When
+  /// it ends first (a slow or stuck download, or a phone that only looks as if
+  /// it had Google Play), the camera goes on without.
+  Timer? _patience;
+  bool _patienceHeld = false;
+  static const Duration cutoutPatience = Duration(seconds: 30);
+
+  /// The same on a phone where that has happened before ([CutoutNote]).
+  static const Duration shortPatience = Duration(seconds: 3);
+
+  /// How often a phone that says it has no cut-out is asked again: the error
+  /// of a phone with Google Play may pass.
+  static const Duration unavailableCheckEvery = Duration(seconds: 15);
+
+  late final CutoutNote _note = CutoutNote(widget.services.photos.documents);
+  bool _noted = false;
+
+  String get _waitText =>
+      _held != null ? Strings.scanPhotoWaits : Strings.scanGettingReady;
 
   /// A gallery photo picked while the camera was getting ready: it is looked
   /// at when it is.
@@ -346,6 +377,10 @@ class _ScanScreenState extends State<ScanScreen>
   /// the next looks wait for the outline to change, or for a slow recheck.
   bool _quiet = false;
   int _lastStart = -1000000;
+
+  /// True when the last look without the cut-out saw nothing like a mug. (With
+  /// the cut-out, its mask says so.)
+  bool _noMug = false;
 
   /// Counts pauses of the loop: an analysis that ends after a pause is dropped.
   int _epoch = 0;
@@ -397,14 +432,73 @@ class _ScanScreenState extends State<ScanScreen>
   /// look, which would find out too, needs a mug held still first.
   Future<void> _warmSegmenter() async {
     final segmenter = widget.services.pipeline.segmenter;
-    await segmenter.warmUp();
-    if (!mounted || segmenter is! CheckableSegmenter) return;
-    if (await segmenter.check() == SegmenterState.downloading && mounted) {
-      _waitForModule();
+    if (segmenter is CheckableSegmenter) {
+      _startPatience();
+      unawaited(_readNote());
     }
+    await segmenter.warmUp();
+    if (mounted && segmenter is CheckableSegmenter) await _checkModule();
+  }
+
+  void _startPatience() {
+    _patience?.cancel();
+    _patience = Timer(_noted ? shortPatience : cutoutPatience, () {
+      unawaited(_note.set());
+      _noted = true;
+      _goWithoutCutout();
+    });
+  }
+
+  void _endPatience() {
+    _patience?.cancel();
+    _patienceHeld = false;
+  }
+
+  Future<void> _readNote() async {
+    if (!await _note.isSet() || !mounted) return;
+    _noted = true;
+    if (_patience?.isActive ?? false) _startPatience();
+  }
+
+  /// The looks, the shutter and the gallery go on without the cut-out.
+  void _goWithoutCutout() {
+    _endPatience();
+    if (!mounted || _square) return;
+    diagnostics?.event('no cut-out: looking at the square');
+    _square = true;
+    _gettingReady = false;
+    _changeLooks();
+    _retries = 0;
+    _offReason = null;
+    _lookAgain();
+    _lookAtHeld();
+  }
+
+  /// The cut-out is there after all.
+  void _cutoutArrived() {
+    diagnostics?.event('the cut-out is there');
+    _square = false;
+    _changeLooks();
+    _update(() {});
+  }
+
+  void _changeLooks() {
+    _analyzer.withoutCutout = _square;
+    _decider.looksAre(cutout: kLiveSegmentation && !_square);
+    // Looks of the other kind still under way are dropped; likely mugs on
+    // screen stay.
+    _epoch++;
+    if (_strip.isEmpty) _decider.pause();
+  }
+
+  /// Looks at the gallery photo that waited, unless something is open.
+  void _lookAtHeld() {
+    final held = _held;
+    if (held != null && !_busy) unawaited(_scan(held, ownsFile: false));
   }
 
   void _waitForModule() {
+    if (!(_patience?.isActive ?? false)) _startPatience();
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
     _update(() {
@@ -416,45 +510,54 @@ class _ScanScreenState extends State<ScanScreen>
     _armModuleTimer();
   }
 
-  void _armModuleTimer() {
+  void _armModuleTimer([Duration every = moduleCheckEvery]) {
     _moduleTimer?.cancel();
     // Nothing is asked in the background: the return to the app asks.
     final app = WidgetsBinding.instance.lifecycleState;
     if (app != null && app != AppLifecycleState.resumed) return;
-    _moduleTimer = Timer(moduleCheckEvery, () {
-      _moduleChecks++;
-      _checkModule();
-    });
+    _moduleTimer = Timer(every, _checkModule);
   }
 
   Future<void> _checkModule() async {
     _moduleTimer?.cancel();
     final segmenter = widget.services.pipeline.segmenter;
+    if (_checking) return;
+    _checking = true;
     // One that cannot be asked is simply tried again.
     final state = segmenter is CheckableSegmenter
         ? await segmenter.check()
         : SegmenterState.ready;
-    if (!mounted || !_gettingReady) return;
+    _checking = false;
+    if (!mounted) return;
     switch (state) {
       case SegmenterState.downloading:
-        if (_offReason != _waitText) setState(() => _offReason = _waitText);
-        _armModuleTimer();
+        if (_square) {
+          _lookAtHeld();
+          _armModuleTimer();
+        } else if (!_gettingReady) {
+          _waitForModule();
+        } else {
+          if (_offReason != _waitText) setState(() => _offReason = _waitText);
+          _armModuleTimer();
+        }
       case SegmenterState.ready:
-        final held = _held;
+        _endPatience();
+        if (_noted) unawaited(_note.clear());
+        _noted = false;
         // The picker or the search is open: the photo waits for it.
-        if (held != null && _busy) return _armModuleTimer();
-        _gettingReady = false;
-        _retries = 0;
-        setState(() => _offReason = null);
-        _lookAgain();
-        if (held != null) await _scan(held, ownsFile: false);
-      case SegmenterState.unavailable:
-        if (_held case final held?) _discard(held);
-        setState(() {
-          _held = null;
+        if (_held != null && _busy) return _armModuleTimer();
+        if (_square) _cutoutArrived();
+        if (_gettingReady) {
           _gettingReady = false;
-          _offReason = Strings.scanNoCutout;
-        });
+          _retries = 0;
+          setState(() => _offReason = null);
+          _lookAgain();
+        }
+        _lookAtHeld();
+      case SegmenterState.unavailable:
+        _goWithoutCutout();
+        _lookAtHeld();
+        _armModuleTimer(unavailableCheckEvery);
     }
   }
 
@@ -481,6 +584,7 @@ class _ScanScreenState extends State<ScanScreen>
     _noticeTimer?.cancel();
     _retryTimer?.cancel();
     _moduleTimer?.cancel();
+    _patience?.cancel();
     if (_held case final held?) _discard(held);
     widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
@@ -525,10 +629,24 @@ class _ScanScreenState extends State<ScanScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (state != AppLifecycleState.resumed) _moduleTimer?.cancel();
-    if (state == AppLifecycleState.resumed && _gettingReady) {
+    if (state != AppLifecycleState.resumed) {
+      _moduleTimer?.cancel();
+      // Only time on this page counts.
+      if (_patience?.isActive ?? false) {
+        _patience!.cancel();
+        _patienceHeld = true;
+      }
+    } else if (_patienceHeld) {
+      _patienceHeld = false;
+      _startPatience();
+    }
+    if (state == AppLifecycleState.resumed &&
+        (_gettingReady ||
+            _square &&
+                widget.services.pipeline.segmenter is CheckableSegmenter)) {
       unawaited(_checkModule());
-    } else if (state == AppLifecycleState.resumed && _unavailable) {
+    }
+    if (state == AppLifecycleState.resumed && !_gettingReady && _unavailable) {
       _retries = 0;
       _lookAgain();
     }
@@ -699,6 +817,8 @@ class _ScanScreenState extends State<ScanScreen>
         _apply(_decider.empty(frame.atMs));
       case FrameMatched():
         _looksWork();
+        // Cut-outs work, whatever the check still waits for.
+        if (!_square && _hasAlpha(outcome.cutout)) _endPatience();
         _lastMatched = outcome;
         final top = outcome.result.top;
         diagnostics?.event(
@@ -708,15 +828,25 @@ class _ScanScreenState extends State<ScanScreen>
           'auto ${outcome.result.autoAdd} ${outcome.result.why ?? ''}',
         );
         final decision = _decider.matched(frame.atMs, outcome.result);
+        _noMug =
+            _square &&
+            (top.isEmpty || top.first.score < ScanDecider.stripScoreBox);
         final last = decision.pill == ScanPill.done && decision.sureId == null;
         _seenAt = last ? null : _seenAt ?? started;
         _apply(decision, outcome);
       case FrameUnavailable(:final downloading):
-        downloading ? _waitForModule() : _stopLooking(Strings.scanNoCutout);
+        if (_square) {
+          _stopLooking(Strings.scanLiveBroken);
+        } else {
+          downloading ? _waitForModule() : _goWithoutCutout();
+        }
       case FrameFailed(:final why):
         diagnostics?.event('live frame failed: $why');
         if (++_failedLooks >= maxFailedLooks) {
-          _stopLooking(Strings.scanLiveBroken);
+          // Cuts that hang, and the phone has not said that it can cut.
+          _patience?.isActive ?? false
+              ? _goWithoutCutout()
+              : _stopLooking(Strings.scanLiveBroken);
         }
     }
     // Nothing new in the outline (empty, or the mug just dealt with): look
@@ -727,7 +857,7 @@ class _ScanScreenState extends State<ScanScreen>
     _quiet =
         outcome is FrameBlurry ||
         ((outcome is FrameEmpty || outcome is FrameMatched) &&
-            (pill == ScanPill.fit || pill == ScanPill.done));
+            (pill == ScanPill.fit || pill == ScanPill.done || _noMug));
     if (_quiet) _gate.mark();
   }
 
@@ -806,6 +936,7 @@ class _ScanScreenState extends State<ScanScreen>
         matched.result,
         cutout: matched.cutout,
         live: matched,
+        square: _square,
       );
     });
   }
@@ -860,11 +991,17 @@ class _ScanScreenState extends State<ScanScreen>
       _notice = null;
     });
     try {
-      final result = await widget.services.pipeline.makeStandard(
-        photo,
-        seedName: 'scan-${_seq++}',
-      );
+      var result = _square
+          ? null
+          : await widget.services.pipeline.makeStandard(
+              photo,
+              seedName: 'scan-${_seq++}',
+            );
       if (!mounted) return;
+      if (result is PhotoUnavailable && !result.downloading) {
+        _goWithoutCutout();
+        result = null;
+      }
       // A newer picture takes the place of the one held, unless it is a shot
       // of ours that could not be looked at either.
       final held = _held;
@@ -874,6 +1011,9 @@ class _ScanScreenState extends State<ScanScreen>
         if (held.path != photo.path) _discard(held);
       }
       switch (result) {
+        case null:
+          final png = await _squareOf(photo, shot: ownsFile);
+          if (mounted) await _match(png, gallery: !ownsFile, square: true);
         case PhotoReady(:final png, :final cutout):
           // The matcher only knows the style C cut-out, not the print card.
           if (cutout) {
@@ -885,23 +1025,21 @@ class _ScanScreenState extends State<ScanScreen>
           _say(Strings.scanRefused);
         case PhotoTimedOut():
           _say(Strings.scanSlow);
-        case PhotoUnavailable(:final downloading):
-          if (!downloading) {
-            _say(Strings.scanNoCutout);
-          } else {
-            // The user's own file stays; a shot of ours is deleted below.
-            if (!ownsFile) _held = photo;
-            _waitForModule();
-            // With the camera off, the wait itself is told only here.
-            if (phase == CameraPhase.failed) _say(_waitText);
-          }
+        case PhotoUnavailable():
+          // The user's own file stays; a shot of ours is deleted below.
+          if (!ownsFile) _held = photo;
+          _waitForModule();
+          // With the camera off, the wait itself is told only here.
+          if (phase == CameraPhase.failed) _say(_waitText);
         case PhotoFailed():
           _say(Strings.scanCutoutFailed);
       }
     } catch (e) {
       // The pipeline promises never to throw; if it does, the screen lives on.
       diagnostics?.event('scan failed: $e');
-      if (mounted) _say(Strings.scanCutoutFailed);
+      if (mounted) {
+        _say(_square ? Strings.scanNoMatch : Strings.scanCutoutFailed);
+      }
     } finally {
       if (ownsFile) {
         unawaited(photo.delete().then<void>((_) {}, onError: (Object _) {}));
@@ -910,6 +1048,18 @@ class _ScanScreenState extends State<ScanScreen>
       }
       _update(() => _working = false);
     }
+  }
+
+  /// The part of [photo] to look at without the cut-out: what was under the
+  /// outline for a [shot], else the middle.
+  Future<Uint8List> _squareOf(File photo, {required bool shot}) {
+    final view = _view;
+    return widget.services.pipeline.squareCrop(
+      photo,
+      region: shot && view != null
+          ? (aspect) => OutlineGeometry.outlineRegion(view, aspect)
+          : null,
+    );
   }
 
   void _discard(File photo) => unawaited(widget.services.discardPhoto(photo));
@@ -927,7 +1077,11 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The manual path's answer: a sure match asks "Is this the right mug?", else
   /// the list.
-  Future<void> _match(Uint8List png, {required bool gallery}) async {
+  Future<void> _match(
+    Uint8List png, {
+    required bool gallery,
+    bool square = false,
+  }) async {
     final MatchResult result;
     try {
       result = await widget.matcher.match(png);
@@ -945,14 +1099,25 @@ class _ScanScreenState extends State<ScanScreen>
       for (final c in result.top.take(5))
         if (_mug(c.mugId) case final Mug m) m,
     ];
-    if (mugs.isEmpty) {
+    // Without the cut-out nothing has checked that there is a mug at all: a
+    // low score shows no mugs, as in the live view.
+    final low =
+        square &&
+        (result.top.isEmpty ||
+            result.top.first.score < ScanDecider.stripScoreBox);
+    if (mugs.isEmpty || low) {
       _say(Strings.scanNoMatch);
-    } else if (_photoRule.asksOnOneLook(result) &&
+    } else if ((square ? _squareRule : _photoRule).asksOnOneLook(result) &&
         result.top.first.mugId == mugs.first.id) {
       _holdUndo(true);
       _update(
-        () =>
-            _confirm = _Confirm(mugs.first, result, png: png, gallery: gallery),
+        () => _confirm = _Confirm(
+          mugs.first,
+          result,
+          png: png,
+          gallery: gallery,
+          square: square,
+        ),
       );
     } else {
       _update(() {
@@ -970,7 +1135,8 @@ class _ScanScreenState extends State<ScanScreen>
   /// whose style C photo is baked in the background. For an owned mug asks
   /// first whether it is another copy. [learn] is the look to keep as the
   /// mug's own reference, unless the phone already knows it that well
-  /// ([known], see [_knows]). [gallery]: from a gallery photo.
+  /// ([known], see [_knows]). [gallery]: from a gallery photo. [square]: the
+  /// picture is no cut-out, and is kept as it is.
   Future<void> _addMug(
     Mug mug, {
     Uint8List? png,
@@ -979,6 +1145,7 @@ class _ScanScreenState extends State<ScanScreen>
     Float32List? learn,
     bool known = false,
     bool gallery = false,
+    bool square = false,
   }) async {
     final adder = _adder!;
     // Whatever way it was picked, and also when the user keeps the one they
@@ -1031,7 +1198,7 @@ class _ScanScreenState extends State<ScanScreen>
       }
       if (!more || !mounted) return;
     }
-    final added = await adder.add(mug.id, png);
+    final added = await adder.add(mug.id, png, cutout: !square);
     if (!mounted) return;
     unawaited(HapticFeedback.selectionClick());
     _armUndo();
@@ -1048,12 +1215,19 @@ class _ScanScreenState extends State<ScanScreen>
       _undoable = added;
       _undoLook = live == null ? null : (live.result, live.cutout);
     });
-    if (cutout != null && !added.photoSaved) _bakeInBackground(added, cutout);
+    if (cutout != null && !added.photoSaved) {
+      _bakeInBackground(added, cutout, square: square);
+    }
   }
 
   /// Bakes the user's own picture from [cutout] and attaches it to [added],
   /// while the loop goes on. An Undo before it is done drops it.
-  void _bakeInBackground(ScanAdded added, RgbaImage cutout) {
+  /// With [square] a picture that is no cut-out is kept as it is.
+  void _bakeInBackground(
+    ScanAdded added,
+    RgbaImage cutout, {
+    bool square = false,
+  }) {
     final adder = _adder!;
     late final Future<void> job;
     job = () async {
@@ -1062,6 +1236,15 @@ class _ScanScreenState extends State<ScanScreen>
         // A box-crop look is an opaque square: when the full cut failed too,
         // there is no cut-out of the user's photo to keep. Say so instead of
         // dropping it without a word (review of #157).
+        if (square && !_hasAlpha(best)) {
+          await adder.attachPhoto(
+            added,
+            await widget.services.pipeline.squarePng(best),
+            cancelled: () => _undone.contains(added),
+            cutout: false,
+          );
+          return;
+        }
         if (!_hasAlpha(best)) {
           diagnostics?.event('own photo: no cut-out, added without it');
           if (mounted && !_undone.contains(added)) {
@@ -1226,6 +1409,7 @@ class _ScanScreenState extends State<ScanScreen>
         learn: _lookVector(c),
         known: _knows(c.result, c.mug),
         gallery: c.gallery,
+        square: c.square,
       );
     } finally {
       if (mounted) _update(() => _working = false);
@@ -1468,6 +1652,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   // ---------------------------------------------------------------- the view
 
+  /// Without the cut-out the mug has to fill the outline.
+  String get _hint => _square ? Strings.scanHintFill : Strings.scanHint;
+
   /// The text of the status pill and whether it is the "working" one, or null
   /// for no pill.
   (String, bool)? get _status {
@@ -1479,8 +1666,9 @@ class _ScanScreenState extends State<ScanScreen>
     if (notice != null) return (notice, false);
     if (phase != CameraPhase.ready) return null;
     return switch (_pill) {
-      ScanPill.fit => (Strings.scanHint, false),
+      ScanPill.fit => (_hint, false),
       ScanPill.hold => (Strings.scanHold, false),
+      ScanPill.looking when _noMug => (_hint, false),
       ScanPill.looking => (Strings.scanSearching, true),
       ScanPill.done => (Strings.scanNext, false),
     };
@@ -1574,7 +1762,13 @@ class _ScanScreenState extends State<ScanScreen>
         onScanAgain: _scanAgain,
         onMore: _more,
         onSearch: _openSearch,
-        onFindByName: _gettingReady && !busy ? _findByName : null,
+        // Wherever the camera cannot recognise a mug, or is less sure of it.
+        onFindByName:
+            !busy &&
+                _strip.isEmpty &&
+                (_gettingReady || _square || _offReason != null)
+            ? _findByName
+            : null,
       ),
     };
     // The readout covers the view: on only when asked for with

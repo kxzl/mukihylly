@@ -16,8 +16,6 @@ const Map<String, String> stringsFi = {
   'photoStillNotReady':
       'Kamera ei ole vieläkään valmis. Voit käyttää kuvaa sellaisenaan.',
   'scanPhotoWaits': 'Kamera valmistautuu. Se tarvitsee internetyhteyden. Katsomme kuvasi heti, kun se on valmis.',
-  'scanStillNotReady':
-      'Kamera ei ole vieläkään valmis. Voit hakea mukin nimellä.',
   'mugNotFound': 'Tätä mukia ei löydy katalogista.',
   'navOverview': 'Yhteenveto',
   'navSettings': 'Asetukset',
@@ -243,6 +241,7 @@ const Map<String, String> stringsFi = {
   'addListTitle': 'Etsi nimellä',
   'addListLine': 'Kirjoita nimi tai vuosiluku, niin löydät mukin.',
   'scanHint': 'Aseta muki kehykseen',
+  'scanHintFill': 'Pidä mukia niin, että se täyttää kehyksen',
   'scanChoosePhoto': 'Valitse kuva',
   'scanGallery': 'Galleria',
   'scanDone': 'Valmis',
@@ -255,7 +254,6 @@ const Map<String, String> stringsFi = {
   'scanNoMatch': 'Emme tunnistaneet mukia. Yritä uudelleen tai käytä kuvaa.',
   'scanRefused': 'Kuvassa ei näkynyt yhtä selvää mukia. Kokeile tasaista, tummempaa taustaa kauempana ikkunoista.',
   'scanSlow': 'Mukin rajaaminen kestää liian kauan. Tarkista yhteys (Wi-Fi toimii parhaiten) ja yritä uudelleen.',
-  'scanNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta, joten kamera ei voi tunnistaa sitä.',
   'scanLiveBroken': 'Kamera ei pysty tunnistamaan mukeja juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki kohdasta Etsi nimellä.',
   'scanLiveFailed':
       'Kameranäkymä ei käynnistynyt. Käytä laukaisinta tai Galleriaa.',
@@ -413,7 +411,7 @@ const Map<String, String> stringsFi = {
   'photoKeep': 'Säilytä',
   'photoRetake': 'Ota uudelleen',
   'photoUseAsIs': 'Käytä kuvaa sellaisenaan',
-  'photoNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta. Ota kuva uudelleen tai käytä sitä sellaisenaan.',
+  'photoNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta. Voit käyttää kuvaa sellaisenaan.',
   'photoCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Ota kuva uudelleen tai käytä sitä sellaisenaan.',
   'photoRefused': 'Kuvassa ei näkynyt yhtä selvää mukia. Kokeile tasaista, tummempaa taustaa kauempana ikkunoista tai käytä kuvaa sellaisenaan.',
   'photoFailed': 'Kuvaa ei voitu tallentaa. Yritä uudelleen.',

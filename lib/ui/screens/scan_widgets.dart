@@ -290,7 +290,8 @@ class _Controls extends StatelessWidget {
     this.onFindByName,
   });
 
-  /// The other way to add a mug while the camera is getting ready, or null.
+  /// The other way to add a mug where the camera does not recognise one, or is
+  /// less sure (no cut-out on this phone); else null.
   final VoidCallback? onFindByName;
 
   final bool busy;
@@ -482,7 +483,7 @@ class _Pill extends StatelessWidget {
         key: ValueKey(
           working
               ? 'scan-working'
-              : text == Strings.scanHint
+              : text == Strings.scanHint || text == Strings.scanHintFill
               ? 'scan-hint'
               : 'scan-notice',
         ),

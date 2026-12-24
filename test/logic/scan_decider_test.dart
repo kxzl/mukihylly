@@ -57,6 +57,22 @@ void main() {
     expect(decision.strip.first, 'c');
   });
 
+  test('the bars that differ follow the kind of look; the others do not', () {
+    final d = ScanDecider();
+    void bars(double score, double margin, double strip) {
+      expect(d.personalAskScore, score);
+      expect(d.personalAskMargin, margin);
+      expect(d.stripScore, strip);
+      expect(d.oneLookScore, ScanDecider.defaultOneLookScore);
+      expect(d.askScore, ScanDecider.defaultAskScore);
+    }
+
+    d.looksAre(cutout: true);
+    bars(0.82, 0.15, 0.55);
+    d.looksAre(cutout: false);
+    bars(0.92, 0.03, 0.6);
+  });
+
   group('a sure mug', () {
     test('needs the same mug on two analysed frames in a row', () {
       final d = ScanDecider();

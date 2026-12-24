@@ -15,8 +15,6 @@ const Map<String, String> stringsSv = {
   'photoStillNotReady':
       'Kameran är fortfarande inte redo. Du kan använda bilden som den är.',
   'scanPhotoWaits': 'Kameran gör sig redo. Det kräver internet. Vi tittar på din bild så snart den är klar.',
-  'scanStillNotReady':
-      'Kameran är fortfarande inte redo. Du kan söka upp muggen på namnet.',
   'mugNotFound': 'Den här muggen finns inte i katalogen.',
   'navOverview': 'Översikt',
   'navSettings': 'Inställningar',
@@ -244,6 +242,7 @@ const Map<String, String> stringsSv = {
   'addListTitle': 'Sök på namn',
   'addListLine': 'Skriv ett namn eller årtal för att hitta muggen.',
   'scanHint': 'Få in muggen i ramen',
+  'scanHintFill': 'Håll muggen så att den fyller ramen',
   'scanChoosePhoto': 'Välj en bild',
   'scanGallery': 'Galleri',
   'scanDone': 'Klar',
@@ -257,7 +256,6 @@ const Map<String, String> stringsSv = {
       'Vi kunde inte se vilken mugg det är. Försök igen, eller använd en bild.',
   'scanRefused': 'Vi kunde inte se en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster.',
   'scanSlow': 'Det tar för lång tid att klippa ut muggen. Kontrollera anslutningen (Wi-Fi fungerar bäst) och försök igen.',
-  'scanNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden, så kameran kan inte känna igen den.',
   'scanLiveBroken': 'Kameran kan inte känna igen muggar just nu. Stäng appen och öppna den igen, eller lägg till muggen med Sök på namn.',
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Använd avtryckaren eller Galleri.',
@@ -420,7 +418,7 @@ const Map<String, String> stringsSv = {
   'photoKeep': 'Behåll',
   'photoRetake': 'Ta om',
   'photoUseAsIs': 'Använd fotot som det är',
-  'photoNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden. Ta om fotot eller använd det som det är.',
+  'photoNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden. Du kan använda fotot som det är.',
   'photoCutoutFailed': 'Muggen kunde inte klippas ut ur det här fotot. Ta om det eller använd det som det är.',
   'photoRefused': 'Vi kunde inte se en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster, eller använd fotot som det är.',
   'photoFailed': 'Fotot kunde inte sparas. Försök igen.',

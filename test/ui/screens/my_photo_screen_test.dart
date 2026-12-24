@@ -648,6 +648,14 @@ void main() {
         expect(asIs, findsOneWidget);
         expect(keep, findsNothing);
         expect(world.savedFiles(), isEmpty);
+        // A phone that never cuts out gains nothing from another photo.
+        final never = result is PhotoUnavailable;
+        expect(tester.widget<PencilButton>(asIs).primary, never);
+        expect(tester.widget<PencilButton>(retake).primary, !never);
+        expect(
+          tester.getTopLeft(asIs).dy < tester.getTopLeft(retake).dy,
+          never,
+        );
       });
     }
 

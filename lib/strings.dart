@@ -1772,7 +1772,7 @@ abstract final class Strings {
   /// This phone cannot cut a mug out of a picture.
   static String get photoNoCutout => _t(
     'photoNoCutout',
-    'This phone cannot cut the mug out of the picture. Retake the photo, or use it as it is.',
+    'This phone cannot cut the mug out of the picture. You can use the photo as it is.',
   );
 
   /// Google Play is still fetching what cuts the mug out (my photo).
@@ -1845,6 +1845,11 @@ abstract final class Strings {
   /// Pill on the scan screen while the outline is empty.
   static String get scanHint => _t('scanHint', 'Fit a mug in the outline');
 
+  /// The same on a phone that cannot cut the mug out: what is beside the mug
+  /// is looked at too, so the mug should take all the room.
+  static String get scanHintFill =>
+      _t('scanHintFill', 'Hold the mug so it fills the outline');
+
   /// Button on the scan screen that scans a photo from the gallery.
   static String get scanGallery => _t('scanGallery', 'Gallery');
 
@@ -1893,12 +1898,6 @@ abstract final class Strings {
     'The cutout is taking too long. Check your connection (Wi-Fi works best), then try again.',
   );
 
-  /// This phone cannot cut a mug out of a picture, so it cannot scan.
-  static String get scanNoCutout => _t(
-    'scanNoCutout',
-    'This phone cannot cut the mug out of the picture, so the camera cannot recognise it.',
-  );
-
   /// Google Play is still fetching what cuts the mug out (the camera).
   static String get scanGettingReady => _t(
     'scanGettingReady',
@@ -1910,12 +1909,6 @@ abstract final class Strings {
   static String get photoStillNotReady => _t(
     'photoStillNotReady',
     'The camera is still not ready. You can use the photo as it is.',
-  );
-
-  /// The same on the live camera, over the button "Find a mug".
-  static String get scanStillNotReady => _t(
-    'scanStillNotReady',
-    'The camera is still not ready. You can find the mug by name.',
   );
 
   /// A gallery photo was picked while the camera was getting ready.

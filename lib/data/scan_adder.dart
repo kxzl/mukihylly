@@ -72,7 +72,12 @@ class ScanAdder {
   /// mug gets one more copy ([CollectionEntry.duplicates]); the caller asks
   /// first. A mug that already has a photo keeps it: a scan never replaces the
   /// user's own picture. A photo that cannot be saved does not stop the add.
-  Future<ScanAdded> add(String mugId, Uint8List? png) async {
+  /// [cutout] false: [png] is the photo as it is (a square), not a cut-out.
+  Future<ScanAdded> add(
+    String mugId,
+    Uint8List? png, {
+    bool cutout = true,
+  }) async {
     final before = store.value.entryOf(mugId);
     final copy = before != null && before.mark == Mark.owned;
     if (copy) {
@@ -82,7 +87,9 @@ class ScanAdder {
     }
     final added = ScanAdded(mugId: mugId, before: before, copy: copy)
       .._swaps = store.swapCount;
-    if (png != null && before?.photo == null) await _save(added, png);
+    if (png != null && before?.photo == null) {
+      await _save(added, png, cutout: cutout);
+    }
     return added;
   }
 
@@ -95,9 +102,15 @@ class ScanAdder {
     ScanAdded added,
     Uint8List png, {
     bool Function()? cancelled,
+    bool cutout = true,
   }) async {
     if (added.photoSaved || !_canAttach(added)) return added;
-    await _save(added, png, allowed: () => !(cancelled?.call() ?? false));
+    await _save(
+      added,
+      png,
+      cutout: cutout,
+      allowed: () => !(cancelled?.call() ?? false),
+    );
     return added;
   }
 
@@ -123,6 +136,7 @@ class ScanAdder {
   Future<void> _save(
     ScanAdded added,
     Uint8List png, {
+    required bool cutout,
     bool Function()? allowed,
   }) async {
     final mugId = added.mugId;
@@ -139,7 +153,7 @@ class ScanAdder {
           if (added._undone ||
               !(allowed?.call() ?? true) ||
               !_canAttach(added) ||
-              !store.setPhoto(mugId, path, at: at, cutout: true)) {
+              !store.setPhoto(mugId, path, at: at, cutout: cutout)) {
             return false;
           }
           added._photoPath = path;

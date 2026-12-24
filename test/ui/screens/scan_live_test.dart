@@ -132,6 +132,9 @@ class ScriptedAnalyzer implements FrameAnalyzer {
     }
   }
 
+  @override
+  bool withoutCutout = false;
+
   /// One look at a time, as before the pipelining: the screen's rules are
   /// tested on their own.
   @override
@@ -232,6 +235,7 @@ Future<Rig> openLive(
   FakeSegmenter? segmenter,
   CaptureDiagnostics? diagnostics,
   Future<File?> Function()? pickPhoto,
+  bool scripted = false,
 }) async {
   final docs = Directory.systemTemp.createTempSync('scan-live');
   addTearDown(() => docs.deleteSync(recursive: true));
@@ -260,8 +264,9 @@ Future<Rig> openLive(
         camera: () => camera!,
         diagnostics: diagnostics,
         pickPhoto: pickPhoto ?? () async => null,
-        // With a segmenter given, the screen builds the real analyzer.
-        frameAnalyzer: segmenter == null ? (_) => analyzer : null,
+        // With a segmenter given, the screen builds the real analyzer, unless
+        // the test wants the [scripted] one.
+        frameAnalyzer: segmenter == null || scripted ? (_) => analyzer : null,
       ),
       matcher: matcher,
     ),
@@ -1674,15 +1679,21 @@ void main() {
       expect(find.text(Strings.scanRefused), findsNothing);
     });
 
-    testWidgets('a phone that cannot cut out stops the loop and says so', (
+    testWidgets('a phone that cannot cut out goes on without the cut-out', (
       tester,
     ) async {
-      final rig = await openLive(tester, [
-        always(const FrameUnavailable(FrameTimings())),
+      late final Rig rig;
+      rig = await openLive(tester, [
+        () => rig.analyzer.withoutCutout
+            ? FrameMatched(const FrameTimings(), strict('alpha'), boxCrop)
+            : const FrameUnavailable(FrameTimings()),
       ]);
-      await rig.feed(tester, 1000);
-      expect(find.text(Strings.scanNoCutout), findsOneWidget);
-      expect(rig.camera.streaming, isFalse);
+      await rig.feed(tester, 800);
+      expect(rig.analyzer.withoutCutout, isTrue);
+      expect(rig.camera.streaming, isTrue);
+      expect(find.byKey(const ValueKey('scan-find')), findsOneWidget);
+      await rig.feed(tester, 1200);
+      expect(confirm, findsOneWidget);
     });
   });
 
@@ -1749,8 +1760,9 @@ void main() {
             ? matched(strict('alpha'))
             : const FrameUnavailable(FrameTimings()),
       ]);
+      // Neither with the cut-out nor without it.
       await rig.feed(tester, 1200);
-      expect(find.text(Strings.scanNoCutout), findsOneWidget);
+      expect(find.text(Strings.scanLiveBroken), findsOneWidget);
       there = true;
       await tester.pump(const Duration(seconds: 6));
       await rig.feed(tester, 1200);

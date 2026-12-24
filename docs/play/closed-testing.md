@@ -44,6 +44,8 @@ https://support.google.com/googleplay/android-developer/answer/14151465)
 
 ## Build and upload
 
+This is how the first version went in by hand. Every later one goes out with one command: `docs/release.md`.
+
 10. The first upload is version 0.2.0 (2025). For a later one raise the number after `+` in `pubspec.yaml` (or pass it
     below). Build the signed bundle:
 

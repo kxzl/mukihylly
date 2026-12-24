@@ -14,4 +14,4 @@ release build on a phone before you trust it: R8 can break ML Kit.
 (gitignored). `tools/release/build_aab.sh [versionName versionCode]` builds the signed bundle with the release
 defines. Without `android/key.properties` the release build is signed with the debug key, so contributors can still
 build; Google Play rejects such a bundle. The steps for the closed test are in `docs/play/closed-testing.md`; the store
-texts and form answers are in `docs/play/`.
+texts and form answers are in `docs/play/`. A new version goes out with one command: `docs/release.md`.

@@ -19,19 +19,20 @@ import publish  # noqa: E402
 
 COMMIT = "a" * 40
 CERT = "AB:CD:" + "12:" * 29 + "34"
-SECRETS = ("login-secret", "play-secret", "forgejo-secret")
+SECRETS = ("login-secret", "play-secret")
 
 
 class World:
-    """What git, gh, gcloud, Forgejo and Google Play answer, and what was asked of them."""
+    """What git, gh, gcloud and Google Play answer, and what was asked of them."""
 
     def __init__(self, root):
         self.root = root
         self.dirty = ""
         self.main = COMMIT
-        self.required = ["ci / test (pull_request)"]
-        self.statuses = [{"context": "ci / test (push)", "status": "success"}]
-        self.runs = [{"name": "CodeQL", "status": "completed", "conclusion": "success"}]
+        self.place = "identical"
+        self.runs = [{"head_sha": COMMIT, "event": "push", "run_number": 5, "status": "completed",
+                      "conclusion": "success", "html_url": "https://example.org/run"}]
+        self.others = [{"name": "CodeQL", "status": "completed", "conclusion": "success", "html_url": "x"}]
         self.release = None  # on GitHub
         self.files = []
         self.tags = []
@@ -69,7 +70,11 @@ class World:
         if call.startswith("gcloud"):
             return "login-secret\n"
         if "/check-runs" in call:
-            return json.dumps({"check_runs": self.runs})
+            return json.dumps({"check_runs": self.others})
+        if "/compare/" in call:
+            return json.dumps({"status": self.place})
+        if "/actions/workflows/check.yml/runs" in call:
+            return json.dumps({"workflow_runs": self.runs})
         if "matching-refs" in call:
             return json.dumps(self.tags)
         if "/releases?" in call:
@@ -94,10 +99,6 @@ class World:
         if "generateAccessToken" in url:
             assert body["scope"] == [publish.SCOPE]
             return {"accessToken": "play-secret"}
-        if url.endswith("/branches/main"):
-            return {"status_check_contexts": self.required}
-        if "/status?" in url:
-            return {"statuses": self.statuses}
         assert token == "Bearer play-secret"
         if url.endswith("/edits"):
             self.edit = {"bundles": dict(self.bundles), "releases": None}
@@ -136,7 +137,7 @@ class PublishTest(unittest.TestCase):
             "repo/android/key.properties": "",
             "repo/tools/release/notes/0.2.1.txt": "<en-US>\nNew.\n</en-US>\n<no-NO>\nNytt på norsk.\n</no-NO>\n",
             "config/play-service-account": "bot@example.org\n",
-            "config/forgejo-read.token": "forgejo-secret\n",
+            "config/play-certificate": CERT + "\n",
         }.items():
             file = Path(tmp.name) / path
             file.parent.mkdir(parents=True, exist_ok=True)
@@ -229,18 +230,67 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.sent(), [])
 
     def test_checks_must_be_green(self):
-        w = self.world
-        good = w.statuses
-        for statuses in ([], [{"context": "ci / test (push)", "status": "pending"}],
-                         good + [{"context": "lint", "status": "failure"}],
-                         [{"context": "lint", "status": "success"}],
-                         [{"context": "ci / test (push)", "status": "skipped"}]):
-            w.statuses = statuses
-            self.stops("[Cc]hecks")
-        w.statuses = good
-        w.runs = [{"name": "CodeQL", "status": "in_progress", "conclusion": None}]
-        self.stops("CodeQL: in_progress")
+        good = self.world.runs[0]
+        for runs, words in (([], "have not run"),
+                            ([{**good, "head_sha": "b" * 40}], "have not run"),
+                            ([{**good, "event": "pull_request"}], "have not run"),
+                            ([{**good, "status": "in_progress", "conclusion": None}], "still running"),
+                            ([{**good, "conclusion": "failure"}], "did not pass"),
+                            ([{**good, "conclusion": "cancelled", "run_number": 6}, good], "did not pass")):
+            self.world.runs = runs
+            self.stops(words)
         self.assertEqual(self.sent(), [])
+
+    def test_github_must_have_the_same_main(self):
+        for place in ("ahead", "behind", "diverged"):
+            self.world.place = place
+            self.stops("Wait for the sync")
+        self.world.fail = "/compare/"
+        self.stops("Wait for the sync")
+        self.assertEqual(self.sent(), [])
+
+    def test_codeql_is_told_but_does_not_stop(self):
+        self.world.others[0]["conclusion"] = "failure"
+        self.assertIn("does not stop the release: CodeQL: failure", self.publish("--dry-run"))
+
+    def by_hand(self):
+        file = self.root.parent / "from-console.apk"
+        with zipfile.ZipFile(file, "w") as z:
+            z.writestr("classes.dex", self.world.apk_code)
+        return str(file)
+
+    def test_an_apk_by_hand_never_calls_google(self):
+        (self.config / "play-service-account").unlink()
+        (self.root / "android/key.properties").unlink()
+        self.world.main, self.world.place = "b" * 40, "ahead"  # main has moved on
+        file = self.by_hand()
+        self.assertIn("Nothing was sent", self.publish("--apk", file, "--dry-run"))
+        self.assertEqual(self.sent(), [])
+        self.world.fail = "release upload"
+        self.stops("dead", "--apk", file)
+        self.assertIn(f"will point to {COMMIT}", self.publish("--apk", file))
+        self.assertEqual(self.world.files, ["mukihylly-0.2.1.apk", "mukihylly-0.2.1.apk.sha256"])
+        self.assertFalse(self.world.release["draft"])
+        self.assertEqual([c for c in self.world.log if "google" in c or "gcloud" in c or "build_aab" in c], [])
+
+    def test_an_apk_by_hand_gets_the_same_checks(self):
+        for field, value, words in (("apk_code", b"..Lcom/pairip/licensecheck/X;", "installer check"),
+                                    ("apk_version", "2025", "is not 0.2.1"),
+                                    ("signed", "ff" * 32, "not signed with")):
+            with self.subTest(field):
+                self.setUp()
+                setattr(self.world, field, value)
+                self.stops(words, "--apk", self.by_hand())
+                self.assertEqual(self.sent(), [])
+        self.setUp()
+        file = self.by_hand()
+        self.stops("no file", "--apk", file + "x")
+        (self.config / "releases").mkdir()
+        (self.config / "releases/2026.json").write_text(json.dumps({"commit": "b" * 40, "sha256": "x"}))
+        self.stops("was built from bbbbbbbb", "--apk", file)
+        (self.config / "releases/2026.json").unlink()
+        (self.config / "play-certificate").write_text("AB:CD")
+        self.stops("not a SHA-256 fingerprint", "--apk", file)
 
     def test_version_must_be_new(self):
         self.world.bundles[2030] = "newer"
@@ -262,6 +312,7 @@ class PublishTest(unittest.TestCase):
         self.world.fail = ":download"
         self.stops("dead")
         self.world.main = "b" * 40
+        self.world.place = "ahead"
         self.publish()
         self.assertFalse(self.world.release["draft"])
 
@@ -309,7 +360,7 @@ class PublishTest(unittest.TestCase):
         self.stops("Write what is new")
 
     def test_open_secret_file_is_refused(self):
-        (self.config / "forgejo-read.token").chmod(0o644)
+        (self.config / "play-service-account").chmod(0o644)
         self.stops("chmod 600")
 
 

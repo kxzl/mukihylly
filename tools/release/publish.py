@@ -3,13 +3,13 @@
 
     tools/release/publish.py --dry-run   check, show the plan, send nothing
     tools/release/publish.py             do it; run it again after a stop, it goes on where it was
+    tools/release/publish.py --apk FILE  only GitHub, with the APK downloaded by hand from the Play Console
 
 Only the closed track is possible here, never production. Setup, daily use and undo:
 docs/release.md. Python standard library only.
 """
 
 import argparse
-import fnmatch
 import hashlib
 import json
 import os
@@ -28,7 +28,7 @@ CONFIG = Path.home() / ".config" / "mukihylly-release"
 PACKAGE = "no.slob.mukihylly"
 TRACK = "alpha"  # the closed test; publish() refuses any other
 GITHUB = "kxzl/mukihylly"
-FORGEJO = "https://git.k8s.slob.no/api/v1/repos/mukihylly/mukihylly"
+WORKFLOW = "check.yml"  # in .github/workflows; must pass on main
 PLAY = "https://androidpublisher.googleapis.com"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 LANGUAGES = ("en-US", "no-NO")
@@ -138,49 +138,55 @@ def read_record(code):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def check_source(code):
-    """The checkout is exactly main, with nothing changed. Returns the commit."""
+def check_source(code, by_hand):
+    """The checkout is exactly main, with nothing changed. Returns (commit, may main be further on)."""
     run(["git", "fetch", "--quiet", "origin", "main"])
     if run(["git", "status", "--porcelain"]).strip():
         raise Stop("There are files here that are not committed. Use a clean checkout of main.")
     commit = run(["git", "rev-parse", "HEAD"]).strip()
-    # A version that was begun may be finished after main has moved on.
-    begun = read_record(code).get("commit") == commit
+    # A version that was begun, or sent to Google by hand, may be finished after main has moved on.
+    record = read_record(code)
+    if by_hand and record and record["commit"] != commit:
+        raise Stop(f"Version code {code} was built from {record['commit'][:8]}. "
+                   f"Run: git checkout --detach {record['commit']}")
+    begun = by_hand or record.get("commit") == commit
     if begun:
         run(["git", "merge-base", "--is-ancestor", commit, "origin/main"])
     elif commit != run(["git", "rev-parse", "origin/main"]).strip():
         raise Stop("This is not the newest main. Run: git fetch origin && git checkout --detach origin/main")
-    return commit
+    return commit, begun
 
 
-def check_forgejo(commit):
-    """Every required check on main has passed for this very commit."""
-    token = "token " + secret("forgejo-read.token")
-    branch = http("GET", f"{FORGEJO}/branches/main", token)
-    found = http("GET", f"{FORGEJO}/commits/{commit}/status?limit=50", token).get("statuses") or []
-    # "test (pull_request)" and "test (push)" are the same check.
-    plain = lambda context: re.sub(r" \((push|pull_request)\)$", "", context)
-    states = {plain(s["context"]): s["status"] for s in found}
-    if not states:
-        raise Stop(f"No checks have run on the server for {commit[:8]}. Nothing says that it works.")
-    bad = [f"{c}: {s}" for c, s in states.items() if s not in ("success", "skipped")]
-    required = [plain(c) for c in branch.get("status_check_contexts") or []]
-    bad += [f"{want}: has not passed" for want in required
-            if not any(s == "success" and fnmatch.fnmatch(c, want) for c, s in states.items())]
-    if bad or "success" not in states.values():
-        raise Stop("Checks are not all green: " + (", ".join(bad) or "all were skipped"))
-
-
-def check_github(commit):
-    """GitHub has the commit, and no check there is running or has failed."""
+def check_github(commit, begun):
+    """GitHub's main has this commit, and its own checks have passed for exactly this commit."""
+    # "identical": it is GitHub's newest main. "ahead": main has moved on since.
+    wait = f"GitHub's main does not have {commit[:8]} as its newest yet. Wait for the sync, then try again."
     try:
-        out = run(["gh", "api", f"repos/{GITHUB}/commits/{commit}/check-runs?per_page=100"])
+        place = json.loads(run(["gh", "api", f"repos/{GITHUB}/compare/{commit}...main?per_page=1"]))["status"]
     except Stop as e:
-        raise Stop(f"GitHub does not have {commit[:8]} yet. Wait for the sync, then try again.\n{e}") from None
-    bad = [f"{c['name']}: {c['conclusion'] or c['status']}" for c in json.loads(out)["check_runs"]
-           if c["conclusion"] not in ("success", "neutral", "skipped")]
-    if bad:
-        raise Stop("Checks on GitHub are not all green: " + ", ".join(bad))
+        raise Stop(f"{wait}\n{e}") from None
+    if place != "identical" and not (begun and place == "ahead"):
+        raise Stop(wait)
+
+    # The whole workflow counts, so a job can get another name. Only runs on main: a pull request from
+    # anyone can start the workflow too.
+    found = json.loads(run(["gh", "api",
+                            f"repos/{GITHUB}/actions/workflows/{WORKFLOW}/runs?head_sha={commit}&branch=main"]))
+    runs = [r for r in found["workflow_runs"] if r["head_sha"] == commit and r["event"] in ("push", "workflow_dispatch")]
+    if not runs:
+        raise Stop(f"The checks ({WORKFLOW}) have not run on GitHub for {commit[:8]}. Nothing says that it works.")
+    last = max(runs, key=lambda r: r["run_number"])
+    if last["status"] != "completed":
+        raise Stop(f"The checks are still running: {last['html_url']}")
+    if last["conclusion"] != "success":
+        raise Stop(f"The checks did not pass ({last['conclusion']}): {last['html_url']}")
+
+    # CodeQL and the like are worth a look, but do not stop a release.
+    others = json.loads(run(["gh", "api", f"repos/{GITHUB}/commits/{commit}/check-runs?per_page=100"]))["check_runs"]
+    for check in others:
+        if check["conclusion"] not in ("success", "neutral", "skipped"):
+            say(f"Look at this, it does not stop the release: {check['name']}: "
+                f"{check['conclusion'] or check['status']} {check['html_url']}")
 
 
 def github_release(tag):
@@ -321,6 +327,14 @@ def check_apk(apk, name, code, certificate):
         raise Stop("The APK is not signed with the key that Google Play names. It was not put on GitHub.")
 
 
+def google_certificate():
+    """The fingerprint of Google's app signing key, copied by the owner from the Play Console."""
+    text = secret("play-certificate").replace(":", "").lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", text):
+        raise Stop(f"{CONFIG / 'play-certificate'} is not a SHA-256 fingerprint (32 pairs like AB:12).")
+    return text
+
+
 def github_notes(name, notes, apk_name, digest, certificate):
     return f"""## Norsk
 
@@ -450,16 +464,30 @@ def main(argv=None):
     parser.add_argument("--draft", action="store_true", help="only make a draft on Google Play, for a first try")
     parser.add_argument("--cancel-review", action="store_true",
                         help="replace a version that Google is still reviewing")
+    parser.add_argument("--apk", type=Path, metavar="FILE",
+                        help="only make the GitHub release, from the universal APK of the Play Console")
     options = parser.parse_args(argv)
+    if options.apk and (options.draft or options.cancel_review):
+        parser.error("--apk does not talk to Google Play, so --draft and --cancel-review do not go with it")
 
     name, code = version()
     tag = f"v{name}"
     notes = read_notes(name)
-    commit = check_source(code)
-    check_forgejo(commit)
-    check_github(commit)
+    commit, begun = check_source(code, bool(options.apk))
+    check_github(commit, begun)
     release = check_tag(tag, commit)
     say(f"{name} ({code}) from {commit[:8]}: main is clean and its checks are green.")
+    if options.apk:
+        if not options.apk.is_file():
+            raise Stop(f"There is no file {options.apk}.")
+        certificate = google_certificate()
+        check_apk(options.apk, name, code, certificate)
+        say(f"The APK is {name} ({code}), has Google's signature and no installer check.\n"
+            f"{tag} will point to {commit}. That must be the code the bundle was built from: "
+            "the file cannot tell.")
+        if options.dry_run:
+            say(f"A real run would now make the release {tag} on github.com/{GITHUB}. Nothing was sent.")
+            return
 
     if options.dry_run:
         say(f"\nA real run would now:\n"
@@ -478,15 +506,21 @@ def main(argv=None):
     if release and not release["draft"]:
         say(f"Already published: {release['html_url']}")
         return
-    if not (ROOT / "android/key.properties").exists():
-        raise Stop("android/key.properties is not in this checkout, so the bundle cannot be signed.")
+    if not options.apk and not (ROOT / "android/key.properties").exists():
+        raise Stop("android/key.properties is not in this checkout, so the bundle cannot be signed. "
+                   "It is in the worktree 'release' (docs/release.md).")
     work = ROOT / "build" / "publish" / str(code)
     work.mkdir(parents=True, exist_ok=True)
-    play = Play()
-    to_play(play, name, code, notes, commit, work, options)
-    if options.draft:
-        return
-    apk, certificate = fetch_apk(play, name, code, work)
+    if options.apk:
+        apk = work / f"mukihylly-{name}.apk"
+        if options.apk.resolve() != apk.resolve():
+            shutil.copyfile(options.apk, apk)
+    else:
+        play = Play()
+        to_play(play, name, code, notes, commit, work, options)
+        if options.draft:
+            return
+        apk, certificate = fetch_apk(play, name, code, work)
     to_github(tag, name, notes, commit, apk, certificate, release, work)
     say(f"Published: https://github.com/{GITHUB}/releases/tag/{tag}")
 

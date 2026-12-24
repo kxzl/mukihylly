@@ -14,7 +14,6 @@ import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
-import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 
@@ -175,7 +174,6 @@ Future<(FakeBackup, BackupStatus)> pumpLate(
   WidgetTester tester,
   LatePick? late, {
   Object? inspectError,
-  FolderCopyPlatform platform = const NoFolderCopy(),
 }) async {
   final backup = FakeBackup(
     store: fakeCollection(
@@ -192,24 +190,12 @@ Future<(FakeBackup, BackupStatus)> pumpLate(
       collection: backup.store,
       backup: backup,
       backupStatus: status,
-      autoCopy: AutoCopyService(
-        backup: backup,
-        status: status,
-        platform: platform,
-      ),
+      autoCopy: AutoCopyService(backup: backup, status: status),
     ),
   );
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
   return (backup, status);
-}
-
-/// A folder that takes no copy.
-class _FullFolder extends NoFolderCopy {
-  const _FullFolder();
-
-  @override
-  Future<bool> stillAllowed(String uri) async => true;
 }
 
 void main() {
@@ -338,11 +324,11 @@ void main() {
       final (_, status) = await pumpLate(
         tester,
         const LateFolder(PickedFolder('content://tree/x', 'Copies')),
-        platform: const _FullFolder(),
       );
       expect(status.folder, 'content://tree/x');
+      // The folder of this test takes nothing.
       expect(find.text(Strings.copySaved), findsNothing);
-      expect(find.byType(StickyNoteToast), findsOneWidget);
+      expect(find.text(Strings.copyProblemLost), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });

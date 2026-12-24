@@ -22,7 +22,16 @@ import 'mug_picture.dart';
 /// It takes the room of a [MugPicture] of the same [size], so nothing moves
 /// when the mug is marked. Decoration: the caller says the name.
 class MissingMug extends StatefulWidget {
-  const MissingMug({super.key, required this.mug, required this.size});
+  const MissingMug({
+    super.key,
+    required this.mug,
+    required this.size,
+    this.slotRoom = PencilPopUp.mugSlotRoom,
+  });
+
+  /// Room under a cut-out for its slot line. 0 on a plank whose mugs stand
+  /// in no slot (Overview), so the missing ones stand like the others.
+  final double slotRoom;
 
   final Mug mug;
 
@@ -145,7 +154,7 @@ class _MissingMugState extends State<MissingMug> {
     final Rect box;
     final List<List<Offset>> lines;
     if (source.cutout) {
-      final side = size - PencilPopUp.mugSlotRoom;
+      final side = size - widget.slotRoom;
       box = Rect.fromLTWH((size - side) / 2, 0, side, side);
       lines = [
         for (final ring in rings ?? const <List<Offset>>[])

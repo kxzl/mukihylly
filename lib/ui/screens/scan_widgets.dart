@@ -270,7 +270,8 @@ class _Viewfinder extends StatelessWidget {
 
 /// The status pill, the strip of likely mugs and the controls: a small gallery
 /// button, the shutter, the fake badge. The pill and the strip scroll when
-/// they do not fit; the shutter and Gallery always show.
+/// they do not fit; the shutter and Gallery always show. While the camera gets
+/// ready, "Find by name" always shows too, and the pill's text scrolls.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.busy,
@@ -368,13 +369,15 @@ class _Controls extends StatelessWidget {
     final gap = compact ? AppSpacing.xs : AppSpacing.s;
     // And on a narrow screen Gallery goes under them, in the same scroll.
     final galleryScrolls = compact && _isNarrow(context);
+    // Not while the likely mugs show: the camera is ready then.
+    final find = onFindByName;
     return Padding(
       padding: EdgeInsets.only(bottom: compact ? AppSpacing.s : AppSpacing.l),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         spacing: gap,
         children: [
-          if (status != null || strip.isNotEmpty)
+          if (find == null && (status != null || strip.isNotEmpty))
             Flexible(
               child: ScrollsIfTall(
                 child: Column(
@@ -384,16 +387,6 @@ class _Controls extends StatelessWidget {
                     ?undo,
                     if (status case (final String text, final bool working))
                       _Pill(text: text, working: working),
-                    if (onFindByName case final VoidCallback find)
-                      PencilButton(
-                        key: const ValueKey('scan-find'),
-                        glyph: PencilGlyph.search,
-                        // With no shutter this is the main button.
-                        primary: shoot == null,
-                        maxLines: 3,
-                        onPressed: find,
-                        label: Strings.addListTitle,
-                      ),
                     if (strip.isNotEmpty)
                       _Strip(
                         mugs: strip,
@@ -407,6 +400,22 @@ class _Controls extends StatelessWidget {
                 ),
               ),
             ),
+          if (find != null) ...[
+            // The card keeps its edges; only its words scroll.
+            if (status case (final String text, final bool working))
+              Flexible(
+                child: _Pill(text: text, working: working, scrolls: true),
+              ),
+            PencilButton(
+              key: const ValueKey('scan-find'),
+              glyph: PencilGlyph.search,
+              // With no shutter this is the main button.
+              primary: shoot == null,
+              maxLines: 3,
+              onPressed: find,
+              label: Strings.addListTitle,
+            ),
+          ],
           if (stacked || shoot == null) ...[
             ?badge,
             if (shoot != null) shutter,
@@ -446,13 +455,25 @@ class _Controls extends StatelessWidget {
 /// The status line of the live view: a hint ("Fit a mug in the outline"),
 /// "Hold still", "Looking...", or why the last photo added nothing.
 class _Pill extends StatelessWidget {
-  const _Pill({required this.text, required this.working});
+  const _Pill({
+    required this.text,
+    required this.working,
+    this.scrolls = false,
+  });
 
   final String text;
   final bool working;
 
+  /// True when the card may get less height than its text needs.
+  final bool scrolls;
+
   @override
   Widget build(BuildContext context) {
+    final words = Text(
+      text,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium,
+    );
     return Semantics(
       liveRegion: true,
       child: PrintedPanel(
@@ -463,15 +484,20 @@ class _Pill extends StatelessWidget {
               ? 'scan-hint'
               : 'scan-notice',
         ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.m,
+        // When the words scroll, the margin at the sides scrolls with them: the
+        // bar stands in it, clear of the letters.
+        padding: EdgeInsets.symmetric(
+          horizontal: scrolls ? 0 : AppSpacing.m,
           vertical: AppSpacing.s,
         ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+        child: scrolls
+            ? ScrollsIfTall(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+                  child: words,
+                ),
+              )
+            : words,
       ),
     );
   }

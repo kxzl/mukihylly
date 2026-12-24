@@ -12,7 +12,6 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/scene_pack_scope.dart';
 import 'package:mukihylly/ui/screens/settings/scene_pack_row.dart';
 
-import '../../../helpers/answers.dart';
 import '../../../helpers/fake_scene_pack.dart';
 
 ManifestFile entry({int version = 1, int? bytes = 8100000}) => ManifestFile(
@@ -73,59 +72,44 @@ void main() {
 
   Finder text(String value) => find.text(value);
 
-  testWidgets('offered: free, the size and a Download button', (tester) async {
+  final get = find.byKey(const ValueKey('settings-scenes-get'));
+
+  testWidgets('offered: why, and the size on the button', (tester) async {
     await pumpRow(tester, held: HeldRefresh.withScenes(entry()));
 
     expect(text(Strings.scenePackTitle), findsOneWidget);
-    expect(text('Free, not downloaded (8.1 MB)'), findsOneWidget);
-    expect(text(Strings.picturesDownloadButton), findsOneWidget);
-    expect(text(Strings.picturesRemoveButton), findsNothing);
+    expect(text(Strings.scenesWhy), findsOneWidget);
+    expect(text(Strings.scenesGet('8.1 MB')), findsOneWidget);
   });
 
-  testWidgets('no manifest, or one without a pack: nothing to press', (
-    tester,
-  ) async {
+  testWidgets('no manifest, or one without a pack: Try again', (tester) async {
     await pumpRow(tester);
     expect(text(Strings.scenePackNotDownloadedNoSize), findsOneWidget);
-    expect(find.byType(PencilButton), findsNothing);
+    expect(text(Strings.scanRetry), findsOneWidget);
+    expect(get, findsNothing);
 
     await pumpRow(tester, held: HeldRefresh.withScenes(null));
-    expect(find.byType(PencilButton), findsNothing);
+    expect(text(Strings.scanRetry), findsOneWidget);
+    expect(get, findsNothing);
   });
 
   testWidgets('the image kill switch does not hide the scene pack', (
     tester,
   ) async {
     await pumpRow(tester, held: HeldRefresh.withScenes(entry(), images: false));
-    expect(text(Strings.picturesDownloadButton), findsOneWidget);
+    expect(get, findsOneWidget);
   });
 
-  testWidgets('Download asks first, with the size', (tester) async {
+  testWidgets('one tap starts it', (tester) async {
     await pumpRow(tester, held: HeldRefresh.withScenes(entry()));
 
-    await tester.tap(text(Strings.picturesDownloadButton));
+    await tester.tap(get);
     await tester.pumpAndSettle();
-    expect(text(Strings.scenePackDownloadAskTitle), findsOneWidget);
-    expect(text(Strings.scenePackDownloadAsk('8.1 MB')), findsOneWidget);
-    expectAnswers(
-      tester,
-      red: Strings.picturesDownloadButton,
-      white: Strings.dialogCancel,
-      no: Strings.dialogCancel,
-    );
-    expect(pack.downloads, 0);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(PencilNoteDialog),
-        matching: text(Strings.picturesDownloadButton),
-      ),
-    );
-    await tester.pumpAndSettle();
+    expect(find.byType(PencilNoteDialog), findsNothing);
     expect(pack.downloads, 1);
   });
 
-  testWidgets('Downloading shows the percent and Cancel', (tester) async {
+  testWidgets('Downloading shows the percent and Stop', (tester) async {
     await pumpRow(
       tester,
       held: HeldRefresh.withScenes(entry()),
@@ -136,49 +120,28 @@ void main() {
       ),
     );
     expect(text('Downloading 50%'), findsOneWidget);
-    await tester.tap(text(Strings.picturesCancelButton));
+    await tester.tap(text(Strings.downloadStop));
     expect(pack.cancels, 1);
   });
 
-  testWidgets('Downloaded: says where the scenes are, Remove asks first', (
-    tester,
-  ) async {
+  testWidgets('Downloaded: says where the scenes are', (tester) async {
     await pumpRow(
       tester,
       held: HeldRefresh.withScenes(entry()),
       state: const ImagePackState(installedVersion: 1),
     );
     expect(text(Strings.scenePackDownloaded), findsOneWidget);
-    expect(text(Strings.picturesDownloadButton), findsNothing);
-
-    await tester.tap(text(Strings.picturesRemoveButton));
-    await tester.pumpAndSettle();
-    expect(text(Strings.scenePackRemoveAskTitle), findsOneWidget);
-    expectAnswers(
-      tester,
-      red: Strings.dialogCancel,
-      white: Strings.picturesRemoveButton,
-      no: Strings.dialogCancel,
-    );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(PencilNoteDialog),
-        matching: text(Strings.picturesRemoveButton),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(pack.removes, 1);
+    expect(find.byType(PencilButton), findsNothing);
   });
 
-  testWidgets('a higher pack version offers Update', (tester) async {
+  testWidgets('a higher pack version offers the new scenes', (tester) async {
     await pumpRow(
       tester,
       held: HeldRefresh.withScenes(entry(version: 2)),
       state: const ImagePackState(installedVersion: 1),
     );
-    expect(text('Update available (8.1 MB)'), findsOneWidget);
-    expect(text(Strings.picturesUpdateButton), findsOneWidget);
-    expect(text(Strings.picturesRemoveButton), findsOneWidget);
+    expect(text(Strings.scenesNew), findsOneWidget);
+    expect(text(Strings.scenesGetNew('8.1 MB')), findsOneWidget);
   });
 
   testWidgets('a failed download shows its line', (tester) async {

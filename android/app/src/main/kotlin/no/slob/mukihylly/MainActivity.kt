@@ -2,6 +2,8 @@ package no.slob.mukihylly
 
 import android.graphics.Bitmap
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -51,6 +53,7 @@ class MainActivity : FlutterActivity() {
                     "openAppSettings" -> result.success(openAppSettings())
                     "highContrastText" -> result.success(highContrastText())
                     "displayRotation" -> result.success(displayRotation())
+                    "isActiveNetworkMetered" -> result.success(isActiveNetworkMetered())
                     else -> result.notImplemented()
                 }
             }
@@ -93,6 +96,17 @@ class MainActivity : FlutterActivity() {
         true
     } catch (e: Exception) {
         false
+    }
+
+    /**
+     * True when the connection in use may cost money, null when the phone cannot say. With no
+     * connection at all Android answers "metered", so that case is null: there is nothing to ask.
+     */
+    private fun isActiveNetworkMetered(): Boolean? = try {
+        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (connectivity.activeNetwork == null) null else connectivity.isActiveNetworkMetered
+    } catch (e: Exception) {
+        null
     }
 
     /** How far the screen is turned from the device's natural way, in degrees, for the camera. */

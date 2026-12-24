@@ -42,6 +42,9 @@ class MugPicture extends StatefulWidget {
     this.colour = false,
   });
 
+  /// How long the drawing takes to change to the picture that just arrived.
+  static const Duration arrivalFade = Duration(milliseconds: 300);
+
   /// How many placeholder colours there are ([placeholderColors]).
   static const int placeholderColorCount = 6;
 
@@ -162,6 +165,13 @@ class _MugPictureState extends State<MugPicture> {
   (String, int, bool)? _photo;
   bool _owned = false;
 
+  /// The last build drew the mug: there was no picture of it.
+  bool _drew = false;
+  int? _arrivals;
+
+  /// The picture arrived while the drawing stood here.
+  bool _arrived = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -179,6 +189,8 @@ class _MugPictureState extends State<MugPicture> {
   void didUpdateWidget(MugPicture old) {
     super.didUpdateWidget(old);
     if (old.mug.id != widget.mug.id) {
+      _drew = false;
+      _arrived = false;
       final entry = _store?.value.entryOf(widget.mug.id);
       _photo = _read(entry);
       _owned = entry?.mark == Mark.owned;
@@ -235,8 +247,16 @@ class _MugPictureState extends State<MugPicture> {
       ownCutout: ownCutout,
     );
     final image = source.image;
+    final arrivals = CatalogImagesScope.maybeOf(context)?.arrivals;
+    if (image == null) {
+      _arrived = false;
+    } else if (_drew && arrivals != _arrivals) {
+      _arrived = true;
+    }
+    _drew = image == null;
+    _arrivals = arrivals;
     if (image != null) {
-      return MugImage(
+      final picture = MugImage(
         image: image,
         cutout: source.cutout,
         foot: source.foot,
@@ -244,7 +264,25 @@ class _MugPictureState extends State<MugPicture> {
         size: widget.size,
         print: widget.dieCut,
       );
+      if (!_arrived) return picture;
+      return _Arrival(
+        key: ValueKey(widget.mug.id),
+        drawing: _drawing(context),
+        picture: picture,
+        provider: MugImage.providerFor(
+          image,
+          size: widget.size,
+          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          cutout: source.cutout,
+          print: widget.dieCut,
+          foot: source.foot,
+        ),
+      );
     }
+    return _drawing(context);
+  }
+
+  Widget _drawing(BuildContext context) {
     final custom = widget.placeholder;
     if (custom != null) return custom(context);
     return _PlaceholderMug(
@@ -254,6 +292,102 @@ class _MugPictureState extends State<MugPicture> {
       dieCut: widget.dieCut,
     );
   }
+}
+
+/// The picture coming in over the drawing, once: a short cross-fade on
+/// opacity only, started when the picture is decoded. A mug that is not on the
+/// screen, and every mug under reduced motion, changes at once.
+class _Arrival extends StatefulWidget {
+  const _Arrival({
+    super.key,
+    required this.drawing,
+    required this.picture,
+    required this.provider,
+  });
+
+  final Widget drawing;
+  final Widget picture;
+
+  /// What [picture] loads.
+  final ImageProvider provider;
+
+  @override
+  State<_Arrival> createState() => _ArrivalState();
+}
+
+class _ArrivalState extends State<_Arrival>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: MugPicture.arrivalFade,
+  );
+  late final Animation<double> _out = ReverseAnimation(_fade);
+  ImageStream? _stream;
+  late final ImageStreamListener _listener = ImageStreamListener((info, _) {
+    info.dispose();
+    _decoded();
+  }, onError: (_, _) => _decoded());
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fade.addStatusListener((status) {
+      if (status.isCompleted && mounted) setState(() => _done = true);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  void _start() {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    final seen =
+        box is RenderBox &&
+        box.hasSize &&
+        (box.localToGlobal(Offset.zero) & box.size).overlaps(
+          Offset.zero & MediaQuery.sizeOf(context),
+        );
+    if (!seen ||
+        !TickerMode.valuesOf(context).enabled ||
+        AppMotion.of(context).reduced) {
+      setState(() => _done = true);
+      return;
+    }
+    _stream = widget.provider.resolve(createLocalImageConfiguration(context))
+      ..addListener(_listener);
+  }
+
+  void _decoded() {
+    _stream?.removeListener(_listener);
+    _stream = null;
+    if (mounted) _fade.forward();
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.center,
+    clipBehavior: Clip.none,
+    children: [
+      if (!_done)
+        FadeTransition(
+          key: const ValueKey('arrival-drawing'),
+          opacity: _out,
+          child: widget.drawing,
+        ),
+      FadeTransition(
+        key: const ValueKey('arrival-picture'),
+        opacity: _done ? kAlwaysCompleteAnimation : _fade,
+        child: widget.picture,
+      ),
+    ],
+  );
 }
 
 /// The cut-paper mug of a mug with no picture: the same colour, shape and

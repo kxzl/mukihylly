@@ -12,7 +12,6 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/recognition_files_scope.dart';
 import 'package:mukihylly/ui/screens/settings/quick_scan_row.dart';
 
-import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
 
 final String hash = 'cd' * 32;
@@ -85,35 +84,39 @@ void main() {
     );
   }
 
-  testWidgets('not downloaded: size and a Download button that asks first', (
+  final get = find.byKey(const ValueKey('settings-camera-get'));
+
+  RecognitionState installed() => RecognitionState(
+    hasModel: true,
+    hasVectors: true,
+    modelSha: hash,
+    vectorsSha: hash,
+  );
+
+  testWidgets('not downloaded: the size on the button, one tap starts', (
     tester,
   ) async {
     await pumpRow(tester, held: manifest());
 
-    expect(find.text('Not downloaded (25.3 MB)'), findsOneWidget);
-    await tester.tap(find.text(Strings.picturesDownloadButton));
+    expect(find.text(Strings.cameraWhy), findsOneWidget);
+    expect(find.text(Strings.cameraGet('25.3 MB')), findsOneWidget);
+    await tester.tap(get);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.quickScanDownloadAskTitle), findsOneWidget);
-    expect(files.downloads, 0);
-    expectAnswers(
-      tester,
-      red: Strings.picturesDownloadButton,
-      white: Strings.dialogCancel,
-      no: Strings.dialogCancel,
-    );
-    await tester.tap(find.text(Strings.picturesDownloadButton).last);
-    await tester.pumpAndSettle();
+    expect(find.byType(PencilNoteDialog), findsNothing);
     expect(files.downloads, 1);
   });
 
-  testWidgets('a manifest with no files offers nothing', (tester) async {
+  testWidgets('no files in the list: says so and offers Try again', (
+    tester,
+  ) async {
     await pumpRow(tester, held: manifest(files: false));
 
-    expect(find.text(Strings.quickScanUnavailable), findsOneWidget);
-    expect(find.byType(PencilButton), findsNothing);
+    expect(find.text(Strings.picturesState), findsOneWidget);
+    expect(find.text(Strings.scanRetry), findsOneWidget);
+    expect(get, findsNothing);
   });
 
-  testWidgets('downloading shows the percent and Cancel', (tester) async {
+  testWidgets('downloading shows the percent and Stop', (tester) async {
     await pumpRow(
       tester,
       held: manifest(),
@@ -125,49 +128,25 @@ void main() {
     );
 
     expect(find.text('Downloading 50%'), findsOneWidget);
-    await tester.tap(find.text(Strings.picturesCancelButton));
+    await tester.tap(find.text(Strings.downloadStop));
     expect(files.cancels, 1);
   });
 
-  testWidgets('installed and current: Downloaded and Remove', (tester) async {
-    await pumpRow(
-      tester,
-      held: manifest(),
-      state: RecognitionState(
-        hasModel: true,
-        hasVectors: true,
-        modelSha: hash,
-        vectorsSha: hash,
-      ),
-    );
+  testWidgets('installed and current: a tick and no button', (tester) async {
+    await pumpRow(tester, held: manifest(), state: installed());
 
-    expect(find.text(Strings.quickScanDownloaded), findsOneWidget);
-    expect(find.text(Strings.picturesRemoveButton), findsOneWidget);
-    expect(find.text(Strings.picturesDownloadButton), findsNothing);
-
-    await tester.tap(find.text(Strings.picturesRemoveButton));
-    await tester.pumpAndSettle();
-    expectAnswers(
-      tester,
-      red: Strings.dialogCancel,
-      white: Strings.picturesRemoveButton,
-      no: Strings.dialogCancel,
-    );
+    expect(find.text(Strings.scanReady), findsOneWidget);
+    expect(find.byType(PencilButton), findsNothing);
   });
 
-  testWidgets('new vectors in the manifest show an update', (tester) async {
+  testWidgets('new vectors in the manifest offer them', (tester) async {
     await pumpRow(
       tester,
       held: manifest(vectorsHash: 'ab' * 32),
-      state: RecognitionState(
-        hasModel: true,
-        hasVectors: true,
-        modelSha: hash,
-        vectorsSha: hash,
-      ),
+      state: installed(),
     );
 
-    expect(find.text('Update available (500 KB)'), findsOneWidget);
-    expect(find.text(Strings.picturesUpdateButton), findsOneWidget);
+    expect(find.text(Strings.cameraNew), findsOneWidget);
+    expect(find.text(Strings.cameraGetNew('500 KB')), findsOneWidget);
   });
 }

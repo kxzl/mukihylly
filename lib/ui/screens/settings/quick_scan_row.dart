@@ -1,17 +1,16 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../../data/recognition_repository.dart';
 import '../../../data/recognition_state.dart';
 import '../../../strings.dart';
 import '../../catalog_refresh_scope.dart';
-import '../../pencil/pencil.dart';
 import '../../recognition_files_scope.dart';
-import 'note_row.dart';
+import '../../widgets/download_block.dart';
+import 'download_row.dart';
 
 /// The "What the camera needs" row of Settings: the model and vectors of the
-/// quick scan. Download, Update and Remove ask first. Only this row rebuilds while
-/// a download progresses.
+/// quick scan. One tap gets them or what is new. Only this row rebuilds while a
+/// download progresses.
 class QuickScanRow extends StatelessWidget {
   const QuickScanRow({super.key});
 
@@ -21,93 +20,35 @@ class QuickScanRow extends StatelessWidget {
     final manifest = CatalogRefreshScope.of(context).manifest;
     final state = files.value;
     final view = quickScanView(state, manifest);
-    final size = quickScanBytes(state, manifest);
-    final sized = size == null ? null : Strings.fileSize(size);
-
-    return NoteRow(
+    final bytes = quickScanBytes(state, manifest);
+    final size = bytes == null ? null : Strings.fileSize(bytes);
+    final update = view == QuickScanView.updateAvailable;
+    return DownloadRow(
       title: Strings.quickScanTitle,
-      state: switch (view) {
-        QuickScanView.unavailable => Strings.quickScanUnavailable,
-        QuickScanView.notDownloaded =>
-          sized == null
-              ? Strings.picturesState
-              : Strings.quickScanNotDownloaded(sized),
-        QuickScanView.downloading =>
-          state.percent == null
-              ? Strings.quickScanDownloadingNoSize
-              : Strings.quickScanDownloading(state.percent!),
-        QuickScanView.downloaded => Strings.quickScanDownloaded,
-        QuickScanView.updateAvailable =>
-          sized == null
-              ? Strings.picturesUpdateAvailableNoSize
-              : Strings.quickScanUpdateAvailable(sized),
-      },
-      error: state.error,
-      actions: [
-        if (view == QuickScanView.notDownloaded ||
-            view == QuickScanView.updateAvailable)
-          PencilButton(
-            onPressed: () => _askDownload(
-              context,
-              files,
-              sized,
-              update: view == QuickScanView.updateAvailable,
+      child: view == QuickScanView.unavailable
+          ? ListMissing(id: 'settings-camera', state: Strings.picturesState)
+          : DownloadBlock(
+              id: 'settings-camera',
+              downloading: view == QuickScanView.downloading,
+              percent: state.percent,
+              onStop: files.cancel,
+              line: update ? Strings.cameraNew : Strings.cameraWhy,
+              problem: downloadProblem(state.failure) ?? state.error,
+              done: view == QuickScanView.downloaded ? Strings.scanReady : null,
+              get: switch (view) {
+                QuickScanView.notDownloaded =>
+                  size == null
+                      ? Strings.cameraGetNoSize
+                      : Strings.cameraGet(size),
+                QuickScanView.updateAvailable =>
+                  size == null
+                      ? Strings.cameraGetNewNoSize
+                      : Strings.cameraGetNew(size),
+                _ => null,
+              },
+              bytes: bytes,
+              onGet: files.download,
             ),
-            label: view == QuickScanView.updateAvailable
-                ? Strings.picturesUpdateButton
-                : Strings.picturesDownloadButton,
-          ),
-        if (view == QuickScanView.downloading)
-          PencilButton(
-            primary: false,
-            index: 1,
-            onPressed: files.cancel,
-            label: Strings.picturesCancelButton,
-          ),
-        if (state.installed && view != QuickScanView.downloading)
-          PencilButton(
-            primary: false,
-            index: 2,
-            onPressed: () => _askRemove(context, files),
-            label: Strings.picturesRemoveButton,
-          ),
-      ],
     );
-  }
-
-  Future<void> _askDownload(
-    BuildContext context,
-    RecognitionRepository files,
-    String? sized, {
-    required bool update,
-  }) async {
-    final confirmed = await showPencilConfirm(
-      context,
-      title: update
-          ? Strings.quickScanUpdateAskTitle
-          : Strings.quickScanDownloadAskTitle,
-      message: Strings.quickScanDownloadAsk(sized ?? '?'),
-      confirmLabel: update
-          ? Strings.picturesUpdateButton
-          : Strings.picturesDownloadButton,
-      cancelLabel: Strings.dialogCancel,
-      loses: false,
-    );
-    if (confirmed) files.download();
-  }
-
-  Future<void> _askRemove(
-    BuildContext context,
-    RecognitionRepository files,
-  ) async {
-    final confirmed = await showPencilConfirm(
-      context,
-      title: Strings.quickScanRemoveAskTitle,
-      message: Strings.quickScanRemoveAsk,
-      confirmLabel: Strings.picturesRemoveButton,
-      cancelLabel: Strings.dialogCancel,
-      loses: true,
-    );
-    if (confirmed) files.remove();
   }
 }

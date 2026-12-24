@@ -19,6 +19,7 @@ import '../pencil/pencil.dart';
 import '../recognition_files_scope.dart';
 import '../recognition_scope.dart';
 import '../routes.dart';
+import '../widgets/download_block.dart';
 import '../widgets/sub_page.dart';
 import 'scan_screen.dart';
 
@@ -56,6 +57,7 @@ class _ScannerPageState extends State<ScannerPage> {
 
   /// True while a tap's work runs.
   bool _busy = false;
+  bool _asking = false;
 
   /// Counts taps on Get and Cancel: work of an earlier count is given up.
   int _run = 0;
@@ -87,6 +89,18 @@ class _ScannerPageState extends State<ScannerPage> {
     if (matcher != null) return _open();
     if (_files.value.downloading) return _get();
     if (_refresh.manifest?.model == null) await _refresh.checkNow();
+  }
+
+  /// The tap on Get: asks first on a connection that may cost money.
+  Future<void> _tapGet(int bytes) async {
+    if (_busy || _asking) return;
+    _asking = true;
+    try {
+      if (!await mayDownload(context, bytes) || !mounted) return;
+    } finally {
+      _asking = false;
+    }
+    await _get();
   }
 
   /// Gets the files and opens the camera.
@@ -225,6 +239,11 @@ class _ScannerPageState extends State<ScannerPage> {
                 child: ExcludeSemantics(child: _Line(status, strong: true)),
               ),
             if (working && !_ready) ...[
+              if (downloading && state.percent != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: DownloadStrip(percent: state.percent!),
+                ),
               _Line(Strings.scanStayNote),
               _Button(
                 key: const ValueKey('scanner-stop'),
@@ -241,7 +260,7 @@ class _ScannerPageState extends State<ScannerPage> {
                     : problem == null
                     ? Strings.scanGet
                     : Strings.scanRetry,
-                onPressed: _ready ? _openCamera : _get,
+                onPressed: _ready ? _openCamera : () => _tapGet(bytes),
               ),
             _Button(
               key: const ValueKey('scanner-find'),
@@ -286,59 +305,44 @@ class _PicturesState extends State<_Pictures> {
     final entry = refresh.manifest?.images;
     final state = pack.value;
     final installed = state.installedVersion != null;
-    final size = entry?.bytes;
-    if (installed && _asked) {
-      return Semantics(
-        container: true,
-        liveRegion: true,
-        child: _Line(Strings.picturesHere, strong: true),
-      );
-    }
-    if (installed || size == null || !refresh.imagesEnabled) {
+    final bytes = entry?.bytes;
+    if (installed
+        ? !_asked
+        : pack.restoring || bytes == null || !refresh.imagesEnabled) {
       return const SizedBox.shrink();
     }
-    final failure = state.failure;
+    final size = bytes == null ? null : Strings.fileSize(bytes);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpacing.l),
-        _Heading(Strings.picturesOfferTitle),
-        _Line(
-          Strings.picturesOfferBody(
-            // The pictures say the same size here as in Settings.
-            Strings.fileSize(size),
-            Strings.fileSize(size + widget.scannerBytes),
-          ),
-        ),
-        if (state.downloading) ...[
-          _Line(
-            state.percent == null
-                ? Strings.scanGettingNoSize
-                : Strings.picturesGetting(state.percent!),
-            strong: true,
-          ),
-          _Button(
-            key: const ValueKey('pictures-stop'),
-            label: Strings.picturesStop,
-            primary: false,
-            index: 2,
-            onPressed: pack.cancel,
-          ),
-        ] else ...[
-          if (failure != null)
-            _Line(switch (failure) {
-              DownloadFailure.offline => Strings.scanOffline,
-              DownloadFailure.noSpace => Strings.scanNoSpace,
-              DownloadFailure.other => Strings.scanFailed,
-            }, strong: true),
-          _Button(
-            key: const ValueKey('pictures-get'),
-            label: Strings.picturesOfferButton,
-            primary: false,
-            index: 2,
-            onPressed: () => _get(pack),
-          ),
+        if (!installed) ...[
+          const SizedBox(height: AppSpacing.l),
+          _Heading(Strings.picturesOfferTitle),
         ],
+        DownloadBlock(
+          id: 'pictures',
+          downloading: state.downloading,
+          percent: state.percent,
+          onStop: pack.cancel,
+          // The page says to stay, for the camera.
+          meanwhile: false,
+          wide: true,
+          line: bytes == null
+              ? null
+              : Strings.picturesOfferBody(
+                  // The pictures say the same size here as in Settings.
+                  size!,
+                  Strings.fileSize(bytes + widget.scannerBytes),
+                ),
+          problem: downloadProblem(state.failure),
+          done: installed ? Strings.picturesHere : null,
+          get: installed || size == null
+              ? null
+              : Strings.picturesGetShort(size),
+          bytes: bytes,
+          onGet: () => _get(pack),
+        ),
+        const SizedBox(height: AppSpacing.sm),
       ],
     );
   }

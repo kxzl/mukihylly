@@ -2140,7 +2140,7 @@ abstract final class Strings {
       _t('cameraWhy', 'Needed before the camera can know your mugs.');
 
   static String get cameraNew =>
-      _t('cameraNew', 'There is something newer for the camera.');
+      _t('cameraNew', 'There is an update for the camera.');
 
   static String cameraGet(String size) =>
       _f('cameraGet', 'Get what the camera needs, {size}', _unbroken(size));
@@ -2149,10 +2149,10 @@ abstract final class Strings {
       _t('cameraGetNoSize', 'Get what the camera needs');
 
   static String cameraGetNew(String size) =>
-      _f('cameraGetNew', 'Get the newer files, {size}', _unbroken(size));
+      _f('cameraGetNew', 'Get the update, {size}', _unbroken(size));
 
   static String get cameraGetNewNoSize =>
-      _t('cameraGetNewNoSize', 'Get the newer files');
+      _t('cameraGetNewNoSize', 'Get the update');
 
   /// Asked before a download on a connection that may cost money.
   static String get meteredTitle => _t('meteredTitle', 'Download now?');

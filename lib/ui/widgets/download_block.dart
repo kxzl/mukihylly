@@ -36,7 +36,8 @@ Future<bool> mayDownload(BuildContext context, int? bytes) async {
         : Strings.meteredAsk(Strings.fileSize(bytes)),
     confirmLabel: Strings.meteredYes,
     cancelLabel: Strings.meteredNo,
-    loses: false,
+    // Money is lost: red is on the safe answer.
+    loses: true,
   );
 }
 

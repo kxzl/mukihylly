@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -31,6 +32,9 @@ class FakePipeline extends PhotoPipeline {
        super(segmenter ?? FakeSegmenter.unavailable());
 
   PhotoResult result;
+
+  /// When set, `makeStandard` waits for it (a slow cut).
+  Completer<void>? hold;
   final Uint8List asItIs;
   final FakeSegmenter fakeSegmenter;
 
@@ -53,6 +57,7 @@ class FakePipeline extends PhotoPipeline {
   }) async {
     made++;
     lastSeed = seedName;
+    await hold?.future;
     return result;
   }
 

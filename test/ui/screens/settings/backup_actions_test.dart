@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/backup_platform.dart';
@@ -54,6 +56,9 @@ class FakeBackup extends BackupService {
   int saves = 0;
   int picks = 0;
 
+  /// When set, the picked file is slow to arrive.
+  Completer<File?>? fetch;
+
   @override
   Future<LatePick?> Function() get takeLate => () async {
     final pick = late;
@@ -74,7 +79,14 @@ class FakeBackup extends BackupService {
   @override
   Future<File?> Function() get pickFile => () async {
     picks++;
-    return picked;
+    final slow = fetch;
+    if (slow == null) return picked;
+    fetchingCopy.value = true;
+    try {
+      return await slow.future;
+    } finally {
+      fetchingCopy.value = false;
+    }
   };
 
   @override
@@ -174,6 +186,7 @@ Future<(FakeBackup, BackupStatus)> pumpLate(
   WidgetTester tester,
   LatePick? late, {
   Object? inspectError,
+  bool busy = false,
 }) async {
   final backup = FakeBackup(
     store: fakeCollection(
@@ -182,6 +195,7 @@ Future<(FakeBackup, BackupStatus)> pumpLate(
     inspectError: inspectError,
     late: late,
   );
+  backup.busy = busy;
   final status = BackupStatus();
   addTearDown(status.dispose);
   await tester.pumpWidget(
@@ -296,6 +310,24 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
     }
+
+    testWidgets('a file picked while another job runs waits for it', (
+      tester,
+    ) async {
+      final (backup, _) = await pumpLate(
+        tester,
+        LateOpen(() async => const _Path('late.mkh')),
+        busy: true,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      expect(backup.inspects, 0);
+      backup.busy = false;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(backup.inspects, 1);
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
 
     testWidgets('a copy that was saved is told and remembered', (tester) async {
       final (_, status) = await pumpLate(tester, const LateSave(done: true));
@@ -486,6 +518,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(Strings.importDoneTitle), findsNothing);
     });
+
+    testWidgets('a slow file is told about, and a second tap says to wait', (
+      tester,
+    ) async {
+      final (_, backup) = await pumpSettings(tester);
+      backup.fetch = Completer<File?>();
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text(Strings.fetchingCopy), findsOneWidget);
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingCopyWait), findsOneWidget);
+      expect(backup.picks, 1);
+
+      backup.fetch!.complete(const _Path('x.mkh'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingCopy), findsNothing);
+      expect(find.text(Strings.fetchingCopyWait), findsNothing);
+      expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+    });
+
+    testWidgets(
+      'a file that never arrives is given up, and copies work again',
+      (tester) async {
+        final (_, backup) = await pumpSettings(tester);
+        backup.fetch = Completer<File?>();
+
+        await tester.tap(find.text(Strings.importTitle));
+        await tester.pump();
+        backup.fetch!.completeError(PlatformException(code: 'stalled'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(Strings.fetchStalled), findsOneWidget);
+        expect(find.text(Strings.fetchingCopy), findsNothing);
+        expect(backup.busy, isFalse);
+        await tester.pump(const Duration(seconds: 11));
+      },
+    );
 
     testWidgets('closing the file picker does nothing', (tester) async {
       final (_, backup) = await pumpSettings(tester, picked: null);

@@ -33,6 +33,26 @@ void main() {
     expect(calls.last.$2, {'uri': 'content://a/1'});
   });
 
+  test(
+    'fetching is told while the file is copied, also when it fails',
+    () async {
+      final told = <bool>[];
+      void note() => told.add(fetchingCopy.value);
+      fetchingCopy.addListener(note);
+      addTearDown(() => fetchingCopy.removeListener(note));
+      answers({'openFile': 'content://a/1', 'copyIn': '/cache/u/copy.mkh'});
+      await pickBackupFile();
+      expect(told, [true, false]);
+      told.clear();
+      answers({
+        'openFile': 'content://a/1',
+        'copyIn': PlatformException(code: 'stalled'),
+      });
+      await expectLater(pickBackupFile(), throwsA(isA<PlatformException>()));
+      expect(told, [true, false]);
+    },
+  );
+
   test('a closed picker gives no file', () async {
     answers({'openFile': null});
     expect(await pickBackupFile(), isNull);

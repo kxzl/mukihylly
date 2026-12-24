@@ -46,12 +46,22 @@ Future<File?> pickBackupFile() async {
   return picked == null ? null : File(picked.path);
 }
 
+/// True while a chosen file is fetched; from a cloud folder that can be slow.
+final ValueNotifier<bool> fetchingCopy = ValueNotifier(false);
+
 /// Copies the chosen file into the cache ([deletePickedCopy] removes it).
-Future<File> _copyIn(String uri) async => File(
-  (await ChannelFolderCopy.defaultChannel.invokeMethod<String>('copyIn', {
-    'uri': uri,
-  }))!,
-);
+Future<File> _copyIn(String uri) async {
+  fetchingCopy.value = true;
+  try {
+    return File(
+      (await ChannelFolderCopy.defaultChannel.invokeMethod<String>('copyIn', {
+        'uri': uri,
+      }))!,
+    );
+  } finally {
+    fetchingCopy.value = false;
+  }
+}
 
 /// What the user chose on a system screen while Android, short of memory, had
 /// closed the app behind it. The app has started anew since then.

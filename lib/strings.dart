@@ -564,6 +564,13 @@ abstract final class Strings {
   static String get importCancel => _t('importCancel', 'Cancel');
 
   /// Confirm dialog text while the backup is being restored.
+  static String get fetchingCopy => _t('fetchingCopy', 'Fetching the copy...');
+  static String get fetchingCopyWait =>
+      _t('fetchingCopyWait', 'Still fetching the copy. Wait a little.');
+  static String get fetchStalled => _t(
+    'fetchStalled',
+    'The copy did not arrive. Check the internet and try again.',
+  );
   static String get importWorking =>
       _t('importWorking', 'Getting your mugs...');
 

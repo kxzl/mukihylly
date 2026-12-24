@@ -391,6 +391,14 @@ class _ScanScreenState extends State<ScanScreen>
   /// drops it again.
   final Expando<(String, Float32List)> _learned = Expando('learned');
 
+  /// False once a check says this phone will never get the cut-out (no Google
+  /// Play services).
+  bool _cutoutMayCome = true;
+
+  /// The looks without the cut-out on a phone that may still get it: they are
+  /// not kept as own references, the bars were fitted on cut-out looks.
+  final Expando<bool> _unfit = Expando('unfit look');
+
   /// The match vector of the live look the top 5 list came from, when it
   /// came from one: a pick there teaches the phone that mug.
   Float32List? _choiceVector;
@@ -535,6 +543,7 @@ class _ScanScreenState extends State<ScanScreen>
         : SegmenterState.ready;
     _checking = false;
     if (!mounted) return;
+    _cutoutMayCome = state != SegmenterState.unavailable;
     switch (state) {
       case SegmenterState.downloading:
         if (_square) {
@@ -833,6 +842,13 @@ class _ScanScreenState extends State<ScanScreen>
           '${top.length > 1 ? ' / ${top[1].score.toStringAsFixed(3)}' : ''} '
           'auto ${outcome.result.autoAdd} ${outcome.result.why ?? ''}',
         );
+        final vector = outcome.result.vector;
+        if (_square &&
+            _cutoutMayCome &&
+            widget.services.pipeline.segmenter is CheckableSegmenter &&
+            vector != null) {
+          _unfit[vector] = true;
+        }
         final decision = _decider.matched(frame.atMs, outcome.result);
         _noMug =
             _square &&
@@ -1004,7 +1020,8 @@ class _ScanScreenState extends State<ScanScreen>
               seedName: 'scan-${_seq++}',
             );
       if (!mounted) return;
-      if (result is PhotoUnavailable && !result.downloading) {
+      // The wait may have ended while the photo was being cut: no new wait.
+      if (result is PhotoUnavailable && (_square || !result.downloading)) {
         _goWithoutCutout();
         result = null;
       }
@@ -1154,6 +1171,7 @@ class _ScanScreenState extends State<ScanScreen>
     bool square = false,
   }) async {
     final adder = _adder!;
+    if (learn != null && (_unfit[learn] ?? false)) learn = null;
     // Whatever way it was picked, and also when the user keeps the one they
     // have: the mug is likely still in the outline and is not asked about
     // again until it has been away. A gallery photo is of another moment: the

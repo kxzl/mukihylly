@@ -3,6 +3,7 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../data/backup_platform.dart';
 import '../../../data/backup_service.dart';
@@ -170,6 +171,12 @@ Future<void> finishLatePick(BuildContext context) async {
   if (!context.mounted) return;
   switch (pick) {
     case LateOpen(:final open):
+      // The choice is taken only once: it waits for a job that runs now.
+      final service = BackupScope.of(context);
+      while (service.busy) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!context.mounted) return;
+      }
       await importBackup(context, late: open);
     case LateSave(done: true):
       BackupScope.statusOf(context).noteFileMade();
@@ -199,7 +206,10 @@ Future<void> finishLatePick(BuildContext context) async {
 /// send or to remember.
 Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final service = BackupScope.of(context);
-  if (service.busy) return;
+  if (service.busy) {
+    if (fetchingCopy.value) _waitForFetch(context);
+    return;
+  }
   final store = service.store;
   // A session that cannot read the mugs cannot copy them: say that, not that
   // a file could not be read.
@@ -235,6 +245,22 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   }
 }
 
+/// The note about a copy being fetched, so it can be taken away.
+StickyNoteToastHandle? _fetchNote;
+
+/// Says [message] until the file is here or given up.
+void _tellFetch(BuildContext context, String message) {
+  _fetchNote = StickyNoteToast.show(
+    context,
+    message: message,
+    hold: const Duration(hours: 1),
+  );
+}
+
+/// A tap while a copy is still being fetched.
+void _waitForFetch(BuildContext context) =>
+    _tellFetch(context, Strings.fetchingCopyWait);
+
 /// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
 /// anything, then restores it. Any problem leaves the collection as it was
 /// and shows a message. With [late] the file was picked before this start of
@@ -246,13 +272,27 @@ Future<void> importBackup(
   final service = BackupScope.of(context);
   final status = BackupScope.statusOf(context);
   // Said first: this phone may not be able to bring a copy back now.
-  if (_cannotSwap(context) || service.busy) return;
+  if (_cannotSwap(context)) return;
+  if (service.busy) {
+    if (fetchingCopy.value) _waitForFetch(context);
+    return;
+  }
   final store = service.store;
   final again = late == null ? null : () => importBackup(context);
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
   File? file;
+  // A file from a cloud folder can be slow: say so while it is fetched.
+  void note() {
+    if (!fetchingCopy.value) {
+      _fetchNote?.dismiss();
+    } else if (context.mounted) {
+      _tellFetch(context, Strings.fetchingCopy);
+    }
+  }
+
+  fetchingCopy.addListener(note);
   try {
     file = await (late ?? service.pickFile)();
     if (file == null || !context.mounted) return;
@@ -276,10 +316,17 @@ Future<void> importBackup(
     }
   } on BackupException catch (e) {
     _error(context, backupProblemText(e.problem), again: again);
+  } on PlatformException catch (e) {
+    _error(
+      context,
+      e.code == 'stalled' ? Strings.fetchStalled : Strings.importUnreadable,
+      again: again,
+    );
   } catch (_) {
     _error(context, Strings.importUnreadable, again: again);
   } finally {
     service.busy = false;
+    fetchingCopy.removeListener(note);
     // Restored or not, the picker's copy of the file is done with.
     if (file != null) unawaited(service.discardPicked(file));
   }

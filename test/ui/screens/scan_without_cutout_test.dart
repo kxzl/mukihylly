@@ -327,6 +327,54 @@ void main() {
       expect(live.confirm, findsOneWidget);
     });
 
+    testWidgets('a photo still being cut when the wait ends does not bring the '
+        'wait back', (tester) async {
+      final rig = await open(
+        tester,
+        _Phone(SegmenterState.downloading),
+        pickPhoto: () async => File('picked.jpg'),
+      );
+      await tester.pump(const Duration(seconds: 28));
+      rig.pipeline
+        ..result = const PhotoUnavailable(downloading: true)
+        ..hold = Completer<void>();
+      await tester.tap(base.gallery);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(rig.analyzer.withoutCutout, isTrue);
+      rig.pipeline.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanGettingReady), findsNothing);
+      expect(rig.pipeline.squares, [false]);
+      expect(live.confirm, findsOneWidget);
+      await tester.tap(live.no);
+      await tester.pump(const Duration(seconds: 12));
+    });
+
+    for (final (state, learns) in [
+      // Google Play may still bring the cut-out.
+      (SegmenterState.downloading, false),
+      (null, false),
+      // No Google Play services: the square is all there will be.
+      (SegmenterState.unavailable, true),
+    ]) {
+      testWidgets('a look without the cut-out is learned only where no cut-out '
+          'can come ($state)', (tester) async {
+        final learner = live.Learner();
+        final rig = await open(
+          tester,
+          _Phone(state),
+          matcher: learner,
+          look: square(live.withLook(live.strict('alpha'))),
+        );
+        await tester.pump(const Duration(seconds: 31));
+        await rig.feed(tester, 1200);
+        await live.sayYes(tester, rig, 'alpha');
+        expect(learner.log, learns ? ['learn alpha'] : isEmpty);
+        await tester.pump(const Duration(seconds: 12));
+      });
+    }
+
     for (final (name, result, card, list) in [
       ('0.59 names no mug', scores(0.59, 0.3), false, false),
       ('0.70 gives the list', scores(0.70, 0.3), false, true),

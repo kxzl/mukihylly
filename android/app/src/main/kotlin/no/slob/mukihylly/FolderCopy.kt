@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -14,6 +15,8 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * The folder the user picks in the system picker (Storage Access Framework) for "Save a copy automatically".
@@ -49,7 +52,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             "saveFile" -> saveAs(call, result)
             "openFile" -> open(result)
             "takeLate" -> takeLate(result)
-            "stillAllowed", "list", "write", "delete", "release", "copyIn" -> background(call, result)
+            "stillAllowed", "list", "write", "delete", "release" -> background(call, result)
+            "copyIn" -> fetch(call, result)
             else -> result.notImplemented()
         }
     }
@@ -245,7 +249,6 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
 
     private fun perform(call: MethodCall, tree: Uri): Any? = when (call.method) {
         "stillAllowed" -> stillAllowed(tree)
-        "copyIn" -> copyIn(tree)
         "list" -> children(tree).map { it.second }
         "write" -> {
             write(tree, call.argument<String>("name")!!, call.argument<String>("path")!!)
@@ -269,20 +272,61 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     }
 
     /**
-     * Copies the chosen [file] into a folder of its own in the cache and returns its path. The folder is named as
+     * Copies the chosen file into a folder of its own in the cache and answers with its path. The folder is named as
      * the file_selector plugin does, so picked_files.dart clears it.
+     *
+     * A cloud provider may be slow or hang, so this has a thread of its own. After [STALL_MS] with no data (not a
+     * limit on the whole time) the answer is the error "stalled" and the thread is left behind.
      */
-    private fun copyIn(file: Uri): String {
+    private fun fetch(call: MethodCall, result: MethodChannel.Result) {
+        val uriText = call.argument<String>("uri")
+        if (uriText == null) {
+            result.error("failed", "uri missing", null)
+            return
+        }
         val folder = File(activity.cacheDir, UUID.randomUUID().toString())
         val copy = File(folder, "copy.mkh")
-        try {
-            folder.mkdirs()
-            resolver.openInputStream(file)!!.use { input -> copy.outputStream().use { input.copyTo(it) } }
-        } catch (e: Throwable) {
-            folder.deleteRecursively()
-            throw e
+        val signal = CancellationSignal()
+        // Set on the main thread only, by whoever answers first.
+        var answered = false
+        val givenUp = AtomicBoolean()
+        val giveUp = Runnable {
+            answered = true
+            givenUp.set(true)
+            signal.cancel()
+            result.error("stalled", null, null)
         }
-        return copy.path
+        main.postDelayed(giveUp, STALL_MS)
+        thread {
+            var code: String? = null
+            try {
+                folder.mkdirs()
+                resolver.openAssetFileDescriptor(Uri.parse(uriText), "r", signal)!!.createInputStream().use { input ->
+                    copy.outputStream().use { out ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (!givenUp.get()) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            out.write(buffer, 0, count)
+                            main.removeCallbacks(giveUp)
+                            main.postDelayed(giveUp, STALL_MS)
+                        }
+                    }
+                }
+            } catch (e: SecurityException) {
+                code = "lost"
+            } catch (e: Throwable) {
+                code = "failed"
+            }
+            val failure = code
+            main.post {
+                main.removeCallbacks(giveUp)
+                if (answered || failure != null) folder.deleteRecursively()
+                if (answered) return@post
+                answered = true
+                if (failure == null) result.success(copy.path) else result.error(failure, null, null)
+            }
+        }
     }
 
     /** Only the permission: an offline provider is a failed write, not a lost folder. */
@@ -381,6 +425,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     }
 
     companion object {
+        /** How long a file being fetched may give no data. */
+        private const val STALL_MS = 120_000L
         const val REQUEST_PICK = 4711
         const val REQUEST_SAVE = 4712
         const val REQUEST_OPEN = 4713

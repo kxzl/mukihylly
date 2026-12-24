@@ -246,7 +246,13 @@ class SceneWhenReady extends StatefulWidget {
     this.scroll,
     this.layers = SceneLayers.all,
     this.frontExtent,
+    this.wholeIfTall = true,
   });
+
+  /// Whether a part without the front strips draws them after all when they
+  /// are too tall to stand in front of the page. Off on a wide stage: the
+  /// front strip, as wide as the page, would hide the rest of the scene.
+  final bool wholeIfTall;
 
   /// Passed on to [SceneDiorama.frontExtent].
   final SceneFrontExtent? frontExtent;
@@ -380,9 +386,11 @@ class _SceneWhenReadyState extends State<SceneWhenReady>
           );
           if (!SceneDiorama.frontFits(shown, page, _aspects)) {
             if (layers == SceneLayers.front) return const SizedBox.expand();
-            layers = layers == SceneLayers.strips
-                ? SceneLayers.allStrips
-                : SceneLayers.all;
+            if (widget.wholeIfTall) {
+              layers = layers == SceneLayers.strips
+                  ? SceneLayers.allStrips
+                  : SceneLayers.all;
+            }
           }
         }
         return SceneDiorama(

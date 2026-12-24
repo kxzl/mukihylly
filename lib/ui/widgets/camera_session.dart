@@ -60,6 +60,10 @@ mixin CameraSession<T extends StatefulWidget>
     gateway.dispose();
   }
 
+  /// The screen was folded, unfolded, split or turned.
+  @override
+  void didChangeMetrics() => gateway.screenTurned();
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     diagnostics?.event('app ${state.name}');

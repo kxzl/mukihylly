@@ -36,6 +36,10 @@ enum _Slot {
   undo,
 }
 
+/// The widest the controls, the question and the lists get: on a tablet they
+/// stand in the middle, under the mug, not across the whole screen.
+const double _sheetWidth = 520;
+
 /// The top bar at the top, the view and the scrim over the whole screen, and
 /// everything else in what is left under the bar, so nothing lies under Close
 /// or Done however tall the bar grows.
@@ -55,11 +59,9 @@ class _UnderBar extends MultiChildLayoutDelegate {
       if (slot == _Slot.bar || !hasChild(slot)) continue;
       final full = slot == _Slot.view || slot == _Slot.scrim;
       final top = full ? 0.0 : bar.height;
-      layoutChild(
-        slot,
-        BoxConstraints.tight(Size(size.width, size.height - top)),
-      );
-      positionChild(slot, Offset(0, top));
+      final width = full ? size.width : math.min(size.width, _sheetWidth);
+      layoutChild(slot, BoxConstraints.tight(Size(width, size.height - top)));
+      positionChild(slot, Offset((size.width - width) / 2, top));
     }
   }
 
@@ -682,7 +684,8 @@ class _ConfirmCard extends StatelessWidget {
               context,
               mug.localName,
               text.titleMedium,
-              MediaQuery.sizeOf(context).width - 4 * AppSpacing.s,
+              math.min(MediaQuery.sizeOf(context).width, _sheetWidth) -
+                  4 * AppSpacing.s,
               2,
             );
     final gap = compact ? AppSpacing.xs : AppSpacing.s;
@@ -739,7 +742,10 @@ class _ConfirmCard extends StatelessWidget {
     // Large text: a label under a picture that takes a second line would push
     // the name out of sight, so the name then goes above the pictures. Very
     // large text: always, the labels can wait under the fold.
-    final half = (MediaQuery.sizeOf(context).width - 5 * AppSpacing.s) / 2;
+    final half =
+        (math.min(MediaQuery.sizeOf(context).width, _sheetWidth) -
+            5 * AppSpacing.s) /
+        2;
     final nameFirst =
         compact ||
         large &&

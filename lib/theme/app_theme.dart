@@ -483,6 +483,15 @@ abstract final class HomeBookTokens {
   static const double shelfPhoneWidth = 600;
   static const double shelfTargetCell = 160;
 
+  /// The same on a large screen (an unfolded phone, a tablet): five mugs at
+  /// 673 dp, six at 841 (owner decision, 2026-12-24). A phone on its side
+  /// keeps [shelfTargetCell].
+  static const double shelfLargeCell = 130;
+
+  /// A screen is large from this shortest side on, in dp of the screen (not
+  /// of the layout, which "Text and button size" makes smaller).
+  static const double shelfLargeSide = 600;
+
   /// Space between the mugs of one step.
   static const double shelfGap = 10;
 
@@ -1613,6 +1622,14 @@ abstract final class BookTokens {
   /// A window on its side with less than this over the keyboard has no room
   /// for the header ([BookPage]).
   static const double lowWindow = 320;
+
+  /// From this page width on (an unfolded phone, a tablet) the scene stands
+  /// without its front strip, which would hide the rest of it.
+  static const double wideFrom = 600;
+
+  /// The widest printed column: on a wider page it stands in the middle, so
+  /// lines stay readable and buttons stay buttons.
+  static const double floorColumn = 640;
 
   /// The back wall stands this far in from both sides of the page, and
   /// starts this far below the top safe area.

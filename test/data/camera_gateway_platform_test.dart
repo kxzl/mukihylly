@@ -67,9 +67,12 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Stream<CameraErrorEvent> onCameraError(int cameraId) =>
       StreamController<CameraErrorEvent>.broadcast().stream;
 
+  final StreamController<DeviceOrientationChangedEvent> turns =
+      StreamController.broadcast(sync: true);
+
   @override
   Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() =>
-      const Stream.empty();
+      turns.stream;
 
   @override
   Future<void> initializeCamera(
@@ -87,7 +90,11 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Future<void> lockCaptureOrientation(
     int cameraId,
     DeviceOrientation orientation,
-  ) async {}
+  ) async => log.add('lock $cameraId');
+
+  @override
+  Future<void> unlockCaptureOrientation(int cameraId) async =>
+      log.add('unlock $cameraId');
 
   @override
   Future<XFile> takePicture(int cameraId) async => XFile('/cache/shot.jpg');
@@ -101,6 +108,8 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
 }
 
 void main() {
+  // The gateway asks Android how the screen is turned.
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _FakePlatform platform;
 
   Future<void> install(_FakePlatform p) async {
@@ -342,4 +351,65 @@ void main() {
       await gateway.dispose();
     },
   );
+
+  test('on a phone the picture is upright and tall', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway(displayRotation: () async => 0);
+    await gateway.open();
+    // Android's plugin follows the screen; a lock would be to the device's
+    // natural way, which is wide on many large screens.
+    expect(platform.log, isNot(contains('lock 0')));
+    expect(gateway.previewAspect, 720 / 1280);
+    await gateway.dispose();
+  });
+
+  test('the picture turns with the screen', () async {
+    await install(_FakePlatform());
+    var display = 90;
+    final gateway = PluginCameraGateway(displayRotation: () async => display);
+    await gateway.open();
+    expect(gateway.previewAspect, 1280 / 720);
+
+    var told = 0;
+    gateway.turned!.addListener(() => told++);
+    // Half way round: the screen keeps its size, only the plugin tells.
+    display = 270;
+    platform.turns.add(
+      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeRight),
+    );
+    await settle();
+    expect(told, 1);
+    expect(gateway.previewAspect, 1280 / 720);
+
+    display = 0;
+    await gateway.screenTurned();
+    expect(told, 2);
+    expect(gateway.previewAspect, 720 / 1280);
+    await gateway.dispose();
+  });
+
+  test('an unfolded phone, wide by nature with a sensor at 90, shows a tall '
+      'picture on its wide screen', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway(displayRotation: () async => 0);
+    await gateway.open();
+    // What the plugin calls such a screen when it is not turned at all.
+    platform.turns.add(
+      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft),
+    );
+    await settle();
+    expect(gateway.previewAspect, 720 / 1280);
+    await gateway.dispose();
+  });
+
+  test('a frame is turned by the sensor less the screen', () {
+    List<int> turns(int sensor, {bool front = false}) => [
+      for (final display in [0, 90, 180, 270])
+        frameRotation(sensor, display, front: front),
+    ];
+    expect(turns(90), [90, 0, 270, 180]);
+    expect(turns(270), [270, 180, 90, 0]);
+    expect(turns(0), [0, 270, 180, 90]);
+    expect(turns(270, front: true), [270, 0, 90, 180]);
+  });
 }

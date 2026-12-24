@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -125,6 +126,9 @@ class _Viewfinder extends StatelessWidget {
   /// Share of the screen width the outline takes.
   static const double _outlineShare = 0.72;
 
+  /// The most of the height left to it, on a wide view.
+  static const double _outlineHeight = 0.7;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -146,7 +150,10 @@ class _Viewfinder extends StatelessWidget {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final width = box.maxWidth * _outlineShare;
+                  final width = math.min(
+                    box.maxWidth * _outlineShare,
+                    math.max(100.0, box.maxHeight * _outlineHeight),
+                  );
                   // On a short view (large text, a small window) the outline
                   // and the hint shrink together instead of overflowing.
                   return IgnorePointer(

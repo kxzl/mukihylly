@@ -117,7 +117,12 @@ class BookPage extends StatefulWidget {
     this.bookplate,
     this.sky = false,
     this.compact = false,
+    this.wideFloor = false,
   });
+
+  /// True for a page of shelves: the slivers get the whole width of a wide
+  /// page. Else they stand in a column of `BookTokens.floorColumn` at most.
+  final bool wideFloor;
 
   /// For large text: the scene is the header band only, and the list ends
   /// above the tabs, so they never lie over a mug name.
@@ -234,6 +239,13 @@ class _BookPageState extends State<BookPage>
   final ValueNotifier<double> _tabsInset = ValueNotifier(0);
   final GlobalKey _headerKey = GlobalKey();
   final GlobalKey _tabsKey = GlobalKey();
+
+  /// Keeps the list (its place, a filter, a field being typed in) when
+  /// folding the phone turns [BookPage.compact] on or off.
+  final GlobalKey _listKey = GlobalKey();
+
+  /// The page width of the last layout, 0 before the first.
+  double _width = 0;
 
   BookStandDriver? _driver;
   Animation<double>? _waiting;
@@ -411,6 +423,23 @@ class _BookPageState extends State<BookPage>
     }
   }
 
+  /// A phone folded or unfolded, or a tablet turned: other rows, so the same
+  /// offset is another mug. Goes to the same share of the new list.
+  void _keepPlace(double width) {
+    final from = _width;
+    _width = width;
+    if (from == 0 || from == width || !_controller.hasClients) return;
+    final at = _controller.position;
+    if (!at.hasContentDimensions || at.maxScrollExtent <= 0) return;
+    if (at.pixels <= 0) return;
+    final share = at.pixels / at.maxScrollExtent;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      final now = _controller.position;
+      now.jumpTo((share * now.maxScrollExtent).clamp(0, now.maxScrollExtent));
+    });
+  }
+
   /// Marks a box whose size cannot be read yet.
   static const double _stale = -1;
 
@@ -470,6 +499,8 @@ class _BookPageState extends State<BookPage>
     final body = LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
+        _keepPlace(size.width);
+        final wide = size.width >= BookTokens.wideFrom;
         // A phone on its side with the keyboard up: the sign and Back leave,
         // so the field being typed in has the room. They are back with the
         // keyboard gone.
@@ -499,7 +530,15 @@ class _BookPageState extends State<BookPage>
           size.width - BookTokens.stackEdge - BookTokens.wallInset,
           crease,
         );
-        final list = _list(context, crease - band, math.max(keyboard, under));
+        final list = KeyedSubtree(
+          key: _listKey,
+          child: _list(
+            context,
+            crease - band,
+            math.max(keyboard, under),
+            math.max(0, (size.width - BookTokens.floorColumn) / 2),
+          ),
+        );
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -530,7 +569,10 @@ class _BookPageState extends State<BookPage>
                 top: 0,
                 height: crease,
                 child: SceneBackdrop(
-                  layers: front ? SceneLayers.strips : SceneLayers.allStrips,
+                  layers: front || wide
+                      ? SceneLayers.strips
+                      : SceneLayers.allStrips,
+                  wholeIfTall: !wide,
                   scroll: scroll,
                 ),
               ),
@@ -706,7 +748,7 @@ class _BookPageState extends State<BookPage>
     );
   }
 
-  Widget _list(BuildContext context, double gap, double under) {
+  Widget _list(BuildContext context, double gap, double under, double side) {
     final motion = AppMotion.of(context);
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
@@ -731,7 +773,14 @@ class _BookPageState extends State<BookPage>
                   )
                 : SizedBox(height: gap),
           ),
-          ...widget.slivers,
+          // Never a choice by width: a fold would rebuild the list anew.
+          if (widget.wideFloor)
+            ...widget.slivers
+          else
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              sliver: SliverMainAxisGroup(slivers: widget.slivers),
+            ),
           SliverToBoxAdapter(
             child: Builder(
               builder: (context) => SizedBox(

@@ -203,6 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: const ValueKey('shelf'),
         pageKey: tab.name,
         crease: BookCrease.tall,
+        wideFloor: true,
         compact: compact,
         header: header,
         tabs: tabs,

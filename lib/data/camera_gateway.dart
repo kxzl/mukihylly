@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:camera/camera.dart' as plugin;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../logic/camera_frame.dart';
 import 'capture_diagnostics.dart';
+import 'phone_settings.dart';
 
 /// Why the camera could not be used.
 enum CameraFailure {
@@ -44,6 +48,14 @@ abstract interface class CameraGateway {
   /// Only meaningful after [open].
   double get previewAspect;
 
+  /// Reads again how far the screen is turned. Large screens turn although
+  /// the camera page asks for portrait: Android 16 ignores the request there.
+  /// Works before and after [open].
+  Future<void> screenTurned();
+
+  /// Fires when [previewAspect] may have changed, or null if it never does.
+  Listenable? get turned;
+
   /// The live preview. It repaints by itself, not through the widget tree.
   Widget buildPreview();
 
@@ -72,10 +84,14 @@ class PluginCameraGateway implements CameraGateway {
   /// for a camera that is still closing.
   PluginCameraGateway({
     this.diagnostics,
+    this.displayRotation = readDisplayRotation,
     this.releaseWait = defaultReleaseWait,
   });
 
   final CaptureDiagnostics? diagnostics;
+
+  /// Asks Android how far the screen is turned.
+  final Future<int> Function() displayRotation;
   final Duration releaseWait;
 
   /// Long enough for CameraX to close, short enough that a close that never
@@ -89,6 +105,15 @@ class PluginCameraGateway implements CameraGateway {
   int _sensorOrientation = 90;
   final Stopwatch _clock = Stopwatch()..start();
   bool _streaming = false;
+
+  /// How far Android's screen is turned from the way the device is built to
+  /// stand (0, 90, 180 or 270). Always 0 elsewhere.
+  final ValueNotifier<int> _display = ValueNotifier(0);
+  bool _front = false;
+
+  /// The plugin's last word on the orientation, which tells that the screen
+  /// turned (also half way round, when its size stays the same).
+  DeviceOrientation? _orientation;
 
   /// Counts opens and releases. An [open] that finds the number changed was
   /// overtaken (a pause, a close, a newer open): it frees only its own camera
@@ -163,10 +188,18 @@ class PluginCameraGateway implements CameraGateway {
     );
     _controller = controller;
     _sensorOrientation = back.sensorOrientation;
+    _front = back.lensDirection == plugin.CameraLensDirection.front;
+    _orientation = null;
+    controller.addListener(_followOrientation);
     try {
       await controller.initialize();
       if (mine == _generation) {
-        await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+        // Android's plugin follows the screen by itself. Locked to portrait,
+        // a device that is wide by nature would save its photos sideways.
+        if (defaultTargetPlatform != TargetPlatform.android) {
+          await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+        }
+        await screenTurned();
       }
     } on plugin.CameraException catch (e) {
       if (mine != _generation) _overtaken(controller);
@@ -208,7 +241,32 @@ class PluginCameraGateway implements CameraGateway {
   double get previewAspect {
     final ratio = _controller?.value.aspectRatio ?? 4 / 3;
     // The plugin reports the sensor (landscape) ratio.
-    return ratio > 1 ? 1 / ratio : ratio;
+    final tall = ratio > 1 ? 1 / ratio : ratio;
+    final wide =
+        defaultTargetPlatform == TargetPlatform.android && _turn % 180 == 0;
+    return wide ? 1 / tall : tall;
+  }
+
+  /// How far the camera's picture is turned clockwise to stand upright on the
+  /// screen as it is now.
+  int get _turn =>
+      frameRotation(_sensorOrientation, _display.value, front: _front);
+
+  @override
+  Listenable? get turned => _display;
+
+  @override
+  Future<void> screenTurned() async {
+    // The iPhone's plugin turns its own frames.
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    _display.value = await displayRotation();
+  }
+
+  void _followOrientation() {
+    final now = _controller?.value.deviceOrientation;
+    if (now == null || now == _orientation) return;
+    _orientation = now;
+    unawaited(screenTurned());
   }
 
   @override
@@ -243,7 +301,7 @@ class PluginCameraGateway implements CameraGateway {
       await controller.startImageStream((image) {
         final frame = frameOf(
           image,
-          rotation: _sensorOrientation,
+          rotation: _turn,
           atMs: _clock.elapsedMilliseconds,
         );
         if (frame != null && _streaming) onFrame(frame);
@@ -294,6 +352,13 @@ CameraGatewayException mapCameraException(plugin.CameraException e) {
     '${e.code}: ${e.description}',
   );
 }
+
+/// How far a camera's picture is turned clockwise to stand upright on a screen
+/// turned [display] degrees from the device's natural way: Android's own rule.
+/// The natural way is upright on a phone and wide on many tablets and unfolded
+/// phones, so neither the sensor's angle nor the screen's shape can tell it.
+int frameRotation(int sensorOrientation, int display, {bool front = false}) =>
+    (sensorOrientation + (front ? display : -display)) % 360;
 
 /// The live-scan frame of a plugin picture: three planes (Android) or two, the
 /// second holding the chroma samples interleaved (iPhone). Null for any other

@@ -163,7 +163,7 @@ class FakeFramesGateway implements CameraGateway {
   double get previewAspect => frameWidth / frameHeight;
 
   @override
-  Future<void> holdUpright(bool on) async {}
+  Future<void> screenTurned() async {}
 
   @override
   Listenable? get turned => null;

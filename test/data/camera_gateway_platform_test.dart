@@ -108,6 +108,8 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
 }
 
 void main() {
+  // The gateway asks Android how the screen is turned.
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _FakePlatform platform;
 
   Future<void> install(_FakePlatform p) async {
@@ -350,56 +352,64 @@ void main() {
     },
   );
 
-  test('on a phone the picture is locked upright', () async {
+  test('on a phone the picture is upright and tall', () async {
     await install(_FakePlatform());
-    final gateway = PluginCameraGateway();
+    final gateway = PluginCameraGateway(displayRotation: () async => 0);
     await gateway.open();
-    platform.turns.add(
-      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft),
-    );
-    expect(platform.log, contains('lock 0'));
+    // Android's plugin follows the screen; a lock would be to the device's
+    // natural way, which is wide on many large screens.
+    expect(platform.log, isNot(contains('lock 0')));
     expect(gateway.previewAspect, 720 / 1280);
     await gateway.dispose();
   });
 
-  test('on a large screen the picture turns with the screen', () async {
+  test('the picture turns with the screen', () async {
     await install(_FakePlatform());
-    final gateway = PluginCameraGateway();
-    await gateway.holdUpright(false);
+    var display = 90;
+    final gateway = PluginCameraGateway(displayRotation: () async => display);
     await gateway.open();
-    expect(platform.log, isNot(contains('lock 0')));
-    expect(gateway.previewAspect, 720 / 1280);
+    expect(gateway.previewAspect, 1280 / 720);
 
     var told = 0;
     gateway.turned!.addListener(() => told++);
+    // Half way round: the screen keeps its size, only the plugin tells.
+    display = 270;
     platform.turns.add(
-      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft),
+      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeRight),
     );
+    await settle();
     expect(told, 1);
     expect(gateway.previewAspect, 1280 / 720);
 
-    // Folded while the camera is open, then unfolded.
-    await gateway.holdUpright(true);
-    expect(platform.log.last, 'lock 0');
+    display = 0;
+    await gateway.screenTurned();
+    expect(told, 2);
     expect(gateway.previewAspect, 720 / 1280);
-    await gateway.holdUpright(false);
-    expect(platform.log.last, 'unlock 0');
     await gateway.dispose();
   });
 
-  test('a frame is turned upright however the screen is held', () {
-    const up = DeviceOrientation.portraitUp;
-    const left = DeviceOrientation.landscapeLeft;
-    const down = DeviceOrientation.portraitDown;
-    const right = DeviceOrientation.landscapeRight;
-    List<int> turns(int sensor, List<DeviceOrientation> order) => [
-      for (final screen in order) frameRotation(sensor, screen),
+  test('an unfolded phone, wide by nature with a sensor at 90, shows a tall '
+      'picture on its wide screen', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway(displayRotation: () async => 0);
+    await gateway.open();
+    // What the plugin calls such a screen when it is not turned at all.
+    platform.turns.add(
+      const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft),
+    );
+    await settle();
+    expect(gateway.previewAspect, 720 / 1280);
+    await gateway.dispose();
+  });
+
+  test('a frame is turned by the sensor less the screen', () {
+    List<int> turns(int sensor, {bool front = false}) => [
+      for (final display in [0, 90, 180, 270])
+        frameRotation(sensor, display, front: front),
     ];
-    // Android's rule: the sensor's angle less the angle of the display. A
-    // phone goes up, left, down, right; a tablet wide by nature left, up,
-    // right, down (the names the plugin gives those turns).
-    expect(turns(90, [up, left, down, right]), [90, 0, 270, 180]);
-    expect(turns(270, [up, left, down, right]), [270, 180, 90, 0]);
-    expect(turns(0, [left, up, right, down]), [0, 270, 180, 90]);
+    expect(turns(90), [90, 0, 270, 180]);
+    expect(turns(270), [270, 180, 90, 0]);
+    expect(turns(0), [0, 270, 180, 90]);
+    expect(turns(270, front: true), [270, 0, 90, 180]);
   });
 }

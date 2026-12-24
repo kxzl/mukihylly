@@ -92,16 +92,10 @@ void main() {
             .state<NavigatorState>(find.byType(Navigator).first)
             .pushReplacementNamed(AppRoutes.series(wideSeries.first));
         await wait(tester);
-        await tester.drag(
-          find.byType(CustomScrollView),
-          const Offset(0, -200),
-        );
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
         await wait(tester);
         expect(
-          tester
-              .widget<StepRow>(find.byType(StepRow).first)
-              .standing
-              .length,
+          tester.widget<StepRow>(find.byType(StepRow).first).standing.length,
           columns,
         );
         namesFit(tester, SeriesMugName);

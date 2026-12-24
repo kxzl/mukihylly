@@ -49,10 +49,7 @@ mixin CameraSession<T extends StatefulWidget>
     SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     // After the first frame, so the reason text is on screen before the phone
     // shows the permission dialog.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _followScreen();
-      _open();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
 
   /// Call from `dispose`, before `super.dispose()`.
@@ -63,23 +60,9 @@ mixin CameraSession<T extends StatefulWidget>
     gateway.dispose();
   }
 
-  /// From this shortest side on, in dp, Android 16 ignores the portrait
-  /// request of [initCamera] (a tablet, an unfolded phone).
-  static const double _turnsFrom = 600;
-
   /// The screen was folded, unfolded, split or turned.
   @override
-  void didChangeMetrics() => _followScreen();
-
-  /// Where the page may be turned, the picture turns with it.
-  void _followScreen() {
-    if (!mounted) return;
-    final view = View.of(context);
-    final size = view.physicalSize / view.devicePixelRatio;
-    gateway.holdUpright(
-      size.shortestSide < _turnsFrom && size.height >= size.width,
-    );
-  }
+  void didChangeMetrics() => gateway.screenTurned();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

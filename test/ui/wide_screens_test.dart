@@ -249,16 +249,18 @@ void main() {
     await tester.pumpWidget(await wideApp(tester, camera: camera));
     await wait(tester);
     await openCamera(tester);
-    expect((camera.opens, camera.held), (1, true));
-    // Where the page can be turned, the picture must turn with it.
+    expect(camera.opens, 1);
+    final told = camera.turns;
+    // The camera is told, so that the picture can turn with the screen.
     await fold(tester, _unfolded);
-    expect((camera.opens, camera.disposes, camera.held), (1, 0, false));
+    expect((camera.opens, camera.disposes), (1, 0));
+    expect(camera.turns, greaterThan(told));
     await shoot(tester);
     expect(find.byKey(const ValueKey('scan-confirm')), findsOneWidget);
     await fold(tester, _folded);
     expect(find.byKey(const ValueKey('scan-confirm')), findsOneWidget);
     expect(find.byKey(const ValueKey('scan-confirm-yours')), findsOneWidget);
-    expect((camera.opens, camera.shots, camera.held), (1, 1, true));
+    expect((camera.opens, camera.shots), (1, 1));
     await close(tester);
   });
 }

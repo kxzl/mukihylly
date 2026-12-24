@@ -48,11 +48,11 @@ class FakeCameraGateway implements CameraGateway {
   @override
   double get previewAspect => 0.75;
 
-  /// What the screen last asked for.
-  bool held = true;
+  /// How often the screen told the camera that it may have turned.
+  int turns = 0;
 
   @override
-  Future<void> holdUpright(bool on) async => held = on;
+  Future<void> screenTurned() async => turns++;
 
   @override
   Listenable? get turned => null;

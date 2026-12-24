@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.Surface
 import android.view.accessibility.AccessibilityManager
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -49,6 +50,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "openAppSettings" -> result.success(openAppSettings())
                     "highContrastText" -> result.success(highContrastText())
+                    "displayRotation" -> result.success(displayRotation())
                     else -> result.notImplemented()
                 }
             }
@@ -91,6 +93,17 @@ class MainActivity : FlutterActivity() {
         true
     } catch (e: Exception) {
         false
+    }
+
+    /** How far the screen is turned from the device's natural way, in degrees, for the camera. */
+    private fun displayRotation(): Int {
+        val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
+        return (screen?.rotation ?: Surface.ROTATION_0) * 90
     }
 
     /**

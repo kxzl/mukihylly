@@ -2205,7 +2205,10 @@ abstract final class Strings {
 
   /// The offer on Find a mug, while the phone has no catalog pictures.
   static String findGetPictures(String size) =>
-      _f('findGetPictures', 'Get the mug pictures, {size}', {'size': size});
+      // The number and its unit never part at the end of a line.
+      _f('findGetPictures', 'Get the mug pictures, {size}', {
+        'size': size.replaceAll(' ', '\u00a0'),
+      });
 
   static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
 

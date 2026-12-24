@@ -989,6 +989,26 @@ void main() {
     );
   });
 
+  testWidgets('taking the photo is near the top, removing it stays low', (
+    tester,
+  ) async {
+    final world = World(
+      entries: {
+        'alpha': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026, 12, 1),
+          photo: 'photos/alpha.png',
+          photoAt: 1,
+        ),
+      },
+    );
+    await pumpDetail(tester, 'alpha', world: world);
+    double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    expect(top('photo-add'), greaterThan(top('mug-state')));
+    expect(top('photo-add'), lessThan(top('copies-fewer')));
+    expect(top('photo-remove'), greaterThan(top('copies-fewer')));
+  });
+
   group('remove from the shelf, with the real janitor', () {
     for (final undo in [true, false]) {
       testWidgets(
@@ -1018,7 +1038,11 @@ void main() {
 
           final line = find.byKey(const ValueKey('remove-from-shelf'));
           await tester.ensureVisible(line);
+          await tester.pump();
           await tester.tap(line);
+          await tester.pumpAndSettle();
+          // It has a photo: asked first.
+          await tester.tap(find.text(Strings.photoRemoveConfirm));
           await tester.pumpAndSettle();
           await tester.pump(PhotoJanitor.defaultGrace * 2);
           expect(file.existsSync(), isTrue);

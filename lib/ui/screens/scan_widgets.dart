@@ -305,7 +305,8 @@ class _Controls extends StatelessWidget {
   /// A fake matcher is on (a debug build): say so on screen.
   final bool fake;
 
-  final VoidCallback onShoot;
+  /// Null while the camera cannot use a picture: no shutter then.
+  final VoidCallback? onShoot;
   final VoidCallback? onGallery;
   final ValueChanged<Mug> onStrip;
   final VoidCallback onScanAgain;
@@ -345,9 +346,10 @@ class _Controls extends StatelessWidget {
       onPressed: onGallery,
       label: Strings.scanGallery,
     );
+    final shoot = onShoot;
     final shutter = CaptureShutter(
       enabled: !busy,
-      onPressed: onShoot,
+      onPressed: shoot ?? () {},
       size: _shutter,
       // Large text leaves little height for the word under it.
       wordBeside: stacked,
@@ -386,7 +388,8 @@ class _Controls extends StatelessWidget {
                       PencilButton(
                         key: const ValueKey('scan-find'),
                         glyph: PencilGlyph.search,
-                        primary: false,
+                        // With no shutter this is the main button.
+                        primary: shoot == null,
                         maxLines: 3,
                         onPressed: find,
                         label: Strings.addListTitle,
@@ -404,9 +407,9 @@ class _Controls extends StatelessWidget {
                 ),
               ),
             ),
-          if (stacked) ...[
+          if (stacked || shoot == null) ...[
             ?badge,
-            shutter,
+            if (shoot != null) shutter,
             if (!galleryScrolls) gallery,
           ] else
             Row(

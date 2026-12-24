@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -112,9 +113,14 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     /** Called from [MainActivity.onActivityResult]. Returns true when the result was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode != REQUEST_PICK && requestCode != REQUEST_SAVE) return false
-        val result = pending ?: return true
-        pending = null
         val uri = data?.data
+        val result = pending
+        if (result == null) {
+            // The activity was made again while the save screen was open: nothing will be written.
+            if (requestCode == REQUEST_SAVE && resultCode == Activity.RESULT_OK && uri != null) dropEmpty(uri)
+            return true
+        }
+        pending = null
         if (requestCode == REQUEST_SAVE) {
             if (resultCode != Activity.RESULT_OK || uri == null) result.success(false) else saved(result, uri)
             return true
@@ -133,6 +139,28 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             result.error("failed", "The folder cannot be kept", null)
         }
         return true
+    }
+
+    /**
+     * Deletes the file the save screen made for a request that was lost, and only that: an empty one with
+     * a backup's name. A file with anything in it stays.
+     */
+    private fun dropEmpty(document: Uri) {
+        try {
+            worker.execute {
+                try {
+                    val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+                    val empty = resolver.query(document, columns, null, null, null)?.use {
+                        it.moveToFirst() && !it.isNull(1) && it.getLong(1) == 0L &&
+                            it.getString(0)?.startsWith(BACKUP_PREFIX) == true
+                    } ?: false
+                    if (empty) DocumentsContract.deleteDocument(resolver, document)
+                } catch (ignored: Exception) {
+                    // It stays: an empty file is not worth a message.
+                }
+            }
+        } catch (ignored: RejectedExecutionException) {
+        }
     }
 
     private fun background(call: MethodCall, result: MethodChannel.Result) {
@@ -289,6 +317,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     companion object {
         const val REQUEST_PICK = 4711
         const val REQUEST_SAVE = 4712
+        /** As the backup file names begin (backup_service.dart). */
+        private const val BACKUP_PREFIX = "mukihylly-backup-"
         const val CHANNEL = "no.slob.mukihylly/folder_copy"
     }
 }

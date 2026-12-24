@@ -1299,6 +1299,9 @@ abstract final class Strings {
   static String get aboutReport =>
       _t('aboutReport', 'Contact / report a picture');
 
+  /// About: heading line of the e-mail link.
+  static String get aboutMail => _t('aboutMail', 'Send us an e-mail');
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,
@@ -1584,6 +1587,26 @@ abstract final class Strings {
   /// Sticky note when a mug is put on the wishlist.
   static String get toastWishlist =>
       _t('toastWishlist', 'Added to your wishlist.');
+
+  /// The question before a removal that loses something of the user's own.
+  static String get removeAskOwned =>
+      _t('removeAskOwned', 'Remove it from your shelf?');
+
+  static String get removeAskWishlist =>
+      _t('removeAskWishlist', 'Take it off your wishlist?');
+
+  /// Above the list of what a removal loses.
+  static String get removeLoses => _t('removeLoses', 'This is lost:');
+
+  static String get removeLosesNote => _t('removeLosesNote', 'Your note');
+
+  static String get removeLosesPhoto => _t('removeLosesPhoto', 'Your photo');
+
+  static String removeLosesCount(int count) =>
+      _f('removeLosesCount', 'How many you have: {count}', {'count': '$count'});
+
+  static String get removeLosesValue =>
+      _t('removeLosesValue', 'The value you typed');
 
   /// Sticky note when an owned mug was taken off the shelf.
   static String get toastRemovedOwned =>
@@ -1879,7 +1902,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (the camera).
   static String get scanGettingReady => _t(
     'scanGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name and take its photo there.',
+    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name. Add your photo on the page of the mug.',
   );
 
   /// The cutout failed on this photo.
@@ -2191,6 +2214,15 @@ abstract final class Strings {
     'Downloading the pictures: {percent}%',
     {'percent': percent},
   );
+
+  /// The offer on Find a mug, while the phone has no catalog pictures.
+  static String findGetPictures(String size) =>
+      // The number and its unit never part at the end of a line.
+      _f('findGetPictures', 'Get the mug pictures, {size}', {
+        'size': size.replaceAll(' ', '\u00a0'),
+      });
+
+  static String get findPicturesNotNow => _t('findPicturesNotNow', 'Not now');
 
   static String get picturesStop => _t('picturesStop', 'Stop the pictures');
 

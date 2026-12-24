@@ -70,6 +70,7 @@ class AppSettings {
     this.treatMessageShown = false,
     this.reviewAsked = false,
     this.stampedMilestone = 0,
+    this.picturesOfferDismissed = false,
   });
 
   /// [scenery] value for "a new scene each time".
@@ -123,6 +124,7 @@ class AppSettings {
       treatMessageShown: json['treatMessageShown'] == true,
       reviewAsked: json['reviewAsked'] == true,
       stampedMilestone: stamped is int && stamped > 0 ? stamped : 0,
+      picturesOfferDismissed: json['picturesOfferDismissed'] == true,
     );
   }
 
@@ -169,6 +171,9 @@ class AppSettings {
   /// un-marking the same mug never stamps again.
   final int stampedMilestone;
 
+  /// True once "Not now" was said to the pictures offer on Find a mug.
+  final bool picturesOfferDismissed;
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,
@@ -186,6 +191,7 @@ class AppSettings {
     bool? treatMessageShown,
     bool? reviewAsked,
     int? stampedMilestone,
+    bool? picturesOfferDismissed,
   }) => AppSettings(
     theme: theme ?? this.theme,
     motion: motion ?? this.motion,
@@ -203,6 +209,8 @@ class AppSettings {
     treatMessageShown: treatMessageShown ?? this.treatMessageShown,
     reviewAsked: reviewAsked ?? this.reviewAsked,
     stampedMilestone: stampedMilestone ?? this.stampedMilestone,
+    picturesOfferDismissed:
+        picturesOfferDismissed ?? this.picturesOfferDismissed,
   );
 
   Map<String, dynamic> toJson() => {
@@ -222,6 +230,7 @@ class AppSettings {
     'treatMessageShown': treatMessageShown,
     'reviewAsked': reviewAsked,
     'stampedMilestone': stampedMilestone,
+    if (picturesOfferDismissed) 'picturesOfferDismissed': true,
   };
 
   @override
@@ -242,7 +251,8 @@ class AppSettings {
       other.treatUnlocked == treatUnlocked &&
       other.treatMessageShown == treatMessageShown &&
       other.reviewAsked == reviewAsked &&
-      other.stampedMilestone == stampedMilestone;
+      other.stampedMilestone == stampedMilestone &&
+      other.picturesOfferDismissed == picturesOfferDismissed;
 
   @override
   int get hashCode => Object.hash(
@@ -262,6 +272,7 @@ class AppSettings {
     treatMessageShown,
     reviewAsked,
     stampedMilestone,
+    picturesOfferDismissed,
   );
 }
 

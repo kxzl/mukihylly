@@ -25,6 +25,18 @@ if [ -e "$PROPS" ]; then
   exit 1
 fi
 
+# macOS has a `keytool` stub that only says there is no Java, so a real JDK is found here, before
+# any password is asked: JAVA_HOME if it works, else Homebrew's. MUKI_BREW_OPT is for the test.
+KEYTOOL=""
+for home in "${JAVA_HOME:-}" "${MUKI_BREW_OPT:-/opt/homebrew/opt}/openjdk@21" "${MUKI_BREW_OPT:-/opt/homebrew/opt}/openjdk@17"; do
+  if [ -n "$home" ] && "$home/bin/keytool" -help >/dev/null 2>&1; then KEYTOOL="$home/bin/keytool"; break; fi
+done
+if [ -z "$KEYTOOL" ]; then
+  echo "No Java (JDK) found, so no key can be made. Install one with: brew install openjdk@17" >&2
+  echo "Or set JAVA_HOME to a JDK, then run this again. Nothing was created." >&2
+  exit 1
+fi
+
 ask() {
   osascript -e "text returned of (display dialog \"$1\" default answer \"\" with hidden answer with title \"Mukihylly upload key\")"
 }
@@ -39,7 +51,7 @@ chmod 700 "$DIR"
 
 # The password reaches keytool through the environment, not through the argument list.
 export MUKI_KS_PW="$pw"
-keytool -genkeypair -v \
+"$KEYTOOL" -genkeypair -v \
   -keystore "$KS" -storetype JKS \
   -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
   -storepass:env MUKI_KS_PW -keypass:env MUKI_KS_PW \

@@ -449,6 +449,7 @@ class _ScanScreenState extends State<ScanScreen>
         _lookAgain();
         if (held != null) await _scan(held, ownsFile: false);
       case SegmenterState.unavailable:
+        if (_held case final held?) _discard(held);
         setState(() {
           _held = null;
           _gettingReady = false;
@@ -911,8 +912,7 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  void _discard(File photo) =>
-      unawaited(widget.services.discardPhoto(photo));
+  void _discard(File photo) => unawaited(widget.services.discardPhoto(photo));
 
   void _say(String message, {List<String>? joints}) {
     _noticeTimer?.cancel();
@@ -1568,7 +1568,7 @@ class _ScanScreenState extends State<ScanScreen>
         strip: busy ? const [] : _strip,
         undo: chipInList ? chip : null,
         fake: widget.matcher is FakeMugMatcher,
-        onShoot: _shoot,
+        onShoot: _gettingReady ? null : _shoot,
         onGallery: busy ? null : _pickFromGallery,
         onStrip: _pickFromStrip,
         onScanAgain: _scanAgain,

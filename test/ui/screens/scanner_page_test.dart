@@ -220,7 +220,7 @@ void main() {
     expect(find.text(Strings.scanGetTitle), findsOneWidget);
     expect(find.text(Strings.scanGetBody('25 MB')), findsOneWidget);
     expect(
-      find.text(Strings.picturesOfferBody('60 MB', '85 MB')),
+      find.text(Strings.picturesOfferBody('60.0 MB', '85.0 MB')),
       findsOneWidget,
     );
     expect(rig.files.downloads, 0);

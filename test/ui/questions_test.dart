@@ -20,6 +20,8 @@ void main() {
   const questions = {
     // A mug you have already: add one more copy.
     'lib/ui/screens/scan_screen.dart': ['loses: false'],
+    // Remove a mug that has a note, a photo or more.
+    'lib/ui/widgets/toggle_mark.dart': ['loses: true'],
     // Remove your photo.
     'lib/ui/screens/mug_detail_screen.dart': ['loses: true'],
     // Get or update the pictures or the scenes; remove them.

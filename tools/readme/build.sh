@@ -1,42 +1,49 @@
 #!/usr/bin/env bash
-# Builds the pictures in docs/readme/ from shots and frames of the sample catalog.
-# See tools/readme/README.md. Needs Pillow (python3), ffmpeg, gifsicle, pngquant, oxipng.
+# Makes every picture of the README again, in docs/readme/, from the app in this checkout.
 #
-#   tools/readme/build.sh SHOTS_DIR FRAMES_DIR
+#   tools/readme/build.sh
 #
-# SHOTS_DIR: the preview-shots folders (rd-shelf, rd-missing, ... see README.md).
-# FRAMES_DIR: the output of test/ui/readme_frames_test.dart (tabs, heart, size).
+# Takes a few minutes. Needs macOS (sips), uv (brings Pillow), pngquant and oxipng:
+# brew install uv pngquant oxipng. FLUTTER names another flutter; RAW=<folder> keeps the raw
+# pictures there. What is made and the rules: tools/readme/README.md.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-shots=${1:?SHOTS_DIR}
-frames=${2:?FRAMES_DIR}
 out=$root/docs/readme
-py=${PYTHON:-python3}
-phone="$py $root/tools/readme/phone.py"
+cd "$root"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$out"
+raw=${RAW:-$tmp/raw}
+if [ -e "$raw" ] && [ -n "$(ls -A "$raw")" ]; then
+  echo "RAW must be a new or empty folder: $raw" >&2
+  exit 1
+fi
+mkdir -p "$raw"
+raw=$(cd "$raw" && pwd)
 
-sips -s format png -Z 192 "$root/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-1024.png" --out "$out/icon.png" >/dev/null
-$phone row "$out/hero.png" "$shots/rd-shelf/shelf-light.png" "$shots/rd-missing/missing-light.png" \
-  "$shots/rd-overview/overview-light.png" "$shots/rd-dark/shelf-dark.png"
-$phone row "$out/languages.png" "$shots/rd-lang-nb/missing-light-nb.png" \
-  "$shots/rd-lang-sv/missing-light-sv.png" "$shots/rd-lang-fi/missing-light-fi.png"
-$phone still "$shots/rd-shelf/shelf-light.png" "$out/shelf.png" 300
-$phone still "$shots/rd-mug/mug-vd-1991-lantern-light.png" "$out/mug.png" 300
-$phone still "$shots/rd-overview/overview-light.png" "$out/overview.png" 300
-$phone still "$shots/rd-settings/settings-light.png" "$out/settings.png" 300
+# The Google Play version of the app: no sponsor page.
+README_FRAMES="$raw" "${FLUTTER:-flutter}" test --dart-define=MUKI_SPONSORS=false \
+  test/ui/readme_frames_test.dart
 
-for m in tabs heart size; do
-  $phone frames "$frames/$m" "$tmp/$m" 270
-  ffmpeg -y -loglevel error -framerate 20 -i "$tmp/$m/%04d.png" \
-    -vf "split[a][b];[a]palettegen=max_colors=128:reserve_transparent=1:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:alpha_threshold=128:diff_mode=rectangle" \
-    -loop 0 "$tmp/$m.gif"
-  gifsicle -O3 --lossy=40 "$tmp/$m.gif" -o "$out/$m.gif"
+new=$tmp/new
+mkdir -p "$new"
+uv run --quiet tools/readme/pictures.py "$raw" "$new"
+sips -s format png -Z 192 ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-1024.png \
+  --out "$new/icon.png" >/dev/null
+pngquant --force --skip-if-larger --quality=70-95 --output "$new/icon.png" "$new/icon.png" || true
+oxipng -q --strip safe "$new/icon.png"
+
+# Only when all of it worked: the old pictures go, so none stays that nothing makes.
+rm -f "$out"/*.png "$out"/*.gif "$out"/*.webp
+cp "$new"/* "$out/"
+
+# Every picture the README names is there, and every picture here is named.
+status=0
+for f in "$out"/*.png "$out"/*.webp; do
+  grep -q "docs/readme/$(basename "$f")" README.md || { echo "not in the README: $f" >&2; status=1; }
 done
-
-for f in "$out"/*.png; do
-  pngquant --force --skip-if-larger --quality=70-95 --output "$f" "$f" || true
-  oxipng -q --strip safe "$f"
+for f in $(grep -oE 'docs/readme/[A-Za-z0-9._-]+\.(png|webp|gif|svg)' README.md | sort -u); do
+  [ -f "$f" ] || { echo "the README names a missing picture: $f" >&2; status=1; }
 done
 ls -l "$out"
+du -ch "$out"/*.png "$out"/*.webp | tail -1
+exit $status

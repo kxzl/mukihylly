@@ -145,6 +145,9 @@ void main() {
       await longPress(tester, find.text('Alpha Mug'));
       await tester.tap(find.text(Strings.menuRemoveOwned));
       await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      // It has a note: asked first.
+      await tester.tap(find.text(Strings.photoRemoveConfirm));
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
       expect(store.value.markOf('alpha'), isNull);
       expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
@@ -199,6 +202,9 @@ void main() {
       );
       await longPress(tester, find.text('Alpha Mug'));
       await tester.tap(find.text(Strings.wishRemove).last);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      // It has a note: asked first.
+      await tester.tap(find.text(Strings.photoRemoveConfirm));
       await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
       expect(store.value.markOf('alpha'), isNull);

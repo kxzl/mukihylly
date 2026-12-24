@@ -1572,9 +1572,10 @@ abstract final class AppBars {
   );
 
   static const SystemUiOverlayStyle day = SystemUiOverlayStyle(
-    statusBarColor: Color(0x40000000),
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
+    // Dark icons: the pages keep light paper behind the status bar.
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
     systemNavigationBarColor: Color(0xFF000000),
     systemNavigationBarDividerColor: Color(0xFF000000),
     systemNavigationBarIconBrightness: Brightness.light,
@@ -1969,7 +1970,7 @@ class PencilStyle extends ThemeExtension<PencilStyle> {
     plateToothMix: 0.06,
     grainAlpha: 0.08,
     smallSliver: null,
-    primaryWash: 0.50,
+    primaryWash: 0.90,
     chipWash: 0.45,
     tagWash: 0.92,
     badgeWash: 0.92,

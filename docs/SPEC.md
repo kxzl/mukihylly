@@ -334,8 +334,10 @@ Made by the owner on 2026-12-03 unless noted.
   is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
   **A phone without the cut-out still scans (2026-12-24, for the APK outside Google Play):** the live view, the shutter
   and a gallery photo then use the square box crop (59/49%; a gallery photo uses its middle, which is not measured), with
-  the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). The hint asks to fill the
-  outline, and "Find by name" is always there, as in every state where the camera cannot recognise a mug. No Google Play
+  the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). How much of the square the mug
+  fills decides most: on 73 catalog pictures pasted on drawn, cluttered scenes (easier than real photos) the right mug
+  came first in 97% at 0.8 of the width, 95% at 0.65, 68% at 0.5 and 25% at 0.35, and every question asked was right. So
+  a small mug in a gallery photo gives a list, often without the right mug. The hint asks to fill the outline, and "Find by name" is always there, as in every state where the camera cannot recognise a mug. No Google Play
   services: at once. A download that hangs, or a phone that only looks as if it had Google Play (microG): after 30 s on
   the page, on later visits 3 s (`no_cutout` in the documents folder, in no backup). The phone is asked again every 3 s
   (15 s when it said no), and the cut-out takes over as soon as it is there (`_goWithoutCutout` in

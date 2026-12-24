@@ -1,0 +1,141 @@
+name: Check
+
+# Tests the public mirror on GitHub's standard runners. No secrets anywhere:
+# pull requests from strangers run their own code with a read-only token.
+# Never add pull_request_target.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # to run main again by hand
+
+# tools/release/publish.py only publishes a commit whose newest run of this
+# file on main passed: keep the file name, and no path filters.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Each job runs only on github.com: the private server also reads this folder.
+jobs:
+  analyze:
+    name: Analyze and texts
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/flutter
+      - run: flutter analyze --no-pub
+      - run: dart run tools/l10n_strings.dart --check
+      - name: Save the pub cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-3.50.1-${{ hashFiles('pubspec.lock') }}
+
+  test:
+    name: Tests ${{ matrix.shard }} of 4
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/flutter
+      - name: flutter test
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: flutter test --no-pub --total-shards=4 --shard-index=$((SHARD - 1))
+
+  apk:
+    name: Debug APK
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/flutter
+      - name: Restore the Gradle cache
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+      - name: flutter build apk
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          flutter build apk --debug --no-pub
+      - name: Save the Gradle cache
+        if: github.event_name == 'push' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
+
+  python:
+    name: Python tool tests
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      UV_PYTHON: /usr/bin/python3
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download uv
+        env:
+          UV_VERSION: 0.14.0
+          UV_SHA256: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o uv.tar.gz \
+            "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$UV_SHA256  uv.tar.gz" | sha256sum -c -
+          tar -xzf uv.tar.gz
+          echo "$RUNNER_TEMP/uv-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      # tools/recognition is left out: it needs torch, several GB.
+      # The release tool's own tests: plain python3 and fakes.
+      - name: release
+        if: hashFiles('tools/release/test_publish.py') != ''
+        run: python3 -m unittest discover -s tools/release
+      - name: catalog
+        if: success() || failure()
+        working-directory: tools/catalog
+        run: uv run --frozen pytest
+      - name: photos
+        if: success() || failure()
+        working-directory: tools/photos
+        run: uv run --frozen --extra check pytest
+      - name: pencil
+        if: success() || failure()
+        run: >-
+          uv run --frozen --extra check --project tools/photos pytest
+          -c tools/photos/pyproject.toml --rootdir=tools/pencil tools/pencil/test_popup_edges.py
+      # publish and sponsors have no lock file of their own: they borrow
+      # pytest from the locked catalog environment.
+      - name: publish
+        if: success() || failure()
+        run: uv run --frozen --project tools/catalog pytest -c tools/publish/pyproject.toml tools/publish/tests
+      - name: sponsors
+        if: success() || failure()
+        run: uv run --frozen --project tools/catalog pytest -c tools/catalog/pyproject.toml --rootdir=tools/sponsors tools/sponsors/tests

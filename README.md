@@ -17,8 +17,16 @@ No account. No ads. Nothing to buy. In English, Norwegian, Swedish and Finnish.
 
 ## Get it
 
-<!-- The one place for the Google Play link. When the test or the app is open, replace the next line with the link. -->
-**Google Play:** a closed test is coming soon. The link will be here.
+<!-- The one place for the Google Play links. When the app is open to everyone, replace the test steps with the store link. -->
+**Help test it on Google Play.** You need an Android phone, and a Google Play account set to Norway for now.
+
+1. [Join the test group](https://groups.google.com/g/mukihylly-testers) with the Google account you use in the Play Store.
+2. [Open the test page](https://play.google.com/apps/testing/no.slob.mukihylly) and press "Become a tester".
+3. Follow the link to Google Play on that page and install the app.
+
+Please keep the app and stay a tester for at least 14 days. Google asks for that before the app can open to everyone.
+Tell us what is odd, difficult or missing: [open an issue](https://github.com/kxzl/mukihylly/issues), or write to
+roman@slob.no.
 
 The app is for Android phones. An iPhone version is planned. Developers can [build it](#build-and-test) today.
 

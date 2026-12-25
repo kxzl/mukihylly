@@ -8,7 +8,8 @@
   "Moomin Day": "Muumin päivä",
   "Special editions": "Erikoisjulkaisut",
   "ABC letter mugs": "ABC-kirjainmukit",
-  "Other cups": "Muut kupit"
+  "Other cups": "Muut kupit",
+  "Rebel Club": "Rebel Club"
  },
  "mugs": {
   "m-1": {
@@ -834,7 +835,7 @@
   },
   "m-163": {
    "en": "Opera",
-   "source": "official",
+   "source": "verified",
    "name": "Ooppera",
    "source_url": "https://muumimukitrahaksi.fi/tuote/muumimuki-ooppera-2025",
    "note": "Japan mug; also finmug.fi"
@@ -1174,14 +1175,14 @@
   },
   "o-mini-love-yellow": {
    "en": "Mini: Love Yellow",
-   "source": "official",
+   "source": "verified",
    "name": "Mini: Rakkaus keltainen",
    "source_url": "https://muumimukitrahaksi.fi/tuote/muumi-minimuki-rakkaus-keltainen-2026-tarra",
    "note": "also pikkuaitta.fi"
   },
   "o-mini-love-indigo": {
    "en": "Mini: Love Indigo",
-   "source": "official",
+   "source": "verified",
    "name": "Mini: Rakkaus indigo",
    "source_url": "https://muumimukitrahaksi.fi/tuote/muumi-minimuki-rakkaus-indigo-2026-tarra",
    "note": "also pikkuaitta.fi"

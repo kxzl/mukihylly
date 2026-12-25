@@ -8,7 +8,8 @@
   "Moomin Day": "Mumindagen",
   "Special editions": "Specialutgåvor",
   "ABC letter mugs": "ABC-bokstavsmuggar",
-  "Other cups": "Andra koppar"
+  "Other cups": "Andra koppar",
+  "Rebel Club": "Rebel Club"
  },
  "mugs": {
   "m-1": {
@@ -864,7 +865,7 @@
   },
   "m-166": {
    "en": "Daydreams",
-   "source": "official",
+   "source": "verified",
    "name": "Drömmar",
    "source_url": "https://finmug.fi/sv/pages/muminmugg-list",
    "note": "also mukify.com; BEAMS Japan dropped"
@@ -892,7 +893,7 @@
   },
   "m-171": {
    "en": "Love 30th Anniversary Limited Edition",
-   "source": "official",
+   "source": "verified",
    "name": "Kärlek 30 årsdag Limited Edition",
    "source_url": "https://nordicnest.se/varumarken/moomin-arabia/karlek-30-ar-muminmugg"
   },
@@ -1152,7 +1153,7 @@
   },
   "o-beach-day": {
    "en": "Beach Day",
-   "source": "official",
+   "source": "verified",
    "name": "En dag på stranden",
    "source_url": "https://finmug.fi/sv/pages/muminmugg-list",
    "note": "also mukify.com"

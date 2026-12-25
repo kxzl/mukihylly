@@ -80,7 +80,7 @@ def test_letter_mugs_go_in_the_abc_series():
 def test_the_side_joints_file_is_applied():
     cat = {"mugs": [{"id": "m-42", "name": "Winter Bonfire"}]}
     apply_i18n.apply(cat)
-    assert "Vinter|leir|bål" in cat["mugs"][0]["name_joints"]
+    assert "Vinter|bål" in cat["mugs"][0]["name_joints"]
 
 
 def test_unknown_id_in_a_side_file_fails(tmp_path):

@@ -110,9 +110,11 @@
   },
   "m-17": {
    "en": "Little My Sliding",
-   "source": "official",
-   "name": "Lille My grønn",
-   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
+   "source": "verified-medium",
+   "name": "Lille My aker",
+   "draft_name": "Lille My på sklie",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Lille My grønn'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-18": {
    "en": "Millennium",
@@ -333,8 +335,8 @@
   "m-55": {
    "en": "Primadonna's Horse",
    "source": "official",
-   "name": "Primadonnaens hest",
-   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
+   "name": "Primadonnas hest",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Primadonnaens hest'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-56": {
    "en": "Hurray!",
@@ -820,10 +822,9 @@
   },
   "m-139": {
    "en": "Love Blue",
-   "source": "official",
-   "name": "Blå kjærlighet",
-   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene",
-   "note": "the page writes 0,4 L, its picture is the 0.3 L mug"
+   "source": "translated",
+   "name": "Kjærlighet blå",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Blå kjærlighet'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-140": {
    "en": "Berry Season",
@@ -838,15 +839,17 @@
   },
   "m-142": {
    "en": "Moomintroll on Ice 0.4 L",
-   "source": "official",
-   "name": "Mummitrollet 0,4 L",
-   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
+   "source": "translated",
+   "name": "Mummitrollet på isen 0,4 L",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Mummitrollet 0,4 L'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-143": {
    "en": "Little My Sliding 0.4 L",
-   "source": "official",
-   "name": "Lille My 0,4 L",
-   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
+   "source": "verified-medium",
+   "name": "Lille My aker 0,4 L",
+   "draft_name": "Lille My på sklie 0,4 L",
+   "source_url": "https://nordicmugs.com/no/mummikopper/",
+   "note": "The maker's page writes 'Lille My 0,4 L'. Kept so that it matches m-17, the same design."
   },
   "m-144": {
    "en": "Snorkmaiden 0.4 L",

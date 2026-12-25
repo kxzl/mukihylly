@@ -108,24 +108,6 @@ Future<void> leavePage(WidgetTester tester) async {
 String? howManyText(WidgetTester tester) => tester.widget<Text>(howMany).data;
 
 void main() {
-  testWidgets('scrolled, the big mug stays under the sign', (tester) async {
-    tester.view
-      ..physicalSize = const Size(400, 800)
-      ..devicePixelRatio = 1
-      ..padding = const FakeViewPadding(top: 28);
-    addTearDown(tester.view.reset);
-    await pumpDetail(
-      tester,
-      'alpha',
-      store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
-    );
-    final mug = find.byType(MugHero);
-    final rest = tester.getRect(mug);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(mug).top, closeTo(rest.top, 0.5));
-  });
-
   group('removing', () {
     CollectionEntry full(Mark mark) => CollectionEntry(
       mark: mark,

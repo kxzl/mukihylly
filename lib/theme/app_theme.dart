@@ -1694,6 +1694,10 @@ abstract final class BookTokens {
   static const double parallaxWall = 0.25;
   static const double parallaxFar = 0.45;
   static const double parallaxMid = 0.65;
+
+  /// The big mug of the Mug page: a gentle rise, slower than the stage it
+  /// stands on (owner, 2026-12-25).
+  static const double parallaxMug = 0.3;
   static const double parallaxFloor = 1;
 
   /// Strips lean back up to this many degrees as the floor covers them.

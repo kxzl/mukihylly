@@ -793,8 +793,10 @@
   },
   "m-154": {
    "en": "Home at Last",
-   "source": "official",
-   "name": "Viimein kotona"
+   "source": "verified-medium",
+   "name": "Kotona viimein",
+   "source_url": "https://moominarabia.com/fi-fi/pages/muumi-80",
+   "note": "Maker page names the Japan collection so; Finnish Wikipedia and Finmug write Viimein kotona; no label seen"
   },
   "m-155": {
    "en": "Family Time",
@@ -940,19 +942,27 @@
   },
   "o-rebel-club-talk-it-all-out-0-4-l": {
    "en": "Rebel Club: Talk it All Out 0.4 L",
-   "source": "unchanged"
+   "source": "verified",
+   "name": "Rebel Club: Talk it All Out 0,4 L",
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-rebel-club-party-queue-0-4-l": {
    "en": "Rebel Club: Party Queue 0.4 L",
-   "source": "unchanged"
+   "source": "verified",
+   "name": "Rebel Club: Party Queue 0,4 L",
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-rebel-club-boss-lady-0-4-l": {
    "en": "Rebel Club: Boss Lady 0.4 L",
-   "source": "unchanged"
+   "source": "verified",
+   "name": "Rebel Club: Boss Lady 0,4 L",
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-rebel-club-0-4-l": {
    "en": "Rebel Club 0.4 L",
-   "source": "unchanged"
+   "source": "verified",
+   "name": "Rebel Club 0,4 L",
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-summer-dance": {
    "en": "Summer Dance",
@@ -1178,9 +1188,10 @@
   },
   "o-mini-home-at-last-2025": {
    "en": "Mini: Home at Last",
-   "source": "official",
-   "name": "Mini: Viimein kotona",
-   "note": "name of the full-size mug of the same design"
+   "source": "verified-medium",
+   "name": "Mini: Kotona viimein",
+   "note": "Maker page names the Japan collection so; Finnish Wikipedia and Finmug write Viimein kotona; no label seen",
+   "source_url": "https://moominarabia.com/fi-fi/pages/muumi-80"
   }
  }
 }

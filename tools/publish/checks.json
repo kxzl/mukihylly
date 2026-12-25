@@ -1,0 +1,185 @@
+{
+ "other_cups_allowed": {
+  "o-haru": "A Haru piece, sold in the Haru set, not as a mug of a series.",
+  "o-gift-of-love": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
+  "o-rebel-club-talk-it-all-out-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
+  "o-rebel-club-party-queue-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
+  "o-rebel-club-boss-lady-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
+  "o-rebel-club-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it."
+ },
+ "fi_name_accepted": {},
+ "open_questions": [
+  {
+   "id": "o-gift-of-love",
+   "field": "series",
+   "question": "Special editions or Other cups?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-gift-of-love",
+   "field": "edition",
+   "question": "limited or regular?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-88",
+   "field": "retired",
+   "question": "2019 or still sold?"
+  },
+  {
+   "id": "m-6",
+   "field": "retired",
+   "question": "Dark Rose: sources disagree on the end year.",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-tea-26-cl-haru-gronn",
+   "field": "year",
+   "question": "2024 or 2026?"
+  },
+  {
+   "id": "m-95",
+   "field": "series",
+   "question": "Moominvalley TV mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-96",
+   "field": "series",
+   "question": "Moominvalley TV mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-97",
+   "field": "series",
+   "question": "Moominvalley TV mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-98",
+   "field": "series",
+   "question": "Moominvalley TV mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-104",
+   "field": "series",
+   "question": "Moominvalley TV mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-105",
+   "field": "series",
+   "question": "Moominvalley TV mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-13",
+   "field": "series",
+   "question": "Old Christmas mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-25",
+   "field": "series",
+   "question": "Old Christmas mug: Special editions?",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-164",
+   "field": "series",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-164",
+   "field": "edition",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "m-166",
+   "field": "retired",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-abc-ae",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-bisamrotta",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-sniff",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-haru-snorkfroken",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-haru-mummitrollet",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-lille-my-i-engen",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-mummitrollet-gronn",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-snorkfroken-lilla",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-mummipappa-gra",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-mummimamma-marmelade",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-familietid",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-mini-kjaerlighet",
+   "field": "year",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  },
+  {
+   "id": "o-beach-day",
+   "field": "retired",
+   "question": "fact marked likely",
+   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+  }
+ ]
+}

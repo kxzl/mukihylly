@@ -134,9 +134,10 @@
   },
   "m-24": {
    "en": "Fazer Special Mug",
-   "source": "translated",
-   "name": "Fazer-erikoismuki",
-   "note": "alias was 'Fazer (400 kpl)'"
+   "source": "official",
+   "name": "Fazer",
+   "source_url": "https://web.archive.org/web/20241114235344/https://www.moomin.com/fi/blogi/kaikki-arabian-muumimukit/",
+   "note": "numbered run of 400"
   },
   "m-25": {
    "en": "Christmas Mug",
@@ -362,7 +363,9 @@
   "m-69": {
    "en": "Skiing with Mr. Brisk",
    "source": "official",
-   "name": "Hiihtäen herra Virkkusen kanssa"
+   "name": "Hiihtäen kera herra Virkkunen",
+   "source_url": "https://web.archive.org/web/20241114235344/https://www.moomin.com/fi/blogi/kaikki-arabian-muumimukit/",
+   "note": "the list prints Herra with a capital"
   },
   "m-70": {
    "en": "Snufkin Green",
@@ -450,7 +453,7 @@
    "name": "Taikuri liila"
   },
   "m-87": {
-   "en": "Going on vacation",
+   "en": "Going on Vacation",
    "source": "official",
    "name": "Lähdetään lomalle"
   },
@@ -562,7 +565,7 @@
    "name": "Vilijonkka harmaa"
   },
   "m-109": {
-   "en": "Summer Together",
+   "en": "Together",
    "source": "official",
    "name": "Yhdessä"
   },
@@ -724,9 +727,10 @@
   },
   "m-141": {
    "en": "Moomin's Day 2024 (Spring)",
-   "source": "translated",
+   "source": "official",
    "name": "Muumin päivä 2024 (kevät)",
-   "note": "shop name 'Kevät (Muumin päivä 2024)' reordered"
+   "source_url": "https://finmug.fi/pages/muumimukilista",
+   "note": "Finnish collector lists: Muumin päivä, Kevät (2024)"
   },
   "m-142": {
    "en": "Moomintroll on Ice 0.4 L",
@@ -789,8 +793,10 @@
   },
   "m-154": {
    "en": "Home at Last",
-   "source": "official",
-   "name": "Viimein kotona"
+   "source": "verified-medium",
+   "name": "Kotona viimein",
+   "source_url": "https://moominarabia.com/fi-fi/pages/muumi-80",
+   "note": "Maker page names the Japan collection so; Finnish Wikipedia and Finmug write Viimein kotona; no label seen"
   },
   "m-155": {
    "en": "Family Time",
@@ -828,7 +834,10 @@
   },
   "m-163": {
    "en": "Opera",
-   "source": "unchanged"
+   "source": "official",
+   "name": "Ooppera",
+   "source_url": "https://muumimukitrahaksi.fi/tuote/muumimuki-ooppera-2025",
+   "note": "Japan mug; also finmug.fi"
   },
   "m-164": {
    "en": "Home at Last 0.4 L",
@@ -870,17 +879,18 @@
   "m-171": {
    "en": "Love 30th Anniversary Limited Edition",
    "source": "official",
-   "name": "Rakkaus 30-vuotisjuhla Limited Edition"
+   "name": "Rakkaus 30 juhlavuosi Limited Edition",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-rakkaus-30-juhlavuosi-limited-edition"
   },
   "m-x-muumitytto": {
-   "en": "Moomin Girl (Muumityttö)",
+   "en": "Moomin Girl (children's mug)",
    "source": "official",
-   "name": "Muumityttö"
+   "name": "Muumityttö (lastenmuki)"
   },
   "m-x-muumipoika": {
-   "en": "Moomin Boy (Muumipoika)",
+   "en": "Moomin Boy (children's mug)",
    "source": "official",
-   "name": "Muumipoika"
+   "name": "Muumipoika (lastenmuki)"
   },
   "m-x-green-04l": {
    "en": "Green 0.4 L",
@@ -893,58 +903,66 @@
    "name": "Roosa 0,4 L"
   },
   "o-primadonna-s-horse-pink": {
-   "en": "Primadonna's Horse Pink (coming 2027)",
-   "source": "translated",
-   "name": "Primadonnan hevonen vaaleanpunainen (tulossa 2027)"
+   "en": "Primadonna's Horse Fuchsia (coming 2027)",
+   "source": "official",
+   "name": "Primadonnan hevonen fuksia (tulossa 2027)",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-primadonnan-hevonen-fuksia",
+   "note": "coming year added"
   },
   "o-snufkin-blue": {
    "en": "Snufkin Blue (coming 2027)",
-   "source": "translated",
-   "name": "Nuuskamuikkunen sininen (tulossa 2027)"
+   "source": "official",
+   "name": "Nuuskamuikkunen sininen (tulossa 2027)",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-nuuskamuikkunen-sininen"
   },
   "o-tea-26-cl-haru-gronn": {
    "en": "Haru Green tea cup 0.26 L",
-   "source": "translated",
-   "name": "Haru vihreä teekuppi 0,26 L"
+   "source": "official",
+   "name": "Haru vihreä teemuki 0,26 L",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-teemuki-26cl-haru-vihrea",
+   "note": "size comma"
   },
   "o-gift-of-love": {
    "en": "Gift of Love",
-   "source": "translated",
-   "name": "Rakkauden lahja"
+   "source": "official",
+   "name": "Lahjana rakkaus",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-lahjana-rakkaus"
   },
   "o-winternight-glow": {
    "en": "Winternight Glow",
-   "source": "translated",
-   "name": "Talviyön hehku"
+   "source": "official",
+   "name": "Talviyön hehku",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-talviyon-hehku"
   },
   "o-love-beige-0-4-l": {
    "en": "Love Beige 0.4 L",
-   "source": "translated",
-   "name": "Rakkaus beige 0,4 L"
+   "source": "official",
+   "name": "Rakkaus beige 0,4 L",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-4l-rakkaus-beige"
   },
   "o-rebel-club-talk-it-all-out-0-4-l": {
    "en": "Rebel Club: Talk it All Out 0.4 L",
-   "source": "translated",
+   "source": "verified",
    "name": "Rebel Club: Talk it All Out 0,4 L",
-   "note": "English product name kept, size comma"
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-rebel-club-party-queue-0-4-l": {
    "en": "Rebel Club: Party Queue 0.4 L",
-   "source": "translated",
+   "source": "verified",
    "name": "Rebel Club: Party Queue 0,4 L",
-   "note": "English product name kept, size comma"
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-rebel-club-boss-lady-0-4-l": {
    "en": "Rebel Club: Boss Lady 0.4 L",
-   "source": "translated",
+   "source": "verified",
    "name": "Rebel Club: Boss Lady 0,4 L",
-   "note": "English product name kept, size comma"
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-rebel-club-0-4-l": {
    "en": "Rebel Club 0.4 L",
-   "source": "translated",
+   "source": "verified",
    "name": "Rebel Club 0,4 L",
-   "note": "English product name kept, size comma"
+   "note": "English product name kept, only the size is written with a comma"
   },
   "o-summer-dance": {
    "en": "Summer Dance",
@@ -953,92 +971,93 @@
   },
   "o-holiday-rush": {
    "en": "Holiday Rush",
-   "source": "translated",
-   "name": "Lomakiire"
+   "source": "official",
+   "name": "Lomakuumetta",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-lomakuumetta",
+   "note": "label: Muumi muki 0,3L Lomakuumetta, EAN 6411801026726"
   },
   "o-haru": {
    "en": "Haru",
    "source": "unchanged"
   },
   "o-abc-ae": {
-   "en": "ABC Ä 0.4 L",
-   "source": "translated",
-   "name": "ABC Ä 0,4 L"
+   "en": "ABC Ä",
+   "source": "unchanged"
   },
   "o-abc-n": {
-   "en": "ABC N 0.4 L",
-   "source": "translated",
-   "name": "ABC N 0,4 L"
+   "en": "ABC N",
+   "source": "unchanged"
   },
   "o-abc-y": {
-   "en": "ABC Y 0.4 L",
-   "source": "translated",
-   "name": "ABC Y 0,4 L"
+   "en": "ABC Y",
+   "source": "unchanged"
   },
   "o-tea-26cl-haru": {
    "en": "Haru tea cup 0.26 L",
-   "source": "translated",
-   "name": "Haru-teekuppi 0,26 L"
+   "source": "official",
+   "name": "Haru-teemuki 0,26 L",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-teemuki-26cl-haru",
+   "note": "size comma"
   },
   "o-abc-s": {
-   "en": "ABC S 0.4 L",
-   "source": "translated",
-   "name": "ABC S 0,4 L"
+   "en": "ABC S",
+   "source": "unchanged"
   },
   "o-abc-r": {
-   "en": "ABC R 0.4 L",
-   "source": "translated",
-   "name": "ABC R 0,4 L"
+   "en": "ABC R",
+   "source": "unchanged"
   },
   "o-abc-d": {
-   "en": "ABC D 0.4 L",
-   "source": "translated",
-   "name": "ABC D 0,4 L"
+   "en": "ABC D",
+   "source": "unchanged"
   },
   "o-abc-i": {
-   "en": "ABC I 0.4 L",
-   "source": "translated",
-   "name": "ABC I 0,4 L"
+   "en": "ABC I",
+   "source": "unchanged"
   },
   "o-abc-a": {
-   "en": "ABC A 0.4 L",
-   "source": "translated",
-   "name": "ABC A 0,4 L"
+   "en": "ABC A",
+   "source": "unchanged"
   },
   "o-abc-f": {
-   "en": "ABC F 0.4 L",
-   "source": "translated",
-   "name": "ABC F 0,4 L"
+   "en": "ABC F",
+   "source": "unchanged"
   },
   "o-mini-primadonnas-hest-rosa": {
-   "en": "Mini: Primadonna's Horse Pink",
-   "source": "translated",
-   "name": "Mini: Primadonnan hevonen vaaleanpunainen"
+   "en": "Mini: Primadonna's Horse Fuchsia",
+   "source": "official",
+   "name": "Mini: Primadonnan hevonen fuksia",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-primadonnan-hevonen-fuksia"
   },
   "o-mini-snusmumrikken-bla": {
    "en": "Mini: Snufkin Blue",
-   "source": "translated",
-   "name": "Mini: Nuuskamuikkunen sininen"
+   "source": "official",
+   "name": "Mini: Nuuskamuikkunen sininen",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-nuuskamuikkunen-sininen"
   },
   "o-mini-kjaerlighetsgave": {
    "en": "Mini: Gift of Love",
-   "source": "translated",
-   "name": "Mini: Rakkauden lahja"
+   "source": "official",
+   "name": "Mini: Lahjana rakkaus",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-lahjana-rakkaus"
   },
   "o-mini-bisamrotta": {
    "en": "Mini: Muskrat",
-   "source": "translated",
-   "name": "Mini: Piisamirotta"
+   "source": "official",
+   "name": "Mini: Piisamirotta",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-piisamirotta"
   },
   "o-mini-sniff": {
    "en": "Mini: Sniff",
-   "source": "translated",
-   "name": "Mini: Nipsu"
+   "source": "official",
+   "name": "Mini: Nipsu",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-nipsu"
   },
   "o-mini-haru-snorkfroken": {
    "en": "Mini: Haru Snorkmaiden",
-   "source": "translated",
-   "name": "Mini: Haru Niiskuneiti"
+   "source": "official",
+   "name": "Mini: Haru Niiskuneiti",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-haru-niiskuneiti"
   },
   "o-mini-summer-dance": {
    "en": "Mini: Summer Dance",
@@ -1047,68 +1066,132 @@
   },
   "o-mini-ferieklar": {
    "en": "Mini: Holiday Rush",
-   "source": "translated",
-   "name": "Mini: Lomakiire"
+   "source": "official",
+   "name": "Mini: Lomakuumetta",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-lomakuumetta"
   },
   "o-mini-haru-mummitrollet": {
    "en": "Mini: Haru Moomintroll",
-   "source": "translated",
-   "name": "Mini: Haru Muumipeikko"
+   "source": "official",
+   "name": "Mini: Haru Muumipeikko",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-haru-muumipeikko"
   },
   "o-mini-lille-my-i-engen": {
    "en": "Mini: Little My and Meadow",
-   "source": "translated",
-   "name": "Mini: Pikku Myy niityllä"
+   "source": "official",
+   "name": "Mini: Pikku Myy niityllä",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-pikku-myy-niitylla"
   },
   "o-mini-mummitrollet-gronn": {
-   "en": "Mini: Moomintroll Green",
-   "source": "translated",
-   "name": "Mini: Muumipeikko vihreä"
+   "en": "Mini: Moomintroll Grass Green",
+   "source": "official",
+   "name": "Mini: Muumipeikko nurmenvihreä",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-muumipeikko-nurmenvihrea"
   },
   "o-mini-snorkfroken-lilla": {
-   "en": "Mini: Snorkmaiden Purple",
-   "source": "translated",
-   "name": "Mini: Niiskuneiti liila"
+   "en": "Mini: Snorkmaiden (lilac)",
+   "source": "official",
+   "name": "Mini: Niiskuneiti liila",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-niiskuneiti-liila"
   },
   "o-mini-mummipappa-gra": {
    "en": "Mini: Moominpappa Grey",
-   "source": "translated",
-   "name": "Mini: Muumipappa harmaa"
+   "source": "official",
+   "name": "Mini: Muumipappa harmaa",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-muumipappa-harmaa"
   },
   "o-mini-mummimamma-marmelade": {
    "en": "Mini: Moominmamma Marmalade",
-   "source": "translated",
-   "name": "Mini: Muumimamma marmeladi"
+   "source": "official",
+   "name": "Mini: Muumimamma marmeladi",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-muumimamma-marmeladi"
   },
   "o-mini-familietid": {
    "en": "Mini: Family Time",
-   "source": "translated",
-   "name": "Mini: Perheen parissa"
+   "source": "official",
+   "name": "Mini: Perheen parissa",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-perheen-parissa"
   },
   "o-mini-kjaerester": {
    "en": "Mini: Sweethearts",
-   "source": "translated",
-   "name": "Mini: Sydänkäpyset"
+   "source": "official",
+   "name": "Mini: Sydänkäpyset",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-sydankapyset"
   },
   "o-mini-omtanke": {
    "en": "Mini: Loving Care",
-   "source": "translated",
-   "name": "Mini: Hellyys"
+   "source": "official",
+   "name": "Mini: Hellyys",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-hellyys"
   },
   "o-mini-venner-for-alltid": {
    "en": "Mini: Friends Forever",
-   "source": "translated",
-   "name": "Mini: Sydänystävät"
+   "source": "official",
+   "name": "Mini: Sydänystävät",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-sydanystavat"
   },
   "o-mini-kjaerlighet": {
    "en": "Mini: Love",
-   "source": "translated",
-   "name": "Mini: Rakkaus"
+   "source": "official",
+   "name": "Mini: Rakkaus",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-rakkaus"
   },
   "o-beach-day": {
    "en": "Beach Day",
-   "source": "translated",
-   "name": "Rantapäivä"
+   "source": "official",
+   "name": "Rantapäivä",
+   "source_url": "https://finmug.fi/pages/muumimukilista",
+   "note": "also mukify"
+  },
+  "o-moomins-day-2026": {
+   "en": "Moomin's Day 2026 (Autumn)",
+   "source": "official",
+   "name": "Muumin päivä 2026 (syksy)",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-muki-0-3l-muumin-paiva-2026"
+  },
+  "o-simple-joy-japan-2026": {
+   "en": "Simple Joy (Japan)",
+   "source": "official",
+   "name": "Pienet ilonaiheet (Japani)",
+   "source_url": "https://muumimukitrahaksi.fi/tuote/muumimuki-simple-joy-2026-tarra",
+   "note": "Finnish name on the label (finmug), also mukify"
+  },
+  "o-simple-joy-park-2026": {
+   "en": "Simple Joy (Moominvalley Park Japan 2026)",
+   "source": "unchanged"
+  },
+  "o-mini-love-blue": {
+   "en": "Mini: Love Blue",
+   "source": "official",
+   "name": "Mini: Rakkaus sininen",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-minimuki-rakkaus-sininen"
+  },
+  "o-mini-love-red": {
+   "en": "Mini: Love Red",
+   "source": "official",
+   "name": "Mini: Rakkaus punainen",
+   "source_url": "https://www.moominarabia.com/fi-fi/products/muumi-mini-muki-rakkaus-punainen"
+  },
+  "o-mini-love-yellow": {
+   "en": "Mini: Love Yellow",
+   "source": "official",
+   "name": "Mini: Rakkaus keltainen",
+   "source_url": "https://muumimukitrahaksi.fi/tuote/muumi-minimuki-rakkaus-keltainen-2026-tarra",
+   "note": "also pikkuaitta.fi"
+  },
+  "o-mini-love-indigo": {
+   "en": "Mini: Love Indigo",
+   "source": "official",
+   "name": "Mini: Rakkaus indigo",
+   "source_url": "https://muumimukitrahaksi.fi/tuote/muumi-minimuki-rakkaus-indigo-2026-tarra",
+   "note": "also pikkuaitta.fi"
+  },
+  "o-mini-home-at-last-2025": {
+   "en": "Mini: Home at Last",
+   "source": "verified-medium",
+   "name": "Mini: Kotona viimein",
+   "note": "Maker page names the Japan collection so; Finnish Wikipedia and Finmug write Viimein kotona; no label seen",
+   "source_url": "https://moominarabia.com/fi-fi/pages/muumi-80"
   }
  }
 }

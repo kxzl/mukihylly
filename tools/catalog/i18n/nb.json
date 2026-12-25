@@ -137,8 +137,10 @@
   },
   "m-24": {
    "en": "Fazer Special Mug",
-   "source": "translated",
-   "name": "Fazer spesialkrus"
+   "source": "verified",
+   "name": "Fazer",
+   "source_url": "https://nordicmugs.com/no/mummikopper",
+   "note": "also finmug.fi/no; numbered run of 400"
   },
   "m-25": {
    "en": "Christmas Mug",
@@ -496,7 +498,7 @@
    "name": "Trollmannen lilla"
   },
   "m-87": {
-   "en": "Going on vacation",
+   "en": "Going on Vacation",
    "source": "translated",
    "name": "Vi drar på ferie"
   },
@@ -517,16 +519,15 @@
   },
   "m-91": {
    "en": "Moomintroll Grass Green",
-   "source": "translated",
-   "name": "Mummitrollet gressgrønn"
+   "source": "official",
+   "name": "Mummitrollet grønn",
+   "source_url": "https://www.moominarabia.com/no-no/products/mummi-kopp-0-3l-mummitrollet-gronn"
   },
   "m-92": {
    "en": "Ninny Powder",
-   "source": "verified-medium",
-   "name": "Ninni, det usynlige barnet",
-   "draft_name": "Ninni pudder",
-   "source_url": "https://moomin.no/blogs/mummiblogg/ninni-det-usynlige-barnet",
-   "note": "Character Ninny = Ninni (Norwegian book \"Det usynlige barnet\", moomin.no, Wikipedia). Mug name: Wikipedia and kjokkenutstyr \"Ninni, det usynlige barnet\", Nordic Mugs \"Ninni\". Draft \"Ninni pudder\" has the right character but \"pudder\" is only the colour."
+   "source": "official",
+   "name": "Ninni",
+   "source_url": "https://www.moominarabia.com/no-no/products/mummi-kopp-0-3l-ninni"
   },
   "m-93": {
    "en": "Moominvalley Park Japan 2019",
@@ -623,7 +624,7 @@
    "name": "Filifjonka grå"
   },
   "m-109": {
-   "en": "Summer Together",
+   "en": "Together",
    "source": "verified-medium",
    "name": "Sammen",
    "draft_name": "Sammen om sommeren",
@@ -645,8 +646,10 @@
   },
   "m-112": {
    "en": "Snow Moonlight",
-   "source": "translated",
-   "name": "Snø og måneskinn"
+   "source": "verified",
+   "name": "Snø i måneskinn",
+   "source_url": "https://nordicmugs.com/no/mummikopper",
+   "note": "also mukify.com; no maker name found"
   },
   "m-113": {
    "en": "Yellow 0.4 L",
@@ -942,14 +945,14 @@
    "name": "Kjærlighet 30-årsjubileum Limited Edition"
   },
   "m-x-muumitytto": {
-   "en": "Moomin Girl (Muumityttö)",
+   "en": "Moomin Girl (children's mug)",
    "source": "translated",
-   "name": "Mummijente (Muumityttö)"
+   "name": "Mummijente (barnekrus)"
   },
   "m-x-muumipoika": {
-   "en": "Moomin Boy (Muumipoika)",
+   "en": "Moomin Boy (children's mug)",
    "source": "translated",
-   "name": "Mummigutt (Muumipoika)"
+   "name": "Mummigutt (barnekrus)"
   },
   "m-x-green-04l": {
    "en": "Green 0.4 L",
@@ -962,7 +965,7 @@
    "name": "Rosa 0,4 L"
   },
   "o-primadonna-s-horse-pink": {
-   "en": "Primadonna's Horse Pink (coming 2027)",
+   "en": "Primadonna's Horse Fuchsia (coming 2027)",
    "source": "official",
    "name": "Primadonnas hest rosa (kommer 2027)"
   },
@@ -1027,19 +1030,16 @@
    "source": "unchanged"
   },
   "o-abc-ae": {
-   "en": "ABC Ä 0.4 L",
-   "source": "translated",
-   "name": "ABC Ä 0,4 L"
+   "en": "ABC Ä",
+   "source": "unchanged"
   },
   "o-abc-n": {
-   "en": "ABC N 0.4 L",
-   "source": "translated",
-   "name": "ABC N 0,4 L"
+   "en": "ABC N",
+   "source": "unchanged"
   },
   "o-abc-y": {
-   "en": "ABC Y 0.4 L",
-   "source": "translated",
-   "name": "ABC Y 0,4 L"
+   "en": "ABC Y",
+   "source": "unchanged"
   },
   "o-tea-26cl-haru": {
    "en": "Haru tea cup 0.26 L",
@@ -1047,37 +1047,31 @@
    "name": "Haru tekopp 0,26 L"
   },
   "o-abc-s": {
-   "en": "ABC S 0.4 L",
-   "source": "translated",
-   "name": "ABC S 0,4 L"
+   "en": "ABC S",
+   "source": "unchanged"
   },
   "o-abc-r": {
-   "en": "ABC R 0.4 L",
-   "source": "translated",
-   "name": "ABC R 0,4 L"
+   "en": "ABC R",
+   "source": "unchanged"
   },
   "o-abc-d": {
-   "en": "ABC D 0.4 L",
-   "source": "translated",
-   "name": "ABC D 0,4 L"
+   "en": "ABC D",
+   "source": "unchanged"
   },
   "o-abc-i": {
-   "en": "ABC I 0.4 L",
-   "source": "translated",
-   "name": "ABC I 0,4 L"
+   "en": "ABC I",
+   "source": "unchanged"
   },
   "o-abc-a": {
-   "en": "ABC A 0.4 L",
-   "source": "translated",
-   "name": "ABC A 0,4 L"
+   "en": "ABC A",
+   "source": "unchanged"
   },
   "o-abc-f": {
-   "en": "ABC F 0.4 L",
-   "source": "translated",
-   "name": "ABC F 0,4 L"
+   "en": "ABC F",
+   "source": "unchanged"
   },
   "o-mini-primadonnas-hest-rosa": {
-   "en": "Mini: Primadonna's Horse Pink",
+   "en": "Mini: Primadonna's Horse Fuchsia",
    "source": "official",
    "name": "Mini: Primadonnas hest rosa"
   },
@@ -1127,12 +1121,12 @@
    "name": "Mini: Lille My i engen"
   },
   "o-mini-mummitrollet-gronn": {
-   "en": "Mini: Moomintroll Green",
+   "en": "Mini: Moomintroll Grass Green",
    "source": "official",
    "name": "Mini: Mummitrollet grønn"
   },
   "o-mini-snorkfroken-lilla": {
-   "en": "Mini: Snorkmaiden Purple",
+   "en": "Mini: Snorkmaiden (lilac)",
    "source": "official",
    "name": "Mini: Snorkfrøken lilla"
   },
@@ -1175,6 +1169,50 @@
    "en": "Beach Day",
    "source": "official",
    "name": "Stranddag"
+  },
+  "o-moomins-day-2026": {
+   "en": "Moomin's Day 2026 (Autumn)",
+   "source": "official",
+   "name": "Mummidagen 2026 (høst)",
+   "source_url": "https://mukify.com/nb/arabia-mummikopp-mummidagen-host-2026"
+  },
+  "o-simple-joy-japan-2026": {
+   "en": "Simple Joy (Japan)",
+   "source": "translated",
+   "name": "Små gleder (Japan)"
+  },
+  "o-simple-joy-park-2026": {
+   "en": "Simple Joy (Moominvalley Park Japan 2026)",
+   "source": "translated",
+   "name": "Små gleder (Moominvalley Park Japan 2026)"
+  },
+  "o-mini-love-blue": {
+   "en": "Mini: Love Blue",
+   "source": "official",
+   "name": "Mini: Kjærlighet blå",
+   "source_url": "https://www.moominarabia.com/no-no/products/mummi-minikopp-kjaerlighet-bla"
+  },
+  "o-mini-love-red": {
+   "en": "Mini: Love Red",
+   "source": "official",
+   "name": "Mini: Kjærlighet rød",
+   "source_url": "https://kitchn.no/borddekking/kopper-og-krus/mummikopper/moominarabia-mummikopp-mini-3-cm-kjaerlighet-rod"
+  },
+  "o-mini-love-yellow": {
+   "en": "Mini: Love Yellow",
+   "source": "translated",
+   "name": "Mini: Kjærlighet gul"
+  },
+  "o-mini-love-indigo": {
+   "en": "Mini: Love Indigo",
+   "source": "translated",
+   "name": "Mini: Kjærlighet indigo"
+  },
+  "o-mini-home-at-last-2025": {
+   "en": "Mini: Home at Last",
+   "source": "translated",
+   "name": "Mini: Endelig hjemme",
+   "note": "name of the full-size mug of the same design"
   }
  }
 }

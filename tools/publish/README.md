@@ -143,3 +143,16 @@ carries the live one and a pack-only difference does not count as other content.
 ## Tests
 
     cd tools/publish && uv run --no-project --with pytest python -I -m pytest
+
+## Checks on the facts
+
+`publish` (also `--dry-run`) stops, with the whole list, on:
+
+- a mug from 2024 or later whose Finnish name is missing or only `translated` (`tools/catalog/i18n/fi.json`);
+- a 0.3 or 0.4 L mug in "Other cups";
+- a 0.3 L mug whose picture source is a mini file (`mapping.json` `meta.stage`, `meta.stage_url`);
+- an open question on a visible field: a fact in `facts.json` not marked `certain`, or one listed in `checks.json`.
+
+`checks.json` lifts them one by one, with the reason written down: `fi_name_accepted`, `other_cups_allowed`, or
+`"accepted": "reason"` on an open question. `takedown` and `rollback` are not stopped. The mug `notes` are removed
+from the uploaded catalog and stay in the local file.

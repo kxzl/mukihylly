@@ -607,6 +607,11 @@ def _isolate(mask: np.ndarray, hole: np.ndarray, bright: np.ndarray, st: StyleC 
     return keep, hole & keep
 
 
+def _white_glaze(edits: dict | None) -> bool:
+    """False when the hand edits say {"close": {"normalise": false}}: a cream or hand painted glaze."""
+    return (edits or {}).get("close", {}).get("normalise", True)
+
+
 def normalise_colour(rgb: np.ndarray, mask: np.ndarray, st: StyleC = STYLE) -> np.ndarray:
     """Gentle exposure and white balance: the mug's white glaze (bright, nearly grey pixels) is moved towards a
     neutral `glaze_target`. Gains are clipped (`gain_limits`, `wb_limit`), so the print keeps its own colours."""
@@ -775,8 +780,9 @@ def bake(src: Path | str, name: str, st: StyleC = STYLE, thresh: int | None = No
 
     `name` (the pack entry or mug id) seeds the cut, so the same photo always gives the same paper.
     """
-    rgb, hard, hole = load_rgb_mask(src, st, thresh, load_edits(name))
-    if st.normalise:
+    edits = load_edits(name)
+    rgb, hard, hole = load_rgb_mask(src, st, thresh, edits)
+    if st.normalise and _white_glaze(edits):
         rgb = normalise_colour(rgb, hard & ~hole, st)
     rng = np.random.default_rng(seed_of(name + "C"))
     cr, ca, ch = place(rgb, hard, hole, st)
@@ -940,7 +946,8 @@ def bake_close(src: Path | str, name: str, cc: CloseCut = CLOSE, thresh: int | N
     thresh = own.get("thresh", thresh) or st.white_thresh
     # isolation rounds the corners of the rim: only for the photos with hand edits, which have a ribbon to lose
     rgb, mask, hole = load_rgb_mask(src, st if edits else replace(st, isolate=False), thresh, edits or None)
-    rgb = normalise_colour(rgb, mask & ~hole, st)
+    if _white_glaze({"close": own}):
+        rgb = normalise_colour(rgb, mask & ~hole, st)
     if size and list(size) != [mask.shape[1], mask.shape[0]]:
         raise CutoutError(f"hand edits were drawn on a {size} photo, this one is {[mask.shape[1], mask.shape[0]]}")
     if "body" in own:

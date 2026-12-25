@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 FACTS = pathlib.Path(__file__).with_name("facts.json")
-FIELDS = ("name", "year", "retired", "size_l", "series", "edition", "season")
+FIELDS = ("name", "year", "retired", "size_l", "series", "edition", "season", "aliases")
 
 
 def apply(catalog, facts):

@@ -524,6 +524,55 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
     )
 
 
+# ---------------------------------------------------------------- fact checks (publish only, never takedown or rollback)
+
+TOOLS = Path(__file__).resolve().parent.parent
+RULES = TOOLS / "publish/checks.json"  # what is allowed or accepted in writing, and the open questions
+FI_NAMES = TOOLS / "catalog/i18n/fi.json"
+FACTS = TOOLS / "catalog/live/facts.json"
+VISIBLE = ("name", "year", "retired", "series", "edition", "size_l", "image")
+
+
+def _json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def check_facts(catalog: dict, src: Path) -> None:
+    """Stops a publish on doubtful facts. All problems are listed at once. checks.json lifts them one by one."""
+    rules, fi, facts = _json(RULES), _json(FI_NAMES).get("mugs", {}), _json(FACTS).get("mugs", {})
+    mapping = _json(Path(src) / "mapping.json").get("meta", {})
+    stage, urls = mapping.get("stage", {}), mapping.get("stage_url", {})
+    mugs = {m["id"]: m for m in catalog["mugs"]}
+    minis = {v for i, v in urls.items() if mugs.get(i, {}).get("extra") == "mini"}
+    minis |= {v for i, v in stage.items() if mugs.get(i, {}).get("extra") == "mini"}
+    bad: list[str] = []
+    for i, m in mugs.items():
+        if (m.get("year") or 0) >= 2024 and i not in rules.get("fi_name_accepted", {}):
+            row = fi.get(i)
+            if not row or row.get("source") == "translated":
+                bad.append(f"{i}: {m['year']} mug, Finnish name not confirmed ({'translated' if row else 'none'})")
+        if (m.get("series") == "Other cups" and m.get("size_l") in (0.3, 0.4)
+                and i not in rules.get("other_cups_allowed", {})):
+            bad.append(f"{i}: {m['size_l']} L mug in Other cups")
+        sources = [s for s in (stage.get(i), urls.get(i)) if s]
+        if m.get("size_l") == 0.3 and any("mini" in s.rsplit("/", 1)[-1].lower() or s in minis for s in sources):
+            bad.append(f"{i}: 0.3 L mug whose picture comes from a mini file")
+    questions = {(i, f): f"fact marked {how}" for i, e in facts.items()
+                 for f, how in e.get("sure", {}).items() if how != "certain"}
+    for q in rules.get("open_questions", []):
+        key = (q["id"], q["field"])
+        if q.get("accepted"):
+            questions.pop(key, None)
+        else:
+            questions[key] = q["question"]
+    for (i, f), why in sorted(questions.items()):
+        if f in VISIBLE and mugs.get(i, {}).get(f) is not None:
+            bad.append(f"{i}: open question on {f}: {why}")
+    if bad:
+        raise PublishError(f"{len(bad)} fact checks stop this publish (see tools/publish/checks.json):\n  "
+                           + "\n  ".join(bad))
+
+
 def wanted_ids(mugs: list[dict]) -> set[str]:
     return {m["id"] for m in mugs if m.get("image")}
 
@@ -623,6 +672,8 @@ def build_release(
 ) -> Release:
     check_denied(catalog, pack, deny)
     cat = {**catalog, "version": version, "updated": updated or today()}
+    # `notes` are working notes about sources: they stay in the local file and are not uploaded
+    cat["mugs"] = [{k: v for k, v in m.items() if k != "notes"} for m in cat["mugs"]]
     cat_b = dumps(cat)
     objects = {f"catalog.v{version}.json": cat_b}
     files = {"catalog": {"url": f"catalog.v{version}.json", "sha256": sha256(cat_b), "bytes": len(cat_b)}}
@@ -921,6 +972,7 @@ def mugs_gone(old: dict, new: dict) -> list[str]:
 
 def cmd_publish(host: Host, a, log=print) -> int:
     loc = load_local(Path(a.src), min_age=a.min_age, recognition=not a.no_recognition)
+    check_facts(loc.catalog, Path(a.src))
     for w in loc.warnings:
         log(f"warning: {w}")
     live = host.manifest()

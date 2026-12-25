@@ -8,94 +8,105 @@
   "Moomin Day": "Mummidagen",
   "Special editions": "Spesialutgaver",
   "ABC letter mugs": "ABC-bokstavkrus",
-  "Other cups": "Andre kopper"
+  "Other cups": "Andre kopper",
+  "Rebel Club": "Rebel Club"
  },
  "mugs": {
   "m-1": {
    "en": "Green",
-   "source": "translated",
-   "name": "Grønn"
+   "source": "official",
+   "name": "Grønn",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-2": {
    "en": "Rose",
-   "source": "translated",
-   "name": "Rosa"
+   "source": "official",
+   "name": "Rosa",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-3": {
    "en": "Blue",
-   "source": "translated",
-   "name": "Blå"
+   "source": "official",
+   "name": "Blå",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-4": {
    "en": "Yellow",
-   "source": "translated",
-   "name": "Gul"
+   "source": "official",
+   "name": "Gul",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-5": {
    "en": "Dark Green",
-   "source": "translated",
-   "name": "Mørk grønn"
+   "source": "official",
+   "name": "Mørk grønn",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-6": {
    "en": "Dark Rose",
-   "source": "translated",
-   "name": "Mørk rosa"
+   "source": "official",
+   "name": "Mørk rosa",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-7": {
    "en": "Dark Blue",
-   "source": "translated",
-   "name": "Mørk blå"
+   "source": "official",
+   "name": "Mørk blå",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-8": {
    "en": "Dark Yellow",
-   "source": "translated",
-   "name": "Mørk gul"
+   "source": "official",
+   "name": "Mørk gul",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-9": {
    "en": "Drawing",
-   "source": "translated",
-   "name": "Tegning"
+   "source": "official",
+   "name": "Tegning",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-10": {
    "en": "Peace",
-   "source": "translated",
-   "name": "Fred"
+   "source": "official",
+   "name": "Fred",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-11": {
    "en": "Office",
-   "source": "translated",
-   "name": "Kontoret"
+   "source": "official",
+   "name": "Kontor",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-12": {
    "en": "Love",
-   "source": "translated",
-   "name": "Kjærlighet"
+   "source": "official",
+   "name": "Kjærlighet",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-13": {
    "en": "Christmas Greeting",
-   "source": "translated",
-   "name": "Julehilsen"
+   "source": "official",
+   "name": "Julehilsen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-14": {
    "en": "Moominpappa Thinking",
-   "source": "verified-medium",
-   "name": "Mummipappa i dype tanker",
-   "draft_name": "Mummipappa tenker",
-   "source_url": "https://no.wikipedia.org/wiki/Mummikopp",
-   "note": "Wikipedia and kjokkenutstyr: \"Mummipappa i Dype Tanker\". Nordic Mugs: \"Mummipappa funderer\". moomin.no uses \"tenke dype tanker\" in text. Draft \"tenker\" is not a listed name."
+   "source": "official",
+   "name": "Mummipappa tenker",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-15": {
    "en": "Moominmamma and Berries",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Mummimamma og bær",
-   "draft_name": "Mummimamma og bærene",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Mummimamma og bær\" (draft \"og bærene\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-16": {
    "en": "Moomintroll on Ice",
-   "source": "translated",
-   "name": "Mummitrollet på isen"
+   "source": "official",
+   "name": "Mummitrollet på isen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-17": {
    "en": "Little My Sliding",
@@ -103,7 +114,7 @@
    "name": "Lille My aker",
    "draft_name": "Lille My på sklie",
    "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Lille My aker\" (draft \"på sklie\"). Same for m-143 (0.4 L)."
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Lille My grønn'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-18": {
    "en": "Millennium",
@@ -118,18 +129,22 @@
   },
   "m-20": {
    "en": "Snorkmaiden (yellow)",
-   "source": "translated",
-   "name": "Snorkfrøken (gul)"
+   "source": "official",
+   "name": "Snorkfrøken (gul)",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene",
+   "note": "colour added"
   },
   "m-21": {
    "en": "Snufkin",
    "source": "official",
-   "name": "Snusmumrikken"
+   "name": "Snusmumrikken",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-22": {
    "en": "Family",
-   "source": "translated",
-   "name": "Familien"
+   "source": "official",
+   "name": "Familien",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-23": {
    "en": "Sniff",
@@ -137,20 +152,21 @@
   },
   "m-24": {
    "en": "Fazer Special Mug",
-   "source": "verified",
+   "source": "official",
    "name": "Fazer",
-   "source_url": "https://nordicmugs.com/no/mummikopper",
-   "note": "also finmug.fi/no; numbered run of 400"
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-25": {
    "en": "Christmas Mug",
-   "source": "translated",
-   "name": "Julekrus"
+   "source": "official",
+   "name": "Julekrus",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-26": {
    "en": "Fillyjonk",
    "source": "official",
-   "name": "Filifjonka"
+   "name": "Filifjonka",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-27": {
    "en": "Hemulen",
@@ -158,93 +174,93 @@
   },
   "m-28": {
    "en": "Moomintroll Daydreaming",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Mummitrollet dagdrømmer",
-   "draft_name": "Mummitrollet drømmer seg bort",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Mummitrollet dagdrømmer\" (draft \"drømmer seg bort\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-29": {
    "en": "Groke",
    "source": "official",
-   "name": "Hufsa"
+   "name": "Hufsa",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-30": {
    "en": "Thingumy and Bob",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Tufsla og Vifsla",
-   "draft_name": "Tufsla & Vifsla",
-   "source_url": "https://tilbords.no/inspirasjon/merkevarer/hvem-er-du-i-mummidalen",
-   "note": "Tilbords, Kitchn, Wikipedia, NRK: \"Tufsla og Vifsla\". Only cg.no writes \"Tufsla & Vifsla\". Draft uses \"&\" (same for m-85 and \"Tufsla & Vifsla grønn\"). Characters right, just \"og\" is more natural."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-31": {
    "en": "Too-Ticky",
    "source": "official",
-   "name": "Tootikki"
+   "name": "Tootikki",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-32": {
    "en": "Dive",
-   "source": "verified-medium",
-   "name": "Dykking",
-   "draft_name": "Stupehopp",
-   "source_url": "https://finn.no/recommerce/forsale/item/265266496",
-   "note": "Mug 2006. Finn listing \"Arabia Mummikopp Dykking (2006)\", Wikipedia and kjokkenutstyr \"Dykking\", E24/NRK. Nordic Mugs uses \"Stupe\". Draft \"Stupehopp\" not found anywhere."
+   "source": "official",
+   "name": "Stupe",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-33": {
    "en": "Dive with Seashells",
-   "source": "verified",
-   "name": "Dykking med skjell",
-   "draft_name": "Stupehopp med skjell",
-   "source_url": "https://e24.no/naeringsliv/i/j05gPb/prisrekord-for-mummi-kopp",
-   "note": "E24/NRK 2026 news on the record sale: the mug is called \"Dykking med skjell\" (2006). Draft \"Stupehopp med skjell\" not found anywhere."
+   "source": "official",
+   "name": "Stupe med skjell",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-34": {
    "en": "Winternight",
-   "source": "translated",
-   "name": "Vinternatt"
+   "source": "official",
+   "name": "Vinternatt",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-35": {
    "en": "Hattifatteners",
    "source": "official",
-   "name": "Hattifnattene"
+   "name": "Hattifnattene",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-36": {
    "en": "Dolphin Dive",
-   "source": "translated",
-   "name": "Delfindykk"
+   "source": "official",
+   "name": "Delfindykk",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-37": {
    "en": "Snow Lantern",
    "source": "official",
-   "name": "Snølykt"
+   "name": "Snølykt",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-38": {
    "en": "Sniff Turquoise",
-   "source": "translated",
-   "name": "Sniff turkis"
+   "source": "official",
+   "name": "Sniff turkis",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-39": {
    "en": "On the Beach",
    "source": "official",
-   "name": "Strandliv"
+   "name": "Strandliv",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-40": {
    "en": "Little My",
    "source": "official",
-   "name": "Lille My"
+   "name": "Lille My",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-41": {
    "en": "Mymble",
    "source": "official",
-   "name": "Mymlen"
+   "name": "Mymlen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-42": {
    "en": "Winter Bonfire",
-   "source": "verified-medium",
-   "name": "Vinterleirbål",
-   "draft_name": "Vinterbål",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Vinter leirbål\" (draft \"Vinterbål\")."
+   "source": "official",
+   "name": "Vinterbål",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-43": {
    "en": "Siesta",
@@ -252,197 +268,201 @@
   },
   "m-44": {
    "en": "Inspector",
-   "source": "translated",
-   "name": "Politimesteren"
+   "source": "official",
+   "name": "Politimesteren",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-45": {
    "en": "Adventure",
-   "source": "translated",
-   "name": "Eventyr"
+   "source": "official",
+   "name": "Eventyr",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-46": {
    "en": "Christmas Surprise",
-   "source": "translated",
-   "name": "Juleoverraskelse"
+   "source": "official",
+   "name": "Juleoverraskelse",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-47": {
    "en": "Night Sailing",
-   "source": "translated",
-   "name": "Kveldsseiling"
+   "source": "official",
+   "name": "Kveldsseiling",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-48": {
    "en": "Muddler",
-   "source": "verified",
+   "source": "official",
    "name": "Fjomsedyret",
-   "draft_name": "Råddyret",
-   "source_url": "https://kitchn.no/borddekking/kopper-og-krus/mummikopper/moominarabia-mummikopp-samleobjekt-30-cl-sausedyret",
-   "note": "DRAFT WRONG. Norwegian name of the Muddler is Fjomsedyret (Kitchn mug text, moomin.no Sniff article \"Muldvarpen og Fjomsedyret\", Nordic Mugs #47, Finmug, kjokkenutstyr.net, Wikipedia mug list, Finn listings). Råddyret is the Swedish name (Rådd-djuret)."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-49": {
    "en": "Rose Garden",
-   "source": "verified-medium",
-   "name": "Rosehage",
-   "draft_name": "Rosehagen",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Rosehage\" (draft \"Rosehagen\")."
+   "source": "official",
+   "name": "Rosehagen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-50": {
    "en": "Skiing Competition",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Skikonkurranse",
-   "draft_name": "Skirenn",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Skikonkurranse\" (draft \"Skirenn\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-51": {
    "en": "Fuzzy",
-   "source": "verified",
+   "source": "official",
    "name": "Sausedyret",
-   "source_url": "https://finmug.fi/no/products/mummikrus-sausedyret",
-   "note": "DRAFT LEFT ENGLISH. Fuzzy = Sausedyret (Kitchn product \"Mummikopp samleobjekt 30 cl Sausedyret\", Finmug, Nordic Mugs #50, Finn listings, mukify). Sniff's mother and Fjomsedyret's wife. Swedish is Sås-djuret."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-52": {
    "en": "Soap Bubbles",
-   "source": "translated",
-   "name": "Såpebobler"
+   "source": "official",
+   "name": "Såpebobler",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-53": {
    "en": "Winter Games",
-   "source": "translated",
-   "name": "Vinterleker"
+   "source": "official",
+   "name": "Snølek",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-54": {
    "en": "Mymble's Mother",
-   "source": "verified",
+   "source": "official",
    "name": "Mymlens mamma",
-   "draft_name": "Mymlens mor",
-   "source_url": "https://www.tilbords.no/merkevarer/moominarabia/moomin/",
-   "note": "DRAFT WRONG. Tilbords sells \"Mummikopp 30 cl Mymlens Mamma\"; Wikipedia, Nordic Mugs and kjokkenutstyr same. Not \"mor\"."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-55": {
    "en": "Primadonna's Horse",
    "source": "official",
-   "name": "Primadonnas hest"
+   "name": "Primadonnas hest",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Primadonnaens hest'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-56": {
    "en": "Hurray!",
-   "source": "translated",
-   "name": "Hurra!"
+   "source": "official",
+   "name": "Hurra!",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-57": {
    "en": "Stockmann 150th Anniversary",
-   "source": "translated",
-   "name": "Stockmann 150 år"
+   "source": "official",
+   "name": "Stockmann 150",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-58": {
    "en": "Winter Forest",
-   "source": "translated",
-   "name": "Vinterskog"
+   "source": "official",
+   "name": "Vinterskog",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-59": {
    "en": "Snorkmaiden and Poet",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Snorkfrøken og poeten",
-   "draft_name": "Snorkfrøken og dikteren",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Snorkfrøken og Poeten\" (draft \"dikteren\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-60": {
    "en": "Snorkmaiden Pink",
-   "source": "translated",
-   "name": "Snorkfrøken rosa"
+   "source": "official",
+   "name": "Snorkfrøken rosa",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-61": {
    "en": "Moomintroll Turquoise",
-   "source": "translated",
-   "name": "Mummitrollet turkis"
+   "source": "official",
+   "name": "Mummitrollet turkis",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-62": {
    "en": "Adventure Move",
    "source": "official",
-   "name": "På eventyr – Flytter"
+   "name": "Eventyr: Mummi flytter",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-63": {
    "en": "Under the Tree",
-   "source": "verified-medium",
-   "name": "Under juletreet",
-   "draft_name": "Under grana",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Under juletreet\" (draft \"Under grana\")."
+   "source": "official",
+   "name": "Under treet",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-64": {
    "en": "Moominpappa Dark Blue",
-   "source": "translated",
-   "name": "Mummipappa mørkeblå"
+   "source": "official",
+   "name": "Mummipappa blå",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-65": {
    "en": "Sailing with Nibling and Too-Ticky",
-   "source": "verified-medium",
-   "name": "Seiltur med Nibling og Tootikki",
-   "draft_name": "Seiling med Nibling og Tootikki",
-   "source_url": "https://finn.no/recommerce/forsale/item/466520190",
-   "note": "DRAFT PARTLY WRONG. \"Seiling\" is not used anywhere; the Norwegian name is \"Seiltur\" (Nordic Mugs #66, Wikipedia, kjokkenutstyr, Finn). Long form on Finn: \"Seiltur med Nibling og Tootikki\"; Arabia NO community page: \"Seiltur med Niblings og TooTikki\"; Finmug: \"Seiltur med Klippdassene og Too-tikki\". "
+   "source": "official",
+   "name": "Seiltur med Nappetassen og Tootikki",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-66": {
    "en": "Tove's Jubilee",
-   "source": "translated",
-   "name": "Toves jubileum"
+   "source": "official",
+   "name": "Toves jubileum",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-67": {
    "en": "Tove's Jubilee (with Glasses)",
-   "source": "translated",
-   "name": "Toves jubileum (med briller)"
+   "source": "official",
+   "name": "Toves jubileum (med briller)",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-68": {
    "en": "Moominmamma Apricot",
-   "source": "translated",
-   "name": "Mummimamma aprikos"
+   "source": "official",
+   "name": "Mummimamma aprikos",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-69": {
    "en": "Skiing with Mr. Brisk",
-   "source": "verified-medium",
-   "name": "Skitur med herr Brisk",
-   "draft_name": "På ski med herr Brisk",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"Skitur med Herr Brisk\" (draft \"På ski med herr Brisk\"). \"Herr Brisk\" is the established form."
+   "source": "official",
+   "name": "På ski med Herr Brisk",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-70": {
    "en": "Snufkin Green",
-   "source": "translated",
-   "name": "Snusmumrikken grønn"
+   "source": "official",
+   "name": "Snusmumrikken grønn",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-71": {
    "en": "Moominhouse",
    "source": "official",
-   "name": "Mummihuset"
+   "name": "Mummihuset",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-72": {
    "en": "Moment on the Shore",
-   "source": "verified-medium",
-   "name": "Øyeblikk på stranden",
-   "draft_name": "Øyeblikk ved stranden",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Wikipedia, kjokkenutstyr, Nordic Mugs: \"på stranden\" (draft \"ved\")."
+   "source": "official",
+   "name": "Tid på stranden",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-73": {
    "en": "Little My Red",
-   "source": "translated",
-   "name": "Lille My rød"
+   "source": "official",
+   "name": "Lille My rød",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-74": {
    "en": "Keep Waters Clean",
-   "source": "translated",
-   "name": "Hold vannet rent"
+   "source": "official",
+   "name": "Hold vannet rent",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-75": {
    "en": "Hibernation",
-   "source": "translated",
-   "name": "Vinterdvale"
+   "source": "official",
+   "name": "Vinterdvale",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-76": {
    "en": "Our Coast",
-   "source": "translated",
-   "name": "Vår kyst"
+   "source": "official",
+   "name": "Vår kyst",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-77": {
    "en": "Too-Ticky Violet",
@@ -451,46 +471,51 @@
   },
   "m-78": {
    "en": "Ancestor Black",
-   "source": "translated",
-   "name": "Stamfaren svart"
+   "source": "official",
+   "name": "Stamfaren svart",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-79": {
    "en": "Midsummer",
    "source": "official",
-   "name": "Midtsommer"
+   "name": "Midtsommer",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-80": {
    "en": "Snow Horse",
-   "source": "translated",
-   "name": "Snøhesten"
+   "source": "official",
+   "name": "Snøhesten",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-81": {
    "en": "Moominvalley",
-   "source": "translated",
-   "name": "Mummidalen"
+   "source": "official",
+   "name": "Mummidalen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-82": {
    "en": "Summer Theatre",
-   "source": "translated",
-   "name": "Sommerteater"
+   "source": "official",
+   "name": "Sommerteater",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-83": {
    "en": "True to Its Origins",
    "source": "official",
-   "name": "Tro mot opprinnelsen"
+   "name": "Tro mot opprinnelsen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-84": {
    "en": "Spring Winter",
-   "source": "translated",
-   "name": "Vårvinter"
+   "source": "official",
+   "name": "Senvinter",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-85": {
    "en": "Thingumy and Bob Green",
-   "source": "verified-medium",
-   "name": "Tufsla og Vifsla grønn",
-   "draft_name": "Tufsla & Vifsla grønn",
-   "source_url": "https://tilbords.no/inspirasjon/merkevarer/hvem-er-du-i-mummidalen",
-   "note": "See m-30."
+   "source": "official",
+   "name": "Tufsla & Vifsla grønn",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-86": {
    "en": "Hobgoblin Purple",
@@ -499,23 +524,28 @@
   },
   "m-87": {
    "en": "Going on Vacation",
-   "source": "translated",
-   "name": "Vi drar på ferie"
+   "source": "official",
+   "name": "På ferie",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-88": {
    "en": "Friendship",
-   "source": "translated",
-   "name": "Vennskap"
+   "source": "official",
+   "name": "Vennskap",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-89": {
    "en": "Moomin's Day 2018",
-   "source": "translated",
-   "name": "Mummidagen 2018"
+   "source": "official",
+   "name": "Mummidagen 2018",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene",
+   "note": "year added"
   },
   "m-90": {
    "en": "Light Snowfall",
-   "source": "translated",
-   "name": "Lett snøfall"
+   "source": "official",
+   "name": "Snøfall",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-91": {
    "en": "Moomintroll Grass Green",
@@ -527,7 +557,7 @@
    "en": "Ninny Powder",
    "source": "official",
    "name": "Ninni",
-   "source_url": "https://www.moominarabia.com/no-no/products/mummi-kopp-0-3l-ninni"
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-93": {
    "en": "Moominvalley Park Japan 2019",
@@ -535,70 +565,69 @@
   },
   "m-94": {
    "en": "Evening Swim",
-   "source": "translated",
-   "name": "Kveldsbad"
+   "source": "official",
+   "name": "Kveldsbad",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-95": {
    "en": "The Last Dragon",
-   "source": "translated",
-   "name": "Den siste dragen"
+   "source": "official",
+   "name": "Den siste dragen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-96": {
    "en": "Night of the Groke",
-   "source": "translated",
-   "name": "Hufsas natt"
+   "source": "official",
+   "name": "Hufsas natt",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-97": {
    "en": "Golden Tale",
-   "source": "translated",
-   "name": "Den gyldne halen"
+   "source": "official",
+   "name": "Den gyldne hale",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-98": {
    "en": "Midwinter",
-   "source": "verified",
+   "source": "official",
    "name": "Trollvinter",
-   "draft_name": "Midtvinter",
-   "source_url": "https://nordicmugs.com/no/mummikopper/96-trollvinter/",
-   "note": "DRAFT WRONG. Midwinter (2019) = Trollvinter, the Norwegian title of Moominland Midwinter (Nordic Mugs, kjokkenutstyr, Finn). \"Midtvinter\" is not used."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-99": {
    "en": "Sleep Well",
    "source": "official",
-   "name": "Sov godt"
+   "name": "Sov godt",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-100": {
    "en": "Crown Snow-Load",
-   "source": "verified",
+   "source": "official",
    "name": "Tung snø",
-   "draft_name": "Snølast i trekronene",
-   "source_url": "https://tilbords.no/inspirasjon/nyheter/tung-sno",
-   "note": "DRAFT WRONG. Tilbords news \"Tung Snø fra Moomin Arabia\" (winter 2019, fir tree bowed by heavy snow with Moomintroll beside it) is this mug. Finn and Tise listings: \"Tung snø / Crown Snow-load (vinter 2019)\"; kjokkenutstyr.net same. Nordic Mugs calls it \"Djupsnø\", the less common name."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-101": {
    "en": "Snorkmaiden (lilac)",
    "source": "official",
-   "name": "Snorkfrøken lilla"
+   "name": "Snorkfrøken lilla",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-102": {
    "en": "Misabel",
-   "source": "verified",
-   "name": "Misa",
-   "source_url": "https://tilbords.no/inspirasjon/nyheter/misa-og-snorkfroken",
-   "note": "DRAFT LEFT ENGLISH. Norwegian: Misa (Tilbords, Designforevig \"Mummikopp 0,3l Misa gul\", Arabia NO plate \"Misa gul\", Nordic Mugs #100, fandom). Prisradar and kjokkenutstyr also write \"Misan\" (Swedish form); Nordic Nest NO writes \"Misabel\"."
+   "source": "official",
+   "name": "Misa gul",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-103": {
    "en": "Relaxing",
    "source": "official",
    "name": "Hvilestund",
-   "note": "retailer title matched by theme (Moomin family on a summer day), check it is the Relaxing mug"
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-104": {
    "en": "The Fire Spirit",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Snusmumrikken og ildånden",
-   "draft_name": "Ildånden",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "kjokkenutstyr and Nordic Mugs: \"Snusmumrikken og ildånden\" (draft \"Ildånden\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-105": {
    "en": "Moominmamma's Mural",
@@ -610,8 +639,9 @@
   },
   "m-106": {
    "en": "Snow Blizzard",
-   "source": "translated",
-   "name": "Snøstorm"
+   "source": "official",
+   "name": "Snøstorm",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-107": {
    "en": "Moominmamma Marmalade",
@@ -620,82 +650,82 @@
   },
   "m-108": {
    "en": "Fillyjonk Grey",
-   "source": "translated",
-   "name": "Filifjonka grå"
+   "source": "official",
+   "name": "Filifjonka grå",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-109": {
    "en": "Together",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Sammen",
-   "draft_name": "Sammen om sommeren",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "kjokkenutstyr and Nordic Mugs: \"Sammen\" (draft \"Sammen om sommeren\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-110": {
    "en": "Moomin's Day 2021",
-   "source": "translated",
-   "name": "Mummidagen 2021"
+   "source": "official",
+   "name": "Mummidagen 2021",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene",
+   "note": "year added"
   },
   "m-111": {
    "en": "In the Mountains",
-   "source": "verified-medium",
+   "source": "official",
    "name": "På fjellet",
-   "draft_name": "I fjellet",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "kjokkenutstyr and Nordic Mugs: \"På fjellet\" (draft \"I fjellet\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-112": {
    "en": "Snow Moonlight",
-   "source": "verified",
+   "source": "official",
    "name": "Snø i måneskinn",
-   "source_url": "https://nordicmugs.com/no/mummikopper",
-   "note": "also mukify.com; no maker name found"
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-113": {
    "en": "Yellow 0.4 L",
-   "source": "translated",
-   "name": "Gul 0,4 L"
+   "source": "official",
+   "name": "Gul 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-114": {
    "en": "Blue 0.4 L",
-   "source": "translated",
-   "name": "Blå 0,4 L"
+   "source": "official",
+   "name": "Blå 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-115": {
    "en": "Little My and Meadow",
    "source": "official",
-   "name": "Lille My i engen"
+   "name": "Lille My i engen",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-116": {
    "en": "Stinky in Action",
    "source": "official",
-   "name": "Stinky i aksjon"
+   "name": "Stinky i aksjon",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-117": {
    "en": "Fishing",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Fiske",
-   "draft_name": "Fisketur",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Nordic Mugs \"Fiske\"; kjokkenutstyr \"Fisking\". Draft \"Fisketur\"."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-118": {
    "en": "ABC Snufkin",
-   "source": "translated",
-   "name": "ABC Snusmumrikken"
+   "source": "official",
+   "name": "ABC Snusmumrikken",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-119": {
    "en": "ABC Moomintroll",
-   "source": "translated",
-   "name": "ABC Mummitrollet"
+   "source": "official",
+   "name": "ABC Mummitrollet",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-120": {
    "en": "Winter Wonders",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Vinterens under",
-   "draft_name": "Vinterunder",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Nordic Mugs \"Vinterens under\" (draft \"Vinterunder\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-121": {
    "en": "ABC L",
@@ -724,12 +754,14 @@
   "m-127": {
    "en": "Moominpappa Grey",
    "source": "official",
-   "name": "Mummipappa grå"
+   "name": "Mummipappa grå",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-128": {
    "en": "Hemulen Yellow",
    "source": "official",
-   "name": "Hemulen gul"
+   "name": "Hemulen gul",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-129": {
    "en": "Moominvalley Park Japan 2023",
@@ -737,46 +769,51 @@
   },
   "m-130": {
    "en": "Garden Party",
-   "source": "translated",
-   "name": "Hagefest"
+   "source": "official",
+   "name": "Hagefest",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-131": {
    "en": "Sea Breeze",
-   "source": "translated",
-   "name": "Havbris"
+   "source": "official",
+   "name": "Havbris",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-132": {
    "en": "Sea Breeze Platinum",
-   "source": "translated",
-   "name": "Havbris Platina"
+   "source": "official",
+   "name": "Havbris platina",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-133": {
    "en": "Love 0.4 L",
-   "source": "translated",
-   "name": "Kjærlighet 0,4 L"
+   "source": "official",
+   "name": "Kjærlighet 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-134": {
    "en": "Peace 0.4 L",
-   "source": "translated",
-   "name": "Fred 0,4 L"
+   "source": "official",
+   "name": "Fred 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-135": {
    "en": "Journey",
-   "source": "verified",
+   "source": "official",
    "name": "På reise",
-   "draft_name": "Reisen",
-   "source_url": "https://www.kitchn.no/inspirasjon/nyheter/moomin-arabia-mummikopp-pa-reise/",
-   "note": "Kitchn news \"Mummikopp På Reise\" and Nordic Mugs #134 \"På reise\" (draft \"Reisen\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-136": {
    "en": "Sliding",
-   "source": "translated",
-   "name": "Aking"
+   "source": "official",
+   "name": "Aking",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-137": {
    "en": "Muskrat",
    "source": "official",
-   "name": "Bisamrotta"
+   "name": "Bisamrotta",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-138": {
    "en": "Sniff Blue",
@@ -786,12 +823,14 @@
   "m-139": {
    "en": "Love Blue",
    "source": "translated",
-   "name": "Kjærlighet blå"
+   "name": "Kjærlighet blå",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Blå kjærlighet'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-140": {
    "en": "Berry Season",
-   "source": "translated",
-   "name": "Bærsesong"
+   "source": "official",
+   "name": "Bærsesong",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-141": {
    "en": "Moomin's Day 2024 (Spring)",
@@ -801,7 +840,8 @@
   "m-142": {
    "en": "Moomintroll on Ice 0.4 L",
    "source": "translated",
-   "name": "Mummitrollet på isen 0,4 L"
+   "name": "Mummitrollet på isen 0,4 L",
+   "note": "The maker's page 'Mummikopper gjennom tidene' writes 'Mummitrollet 0,4 L'. The owner chose on 25 Dec 2026 to keep our name."
   },
   "m-143": {
    "en": "Little My Sliding 0.4 L",
@@ -809,22 +849,25 @@
    "name": "Lille My aker 0,4 L",
    "draft_name": "Lille My på sklie 0,4 L",
    "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "follows m-17 (research note: same for m-143, 0.4 L)"
+   "note": "The maker's page writes 'Lille My 0,4 L'. Kept so that it matches m-17, the same design."
   },
   "m-144": {
    "en": "Snorkmaiden 0.4 L",
-   "source": "translated",
-   "name": "Snorkfrøken 0,4 L"
+   "source": "official",
+   "name": "Snorkfrøken 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-145": {
    "en": "Family 0.4 L",
-   "source": "translated",
-   "name": "Familien 0,4 L"
+   "source": "official",
+   "name": "Familie 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-146": {
    "en": "Ski Jumping",
    "source": "official",
-   "name": "Skihopp"
+   "name": "Skihopp",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-147": {
    "en": "ABC C",
@@ -857,18 +900,22 @@
   },
   "m-154": {
    "en": "Home at Last",
-   "source": "translated",
-   "name": "Endelig hjemme"
+   "source": "official",
+   "name": "Endelig hjemme",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene",
+   "note": "the page's description calls the 0.3 L Japan mug Endelig hjemme"
   },
   "m-155": {
    "en": "Family Time",
    "source": "official",
-   "name": "Familietid"
+   "name": "Familietid",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-156": {
    "en": "Friends Forever",
    "source": "official",
-   "name": "Venner for alltid"
+   "name": "Venner for alltid",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-157": {
    "en": "ABC B",
@@ -900,44 +947,45 @@
   },
   "m-164": {
    "en": "Home at Last 0.4 L",
-   "source": "translated",
-   "name": "Endelig hjemme 0,4 L"
+   "source": "official",
+   "name": "Endelig hjemme 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-165": {
    "en": "Moomin's Day 2025",
-   "source": "translated",
-   "name": "Mummidagen 2025"
+   "source": "official",
+   "name": "Mummidagen 2025",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-166": {
    "en": "Daydreams",
-   "source": "translated",
-   "name": "Dagdrømmer"
+   "source": "official",
+   "name": "Dagdrømmer",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-167": {
    "en": "Ice Swimming",
-   "source": "verified",
+   "source": "official",
    "name": "Isbading",
-   "draft_name": "Vinterbading",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Nordic Mugs and Norwegian retailer listing \"Mummikopp 30 cl Isbading\" (onsk.no wishlist). Draft \"Vinterbading\"."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-168": {
    "en": "Festive Moments",
-   "source": "verified-medium",
+   "source": "official",
    "name": "Festlige stunder",
-   "draft_name": "Festlige øyeblikk",
-   "source_url": "https://nordicmugs.com/no/mummikopper/",
-   "note": "Nordic Mugs \"Festlige stunder\" (draft \"Festlige øyeblikk\")."
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-169": {
    "en": "Loving Care",
    "source": "official",
-   "name": "Omtanke"
+   "name": "Omtanke",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-170": {
    "en": "Sweethearts",
    "source": "official",
-   "name": "Kjærester"
+   "name": "Kjærester",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-171": {
    "en": "Love 30th Anniversary Limited Edition",
@@ -956,13 +1004,15 @@
   },
   "m-x-green-04l": {
    "en": "Green 0.4 L",
-   "source": "translated",
-   "name": "Grønn 0,4 L"
+   "source": "official",
+   "name": "Grønn 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "m-x-rose-04l": {
    "en": "Rose 0.4 L",
-   "source": "translated",
-   "name": "Rosa 0,4 L"
+   "source": "official",
+   "name": "Rosa 0,4 L",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "o-primadonna-s-horse-pink": {
    "en": "Primadonna's Horse Fuchsia (coming 2027)",
@@ -1023,7 +1073,8 @@
   "o-holiday-rush": {
    "en": "Holiday Rush",
    "source": "official",
-   "name": "Ferieklar"
+   "name": "Ferieklar",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "o-haru": {
    "en": "Haru",
@@ -1168,7 +1219,8 @@
   "o-beach-day": {
    "en": "Beach Day",
    "source": "official",
-   "name": "Stranddag"
+   "name": "Stranddag",
+   "source_url": "https://www.moominarabia.com/no-no/pages/mummikopper-gjennom-tidene"
   },
   "o-moomins-day-2026": {
    "en": "Moomin's Day 2026 (Autumn)",

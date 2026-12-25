@@ -1074,16 +1074,16 @@
   },
   "m-88": {
    "set": {
-    "retired": null
+    "retired": 2019
    },
    "was": {
-    "retired": 2018
+    "retired": null
    },
    "sure": {
     "retired": "certain"
    },
    "why": [
-    "End year 2018 is wrong: the maker's list and Nordic Mugs leave it open. Moomin.com says 2019 (not confirmed), so none is stored."
+    "Owner's decision of 25 Dec 2026: set 2019 as the last year."
    ],
    "sources": [
     "https://nordicmugs.com/en/moomin-mugs/86-friendship",
@@ -1419,6 +1419,91 @@
    ],
    "sources": [
     "https://moomin.com/en/blog/moomin-arabia-haru-collection"
+   ]
+  },
+  "o-gift-of-love": {
+   "set": {
+    "series": "Special editions"
+   },
+   "was": {
+    "series": "Other cups"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "Owner's decision of 25 Dec 2026: it belongs to Special editions."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/products/moomin-mug-0-3l-gift-of-love"
+   ]
+  },
+  "o-rebel-club-talk-it-all-out-0-4-l": {
+   "set": {
+    "series": "Rebel Club"
+   },
+   "was": {
+    "series": "Other cups"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "Owner's decision of 25 Dec 2026: the four Rebel Club 0.4 L mugs have their own series."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/products/moomin-mug-0-4l-talk-it-all-out"
+   ]
+  },
+  "o-rebel-club-party-queue-0-4-l": {
+   "set": {
+    "series": "Rebel Club"
+   },
+   "was": {
+    "series": "Other cups"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "Owner's decision of 25 Dec 2026: the four Rebel Club 0.4 L mugs have their own series."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/products/moomin-mug-0-4l-party-queue"
+   ]
+  },
+  "o-rebel-club-boss-lady-0-4-l": {
+   "set": {
+    "series": "Rebel Club"
+   },
+   "was": {
+    "series": "Other cups"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "Owner's decision of 25 Dec 2026: the four Rebel Club 0.4 L mugs have their own series."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/products/moomin-mug-0-4l-boss-lady"
+   ]
+  },
+  "o-rebel-club-0-4-l": {
+   "set": {
+    "series": "Rebel Club"
+   },
+   "was": {
+    "series": "Other cups"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "Owner's decision of 25 Dec 2026: the four Rebel Club 0.4 L mugs have their own series."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/products/moomin-mug-0-4l-rebel-club"
    ]
   }
  }

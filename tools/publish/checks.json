@@ -1,11 +1,6 @@
 {
  "other_cups_allowed": {
-  "o-haru": "A Haru piece, sold in the Haru set, not as a mug of a series.",
-  "o-gift-of-love": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
-  "o-rebel-club-talk-it-all-out-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
-  "o-rebel-club-party-queue-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
-  "o-rebel-club-boss-lady-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it.",
-  "o-rebel-club-0-4-l": "Series not settled. The value is the same as in live 9007, so this publish does not change it."
+  "o-haru": "A Haru piece, sold in the Haru set, not as a mug of a series."
  },
  "fi_name_accepted": {},
  "open_questions": [
@@ -13,7 +8,7 @@
    "id": "o-gift-of-love",
    "field": "series",
    "question": "Special editions or Other cups?",
-   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+   "accepted": "Owner's decision of 25 Dec 2026: Special editions."
   },
   {
    "id": "o-gift-of-love",
@@ -24,7 +19,8 @@
   {
    "id": "m-88",
    "field": "retired",
-   "question": "2019 or still sold?"
+   "question": "2019 or still sold?",
+   "accepted": "Owner's decision of 25 Dec 2026: 2019 is its last year."
   },
   {
    "id": "m-6",

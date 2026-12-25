@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
@@ -101,6 +102,45 @@ void main() {
       }
     });
   }
+
+  testWidgets('a long name in large text on a small phone: the mug starts '
+      'under the title sign', (tester) async {
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 28);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = owned();
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(
+          catalog: Catalog.fromJson({
+            'version': 1,
+            'mugs': [
+              {
+                'id': 'alpha',
+                'name':
+                    'The Lighthouse Keeper and the Long Midsummer Evening '
+                    'Boat Ride',
+              },
+            ],
+          }),
+        ),
+        collection: store,
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushReplacementNamed(AppRoutes.mug('alpha'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(mug).top,
+      greaterThanOrEqualTo(tester.getRect(sign).bottom),
+    );
+  });
 
   testWidgets('reduced motion: the mug stays where it is', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =

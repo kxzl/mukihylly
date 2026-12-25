@@ -817,6 +817,9 @@ abstract final class DetailBookTokens {
   /// flies into. Smaller when the stage over the crease is short.
   static const double mugSize = 200;
 
+  /// The smallest the mug is made to stay clear of a tall title sign.
+  static const double mugMinSize = 80;
+
   /// The room the stage keeps clear above the big mug for its steam.
   static const double steamRoom = 36;
 

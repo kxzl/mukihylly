@@ -178,17 +178,29 @@ class BookPage extends StatefulWidget {
   static BookPageState? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_BookPageScope>()?.state;
 
+  /// The page around [context], and [context] builds again when the header
+  /// turns out to have another height: for a piece that must fit under it.
+  static BookPageState watchHeader(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_BookPageScope>()!.state;
+
   @override
   State<BookPage> createState() => _BookPageState();
 }
 
 class _BookPageScope extends InheritedWidget {
-  const _BookPageScope({required this.state, required super.child});
+  const _BookPageScope({
+    required this.state,
+    required this.headerHeight,
+    required super.child,
+  });
 
   final _BookPageState state;
 
+  final double headerHeight;
+
   @override
-  bool updateShouldNotify(_BookPageScope oldWidget) => false;
+  bool updateShouldNotify(_BookPageScope oldWidget) =>
+      headerHeight != oldWidget.headerHeight;
 }
 
 class _BookPageState extends State<BookPage>
@@ -730,6 +742,7 @@ class _BookPageState extends State<BookPage>
     );
     return _BookPageScope(
       state: this,
+      headerHeight: _headerHeight,
       child: BookStandUpScope(
         stand: stand,
         folding: _folding,

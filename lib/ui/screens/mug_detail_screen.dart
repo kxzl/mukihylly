@@ -326,15 +326,24 @@ class _MugStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final band = top + BookTokens.headerGuess + BookTokens.headerBandGap;
+    final page = BookPage.watchHeader(context);
     return LayoutBuilder(
       builder: (context, box) {
         final room = box.maxHeight - band;
         // The mug and its steam come first; a short stage makes the mug
         // smaller rather than letting it run into the sign.
-        final size = math.min(
+        var size = math.min(
           DetailBookTokens.mugSize,
           math.max(0.0, room - DetailBookTokens.steamRoom),
         );
+        // A sign taller than guessed (a long name, large text, a narrow
+        // phone) would hang over the mug: the mug then ends under the sign as
+        // it was measured. A mug already clear of it keeps its size.
+        final underSign = math.max(
+          DetailBookTokens.mugMinSize,
+          box.maxHeight - page.bandBottom,
+        );
+        size = math.min(size, underSign);
         final tree = math.min(
           DetailBookTokens.treeMaxHeight,
           math.max(0.0, box.maxHeight - band),

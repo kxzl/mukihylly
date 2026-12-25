@@ -413,8 +413,11 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `id`: stable string, unique, never reused, lowercase letters, digits and hyphens only. Collection data and photo
   file names are keyed by it.
 - `name`: required. All other fields are optional; a missing field shows nothing in the UI.
-- `year`: the year the mug came out. `retired`: the year it was last sold. No `retired` means it is in shops now.
-  The maintainer fills `retired` for every retired mug.
+- `year`: the year the mug came out. `retired`: the year it was last sold. No `retired` does not mean it is in shops:
+  it may be unknown. The maintainer fills `retired` for every retired mug where the year is known.
+- `shop`: what the maker's Norwegian shop said when the catalog was made: `in_stock`, `sold_out` or `coming_soon`.
+  A mug is "In shops now" only with `in_stock` and no `retired`. A catalog with no `shop` at all does not offer that
+  filter.
 - `edition`: `regular` (the default when missing), `seasonal` or `limited`.
 - `value_hint`: the maintainer's rough range per mug, rounded, from public asking prices a few times a year. `low` and
   `high` are numbers, `currency` is an ISO code. It is a rough guide, not a valuation. The app never fetches prices

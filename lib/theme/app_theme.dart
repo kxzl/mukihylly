@@ -817,6 +817,9 @@ abstract final class DetailBookTokens {
   /// flies into. Smaller when the stage over the crease is short.
   static const double mugSize = 200;
 
+  /// The smallest the mug is made to stay clear of a tall title sign.
+  static const double mugMinSize = 80;
+
   /// The room the stage keeps clear above the big mug for its steam.
   static const double steamRoom = 36;
 
@@ -1694,6 +1697,10 @@ abstract final class BookTokens {
   static const double parallaxWall = 0.25;
   static const double parallaxFar = 0.45;
   static const double parallaxMid = 0.65;
+
+  /// The big mug of the Mug page: a gentle rise, slower than the stage it
+  /// stands on (owner, 2026-12-25).
+  static const double parallaxMug = 0.3;
   static const double parallaxFloor = 1;
 
   /// Strips lean back up to this many degrees as the floor covers them.

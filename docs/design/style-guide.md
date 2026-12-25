@@ -276,6 +276,9 @@ Rules:
   ones; its top stops at the header band. The wall moves at 0.25 of the scroll, the far strip at 0.45, the mid strips at
   0.65, all stopping at `SceneDiorama.maxScroll`. The strips lean back up to 25 degrees as the floor covers them
   (`BookTokens.leanDegrees`). Driven by the user's scroll and nothing else; off under Reduced motion. No tilt from sensors.
+  The big mug of the Mug page rises more gently than the stage it stands on, 0.3 of the scroll
+  (`BookTokens.parallaxMug`). A rise past the free room over it is taken from its height instead, so it never goes
+  up behind the title sign. It does not lean.
 - **The page pads its own floor.** A list on a `BookPage` adds no bottom padding: the page leaves the larger of the
   tabs' room (`BookTabs.insetOf`) and the front strip's room (`SceneFront.insetOf`), plus the keyboard. Lists use
   `SliverList.builder`.

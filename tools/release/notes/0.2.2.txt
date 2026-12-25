@@ -1,0 +1,10 @@
+<en-US>
+• The mug moves a little when you scroll its page.
+• On small phones, the mug is no longer hidden behind its name.
+• “In shops now” shows only mugs that are in shops.
+</en-US>
+<no-NO>
+• Kruset beveger seg litt når du ruller på siden.
+• På små telefoner skjules kruset ikke lenger bak navnet.
+• «I salg» viser nå bare krus som er i butikkene.
+</no-NO>

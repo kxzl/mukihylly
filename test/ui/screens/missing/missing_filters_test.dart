@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/mug.dart';
 import 'package:mukihylly/ui/screens/missing/missing_filters.dart';
 
@@ -60,6 +61,26 @@ void main() {
         'beta',
         'delta',
       ]);
+    });
+
+    test('only a mug the catalog has in stock is in shops', () {
+      final all = Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          {'id': 'stock', 'name': 'A', 'shop': 'in_stock'},
+          {'id': 'sold', 'name': 'B', 'shop': 'sold_out'},
+          {'id': 'soon', 'name': 'C', 'shop': 'coming_soon'},
+          {'id': 'unknown', 'name': 'D'},
+          {'id': 'retired', 'name': 'E', 'retired': 2008},
+          {'id': 'gone', 'name': 'F', 'retired': 2008, 'shop': 'in_stock'},
+        ],
+      }).mugs;
+      List<String> of(Availability a) =>
+          ids(all.where(MissingFilters(availability: a).allows));
+
+      expect(of(Availability.shops), ['stock']);
+      expect(of(Availability.retired), ['retired', 'gone']);
+      expect(of(Availability.all), hasLength(6));
     });
 
     test('editions can both be on, and combine with availability', () {

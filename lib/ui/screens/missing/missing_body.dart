@@ -137,6 +137,7 @@ class _MissingBodyState extends State<MissingBody> {
                 MissingFilterChips(
                   filters: _filters,
                   onChanged: (next) => setState(() => _filters = next),
+                  shopKnown: catalog.mugs.any((m) => m.shop != null),
                 ),
                 // Printed: the count is a line of text, not a tag.
                 if (UiScale.textFactorOf(context) < BookTokens.largeTextScale)

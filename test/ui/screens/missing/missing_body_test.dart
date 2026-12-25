@@ -189,6 +189,48 @@ void main() {
     );
   });
 
+  testWidgets('In shops now lists only the mugs in stock', (tester) async {
+    await pumpMissing(
+      tester,
+      catalog: Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          {'id': 'stock', 'name': 'Stock Mug', 'shop': 'in_stock'},
+          {'id': 'sold', 'name': 'Sold Mug', 'shop': 'sold_out'},
+          {'id': 'soon', 'name': 'Soon Mug', 'shop': 'coming_soon'},
+          {'id': 'unknown', 'name': 'Unknown Mug'},
+          {'id': 'old', 'name': 'Old Mug', 'retired': 2008},
+        ],
+      }),
+    );
+    expect(find.text(Strings.mugCount(5)), findsOneWidget);
+
+    await openShowOnly(tester);
+    await choose(tester, Strings.filterShops);
+    await tester.tap(find.text(Strings.showOnlyDone));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mugCount(1)), findsOneWidget);
+    expect(find.text('Stock Mug'), findsOneWidget);
+  });
+
+  testWidgets('a catalog with no shop facts does not offer In shops now', (
+    tester,
+  ) async {
+    await pumpMissing(
+      tester,
+      catalog: Catalog.fromJson({
+        'version': 1,
+        'mugs': [
+          {'id': 'unknown', 'name': 'Unknown Mug'},
+          {'id': 'old', 'name': 'Old Mug', 'retired': 2008},
+        ],
+      }),
+    );
+    await openShowOnly(tester);
+    expect(find.text(Strings.filterShops), findsNothing);
+    expect(find.text(Strings.filterRetired), findsOneWidget);
+  });
+
   testWidgets('an empty filter result says so and offers all mugs', (
     tester,
   ) async {

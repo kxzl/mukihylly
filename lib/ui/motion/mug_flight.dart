@@ -75,7 +75,7 @@ class MugHero extends StatelessWidget {
         curve: Curves.linear,
         reverseCurve: Curves.linear,
         createRectTween: (Rect? begin, Rect? end) =>
-            MugFlightRectTween(begin: begin, end: end),
+            MugFlightRectTween(begin: begin, end: _landing(context, end)),
         flightShuttleBuilder: buildMugFlightShuttle,
         placeholderBuilder: switch (spot) {
           MugHeroSpot.list => _outlinePlaceholder,
@@ -84,6 +84,17 @@ class MugHero extends StatelessWidget {
         child: child,
       ),
     );
+  }
+
+  /// Where a flight onto the page lands: [end] with the size the spot has
+  /// now. Flutter measures [end] on the page's first frame, before a tall
+  /// title sign has made the mug smaller. Only the page reads its own box: a
+  /// pop interrupted by a new push reuses the shelf hero's closure.
+  Rect? _landing(BuildContext context, Rect? end) {
+    if (spot != MugHeroSpot.page || end == null || !context.mounted) return end;
+    final RenderObject? box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return end;
+    return end.topLeft & box.size;
   }
 
   static Widget _outlinePlaceholder(

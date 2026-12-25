@@ -326,15 +326,24 @@ class _MugStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final band = top + BookTokens.headerGuess + BookTokens.headerBandGap;
+    final page = BookPage.watchHeader(context);
     return LayoutBuilder(
       builder: (context, box) {
         final room = box.maxHeight - band;
         // The mug and its steam come first; a short stage makes the mug
         // smaller rather than letting it run into the sign.
-        final size = math.min(
+        var size = math.min(
           DetailBookTokens.mugSize,
           math.max(0.0, room - DetailBookTokens.steamRoom),
         );
+        // A sign taller than guessed (a long name, large text, a narrow
+        // phone) would hang over the mug: the mug then ends under the sign as
+        // it was measured. A mug already clear of it keeps its size.
+        final underSign = math.max(
+          DetailBookTokens.mugMinSize,
+          box.maxHeight - page.bandBottom,
+        );
+        size = math.min(size, underSign);
         final tree = math.min(
           DetailBookTokens.treeMaxHeight,
           math.max(0.0, box.maxHeight - band),
@@ -344,7 +353,8 @@ class _MugStage extends StatelessWidget {
           children: [
             _FrameTrees(height: tree),
             if (size > 0)
-              _StaysPut(
+              _RisingMug(
+                size: size,
                 child: SizedBox.square(
                   dimension: size,
                   child: Stack(
@@ -388,25 +398,52 @@ class _MugStage extends StatelessWidget {
 }
 
 /// The big mug at the foot of the stage. The stage moves up as the page
-/// scrolls ([BookTokens.parallaxMid]); the mug does not, so the paper slides
-/// up over it and it never runs behind the sign or into the status bar.
-class _StaysPut extends StatelessWidget {
-  const _StaysPut({required this.child});
+/// scrolls ([BookTokens.parallaxMid]); the mug is held back from that to a
+/// gentle rise of its own ([BookTokens.parallaxMug]). A rise past the room
+/// over the mug is taken from its height, so it never goes up into the title
+/// sign. Only transforms change on a scroll.
+class _RisingMug extends StatelessWidget {
+  const _RisingMug({required this.size, required this.child});
+
+  /// The side of the mug's box.
+  final double size;
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final mug = Align(alignment: Alignment.bottomCenter, child: child);
     // Reduced motion: the stage does not move either.
-    if (AppMotion.of(context).reduced) return mug;
-    final scroll = BookPage.of(context).scroll;
-    return ValueListenableBuilder<double>(
-      valueListenable: scroll,
-      child: mug,
-      builder: (context, offset, child) => Transform.translate(
-        offset: Offset(0, offset * BookTokens.parallaxMid),
+    if (AppMotion.of(context).reduced) {
+      return Align(alignment: Alignment.bottomCenter, child: child);
+    }
+    final page = BookPage.of(context);
+    return LayoutBuilder(
+      builder: (context, box) => ValueListenableBuilder<double>(
+        valueListenable: page.scroll,
         child: child,
+        builder: (context, offset, child) {
+          final rise = offset * BookTokens.parallaxMug;
+          // The room over the steam at rest, up to the header band as it was
+          // measured.
+          final free = math.max(
+            0.0,
+            box.maxHeight - size - DetailBookTokens.steamRoom - page.bandBottom,
+          );
+          final scale = (1 - math.max(0.0, rise - free) / size).clamp(0.5, 1.0);
+          // Always the same widgets, so the Hero under them is never rebuilt
+          // from scratch when the scroll leaves or comes back to the top.
+          return Transform.translate(
+            offset: Offset(0, offset * BookTokens.parallaxMid - rise),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Transform.scale(
+                scale: scale,
+                alignment: Alignment.bottomCenter,
+                child: child,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -58,6 +58,7 @@ class Mug {
     required this.name,
     this.year,
     this.retired,
+    this.shop,
     this.edition = MugEdition.regular,
     this.series,
     this.aliases = const [],
@@ -85,6 +86,7 @@ class Mug {
       name: _required(json, 'name'),
       year: _optional<int>(json, 'year'),
       retired: _optional<int>(json, 'retired'),
+      shop: _optional<String>(json, 'shop'),
       edition:
           MugEdition.values.asNameMap()[json['edition']] ?? MugEdition.regular,
       series: _optional<String>(json, 'series'),
@@ -134,6 +136,10 @@ class Mug {
 
   /// The year the mug was last sold.
   final int? retired;
+
+  /// What the maker's shop said when the catalog was made: `in_stock`,
+  /// `sold_out` or `coming_soon`. Null: not known.
+  final String? shop;
   final MugEdition edition;
   final String? series;
 
@@ -181,7 +187,8 @@ class Mug {
     return false;
   }
 
-  bool get inShops => retired == null;
+  /// True only when the catalog says so: no end year does not mean it.
+  bool get inShops => retired == null && shop == 'in_stock';
 
   bool get isSeasonalOrLimited => edition != MugEdition.regular;
 
@@ -190,6 +197,7 @@ class Mug {
     'name': name,
     'year': ?year,
     'retired': ?retired,
+    'shop': ?shop,
     'edition': edition.name,
     'series': ?series,
     if (aliases.isNotEmpty) 'aliases': aliases,
@@ -212,6 +220,7 @@ class Mug {
       other.name == name &&
       other.year == year &&
       other.retired == retired &&
+      other.shop == shop &&
       other.edition == edition &&
       other.series == series &&
       listEquals(other.aliases, aliases) &&
@@ -230,6 +239,7 @@ class Mug {
     name,
     year,
     retired,
+    shop,
     edition,
     series,
     Object.hashAll(aliases),

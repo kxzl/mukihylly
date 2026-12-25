@@ -17,10 +17,15 @@ class MissingFilterChips extends StatelessWidget {
     super.key,
     required this.filters,
     required this.onChanged,
+    required this.shopKnown,
   });
 
   final MissingFilters filters;
   final ValueChanged<MissingFilters> onChanged;
+
+  /// False for a catalog that says nothing about the shop: "In shops now" is
+  /// then not offered, as it could only show an empty list.
+  final bool shopKnown;
 
   /// The chosen filters in words; [wishlist] counts the wishlist too.
   static List<String> chosen(
@@ -113,11 +118,12 @@ class MissingFilterChips extends StatelessWidget {
                   all,
                   MissingFilters(wishlistOnly: !roomy && current.wishlistOnly),
                 ),
-                chip(
-                  Strings.filterShops,
-                  current.availability == Availability.shops,
-                  current.withAvailability(Availability.shops),
-                ),
+                if (shopKnown)
+                  chip(
+                    Strings.filterShops,
+                    current.availability == Availability.shops,
+                    current.withAvailability(Availability.shops),
+                  ),
                 chip(
                   Strings.filterRetired,
                   current.availability == Availability.retired,

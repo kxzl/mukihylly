@@ -9,6 +9,7 @@ const _fullJson = '''
   "name": "Lantern Valley",
   "year": 1998,
   "retired": 2001,
+  "shop": "sold_out",
   "edition": "seasonal",
   "series": "Valley Days",
   "image": "vd-1998-lantern.webp",
@@ -56,12 +57,13 @@ void main() {
 
     expect(mug.year, isNull);
     expect(mug.retired, isNull);
+    expect(mug.shop, isNull);
     expect(mug.edition, MugEdition.regular);
     expect(mug.series, isNull);
     expect(mug.image, isNull);
     expect(mug.sourceUrl, isNull);
     expect(mug.valueHint, isNull);
-    expect(mug.inShops, isTrue);
+    expect(mug.inShops, isFalse);
     expect(mug.isSeasonalOrLimited, isFalse);
     expect(mug.toJson(), {'id': 'a', 'name': 'A', 'edition': 'regular'});
     expect(Mug.fromJson(mug.toJson()), mug);
@@ -148,6 +150,7 @@ void main() {
       ('name', 'Other'),
       ('year', 1999),
       ('retired', 2002),
+      ('shop', 'in_stock'),
       ('edition', 'limited'),
       ('series', 'Other'),
       ('image', 'other.webp'),

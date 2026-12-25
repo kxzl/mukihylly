@@ -54,7 +54,9 @@ class MissingFilters {
   bool allows(Mug mug, {bool wishlisted = false}) {
     if (wishlistOnly && !wishlisted) return false;
     if (availability == Availability.shops && !mug.inShops) return false;
-    if (availability == Availability.retired && mug.inShops) return false;
+    if (availability == Availability.retired && mug.retired == null) {
+      return false;
+    }
     return editions.isEmpty || editions.contains(mug.edition);
   }
 }

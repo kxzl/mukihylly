@@ -12,6 +12,7 @@ Catalog fixtureCatalog({int extra = 0}) => Catalog.fromJson({
       'year': 2001,
       'series': 'Brook',
       'series_nb': 'Bekk',
+      'shop': 'in_stock',
     },
     {
       'id': 'beta',
@@ -25,6 +26,7 @@ Catalog fixtureCatalog({int extra = 0}) => Catalog.fromJson({
       'id': 'gamma',
       'name': 'Gamma Mug',
       'edition': 'limited',
+      'shop': 'in_stock',
       'value_hint': {'low': 20, 'high': 40, 'currency': 'EUR'},
     },
     {'id': 'delta', 'name': 'Delta Mug', 'year': 2005, 'retired': 2008},

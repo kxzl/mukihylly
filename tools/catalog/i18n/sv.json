@@ -409,7 +409,8 @@
    "en": "Too-Ticky Violet",
    "source": "official",
    "name": "Too-Ticki lila",
-   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-3l-too-ticki-lila"
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-3l-too-ticki-lila",
+   "note": "spelling from the shop web address, which has no å ä ö to lose here"
   },
   "m-78": {
    "en": "Ancestor Black",
@@ -487,9 +488,8 @@
   },
   "m-92": {
    "en": "Ninny Powder",
-   "source": "official",
-   "name": "Ninni puderfärgad",
-   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-3l-ninni-puderfargad"
+   "source": "translated",
+   "name": "Ninni puder"
   },
   "m-93": {
    "en": "Moominvalley Park Japan 2019",
@@ -891,8 +891,8 @@
   "m-171": {
    "en": "Love 30th Anniversary Limited Edition",
    "source": "official",
-   "name": "Kärlek 30-årsdag Limited Edition",
-   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-3l-karlek-30-arsdag-limited-edition"
+   "name": "Kärlek 30 årsdag Limited Edition",
+   "source_url": "https://nordicnest.se/varumarken/moomin-arabia/karlek-30-ar-muminmugg"
   },
   "m-x-muumitytto": {
    "en": "Moomin Girl (Muumityttö)",

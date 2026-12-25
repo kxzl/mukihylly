@@ -137,8 +137,10 @@
   },
   "m-24": {
    "en": "Fazer Special Mug",
-   "source": "translated",
-   "name": "Fazer spesialkrus"
+   "source": "verified",
+   "name": "Fazer",
+   "source_url": "https://nordicmugs.com/no/mummikopper",
+   "note": "also finmug.fi/no; numbered run of 400"
   },
   "m-25": {
    "en": "Christmas Mug",
@@ -517,16 +519,15 @@
   },
   "m-91": {
    "en": "Moomintroll Grass Green",
-   "source": "translated",
-   "name": "Mummitrollet gressgrønn"
+   "source": "official",
+   "name": "Mummitrollet grønn",
+   "source_url": "https://www.moominarabia.com/no-no/products/mummi-kopp-0-3l-mummitrollet-gronn"
   },
   "m-92": {
    "en": "Ninny Powder",
-   "source": "verified-medium",
-   "name": "Ninni, det usynlige barnet",
-   "draft_name": "Ninni pudder",
-   "source_url": "https://moomin.no/blogs/mummiblogg/ninni-det-usynlige-barnet",
-   "note": "Character Ninny = Ninni (Norwegian book \"Det usynlige barnet\", moomin.no, Wikipedia). Mug name: Wikipedia and kjokkenutstyr \"Ninni, det usynlige barnet\", Nordic Mugs \"Ninni\". Draft \"Ninni pudder\" has the right character but \"pudder\" is only the colour."
+   "source": "official",
+   "name": "Ninni",
+   "source_url": "https://www.moominarabia.com/no-no/products/mummi-kopp-0-3l-ninni"
   },
   "m-93": {
    "en": "Moominvalley Park Japan 2019",
@@ -645,8 +646,10 @@
   },
   "m-112": {
    "en": "Snow Moonlight",
-   "source": "translated",
-   "name": "Snø og måneskinn"
+   "source": "verified",
+   "name": "Snø i måneskinn",
+   "source_url": "https://nordicmugs.com/no/mummikopper",
+   "note": "also mukify.com; no maker name found"
   },
   "m-113": {
    "en": "Yellow 0.4 L",

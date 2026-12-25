@@ -1,6 +1,6 @@
 {
- "checked": "2026-12-24",
- "base_version": 9006,
+ "checked": "2026-12-25",
+ "base_version": 9007,
  "mugs": {
   "m-6": {
    "set": {
@@ -262,29 +262,41 @@
     "size_l": 0.3,
     "retired": 2025,
     "series": "Special editions",
-    "edition": "limited"
+    "edition": "limited",
+    "aliases": [
+     "Rakkaus sininen",
+     "Kjærlighet blå"
+    ]
    },
    "was": {
     "name": "Love Blue 0.4 L",
     "size_l": 0.4,
     "retired": null,
     "series": "Character mugs",
-    "edition": "regular"
+    "edition": "regular",
+    "aliases": [
+     "Rakkaus sininen",
+     "Kjærlighet blå",
+     "Blue Love 0,4L"
+    ]
    },
    "sure": {
     "name": "certain",
     "size_l": "certain",
     "retired": "certain",
     "series": "certain",
-    "edition": "certain"
+    "edition": "certain",
+    "aliases": "certain"
    },
    "why": [
-    "The 0.3 L blue Love mug: limited edition, sold to the end of 2025."
+    "The 0.3 L blue Love mug: limited edition, sold to the end of 2025.",
+    "No 0.4 L blue Love mug exists."
    ],
    "sources": [
     "https://moomin.com/en/blog/blue-love-moomin-mug",
     "https://nordicmugs.com/en/moomin-mugs/144-blue-love",
-    "https://finmug.fi/en/products/moomin-mug-love-blue"
+    "https://finmug.fi/en/products/moomin-mug-love-blue",
+    "https://shop.moomin.com/products/moomin-blue-love-mug-0-3l"
    ]
   },
   "m-153": {
@@ -399,22 +411,27 @@
   "o-primadonna-s-horse-pink": {
    "set": {
     "series": "Character mugs",
-    "year": 2027
+    "year": 2027,
+    "name": "Primadonna's Horse Fuchsia (coming 2027)"
    },
    "was": {
     "series": "Other cups",
-    "year": null
+    "year": null,
+    "name": "Primadonna's Horse Pink (coming 2027)"
    },
    "sure": {
     "series": "certain",
-    "year": "certain"
+    "year": "certain",
+    "name": "certain"
    },
    "why": [
-    "The maker's 2027 character collection, on sale 20 January 2027."
+    "The maker's 2027 character collection, on sale 20 January 2027.",
+    "The maker's English name is fuchsia."
    ],
    "sources": [
     "https://moominarabia.com/en-gb/collections/2027-character-collections",
-    "https://moominarabia.com/en-gb/products/moomin-mug-0-3l-primadonnas-h-fuchsia"
+    "https://moominarabia.com/en-gb/products/moomin-mug-0-3l-primadonnas-h-fuchsia",
+    "https://moominarabia.com/products/moomin-mug-0-3l-primadonnas-h-fuchsia"
    ]
   },
   "o-snufkin-blue": {
@@ -530,43 +547,54 @@
   },
   "o-abc-ae": {
    "set": {
-    "year": 2026
+    "year": 2026,
+    "name": "ABC Ä"
    },
    "was": {
-    "year": null
+    "year": null,
+    "name": "ABC Ä 0.4 L"
    },
    "sure": {
-    "year": "likely"
+    "year": "likely",
+    "name": "certain"
    },
    "why": [
-    "Three shops and lists say 2026, one says 2025."
+    "Three shops and lists say 2026, one says 2025.",
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
    ],
    "sources": [
     "https://finlandquality.com/en/mugs/7082-moomin-large-abc-mug-0-4-l-alphabet---2026-6411801026382.html",
     "https://finmug.fi/en/products/4dl-moomin-mug-abc-u-1",
-    "https://moominmugs.com/moomin-mug-abc-a-04l-2"
+    "https://moominmugs.com/moomin-mug-abc-a-04l-2",
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
    ]
   },
   "o-mini-primadonnas-hest-rosa": {
    "set": {
     "year": 2027,
-    "size_l": 0.012
+    "size_l": 0.012,
+    "name": "Mini: Primadonna's Horse Fuchsia"
    },
    "was": {
     "year": null,
-    "size_l": null
+    "size_l": null,
+    "name": "Mini: Primadonna's Horse Pink"
    },
    "sure": {
     "year": "certain",
-    "size_l": "certain"
+    "size_l": "certain",
+    "name": "certain"
    },
    "why": [
     "The maker's 2027 character collection.",
-    "Mini mugs hold 12 ml (maker)."
+    "Mini mugs hold 12 ml (maker).",
+    "The maker's English name is fuchsia."
    ],
    "sources": [
     "https://moominarabia.com/en-gb/collections/2027-character-collections",
-    "https://moominarabia.com/products/moomin-minimug-love"
+    "https://moominarabia.com/products/moomin-minimug-love",
+    "https://moominarabia.com/products/moomin-mini-mug-primadonnas-h-fuchsia"
    ]
   },
   "o-mini-snusmumrikken-bla": {
@@ -773,45 +801,55 @@
   "o-mini-mummitrollet-gronn": {
    "set": {
     "year": 2026,
-    "size_l": 0.012
+    "size_l": 0.012,
+    "name": "Mini: Moomintroll Grass Green"
    },
    "was": {
     "year": null,
-    "size_l": null
+    "size_l": null,
+    "name": "Mini: Moomintroll Green"
    },
    "sure": {
     "year": "likely",
-    "size_l": "certain"
+    "size_l": "certain",
+    "name": "certain"
    },
    "why": [
     "One shop list gives 2026.",
-    "Mini mugs hold 12 ml (maker)."
+    "Mini mugs hold 12 ml (maker).",
+    "The maker's English name, as on the big mug."
    ],
    "sources": [
     "https://finmug.fi/en/products/mini-moomin-mug-moomintroll-green",
-    "https://moominarabia.com/products/moomin-minimug-love"
+    "https://moominarabia.com/products/moomin-minimug-love",
+    "https://moominarabia.com/products/moomin-mini-mug-moomintroll-grass-green"
    ]
   },
   "o-mini-snorkfroken-lilla": {
    "set": {
     "year": 2026,
-    "size_l": 0.012
+    "size_l": 0.012,
+    "name": "Mini: Snorkmaiden (lilac)"
    },
    "was": {
     "year": null,
-    "size_l": null
+    "size_l": null,
+    "name": "Mini: Snorkmaiden Purple"
    },
    "sure": {
     "year": "likely",
-    "size_l": "certain"
+    "size_l": "certain",
+    "name": "certain"
    },
    "why": [
     "One shop list gives 2026.",
-    "Mini mugs hold 12 ml (maker)."
+    "Mini mugs hold 12 ml (maker).",
+    "The maker's colour is lilac, as on the big mug."
    ],
    "sources": [
     "https://finmug.fi/en/products/mini-moomin-mug-snorkmaiden-lilac",
-    "https://moominarabia.com/products/moomin-minimug-love"
+    "https://moominarabia.com/products/moomin-minimug-love",
+    "https://moominarabia.com/products/moomin-mini-mug-snorkmaiden-lila"
    ]
   },
   "o-mini-mummipappa-gra": {
@@ -996,6 +1034,391 @@
    "sources": [
     "https://moomin.com/en/blog/moomin-mug-beach-day",
     "https://nordicmugs.com/en/moomin-mugs/172-beach-day"
+   ]
+  },
+  "m-113": {
+   "set": {
+    "retired": null
+   },
+   "was": {
+    "retired": 2021
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "End year 2021 is wrong: the maker's list and Nordic Mugs leave it open. True end year unknown, so none is stored."
+   ],
+   "sources": [
+    "https://nordicmugs.com/en/moomin-mugs/110-yellow-0-4l",
+    "https://www.moominarabia.com/pages/moomin-mugs-of-all-time"
+   ]
+  },
+  "m-114": {
+   "set": {
+    "retired": null
+   },
+   "was": {
+    "retired": 2021
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "End year 2021 is wrong: the maker's list and Nordic Mugs leave it open. True end year unknown, so none is stored."
+   ],
+   "sources": [
+    "https://nordicmugs.com/en/moomin-mugs/111-blue-0-4l",
+    "https://www.moominarabia.com/pages/moomin-mugs-of-all-time"
+   ]
+  },
+  "m-88": {
+   "set": {
+    "retired": null
+   },
+   "was": {
+    "retired": 2018
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "End year 2018 is wrong: the maker's list and Nordic Mugs leave it open. Moomin.com says 2019 (not confirmed), so none is stored."
+   ],
+   "sources": [
+    "https://nordicmugs.com/en/moomin-mugs/86-friendship",
+    "https://www.moominarabia.com/pages/moomin-mugs-of-all-time"
+   ]
+  },
+  "m-168": {
+   "set": {
+    "series": "Special editions",
+    "edition": "limited",
+    "season": null
+   },
+   "was": {
+    "series": "Winter mugs",
+    "edition": "seasonal",
+    "season": "winter"
+   },
+   "sure": {
+    "series": "certain",
+    "edition": "certain",
+    "season": "certain"
+   },
+   "why": [
+    "Part of the Moomin 80 Festive Moments collection. The winter seasonal mug of 2025 is Ice Swimming."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mugs-winter-2025",
+    "https://nordicmugs.com/en/moomin-mugs/176-festive-moments"
+   ]
+  },
+  "m-66": {
+   "set": {
+    "edition": "limited"
+   },
+   "was": {
+    "edition": "regular"
+   },
+   "sure": {
+    "edition": "certain"
+   },
+   "why": [
+    "Sold for Tove Jansson's 100th anniversary as a limited edition."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/toves-jubilee-mug-now-available-in-the-official-moomin",
+    "https://nordicmugs.com/en/moomin-mugs/63-tove-s-jubilee"
+   ]
+  },
+  "m-x-green-04l": {
+   "set": {
+    "series": "Character mugs"
+   },
+   "was": {
+    "series": "First colours"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "0.4 L size of a 1990 mug, filed with its sisters Yellow and Blue 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/big-moomin-mugs-green-rose"
+   ]
+  },
+  "m-x-rose-04l": {
+   "set": {
+    "series": "Character mugs"
+   },
+   "was": {
+    "series": "First colours"
+   },
+   "sure": {
+    "series": "certain"
+   },
+   "why": [
+    "0.4 L size of a 1990 mug, filed with its sisters Yellow and Blue 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/big-moomin-mugs-green-rose"
+   ]
+  },
+  "m-x-muumitytto": {
+   "set": {
+    "series": "Other cups",
+    "name": "Moomin Girl (children's mug)"
+   },
+   "was": {
+    "series": "Character mugs",
+    "name": "Moomin Girl (Muumityttö)"
+   },
+   "sure": {
+    "series": "certain",
+    "name": "certain"
+   },
+   "why": [
+    "A mug from a children's set, not one of the numbered mug series."
+   ],
+   "sources": [
+    "https://fi.wikipedia.org/wiki/Muumimuki",
+    "https://finmug.fi/en/products/muumimuki-muumityttoe"
+   ]
+  },
+  "m-x-muumipoika": {
+   "set": {
+    "series": "Other cups",
+    "name": "Moomin Boy (children's mug)"
+   },
+   "was": {
+    "series": "Character mugs",
+    "name": "Moomin Boy (Muumipoika)"
+   },
+   "sure": {
+    "series": "certain",
+    "name": "certain"
+   },
+   "why": [
+    "A mug from a children's set, not one of the numbered mug series."
+   ],
+   "sources": [
+    "https://fi.wikipedia.org/wiki/Muumimuki",
+    "https://finmug.fi/en/products/muumimuki-muumityttoe"
+   ]
+  },
+  "o-abc-a": {
+   "set": {
+    "name": "ABC A"
+   },
+   "was": {
+    "name": "ABC A 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-d": {
+   "set": {
+    "name": "ABC D"
+   },
+   "was": {
+    "name": "ABC D 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-f": {
+   "set": {
+    "name": "ABC F"
+   },
+   "was": {
+    "name": "ABC F 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-i": {
+   "set": {
+    "name": "ABC I"
+   },
+   "was": {
+    "name": "ABC I 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-n": {
+   "set": {
+    "name": "ABC N"
+   },
+   "was": {
+    "name": "ABC N 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-r": {
+   "set": {
+    "name": "ABC R"
+   },
+   "was": {
+    "name": "ABC R 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-s": {
+   "set": {
+    "name": "ABC S"
+   },
+   "was": {
+    "name": "ABC S 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "o-abc-y": {
+   "set": {
+    "name": "ABC Y"
+   },
+   "was": {
+    "name": "ABC Y 0.4 L"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Same name style as the other letter mugs. All letter mugs are 0.4 L."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/bigger-moomin-mugs",
+    "https://moominarabia.com/collections/alphabets-collection"
+   ]
+  },
+  "m-109": {
+   "set": {
+    "name": "Together"
+   },
+   "was": {
+    "name": "Summer Together"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "The maker's and Nordic Mugs' name."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/pages/moomin-mugs-of-all-time",
+    "https://nordicmugs.com/en/moomin-mugs/107-together"
+   ]
+  },
+  "m-87": {
+   "set": {
+    "name": "Going on Vacation"
+   },
+   "was": {
+    "name": "Going on vacation"
+   },
+   "sure": {
+    "name": "certain"
+   },
+   "why": [
+    "Capitals as in every other name."
+   ],
+   "sources": [
+    "https://www.moominarabia.com/pages/moomin-mugs-of-all-time"
+   ]
+  },
+  "o-tea-26cl-haru": {
+   "set": {
+    "year": 2024
+   },
+   "was": {
+    "year": null
+   },
+   "sure": {
+    "year": "certain"
+   },
+   "why": [
+    "The Haru set started in 2024 with this tea cup."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-arabia-haru-collection"
+   ]
+  },
+  "o-haru": {
+   "set": {
+    "year": 2026
+   },
+   "was": {
+    "year": null
+   },
+   "sure": {
+    "year": "certain"
+   },
+   "why": [
+    "Haru pieces added on 24 March 2026."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-arabia-haru-collection"
    ]
   }
  }

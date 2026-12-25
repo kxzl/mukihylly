@@ -13,7 +13,7 @@ source photos are **not in git**. Back them up; these scripts cannot make them.
 Run from the repository root. `PHOTOS` is the folder with the source photos, `STAGE` any empty folder.
 
 1. Edit `SRC/catalog.json` and `meta.stage` in `SRC/mapping.json` when a mug or photo is new or changed.
-2. Checked corrections to years, series, sizes and names (`facts.json`, with a source for each; rewrites the file in
+2. Checked corrections to years, series, sizes, names and search words (`facts.json`, with a source for each; rewrites the file in
    place, and stops if a value is neither the old nor the new one). Run step 3 after it.
 
        python3 -I tools/catalog/live/apply_facts.py SRC/catalog.json --dry-run

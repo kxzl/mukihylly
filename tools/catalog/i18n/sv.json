@@ -461,7 +461,7 @@
    "note": "shop name 'Trollkarlen' without the colour"
   },
   "m-87": {
-   "en": "Going on vacation",
+   "en": "Going on Vacation",
    "source": "official",
    "name": "Vi åker på semester"
   },
@@ -579,7 +579,7 @@
    "name": "Filifjonkan grå"
   },
   "m-109": {
-   "en": "Summer Together",
+   "en": "Together",
    "source": "official",
    "name": "Tillsammans"
   },
@@ -743,8 +743,10 @@
   },
   "m-141": {
    "en": "Moomin's Day 2024 (Spring)",
-   "source": "translated",
-   "name": "Mumindagen 2024 (vår)"
+   "source": "official",
+   "name": "Mumindagen 2024 (vår)",
+   "source_url": "https://finmug.fi/sv/pages/muminmugg-list",
+   "note": "also mukify"
   },
   "m-142": {
    "en": "Moomintroll on Ice 0.4 L",
@@ -895,15 +897,15 @@
    "source_url": "https://nordicnest.se/varumarken/moomin-arabia/karlek-30-ar-muminmugg"
   },
   "m-x-muumitytto": {
-   "en": "Moomin Girl (Muumityttö)",
+   "en": "Moomin Girl (children's mug)",
    "source": "translated",
-   "name": "Mumintjej (Muumityttö)",
+   "name": "Mumintjej (barnmugg)",
    "note": "Finnish-only mug, Swedish name made up from the English, check"
   },
   "m-x-muumipoika": {
-   "en": "Moomin Boy (Muumipoika)",
+   "en": "Moomin Boy (children's mug)",
    "source": "translated",
-   "name": "Muminpojke (Muumipoika)",
+   "name": "Muminpojke (barnmugg)",
    "note": "Finnish-only mug, Swedish name made up from the English, check"
   },
   "m-x-green-04l": {
@@ -917,7 +919,7 @@
    "name": "Rosa 0,4 L"
   },
   "o-primadonna-s-horse-pink": {
-   "en": "Primadonna's Horse Pink (coming 2027)",
+   "en": "Primadonna's Horse Fuchsia (coming 2027)",
    "source": "official",
    "name": "Primadonnas häst fuchsia (kommer 2027)",
    "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-3l-primadonnas-hast-fuchsia",
@@ -925,8 +927,9 @@
   },
   "o-snufkin-blue": {
    "en": "Snufkin Blue (coming 2027)",
-   "source": "translated",
-   "name": "Snusmumriken blå (kommer 2027)"
+   "source": "official",
+   "name": "Snusmumriken blå (kommer 2027)",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-3l-snusmumriken-bla"
   },
   "o-tea-26-cl-haru-gronn": {
    "en": "Haru Green tea cup 0.26 L",
@@ -949,32 +952,25 @@
   },
   "o-love-beige-0-4-l": {
    "en": "Love Beige 0.4 L",
-   "source": "translated",
-   "name": "Kärlek beige 0,4 L"
+   "source": "official",
+   "name": "Kärlek beige 0,4 L",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mugg-0-4l-karlek-beige"
   },
   "o-rebel-club-talk-it-all-out-0-4-l": {
    "en": "Rebel Club: Talk it All Out 0.4 L",
-   "source": "translated",
-   "name": "Rebel Club: Talk it All Out 0,4 L",
-   "note": "English product name kept, size comma"
+   "source": "unchanged"
   },
   "o-rebel-club-party-queue-0-4-l": {
    "en": "Rebel Club: Party Queue 0.4 L",
-   "source": "translated",
-   "name": "Rebel Club: Party Queue 0,4 L",
-   "note": "English product name kept, size comma"
+   "source": "unchanged"
   },
   "o-rebel-club-boss-lady-0-4-l": {
    "en": "Rebel Club: Boss Lady 0.4 L",
-   "source": "translated",
-   "name": "Rebel Club: Boss Lady 0,4 L",
-   "note": "English product name kept, size comma"
+   "source": "unchanged"
   },
   "o-rebel-club-0-4-l": {
    "en": "Rebel Club 0.4 L",
-   "source": "translated",
-   "name": "Rebel Club 0,4 L",
-   "note": "English product name kept, size comma"
+   "source": "unchanged"
   },
   "o-summer-dance": {
    "en": "Summer Dance",
@@ -992,19 +988,16 @@
    "source": "unchanged"
   },
   "o-abc-ae": {
-   "en": "ABC Ä 0.4 L",
-   "source": "translated",
-   "name": "ABC Ä 0,4 L"
+   "en": "ABC Ä",
+   "source": "unchanged"
   },
   "o-abc-n": {
-   "en": "ABC N 0.4 L",
-   "source": "translated",
-   "name": "ABC N 0,4 L"
+   "en": "ABC N",
+   "source": "unchanged"
   },
   "o-abc-y": {
-   "en": "ABC Y 0.4 L",
-   "source": "translated",
-   "name": "ABC Y 0,4 L"
+   "en": "ABC Y",
+   "source": "unchanged"
   },
   "o-tea-26cl-haru": {
    "en": "Haru tea cup 0.26 L",
@@ -1014,45 +1007,40 @@
    "note": "size comma"
   },
   "o-abc-s": {
-   "en": "ABC S 0.4 L",
-   "source": "translated",
-   "name": "ABC S 0,4 L"
+   "en": "ABC S",
+   "source": "unchanged"
   },
   "o-abc-r": {
-   "en": "ABC R 0.4 L",
-   "source": "translated",
-   "name": "ABC R 0,4 L"
+   "en": "ABC R",
+   "source": "unchanged"
   },
   "o-abc-d": {
-   "en": "ABC D 0.4 L",
-   "source": "translated",
-   "name": "ABC D 0,4 L"
+   "en": "ABC D",
+   "source": "unchanged"
   },
   "o-abc-i": {
-   "en": "ABC I 0.4 L",
-   "source": "translated",
-   "name": "ABC I 0,4 L"
+   "en": "ABC I",
+   "source": "unchanged"
   },
   "o-abc-a": {
-   "en": "ABC A 0.4 L",
-   "source": "translated",
-   "name": "ABC A 0,4 L"
+   "en": "ABC A",
+   "source": "unchanged"
   },
   "o-abc-f": {
-   "en": "ABC F 0.4 L",
-   "source": "translated",
-   "name": "ABC F 0,4 L"
+   "en": "ABC F",
+   "source": "unchanged"
   },
   "o-mini-primadonnas-hest-rosa": {
-   "en": "Mini: Primadonna's Horse Pink",
+   "en": "Mini: Primadonna's Horse Fuchsia",
    "source": "official",
    "name": "Mini: Primadonnas häst fuchsia",
    "source_url": "https://www.moominarabia.com/sv-se/products/mumin-minimugg-primadonnas-hast-fuchsia"
   },
   "o-mini-snusmumrikken-bla": {
    "en": "Mini: Snufkin Blue",
-   "source": "translated",
-   "name": "Mini: Snusmumriken blå"
+   "source": "official",
+   "name": "Mini: Snusmumriken blå",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-minimugg-snusmumriken-bla"
   },
   "o-mini-kjaerlighetsgave": {
    "en": "Mini: Gift of Love",
@@ -1062,8 +1050,9 @@
   },
   "o-mini-bisamrotta": {
    "en": "Mini: Muskrat",
-   "source": "translated",
-   "name": "Mini: Bisamråttan"
+   "source": "official",
+   "name": "Mini: Bisamråttan",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-bisamrattan"
   },
   "o-mini-sniff": {
    "en": "Mini: Sniff",
@@ -1071,8 +1060,9 @@
   },
   "o-mini-haru-snorkfroken": {
    "en": "Mini: Haru Snorkmaiden",
-   "source": "translated",
-   "name": "Mini: Haru Snorkfröken"
+   "source": "official",
+   "name": "Mini: Haru Snorkfröken",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-haru-snorkfroken"
   },
   "o-mini-summer-dance": {
    "en": "Mini: Summer Dance",
@@ -1087,33 +1077,40 @@
   },
   "o-mini-haru-mummitrollet": {
    "en": "Mini: Haru Moomintroll",
-   "source": "translated",
-   "name": "Mini: Haru Mumintrollet"
+   "source": "official",
+   "name": "Mini: Haru Mumintrollet",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-mumintrollet",
+   "note": "shop title has no Haru prefix"
   },
   "o-mini-lille-my-i-engen": {
    "en": "Mini: Little My and Meadow",
-   "source": "translated",
-   "name": "Mini: Lilla My på ängen"
+   "source": "official",
+   "name": "Mini: Lilla My på ängen",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-lilla-my-pa-angen"
   },
   "o-mini-mummitrollet-gronn": {
-   "en": "Mini: Moomintroll Green",
-   "source": "translated",
-   "name": "Mini: Mumintrollet grön"
+   "en": "Mini: Moomintroll Grass Green",
+   "source": "official",
+   "name": "Mini: Mumintrollet gräsgrön",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-mumintrollet-grasgron"
   },
   "o-mini-snorkfroken-lilla": {
-   "en": "Mini: Snorkmaiden Purple",
-   "source": "translated",
-   "name": "Mini: Snorkfröken lila"
+   "en": "Mini: Snorkmaiden (lilac)",
+   "source": "official",
+   "name": "Mini: Snorkfröken lila",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-snorkfroken-lila"
   },
   "o-mini-mummipappa-gra": {
    "en": "Mini: Moominpappa Grey",
-   "source": "translated",
-   "name": "Mini: Muminpappa grå"
+   "source": "official",
+   "name": "Mini: Muminpappa grå",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-muminpappa-gra"
   },
   "o-mini-mummimamma-marmelade": {
    "en": "Mini: Moominmamma Marmalade",
-   "source": "translated",
-   "name": "Mini: Muminmamma marmelad"
+   "source": "official",
+   "name": "Mini: Muminmamma marmelad",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-muminmamma-marmelad"
   },
   "o-mini-familietid": {
    "en": "Mini: Family Time",
@@ -1129,18 +1126,21 @@
   },
   "o-mini-omtanke": {
    "en": "Mini: Loving Care",
-   "source": "translated",
-   "name": "Mini: Omtanke"
+   "source": "official",
+   "name": "Mini: Omtanke",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-omtanke"
   },
   "o-mini-venner-for-alltid": {
    "en": "Mini: Friends Forever",
-   "source": "translated",
-   "name": "Mini: Vänner för alltid"
+   "source": "official",
+   "name": "Mini: Vänner för alltid",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-mini-mugg-vanner-for-alltid"
   },
   "o-mini-kjaerlighet": {
    "en": "Mini: Love",
-   "source": "translated",
-   "name": "Mini: Kärlek"
+   "source": "official",
+   "name": "Mini: Kärlek",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-minimugg-karlek"
   },
   "o-beach-day": {
    "en": "Beach Day",
@@ -1148,6 +1148,45 @@
    "name": "En dag på stranden",
    "source_url": "https://finmug.fi/sv/pages/muminmugg-list",
    "note": "also mukify.com"
+  },
+  "o-moomins-day-2026": {
+   "en": "Moomin's Day 2026 (Autumn)",
+   "source": "official",
+   "name": "Mumindagen 2026 (höst)",
+   "source_url": "https://moomin.com/sv/blogg/2026-mumindagsmugg"
+  },
+  "o-simple-joy-japan-2026": {
+   "en": "Simple Joy (Japan)",
+   "source": "unchanged"
+  },
+  "o-simple-joy-park-2026": {
+   "en": "Simple Joy (Moominvalley Park Japan 2026)",
+   "source": "unchanged"
+  },
+  "o-mini-love-blue": {
+   "en": "Mini: Love Blue",
+   "source": "official",
+   "name": "Mini: Kärlek blå",
+   "source_url": "https://www.moominarabia.com/sv-se/products/mumin-minimugg-karlek-bla"
+  },
+  "o-mini-love-red": {
+   "en": "Mini: Love Red",
+   "source": "unchanged"
+  },
+  "o-mini-love-yellow": {
+   "en": "Mini: Love Yellow",
+   "source": "unchanged"
+  },
+  "o-mini-love-indigo": {
+   "en": "Mini: Love Indigo",
+   "source": "unchanged"
+  },
+  "o-mini-home-at-last-2025": {
+   "en": "Mini: Home at Last",
+   "source": "official",
+   "name": "Mini: Äntligen hemma",
+   "source_url": "https://moomin.com/sv/blogg/antligen-hemma-muminmugg",
+   "note": "name of the full-size mug of the same design"
   }
  }
 }

@@ -471,3 +471,8 @@ def test_mend_mirrored_gives_a_whole_body_and_an_arm_that_reaches_it():
         assert whole[281, 300:330].all()  # the lower arm has no gap to the body
         assert not whole[200, 330:390].any()  # the handle stays open
         assert np.abs(out[whole] - [40, 90, 160]).max() < 30  # no white left in the new pieces
+
+
+def test_hand_edits_switch_the_white_balance_off():
+    assert cutout._white_glaze(None) and cutout._white_glaze({"close": {"thresh": 240}})
+    assert not cutout._white_glaze({"close": {"normalise": False}})

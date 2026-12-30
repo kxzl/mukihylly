@@ -1846,6 +1846,10 @@ abstract final class Strings {
     'The camera is getting ready. This needs internet. We look at your photo as soon as the camera is ready.',
   );
 
+  /// The gallery could not be opened from the scan screen.
+  static String get scanGalleryFailed =>
+      _t('scanGalleryFailed', 'The gallery could not be opened.');
+
   static String get scanCutoutFailed => _t(
     'scanCutoutFailed',
     'The mug could not be cut out of this photo. Try again.',
@@ -1917,16 +1921,16 @@ abstract final class Strings {
   static String get scanSearchEmpty =>
       _t('scanSearchEmpty', 'No mug by that name');
 
-  /// The mug was added, but the user's own photo could not be cut out.
+  /// The mug was added, but the user's own photo could not be made or saved.
   static String get scanOwnPhotoFailed => _t(
     'scanOwnPhotoFailed',
-    'Added with the catalog picture: your photo could not be cut out.',
+    'Added with the catalog picture: your photo could not be saved.',
   );
 
   /// [scanOwnPhotoFailed] in a build with no catalog pictures.
   static String get scanOwnPhotoFailedNoPicture => _t(
     'scanOwnPhotoFailedNoPicture',
-    'Added without a photo: your photo could not be cut out.',
+    'Added without a photo: your photo could not be saved.',
   );
 
   /// A day, as in "8 Dec 2026". The order and the month names are the

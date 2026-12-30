@@ -275,6 +275,9 @@ class _ScanScreenState extends State<ScanScreen>
   /// The photo bakes that run now.
   final Set<Future<void>> _bakes = {};
 
+  /// Set when an own photo was lost, so leaving can stop to let it be read.
+  bool _photoLost = false;
+
   int _seq = 0;
 
   Catalog? _catalogOf;
@@ -999,6 +1002,7 @@ class _ScanScreenState extends State<ScanScreen>
       file = await widget.services.pickPhoto();
     } catch (e) {
       diagnostics?.event('gallery pick failed: $e');
+      if (mounted) _say(Strings.scanGalleryFailed);
     } finally {
       _update(() => _picking = false);
     }
@@ -1255,9 +1259,23 @@ class _ScanScreenState extends State<ScanScreen>
               square: lookSquare,
             );
     });
+    if (added.photoFailed) _sayPhotoLost(added);
     if (cutout != null && !added.photoSaved) {
       _bakeInBackground(added, cutout, square: square);
     }
+  }
+
+  /// Says that the user's own photo of [added] is not kept. Nothing is said
+  /// after Undo, or when the mug has a photo all the same.
+  void _sayPhotoLost(ScanAdded added) {
+    if (!mounted || _undone.contains(added)) return;
+    if (_adder!.store.value.entryOf(added.mugId)?.photo != null) return;
+    _photoLost = true;
+    _say(
+      AppConfig.catalogPictures
+          ? Strings.scanOwnPhotoFailed
+          : Strings.scanOwnPhotoFailedNoPicture,
+    );
   }
 
   /// Bakes the user's own picture from [cutout] and attaches it to [added],
@@ -1283,24 +1301,20 @@ class _ScanScreenState extends State<ScanScreen>
             cancelled: () => _undone.contains(added),
             cutout: false,
           );
+          if (added.photoFailed) _sayPhotoLost(added);
           return;
         }
         if (!_hasAlpha(best)) {
           diagnostics?.event('own photo: no cut-out, added without it');
-          if (mounted && !_undone.contains(added)) {
-            _say(
-              AppConfig.catalogPictures
-                  ? Strings.scanOwnPhotoFailed
-                  : Strings.scanOwnPhotoFailedNoPicture,
-            );
-          }
+          _sayPhotoLost(added);
           return;
         }
         final r = await widget.services.pipeline.bakeCutout(
           best,
           seedName: 'scan-${_seq++}',
         );
-        if (r is! PhotoReady || !r.cutout || _undone.contains(added)) return;
+        if (r is! PhotoReady || !r.cutout) return _sayPhotoLost(added);
+        if (_undone.contains(added)) return;
         // The adder notes the photo on [added] itself. An Undo during the
         // save removes the file itself once the saved collection no longer
         // points at it (it waits for this save in the lock of the mug).
@@ -1309,8 +1323,10 @@ class _ScanScreenState extends State<ScanScreen>
           r.png,
           cancelled: () => _undone.contains(added),
         );
+        if (added.photoFailed) _sayPhotoLost(added);
       } catch (e) {
         diagnostics?.event('photo bake failed: $e');
+        _sayPhotoLost(added);
       }
     }();
     _bakes.add(job);
@@ -1621,7 +1637,8 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// Waits for the photos still being baked (up to [bakeWait]), with
   /// "finishing" shown, so a mug added with "my own photo" keeps it, then
-  /// runs [then].
+  /// runs [then]. A photo lost during the wait keeps the page open, so that
+  /// its message is seen; the next try leaves.
   Future<void> _afterBakes(VoidCallback then) async {
     // One way out only: a second tap on X (or Done) while the first waits for
     // the bakes must not pop a second route.
@@ -1629,11 +1646,16 @@ class _ScanScreenState extends State<ScanScreen>
     _leaving = true;
     if (_bakes.isNotEmpty) {
       _update(() => _finishing = true);
+      _photoLost = false;
       try {
         await Future.wait(_bakes.toList())
             .timeout(bakeWait, onTimeout: () => const []);
       } catch (_) {
         // A failed bake is noted by the bake itself.
+      }
+      if (_photoLost) {
+        _leaving = false;
+        return _update(() => _finishing = false);
       }
     }
     if (mounted) then();

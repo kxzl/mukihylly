@@ -38,6 +38,11 @@ class ScanAdded {
 
   /// True when the scan's cut-out was saved as the mug's photo.
   bool get photoSaved => _photoPath != null;
+
+  bool _photoFailed = false;
+
+  /// True when saving the photo ended in an error: it is not kept.
+  bool get photoFailed => _photoFailed;
 }
 
 /// Adds a scanned mug to the collection: the mark, and the scan's style C
@@ -97,7 +102,8 @@ class ScanAdder {
   /// when the mug is still owned and has no photo. Returns [added], which
   /// notes the photo ([ScanAdded.photoSaved]) when one was saved. [cancelled]
   /// is asked inside the lock of the mug, just before the file is written:
-  /// true (the add was undone meanwhile) writes nothing.
+  /// true (the add was undone meanwhile) writes nothing. A save that ended in
+  /// an error is noted too ([ScanAdded.photoFailed]).
   Future<ScanAdded> attachPhoto(
     ScanAdded added,
     Uint8List png, {
@@ -163,7 +169,9 @@ class ScanAdder {
         flush: store.flushChecked,
       );
     } catch (_) {
-      // The mug is added; only its own picture is missing.
+      // The mug is added; only its own picture is missing. The entry may have
+      // it all the same, when the error came after it was recorded.
+      added._photoFailed = !added.photoSaved;
     }
   }
 

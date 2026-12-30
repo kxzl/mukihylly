@@ -2121,6 +2121,115 @@ void main() {
     });
   });
 
+  group('a photo that cannot be opened or kept is told', () {
+    String lost() => AppConfig.catalogPictures
+        ? Strings.scanOwnPhotoFailed
+        : Strings.scanOwnPhotoFailedNoPicture;
+
+    testWidgets('a gallery that cannot be opened', (tester) async {
+      await openLive(tester, [
+        always(matched(run('alpha'))),
+      ], pickPhoto: () async => throw Exception('no gallery'));
+      await tester.tap(base.gallery);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanGalleryFailed), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
+    for (final how in ['the bake', 'the save']) {
+      testWidgets('$how fails: the mug is added, and it says so', (
+        tester,
+      ) async {
+        final rig = await openLive(tester, [always(matched(run('alpha')))]);
+        if (how == 'the bake') {
+          rig.pipeline.result = FakePipeline.refused();
+        } else {
+          // A file where the photos' folder should be: nothing can be written.
+          File('${rig.docs.path}/photos').writeAsStringSync('');
+        }
+        await rig.feed(tester, 1600);
+        await addOwn(tester, 'alpha');
+        await pumpUntil(
+          tester,
+          () => find.text(lost()).evaluate().isNotEmpty,
+          reason: 'the notice',
+        );
+        expect(rig.store.value.entryOf('alpha')!.mark, Mark.owned);
+        expect(rig.store.value.entryOf('alpha')!.photo, isNull);
+        await tester.pump(const Duration(seconds: 9));
+      });
+    }
+
+    testWidgets('nothing is said when Undo came during the bake', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline
+        ..result = FakePipeline.refused()
+        ..bakeDelay = const Duration(seconds: 1);
+      await rig.feed(tester, 1600);
+      await addOwn(tester, 'alpha');
+      await pumpUntil(
+        tester,
+        () => base.chip.evaluate().isNotEmpty,
+        reason: 'the Undo chip',
+      );
+      await tester.tap(base.undo);
+      await tester.pump(const Duration(seconds: 2));
+      expect(rig.pipeline.baked, 1);
+      // Undo opens the choice sheet, which hides any notice. Close it, and
+      // look while a notice would still be up.
+      await tester.tap(base.none);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(base.none, findsNothing);
+      expect(find.text(lost()), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('nothing is said when the mug already had a photo', (
+      tester,
+    ) async {
+      final rig = await openLive(
+        tester,
+        [always(matched(run('alpha')))],
+        entries: {'alpha': base.owned().withPhoto('photos/alpha.png', 1)},
+      );
+      rig.pipeline.result = FakePipeline.refused();
+      await rig.feed(tester, 1600);
+      await addOwn(tester, 'alpha');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.scanHaveYes));
+      await pumpUntil(
+        tester,
+        () => rig.pipeline.baked == 1,
+        reason: 'the bake',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(lost()), findsNothing);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
+    testWidgets('Done stays on the page when the bake it waits for fails', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline
+        ..result = FakePipeline.refused()
+        ..bakeDelay = const Duration(seconds: 1);
+      await rig.feed(tester, 1600);
+      await addOwn(tester, 'alpha');
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(base.done);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.byType(ScanScreen), findsOneWidget);
+      expect(find.text(lost()), findsOneWidget);
+      // The next tap leaves.
+      await tester.tap(base.done);
+      await untilGone(tester);
+    });
+  });
+
   group('closing', () {
     testWidgets('two taps on close while a bake runs pop only once', (
       tester,

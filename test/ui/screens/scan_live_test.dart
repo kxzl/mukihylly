@@ -2177,6 +2177,11 @@ void main() {
       await tester.tap(base.undo);
       await tester.pump(const Duration(seconds: 2));
       expect(rig.pipeline.baked, 1);
+      // Undo opens the choice sheet, which hides any notice. Close it, and
+      // look while a notice would still be up.
+      await tester.tap(base.none);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(base.none, findsNothing);
       expect(find.text(lost()), findsNothing);
       await tester.pumpAndSettle();
     });

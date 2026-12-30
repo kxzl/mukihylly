@@ -16,12 +16,14 @@ merge: owner
 # The bot's commits say `Refs mp-N`: this repo is pushed to a public GitHub repo, where `#N` is another issue.
 commit_refs: mp
 
-# What the worker runs before it is done: only the test files of its change. CI runs all tests.
+# What the worker runs before it is done: the test files of its change, and the tests that open every screen (tap size,
+# contrast, long labels, large text; about half a minute). CI runs all tests.
 worker_checks:
   - flutter pub get --offline --enforce-lockfile
   - flutter analyze --no-pub
   - dart run tools/l10n_strings.dart --check
   - flutter test --no-pub -j 2 <the test files for your change>
+  - flutter test --no-pub -j 2 test/a11y test/ui/long_labels_test.dart test/ui/ui_scale_test.dart
 
 # Protected files: a bot may change them, but only with a review by Opus. CI runs main's version first, then the changed one.
 # Workflow files and VISION.md are never changed by a bot. Globs: ** crosses directories, * does not.

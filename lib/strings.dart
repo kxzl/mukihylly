@@ -563,6 +563,12 @@ abstract final class Strings {
   /// Confirm dialog button that stops.
   static String get importCancel => _t('importCancel', 'Cancel');
 
+  /// Sticky note: the page was left before the copy could be brought back.
+  static String get importLeft => _t(
+    'importLeft',
+    'The copy was not brought back, because you left the page.',
+  );
+
   /// Confirm dialog text while the backup is being restored.
   static String get fetchingCopy => _t('fetchingCopy', 'Fetching the copy...');
   static String get fetchingCopyWait =>

@@ -177,16 +177,6 @@ class Mug {
   /// The description in the language in use, or the English one, or null.
   String? get localDescription => descriptions[L10n.language] ?? description;
 
-  /// Whether [lowerQuery] (lowercased by the caller) is in the name in any
-  /// language.
-  bool nameContains(String lowerQuery) {
-    if (name.toLowerCase().contains(lowerQuery)) return true;
-    for (final other in names.values) {
-      if (other.toLowerCase().contains(lowerQuery)) return true;
-    }
-    return false;
-  }
-
   /// True only when the catalog says so: no end year does not mean it.
   bool get inShops => retired == null && shop == 'in_stock';
 

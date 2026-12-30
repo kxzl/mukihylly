@@ -74,14 +74,6 @@ void main() {
     },
   );
 
-  test('nameContains matches the name in any language', () {
-    final mug = _mug({'name_nb': 'Snølykt'});
-
-    expect(mug.nameContains('lantern'), isTrue);
-    expect(mug.nameContains('snø'), isTrue);
-    expect(mug.nameContains('zzz'), isFalse);
-  });
-
   test('round-trips the translations and compares them', () {
     final json = {
       'id': 'a',

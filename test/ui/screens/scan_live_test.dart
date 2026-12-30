@@ -18,10 +18,12 @@ import 'package:mukihylly/logic/mask_check.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
 import 'package:mukihylly/models/app_settings.dart';
+import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/motion/motion_specs.dart';
+import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
 
 import '../../helpers/fake_camera_gateway.dart';
@@ -236,6 +238,7 @@ Future<Rig> openLive(
   CaptureDiagnostics? diagnostics,
   Future<File?> Function()? pickPhoto,
   bool scripted = false,
+  Catalog? catalog,
 }) async {
   final docs = Directory.systemTemp.createTempSync('scan-live');
   addTearDown(() => docs.deleteSync(recursive: true));
@@ -256,7 +259,7 @@ Future<Rig> openLive(
   matcher ??= base.ScriptedMatcher([base.sure('alpha')]);
   await tester.pumpWidget(
     MukihyllyApp(
-      repository: fakeRepository(catalog: fixtureCatalog()),
+      repository: fakeRepository(catalog: catalog ?? fixtureCatalog()),
       collection: store,
       capture: CaptureServices(
         photos: PhotoStore(docs),
@@ -736,6 +739,64 @@ void main() {
       expect(learner.log, ['learn alpha']);
       await tester.pump(const Duration(seconds: 5));
     });
+
+    for (final (what, typed, id) in [
+      ('a year', '2010', 'beta'),
+      ('a name without its accents', 'bla', 'epsilon'),
+      ('a series', 'acorn', 'beta'),
+      ('a name with one wrong letter', 'gamna', 'gamma'),
+    ]) {
+      testWidgets('the search finds $what', (tester) async {
+        final handle = tester.ensureSemantics();
+        final rig = await openLive(
+          tester,
+          [always(matched(clear()))],
+          catalog: Catalog.fromJson({
+            'version': 1,
+            'mugs': [
+              for (final mug in fixtureCatalog().mugs) mug.toJson(),
+              {'id': 'epsilon', 'name': 'Blå'},
+            ],
+          }),
+        );
+        await rig.feed(tester, 800);
+        await tester.tap(no);
+        await tester.pumpAndSettle();
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.findHint), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const ValueKey('scan-search-field')),
+          typed,
+        );
+        await tester.pumpAndSettle();
+        final hit = find.byKey(ValueKey('scan-search-$id'));
+        expect(hit, findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('scan-search-') &&
+                w is PencilCard &&
+                w.onTap != null,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(Strings.closeNames),
+          typed == 'gamna' ? findsOneWidget : findsNothing,
+        );
+        if (id == 'beta') {
+          final meta = Strings.mugMeta(2010, 'Acorn')!;
+          expect(
+            find.descendant(of: hit, matching: find.text(meta)),
+            findsOneWidget,
+          );
+          expect(find.bySemanticsLabel('Beta Mug, $meta'), findsOneWidget);
+        }
+        handle.dispose();
+      });
+    }
 
     testWidgets('Back in the search goes back to the live loop', (
       tester,

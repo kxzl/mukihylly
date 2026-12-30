@@ -411,6 +411,7 @@ const Map<String, String> stringsNb = {
   'photoCutoutFailed': 'Kruset kunne ikke klippes ut fra dette bildet. Ta det på nytt, eller bruk det som det er.',
   'photoRefused': 'Vi fant ikke ett tydelig krus i bildet. Prøv en ensfarget, mørkere bakgrunn, langt fra vinduer, eller bruk bildet som det er.',
   'photoFailed': 'Bildet kunne ikke lagres. Prøv igjen.',
+  'photoUnreadable': 'Bildet kunne ikke leses. Ta det på nytt.',
   'photoPreviewLabel': 'Forhåndsvisning av bildet ditt',
   'overviewAbout': 'ca. {amount}',
   'overviewFromGuide': 'Grovt anslag for {fromGuide} av {owned}',

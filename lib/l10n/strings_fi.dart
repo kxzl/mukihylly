@@ -406,6 +406,7 @@ const Map<String, String> stringsFi = {
   'photoCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Ota kuva uudelleen tai käytä sitä sellaisenaan.',
   'photoRefused': 'Muki ei erottunut kuvasta. Kokeile yhtä mukia ja yksiväristä, tummempaa taustaa kauempana ikkunoista tai käytä kuvaa sellaisenaan.',
   'photoFailed': 'Kuvaa ei voitu tallentaa. Yritä uudelleen.',
+  'photoUnreadable': 'Kuvaa ei voitu lukea. Ota kuva uudelleen.',
   'photoPreviewLabel': 'Kuvasi esikatselu',
   'overviewAbout': 'noin {amount}',
   'overviewFromGuide':

@@ -5,7 +5,13 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/models/catalog.dart';
+import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/widgets/picture_rings.dart';
+
+import '../../helpers/fake_catalog.dart';
 
 /// What happened to the pictures of one test.
 class _Log {
@@ -13,6 +19,12 @@ class _Log {
   Duration? takes = const Duration(milliseconds: 20);
   late final Completer<void> release = Completer();
   bool Function() scrolling = () => false;
+
+  /// How long a decode takes; null: ready at once.
+  Duration? decodeTakes;
+
+  /// Pictures that cannot be decoded.
+  final Set<int> spoilt = {};
   final Set<int> broken = {};
 
   final List<int> decoded = [];
@@ -98,8 +110,14 @@ class _Picture extends ImageProvider<_Picture> {
   @override
   ImageStreamCompleter loadImage(_Picture key, ImageDecoderCallback decode) {
     log.decoded.add(id);
+    final info = ImageInfo(image: _Pixels(log, id));
+    final takes = log.decodeTakes;
     return OneFrameImageStreamCompleter(
-      SynchronousFuture(ImageInfo(image: _Pixels(log, id))),
+      log.spoilt.contains(id)
+          ? Future.error(StateError('no picture'))
+          : takes == null
+          ? SynchronousFuture(info)
+          : Future.delayed(takes, () => info),
     );
   }
 
@@ -114,7 +132,13 @@ class _Picture extends ImageProvider<_Picture> {
 void main() {
   late _Log log;
 
-  setUp(() => log = _Log());
+  setUp(() {
+    log = _Log();
+    // A picture an earlier test left loading would keep the queue waiting.
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+  });
 
   /// Picture [id] with `none`, `yes` or `failed` for its outline.
   Widget mug(int id, {Key? key}) => PictureRingsBuilder(
@@ -138,6 +162,20 @@ void main() {
     child: Column(children: children),
   );
 
+  /// [home] in an app that watches its lists, as the real one does.
+  Widget app(Widget home) => MaterialApp(
+    theme: AppTheme.light,
+    builder: (context, child) => OutlineScrollWatch(child: child!),
+    home: home,
+  );
+
+  /// A list of [rows] with no mug in it.
+  Widget plain({Key? key, int rows = 400}) => ListView.builder(
+    key: key,
+    itemCount: rows,
+    itemBuilder: (context, i) => SizedBox(height: 60, child: Text('row $i')),
+  );
+
   /// Lets [time] pass with a frame every 16 ms only where one is asked for.
   Future<void> wait(WidgetTester tester, Duration time) async {
     for (var ms = 0; ms < time.inMilliseconds; ms += 16) {
@@ -150,13 +188,27 @@ void main() {
     await tester.pump();
   }
 
+  /// Drags [list] up and down for [time]; no readback may start meanwhile.
+  Future<void> dragWithoutReads(
+    WidgetTester tester,
+    Finder list,
+    Duration time,
+  ) async {
+    final before = log.read.length;
+    final finger = await tester.startGesture(tester.getCenter(list));
+    await finger.moveBy(const Offset(0, -30));
+    for (var ms = 0; ms < time.inMilliseconds; ms += 16) {
+      await finger.moveBy(Offset(0, ms ~/ 320 % 2 == 0 ? -5 : 5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(log.read.length, before, reason: 'read during a scroll');
+    await finger.up();
+  }
+
   Future<ScrollableState> pumpList(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: ListView.builder(
-          itemCount: 400,
-          itemBuilder: (context, i) => mug(i),
-        ),
+      app(
+        ListView.builder(itemCount: 400, itemBuilder: (context, i) => mug(i)),
       ),
     );
     final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
@@ -275,5 +327,318 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(log.opened, greaterThan(0));
     expect(log.disposed, log.opened);
+  });
+
+  testWidgets('no readback for a hidden page while the shown one scrolls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        Stack(
+          children: [
+            Offstage(
+              child: TickerMode(
+                enabled: false,
+                child: ListView(children: [for (var i = 0; i < 5; i++) mug(i)]),
+              ),
+            ),
+            plain(key: const Key('shown')),
+          ],
+        ),
+      ),
+    );
+    await dragWithoutReads(
+      tester,
+      find.byKey(const Key('shown')),
+      const Duration(seconds: 4),
+    );
+    await wait(tester, const Duration(seconds: 2));
+    expect(log.read, [0, 1, 2, 3, 4]);
+  });
+
+  testWidgets('the same for the pages Home builds before they are shown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        BookTurnSwitcher(
+          index: 0,
+          count: 2,
+          builder: (context, i) => i == 0
+              ? plain(key: const Key('shown'))
+              : ListView(children: [for (var i = 0; i < 5; i++) mug(i)]),
+        ),
+      ),
+    );
+    // Until the other page is built.
+    for (var i = 0; i < 100; i++) {
+      if (find
+          .byType(PictureRingsBuilder, skipOffstage: false)
+          .evaluate()
+          .isNotEmpty) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      find.byType(PictureRingsBuilder, skipOffstage: false),
+      findsNWidgets(5),
+    );
+    await dragWithoutReads(
+      tester,
+      find.byKey(const Key('shown')),
+      const Duration(seconds: 4),
+    );
+    await wait(tester, const Duration(seconds: 2));
+    expect(log.read, [0, 1, 2, 3, 4]);
+  });
+
+  testWidgets('in the app a page, a dialog and a sheet that scroll count', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(
+          catalog: Catalog.fromJson({'version': 1, 'mugs': <Object>[]}),
+        ),
+        collection: fakeCollection(),
+      ),
+    );
+    await wait(tester, const Duration(seconds: 2));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    var next = 0;
+    // Mugs that wait below the list, outside it.
+    Widget body() => Material(
+      child: Column(
+        children: [
+          Expanded(child: plain(key: const Key('shown'))),
+          mug(next++),
+        ],
+      ),
+    );
+    for (final open in <void Function()>[
+      () => navigator.push(MaterialPageRoute<void>(builder: (_) => body())),
+      () => showDialog<void>(
+        context: navigator.context,
+        builder: (_) => Dialog(child: body()),
+      ),
+      () => showModalBottomSheet<void>(
+        context: navigator.context,
+        builder: (_) => body(),
+      ),
+    ]) {
+      // The read waits for the end of the way in, and then for the drag.
+      open();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await dragWithoutReads(
+        tester,
+        find.byKey(const Key('shown')),
+        const Duration(seconds: 2),
+      );
+      final before = log.read.length;
+      await wait(tester, const Duration(seconds: 2));
+      expect(log.read.length, greaterThan(before));
+      navigator.pop();
+      await wait(tester, const Duration(seconds: 1));
+    }
+  });
+
+  /// Flings the list 'shown' and does [stop] while it runs. The outline of
+  /// mug 0 must still come: no scroll is left over.
+  Future<void> flingAnd(
+    WidgetTester tester,
+    Future<void> Function() stop,
+  ) async {
+    await tester.fling(
+      find.byKey(const Key('shown')),
+      const Offset(0, -300),
+      5000,
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await stop();
+    await wait(tester, const Duration(seconds: 1));
+    expect(log.read, [0]);
+  }
+
+  testWidgets('a list that goes away in a fling holds nothing up', (
+    tester,
+  ) async {
+    Widget home(bool list) => app(
+      Column(
+        children: [
+          mug(0),
+          if (list) Expanded(child: plain(key: const Key('shown'))),
+        ],
+      ),
+    );
+    await tester.pumpWidget(home(true));
+    await flingAnd(tester, () => tester.pumpWidget(home(false)));
+  });
+
+  testWidgets('a list that is hidden in a fling holds nothing up', (
+    tester,
+  ) async {
+    Widget home(bool shown) => app(
+      Column(
+        children: [
+          mug(0),
+          Expanded(
+            child: Offstage(
+              offstage: !shown,
+              child: TickerMode(
+                enabled: shown,
+                child: plain(key: const Key('shown')),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(home(true));
+    await flingAnd(tester, () => tester.pumpWidget(home(false)));
+    final list = tester.state<ScrollableState>(
+      find.byType(Scrollable, skipOffstage: false),
+    );
+    expect(list.position.isScrollingNotifier.value, isTrue);
+  });
+
+  testWidgets('a page closed in a fling holds nothing up', (tester) async {
+    await tester.pumpWidget(app(mug(0)));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Material(child: plain(key: const Key('shown'))),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await flingAnd(tester, () async => navigator.pop());
+  });
+
+  testWidgets('a list inside a list: the inner one counts, and lets go', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            mug(0),
+            Expanded(
+              child: ListView(
+                children: [
+                  SizedBox(height: 300, child: plain(key: const Key('shown'))),
+                  const SizedBox(height: 2000),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await dragWithoutReads(
+      tester,
+      find.byKey(const Key('shown')),
+      const Duration(seconds: 2),
+    );
+    await wait(tester, const Duration(seconds: 2));
+    expect(log.read, [0]);
+  });
+
+  testWidgets('a scroll that starts during a decode puts the readback off', (
+    tester,
+  ) async {
+    log.decodeTakes = const Duration(milliseconds: 300);
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            // Never at rest: the read starts anyway.
+            const CircularProgressIndicator(),
+            mug(0),
+            Expanded(child: plain(key: const Key('shown'))),
+          ],
+        ),
+      ),
+    );
+    while (log.decoded.isEmpty) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(log.read, isEmpty);
+    await dragWithoutReads(
+      tester,
+      find.byKey(const Key('shown')),
+      const Duration(seconds: 2),
+    );
+    await wait(tester, const Duration(seconds: 3));
+    expect(log.read, [0]);
+    expect(log.decoded, [0]);
+  });
+
+  testWidgets('a picture that cannot be decoded lets the next one run', (
+    tester,
+  ) async {
+    log.spoilt.add(0);
+    await tester.pumpWidget(page([mug(0), mug(1)]));
+    await wait(tester, const Duration(seconds: 1));
+    expect(find.text('0 failed'), findsOneWidget);
+    expect(find.text('1 yes'), findsOneWidget);
+    expect(log.read, [1]);
+  });
+
+  testWidgets('nothing runs in the background, and it goes on after', (
+    tester,
+  ) async {
+    void go(List<AppLifecycleState> states) =>
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    addTearDown(tester.binding.resetInternalState);
+    final timers = <Timer>[];
+    await runZoned(
+      () => tester.pumpWidget(page([mug(0), mug(1)])),
+      zoneSpecification: ZoneSpecification(
+        createPeriodicTimer: (self, parent, zone, period, tick) {
+          final timer = parent.createPeriodicTimer(zone, period, tick);
+          timers.add(timer);
+          return timer;
+        },
+      ),
+    );
+    expect(timers.single.isActive, isTrue);
+    go([
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    await tester.binding.delayed(const Duration(minutes: 5));
+    expect(timers.single.tick, lessThanOrEqualTo(1));
+    expect(timers.single.isActive, isFalse);
+    expect(log.read, isEmpty);
+    go([
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await wait(tester, const Duration(seconds: 1));
+    expect(find.textContaining('yes'), findsNWidgets(2));
+  });
+
+  testWidgets('a long row of reads shows what it has found on the way', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        SingleChildScrollView(
+          child: Column(children: [for (var i = 0; i < 100; i++) mug(i)]),
+        ),
+      ),
+    );
+    await wait(tester, const Duration(milliseconds: 1200));
+    expect(log.read.length, lessThan(100));
+    expect(find.textContaining('yes'), findsWidgets);
+    // The read under way ends before the test does.
+    await tester.pumpWidget(const SizedBox());
+    await wait(tester, const Duration(milliseconds: 100));
   });
 }

@@ -98,9 +98,6 @@ class _PictureRingsBuilderState extends State<PictureRingsBuilder> {
   /// The read this widget waits for.
   _OutlineRead? _read;
 
-  /// The scrolling lists round this widget.
-  List<ScrollableState> _lists = const [];
-
   static const ({PictureRings all, PictureRings outer}) _none = (
     all: [],
     outer: [],
@@ -135,14 +132,6 @@ class _PictureRingsBuilderState extends State<PictureRingsBuilder> {
     _OutlineQueue.leave(this);
     _rings = image == null ? _none : _recall((image, widget.large));
     if (_rings != null) return;
-    _lists = [
-      for (
-        var list = context.findAncestorStateOfType<ScrollableState>();
-        list != null;
-        list = list.context.findAncestorStateOfType<ScrollableState>()
-      )
-        list,
-    ];
     _OutlineQueue.ask(this, (
       image!,
       widget.large,
@@ -211,7 +200,26 @@ class _OutlineRead {
   }
 }
 
-/// Reads outlines one at a time in the whole app, while nothing is drawn.
+/// Tells the outline queue which lists below it scroll. The app puts one over
+/// its Navigator, so pages, dialogs and sheets are all below it. No listener in
+/// the app may stop a [ScrollNotification] on its way up.
+class OutlineScrollWatch extends StatelessWidget {
+  const OutlineScrollWatch({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          _OutlineQueue.scrolled(n);
+          return false;
+        },
+        child: child,
+      );
+}
+
+/// Reads outlines one at a time in the whole app, when little else is drawn.
 ///
 /// Why: `Image.toByteData` makes Flutter 3.50 wait for the graphics chip
 /// (`vkDeviceWaitIdle`) on one thread while others may hand it work, which
@@ -222,20 +230,26 @@ class _OutlineRead {
 /// that fix.
 ///
 /// A read starts when the last [_step] had no frame, none is asked for,
-/// nothing ticks, no other picture is loading, and no list round a waiting
-/// widget scrolls. The next one follows at once if that still holds: the
-/// outlines found are handed out together, so they draw no frame in between.
-/// On a page that never comes to rest one read starts every [_patience] steps,
-/// but never during a scroll or in the background. The decoding for the
-/// outline waits its turn too: it gives the chip work, and a mug that has
-/// scrolled past needs none.
+/// nothing ticks, no other picture is loading, and no list scrolls. The next
+/// one follows at once if that still holds: outlines found are handed out
+/// together, at most about [_hold] steps late, so few frames are drawn in
+/// between. On a page that never comes to rest one read starts after every
+/// [_patience] busy steps, frames or not.
+///
+/// No read starts while a list on screen scrolls (one below
+/// [OutlineScrollWatch]) or while the app is in the background. A read that
+/// has started is not stopped by either. A read that does not end gives up its
+/// turn after [_stuck] steps; the next one then runs beside it.
+///
+/// The decoding for the outline waits its turn too: it gives the chip work,
+/// and a mug that has scrolled past needs none.
 abstract final class _OutlineQueue {
   static const Duration _step = Duration(milliseconds: 100);
 
   /// In steps: how long a page may stay busy before a read starts anyway, how
-  /// long found outlines wait for a slow read, and when a read that does not
+  /// long found outlines wait for the others, and when a read that does not
   /// end gives up its turn.
-  static const int _patience = 10, _slow = 5, _stuck = 100;
+  static const int _patience = 10, _hold = 5, _stuck = 100;
 
   static final Map<(ImageProvider, bool), _OutlineRead> _waiting = {};
   static _OutlineRead? _active;
@@ -245,6 +259,16 @@ abstract final class _OutlineQueue {
 
   static Timer? _timer;
   static int _busy = 0;
+
+  /// Steps since the first of [_found].
+  static int _held = 0;
+
+  /// Waits for the app to come back, in place of [_timer].
+  static AppLifecycleListener? _away;
+
+  /// Lists that said they scroll. Only a hint where to look: [_scrolls] asks
+  /// each one, so a list that went away or stopped without a word is no scroll.
+  static final Set<ScrollableState> _lists = {};
 
   /// The last frame seen by a step.
   static Duration? _frame;
@@ -263,11 +287,40 @@ abstract final class _OutlineQueue {
     _wake();
   }
 
+  static void scrolled(ScrollNotification n) {
+    final list = n.context?.findAncestorStateOfType<ScrollableState>();
+    if (list == null) return;
+    if (n is ScrollEndNotification) {
+      _lists.remove(list);
+    } else if (_lists.add(list)) {
+      _lists.removeWhere((l) => !l.mounted);
+    }
+  }
+
   static void _wake() {
     if (_timer != null) return;
+    _away?.dispose();
+    _away = null;
     _busy = 0;
     _frame = null;
     _timer = Timer.periodic(_step, (_) => _tick());
+  }
+
+  /// No steps in the background: nothing may start there.
+  static void _sleep() {
+    _stopTimer();
+    _away = AppLifecycleListener(
+      onStateChange: (_) {
+        if (SchedulerBinding.instance.framesEnabled) _wake();
+      },
+    );
+  }
+
+  static void _stopTimer() {
+    _timer?.cancel();
+    _timer = null;
+    _away?.dispose();
+    _away = null;
   }
 
   /// [widget] is gone or shows another picture.
@@ -292,17 +345,17 @@ abstract final class _OutlineQueue {
         (_active?.widgets.isNotEmpty ?? false)) {
       return;
     }
-    _timer?.cancel();
-    _timer = null;
+    _stopTimer();
   }
 
-  static bool get _scrolling => [
-    ..._waiting.values,
-    ?_active,
-  ].any((r) => r.widgets.any((w) => w._lists.any(_scrolls)));
+  static bool get _scrolling => _lists.any(_scrolls);
 
+  /// A list on a hidden page can stand still half way through a fling, for as
+  /// long as its tickers are off: it draws nothing.
   static bool _scrolls(ScrollableState list) =>
-      list.mounted && list.position.isScrollingNotifier.value;
+      list.mounted &&
+      list.position.isScrollingNotifier.value &&
+      TickerMode.getValuesNotifier(list.context).value.enabled;
 
   static bool get _still {
     final scheduler = SchedulerBinding.instance;
@@ -316,11 +369,15 @@ abstract final class _OutlineQueue {
   }
 
   static void _tick() {
+    if (_found.isNotEmpty && ++_held >= _hold) _handOut();
+    if (!SchedulerBinding.instance.framesEnabled) {
+      _handOut();
+      if (_timer != null) _sleep();
+      return;
+    }
     final active = _active;
     if (active != null) {
-      active.steps++;
-      if (active.steps == _slow) _handOut();
-      if (active.steps < _stuck) return;
+      if (++active.steps < _stuck) return;
       // Its outline still counts if it comes; the others go on.
       _active = null;
     }
@@ -330,7 +387,7 @@ abstract final class _OutlineQueue {
       _handOut();
     } else if (still) {
       _start(forced: false);
-    } else if (!SchedulerBinding.instance.framesEnabled || _scrolling) {
+    } else if (_scrolling) {
       _busy = 0;
       _handOut();
     } else if (++_busy >= _patience) {
@@ -426,6 +483,7 @@ abstract final class _OutlineQueue {
   static void _handOut() {
     final found = List.of(_found);
     _found.clear();
+    _held = 0;
     for (final read in found) {
       for (final widget in List.of(read.widgets)) {
         widget

@@ -108,13 +108,17 @@ class AboutScreen extends StatelessWidget {
             // For problem reports, so it can be copied.
             if (version != null) ...[
               const SizedBox(height: AppSpacing.m),
-              SelectableText(
-                Strings.aboutVersion(version),
-                style: pencilLabelStyle(
-                  context,
-                  AppTextSizes.body,
-                  context.pencil.colors.inkSoft,
-                  weight: AppFontWeights.body,
+              // Not a SelectableText: that is a tap target of one line's height,
+              // under the 48 dp an accessible target needs.
+              SelectionArea(
+                child: Text(
+                  Strings.aboutVersion(version),
+                  style: pencilLabelStyle(
+                    context,
+                    AppTextSizes.body,
+                    context.pencil.colors.inkSoft,
+                    weight: AppFontWeights.body,
+                  ),
                 ),
               ),
             ],

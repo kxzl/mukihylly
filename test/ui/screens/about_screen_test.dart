@@ -298,7 +298,7 @@ void main() {
         L10n.setLanguage(code);
         await pumpAbout(tester, name: '0.2.1', number: '2026');
         expect(
-          find.widgetWithText(SelectableText, line),
+          find.widgetWithText(SelectionArea, line),
           findsOneWidget,
           reason: code,
         );

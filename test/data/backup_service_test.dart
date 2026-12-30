@@ -752,6 +752,42 @@ void main() {
     });
   });
 
+  group('"No thanks" to the mug pictures and a copy', () {
+    for (final (name, onPhone, inCopy, after) in [
+      ('the phone said no', true, false, true),
+      ('the copy said no', false, true, true),
+      ('neither said no', false, false, false),
+    ]) {
+      test('$name, and Undo gives back what there was', () async {
+        final from = newPhone();
+        from.store.value = CollectionState(
+          settings: AppSettings(picturesOfferDismissed: inCopy),
+          loaded: true,
+        );
+        final file = await from.service.export();
+
+        final phone = newPhone();
+        // Saved, so that there is something for Undo to bring back.
+        phone.store.updateSettings(
+          (s) => s.copyWith(
+            theme: ThemeSetting.dark,
+            picturesOfferDismissed: onPhone,
+          ),
+        );
+        await phone.store.flush();
+        final replaced = await phone.service.apply(
+          await phone.service.inspect(file),
+        );
+        expect(phone.store.value.settings.picturesOfferDismissed, after);
+        expect(phone.store.value.settings.theme, ThemeSetting.system);
+
+        await phone.service.restoreSetAside(replaced);
+        expect(phone.store.value.settings.picturesOfferDismissed, onPhone);
+        expect(phone.store.value.settings.theme, ThemeSetting.dark);
+      });
+    }
+  });
+
   group('owned since in a backup', () {
     test('every kind survives export and import, added stays', () async {
       final a = newPhone();

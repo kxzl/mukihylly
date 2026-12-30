@@ -500,7 +500,7 @@ class BackupService {
       }
       reading = true;
       final document = await _run(() => _stagePhotos(path, photosPath));
-      final state = _keepingLook(_decodeChecked(document), document);
+      final state = _keepingPhone(_decodeChecked(document), document);
       await _run(() => _stageRefs(path, refsPath, newRefsPath));
       reading = false;
       // A side folder left by an import of an earlier version that was cut off
@@ -529,15 +529,22 @@ class BackupService {
     return state;
   }
 
-  /// [state], read from [document], with this phone's "Lines and letters" when
-  /// the copy was made before there was such a setting: who needs the Clear
-  /// look keeps it.
-  CollectionState _keepingLook(CollectionState state, String document) {
+  /// [state], read from [document], with what stays from this phone. "Lines
+  /// and letters", when the copy was made before there was such a setting: who
+  /// needs the Clear look keeps it. And "no" to the mug pictures, so who said
+  /// it on this phone is not asked again.
+  CollectionState _keepingPhone(CollectionState state, String document) {
+    final phone = store.value.settings;
     final settings = (jsonDecode(document) as Map)['settings'];
-    if (settings is Map && settings.containsKey('clear')) return state;
+    final hasLook = settings is Map && settings.containsKey('clear');
     return CollectionState(
       entries: state.entries,
-      settings: state.settings.copyWith(clear: store.value.settings.clear),
+      settings: state.settings.copyWith(
+        clear: hasLook ? null : phone.clear,
+        picturesOfferDismissed:
+            state.settings.picturesOfferDismissed ||
+            phone.picturesOfferDismissed,
+      ),
       loaded: state.loaded,
       unknown: state.unknown,
     );

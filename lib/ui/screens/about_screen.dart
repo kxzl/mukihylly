@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 
 import '../../config.dart';
 import '../../strings.dart';
@@ -14,13 +15,30 @@ import 'thanks/text_card.dart';
 /// links (source code, contact / report a picture, e-mail). Each link also shows
 /// its address as selectable text, so it can be copied when no browser opens.
 class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key, this.openUrl = openInBrowser});
+  const AboutScreen({
+    super.key,
+    this.openUrl = openInBrowser,
+    this.versionName = appBuildName,
+    this.versionNumber = appBuildNumber,
+  });
 
   /// How a link opens.
   final OpenUrl openUrl;
 
+  /// The version of the build, such as "0.2.1". Null: none is shown.
+  final String? versionName;
+
+  /// The build number, shown after [versionName].
+  final String? versionNumber;
+
   @override
   Widget build(BuildContext context) {
+    final version = versionName == null
+        ? null
+        : [
+            versionName,
+            if (versionNumber != null) '($versionNumber)',
+          ].join(' ');
     return SubPage.slivers(
       title: Strings.aboutTitle,
       gagSpots: const [TextGags.doodle],
@@ -83,9 +101,27 @@ class AboutScreen extends StatelessWidget {
                 onPressed: () => showLicensePage(
                   context: context,
                   applicationName: Strings.appName,
+                  applicationVersion: version,
                 ),
               ),
             ),
+            // For problem reports, so it can be copied.
+            if (version != null) ...[
+              const SizedBox(height: AppSpacing.m),
+              // Not a SelectableText: that is a tap target of one line's height,
+              // under the 48 dp an accessible target needs.
+              SelectionArea(
+                child: Text(
+                  Strings.aboutVersion(version),
+                  style: pencilLabelStyle(
+                    context,
+                    AppTextSizes.body,
+                    context.pencil.colors.inkSoft,
+                    weight: AppFontWeights.body,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ],

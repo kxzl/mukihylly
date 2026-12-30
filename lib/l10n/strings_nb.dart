@@ -530,6 +530,7 @@ const Map<String, String> stringsNb = {
   'removeLosesCount': 'Hvor mange du har: {count}',
   'removeLosesValue': 'Verdien du skrev inn',
   'aboutMail': 'Send oss en e-post',
+  'aboutVersion': 'Versjon {version}',
   'downloadStop': 'Stopp nedlastingen',
   'downloadMeanwhile': 'Du kan bruke appen imens.',
   'picturesOffer': 'Krusene er tegninger. Vil du ha bilder av dem?',

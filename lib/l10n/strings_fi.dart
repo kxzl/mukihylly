@@ -528,6 +528,7 @@ const Map<String, String> stringsFi = {
   'removeLosesCount': 'Kuinka monta sinulla on: {count}',
   'removeLosesValue': 'Kirjoittamasi arvo',
   'aboutMail': 'Lähetä meille sähköpostia',
+  'aboutVersion': 'Versio {version}',
   'downloadStop': 'Pysäytä lataus',
   'downloadMeanwhile': 'Voit käyttää sovellusta sillä välin.',
   'picturesOffer': 'Mukit ovat piirroksia. Haluatko niistä kuvat?',

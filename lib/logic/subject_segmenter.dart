@@ -43,6 +43,24 @@ abstract interface class CheckableSegmenter implements SubjectSegmenter {
   Future<SegmenterState> check();
 }
 
+/// How long a [CheckableSegmenter.check] may take before it is given up.
+const Duration moduleCheckLimit = Duration(seconds: 15);
+
+extension CheckInTime on CheckableSegmenter {
+  /// [check], but one that throws or has not answered after [moduleCheckLimit]
+  /// counts as still downloading. Its late answer is dropped.
+  Future<SegmenterState> checkInTime() async {
+    try {
+      return await check().timeout(
+        moduleCheckLimit,
+        onTimeout: () => SegmenterState.downloading,
+      );
+    } catch (_) {
+      return SegmenterState.downloading;
+    }
+  }
+}
+
 /// The cutout ran and failed on this photo (a bad file, no subject found, the
 /// model crashed). The caller offers a retake or "use the photo as it is".
 class CutoutFailed implements Exception {

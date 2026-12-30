@@ -130,7 +130,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
   Future<void> _checkModule(File shot) async {
     final segmenter = _pipeline?.segmenter;
     final state = segmenter is CheckableSegmenter
-        ? await segmenter.check()
+        ? await segmenter.checkInTime()
         : null;
     // Retaken or used as it is meanwhile: nothing to go on with.
     if (!mounted || _step != _Step.choice || !identical(shot, _waiting)) return;

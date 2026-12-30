@@ -1,0 +1,100 @@
+# moneypenny project config. Flat format only: `key: value` and `- item` lists. Read from main only.
+# This file is protected: a bot's change to it is reviewed by Opus before a person merges it.
+
+# Command `mp ci` runs in the checkout; its exit status is the CI result.
+test: "bash ci/check.sh"
+
+# No deploy and no argo_app: a merge here syncs nothing. Releases are made by hand (docs/release.md).
+
+# Bots run on the subscription only, as in the other projects. When it is used up they wait.
+billing_first: oauth
+billing_only: oauth
+
+# The bot approves and labels mp-ready; it never merges. A session merges with forgejo-merge.
+merge: owner
+
+# The bot's commits say `Refs mp-N`: this repo is pushed to a public GitHub repo, where `#N` is another issue.
+commit_refs: mp
+
+# What the worker runs before it is done: only the test files of its change. CI runs all tests.
+worker_checks:
+  - flutter pub get --offline --enforce-lockfile
+  - flutter analyze --no-pub
+  - dart run tools/l10n_strings.dart --check
+  - flutter test --no-pub -j 2 <the test files for your change>
+
+# Protected files: a bot may change them, but only with a review by Opus. CI runs main's version first, then the changed one.
+# Workflow files and VISION.md are never changed by a bot. Globs: ** crosses directories, * does not.
+owner_paths:
+  - .forgejo/**
+  - moneypenny.yaml
+  - kustomization.yaml
+  - deploy/**
+  - pyproject.toml
+  - AGENTS.md
+  - VISION.md
+  - WORKFLOW.md
+  - ci/**
+  - conftest.py
+  - pytest.ini
+  - .pytest.ini
+  - pytest.toml
+  - .pytest.toml
+  - setup.cfg
+  - tox.ini
+  - .claude/**
+  - CLAUDE.md
+  - "**/CLAUDE.md"
+  - CLAUDE.local.md
+  - .mcp.json
+  - "**/conftest.py"
+  - "**/pytest.ini"
+  - "**/.pytest.ini"
+  - "**/pytest.toml"
+  - "**/.pytest.toml"
+  - "**/setup.cfg"
+  - "**/tox.ini"
+  - "**/AGENTS.md"
+  - "**/ci/**"
+  - "**/.forgejo/**"
+  - "**/pyproject.toml"
+  - .gitattributes
+  - "**/.gitattributes"
+  - .gitea/**
+  - "**/.gitea/**"
+  - .lfsconfig
+  - .github/**
+  - "**/.github/**"
+  - "**/.claude/**"
+  - "**/CLAUDE.local.md"
+  - .gitmodules
+  - "**/.gitmodules"
+  - "**/.mcp.json"
+  - opencode.json
+  - "**/opencode.json"
+  - opencode.jsonc
+  - "**/opencode.jsonc"
+  - .opencode/**
+  - "**/.opencode/**"
+  # Mukihylly: test set-up, packages (the image holds exactly pubspec.lock), signing and release, licence and policy
+  - "**/flutter_test_config.dart"
+  - dart_test.yaml
+  - analysis_options.yaml
+  - "**/analysis_options.yaml"
+  - pubspec.yaml
+  - pubspec.lock
+  - android/build.gradle.kts
+  - android/settings.gradle.kts
+  - android/gradle.properties
+  - android/gradle/**
+  - android/app/build.gradle.kts
+  - android/app/src/main/AndroidManifest.xml
+  - tools/release/**
+  - tools/publish/**
+  - tools/catalog-worker/**
+  - tools/l10n_strings.dart
+  - LICENSE
+  - LICENSE-EXCEPTION.md
+  - SECURITY.md
+  - docs/privacy.md
+  - docs/play/**

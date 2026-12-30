@@ -1,0 +1,137 @@
+# moneypenny review (build-plan 1.6). Copy to .forgejo/workflows/review.yml of a project repo (an owner path).
+# Three jobs, one pod each; the job is the wall:
+#   flags    forgejo.token (read use), no model credentials. Decides whether this PR is ours and whether it needs the owner.
+#   verdict  model credentials in the LAST step only; that step starts without any Forgejo/Actions token. Tools:
+#            Read, Grep, Glob. Outputs one validated JSON verdict.
+#   act      MP_REVIEW_TOKEN (the mp-review user), no model credentials, never runs claude. Approves and merges,
+#            asks for changes, or hands the PR to the owner.
+# Secrets: ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN (verdict's last step), MP_REVIEW_TOKEN (act). Variables: MP_PAUSED, MP_CONTROL_ISSUE (the label mp-paused on that issue also pauses, see README).
+# Runner egress is limited to Forgejo and api.anthropic.com, so nothing uses `uses:`; the steps call `mp review ...`.
+# permissions: is ignored by Forgejo (probes-1.5 P2), so it is not used.
+#
+# Why pull_request_target is safe here:
+#  - Forgejo takes this workflow file from the BASE branch. A PR cannot change the workflow that judges it.
+#  - No PR code is executed. The PR is fetched with git (no checkout hooks, no filters, literal pathspecs) into a
+#    directory that only claude reads, with Read, Grep and Glob, from an empty cwd and `--setting-sources user`, so a
+#    planted .claude/settings.json, CLAUDE.md or .mcp.json is never loaded. No test, script or build step runs on it.
+#  - The PR text and diff reach claude as quoted data, and claude's answer reaches `act` as a strictly validated JSON
+#    verdict in env, never in script text and never executed.
+#  - Only PRs by mp-bot from mp-bot's own fork of this repo, not drafts, get this far (job `if:`, rechecked from the
+#    API in `mp review flags`). Owner paths, deletes, symlinks, submodules and big diffs go to the owner instead.
+# To verify live: Forgejo 15 runs `pull_request_target` for a PR from a fork with this file from the base branch, knows
+# the event type `ready_for_review`, and exposes `pull_request.draft` and `pull_request.head.repo.full_name` in the
+# event payload (the `if:` below depends on all three; a wrong name there makes the review never start, not run wrongly).
+name: review
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Re-run the review of one PR by hand or from the janitor (1.11), for example after waiting-quota. The PR number
+  # comes in through env only, and `mp review flags` rechecks author, head repo, draft and state from the API, so a
+  # dispatch cannot review anything the event could not.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: pull request number
+        required: true
+# One PR at a time; a newer push waits for the running review instead of cancelling `act` half way (a stale run
+# checks the head sha and does nothing).
+concurrency:
+  group: mp-review-${{ forgejo.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+jobs:
+  flags:
+    if: >-
+      forgejo.event_name == 'workflow_dispatch' || (
+      forgejo.event.pull_request.user.login == 'mp-bot' &&
+      forgejo.event.pull_request.head.repo.full_name == format('mp-bot/{0}', forgejo.event.repository.name) &&
+      forgejo.event.pull_request.draft == false)
+    runs-on: mp-agent
+    timeout-minutes: 10
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    outputs:
+      go: ${{ steps.flags.outputs.go }}
+      needs_owner: ${{ steps.flags.outputs.needs_owner }}
+      reasons: ${{ steps.flags.outputs.reasons }}
+      head_sha: ${{ steps.flags.outputs.head_sha }}
+      pr: ${{ steps.flags.outputs.pr }}
+      # The diff size is not an owner decision: `large` gets a review with the stronger model, `too_big` no review at all
+      # (act sends the issue back to be split). The verdict job decides the same from the diff itself and reports
+      # outcome too_big, so a repo on an older copy of this file that does not pass size_class on is still safe.
+      diff_lines: ${{ steps.flags.outputs.diff_lines }}
+      size_class: ${{ steps.flags.outputs.size_class }}
+    steps:
+      - name: flags
+        id: flags
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          PR: ${{ forgejo.event.pull_request.number || inputs.pr }}
+        run: mp review flags
+
+  verdict:
+    needs: flags
+    if: needs.flags.outputs.go == 'true' && needs.flags.outputs.needs_owner != 'true' && needs.flags.outputs.size_class != 'too_big'
+    runs-on: mp-agent
+    timeout-minutes: 45
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    outputs:
+      verdict_b64: ${{ steps.verdict.outputs.verdict_b64 }}
+      outcome: ${{ steps.verdict.outputs.outcome }}
+      billing: ${{ steps.verdict.outputs.billing }}
+      # total_cost_usd of the claude call; act posts it as a usage marker (the verdict job holds no token)
+      cost_usd: ${{ steps.verdict.outputs.cost_usd }}
+    steps:
+      - name: checkout
+        # May use the token: it clones over the internal URL with the token as a header for that one git process
+        # (never written to .git/config) and refuses if the PR head is no longer the sha `flags` judged.
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          PR: ${{ needs.flags.outputs.pr }}
+          MP_HEAD_SHA: ${{ needs.flags.outputs.head_sha }}
+        run: mp review checkout
+      - name: verdict
+        id: verdict
+        # Must stay the LAST step: the runner puts the job token back into the env of every later step, and a
+        # process claude leaves behind could read it. `exec` leaves no parent shell holding the token; `mp review
+        # verdict` then re-execs through `env -u` for every token variable before claude starts (probes-1.5 P6).
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: exec mp review verdict
+
+  act:
+    needs: [flags, verdict]
+    if: always() && needs.flags.outputs.go == 'true'
+    runs-on: mp-agent
+    timeout-minutes: 10
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    steps:
+      - name: act
+        # RULE: nothing from the flags or verdict jobs may appear in `run:` text. The verdict is written by a process
+        # claude controlled and the reasons carry file names chosen by the PR, so they go in through `env:` only (the
+        # runner does not parse env values), and the script text has no ${{ }} at all. mp review act validates all of it.
+        env:
+          MP_TOKEN: ${{ secrets.MP_REVIEW_TOKEN }}
+          REPO: ${{ forgejo.repository }}
+          PR: ${{ needs.flags.outputs.pr }}
+          MP_HEAD_SHA: ${{ needs.flags.outputs.head_sha }}
+          MP_NEEDS_OWNER: ${{ needs.flags.outputs.needs_owner }}
+          MP_OWNER_REASONS: ${{ needs.flags.outputs.reasons }}
+          MP_SIZE_CLASS: ${{ needs.flags.outputs.size_class }}
+          MP_DIFF_LINES: ${{ needs.flags.outputs.diff_lines }}
+          MP_VERDICT_OUTCOME: ${{ needs.verdict.outputs.outcome }}
+          MP_VERDICT_BILLING: ${{ needs.verdict.outputs.billing }}
+          MP_VERDICT_COST: ${{ needs.verdict.outputs.cost_usd }}
+          MP_RUN_ID: ${{ forgejo.run_id }}
+          MP_VERDICT_B64: ${{ needs.verdict.outputs.verdict_b64 }}
+        run: exec mp review act

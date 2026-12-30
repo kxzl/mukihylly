@@ -137,13 +137,16 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the live scan card "Is this the right mug?"', (tester) async {
+  testWidgets('the live scan list with the own-photo tick', (tester) async {
     final handle = tester.ensureSemantics();
     final rig = await live.openLive(tester, [
       live.always(live.matched(live.run('alpha'))),
     ]);
     await rig.feed(tester, 1600);
-    expect(live.confirm, findsOneWidget);
+    await tester.tap(live.more);
+    await tester.pumpAndSettle();
+    await tester.tap(live.ownToggle);
+    await tester.pumpAndSettle();
     await expectAccessible(tester);
     handle.dispose();
   });

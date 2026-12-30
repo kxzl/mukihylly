@@ -113,7 +113,7 @@ void main() {
     expect(phone.checks, 1, reason: 'asked once, then left alone');
     expect(find.text(Strings.scanHint), findsOneWidget);
     expect(byName, findsNothing);
-    await base.shoot(tester, sayYes: false);
+    await base.shoot(tester);
     expect(rig.pipeline.made, 1);
     expect(rig.pipeline.squares, isEmpty);
     expect(File('${rig.docs.path}/no_cutout').existsSync(), isFalse);
@@ -250,19 +250,17 @@ void main() {
   });
 
   group('without the cut-out', () {
-    testWidgets('a live look asks first, and the own photo is kept as it is', (
-      tester,
-    ) async {
+    testWidgets('a live look shows the strip, and the own photo is kept as it '
+        'is', (tester) async {
       final rig = await open(
         tester,
         _Phone(SegmenterState.unavailable),
         look: square(live.strict('alpha')),
       );
       await rig.feed(tester, 1200);
-      expect(live.confirm, findsOneWidget);
+      expect(live.strip, findsOneWidget);
       expect(rig.store.value.isOwned('alpha'), isFalse);
-      await tester.tap(live.own);
-      await tester.pump();
+      await live.addOwn(tester, 'alpha');
       await pumpUntil(
         tester,
         () => rig.store.value.entryOf('alpha')?.photo != null,
@@ -275,7 +273,7 @@ void main() {
       await tester.pump(const Duration(seconds: 12));
     });
 
-    testWidgets('a card that is open stays when the cut-out arrives, and its '
+    testWidgets('a strip that is open stays when the cut-out arrives, and its '
         'photo is what it is', (tester) async {
       final phone = _Phone(SegmenterState.unavailable);
       final rig = await open(tester, phone, look: square(live.strict('alpha')));
@@ -283,9 +281,8 @@ void main() {
       phone.answer = SegmenterState.ready;
       await tester.pump(const Duration(seconds: 16));
       expect(rig.analyzer.withoutCutout, isFalse);
-      expect(live.confirm, findsOneWidget);
-      await tester.tap(live.own);
-      await tester.pump();
+      expect(live.strip, findsOneWidget);
+      await live.addOwn(tester, 'alpha');
       await pumpUntil(
         tester,
         () => rig.store.value.entryOf('alpha')?.photo != null,
@@ -299,12 +296,14 @@ void main() {
       tester,
     ) async {
       final rig = await open(tester, _Phone(SegmenterState.unavailable));
-      await base.shoot(tester, sayYes: false);
+      await base.shoot(tester);
       expect(rig.pipeline.squares, [true]);
       expect(rig.pipeline.made, 0);
       expect(rig.matcher.lastBytes, rig.pipeline.square);
-      expect(live.confirm, findsOneWidget);
-      await tester.tap(live.own);
+      expect(base.sheet, findsOneWidget);
+      await tester.tap(live.ownToggle);
+      await tester.pump();
+      await tester.tap(base.choice('alpha'));
       await tester.pump();
       await pumpUntil(
         tester,
@@ -322,9 +321,9 @@ void main() {
         live.always(const FrameEmpty(FrameTimings(), 'none')),
       ]);
       rig.pipeline.result = const PhotoUnavailable();
-      await base.shoot(tester, sayYes: false);
+      await base.shoot(tester);
       expect(rig.pipeline.squares, [true]);
-      expect(live.confirm, findsOneWidget);
+      expect(base.sheet, findsOneWidget);
     });
 
     testWidgets('a photo still being cut when the wait ends does not bring the '
@@ -346,8 +345,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(Strings.scanGettingReady), findsNothing);
       expect(rig.pipeline.squares, [false]);
-      expect(live.confirm, findsOneWidget);
-      await tester.tap(live.no);
+      expect(base.sheet, findsOneWidget);
+      await tester.tap(base.none);
       await tester.pump(const Duration(seconds: 12));
     });
 
@@ -369,13 +368,15 @@ void main() {
         );
         await tester.pump(const Duration(seconds: 31));
         await rig.feed(tester, 1200);
-        await live.sayYes(tester, rig, 'alpha');
+        await live.pick(tester, rig, 'alpha');
         expect(learner.log, learns ? ['learn alpha'] : isEmpty);
         await tester.pump(const Duration(seconds: 12));
       });
     }
 
-    for (final (name, result, card, list) in [
+    // [sure]: the app is sure of the first mug. It shows only in what a pick of
+    // another one drops (an own reference).
+    for (final (name, result, sure, list) in [
       ('0.59 names no mug', scores(0.59, 0.3), false, false),
       ('0.70 gives the list', scores(0.70, 0.3), false, true),
       (
@@ -384,38 +385,51 @@ void main() {
         false,
         true,
       ),
-      ('0.79 and ahead asks', scores(0.79, 0.74), true, false),
+      ('0.79 and ahead gives the list', scores(0.79, 0.74), true, true),
       // Enough for a cut-out (0.82 and 0.15 ahead), not for a square.
       (
-        'an own reference at 0.90 gives the list',
+        'an own reference at 0.90 is not sure',
         scores(0.90, 0.6, personal: true),
         false,
         true,
       ),
       (
-        'an own reference at 0.93 asks',
+        'an own reference at 0.93 is sure',
         scores(0.93, 0.6, personal: true),
         true,
-        false,
+        true,
       ),
     ]) {
       testWidgets('a photo: $name', (tester) async {
+        final learner = live.Learner();
+        learner.answers[0] = live.withLook(result);
         final rig = await open(
           tester,
           _Phone(SegmenterState.unavailable),
-          matcher: base.ScriptedMatcher([result]),
+          matcher: learner,
           pickPhoto: () async => File('picked.jpg'),
         );
         await tester.tap(base.gallery);
         await tester.pumpAndSettle();
         expect(rig.pipeline.squares, [false]);
-        expect(live.confirm, card ? findsOneWidget : findsNothing);
         expect(base.sheet, list ? findsOneWidget : findsNothing);
         expect(
           find.text(Strings.scanNoMatch),
-          card || list ? findsNothing : findsOneWidget,
+          list ? findsNothing : findsOneWidget,
         );
-        if (!card && !list) expect(byName, findsOneWidget);
+        if (!list) {
+          expect(byName, findsOneWidget);
+        } else {
+          await tester.tap(base.choice('beta'));
+          await tester.pump();
+          await pumpUntil(
+            tester,
+            () => rig.store.value.isOwned('beta'),
+            reason: 'the add',
+          );
+          final personal = result.top.first.personal;
+          expect(learner.log, sure && personal ? ['forget alpha'] : isEmpty);
+        }
         await tester.pump(const Duration(seconds: 9));
       });
     }

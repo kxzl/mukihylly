@@ -267,8 +267,8 @@ class LiveFrameAnalyzer implements FrameAnalyzer {
   /// instead of the style C bake. Its scores are up to 0.02 lower than the
   /// bake's on real photos, with the same top-1 mug and the same auto-add
   /// decision on all of them (`test/logic/match_render_test.dart`). That is
-  /// enough for a question the user answers ("Is this the right mug?"); an
-  /// automatic add re-matches on the bake first (the scan screen does it).
+  /// enough for likely mugs the user picks from: nothing is added without a
+  /// tap.
   final bool fastRender;
 
   final Duration cutTimeout;

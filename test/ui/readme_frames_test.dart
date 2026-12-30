@@ -190,7 +190,16 @@ void main() {
     await phone.tap(find.byKey(const ValueKey('shutter')));
     await phone.play(700);
     await phone.hold(2000);
-    await phone.tap(find.byKey(const ValueKey('scan-confirm-yes')));
+    await phone.tap(
+      find
+          .byWidgetPredicate(
+            (w) => switch (w.key) {
+              ValueKey(:final String value) => value.startsWith('scan-choice-'),
+              _ => false,
+            },
+          )
+          .first,
+    );
     await phone.play(700);
     await phone.hold(800);
     await phone.tap(find.byKey(const ValueKey('scan-done')));

@@ -15,6 +15,9 @@ class FakeInner implements MugMatcher, LearningMatcher {
   bool disposed = false;
   Completer<void>? hold;
   final List<String> learned = [];
+
+  /// The reference [forget] gives back.
+  Float32List? dropped;
   Future<void> _queue = Future.value();
 
   @override
@@ -41,8 +44,10 @@ class FakeInner implements MugMatcher, LearningMatcher {
       learned.remove(mugId);
 
   @override
-  Future<void> forget(String mugId, Float32List look) async =>
-      learned.remove(mugId);
+  Future<Float32List?> forget(String mugId, Float32List look) async {
+    learned.remove(mugId);
+    return dropped;
+  }
 
   @override
   Future<void> dispose() async {
@@ -152,6 +157,23 @@ void main() {
     await host.unlearn('mug', first);
     await host.learn('other', (await host.match(picture)).vector!);
     expect(made.last.learned, ['other']);
+  });
+
+  test('a dropped reference is of the model of the look it was nearest '
+      'to', () async {
+    next = 'a';
+    await change(state('v1'));
+    final look = (await host.match(picture)).vector!;
+    final gone = Float32List(4);
+    made.last.dropped = gone;
+    expect(await host.forget('mug', look), same(gone));
+    await host.learn('mug', gone);
+    expect(made.last.learned, ['mug']);
+
+    next = 'b';
+    await change(state('v2'));
+    await host.learn('mug', gone);
+    expect(made.last.learned, isEmpty);
   });
 
   test('dispose frees the matcher and stops listening', () async {

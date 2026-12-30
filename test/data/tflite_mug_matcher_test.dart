@@ -283,6 +283,30 @@ void main() {
       },
     );
 
+    test('forget gives back what it dropped, and learning it again restores '
+        'the file', () async {
+      final (m, sha) = await make();
+      await m.learn('m-19', look(0.1));
+      await m.learn('m-19', look(-0.1));
+      final gone = await m.forget('m-19', look(0.1));
+      expect(gone, look(0.1));
+      expect(read(sha)!.entries.single.$2, look(-0.1));
+      await m.learn('m-19', gone!);
+      expect(read(sha)!.entries.map((e) => e.$2), [look(-0.1), look(0.1)]);
+      expect(await m.forget('m-17', look(0.1)), isNull);
+      await m.dispose();
+    });
+
+    test('forget gives nothing back when the file is not written', () async {
+      final (m, sha) = await make();
+      await m.learn('m-19', look(0.1));
+      // A folder where the new file would be written.
+      Directory('${PersonalRefs.fileIn(docs.path).path}.tmp').createSync();
+      expect(await m.forget('m-19', look(0.1)), isNull);
+      expect(read(sha)!.entries, hasLength(1));
+      await m.dispose();
+    });
+
     test('learning never throws, even when the folder is gone', () async {
       final (m, _) = await make();
       docs.deleteSync(recursive: true);

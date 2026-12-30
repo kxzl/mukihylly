@@ -148,8 +148,15 @@ class MatcherHost implements PixelMugMatcher, LearningMatcher {
       _teach(vector, (m) => m.unlearn(mugId, vector));
 
   @override
-  Future<void> forget(String mugId, Float32List look) =>
-      _teach(look, (m) => m.forget(mugId, look));
+  Future<Float32List?> forget(String mugId, Float32List look) async {
+    Float32List? gone;
+    await _teach(look, (m) async {
+      gone = await m.forget(mugId, look);
+      // The model of the look it was nearest to, should it be kept again.
+      if (gone case final Float32List v) _madeWith[v] = _madeWith[look];
+    });
+    return gone;
+  }
 
   @override
   Future<void> dispose() async {

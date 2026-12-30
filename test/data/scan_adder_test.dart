@@ -193,6 +193,17 @@ void main() {
       expect(Directory('${docs.path}/photos').existsSync(), isFalse);
     });
 
+    test('attachPhoto notes a photo that could not be saved', () async {
+      final store = storeOf({});
+      final adder = ScanAdder(store: store, photos: webpStore());
+      final added = await adder.add('alpha', null);
+      File('${docs.path}/photos').writeAsStringSync('');
+      final done = await adder.attachPhoto(added, tinyPng());
+      expect(done.photoFailed, isTrue);
+      expect(done.photoSaved, isFalse);
+      expect(store.value.entryOf('alpha')!.mark, Mark.owned);
+    });
+
     test('a cancel seen inside the lock writes nothing', () async {
       final store = storeOf({});
       final enc = _Enc(webpBytes);

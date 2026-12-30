@@ -263,6 +263,7 @@ const Map<String, String> stringsSv = {
   'scanLiveBroken': 'Kameran kan inte känna igen muggar just nu. Stäng appen och öppna den igen, eller lägg till muggen med Sök på namn.',
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Tryck på ”Ta foto” eller ”Galleri”.',
+  'scanGalleryFailed': 'Galleriet kunde inte öppnas.',
   'scanCutoutFailed':
       'Muggen kunde inte klippas ut ur den här bilden. Försök igen.',
   'scanHaveTitle': 'Du har redan {name}',
@@ -284,7 +285,7 @@ const Map<String, String> stringsSv = {
   'scanSearchTitle': 'Hitta muggen',
   'scanSearchEmpty': 'Ingen mugg med det namnet',
   'scanOwnPhotoFailed':
-      'Tillagd med katalogbilden. Muggen i ditt foto kunde inte klippas ut.',
+      'Tillagd med katalogbilden. Ditt foto kunde inte sparas.',
   'scanPrice': 'Ungefärligt pris: {price}',
   'scanSummaryCopy': 'Extra exemplar',
   'quickScanTitle': 'Det kameran behöver',
@@ -523,7 +524,7 @@ const Map<String, String> stringsSv = {
   'sponsorsIntroNoPictures': 'Mukihylly är gratis för alla. Sponsorerna betalar avgifterna i appbutikerna och driften av katalogen. Tack!',
   'photoRemoveBodyAlone': 'Fotot raderas från den här telefonen.',
   'scanOwnPhotoFailedNoPicture':
-      'Tillagd utan bild. Muggen i ditt foto kunde inte klippas ut.',
+      'Tillagd utan bild. Ditt foto kunde inte sparas.',
   'scenesPageTitle': 'Bakgrunder och kamera',
   'scenesPageState': 'Nya muggar, bakgrunder och kamera',
   'removeAskOwned': 'Ta bort muggen från din hylla?',

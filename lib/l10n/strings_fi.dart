@@ -260,6 +260,7 @@ const Map<String, String> stringsFi = {
   'scanLiveBroken': 'Kamera ei pysty tunnistamaan mukeja juuri nyt. Sulje sovellus ja avaa se uudelleen, tai lisää muki kohdasta Etsi nimellä.',
   'scanLiveFailed':
       'Kameranäkymä ei käynnistynyt. Paina ”Ota kuva” tai ”Galleria”.',
+  'scanGalleryFailed': 'Galleriaa ei voitu avata.',
   'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',
   'scanHaveTitle': 'Sinulla on jo {name}',
   'scanHaveBody': 'Lisätäänkö vielä yksi kappale?',
@@ -279,7 +280,7 @@ const Map<String, String> stringsFi = {
   'scanSearchTitle': 'Etsi muki',
   'scanSearchEmpty': 'Tällä nimellä ei löydy mukia',
   'scanOwnPhotoFailed':
-      'Lisätty luettelon kuvalla: mukia ei voitu rajata kuvastasi.',
+      'Lisätty luettelon kuvalla: kuvaasi ei voitu tallentaa.',
   'scanPrice': 'Arvioitu hinta: {price}',
   'scanSummaryCopy': 'Lisäkappale',
   'quickScanTitle': 'Kameran tarvitsemat tiedot',
@@ -518,7 +519,7 @@ const Map<String, String> stringsFi = {
   'sponsorsIntroNoPictures': 'Mukihylly on ilmainen kaikille. Tukijat maksavat sovelluskauppojen maksut ja luettelon palvelukulut. Kiitos!',
   'photoRemoveBodyAlone': 'Kuva poistetaan tästä puhelimesta.',
   'scanOwnPhotoFailedNoPicture':
-      'Lisätty ilman kuvaa: mukia ei voitu rajata kuvastasi.',
+      'Lisätty ilman kuvaa: kuvaasi ei voitu tallentaa.',
   'scenesPageTitle': 'Maisemat ja kamera',
   'scenesPageState': 'Uudet mukit, maisemat ja kamera',
   'removeAskOwned': 'Poistetaanko muki hyllystäsi?',

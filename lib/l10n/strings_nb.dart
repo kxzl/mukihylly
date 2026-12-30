@@ -263,6 +263,7 @@ const Map<String, String> stringsNb = {
   'scanLiveBroken': 'Kameraet kan ikke kjenne igjen krus akkurat nå. Lukk appen og åpne den igjen, eller legg til kruset med Søk på navn.',
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Trykk på «Ta bilde» eller «Galleri».',
+  'scanGalleryFailed': 'Galleriet kunne ikke åpnes.',
   'scanCutoutFailed':
       'Kruset kunne ikke klippes ut fra dette bildet. Prøv igjen.',
   'scanHaveTitle': 'Du har allerede {name}',
@@ -283,7 +284,8 @@ const Map<String, String> stringsNb = {
   'scanSearch': 'Søk',
   'scanSearchTitle': 'Finn kruset',
   'scanSearchEmpty': 'Ingen krus med det navnet',
-  'scanOwnPhotoFailed': 'Lagt til med katalogbildet. Kruset på bildet ditt kunne ikke klippes ut.',
+  'scanOwnPhotoFailed':
+      'Lagt til med katalogbildet. Bildet ditt kunne ikke lagres.',
   'scanPrice': 'Omtrentlig pris: {price}',
   'scanSummaryCopy': 'Ekstra eksemplar',
   'quickScanTitle': 'Det kameraet trenger',
@@ -520,7 +522,7 @@ const Map<String, String> stringsNb = {
   'sponsorsIntroNoPictures': 'Mukihylly er gratis for alle. Sponsorene dekker gebyrene i appbutikkene og driften av katalogen. Tusen takk!',
   'photoRemoveBodyAlone': 'Bildet slettes fra denne telefonen.',
   'scanOwnPhotoFailedNoPicture':
-      'Lagt til uten bilde. Kruset på bildet ditt kunne ikke klippes ut.',
+      'Lagt til uten bilde. Bildet ditt kunne ikke lagres.',
   'scenesPageTitle': 'Bakgrunner og kamera',
   'scenesPageState': 'Nye krus, bakgrunner og kamera',
   'removeAskOwned': 'Fjerne kruset fra hylla di?',

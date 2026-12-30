@@ -20,6 +20,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/theme/photo_canvas.dart';
+import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -355,6 +356,110 @@ void main() {
     });
   });
 
+  group('back on the finished picture', () {
+    Future<void> systemBack(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> arrowBack(WidgetTester tester) async {
+      await tester.tap(find.byType(DogEarBack));
+      await tester.pumpAndSettle();
+    }
+
+    Finder answer(String label) => find.descendant(
+      of: find.byType(PencilNoteDialog),
+      matching: find.text(label),
+    );
+
+    for (final (name, back) in [
+      ('system Back', systemBack),
+      ('the arrow', arrowBack),
+    ]) {
+      testWidgets('$name asks, and Keep saves and leaves', (tester) async {
+        final world = await pumpDetail(tester, 'alpha');
+        await takePhoto(tester);
+
+        await back(tester);
+        expect(find.text(Strings.photoLeaveTitle), findsOneWidget);
+        expectAnswers(
+          tester,
+          red: Strings.photoKeep,
+          white: Strings.photoLeave,
+          no: Strings.photoKeep,
+        );
+
+        await tester.tap(answer(Strings.photoKeep));
+        await settleReal(tester, add);
+        await realUntil(
+          tester,
+          () => world.shots.every((f) => !f.existsSync()),
+          'the camera files to be deleted',
+        );
+        await tester.pumpAndSettle();
+
+        expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
+        expect(world.savedFiles(), isNotEmpty);
+        expect(keep, findsNothing);
+        expect(find.byType(PencilNoteDialog), findsNothing);
+      });
+
+      testWidgets('$name asks, and leaving saves nothing', (tester) async {
+        final world = await pumpDetail(tester, 'alpha');
+        await takePhoto(tester);
+
+        await back(tester);
+        await tester.tap(answer(Strings.photoLeave));
+        await tester.pumpAndSettle();
+        await realUntil(
+          tester,
+          () => world.shots.every((f) => !f.existsSync()),
+          'the camera files to be deleted',
+        );
+
+        expect(world.store.value.entryOf('alpha')!.photo, isNull);
+        expect(world.savedFiles(), isEmpty);
+        expect(keep, findsNothing);
+        expect(add, findsOneWidget);
+      });
+
+      testWidgets('$name asks, and closing the question stays', (tester) async {
+        final world = await pumpDetail(tester, 'alpha');
+        await takePhoto(tester);
+
+        await back(tester);
+        await systemBack(tester);
+        expect(find.byType(PencilNoteDialog), findsNothing);
+        expect(keep, findsOneWidget);
+
+        await back(tester);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(PencilNoteDialog), findsNothing);
+        expect(keep, findsOneWidget);
+        expect(world.savedFiles(), isEmpty);
+        expect(world.shots.single.existsSync(), isTrue);
+      });
+    }
+
+    testWidgets('the message with Retake is left without a question', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        'alpha',
+        world: World(pipeline: FakePipeline(result: const PhotoTimedOut())),
+      );
+      await takePhoto(tester);
+
+      await systemBack(tester);
+
+      expect(find.byType(PencilNoteDialog), findsNothing);
+      expect(retake, findsNothing);
+      expect(add, findsOneWidget);
+    });
+  });
+
   group('leaving the photo flow', () {
     test('a screen that closes after the next one opened does not stop its '
         'cut (review L5)', () {
@@ -556,6 +661,8 @@ void main() {
       expect(find.byKey(const ValueKey('photo-preview')), findsOneWidget);
       await tester.tap(find.byTooltip(Strings.back));
       await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.photoLeave));
+      await tester.pumpAndSettle();
       await realUntil(
         tester,
         () => world.cameraDir.listSync().isEmpty,
@@ -575,6 +682,8 @@ void main() {
       await takePhoto(tester);
 
       await tester.tap(find.byTooltip(Strings.back));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.photoLeave));
       await tester.pumpAndSettle();
       await realUntil(
         tester,

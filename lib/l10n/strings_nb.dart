@@ -404,6 +404,8 @@ const Map<String, String> stringsNb = {
   'photoWorking': 'Lager bildet ditt. Et øyeblikk.',
   'photoKeep': 'Behold',
   'photoRetake': 'Ta på nytt',
+  'photoLeaveTitle': 'Beholde dette bildet?',
+  'photoLeave': 'Gå uten bildet',
   'photoUseAsIs': 'Bruk bildet som det er',
   'photoNoCutout': 'Denne telefonen kan ikke klippe ut kruset fra bildet. Du kan bruke bildet som det er.',
   'photoCutoutFailed': 'Kruset kunne ikke klippes ut fra dette bildet. Ta det på nytt, eller bruk det som det er.',

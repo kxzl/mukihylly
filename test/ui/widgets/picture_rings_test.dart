@@ -59,7 +59,8 @@ Future<void> _read(WidgetTester tester, ImageProvider image) async {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 1)),
     );
-    await tester.pump();
+    // A read waits until nothing has been drawn for a moment.
+    await tester.pump(const Duration(milliseconds: 100));
   }
   expect(found, isNotNull, reason: 'the outline was not read');
 }

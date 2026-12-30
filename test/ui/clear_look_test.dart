@@ -311,7 +311,8 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await tester.pump();
+        // The edge is read once nothing has been drawn for a moment.
+        await tester.pump(const Duration(milliseconds: 100));
       }
       final px = await _pixels(tester);
       final ink = theme.extension<PencilStyle>()!.colors.ink;

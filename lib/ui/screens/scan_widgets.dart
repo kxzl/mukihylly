@@ -1408,9 +1408,9 @@ class _ChoiceSheet extends StatelessWidget {
   }
 }
 
-/// The search of the whole catalog by name, from the strip: a dimmed screen
-/// with a card at the bottom, the search field, the matching mugs (built
-/// lazily) and "Back".
+/// The search of the whole catalog, from the strip: a dimmed screen with a
+/// card at the bottom, the search field, the matching mugs (built lazily) and
+/// "Back". It finds what "Find a mug" finds.
 class _SearchSheet extends StatefulWidget {
   const _SearchSheet({required this.onPick, required this.onClose});
 
@@ -1431,17 +1431,41 @@ class _SearchSheetState extends State<_SearchSheet> {
   static const double _picture = 48;
   static const double _roomForTitle = 200;
 
+  // Sorted once per catalog and language; searched again only when the query
+  // or the sorted list changes.
+  (Catalog?, String)? _sortedFor;
+  List<Mug> _sorted = const [];
+  String? _searched;
+  List<Mug> _shown = const [];
+  bool _close = false;
+
+  void _search(Catalog? catalog) {
+    final next = (catalog, L10n.language);
+    if (next != _sortedFor) {
+      _sortedFor = next;
+      _sorted = sortedMugs(catalog?.mugs ?? const <Mug>[], SortOrder.name);
+      _searched = null;
+    }
+    final query = _query.trim();
+    if (query == _searched) return;
+    _searched = query;
+    _shown = catalog == null ? _sorted : searchMugs(catalog, _sorted, query);
+    _close = false;
+    if (catalog != null && _shown.isEmpty) {
+      _shown = closestMugs(catalog, query);
+      _close = _shown.isNotEmpty;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final height = MediaQuery.sizeOf(context).height;
     final large = _isLarge(context);
-    final lower = _query.trim().toLowerCase();
-    final all = CatalogScope.of(context).catalog?.mugs ?? const <Mug>[];
-    final shown = sortedMugs(
-      lower.isEmpty ? all : all.where((m) => m.nameContains(lower)),
-      SortOrder.name,
-    );
+    _search(CatalogScope.of(context).catalog);
+    final shown = _shown;
+    // The line over the near matches is the first item of the list.
+    final head = _close ? 1 : 0;
     final title = Semantics(
       header: true,
       child: Text(
@@ -1454,7 +1478,7 @@ class _SearchSheetState extends State<_SearchSheet> {
       key: _field,
       child: PencilTextField(
         key: const ValueKey('scan-search-field'),
-        hint: Strings.searchHint,
+        hint: Strings.findHint,
         textInputAction: TextInputAction.search,
         onChanged: (q) => setState(() => _query = q),
       ),
@@ -1470,13 +1494,23 @@ class _SearchSheetState extends State<_SearchSheet> {
       ),
     );
     Widget row(BuildContext context, int i) {
-      final mug = shown[i];
+      if (i < head) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(Strings.closeNames, style: text.bodyMedium),
+          ),
+        );
+      }
+      final mug = shown[i - head];
+      final meta = Strings.mugMeta(mug.year, mug.localSeries);
       return Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.xs),
         child: PencilCard(
           key: ValueKey('scan-search-${mug.id}'),
           onTap: () => widget.onPick(mug),
-          semanticLabel: mug.localName,
+          semanticLabel: [mug.localName, ?meta].join(', '),
           padding: const EdgeInsets.all(AppSpacing.xs),
           child: ExcludeSemantics(
             child: Row(
@@ -1484,11 +1518,18 @@ class _SearchSheetState extends State<_SearchSheet> {
               children: [
                 CatalogMugImage(mug: mug, size: _picture),
                 Expanded(
-                  child: WholeName(
-                    mug.localName,
-                    joints: mug.nameJoints,
-                    maxLines: large ? null : 2,
-                    style: text.bodyLarge,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      WholeName(
+                        mug.localName,
+                        joints: mug.nameJoints,
+                        maxLines: large ? null : 2,
+                        style: text.bodyLarge,
+                      ),
+                      if (meta != null) Text(meta, style: text.bodySmall),
+                    ],
                   ),
                 ),
               ],
@@ -1534,7 +1575,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                               ],
                             ),
                             SliverList.builder(
-                              itemCount: shown.length,
+                              itemCount: head + shown.length,
                               itemBuilder: row,
                             ),
                           ],
@@ -1550,7 +1591,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                             child: shown.isEmpty
                                 ? empty
                                 : ListView.builder(
-                                    itemCount: shown.length,
+                                    itemCount: head + shown.length,
                                     itemBuilder: row,
                                   ),
                           ),

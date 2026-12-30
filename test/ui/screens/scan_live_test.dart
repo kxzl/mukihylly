@@ -2175,6 +2175,59 @@ void main() {
       expect(rig.store.value.entryOf('alpha')!.photo, isNotNull);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Back closes the search first, then the camera', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      expect(searchSheet, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(searchSheet, findsNothing);
+      expect(find.byType(ScanScreen), findsOneWidget);
+      expect(rig.camera.streaming, isTrue);
+      await tester.binding.handlePopRoute();
+      await untilGone(tester);
+    });
+
+    testWidgets('Back with the list open does what "None of these" does', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(strict('alpha')))]);
+      await rig.feed(tester, 800);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(base.none, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(base.none, findsNothing);
+      expect(find.byType(ScanScreen), findsOneWidget);
+      // The sure mug is turned down, as with the button.
+      await rig.feed(tester, 4000);
+      expect(strip, findsOneWidget);
+      expect(stripMug('alpha'), findsNothing);
+    });
+
+    testWidgets('Back with only the strip showing leaves the camera', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      await rig.feed(tester, 1600);
+      expect(strip, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await untilGone(tester);
+      expect(base.ghost, findsOneWidget);
+    });
+
+    testWidgets('Back with nothing open leaves the camera', (tester) async {
+      await openLive(tester, [always(matched(run('alpha')))]);
+      await tester.binding.handlePopRoute();
+      await untilGone(tester);
+      expect(base.ghost, findsOneWidget);
+    });
   });
 
   group('the stream and the busy screen', () {

@@ -1641,6 +1641,14 @@ class _ScanScreenState extends State<ScanScreen>
 
   void _close() => unawaited(_afterBakes(() => Navigator.of(context).pop()));
 
+  /// The system Back closes what lies over the camera, one thing a press; the
+  /// strip is part of the page. With nothing open it leaves as [_close] does.
+  void _back() {
+    if (_searching) return _closeSearch();
+    if (_choices != null) return _noneOfThese();
+    _close();
+  }
+
   /// The other way to add a mug, from the camera-off page. Find takes this
   /// page's place; mugs added from gallery photos are saved already.
   void _findByName() => unawaited(
@@ -1789,12 +1797,12 @@ class _ScanScreenState extends State<ScanScreen>
     final diagnosticsReadout = const bool.fromEnvironment('MUKI_DIAG_OVERLAY')
         ? widget.services.diagnostics
         : null;
-    // The back gesture does what the close button does: it waits for the
-    // photo bake of the last add, so the mug keeps its own picture.
+    // Leaving by the back gesture waits for the photo bake of the last add, as
+    // the close button does, so the mug keeps its own picture.
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
+        if (!didPop) _back();
       },
       child: CameraBars(
         child: Scaffold(

@@ -130,20 +130,21 @@ class PackWriter {
 
     await out.parent.create(recursive: true);
     final part = File('${out.path}.part');
-    final sink = part.openWrite();
+    RandomAccessFile? raf;
     try {
-      sink
-        ..add(prefix.buffer.asUint8List())
-        ..add(header);
+      // Each write is awaited, so a full phone fails here with its own error.
+      final open = raf = await part.open(mode: FileMode.write);
+      await open.writeFrom(prefix.buffer.asUint8List());
+      await open.writeFrom(header);
       for (var i = 0; i < _sources.length; i++) {
-        await _sources[i].writeTo(sink, lengths[i]);
+        await _sources[i].writeTo(open, lengths[i]);
       }
-      await sink.flush();
-      await sink.close();
+      await open.flush();
+      await open.close();
       await part.rename(out.path);
     } catch (_) {
       try {
-        await sink.close();
+        await raf?.close();
       } catch (_) {
         // Already failed; the original error is the one to show.
       }
@@ -163,17 +164,17 @@ class _Source {
 
   Future<int> length() async => bytes?.length ?? await file!.length();
 
-  Future<void> writeTo(IOSink sink, int expected) async {
+  Future<void> writeTo(RandomAccessFile out, int expected) async {
     final bytes = this.bytes;
     if (bytes != null) {
-      sink.add(bytes);
+      await out.writeFrom(bytes);
       return;
     }
     var seen = 0;
     await for (final chunk in file!.openRead()) {
       seen += chunk.length;
       if (seen > expected) break;
-      sink.add(chunk);
+      await out.writeFrom(chunk);
     }
     if (seen != expected) {
       throw FileSystemException('File changed while it was packed', file!.path);

@@ -23,6 +23,82 @@ class _BrokenFile extends CollectionFile {
       throw const FileSystemException('disk full');
 }
 
+/// The disk fills while the photos are written to the pack: the first photo
+/// gets in, half of the second does, and that write fails.
+final class _FullDisk extends IOOverrides {
+  int writes = 0;
+  int written = 0;
+  bool flushed = false;
+
+  @override
+  File createFile(String path) {
+    final real = super.createFile(path);
+    return path.endsWith('.part') ? _FullPart(real, this) : real;
+  }
+}
+
+class _FullPart implements File {
+  _FullPart(this.real, this.disk);
+
+  final File real;
+  final _FullDisk disk;
+
+  @override
+  String get path => real.path;
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async =>
+      _FullAccess(await real.open(mode: mode), disk);
+  @override
+  bool existsSync() => real.existsSync();
+  @override
+  void deleteSync({bool recursive = false}) => real.deleteSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FullAccess implements RandomAccessFile {
+  _FullAccess(this.real, this.disk);
+
+  final RandomAccessFile real;
+  final _FullDisk disk;
+
+  @override
+  Future<RandomAccessFile> writeFrom(
+    List<int> buffer, [
+    int start = 0,
+    int? end,
+  ]) async {
+    // Before the photos: the prefix, the header and the collection.
+    final full = ++disk.writes == 5;
+    final data = buffer.sublist(start, end);
+    final fits = full ? data.sublist(0, data.length ~/ 2) : data;
+    await real.writeFrom(fits);
+    disk.written += fits.length;
+    if (full) {
+      throw FileSystemException(
+        'writeFrom failed',
+        real.path,
+        const OSError('No space left on device', 28),
+      );
+    }
+    return this;
+  }
+
+  @override
+  Future<RandomAccessFile> flush() async {
+    disk.flushed = true;
+    await real.flush();
+    return this;
+  }
+
+  @override
+  Future<void> close() => real.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// One phone: a documents folder, a temp folder and a store on top of them.
 class Phone {
   Phone(Directory root, {CollectionFile? file, List<String>? shared})
@@ -267,6 +343,53 @@ void main() {
       );
     });
   });
+
+  for (final (name, send) in [
+    ('shared', (BackupService s) => s.exportAndShare()),
+    ('saved on the phone', (BackupService s) => s.exportAndSave()),
+  ]) {
+    test('a copy to be $name that fills the phone leaves nothing', () async {
+      final phone = seeded();
+      final status = BackupStatus();
+      addTearDown(status.dispose);
+      var sends = 0;
+      Future<bool> sent(File file) async {
+        sends++;
+        return true;
+      }
+
+      final service = BackupService(
+        store: phone.store,
+        documents: () async => phone.documents,
+        temp: () async => phone.temp,
+        // In this zone, so that the full disk is seen.
+        run: <T>(job) async => job(),
+        shareFile: sent,
+        saveFile: sent,
+        status: status,
+      );
+      final disk = _FullDisk();
+      await IOOverrides.runWithIOOverrides(
+        () => expectLater(
+          send(service),
+          throwsA(
+            isA<BackupException>().having(
+              (e) => e.problem,
+              'problem',
+              BackupProblem.phoneFull,
+            ),
+          ),
+        ),
+        disk,
+      );
+      expect(disk.writes, 5);
+      expect(disk.written, greaterThan(0));
+      expect(disk.flushed, isFalse);
+      expect(phone.temp.listSync(), isEmpty);
+      expect(sends, 0);
+      expect(status.lastBackupAt, isNull);
+    });
+  }
 
   group('round trip', () {
     test('export then import on a fresh phone restores everything', () async {

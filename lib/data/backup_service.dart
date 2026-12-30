@@ -355,8 +355,9 @@ class BackupService {
 
   /// Writes a backup of the collection and the photos to the temp folder and
   /// returns the file. Older backup files there are removed first. The pack is
-  /// built off the UI thread. Throws a [BackupException] if it cannot be
-  /// written.
+  /// built off the UI thread. Throws a [BackupException] when the collection
+  /// cannot be read or the phone is full, and the [FileSystemException] for
+  /// any other file error: that one is not about a file the user knows of.
   Future<File> export() => _exclusive(_export);
 
   Future<File> _export() async {
@@ -374,13 +375,16 @@ class BackupService {
       await tempDir.create(recursive: true);
       await _run(() => _buildPack(document, photosPath, outPath, refsPath));
       return out;
-    } on FileSystemException {
-      throw const BackupException(BackupProblem.unreadable);
+    } on FileSystemException catch (e) {
+      if (isPhoneFull(e)) {
+        throw const BackupException(BackupProblem.phoneFull);
+      }
+      rethrow;
     }
   }
 
-  /// Writes a backup with [export] and hands it to the share sheet. Throws a
-  /// [BackupException] if the file cannot be written. The date is kept only
+  /// Writes a backup with [export] and hands it to the share sheet. Throws as
+  /// [export] does if the file cannot be written. The date is kept only
   /// when the file was sent somewhere. Returns that: false when the share
   /// sheet was closed without a choice.
   Future<bool> exportAndShare() => _exportTo(shareFile);

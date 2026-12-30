@@ -1,0 +1,8 @@
+<en-US>
+• The app now works less with pictures while you scroll. This may help if it has frozen on your phone.
+• The dashed lines round mugs you do not have now appear just after you stop scrolling.
+</en-US>
+<no-NO>
+• Appen jobber nå mindre med bilder mens du ruller. Det kan hjelpe hvis den har fryst på telefonen din.
+• De stiplede linjene rundt krus du ikke har, kommer nå rett etter at du slutter å rulle.
+</no-NO>

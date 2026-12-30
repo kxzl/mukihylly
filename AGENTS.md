@@ -20,7 +20,7 @@ text, and do not hand-edit `pubspec.lock`.
 **If you are the moneypenny worker** (no network, no Android SDK): skip every `flutter build` step above and run only the test
 files for your change; CI runs them all. Say in your final answer that no APK was built. An issue that needs a new package, an
 APK build, a real phone or a change under `tools/` is not for you: change nothing and say so. GitHub's `check.yml` builds the APK
-and runs the Python tests when main is pushed there.
+and runs the Python tests when main is pushed there, except those in `tools/recognition`.
 
 ## Hard rules
 

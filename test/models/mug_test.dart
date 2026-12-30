@@ -121,6 +121,34 @@ void main() {
     }
   });
 
+  test('reads size_l as a number over 0, and writes it back', () {
+    for (final size in <num>[0.3, 0.012, 1]) {
+      final mug = _mug({'size_l': size});
+      expect(mug.sizeL, size);
+      expect(mug.toJson()['size_l'], size);
+      expect(Mug.fromJson(mug.toJson()), mug);
+    }
+    expect(_mug({'size_l': 0.3}), isNot(_mug({'size_l': 0.4})));
+    expect(_mug({'size_l': 0.3}), isNot(_mug({})));
+  });
+
+  test('reads a wrong or missing size_l as none', () {
+    for (final size in [
+      null,
+      0,
+      -0.3,
+      '0.3',
+      true,
+      double.nan,
+      double.infinity,
+    ]) {
+      final mug = _mug({'size_l': size});
+      expect(mug.sizeL, isNull, reason: '$size');
+      expect(mug.toJson(), isNot(contains('size_l')));
+    }
+    expect(_mug({}).sizeL, isNull);
+  });
+
   test('reads an optional field of the wrong type as missing', () {
     final mug = _mug({'year': '1998', 'series': 5});
 

@@ -512,6 +512,8 @@ class _MugFloor extends StatelessWidget {
           stored: entry.note,
         ),
       if (year != null) _Fact(Strings.detailYear, '$year'),
+      if (mug.sizeL case final size?)
+        _Fact(Strings.detailSize, Strings.mugSize(size)),
       if (series != null)
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

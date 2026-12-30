@@ -172,6 +172,27 @@ void main() {
       }
     });
 
+    test('writes the size of a mug', () {
+      final texts = {
+        'en': ['Size', '0.3 l', '0.26 l', '1 l', '0.1 l', '12 ml'],
+        'nb': ['Størrelse', '0,3 l', '0,26 l', '1 l', '0,1 l', '12 ml'],
+        'fi': ['Koko', '0,3 l', '0,26 l', '1 l', '0,1 l', '12 ml'],
+        'sv': ['Storlek', '0,3 l', '0,26 l', '1 l', '0,1 l', '12 ml'],
+      };
+      for (final MapEntry(key: code, value: want) in texts.entries) {
+        L10n.setLanguage(code);
+        expect(
+          [
+            Strings.detailSize,
+            for (final size in [0.3, 0.26, 1, 0.1, 0.012])
+              Strings.mugSize(size),
+          ],
+          want,
+          reason: code,
+        );
+      }
+    });
+
     test('the Scenery plate texts are whole in every language', () {
       final seen = <String>{};
       for (final code in L10n.supported) {

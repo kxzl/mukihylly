@@ -365,7 +365,7 @@ Made by the owner on 2026-12-03 unless noted.
 1. **Same look for catalog images:** the maintainer's photos need the same cutout, canvas and shadow as the in-app
    capture (issue 22). The tool that makes the image pack is `muki` in `tools/catalog/`; its image phases are not built yet. Until the
    pack exists, the app frames whatever image it gets (issue 9).
-2. **Mug data fields:** beyond the fields in section 6: volume, EAN, designer, market (country-only releases),
+2. **Mug data fields:** beyond the fields in section 6: EAN, designer, market (country-only releases),
    Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
 3. **Currency:** a `value_hint` in any currency the app has a fixed rate for (EUR, NOK, SEK) is converted through EUR
    and shown in the display currency chosen in Settings (the detail page, the scan and the Overview total agree).
@@ -415,6 +415,7 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `name`: required. All other fields are optional; a missing field shows nothing in the UI.
 - `year`: the year the mug came out. `retired`: the year it was last sold. No `retired` does not mean it is in shops:
   it may be unknown. The maintainer fills `retired` for every retired mug where the year is known.
+- `size_l`: how much the mug holds, in litres, a number over 0. The page of the mug shows it.
 - `shop`: what the maker's Norwegian shop said when the catalog was made: `in_stock`, `sold_out` or `coming_soon`.
   A mug is "In shops now" only with `in_stock` and no `retired`. A catalog with no `shop` at all does not offer that
   filter.

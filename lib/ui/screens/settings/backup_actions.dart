@@ -12,6 +12,7 @@ import '../../../data/collection_file.dart';
 import '../../../data/collection_store.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
+import '../../book/book_tabs.dart';
 import '../../backup_scope.dart';
 import '../../collection_scope.dart';
 import '../../motion/motion_specs.dart';
@@ -261,10 +262,35 @@ void _tellFetch(BuildContext context, String message) {
 void _waitForFetch(BuildContext context) =>
     _tellFetch(context, Strings.fetchingCopyWait);
 
+/// A context inside the page that is open now, for a note that outlives the
+/// page it came from. Inside the tabs' inset where the page has one, so the
+/// note stands above the tabs.
+BuildContext _openPage(NavigatorState navigator) {
+  late Route<void> top;
+  // Looks at the top route and pops nothing.
+  navigator.popUntil((route) {
+    top = route as Route<void>;
+    return true;
+  });
+  var found = (top as ModalRoute<void>).subtreeContext!;
+  void visit(Element element) {
+    final inset = element.widget is BookTabsInset;
+    element.visitChildElements((child) {
+      if (inset) found = child;
+      visit(child);
+    });
+  }
+
+  found.visitChildElements(visit);
+  return found;
+}
+
 /// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
 /// anything, then restores it. Any problem leaves the collection as it was
 /// and shows a message. With [late] the file was picked before this start of
 /// the app: a problem then offers "Try again", for the button is on another page.
+/// If the page is left before the question, nothing is brought back, and a note
+/// on the open page says so, with "Try again".
 Future<void> importBackup(
   BuildContext context, {
   Future<File> Function()? late,
@@ -279,6 +305,21 @@ Future<void> importBackup(
   }
   final store = service.store;
   final again = late == null ? null : () => importBackup(context);
+  final navigator = Navigator.of(context);
+  final route = ModalRoute.of(context);
+  // A popped page is still mounted while it slides away.
+  bool left() => !context.mounted || !(route?.isActive ?? true);
+  void tellLeft() {
+    if (!navigator.mounted) return;
+    _error(
+      _openPage(navigator),
+      Strings.importLeft,
+      again: () => importBackup(_openPage(navigator)),
+    );
+  }
+
+  void failed(String message) =>
+      left() ? tellLeft() : _error(context, message, again: again);
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
@@ -295,9 +336,10 @@ Future<void> importBackup(
   fetchingCopy.addListener(note);
   try {
     file = await (late ?? service.pickFile)();
-    if (file == null || !context.mounted) return;
+    if (file == null) return;
+    if (left()) return tellLeft();
     final checked = preview = await service.inspect(file);
-    if (!context.mounted) return;
+    if (!context.mounted || left()) return tellLeft();
     final result = await showPencilDialog<_ImportResult>(
       context,
       builder: (_) => _ImportDialog(service: service, preview: checked),
@@ -315,15 +357,13 @@ Future<void> importBackup(
       replaced = result.replaced;
     }
   } on BackupException catch (e) {
-    _error(context, backupProblemText(e.problem), again: again);
+    failed(backupProblemText(e.problem));
   } on PlatformException catch (e) {
-    _error(
-      context,
+    failed(
       e.code == 'stalled' ? Strings.fetchStalled : Strings.importUnreadable,
-      again: again,
     );
   } catch (_) {
-    _error(context, Strings.importUnreadable, again: again);
+    failed(Strings.importUnreadable);
   } finally {
     service.busy = false;
     fetchingCopy.removeListener(note);

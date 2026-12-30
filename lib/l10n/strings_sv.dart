@@ -370,6 +370,7 @@ const Map<String, String> stringsSv = {
   'fetchingCopy': 'Hämtar kopian...',
   'fetchingCopyWait': 'Kopian hämtas fortfarande. Vänta lite.',
   'fetchStalled': 'Kopian kom inte fram. Kontrollera internet och försök igen.',
+  'importLeft': 'Kopian hämtades inte tillbaka eftersom du lämnade sidan.',
   'importWorking': 'Hämtar muggarna...',
   'picturesDownloadingNoSize': 'Laddar ner',
   'picturesDownloaded': 'Nedladdade',

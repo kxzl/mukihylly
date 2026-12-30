@@ -72,6 +72,16 @@ class FakeBackup extends BackupService {
     return true;
   }
 
+  /// When set, the check of the file is slow.
+  Completer<void>? check;
+
+  /// The files that were removed from the cache.
+  final discarded = <String>[];
+
+  @override
+  Future<void> Function(File) get discardPicked =>
+      (file) async => discarded.add(file.path);
+
   int inspects = 0;
   int applies = 0;
   int exports = 0;
@@ -99,6 +109,7 @@ class FakeBackup extends BackupService {
   @override
   Future<BackupPreview> inspect(File file) async {
     inspects++;
+    await check?.future;
     if (inspectError != null) throw inspectError!;
     return preview;
   }
@@ -559,6 +570,61 @@ void main() {
         await tester.pump(const Duration(seconds: 11));
       },
     );
+
+    for (final slow in ['fetch', 'check']) {
+      testWidgets('leaving the page during a slow $slow says so', (
+        tester,
+      ) async {
+        final (store, backup) = await pumpSettings(tester);
+        final before = store.value;
+        final fetch = Completer<File?>();
+        final check = Completer<void>();
+        if (slow == 'fetch') backup.fetch = fetch;
+        if (slow == 'check') backup.check = check;
+
+        await tester.tap(find.text(Strings.importTitle));
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.importLeft), findsNothing);
+
+        slow == 'fetch'
+            ? fetch.complete(const _Path('x.mkh'))
+            : check.complete();
+        await tester.pumpAndSettle();
+
+        expect(find.text(Strings.importLeft), findsOneWidget);
+        expect(find.text(Strings.importConfirmTitle), findsNothing);
+        expect(backup.applies, 0);
+        expect(store.value, same(before));
+        expect(backup.discarded, ['x.mkh']);
+        expect(backup.busy, isFalse);
+
+        backup.fetch = null;
+        backup.check = null;
+        await tester.tap(find.text(Strings.scanRetry));
+        await tester.pumpAndSettle();
+        expect(backup.picks, 2);
+        expect(find.text(Strings.importConfirmTitle), findsOneWidget);
+      });
+    }
+
+    testWidgets('a picker closed after the page was left says nothing', (
+      tester,
+    ) async {
+      final (_, backup) = await pumpSettings(tester);
+      backup.fetch = Completer<File?>();
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      backup.fetch!.complete(null);
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.importLeft), findsNothing);
+      expect(backup.busy, isFalse);
+    });
 
     testWidgets('closing the file picker does nothing', (tester) async {
       final (_, backup) = await pumpSettings(tester, picked: null);

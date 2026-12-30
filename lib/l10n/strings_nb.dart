@@ -369,6 +369,7 @@ const Map<String, String> stringsNb = {
   'fetchingCopy': 'Henter kopien...',
   'fetchingCopyWait': 'Kopien hentes fortsatt. Vent litt.',
   'fetchStalled': 'Kopien kom ikke fram. Sjekk internett og prøv igjen.',
+  'importLeft': 'Kopien ble ikke hentet tilbake fordi du forlot siden.',
   'importWorking': 'Henter krusene...',
   'picturesDownloadingNoSize': 'Laster ned',
   'picturesDownloaded': 'Lastet ned',

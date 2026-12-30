@@ -366,6 +366,7 @@ const Map<String, String> stringsFi = {
   'fetchingCopy': 'Haetaan kopiota...',
   'fetchingCopyWait': 'Kopiota haetaan vielä. Odota hetki.',
   'fetchStalled': 'Kopio ei saapunut. Tarkista nettiyhteys ja yritä uudelleen.',
+  'importLeft': 'Kopiota ei palautettu, koska poistuit sivulta.',
   'importWorking': 'Haetaan mukeja...',
   'picturesDownloadingNoSize': 'Ladataan',
   'picturesDownloaded': 'Ladattu',

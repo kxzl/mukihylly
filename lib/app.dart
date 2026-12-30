@@ -46,6 +46,7 @@ import 'ui/routes.dart';
 import 'ui/scene_scope.dart';
 import 'ui/ui_scale.dart';
 import 'ui/treat_scope.dart';
+import 'ui/widgets/picture_rings.dart';
 
 /// Root widget. Opens on the home screen; every screen is a named route from
 /// [AppRoutes]. The caller starts the catalog load and loads [collection].
@@ -438,14 +439,16 @@ class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
         // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) => GlyphWarmUp(
-        // The size step wraps the motion fix, which reads the zoomed
-        // MediaQuery.
-        child: UiScaleZoom(
-          size: settings.uiSize,
-          child: Builder(
-            builder: (context) => _EveningBars(
-              child: _withMotion(context, settings.motion, child),
+      builder: (context, child) => OutlineScrollWatch(
+        child: GlyphWarmUp(
+          // The size step wraps the motion fix, which reads the zoomed
+          // MediaQuery.
+          child: UiScaleZoom(
+            size: settings.uiSize,
+            child: Builder(
+              builder: (context) => _EveningBars(
+                child: _withMotion(context, settings.motion, child),
+              ),
             ),
           ),
         ),

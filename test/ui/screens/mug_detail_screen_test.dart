@@ -770,6 +770,38 @@ void main() {
 
       await tester.enterText(valueField, '-3x');
       expect(store.value.entryOf('alpha')!.value, isNull);
+
+      await tester.enterText(valueField, '12');
+      await tester.enterText(valueField, '12x');
+      expect(store.value.entryOf('alpha')!.value, 12);
+      expect(find.text('12'), findsOneWidget);
+    });
+
+    testWidgets('a thousands mark is not read as a decimal mark', (
+      tester,
+    ) async {
+      final store = await pumpDetail(
+        tester,
+        'alpha',
+        store: fakeCollection(entries: {'alpha': entry(Mark.owned)}),
+      );
+
+      await tester.enterText(valueField, '1.200');
+      expect(store.value.entryOf('alpha')!.value, 1200);
+
+      // No number: nothing new is stored, and nothing says "Saved".
+      await tester.enterText(valueField, '1 20');
+      await tester.pump(const Duration(seconds: 2));
+      expect(store.value.entryOf('alpha')!.value, 1200);
+      final saved = tester.widget<Visibility>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('saved-value')),
+              matching: find.byType(Visibility),
+            )
+            .first,
+      );
+      expect(saved.visible, isFalse);
     });
 
     testWidgets('"How many" is the total; minus stops at 1', (tester) async {

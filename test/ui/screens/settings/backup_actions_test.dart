@@ -447,6 +447,69 @@ void main() {
     });
   });
 
+  group('a copy that cannot be made', () {
+    for (final (button, label) in [
+      ('Save a copy now', () => Strings.copyNow),
+      ('Save on this phone', () => Strings.copyOnPhone),
+    ]) {
+      for (final (name, code, message) in [
+        ('on a full phone', 28, () => Strings.phoneFull),
+        ('for another file error', 13, () => Strings.exportFailed),
+      ]) {
+        testWidgets('"$button" $name says so', (tester) async {
+          tester.view.physicalSize = const Size(800, 4000);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final store = fakeCollection(
+            entries: {
+              'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+            },
+          );
+          final status = BackupStatus()..noteFileMade();
+          addTearDown(status.dispose);
+          final before = status.lastBackupAt;
+          // The real service, with a temp folder that cannot be had.
+          final service = BackupService(
+            store: store,
+            documents: () async => Directory.systemTemp,
+            temp: () async =>
+                throw FileSystemException('temp', null, OSError('error', code)),
+            takeLate: () async => null,
+            status: status,
+          );
+          await tester.pumpWidget(
+            MukihyllyApp(
+              repository: fakeRepository(catalog: sampleCatalog()),
+              collection: store,
+              backup: service,
+              backupStatus: status,
+              // "Save on this phone" shows where folder copy works.
+              autoCopy: AutoCopyService(
+                backup: service,
+                status: status,
+                platform: const ChannelFolderCopy(),
+              ),
+            ),
+          );
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .pushNamed(AppRoutes.safe);
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text(label()));
+          await tester.pump();
+          await tester.pump();
+
+          expect(find.text(message()), findsOneWidget);
+          expect(find.text(Strings.importUnreadable), findsNothing);
+          expect(status.lastBackupAt, before);
+          expect(service.busy, isFalse);
+          await tester.pump(const Duration(seconds: 6));
+        });
+      }
+    }
+  });
+
   group('Import a backup', () {
     testWidgets('asks first, with the counts, and Cancel changes nothing', (
       tester,

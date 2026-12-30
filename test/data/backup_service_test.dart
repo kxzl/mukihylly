@@ -23,6 +23,65 @@ class _BrokenFile extends CollectionFile {
       throw const FileSystemException('disk full');
 }
 
+/// The disk fills while the pack is written: what was added stays in the
+/// `.part` file, and the flush fails.
+final class _FullDisk extends IOOverrides {
+  int written = 0;
+
+  @override
+  File createFile(String path) {
+    final real = super.createFile(path);
+    return path.endsWith('.part') ? _FullPart(real, this) : real;
+  }
+}
+
+class _FullPart implements File {
+  _FullPart(this.real, this.disk);
+
+  final File real;
+  final _FullDisk disk;
+
+  @override
+  String get path => real.path;
+  @override
+  IOSink openWrite({
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+  }) => _FullSink(this);
+  @override
+  bool existsSync() => real.existsSync();
+  @override
+  void deleteSync({bool recursive = false}) => real.deleteSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FullSink implements IOSink {
+  _FullSink(this.file);
+
+  final _FullPart file;
+
+  @override
+  void add(List<int> data) {
+    file.real.writeAsBytesSync(data, mode: FileMode.append);
+    file.disk.written += data.length;
+  }
+
+  @override
+  Future<void> flush() async => throw const FileSystemException(
+    'write',
+    null,
+    OSError('No space left on device', 28),
+  );
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// One phone: a documents folder, a temp folder and a store on top of them.
 class Phone {
   Phone(Directory root, {CollectionFile? file, List<String>? shared})
@@ -267,6 +326,51 @@ void main() {
       );
     });
   });
+
+  for (final (name, send) in [
+    ('shared', (BackupService s) => s.exportAndShare()),
+    ('saved on the phone', (BackupService s) => s.exportAndSave()),
+  ]) {
+    test('a copy to be $name that fills the phone leaves nothing', () async {
+      final phone = seeded();
+      final status = BackupStatus();
+      addTearDown(status.dispose);
+      var sends = 0;
+      Future<bool> sent(File file) async {
+        sends++;
+        return true;
+      }
+
+      final service = BackupService(
+        store: phone.store,
+        documents: () async => phone.documents,
+        temp: () async => phone.temp,
+        // In this zone, so that the full disk is seen.
+        run: <T>(job) async => job(),
+        shareFile: sent,
+        saveFile: sent,
+        status: status,
+      );
+      final disk = _FullDisk();
+      await IOOverrides.runWithIOOverrides(
+        () => expectLater(
+          send(service),
+          throwsA(
+            isA<BackupException>().having(
+              (e) => e.problem,
+              'problem',
+              BackupProblem.phoneFull,
+            ),
+          ),
+        ),
+        disk,
+      );
+      expect(disk.written, greaterThan(0));
+      expect(phone.temp.listSync(), isEmpty);
+      expect(sends, 0);
+      expect(status.lastBackupAt, isNull);
+    });
+  }
 
   group('round trip', () {
     test('export then import on a fresh phone restores everything', () async {

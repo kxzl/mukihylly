@@ -1719,9 +1719,15 @@ abstract final class Strings {
     'We could not see one clear mug. Try a plain, darker background away from windows, or use the photo as it is.',
   );
 
-  /// The photo file could not be read or written.
+  /// The finished picture could not be saved.
   static String get photoFailed =>
       _t('photoFailed', 'The photo could not be saved. Please try again.');
+
+  /// The photo file could not be read.
+  static String get photoUnreadable => _t(
+    'photoUnreadable',
+    'The photo could not be read. Please take it again.',
+  );
 
   /// Label of the picture preview, for a screen reader.
   static String get photoPreviewLabel =>

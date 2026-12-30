@@ -413,6 +413,7 @@ const Map<String, String> stringsSv = {
   'photoCutoutFailed': 'Muggen kunde inte klippas ut ur det här fotot. Ta om det eller använd det som det är.',
   'photoRefused': 'Vi kunde inte se en tydlig mugg. Prova en enfärgad, mörkare bakgrund långt från fönster, eller använd fotot som det är.',
   'photoFailed': 'Fotot kunde inte sparas. Försök igen.',
+  'photoUnreadable': 'Fotot kunde inte läsas. Ta om det.',
   'photoPreviewLabel': 'Förhandsvisning av ditt foto',
   'overviewAbout': 'ca {amount}',
   'overviewFromGuide': 'Grov uppskattning för {fromGuide} av {owned}',

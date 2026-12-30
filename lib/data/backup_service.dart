@@ -55,9 +55,13 @@ class BackupException implements Exception {
 }
 
 /// True when [error] says that the phone has no space left (`ENOSPC`, the same
-/// number on Android and iPhone).
-bool isPhoneFull(Object error) =>
-    error is FileSystemException && error.osError?.errorCode == 28;
+/// number on Android and iPhone), also when that error is inside another one.
+bool isPhoneFull(Object error) => switch (error) {
+  FileSystemException() => error.osError?.errorCode == 28,
+  BackupException() => error.problem == BackupProblem.phoneFull,
+  AsyncError() => isPhoneFull(error.error),
+  _ => false,
+};
 
 /// What a backup file holds, shown before anything is replaced.
 class BackupPreview {

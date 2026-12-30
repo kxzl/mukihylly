@@ -5,6 +5,7 @@ import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../data/backup_service.dart';
 import '../../data/photo_pipeline.dart';
 import '../../data/photo_store.dart';
 import '../../logic/subject_segmenter.dart';
@@ -24,7 +25,7 @@ import 'settings/printed_panel.dart';
 
 /// The "my photo" flow for one owned mug: the guided camera, then the cutout
 /// and the normalized picture with a short working state, then a preview with
-/// Keep and Retake. If the cutout is unavailable or refused, the choice is
+/// Keep and Retake (with the reason on top after a failed save). If the cutout is unavailable or refused, the choice is
 /// Retake or "Use the photo as it is" (a centre-cropped square, no cutout, no
 /// shadow). A good cutout is baked into the style C paper cut-out (margin,
 /// pencil edge, flat shadow), or, when that cannot be done, the print-card
@@ -62,6 +63,9 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
   /// print-card cutout, or the photo as it is).
   Uint8List? _png;
   bool _cutout = false;
+
+  /// Why the last save of this picture failed, shown on the preview.
+  String? _saveProblem;
 
   /// Why the user is asked to choose, for [_Step.choice].
   String _message = '';
@@ -213,6 +217,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     }
     _png = null;
     _cutout = false;
+    _saveProblem = null;
     _shot = File(path);
     services.diagnostics?.event('photo taken');
     await _process();
@@ -274,7 +279,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
       });
     } catch (e) {
       services.diagnostics?.event('as-is failed: $e');
-      if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
+      if (mounted) _choose(Strings.photoUnreadable, canUseAsIs: false);
     }
   }
 
@@ -290,7 +295,10 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     final png = _png;
     if (services == null || png == null) return;
     final store = CollectionScope.storeOf(context);
-    setState(() => _step = _Step.saving);
+    setState(() {
+      _saveProblem = null;
+      _step = _Step.saving;
+    });
     try {
       // The file, the entry and the removal of the old format (a PNG before
       // this one was WebP) happen under the lock of the mug, in this order:
@@ -317,7 +325,15 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
       if (path == null) throw StateError('the mug is no longer owned');
     } catch (e) {
       services.diagnostics?.event('save failed: $e');
-      if (mounted) _choose(Strings.photoFailed, canUseAsIs: false);
+      // The picture stays, so that Keep can be tried again.
+      if (mounted) {
+        setState(() {
+          _saveProblem = isPhoneFull(e)
+              ? Strings.phoneFull
+              : Strings.photoFailed;
+          _step = _Step.preview;
+        });
+      }
       return;
     }
     services.diagnostics?.event('saved ${widget.mugId}');
@@ -362,6 +378,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
       _Step.preview => _Preview(
         png: _png!,
         cutout: _cutout,
+        problem: _saveProblem,
         onKeep: _keep,
         onRetake: _retake,
       ),
@@ -415,6 +432,30 @@ class _Working extends StatelessWidget {
   }
 }
 
+/// What went wrong, read out by a screen reader when it appears.
+class _Message extends StatelessWidget {
+  const _Message(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: PrintedPanel(
+        tint: PencilTint.lamp,
+        padding: const EdgeInsets.all(AppSpacing.l),
+        child: Text(
+          message,
+          key: const ValueKey('photo-message'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ),
+    );
+  }
+}
+
 class _Choice extends StatelessWidget {
   const _Choice({
     required this.message,
@@ -447,16 +488,7 @@ class _Choice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.l,
         children: [
-          PrintedPanel(
-            tint: PencilTint.lamp,
-            padding: const EdgeInsets.all(AppSpacing.l),
-            child: Text(
-              message,
-              key: const ValueKey('photo-message'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ),
+          _Message(message),
           // Retaking is the main tap; the photo as it is is the other way.
           if (!asIsFirst) retake,
           if (onUseAsIs != null)
@@ -479,12 +511,16 @@ class _Preview extends StatelessWidget {
   const _Preview({
     required this.png,
     required this.cutout,
+    required this.problem,
     required this.onKeep,
     required this.onRetake,
   });
 
   final Uint8List png;
   final bool cutout;
+
+  /// Why the picture was not saved, or null.
+  final String? problem;
   final VoidCallback onKeep;
   final VoidCallback onRetake;
 
@@ -519,6 +555,8 @@ class _Preview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.l,
         children: [
+          // On top, where it is seen without scrolling.
+          if (problem case final String message) _Message(message),
           Center(
             child: PencilCard(
               carriesText: false,

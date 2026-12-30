@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
@@ -11,6 +12,7 @@ import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/data/photo_encoder.dart';
 import 'package:mukihylly/data/photo_janitor.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
@@ -113,10 +115,11 @@ class World {
     Map<String, CollectionEntry>? entries,
     this.diagnostics,
     CollectionStore? store,
+    PhotoEncoder? encoder,
   }) : docs = Directory.systemTemp.createTempSync('docs'),
        cameraDir = Directory.systemTemp.createTempSync('camera'),
        store = store ?? fakeCollection(entries: entries ?? {'alpha': owned()}) {
-    photos = PhotoStore(docs);
+    photos = PhotoStore(docs, encoder: encoder);
     this.pipeline = pipeline ?? FakePipeline();
     services = CaptureServices(
       photos: photos,
@@ -254,6 +257,29 @@ class _StuckSegmenter extends FakeSegmenter {
   }
 }
 
+/// Fails the first save with [error]; later saves keep the PNG.
+class _FailsOnce extends PhotoEncoder {
+  _FailsOnce(this.error);
+
+  final Object error;
+  bool failed = false;
+
+  @override
+  Future<Uint8List?> encodeWebp(Uint8List png) async {
+    if (failed) return null;
+    failed = true;
+    throw error;
+  }
+}
+
+class _Unreadable extends FakePipeline {
+  _Unreadable() : super(result: const PhotoTimedOut());
+
+  @override
+  Future<Uint8List> useAsItIs(File photo) async =>
+      throw const FileSystemException('cannot read');
+}
+
 class _LockedStore extends CollectionStore {
   _LockedStore()
     : super(
@@ -353,6 +379,86 @@ void main() {
       expect(find.text(Strings.photoCutoutSlow), findsOneWidget);
       expect(retake, findsOneWidget);
       expect(asIs, findsOneWidget);
+    });
+  });
+
+  group('a save that fails', () {
+    const full = FileSystemException(
+      'write failed',
+      '',
+      OSError('No space left on device', 28),
+    );
+
+    for (final (name, error, message) in [
+      ('once', const FileSystemException('no'), () => Strings.photoFailed),
+      ('on a full phone', full, () => Strings.phoneFull),
+      (
+        'with a wrapped full phone',
+        AsyncError(full, StackTrace.empty),
+        () => Strings.phoneFull,
+      ),
+    ]) {
+      testWidgets('$name keeps the picture for another Keep', (tester) async {
+        final world = await pumpDetail(
+          tester,
+          'alpha',
+          world: World(
+            encoder: _FailsOnce(error),
+            entries: {
+              'alpha': CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+                photo: 'photos/alpha.png',
+              ),
+            },
+          ),
+        );
+        final old = File('${world.docs.path}/photos/alpha.png')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([1, 2, 3]);
+        await takePhoto(tester);
+        Uint8List shown() =>
+            (tester
+                        .widget<MugImage>(
+                          find.byKey(const ValueKey('photo-preview')),
+                        )
+                        .image
+                    as MemoryImage)
+                .bytes;
+        final picture = shown();
+
+        await tester.tap(keep);
+        await settleReal(tester, find.text(message()));
+
+        expect(find.text(message()), findsOneWidget);
+        expect(
+          tester.getSemantics(find.text(message())),
+          isSemantics(isLiveRegion: true),
+        );
+        expect(shown(), same(picture));
+        expect(keep, findsOneWidget);
+        expect(retake, findsOneWidget);
+        expect(old.readAsBytesSync(), [1, 2, 3]);
+
+        await tester.ensureVisible(keep);
+        await tester.pumpAndSettle();
+        await keepIt(tester, world);
+
+        expect(old.readAsBytesSync(), picture);
+      });
+    }
+
+    testWidgets('is not what an unreadable photo says', (tester) async {
+      await pumpDetail(tester, 'alpha', world: World(pipeline: _Unreadable()));
+      await takePhoto(tester);
+
+      await tester.tap(asIs);
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.photoUnreadable), findsOneWidget);
+      expect(find.text(Strings.photoFailed), findsNothing);
+      expect(retake, findsOneWidget);
+      expect(keep, findsNothing);
     });
   });
 

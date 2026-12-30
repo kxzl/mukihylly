@@ -47,6 +47,7 @@ Future<FakeCameraGateway> _open(
   String? name,
   String renamed = 'alpha',
   Size phone = _phone,
+  Set<String> owned = const {},
 }) async {
   tester.view
     ..physicalSize = phone * 2
@@ -63,7 +64,7 @@ Future<FakeCameraGateway> _open(
     MukihyllyApp(
       repository: fakeRepository(catalog: _catalog(name, renamed)),
       collection: fakeCollection(
-        entries: {},
+        entries: {for (final id in owned) id: base.owned()},
         settings: AppSettings(uiSize: size, language: language),
       ),
       capture: CaptureServices(
@@ -126,21 +127,6 @@ void _expectReachable(WidgetTester tester, Finder finder) {
   expect(finder.hitTestable(), findsOneWidget, reason: '$finder is covered');
 }
 
-/// The whole of [finder] shows without scrolling the card. (A picture that is
-/// still being decoded takes no taps, so its place is checked.)
-void _expectInView(WidgetTester tester, Finder finder) {
-  final view = tester.getRect(
-    find.ancestor(of: finder, matching: find.byType(SingleChildScrollView)),
-  );
-  final rect = tester.getRect(finder);
-  expect(rect.height, greaterThan(60), reason: '$finder is squeezed');
-  expect(
-    view.expandToInclude(rect),
-    view,
-    reason: '$finder needs scrolling: $rect in $view',
-  );
-}
-
 /// No word of [finder] is cut off.
 void _expectWhole(WidgetTester tester, Finder finder) {
   for (final element
@@ -181,15 +167,16 @@ Future<void> _feedFrom(
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-/// Adds Alpha with "Yes", so the Undo chip is up, then shows a second mug: its
-/// question is on screen.
-Future<FakeCameraGateway> _secondQuestion(
+/// Adds Alpha from the strip, so the Undo chip is up, then shows a second mug:
+/// its strip is on screen, under the chip.
+Future<FakeCameraGateway> _secondStrip(
   WidgetTester tester, {
   required UiSize size,
   required double font,
   String language = 'en',
   String? name,
   Size phone = _phone,
+  Set<String> owned = const {},
 }) async {
   var id = 'alpha';
   _script(() => live.matched(live.strict(id)));
@@ -201,19 +188,37 @@ Future<FakeCameraGateway> _secondQuestion(
     name: name,
     renamed: 'gamma',
     phone: phone,
+    owned: owned,
   );
   await _feed(tester, camera, 2000);
-  await tester.tap(_key('scan-confirm-yes'));
+  await _pickTile(tester, 'alpha');
+  id = 'gamma';
+  await _feedFrom(tester, camera, 6000, 6000);
+  // One more frame, so the glyph warm-up is not the one on the screen.
+  await tester.pump(const Duration(milliseconds: 50));
+  expect(_key('scan-strip-gamma'), findsOneWidget);
+  return camera;
+}
+
+/// Taps [id] in the strip and waits for the Undo chip.
+Future<void> _pickTile(WidgetTester tester, String id) async {
+  await tester.ensureVisible(_key('scan-strip-$id'));
+  await tester.pumpAndSettle();
+  await tester.tap(_key('scan-strip-$id'));
   await tester.pump();
   await pumpUntil(
     tester,
     () => _key('scan-undo-chip').evaluate().isNotEmpty,
     reason: 'the Undo chip',
   );
-  id = 'gamma';
-  await _feedFrom(tester, camera, 6000, 6000);
-  expect(_key('scan-confirm'), findsOneWidget);
-  return camera;
+}
+
+/// Opens "More" from the strip.
+Future<void> _openMore(WidgetTester tester) async {
+  await tester.ensureVisible(_key('scan-more'));
+  await tester.pumpAndSettle();
+  await tester.tap(_key('scan-more'));
+  await tester.pumpAndSettle();
 }
 
 /// The whole of [finder] shows in the scrolling part it is in, or on the
@@ -230,6 +235,27 @@ void _expectShows(WidgetTester tester, Finder finder) {
     view,
     reason: '$finder needs scrolling: $rect in $view',
   );
+}
+
+/// The whole of [finder], picture and full name, can be brought into view:
+/// at once, or its top and its bottom by scrolling.
+Future<void> _expectAllReachable(WidgetTester tester, Finder finder) async {
+  _expectWhole(tester, finder);
+  Rect view() => tester.getRect(
+    find.ancestor(of: finder, matching: find.byType(SingleChildScrollView)),
+  );
+  final element = tester.element(finder);
+  for (final end in [0.0, 1.0]) {
+    await Scrollable.ensureVisible(element, alignment: end);
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(finder);
+    final at = end == 0 ? rect.top : rect.bottom;
+    expect(
+      at,
+      inInclusiveRange(view().top - 0.5, view().bottom + 0.5),
+      reason: '$finder cannot be scrolled to its ${end == 0 ? 'top' : 'end'}',
+    );
+  }
 }
 
 /// Every text on the screen is whole: not cut, and no word broken in two.
@@ -294,42 +320,36 @@ void main() {
       for (final width in [320.0, 360.0, 411.0]) {
         for (final language in ['en', 'nb', 'fi', 'sv']) {
           testWidgets('${width.toInt()}, ${size.name}, font $font, $language: '
-              'the question and the likely mugs read whole', (tester) async {
+              'the likely mugs and the list read whole, an owned one too', (
+            tester,
+          ) async {
             addTearDown(() => L10n.setLanguage('en'));
-            await _secondQuestion(
+            await _secondStrip(
               tester,
               size: size,
               font: font,
               language: language,
               phone: Size(width, _phone.height),
+              owned: {'gamma'},
+            );
+            expect(
+              find.descendant(
+                of: _key('scan-strip-gamma'),
+                matching: find.text(Strings.youHaveIt),
+              ),
+              findsOneWidget,
             );
             _expectReads(tester);
-            // With very large text the count gives its line to the question
-            // and to the likely mugs.
-            void expectCount() {
-              if (_veryLarge(size, font, width)) {
-                expect(_key('scan-count'), findsNothing);
-              } else {
-                _expectCountReads(tester, size, font);
-              }
+            // With very large text the count gives its line to the likely
+            // mugs.
+            if (_veryLarge(size, font, width)) {
+              expect(_key('scan-count'), findsNothing);
+            } else {
+              _expectCountReads(tester, size, font);
             }
-
-            expectCount();
-            if (AppConfig.catalogPictures) {
-              final labels = [
-                for (final text in [
-                  Strings.scanConfirmYours,
-                  Strings.scanConfirmCatalog,
-                ])
-                  tester.getRect(find.text(text)),
-              ];
-              expect(labels[1].left - labels[0].right, greaterThanOrEqualTo(4));
-            }
-            await tester.tap(_key('scan-confirm-no'));
-            await tester.pumpAndSettle();
-            expect(_key('scan-undo-chip'), findsOneWidget);
-            _expectReads(tester);
-            expectCount();
+            await _openMore(tester);
+            await _scrollTo(tester, _key('scan-own'));
+            _expectWhole(tester, _key('scan-own'));
             expect(tester.takeException(), isNull);
             await tester.pump(const Duration(seconds: 30));
           });
@@ -344,13 +364,11 @@ void main() {
       for (final width in [320.0, 360.0, 411.0]) {
         for (final language in ['en', 'nb', 'fi', 'sv']) {
           for (final name in [null, harbour]) {
-            testWidgets('compare ${width.toInt()}, ${size.name}, font $font, '
-                '$language, ${name == null ? 'short' : 'long'} name: both '
-                'pictures, the name and the answers show at once', (
-              tester,
-            ) async {
+            testWidgets('second mug ${width.toInt()}, ${size.name}, font '
+                '$font, $language, ${name == null ? 'short' : 'long'} name: '
+                'the first likely mug shows at once', (tester) async {
               addTearDown(() => L10n.setLanguage('en'));
-              await _secondQuestion(
+              await _secondStrip(
                 tester,
                 size: size,
                 font: font,
@@ -358,28 +376,14 @@ void main() {
                 name: name,
                 phone: Size(width, _phone.height),
               );
-              _expectShows(tester, find.text(name ?? 'Gamma Mug'));
-              for (final key in [
-                'yours',
-                if (AppConfig.catalogPictures) 'catalog',
-              ]) {
-                final picture = _key('scan-confirm-$key');
-                _expectShows(tester, picture);
-                // On the screen, so with the size step counted.
-                expect(
-                  tester.getRect(picture).height,
-                  greaterThanOrEqualTo(87.9),
-                );
-              }
-              for (final key in ['yes', 'no']) {
-                _expectReachable(tester, _key('scan-confirm-$key'));
-              }
-              _expectReads(tester);
-              expect(tester.takeException(), isNull);
-              await tester.tap(_key('scan-confirm-no'));
-              await tester.pumpAndSettle();
-              _expectShows(tester, _key('scan-strip-beta'));
+              final first = _key('scan-strip-gamma');
               expect(base.undo.hitTestable(), findsOneWidget);
+              _expectReads(tester);
+              if (name == null) {
+                _expectShows(tester, first);
+              } else {
+                await _expectAllReachable(tester, first);
+              }
               expect(tester.takeException(), isNull);
               await tester.pump(const Duration(seconds: 30));
             });
@@ -405,13 +409,7 @@ void main() {
             phone: Size(width, _phone.height),
           );
           await _feed(tester, camera, 2000);
-          await tester.tap(_key('scan-confirm-yes'));
-          await tester.pump();
-          await pumpUntil(
-            tester,
-            () => _key('scan-undo-chip').evaluate().isNotEmpty,
-            reason: 'the Undo chip',
-          );
+          await _pickTile(tester, 'alpha');
           _expectReads(tester);
           _expectCountReads(tester, size, 1);
           expect(base.undo.hitTestable(), findsOneWidget);
@@ -462,13 +460,7 @@ void main() {
         expect(close.hitTestable(), findsOneWidget);
         expect(base.done.hitTestable(), findsOneWidget);
         await _feed(tester, camera, 2000);
-        await tester.tap(_key('scan-confirm-yes'));
-        await tester.pump();
-        await pumpUntil(
-          tester,
-          () => _key('scan-undo-chip').evaluate().isNotEmpty,
-          reason: 'the Undo chip',
-        );
+        await _pickTile(tester, 'alpha');
         whole();
         expect(_key('scan-count').hitTestable(), findsOneWidget);
         expect(close.hitTestable(), findsOneWidget);
@@ -485,10 +477,11 @@ void main() {
     for (final width in [320.0, 360.0]) {
       for (final language in ['en', 'fi']) {
         testWidgets('second mug, ${size.name}, font $font, ${width.toInt()}, '
-            '$language: the Undo chip covers neither the question nor the '
-            'likely mugs', (tester) async {
+            '$language: the Undo chip covers none of the likely mugs', (
+          tester,
+        ) async {
           addTearDown(() => L10n.setLanguage('en'));
-          await _secondQuestion(
+          await _secondStrip(
             tester,
             size: size,
             font: font,
@@ -496,15 +489,6 @@ void main() {
             phone: Size(width, _phone.height),
           );
           final chip = _key('scan-undo-chip');
-          expect(chip, findsNothing, reason: 'the chip over the question');
-          for (final key in ['yes', 'no']) {
-            _expectReachable(tester, _key('scan-confirm-$key'));
-          }
-          await _scrollTo(tester, _key('scan-confirm-own'));
-          // Held, not run out, however long the question stays.
-          await tester.pump(const Duration(seconds: 30));
-          await tester.tap(_key('scan-confirm-no'));
-          await tester.pumpAndSettle();
           expect(chip, findsOneWidget);
           // One scroll holds the chip and the likely mugs, so neither lies on
           // the other.
@@ -520,7 +504,7 @@ void main() {
           expect(tester.getSize(list).height, greaterThanOrEqualTo(80));
           expect(base.shutter.hitTestable(), findsOneWidget);
           await _scrollTo(tester, base.gallery);
-          for (final key in ['scan-strip-beta', 'scan-search']) {
+          for (final key in ['scan-strip-gamma', 'scan-search']) {
             await tester.ensureVisible(_key(key));
             await tester.pumpAndSettle();
             expect(_key(key).hitTestable(), findsOneWidget);
@@ -539,9 +523,7 @@ void main() {
     testWidgets('the Undo chip is away while $list is open, and comes back', (
       tester,
     ) async {
-      await _secondQuestion(tester, size: UiSize.extraLarge, font: 1);
-      await tester.tap(_key('scan-confirm-no'));
-      await tester.pumpAndSettle();
+      await _secondStrip(tester, size: UiSize.extraLarge, font: 1);
       await tester.ensureVisible(_key(list));
       await tester.pumpAndSettle();
       await tester.tap(_key(list));
@@ -564,43 +546,30 @@ void main() {
     ('Extra large', UiSize.extraLarge, 1.0),
     ('Extra large, font 2.0', UiSize.extraLarge, 2.0),
   ]) {
-    testWidgets('$name: with no catalog pictures only the own one is shown', (
-      tester,
-    ) async {
-      AppConfig.debugCatalogPictures = false;
-      addTearDown(() => AppConfig.debugCatalogPictures = null);
-      _script(live.always(live.matched(live.strict('alpha'))));
-      final camera = await _open(tester, size: size, font: font);
-      await _feed(tester, camera, 2000);
-      for (final key in ['yes', 'no']) {
-        _expectReachable(tester, _key('scan-confirm-$key'));
-        _expectWhole(tester, _key('scan-confirm-$key'));
-      }
-      _expectInView(tester, _key('scan-confirm-yours'));
-      expect(_key('scan-confirm-catalog'), findsNothing);
-      expect(find.text(Strings.scanConfirmCatalog), findsNothing);
-      await _scrollTo(tester, _key('scan-confirm-own'));
-      _expectWhole(tester, _key('scan-confirm-own'));
-    });
-
-    testWidgets('$name: the question fits, the answers always show', (
-      tester,
-    ) async {
-      _script(live.always(live.matched(live.strict('alpha'))));
-      final camera = await _open(tester, size: size, font: font);
-      await _feed(tester, camera, 2000);
-      for (final key in ['yes', 'no']) {
-        _expectReachable(tester, _key('scan-confirm-$key'));
-        _expectWhole(tester, _key('scan-confirm-$key'));
-      }
-      _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
-      _expectInView(tester, _key('scan-confirm-yours'));
-      if (AppConfig.catalogPictures) {
-        _expectInView(tester, _key('scan-confirm-catalog'));
-      }
-      await _scrollTo(tester, _key('scan-confirm-own'));
-      _expectWhole(tester, _key('scan-confirm-own'));
-    });
+    for (final pictures in [true, false]) {
+      testWidgets('$name: the sure strip and its list fit (catalog pictures: '
+          '$pictures)', (tester) async {
+        AppConfig.debugCatalogPictures = pictures;
+        addTearDown(() => AppConfig.debugCatalogPictures = null);
+        _script(live.always(live.matched(live.strict('alpha'))));
+        final camera = await _open(tester, size: size, font: font);
+        await _feed(tester, camera, 2000);
+        _expectShows(tester, _key('scan-strip-alpha'));
+        _expectClearOfBar(tester, _key('scan-strip-alpha'));
+        _expectReachable(tester, base.shutter);
+        _expectReachable(tester, base.gallery);
+        for (final key in ['scan-more', 'scan-again', 'scan-search']) {
+          await _scrollTo(tester, _key(key));
+          _expectWhole(tester, _key(key));
+        }
+        await _openMore(tester);
+        await _scrollTo(tester, _key('scan-own'));
+        _expectWhole(tester, _key('scan-own'));
+        await _scrollTo(tester, _key('scan-choice-alpha'));
+        _expectReachable(tester, _key('scan-none'));
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('$name: the likely mugs and the search fit', (tester) async {
       _script(live.always(live.matched(base.unsure(['alpha', 'beta']))));
@@ -675,61 +644,20 @@ void main() {
     });
   }
 
-  // The answer depends on the name, so all of it shows at once.
   for (final language in ['en', 'nb', 'fi', 'sv']) {
-    testWidgets(
-      'Extra large, $language: a three-line name needs no scrolling',
-      (tester) async {
-        addTearDown(() => L10n.setLanguage('en'));
-        _script(live.always(live.matched(live.strict('alpha'))));
-        final camera = await _open(
-          tester,
-          language: language,
-          name: 'Sunny Midsummer Preparations on the Frozen Lighthouse Shore',
-        );
-        await _feed(tester, camera, 2000);
-        final name = find.text(
-          'Sunny Midsummer Preparations on the Frozen Lighthouse Shore',
-        );
-        final paragraph = tester.renderObject<RenderParagraph>(
-          find.descendant(of: name, matching: find.byType(RichText)),
-        );
-        final lines = paragraph
-            .getBoxesForSelection(
-              TextSelection(
-                baseOffset: 0,
-                extentOffset: paragraph.text.toPlainText().length,
-              ),
-            )
-            .map((box) => box.top)
-            .toSet()
-            .length;
-        expect(lines, 3);
-        final view = tester.getRect(
-          find.ancestor(of: name, matching: find.byType(SingleChildScrollView)),
-        );
-        expect(view.expandToInclude(tester.getRect(name)), view);
-        for (final key in ['yes', 'no']) {
-          _expectReachable(tester, _key('scan-confirm-$key'));
-          _expectWhole(tester, _key('scan-confirm-$key'));
-        }
-        _expectClearOfBar(tester, find.text(Strings.scanConfirmTitle));
-        // Side by side, and then each word on one line.
-        expect(
-          tester.getTopLeft(_key('scan-confirm-yes')).dy,
-          tester.getTopLeft(_key('scan-confirm-no')).dy,
-        );
-        for (final answer in [Strings.scanConfirmYes, Strings.scanConfirmNo]) {
-          expect(
-            tester.getSize(find.text(answer)).height,
-            lessThan(tester.getSize(name).height / 2),
-            reason: '$answer wraps',
-          );
-        }
-        await _scrollTo(tester, _key('scan-confirm-own'));
-        _expectWhole(tester, _key('scan-confirm-own'));
-      },
-    );
+    testWidgets('Extra large, $language: a long name is whole in the strip', (
+      tester,
+    ) async {
+      addTearDown(() => L10n.setLanguage('en'));
+      const long =
+          'Sunny Midsummer Preparations on the Frozen Lighthouse Shore';
+      _script(live.always(live.matched(live.strict('alpha'))));
+      final camera = await _open(tester, language: language, name: long);
+      await _feed(tester, camera, 2000);
+      _expectWhole(tester, _key('scan-strip-alpha'));
+      await _scrollTo(tester, _key('scan-strip-alpha'));
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final language in ['en', 'nb', 'fi', 'sv']) {
@@ -761,13 +689,7 @@ void main() {
     _script(live.always(live.matched(live.strict('alpha'))));
     final camera = await _open(tester, font: 2);
     await _feed(tester, camera, 2000);
-    await tester.tap(_key('scan-confirm-yes'));
-    await tester.pump();
-    await pumpUntil(
-      tester,
-      () => _key('scan-undo-chip').evaluate().isNotEmpty,
-      reason: 'the Undo chip',
-    );
+    await _pickTile(tester, 'alpha');
     _expectReachable(tester, base.undo);
     _expectWhole(tester, _key('scan-undo-chip'));
     _expectClearOfBar(tester, _key('scan-undo-chip'));
@@ -775,18 +697,22 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
-  testWidgets('the small text under the pictures and names is 16', (
-    tester,
-  ) async {
+  testWidgets('the small text under the pictures is 16', (tester) async {
     _script(live.always(live.matched(live.strict('alpha'))));
-    final camera = await _open(tester, size: UiSize.normal);
+    final camera = await _open(tester, size: UiSize.normal, owned: {'alpha'});
     await _feed(tester, camera, 2000);
-    for (final text in [
-      Strings.scanConfirmYours,
-      if (AppConfig.catalogPictures) Strings.scanConfirmCatalog,
-    ]) {
+    for (final text in ['Alpha Mug', Strings.youHaveIt]) {
+      final words = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.descendant(
+            of: _key('scan-strip-alpha'),
+            matching: find.text(text),
+          ),
+          matching: find.byType(RichText),
+        ),
+      );
       expect(
-        tester.widget<Text>(find.text(text)).style!.fontSize,
+        words.text.style!.fontSize,
         greaterThanOrEqualTo(AppTextSizes.word),
       );
     }

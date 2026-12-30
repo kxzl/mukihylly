@@ -46,14 +46,14 @@ The app is a small pop-up book, drawn in pencil. My mugs, Missing and Overview a
 ## Show a mug to the camera
 
 At a flea market and not sure if you have that one? Hold your phone in front of it. The app
-suggests which mug it is and tells you if you already have it. You answer yes or no, and nothing is added before you
+shows the three likeliest mugs and says which you already have. You tap the right one, and nothing is added before you
 do. The camera needs one download first. After that it works on your phone, and your pictures are not sent anywhere.
 
 <div align="center">
 <table>
 <tr>
-<td align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/camera.webp"><img src="docs/readme/add.webp" width="270" alt="Animation: Add a mug, then the camera, a picture of a mug, the answer Yes, and the new mug stands on the shelf"></picture><br><sub>From the table to the shelf</sub></td>
-<td align="center" valign="top"><img src="docs/readme/camera.webp" width="270" alt="The camera asks: Is this the right mug? It shows your mug next to the catalog picture, with the name, the year and buttons for yes and no"><br><sub>You always decide</sub></td>
+<td align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/camera.webp"><img src="docs/readme/add.webp" width="270" alt="Animation: Add a mug, then the camera, a picture of a mug, the pick, and the new mug stands on the shelf"></picture><br><sub>From the table to the shelf</sub></td>
+<td align="center" valign="top"><img src="docs/readme/camera.webp" width="270" alt="The camera suggests which mug it is, with the catalog picture, the name and the year, and you decide"><br><sub>You always decide</sub></td>
 </tr>
 </table>
 </div>

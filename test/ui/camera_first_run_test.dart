@@ -151,7 +151,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.scanPhotoWaits), findsNothing);
     expect(rig.pipeline.squares, [false]);
-    expect(live.confirm, findsOneWidget);
+    expect(find.byKey(const ValueKey('scan-sheet')), findsOneWidget);
   });
 
   testWidgets('a look that finds the model missing says getting ready', (

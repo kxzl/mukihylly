@@ -44,13 +44,14 @@ void main() {
     );
   });
 
-  group('suggested price on the confirm card', () {
-    testWidgets('shows the catalog range when the mug has one', (tester) async {
+  group('suggested price of a sure look', () {
+    testWidgets('is in More when the mug has one', (tester) async {
       final rig = await live.openLive(tester, [
         live.always(live.matched(base.sure('gamma'))),
       ]);
       await rig.feed(tester, 1600);
-      expect(live.confirm, findsOneWidget);
+      await tester.tap(live.more);
+      await tester.pumpAndSettle();
       expect(find.text(gammaPrice), findsOneWidget);
     });
 
@@ -59,7 +60,9 @@ void main() {
         live.always(live.matched(base.sure('alpha'))),
       ]);
       await rig.feed(tester, 1600);
-      expect(live.confirm, findsOneWidget);
+      await tester.tap(live.more);
+      await tester.pumpAndSettle();
+      expect(base.choice('alpha'), findsOneWidget);
       expect(find.textContaining(Strings.scanPrice('')), findsNothing);
     });
   });

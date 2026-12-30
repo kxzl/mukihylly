@@ -1891,32 +1891,9 @@ abstract final class Strings {
   /// Pill on the scan screen after a mug was dealt with, while it is still in the outline.
   static String get scanNext => _t('scanNext', 'Show the next mug');
 
-  /// Title of the card that asks the user to confirm the mug the scan found.
-  static String get scanConfirmTitle =>
-      _t('scanConfirmTitle', 'Is this the right mug?');
-
-  /// What a screen reader says when that card opens: the question with the
-  /// mug's name.
-  static String scanConfirmSpoken(String name) =>
-      _f('scanConfirmSpoken', 'Is this {name}?', {'name': name});
-
-  /// Button on that card: add the mug.
-  static String get scanConfirmYes => _t('scanConfirmYes', 'Yes, add');
-
-  /// Button on that card: it is not this mug; shows the other likely mugs.
-  static String get scanConfirmNo => _t('scanConfirmNo', 'No');
-
-  /// The optional extra on the "Is this the right mug?" card: add the mug
-  /// with the user's own picture instead of the catalog one.
-  static String get scanConfirmOwn =>
-      _t('scanConfirmOwn', 'Add with my own photo');
-
-  /// Label under the user's own cut-out on the confirm card.
-  static String get scanConfirmYours => _t('scanConfirmYours', 'Your mug');
-
-  /// Label under the catalog picture on the confirm card.
-  static String get scanConfirmCatalog =>
-      _t('scanConfirmCatalog', 'In the catalog');
+  /// Tick box over the list of likely mugs: a tap then adds the mug with the
+  /// user's own picture instead of the catalog one.
+  static String get scanOwnPhoto => _t('scanOwnPhoto', 'Add with my own photo');
 
   /// The catalog's rough price of a scanned mug, under its name. [price] is
   /// text such as "€30 to €40".

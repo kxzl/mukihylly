@@ -67,7 +67,10 @@ CollectionEntry wished() =>
     CollectionEntry(mark: Mark.wishlist, added: DateTime(2026, 12, 1));
 
 MatchResult sure(String id) => MatchResult(
-  top: [MatchCandidate(id, 0.97), const MatchCandidate('beta', 0.5)],
+  top: [
+    MatchCandidate(id, 0.97),
+    MatchCandidate(id == 'beta' ? 'delta' : 'beta', 0.5),
+  ],
   autoAdd: true,
 );
 
@@ -215,21 +218,20 @@ void _phone(WidgetTester tester) {
 }
 
 /// Taps the shutter and waits for the scan to finish (real file work too).
-Future<void> shoot(WidgetTester tester, {bool sayYes = true}) async {
+Future<void> shoot(WidgetTester tester) async {
   await tester.tap(shutter);
   await tester.pump();
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 30)),
   );
   await tester.pumpAndSettle();
-  if (sayYes) await answerYes(tester);
 }
 
-/// Answers "Is this the right mug?" with Yes, if the card is up.
-Future<void> answerYes(WidgetTester tester) async {
-  final yes = find.byKey(const ValueKey('scan-confirm-yes'));
-  if (yes.evaluate().isEmpty) return;
-  await tester.tap(yes);
+/// Taps the first mug of the list of likely mugs, if the list is up.
+Future<void> pickTop(WidgetTester tester) async {
+  final rows = find.byWidgetPredicate(_isChoice);
+  if (rows.evaluate().isEmpty) return;
+  await tester.tap(rows.first);
   await tester.pump();
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 30)),
@@ -241,14 +243,15 @@ Future<void> answerYes(WidgetTester tester) async {
 /// its photo saved) and the frame is drawn.
 Future<void> waitCount(WidgetTester tester, int n) async {
   final count = find.text(Strings.scanCount(n));
-  final yes = find.byKey(const ValueKey('scan-confirm-yes'));
-  // A gallery photo may still be on its way to the question.
+  // A gallery photo may still be on its way to the list.
   await pumpUntil(
     tester,
-    () => count.evaluate().isNotEmpty || yes.evaluate().isNotEmpty,
-    reason: 'the question or the count to read $n',
+    () =>
+        count.evaluate().isNotEmpty ||
+        find.byWidgetPredicate(_isChoice).evaluate().isNotEmpty,
+    reason: 'the list or the count to read $n',
   );
-  await answerYes(tester);
+  await pickTop(tester);
   await pumpUntil(
     tester,
     () => count.evaluate().isNotEmpty,
@@ -335,6 +338,7 @@ void main() {
       );
 
       await shoot(tester);
+      await pickTop(tester);
       await pumpUntil(
         tester,
         () => find.text(Strings.collectionReadOnly).evaluate().isNotEmpty,
@@ -575,6 +579,7 @@ void main() {
         entries: {'alpha': owned(duplicates: 1, photo: 'photos/alpha.png')},
       );
       await shoot(tester);
+      await pickTop(tester);
 
       expect(find.text(Strings.scanHaveTitle('Alpha Mug')), findsOneWidget);
       expectAnswers(
@@ -615,6 +620,7 @@ void main() {
         entries: {'alpha': owned()},
       );
       await shoot(tester);
+      await pickTop(tester);
       await tester.tap(find.text(Strings.scanHaveNo));
       await tester.pumpAndSettle();
 
@@ -775,7 +781,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
       expect(w.pipeline.squares, [false]);
-      expect(find.byKey(const ValueKey('scan-confirm')), findsOneWidget);
+      expect(sheet, findsOneWidget);
       expect(w.discarded, [w.picked!.path]);
     });
 

@@ -23,12 +23,11 @@ class ScanDecision {
 
   final ScanPill pill;
 
-  /// Set once: the same mug passed the matcher's auto-add rule on enough
-  /// analysed frames in a row. The screen then asks "is this the mug?" (or adds
-  /// it, when the owner chose automatic adds), and the mug is in cool-down.
+  /// Set once, on the look that made the app sure of this mug: [strip] then
+  /// shows at once, with this mug first.
   final String? sureId;
 
-  /// The mugs of the "unsure" strip (best first, up to 3), or none.
+  /// The mugs of the strip (best first, up to 3), or none.
   final List<String> strip;
 }
 
@@ -36,30 +35,27 @@ class ScanDecision {
 /// look at a frame is fed in with the time it was taken, and the answer says
 /// what to show and whether a mug is sure.
 ///
-/// - Ask first (owner, 2026-12-21): a mug is sure, and the app asks "Is this
-///   the right mug?", as soon as one look passes the one-look rule
+/// - List first (owner, 2026-12-30): a mug is sure, and the strip of that
+///   look's top 3 shows at once, as soon as one look passes the one-look rule
 ///   ([oneLookScore], [oneLookMargin] ahead of the second mug), or the same
 ///   top mug passes the run rule ([askScore], [askMargin]) on [needed] looks
 ///   in a row, or one look passes the matcher's strict auto-add rule. A look
-///   lifted by the user's own reference ([MatchCandidate.personal]) asks on
+///   lifted by the user's own reference ([MatchCandidate.personal]) is sure on
 ///   one look at [personalAskScore] and [personalAskMargin]; its catalog score
-///   ([MatchCandidate.catalogScore]) still asks by the catalog's own rules. A
-///   moving or blurry frame starts no look but does not
-///   break the run; an empty outline does. "No" on the question shows the
-///   strip without that mug, and later looks go on without it ([refuse]); an
-///   automatic add (setting) happens only for a
-///   frame that passed the strict rule (the scan screen checks it).
+///   ([MatchCandidate.catalogScore]) still counts by the catalog's own rules.
+///   A moving or blurry frame starts no look but does not break the run; an
+///   empty outline does. Nothing is ever added without a tap.
 /// - The margin is to the second mug, twins included: two near twins (the
-///   same print in two sizes) never ask; the strip shows both.
+///   same print in two sizes) are never sure; the strip shows both.
 /// - After a mug was dealt with it is blocked until the outline has been empty,
 ///   or has shown another mug, for [awayMs] without the mug between.
 /// - With no sure mug, the same top mug at [stripScore] or more on [needed]
 ///   looks in a row, at least [unsureMs] after the first, puts that look's
 ///   top 3 in the strip. Until then nothing is shown: no changing guesses.
-///   The strip is then frozen (owner, 2026-12-19: a finger over the mug made
-///   it change many times a second); the scan screen stops looking until the
-///   user picks, asks for more, or scans again ([pause]). Only an empty
-///   outline for [stripGoneMs] clears it here.
+///   A strip, sure or not, is frozen (owner, 2026-12-19: a finger over the
+///   mug made it change many times a second); the scan screen stops looking
+///   until the user picks, asks for more, or scans again ([pause]). Only an
+///   empty outline for [stripGoneMs] clears it here.
 class ScanDecider {
   ScanDecider({
     this.needed = defaultNeeded,
@@ -235,18 +231,29 @@ class ScanDecider {
   /// older than that is stale (the mug may be gone) and is dropped.
   int _lastBadAt = -1;
 
-  /// The mugs the user said "No" to while this one is in the outline: never
-  /// asked about or shown again until the outline has been empty, or has shown
+  /// The mugs turned down ([refuse]) while this one is in the outline: never
+  /// sure of or shown first again until the outline has been empty, or has shown
   /// another mug, for [awayMs]; the scan goes on with the other candidates.
   final Set<String> _refused = {};
+
+  /// What the camera read this mug as, when the user said it is another one
+  /// ([dealtWith]): blocked with it.
+  String? _read;
+
+  /// The empty frames and looks led by another mug since the last look at the
+  /// blocked one or at [_read].
+  int _otherRun = 0;
 
   /// True when the phone has a reference of the blocked mug: a look at it is
   /// then clear, and an unclear one is more likely the next mug.
   bool _taught = false;
   List<String> _strip = const [];
+
+  /// The mug the newest sure strip came for.
+  String? _sureOf;
   ScanPill _pill = ScanPill.fit;
 
-  /// True when one look is enough to ask about its top mug: the one-look
+  /// True when one look is enough to be sure of its top mug: the one-look
   /// rule, the own-reference rule, or the matcher's strict rule.
   bool asksOnOneLook(MatchResult result) {
     if (result.top.isEmpty) return false;
@@ -310,6 +317,7 @@ class ScanDecider {
     final since = _emptySince ??= at;
     if (at - since >= stripGoneMs) _strip = const [];
     _noteAway(at);
+    _noteOther();
     _pill = ScanPill.fit;
     return _decision();
   }
@@ -323,7 +331,9 @@ class ScanDecider {
     _emptySince = null;
     final seen = result.top.first;
     var unclear = false;
-    if (seen.mugId == _blocked || _refused.contains(seen.mugId)) {
+    if (seen.mugId == _blocked ||
+        seen.mugId == _read ||
+        _refused.contains(seen.mugId)) {
       final since = _awaySince;
       if (since != null && at - since >= awayMs) {
         _free();
@@ -336,6 +346,9 @@ class ScanDecider {
             seen.mugId == _blocked &&
             seen.score - _best(result.top.skip(1)) < stillMargin;
         if (!unclear) _awaySince = null;
+        if (seen.mugId == _read || seen.mugId == _blocked && !unclear) {
+          _otherRun = 0;
+        }
         if (!unclear && !_refused.contains(seen.mugId)) {
           // Still the mug that was just dealt with.
           _streakId = null;
@@ -348,9 +361,10 @@ class ScanDecider {
       }
     } else {
       _noteAway(at);
+      _noteOther();
     }
-    // A mug the user said "No" to is left out: the look goes on with the next
-    // ones, so "Scan again" always leads to a card or a strip.
+    // A mug that was turned down is left out: the look goes on with the next
+    // ones, so it always leads to a strip.
     final others = _refused.isEmpty && !unclear
         ? result.top
         : [
@@ -392,15 +406,16 @@ class ScanDecider {
       _streakId = null;
       _streak = 0;
     }
-    if (sure != null) {
-      _blocked = sure;
-      _taught = false;
-      _awaySince = null;
+    // Sure: the strip comes now, without the wait of the unsure rule. It is
+    // not dealt with yet: the user says which of the three it is.
+    // Said once: the strip that came for this mug stands.
+    if (sure != null && (_strip.isEmpty || _sureOf != sure)) {
+      _sureOf = sure;
       _streakId = null;
       _streak = 0;
       _steadySince = null;
-      _strip = const [];
-      _pill = ScanPill.done;
+      _strip = [for (final c in list.take(3)) c.mugId];
+      _pill = ScanPill.looking;
       return _decision(sureId: sure);
     }
     _pill = ScanPill.looking;
@@ -414,7 +429,8 @@ class ScanDecider {
         if (list.length > 1 && margin < askMargin) list[1].mugId,
       };
       final same =
-          // After a "No" any two looks do: the user has seen guesses already.
+          // With a mug turned down any two looks do: the user has seen
+          // guesses already.
           (_refused.isNotEmpty && _unsureId != null) ||
           _unsureId == id ||
           (_unsurePair.length == 2 &&
@@ -430,8 +446,8 @@ class ScanDecider {
       _nearSince = null;
       _nearRun = 0;
     }
-    // A look that counts toward the question never brings the strip: the
-    // strip stops the live loop, so the look that would ask never ran
+    // A look that counts toward the run never brings the unsure strip: the
+    // strip stops the live loop, so the look that would be sure never ran
     // (review of #157). A run that is still building waits for its look.
     final near =
         mine &&
@@ -450,27 +466,52 @@ class ScanDecider {
         !holding &&
         _unsureRun >= stripLooks &&
         at - _steadySince! >= unsureMs) {
+      _sureOf = null;
       _strip = [for (final c in list.take(3)) c.mugId];
     }
     return _decision();
   }
 
-  /// The user turned [mugId] down ("No", or Undo): it is not asked about
-  /// again, the pill does not say it was dealt with, and the next looks go on
-  /// without it.
+  /// [mugId] is not what is in the outline ("Scan again", "None of these"):
+  /// like [refuse], but the mug that was dealt with stays blocked, as [mugId]
+  /// may be a misread look of it.
+  void turnDown(String mugId) {
+    _refused.add(mugId);
+    _awaySince = null;
+  }
+
+  /// A phone that learned the pick tells the two mugs apart once the outline
+  /// has shown something else: [needed] times, as one missed or misread look
+  /// of the same mug must not bring its strip back.
+  void _noteOther() {
+    if (!_taught || _read == null) return;
+    if (++_otherRun >= needed) _read = null;
+  }
+
+  /// [mugId] is turned down (Undo, or a mug the catalog does not have): the
+  /// app is not sure of it again, the pill does not say it was dealt with, and
+  /// the next looks go on without it.
   void refuse(String mugId) {
+    if (_blocked != mugId) _taught = false;
     _blocked = mugId;
+    _read = null;
     _refused.add(mugId);
     _awaySince = null;
     if (_pill == ScanPill.done) _pill = ScanPill.fit;
   }
 
   /// The user said which mug this is (a pick in the strip, the search or a
-  /// list, or a photo): [mugId] is in cool-down like a mug the app was sure
-  /// of, so it is not asked about again while it stays in the outline.
-  /// [taught]: the phone has a reference of this look ([stillMargin]).
-  void dealtWith(String mugId, {bool taught = false}) {
+  /// list, or a photo): [mugId] is in cool-down, so it is not offered again
+  /// while it stays in the outline. [taught]: the phone has a reference of
+  /// this look ([stillMargin]). [read]: the mug the app was sure the camera
+  /// saw, when the user picked another one. It is blocked with [mugId]: the
+  /// phone's new reference leads only when far enough ahead. A phone that was
+  /// [taught] lets [read] go once the outline was empty or showed another mug
+  /// ([_noteOther]), so a real [read] that comes next is not left out.
+  void dealtWith(String mugId, {bool taught = false, String? read}) {
     _blocked = mugId;
+    _read = read == mugId ? null : read;
+    _otherRun = 0;
     _taught = taught;
     _refused.clear();
     _awaySince = null;
@@ -505,6 +546,7 @@ class ScanDecider {
 
   void _free() {
     _blocked = null;
+    _read = null;
     _taught = false;
     _refused.clear();
     _awaySince = null;

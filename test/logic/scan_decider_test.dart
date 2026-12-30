@@ -242,7 +242,7 @@ void main() {
         final d = ScanDecider();
         expect(d.matched(0, look('a', 0.76, 'b', 0.7)).strip, isEmpty);
         final second = d.matched(1100, look('a', 0.76, 'b', 0.7));
-        expect(second.strip, isEmpty);
+        expect(second.strip, ['a', 'b']);
         expect(second.sureId, 'a');
       });
 
@@ -384,8 +384,17 @@ void main() {
 
     test('one frame that passes the strict rule asks at once', () {
       final d = ScanDecider();
-      expect(d.matched(0, strict('a')).sureId, 'a');
-      expect(d.blocked, 'a');
+      final r = d.matched(0, strict('a'));
+      expect(r.sureId, 'a');
+      expect(r.strip, ['a', 'x']);
+    });
+
+    test('shows that look\'s top 3 at once, best first', () {
+      final r = ScanDecider().matched(0, sure('a', ['b', 'c', 'd']));
+      expect(r.strip, isEmpty, reason: 'one look of the run');
+      final d = ScanDecider()..matched(0, sure('a', ['b', 'c', 'd']));
+      final second = d.matched(300, sure('a', ['b', 'c', 'd']));
+      expect(second.strip, ['a', 'b', 'c']);
     });
 
     test('is not there after one hit', () {
@@ -414,10 +423,12 @@ void main() {
       expect(e.matched(800, sure('a')).sureId, isNull);
     });
 
-    test('says so once, then the mug is in cool-down', () {
+    test('is in cool-down once the user has picked it, not before', () {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       expect(d.matched(400, sure('a')).sureId, 'a');
+      expect(d.blocked, isNull);
+      d.dealtWith('a');
       expect(d.blocked, 'a');
       for (var t = 800; t < 6000; t += 400) {
         final r = d.matched(t, sure('a'));
@@ -432,6 +443,7 @@ void main() {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       d.matched(400, sure('a'));
+      d.dealtWith('a');
       return d;
     }
 
@@ -558,7 +570,9 @@ void main() {
       expect(d.unsteady().pill, ScanPill.hold);
       expect(d.matched(400, unsure('a')).pill, ScanPill.looking);
       d.matched(800, sure('a'));
-      expect(d.matched(1200, sure('a')).pill, ScanPill.done);
+      expect(d.matched(1200, sure('a')).pill, ScanPill.looking);
+      d.dealtWith('a');
+      expect(d.matched(1600, sure('a')).pill, ScanPill.done);
     });
 
     test('an empty result list is an empty outline', () {
@@ -586,6 +600,7 @@ void main() {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       expect(d.matched(400, sure('a')).sureId, 'a');
+      d.dealtWith('a');
       d.empty(1000);
       d.empty(2000);
       d.empty(2600);
@@ -716,7 +731,9 @@ void main() {
     test('stays blocked but the pill does not say it was dealt with', () {
       final d = ScanDecider();
       d.matched(0, sure('a'));
-      expect(d.matched(400, sure('a')).pill, ScanPill.done);
+      d.matched(400, sure('a'));
+      d.dealtWith('a');
+      expect(d.matched(600, sure('a')).pill, ScanPill.done);
       d.refuse('a');
       final next = d.matched(800, sure('a'));
       expect(next.sureId, isNull);
@@ -786,7 +803,82 @@ void main() {
       final d = ScanDecider();
       d.matched(0, sure('a'));
       d.matched(400, sure('a'));
+      d.dealtWith('a');
       expect(d.matched(800, sure('a')).pill, ScanPill.done);
+    });
+  });
+
+  group('the user picked another mug than the app was sure of', () {
+    test('both stay dealt with while the camera reads the first', () {
+      final d = ScanDecider()..dealtWith('b', read: 'a');
+      for (var t = 0; t < 6000; t += 300) {
+        final r = d.matched(t, t.isEven ? strict('a') : strict('b'));
+        expect(r.sureId, isNull, reason: 'at $t');
+        expect(r.pill, ScanPill.done);
+      }
+      d.empty(7000);
+      d.empty(8600);
+      expect(d.matched(9000, strict('a')).sureId, 'a');
+    });
+
+    test('a third mug is not held back, and a turn down forgets the first', () {
+      final d = ScanDecider()..dealtWith('b', read: 'a');
+      expect(d.matched(0, strict('c')).sureId, 'c');
+      final e = ScanDecider()..dealtWith('b', read: 'a');
+      e.refuse('b');
+      expect(e.matched(0, strict('a')).sureId, 'a');
+    });
+  });
+
+  group('a phone that learned the pick', () {
+    MatchResult top(List<(String, double)> mugs) => MatchResult(
+      top: [for (final (id, s) in mugs) MatchCandidate(id, s)],
+      autoAdd: false,
+    );
+
+    ScanDecider picked() =>
+        ScanDecider()..dealtWith('b', taught: true, read: 'a');
+
+    test('one empty frame or other mug does not let the sure mug go', () {
+      for (final blip in [
+        (ScanDecider d) => d.empty(300),
+        (ScanDecider d) => d.matched(300, top([('c', 0.6)])),
+      ]) {
+        final d = picked();
+        blip(d);
+        expect(d.matched(600, strict('a')).pill, ScanPill.done);
+        // The count starts over.
+        blip(d);
+        expect(d.matched(900, strict('a')).pill, ScanPill.done);
+      }
+    });
+
+    test('two do, and the picked mug stays dealt with', () {
+      final d = picked()
+        ..empty(300)
+        ..empty(700);
+      expect(d.matched(1100, strict('b')).pill, ScanPill.done);
+      final e = picked()
+        ..empty(300)
+        ..empty(700);
+      expect(e.matched(1100, strict('a')).sureId, 'a');
+    });
+
+    test('turning a mug down keeps the one dealt with', () {
+      final d = picked()..turnDown('c');
+      expect(d.blocked, 'b');
+      expect(d.refused, {'c'});
+      expect(d.matched(0, strict('b')).pill, ScanPill.done);
+    });
+
+    test('a turn down of another mug forgets that the blocked one was '
+        'taught', () {
+      final d = picked()..refuse('c');
+      // Barely ahead: only a taught mug reads as "not it" then.
+      expect(
+        d.matched(0, top([('c', 0.92), ('d', 0.91), ('e', 0.5)])).sureId,
+        'd',
+      );
     });
   });
 }

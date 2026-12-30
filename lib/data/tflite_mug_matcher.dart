@@ -237,11 +237,12 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
 
   /// Changes the references file one change at a time: read, [change], write
   /// to a temp file and rename it into place. Never throws.
-  Future<void> _changeRefs(PersonalRefs Function(PersonalRefs) change) {
+  /// True when the changed file was written.
+  Future<bool> _changeRefs(PersonalRefs Function(PersonalRefs) change) {
     // Under a lock of the photo folder, so a restore never moves the file
     // between the read and the write.
     final photos = PhotoStore(_vectors.parent.parent);
-    Future<void> write() async {
+    Future<bool> write() async {
       try {
         final file = _refsFile;
         final dims = MugFeatures.dims;
@@ -256,8 +257,10 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
         final tmp = File('${file.path}.tmp');
         await tmp.writeAsBytes(next.encode(), flush: true);
         await tmp.rename(file.path);
+        return true;
       } catch (e) {
         debugPrint('recognition: own reference not saved ($e)');
+        return false;
       }
     }
 
@@ -275,8 +278,17 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
       _changeRefs((r) => r.remove(mugId, vector));
 
   @override
-  Future<void> forget(String mugId, Float32List look) =>
-      _changeRefs((r) => r.removeNearest(mugId, look));
+  Future<Float32List?> forget(String mugId, Float32List look) async {
+    Float32List? gone;
+    final written = await _changeRefs((r) {
+      final next = r.removeNearest(mugId, look);
+      if (!identical(next, r)) {
+        gone = r.entries.firstWhere((e) => !next.entries.contains(e)).$2;
+      }
+      return next;
+    });
+    return written ? gone : null;
+  }
 
   @override
   Future<void> dispose() async {

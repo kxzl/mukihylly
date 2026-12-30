@@ -104,7 +104,7 @@ void main() {
       }
     });
 
-    testWidgets('$size: the camera shows its whole outline, and its question '
+    testWidgets('$size: the camera shows its whole outline, and its list '
         'stands in the middle', (tester) async {
       await open(tester, size, AppRoutes.shelf);
       await openCamera(tester);
@@ -115,7 +115,7 @@ void main() {
         isFalse,
       );
       await shoot(tester);
-      final card = tester.getRect(find.byKey(const ValueKey('scan-confirm')));
+      final card = tester.getRect(find.byKey(const ValueKey('scan-sheet')));
       expect(card.width, lessThanOrEqualTo(520));
       expect(card.center.dx, moreOrLessEquals(size.width / 2, epsilon: 1));
       await close(tester);
@@ -240,7 +240,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the camera stays open, and its question and photo stay', (
+  testWidgets('the camera stays open, and its list of likely mugs stays', (
     tester,
   ) async {
     final camera = WideCamera(null);
@@ -256,10 +256,10 @@ void main() {
     expect((camera.opens, camera.disposes), (1, 0));
     expect(camera.turns, greaterThan(told));
     await shoot(tester);
-    expect(find.byKey(const ValueKey('scan-confirm')), findsOneWidget);
+    expect(find.byKey(const ValueKey('scan-sheet')), findsOneWidget);
     await fold(tester, _folded);
-    expect(find.byKey(const ValueKey('scan-confirm')), findsOneWidget);
-    expect(find.byKey(const ValueKey('scan-confirm-yours')), findsOneWidget);
+    expect(find.byKey(const ValueKey('scan-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey('scan-own')), findsOneWidget);
     expect((camera.opens, camera.shots), (1, 1));
     await close(tester);
   });

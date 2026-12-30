@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/motion/motion_specs.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
+import 'package:mukihylly/ui/widgets/whole_name.dart';
 
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
@@ -89,8 +91,8 @@ CameraFrame trembled(int atMs) {
 }
 
 /// A live result over the run score but under the one-look score, that does
-/// not pass the strict auto-add rule: it takes two looks in a row to ask
-/// (most live tests are about the run). [strict] is one that asks on the
+/// not pass the strict auto-add rule: it takes two looks in a row to be sure
+/// (most live tests are about the run). [strict] is one that is sure on the
 /// first look.
 MatchResult run(String id) => MatchResult(
   top: [MatchCandidate(id, 0.76), const MatchCandidate('beta', 0.5)],
@@ -169,10 +171,17 @@ class Learner extends base.ScriptedMatcher implements LearningMatcher {
   final log = <String>[];
   final vectors = <Float32List>[];
 
+  /// The reference [forget] drops and gives back.
+  final dropped = Float32List.fromList([9, 9, 9]);
+
+  /// When set, [learn] waits for it (a slow save).
+  Completer<void>? saving;
+
   @override
   Future<void> learn(String mugId, Float32List vector) async {
     log.add('learn $mugId');
     vectors.add(vector);
+    await saving?.future;
   }
 
   @override
@@ -180,8 +189,10 @@ class Learner extends base.ScriptedMatcher implements LearningMatcher {
       log.add('unlearn $mugId');
 
   @override
-  Future<void> forget(String mugId, Float32List look) async =>
-      log.add('forget $mugId');
+  Future<Float32List?> forget(String mugId, Float32List look) async {
+    log.add('forget $mugId');
+    return dropped;
+  }
 }
 
 class Rig {
@@ -304,10 +315,6 @@ Future<void> letPhotoRun(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-final Finder confirm = find.byKey(const ValueKey('scan-confirm'));
-final Finder yes = find.byKey(const ValueKey('scan-confirm-yes'));
-final Finder no = find.byKey(const ValueKey('scan-confirm-no'));
-final Finder own = find.byKey(const ValueKey('scan-confirm-own'));
 final Finder strip = find.byKey(const ValueKey('scan-strip'));
 final Finder more = find.byKey(const ValueKey('scan-more'));
 final Finder again = find.byKey(const ValueKey('scan-again'));
@@ -315,11 +322,23 @@ final Finder search = find.byKey(const ValueKey('scan-search'));
 final Finder searchSheet = find.byKey(const ValueKey('scan-search-sheet'));
 Finder stripMug(String id) => find.byKey(ValueKey('scan-strip-$id'));
 
-/// Answers the card with Yes and waits for the add.
-Future<void> sayYes(WidgetTester tester, Rig rig, String id) async {
-  await tester.tap(yes);
+final Finder ownToggle = find.byKey(const ValueKey('scan-own'));
+
+/// Taps [id] in the strip and waits for the add.
+Future<void> pick(WidgetTester tester, Rig rig, String id) async {
+  await tester.tap(stripMug(id));
   await tester.pump();
   await pumpUntil(tester, () => rig.store.value.isOwned(id), reason: 'the add');
+}
+
+/// Adds [id] with the user's own picture: More, the tick, the mug.
+Future<void> addOwn(WidgetTester tester, String id) async {
+  await tester.tap(more);
+  await tester.pumpAndSettle();
+  await tester.tap(ownToggle);
+  await tester.pump();
+  await tester.tap(base.choice(id));
+  await tester.pump();
 }
 
 void main() {
@@ -333,54 +352,61 @@ void main() {
       expect(find.text(Strings.scanHint), findsOneWidget);
     });
 
-    testWidgets('two sure frames in a row ask "Is this the right mug?"', (
+    testWidgets('two sure frames in a row show the likely mugs, no card', (
       tester,
     ) async {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       // The first frame only starts the steadiness look.
       await rig.feed(tester, 800);
-      expect(rig.analyzer.calls, greaterThanOrEqualTo(1));
-      expect(confirm, findsNothing);
-      await rig.feed(tester, 800);
-      expect(confirm, findsOneWidget);
-      expect(find.text(Strings.scanConfirmTitle), findsOneWidget);
-      expect(find.text('Alpha Mug'), findsWidgets);
-      // The stream stops while the card is open.
-      expect(rig.camera.streaming, isFalse);
+      expect(rig.analyzer.calls, 1);
+      expect(strip, findsNothing);
+      // The second look, sooner than the unsure strip would come.
+      await rig.feed(tester, 400);
+      expect(rig.analyzer.calls, 2);
+      expect(strip, findsOneWidget);
+      expect(find.text(Strings.scanMaybe), findsOneWidget);
+      expect(stripMug('alpha'), findsOneWidget);
+      // The stream goes on, but nothing is looked at while the strip shows.
+      await rig.feed(tester, 1200);
+      expect(rig.analyzer.calls, 2);
     });
 
-    testWidgets('one sure frame does not ask or add', (tester) async {
+    testWidgets('one look under the one-look rule is not sure yet', (
+      tester,
+    ) async {
       final rig = await openLive(tester, [
         always(matched(run('alpha'))),
         always(matched(base.unsure(['alpha', 'beta']))),
       ]);
-      await rig.feed(tester, 2400);
-      expect(confirm, findsNothing);
+      await rig.feed(tester, 800);
+      expect(strip, findsNothing);
       expect(rig.store.value.entryOf('alpha'), isNull);
     });
 
-    testWidgets('Yes adds the mug with the catalog picture, no bake', (
-      tester,
-    ) async {
-      final rig = await openLive(tester, [always(matched(run('alpha')))]);
-      await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
-      await tester.tap(yes);
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => rig.store.value.isOwned('alpha'),
-        reason: 'the add',
-      );
+    testWidgets('one tap adds with the catalog picture, and the loop goes on '
+        'to the next mug', (tester) async {
+      var next = false;
+      final rig = await openLive(tester, [
+        () => matched(strict(next ? 'gamma' : 'alpha')),
+      ]);
+      await rig.feed(tester, 800);
+      await pick(tester, rig, 'alpha');
       expect(rig.store.value.entryOf('alpha')!.photo, isNull);
       expect(rig.pipeline.baked, 0);
       expect(rig.analyzer.photoCuts, 0);
+      expect(strip, findsNothing);
       expect(base.chip, findsOneWidget);
+      expect(find.text(Strings.scanCount(1)), findsOneWidget);
       expect(rig.camera.streaming, isTrue);
+      // The next mug, with no other tap in between.
+      next = true;
+      await rig.feed(tester, 1200);
+      await pick(tester, rig, 'gamma');
+      expect(find.text(Strings.scanCount(2)), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('the card, the top 5 and the summary use the local name', (
+    testWidgets('the strip, the top 5 and the summary use the local name', (
       tester,
     ) async {
       addTearDown(() => L10n.setLanguage('en'));
@@ -388,11 +414,24 @@ void main() {
         always(matched(run('alpha'))),
       ], language: 'nb');
       await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
-      expect(find.text('Alfakopp'), findsWidgets);
+      // A narrow tile may break the name between syllables.
+      expect(
+        tester
+            .widget<WholeName>(
+              find.descendant(
+                of: stripMug('alpha'),
+                matching: find.byType(WholeName),
+              ),
+            )
+            .name,
+        'Alfakopp',
+      );
+      expect(find.text('Alpha Mug'), findsNothing);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Bekk'), findsWidgets);
       expect(find.text('Alpha Mug'), findsNothing);
-      await tester.tap(yes);
+      await tester.tap(base.choice('alpha'));
       await tester.pump();
       await pumpUntil(
         tester,
@@ -406,13 +445,13 @@ void main() {
       expect(find.text('Alpha Mug'), findsNothing);
     });
 
-    testWidgets('a strict match asks on the first look', (tester) async {
+    testWidgets('a strict match is sure on the first look', (tester) async {
       final rig = await openLive(tester, [always(matched(strict('alpha')))]);
       // The first frame only starts the steadiness look; the next is looked
       // at, and that one look is enough.
       await rig.feed(tester, 800);
       expect(rig.analyzer.calls, 1);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
     });
 
     testWidgets('Add with my own photo keeps the cut-out as a baked photo', (
@@ -420,10 +459,7 @@ void main() {
     ) async {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
-      expect(own, findsOneWidget);
-      await tester.tap(own);
-      await tester.pump();
+      await addOwn(tester, 'alpha');
       await pumpUntil(
         tester,
         () => rig.store.value.entryOf('alpha')?.photo != null,
@@ -433,7 +469,7 @@ void main() {
       expect(entry.mark, Mark.owned);
       expect(entry.photoCutout, isTrue);
       expect(rig.pipeline.baked, 1);
-      expect(confirm, findsNothing);
+      expect(base.sheet, findsNothing);
       expect(base.chip, findsOneWidget);
       expect(find.text(Strings.scanCount(1)), findsOneWidget);
       // The loop runs again.
@@ -442,7 +478,7 @@ void main() {
     });
 
     testWidgets(
-      'the same top mug on three frames asks, even when the auto-add rule '
+      'the same top mug on two frames is sure, even when the auto-add rule '
       'says no',
       (tester) async {
         // Live phone frames scored under the auto-add rule's limits (fitted on
@@ -456,8 +492,8 @@ void main() {
           why: 'margin 0.040 < 0.050',
         );
         final rig = await openLive(tester, [always(matched(close))]);
-        await rig.feed(tester, 1600);
-        expect(confirm, findsOneWidget);
+        await rig.feed(tester, 800);
+        expect(strip, findsOneWidget);
         expect(rig.store.value.entryOf('alpha'), isNull);
       },
     );
@@ -478,10 +514,8 @@ void main() {
       ]);
       rig.analyzer.photo = sharp;
       await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
       expect(rig.analyzer.photoCuts, 0, reason: 'only when asked for');
-      await tester.tap(own);
-      await tester.pump();
+      await addOwn(tester, 'alpha');
       await pumpUntil(
         tester,
         () => rig.store.value.entryOf('alpha')?.photo != null,
@@ -507,8 +541,7 @@ void main() {
         ),
       ]);
       await rig.feed(tester, 1600);
-      await tester.tap(own);
-      await tester.pump();
+      await addOwn(tester, 'alpha');
       await pumpUntil(
         tester,
         () => rig.store.value.entryOf('alpha')?.photo != null,
@@ -540,8 +573,7 @@ void main() {
           ),
         ]);
         await rig.feed(tester, 1600);
-        await tester.tap(own);
-        await tester.pump();
+        await addOwn(tester, 'alpha');
         await pumpUntil(
           tester,
           () => find.text(said).evaluate().isNotEmpty,
@@ -565,141 +597,165 @@ void main() {
       autoAdd: false,
     );
 
-    testWidgets('a clear look asks at once, before any strip', (tester) async {
+    testWidgets('a clear look shows its three likeliest at once, best first', (
+      tester,
+    ) async {
       final rig = await openLive(tester, [always(matched(clear()))]);
       await rig.feed(tester, 800);
       expect(rig.analyzer.calls, 1);
-      expect(confirm, findsOneWidget);
-      expect(strip, findsNothing);
-    });
-
-    testWidgets('No shows the strip of the next three, not the mug turned '
-        'down; the loop waits; Scan again goes on', (tester) async {
-      final rig = await openLive(tester, [always(matched(clear()))]);
-      await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      expect(confirm, findsNothing);
       expect(base.sheet, findsNothing);
       expect(strip, findsOneWidget);
-      expect(find.text(Strings.scanMaybe), findsOneWidget);
-      expect(stripMug('alpha'), findsNothing);
-      for (final id in ['gamma', 'beta', 'delta']) {
-        expect(stripMug(id), findsOneWidget);
-      }
+      expect(stripMug('delta'), findsNothing);
+      double left(String id) => tester.getTopLeft(stripMug(id)).dx;
+      expect(left('alpha'), lessThan(left('gamma')));
+      expect(left('gamma'), lessThan(left('beta')));
       expect(more, findsOneWidget);
+      expect(again, findsOneWidget);
       expect(search, findsOneWidget);
       // Frozen: frames that arrive are not looked at.
-      final calls = rig.analyzer.calls;
       await rig.feed(tester, 1200);
-      expect(rig.analyzer.calls, calls);
-      expect(strip, findsOneWidget);
+      expect(rig.analyzer.calls, 1);
       await tester.tap(again);
       await tester.pumpAndSettle();
       expect(strip, findsNothing);
       expect(rig.store.value.entryOf('alpha'), isNull);
       expect(rig.camera.streaming, isTrue);
-    });
-
-    testWidgets('No, then Scan again on the same mug: the others come up '
-        'again, not a dead end', (tester) async {
-      final rig = await openLive(tester, [always(matched(clear()))]);
-      await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      await tester.tap(again);
-      await tester.pumpAndSettle();
-      expect(strip, findsNothing);
-      await rig.feed(tester, 2400);
-      expect(confirm, findsNothing);
+      // The sure mug is turned down: the others come up.
+      await rig.feed(tester, 4000);
       expect(strip, findsOneWidget);
       expect(stripMug('alpha'), findsNothing);
-      expect(stripMug('gamma'), findsOneWidget);
+    });
+
+    testWidgets('an undone mug is left out until it has been away', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      await pick(tester, rig, 'alpha');
+      await tester.pump();
+      await tester.tap(base.undo);
+      await tester.pumpAndSettle();
+      expect(base.choice('alpha'), findsOneWidget);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 2400);
+      expect(find.text(Strings.scanNext), findsNothing);
+      expect(strip, findsOneWidget);
+      expect(stripMug('alpha'), findsNothing);
       // More leaves it out too.
       await tester.tap(more);
       await tester.pumpAndSettle();
       expect(base.choice('alpha'), findsNothing);
       expect(base.choice('gamma'), findsOneWidget);
-    });
-
-    testWidgets('a "No" is forgotten once the mug has been away: a later '
-        'Undo lists that mug (review L2)', (tester) async {
-      final rig = await openLive(
-        tester,
-        [always(matched(clear()))],
-        matcher: base.ScriptedMatcher([
-          base.unsure(['beta', 'gamma']),
-        ]),
-      );
-      await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      // The shutter takes the strip away.
-      await base.shoot(tester);
       await tester.tap(base.none);
       await tester.pumpAndSettle();
       await rig.feedEmpty(tester, 2400);
       await rig.feed(tester, 1200);
-      expect(confirm, findsOneWidget);
-      await tester.tap(yes);
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => rig.store.value.isOwned('alpha'),
-        reason: 'the add',
-      );
-      await tester.pump();
-      await tester.tap(base.undo);
-      await tester.pumpAndSettle();
-      expect(base.sheet, findsOneWidget);
-      expect(base.choice('alpha'), findsOneWidget);
+      expect(stripMug('alpha'), findsOneWidget);
     });
 
-    testWidgets('a mug picked in the strip after No is added', (tester) async {
-      final rig = await openLive(tester, [always(matched(clear()))]);
-      await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      await tester.tap(stripMug('beta'));
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => rig.store.value.isOwned('beta'),
-        reason: 'the add',
-      );
-      expect(rig.store.value.entryOf('beta')!.photo, isNull);
-      expect(rig.store.value.isOwned('alpha'), isFalse);
-      await tester.pump(const Duration(seconds: 5));
-    });
-
-    testWidgets('More after No lists the top 5 without the mug turned down', (
+    testWidgets('a pick of another mug than the first adds that one', (
       tester,
     ) async {
       final rig = await openLive(tester, [always(matched(clear()))]);
       await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
+      await pick(tester, rig, 'beta');
+      expect(rig.store.value.entryOf('beta')!.photo, isNull);
+      expect(rig.store.value.isOwned('alpha'), isFalse);
+      // The phone learned nothing, and the camera still reads alpha: it is
+      // the mug just handled, so it is not offered again while it stays.
+      await rig.feed(tester, 6000);
+      expect(strip, findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      // Away and back, it is offered again.
+      await rig.feedEmpty(tester, 2400);
+      await rig.feed(tester, 1200);
+      expect(stripMug('alpha'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('More lists the top 5 of a sure look', (tester) async {
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
       await tester.tap(more);
       await tester.pumpAndSettle();
       expect(base.sheet, findsOneWidget);
-      expect(base.choice('alpha'), findsNothing);
-      expect(base.choice('gamma'), findsOneWidget);
+      for (final id in ['alpha', 'gamma', 'beta', 'delta']) {
+        expect(base.choice(id), findsOneWidget);
+      }
       await tester.tap(base.none);
       await tester.pumpAndSettle();
       expect(base.sheet, findsNothing);
       expect(rig.camera.streaming, isTrue);
     });
 
-    testWidgets('Search after No finds any mug by name and adds it', (
+    testWidgets('an owned mug says so in the strip and the list', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
+      final rig = await openLive(
+        tester,
+        [always(matched(clear()))],
+        entries: {'gamma': base.owned()},
+      );
+      await rig.feed(tester, 800);
+      expect(
+        find.descendant(
+          of: stripMug('gamma'),
+          matching: find.text(Strings.youHaveIt),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.youHaveIt), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Gamma Mug, ${Strings.youHaveIt}'),
+        findsOneWidget,
+      );
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: base.choice('gamma'),
+          matching: find.text(Strings.youHaveIt),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the own-photo tick is a 48 dp switch, off each time', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(ownToggle).height, greaterThanOrEqualTo(48));
+      Tristate toggled() => tester
+          .getSemantics(find.bySemanticsLabel(Strings.scanOwnPhoto))
+          .flagsCollection
+          .isToggled;
+      expect(toggled(), Tristate.isFalse);
+      await tester.tap(ownToggle);
+      await tester.pump();
+      expect(toggled(), Tristate.isTrue);
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      // The sure mug was turned down, so the others take the unsure rule.
+      await rig.feed(tester, 4000);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(toggled(), Tristate.isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('Search finds any mug by name and adds it', (tester) async {
       final learner = Learner();
       final rig = await openLive(tester, [
         always(matched(withLook(clear()))),
       ], matcher: learner);
       await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
       await tester.tap(search);
       await tester.pumpAndSettle();
       expect(searchSheet, findsOneWidget);
@@ -760,8 +816,6 @@ void main() {
           }),
         );
         await rig.feed(tester, 800);
-        await tester.tap(no);
-        await tester.pumpAndSettle();
         await tester.tap(search);
         await tester.pumpAndSettle();
         expect(find.text(Strings.findHint), findsOneWidget);
@@ -803,8 +857,6 @@ void main() {
     ) async {
       final rig = await openLive(tester, [always(matched(clear()))]);
       await rig.feed(tester, 800);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
       await tester.tap(search);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('scan-search-back')));
@@ -814,63 +866,58 @@ void main() {
       expect(rig.store.value.entryOf('alpha'), isNull);
     });
 
-    testWidgets('the card is read out with the mug\'s name', (tester) async {
+    testWidgets('the strip is read out, and each mug is a button', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       final rig = await openLive(tester, [always(matched(clear()))]);
       await rig.feed(tester, 800);
-      final question = tester.getSemantics(
-        find.byKey(const ValueKey('scan-confirm-question')),
-      );
-      expect(question.label, Strings.scanConfirmSpoken('Alpha Mug'));
-      expect(question.flagsCollection.isLiveRegion, isTrue);
-      expect(question.flagsCollection.isHeader, isTrue);
+      final title = tester.getSemantics(find.text(Strings.scanMaybe));
+      expect(title.flagsCollection.isLiveRegion, isTrue);
+      expect(find.bySemanticsLabel('Alpha Mug, 2001'), findsOneWidget);
       handle.dispose();
     });
   });
 
-  group('the shutter and the gallery confirm too', () {
-    testWidgets('a sure shot asks first; my own photo keeps the shot', (
+  group('the shutter and the gallery list first too', () {
+    testWidgets('a sure shot lists the mugs; the own photo keeps the shot', (
       tester,
     ) async {
       final w = await base.pumpScan(
         tester,
         matcher: base.ScriptedMatcher([base.sure('alpha')]),
       );
-      await base.shoot(tester, sayYes: false);
-      expect(confirm, findsOneWidget);
-      expect(find.text(Strings.scanConfirmTitle), findsOneWidget);
+      await base.shoot(tester);
+      expect(base.sheet, findsOneWidget);
       expect(w.store.value.entryOf('alpha'), isNull);
-      await tester.tap(own);
+      await tester.tap(ownToggle);
+      await tester.pump();
+      await tester.tap(base.choice('alpha'));
       await tester.pumpAndSettle();
       await base.waitCount(tester, 1);
       expect(w.store.value.isOwned('alpha'), isTrue);
       expect(w.photoFile('alpha'), isTrue);
-      expect(confirm, findsNothing);
+      expect(base.sheet, findsNothing);
       expect(base.chip, findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('No on a shot opens the top 5, and a pick adds it', (
-      tester,
-    ) async {
+    testWidgets('a pick on a shot adds the catalog picture', (tester) async {
       final w = await base.pumpScan(
         tester,
         matcher: base.ScriptedMatcher([base.sure('alpha')]),
       );
-      await base.shoot(tester, sayYes: false);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      expect(confirm, findsNothing);
-      expect(base.sheet, findsOneWidget);
+      await base.shoot(tester);
       await tester.tap(base.choice('beta'));
       await tester.pumpAndSettle();
       await base.waitCount(tester, 1);
       expect(w.store.value.isOwned('beta'), isTrue);
+      expect(w.photoFile('beta'), isFalse);
       expect(w.store.value.entryOf('alpha'), isNull);
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('a sure gallery photo asks first too', (tester) async {
+    testWidgets('a sure gallery photo lists the mugs too', (tester) async {
       final w = await base.pumpScan(
         tester,
         matcher: base.ScriptedMatcher([base.sure('alpha')]),
@@ -878,36 +925,31 @@ void main() {
       w.picked = File('${w.docs.path}/g.jpg')..writeAsBytesSync(tinyPng());
       await tester.tap(base.gallery);
       await letPhotoRun(tester);
-      expect(confirm, findsOneWidget);
-      expect(w.store.value.entryOf('alpha'), isNull);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
       expect(base.sheet, findsOneWidget);
+      expect(w.store.value.entryOf('alpha'), isNull);
       await tester.tap(base.none);
       await tester.pumpAndSettle();
       expect(w.store.value.entryOf('alpha'), isNull);
     });
 
-    testWidgets('an unsure shot still goes straight to the list', (
-      tester,
-    ) async {
+    testWidgets('an unsure shot goes to the list', (tester) async {
       await base.pumpScan(
         tester,
         matcher: base.ScriptedMatcher([
           base.unsure(['beta', 'alpha']),
         ]),
       );
-      await base.shoot(tester, sayYes: false);
-      expect(confirm, findsNothing);
+      await base.shoot(tester);
       expect(base.sheet, findsOneWidget);
     });
   });
 
-  group('nothing is added without a Yes', () {
-    testWidgets('even a strict match asks first', (tester) async {
+  group('nothing is added without a tap', () {
+    testWidgets('even a strict match waits for the tap', (tester) async {
       final rig = await openLive(tester, [always(matched(strict('alpha')))]);
       await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
       expect(rig.store.value.entryOf('alpha'), isNull);
     });
 
@@ -915,7 +957,7 @@ void main() {
         '(review of 0b4eb38)', (tester) async {
       final rig = await openLive(tester, [always(matched(strict('alpha')))]);
       await rig.feed(tester, 1600);
-      await sayYes(tester, rig, 'alpha');
+      await pick(tester, rig, 'alpha');
       await tester.pump();
       await tester.tap(base.undo);
       await tester.pump();
@@ -926,30 +968,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(base.sheet, findsOneWidget);
+      // The camera frame is gone: no own photo from this list.
+      expect(ownToggle, findsNothing);
       expect(rig.camera.streaming, isFalse);
       await tester.tap(base.none);
       await tester.pumpAndSettle();
       expect(rig.camera.streaming, isTrue);
     });
 
-    testWidgets('there is no bake and no second match before Yes', (
+    testWidgets('there is no bake and no second match before the tap', (
       tester,
     ) async {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
       expect(rig.matcher.calls, 0);
       expect(rig.pipeline.baked, 0);
-    });
-
-    testWidgets('it never adds by itself, however long the mug stays', (
-      tester,
-    ) async {
-      final rig = await openLive(tester, [always(matched(run('alpha')))]);
-      await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
-      await tester.pump(const Duration(seconds: 10));
-      expect(rig.store.value.entryOf('alpha'), isNull);
     });
   });
 
@@ -959,15 +993,9 @@ void main() {
     ) async {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       await rig.feed(tester, 1600);
-      await tester.tap(yes);
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => rig.store.value.isOwned('alpha'),
-        reason: 'the add',
-      );
+      await pick(tester, rig, 'alpha');
       await rig.feed(tester, 6000);
-      expect(confirm, findsNothing);
+      expect(strip, findsNothing);
       expect(find.text(Strings.scanNext), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
@@ -978,14 +1006,14 @@ void main() {
       final alpha = matched(strict('alpha'));
       final rig = await openLive(tester, [always(alpha)]);
       await rig.feed(tester, 1600);
-      await sayYes(tester, rig, 'alpha');
+      await pick(tester, rig, 'alpha');
       await tester.pump();
       expect(rig.store.value.entryOf('alpha')!.duplicates, 0);
       // The mug leaves: empty frames for 2 s, then it comes back.
       await rig.feedEmpty(tester, 2000);
       expect(find.text(Strings.scanHint), findsOneWidget);
       await rig.feed(tester, 1600);
-      await tester.tap(yes);
+      await tester.tap(stripMug('alpha'));
       await tester.pump();
       expect(find.text(Strings.scanHaveBody), findsOneWidget);
       expect(find.text(Strings.scanHaveTitle('Alpha Mug')), findsOneWidget);
@@ -1020,9 +1048,9 @@ void main() {
 
       final rig = await openLive(tester, [look]);
       await rig.feed(tester, 1200);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
       final asked = frames.last;
-      await tester.tap(yes);
+      await tester.tap(stripMug('alpha'));
       await tester.pump();
       await pumpUntil(
         tester,
@@ -1047,7 +1075,7 @@ void main() {
       expect(asked.target, isNull);
     });
 
-    testWidgets('the time to the first card starts with the new mug, not with '
+    testWidgets('the time to the first strip starts with the new mug, not with '
         'the one just added', (tester) async {
       final d = CaptureDiagnostics();
       var next = false;
@@ -1057,34 +1085,28 @@ void main() {
       Future<void> realTime(int ms) => tester.runAsync(
         () => Future<void>.delayed(Duration(milliseconds: ms)),
       );
-      int firstCard() => int.parse(
-        RegExp(r'first card at (\d+) ms')
+      int firstStrip() => int.parse(
+        RegExp(r'first strip at (\d+) ms')
             .allMatches(d.events.join('\n'))
             .last
             .group(1)!,
       );
       await rig.feed(tester, 1200);
-      await tester.tap(yes);
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => rig.store.value.isOwned('alpha'),
-        reason: 'the add',
-      );
+      await pick(tester, rig, 'alpha');
       await tester.pumpAndSettle();
       // Alpha still stands there and is looked at for a while.
       await rig.feed(tester, 4000);
       await realTime(3000);
       next = true;
       await rig.feed(tester, 8000);
-      expect(confirm, findsOneWidget);
-      expect(firstCard(), lessThan(3000));
+      expect(strip, findsOneWidget);
+      expect(firstStrip(), lessThan(3000));
       await tester.pump(const Duration(seconds: 5));
     });
 
-    for (final answer in ['yes', 'no', 'list']) {
-      testWidgets('a gallery photo of another mug ($answer) does not bring a '
-          'question about the mug that still stands there', (tester) async {
+    for (final answer in ['sure', 'none', 'unsure']) {
+      testWidgets('a gallery photo of another mug ($answer) does not bring '
+          'back the mug that still stands there', (tester) async {
         final docs = Directory.systemTemp.createTempSync('scan-gallery');
         addTearDown(() => docs.deleteSync(recursive: true));
         final photo = File('${docs.path}/g.jpg')..writeAsBytesSync(tinyPng());
@@ -1092,7 +1114,7 @@ void main() {
           tester,
           [always(matched(strict('alpha')))],
           matcher: base.ScriptedMatcher([
-            if (answer == 'list')
+            if (answer == 'unsure')
               base.unsure(['gamma', 'beta'])
             else
               base.sure('gamma'),
@@ -1100,30 +1122,18 @@ void main() {
           pickPhoto: () async => photo,
         );
         await rig.feed(tester, 1200);
-        await tester.tap(yes);
-        await tester.pump();
-        await pumpUntil(
-          tester,
-          () => rig.store.value.isOwned('alpha'),
-          reason: 'the live add',
-        );
+        await pick(tester, rig, 'alpha');
         await tester.pumpAndSettle();
         await rig.feed(tester, 1600);
-        expect(confirm, findsNothing);
+        expect(strip, findsNothing);
 
         await tester.tap(base.gallery);
         await letPhotoRun(tester);
-        if (answer == 'list') {
-          await tester.tap(base.choice('gamma'));
-        } else {
-          expect(confirm, findsOneWidget);
-          await tester.tap(answer == 'yes' ? yes : no);
-        }
-        await tester.pump();
-        if (answer == 'no') {
-          await tester.pumpAndSettle();
+        if (answer == 'none') {
           await tester.tap(base.none);
         } else {
+          await tester.tap(base.choice('gamma'));
+          await tester.pump();
           await pumpUntil(
             tester,
             () => rig.store.value.isOwned('gamma'),
@@ -1132,7 +1142,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         await rig.feed(tester, 3600);
-        expect(confirm, findsNothing);
+        expect(strip, findsNothing);
         await tester.pump(const Duration(seconds: 5));
       });
     }
@@ -1140,7 +1150,7 @@ void main() {
     testWidgets('a short empty moment does not free the mug', (tester) async {
       final rig = await openLive(tester, [always(matched(strict('alpha')))]);
       await rig.feed(tester, 1600);
-      await sayYes(tester, rig, 'alpha');
+      await pick(tester, rig, 'alpha');
       await rig.feedEmpty(tester, 800);
       await rig.feed(tester, 4000);
       expect(find.text(Strings.scanHaveBody), findsNothing);
@@ -1180,7 +1190,7 @@ void main() {
       final calls = rig.analyzer.calls;
       await rig.feed(tester, 8000);
       expect(rig.analyzer.calls, greaterThan(calls), reason: 'it looks on');
-      expect(confirm, findsNothing);
+      expect(strip, findsNothing);
       expect(find.text(Strings.scanHaveBody), findsNothing);
       expect(find.text(Strings.scanNext), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
@@ -1266,19 +1276,13 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('Yes on a live card keeps the look', (tester) async {
+    testWidgets('a tap on the sure mug keeps the look', (tester) async {
       final learner = Learner();
       final rig = await openLive(tester, [
         always(matched(withLook(run('alpha')))),
       ], matcher: learner);
       await rig.feed(tester, 1600);
-      await tester.tap(yes);
-      await tester.pump();
-      await pumpUntil(
-        tester,
-        () => rig.store.value.isOwned('alpha'),
-        reason: 'the add',
-      );
+      await pick(tester, rig, 'alpha');
       expect(learner.log, ['learn alpha']);
       await tester.pump(const Duration(seconds: 5));
     });
@@ -1293,59 +1297,63 @@ void main() {
       ),
     );
 
-    testWidgets('No on a question that came from an own reference drops that '
-        'reference (review M2)', (tester) async {
+    testWidgets('a pick of another mug, when sure from an own reference, drops '
+        'that reference (review M2)', (tester) async {
       final learner = Learner();
       final rig = await openLive(tester, [
         always(matched(own(0.97))),
       ], matcher: learner);
       await rig.feed(tester, 1200);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      expect(learner.log, ['forget alpha']);
+      await pick(tester, rig, 'beta');
+      expect(learner.log, ['forget alpha', 'learn beta']);
+      await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('No on a catalog question about the second mug keeps its '
-        'reference, when the refused mug still leads by its own', (
-      tester,
-    ) async {
+    testWidgets('a pick in the search does the same', (tester) async {
       final learner = Learner();
-      var second = false;
       final rig = await openLive(tester, [
-        () => matched(
-          withLook(
-            MatchResult(
-              top: [
-                MatchCandidate('alpha', second ? 0.93 : 0.97, personal: true),
-                MatchCandidate('beta', second ? 0.85 : 0.6),
-                const MatchCandidate('gamma', 0.5),
-              ],
-              autoAdd: false,
-            ),
-          ),
-        ),
+        always(matched(own(0.97))),
       ], matcher: learner);
       await rig.feed(tester, 1200);
-      await tester.tap(no);
+      await tester.tap(search);
       await tester.pumpAndSettle();
-      expect(learner.log, ['forget alpha']);
-      second = true;
-      await tester.tap(again);
+      await tester.enterText(
+        find.byKey(const ValueKey('scan-search-field')),
+        'delta',
+      );
       await tester.pumpAndSettle();
-      await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      expect(learner.log, ['forget alpha']);
+      await tester.tap(find.byKey(const ValueKey('scan-search-delta')));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned('delta'),
+        reason: 'the add',
+      );
+      expect(learner.log, ['forget alpha', 'learn delta']);
+      await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('No on a catalog question forgets nothing', (tester) async {
+    testWidgets(
+      'a pick of another mug on a catalog-sure look forgets nothing',
+      (tester) async {
+        final learner = Learner();
+        final rig = await openLive(tester, [
+          always(matched(withLook(run('alpha')))),
+        ], matcher: learner);
+        await rig.feed(tester, 1600);
+        await pick(tester, rig, 'beta');
+        expect(learner.log, ['learn beta']);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets('Scan again forgets nothing', (tester) async {
       final learner = Learner();
       final rig = await openLive(tester, [
-        always(matched(withLook(run('alpha')))),
+        always(matched(own(0.97))),
       ], matcher: learner);
-      await rig.feed(tester, 1600);
-      await tester.tap(no);
+      await rig.feed(tester, 1200);
+      await tester.tap(again);
       await tester.pumpAndSettle();
       expect(learner.log, isEmpty);
     });
@@ -1354,7 +1362,7 @@ void main() {
       (0.96, <String>[]),
       (0.93, ['learn alpha']),
     ]) {
-      testWidgets('Yes on a look at $score of an own reference keeps '
+      testWidgets('a tap on a look at $score of an own reference keeps '
           '${log.isEmpty ? 'no near-copy' : 'the new angle'} (review M3)', (
         tester,
       ) async {
@@ -1363,47 +1371,248 @@ void main() {
           always(matched(own(score))),
         ], matcher: learner);
         await rig.feed(tester, 1200);
-        await tester.tap(yes);
-        await tester.pump();
-        await pumpUntil(
-          tester,
-          () => rig.store.value.isOwned('alpha'),
-          reason: 'the add',
-        );
+        await pick(tester, rig, 'alpha');
         expect(learner.log, log);
         await tester.pump(const Duration(seconds: 5));
       });
     }
 
-    testWidgets('a photo of a mug the phone knows gets the question, not the '
-        'list (review M8)', (tester) async {
-      await openLive(tester, [
-        always(const FrameEmpty(FrameTimings(), 'x')),
-      ], matcher: base.ScriptedMatcher([own(0.9)]));
-      await base.shoot(tester, sayYes: false);
-      expect(confirm, findsOneWidget);
-      expect(base.sheet, findsNothing);
-    });
-
-    testWidgets('a pick in the strip after No keeps the look for the pick', (
-      tester,
-    ) async {
+    testWidgets('a photo sure from an own reference: a pick of another drops '
+        'it (review M8)', (tester) async {
       final learner = Learner();
+      learner.answers[0] = own(0.97);
       final rig = await openLive(tester, [
-        always(matched(withLook(run('alpha')))),
+        always(const FrameEmpty(FrameTimings(), 'x')),
       ], matcher: learner);
-      await rig.feed(tester, 1600);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      await tester.tap(stripMug('beta'));
+      await base.shoot(tester);
+      await tester.tap(base.choice('beta'));
       await tester.pump();
       await pumpUntil(
         tester,
         () => rig.store.value.isOwned('beta'),
-        reason: 'the add of beta',
+        reason: 'the add',
       );
-      expect(learner.log, ['learn beta']);
+      expect(learner.log, ['forget alpha']);
       await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  group('a sure look that was wrong', () {
+    MatchResult clear() => withLook(
+      const MatchResult(
+        top: [
+          MatchCandidate('alpha', 0.9),
+          MatchCandidate('gamma', 0.7),
+          MatchCandidate('beta', 0.65),
+        ],
+        autoAdd: false,
+      ),
+    );
+
+    /// Sure of alpha from the phone's own reference.
+    MatchResult own() => withLook(
+      const MatchResult(
+        top: [
+          MatchCandidate('alpha', 0.97, personal: true),
+          MatchCandidate('beta', 0.6),
+          MatchCandidate('gamma', 0.5),
+        ],
+        autoAdd: false,
+      ),
+    );
+
+    Future<void> undoAdd(WidgetTester tester, Rig rig, String id) async {
+      await tester.tap(base.undo);
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.entryOf(id) == null,
+        reason: 'the undo',
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, Rig rig, String id) async {
+      await tester.tap(base.choice(id));
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => rig.store.value.isOwned(id),
+        reason: 'the add of $id',
+      );
+    }
+
+    testWidgets('Undo keeps the dropped own reference again', (tester) async {
+      final learner = Learner();
+      final rig = await openLive(tester, [
+        always(matched(own())),
+      ], matcher: learner);
+      await rig.feed(tester, 1200);
+      await pick(tester, rig, 'beta');
+      await tester.pump();
+      await undoAdd(tester, rig, 'beta');
+      expect(learner.log, [
+        'forget alpha',
+        'learn beta',
+        'unlearn beta',
+        'learn alpha',
+      ]);
+      expect(learner.vectors.last, same(learner.dropped));
+      await choose(tester, rig, 'alpha');
+      expect(learner.log.where((l) => l == 'forget alpha'), hasLength(1));
+      await tester.pump(const Duration(seconds: 12));
+    });
+
+    testWidgets('a declined copy drops no own reference', (tester) async {
+      final learner = Learner();
+      final rig = await openLive(
+        tester,
+        [always(matched(own()))],
+        entries: {'beta': base.owned()},
+        matcher: learner,
+      );
+      await rig.feed(tester, 1200);
+      await tester.tap(stripMug('beta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.scanHaveNo));
+      await tester.pumpAndSettle();
+      expect(learner.log, isEmpty);
+    });
+
+    testWidgets('Scan again on a still mug leaves the sure mug out', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 4000);
+      expect(strip, findsOneWidget);
+      expect(stripMug('alpha'), findsNothing);
+      // Away and back, it is offered again.
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      await rig.feedEmpty(tester, 2400);
+      await rig.feed(tester, 1200);
+      expect(stripMug('alpha'), findsOneWidget);
+    });
+
+    testWidgets('"None of these" on a still mug leaves the sure mug out', (
+      tester,
+    ) async {
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(base.none);
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 4000);
+      expect(strip, findsOneWidget);
+      expect(stripMug('alpha'), findsNothing);
+    });
+
+    for (final gap in [0, 800]) {
+      testWidgets('the sure mug that was not picked, read again after $gap ms: '
+          'offered after a gap, held back with none', (tester) async {
+        final rig = await openLive(tester, [
+          always(matched(clear())),
+        ], matcher: Learner());
+        await rig.feed(tester, 800);
+        await pick(tester, rig, 'beta');
+        await tester.pump();
+        if (gap > 0) await rig.feedEmpty(tester, gap);
+        await rig.feed(tester, 1600);
+        expect(stripMug('alpha'), gap > 0 ? findsOneWidget : findsNothing);
+        await tester.pump(const Duration(seconds: 12));
+      });
+    }
+
+    testWidgets('nothing is looked at while the pick is being saved, and the '
+        'same mug does not bring the strip back', (tester) async {
+      final learner = Learner()..saving = Completer<void>();
+      var seen = clear();
+      final rig = await openLive(tester, [
+        () => matched(seen),
+      ], matcher: learner);
+      await rig.feed(tester, 800);
+      await pick(tester, rig, 'beta');
+      await tester.pumpAndSettle();
+      final looks = rig.analyzer.calls;
+      await rig.feed(tester, 2000);
+      expect(rig.analyzer.calls, looks);
+      // Saved: the camera reads the same mug as beta now.
+      seen = withLook(run('beta'));
+      learner.saving!.complete();
+      await tester.pumpAndSettle();
+      await rig.feed(tester, 4000);
+      expect(rig.analyzer.calls, greaterThan(looks));
+      expect(strip, findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+    });
+
+    testWidgets('the list after Undo still knows the sure mug', (tester) async {
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      await pick(tester, rig, 'beta');
+      await tester.pump();
+      await undoAdd(tester, rig, 'beta');
+      await choose(tester, rig, 'gamma');
+      // Sure of alpha, the user said gamma, nothing learned: both are dealt
+      // with.
+      await rig.feed(tester, 4000);
+      expect(strip, findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+    });
+
+    testWidgets('Undo with the next mug\'s strip showing only undoes', (
+      tester,
+    ) async {
+      var id = 'alpha';
+      final rig = await openLive(tester, [() => matched(strict(id))]);
+      await rig.feed(tester, 800);
+      await pick(tester, rig, 'alpha');
+      id = 'gamma';
+      await rig.feed(tester, 1200);
+      expect(stripMug('gamma'), findsOneWidget);
+      await undoAdd(tester, rig, 'alpha');
+      expect(base.sheet, findsNothing);
+      expect(stripMug('gamma'), findsOneWidget);
+    });
+
+    testWidgets('the Undo chip stays usable for its whole time while the next '
+        'strip shows', (tester) async {
+      var id = 'alpha';
+      final rig = await openLive(tester, [() => matched(strict(id))]);
+      await rig.feed(tester, 800);
+      await pick(tester, rig, 'alpha');
+      id = 'gamma';
+      await rig.feed(tester, 1200);
+      expect(stripMug('gamma'), findsOneWidget);
+      await tester.pump(MotionSpecs.noteHoldUndo - const Duration(seconds: 1));
+      expect(base.undo.hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(base.chip, findsNothing);
+      expect(stripMug('gamma'), findsOneWidget);
+    });
+
+    testWidgets('the strip shows the year and says the first name', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final rig = await openLive(tester, [always(matched(clear()))]);
+      await rig.feed(tester, 800);
+      expect(
+        find.descendant(of: stripMug('alpha'), matching: find.text('2001')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('${Strings.scanMaybe} Alpha Mug'),
+        findsOneWidget,
+      );
+      handle.dispose();
     });
   });
 
@@ -1597,7 +1806,7 @@ void main() {
       expect(rig.store.value.entries, isEmpty);
     });
 
-    testWidgets('a look that ends after a card opened is dropped', (
+    testWidgets('a look that ends after the strip came is dropped', (
       tester,
     ) async {
       // Looks 1 to 3 are quick and sure; look 4 is slow and would be sure too.
@@ -1609,11 +1818,12 @@ void main() {
         () => late.future,
       ]);
       await rig.feed(tester, 1600);
-      expect(confirm, findsOneWidget);
-      late.complete(matched(run('beta')));
+      expect(strip, findsOneWidget);
+      late.complete(matched(run('gamma')));
       await tester.pump();
-      // Still the first card, for alpha.
-      expect(find.text('Alpha Mug'), findsWidgets);
+      // Still the first strip, for alpha.
+      expect(stripMug('alpha'), findsOneWidget);
+      expect(stripMug('gamma'), findsNothing);
     });
   });
 
@@ -1673,7 +1883,7 @@ void main() {
       done[1].complete(matched(run('alpha')));
       await tester.pump();
       await tester.pump();
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
     });
 
     testWidgets('an empty outline is not looked at and says "Fit a mug"', (
@@ -1694,7 +1904,7 @@ void main() {
       await rig.feed(tester, 3000);
       expect(rig.analyzer.calls, greaterThan(0));
       expect(find.text(Strings.scanHold), findsOneWidget);
-      expect(confirm, findsNothing);
+      expect(strip, findsNothing);
     });
 
     testWidgets('a result with no mug in it says "Fit a mug"', (tester) async {
@@ -1722,7 +1932,7 @@ void main() {
       expect(find.text(Strings.scanHint), findsOneWidget);
     });
 
-    testWidgets('a message gives way to the card', (tester) async {
+    testWidgets('a message gives way to the strip', (tester) async {
       var seen = false;
       final rig = await openLive(tester, [
         () => seen
@@ -1733,9 +1943,9 @@ void main() {
       await base.shoot(tester);
       seen = true;
       await rig.feed(tester, 1200);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
       expect(find.text(Strings.scanRefused), findsNothing);
-      await tester.tap(no);
+      await tester.tap(again);
       await tester.pumpAndSettle();
       expect(find.text(Strings.scanRefused), findsNothing);
     });
@@ -1754,7 +1964,7 @@ void main() {
       expect(rig.camera.streaming, isTrue);
       expect(find.byKey(const ValueKey('scan-find')), findsOneWidget);
       await rig.feed(tester, 1200);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
     });
   });
 
@@ -1827,7 +2037,7 @@ void main() {
       there = true;
       await tester.pump(const Duration(seconds: 6));
       await rig.feed(tester, 1200);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
     });
 
     testWidgets('the app coming back tries it again', (tester) async {
@@ -1843,7 +2053,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       await rig.feed(tester, 1200);
-      expect(confirm, findsOneWidget);
+      expect(strip, findsOneWidget);
     });
   });
 
@@ -1882,13 +2092,7 @@ void main() {
       (tester) async {
         final rig = await openLive(tester, [always(matched(run('alpha')))]);
         await rig.feed(tester, 1600);
-        await tester.tap(yes);
-        await tester.pump();
-        await pumpUntil(
-          tester,
-          () => rig.store.value.isOwned('alpha'),
-          reason: 'the add',
-        );
+        await pick(tester, rig, 'alpha');
         await tester.pump(const Duration(seconds: 5));
         await rig.feed(tester, 1000);
         final before = rig.analyzer.calls;
@@ -1924,8 +2128,7 @@ void main() {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       rig.pipeline.bakeDelay = const Duration(milliseconds: 300);
       await rig.feed(tester, 1600);
-      await tester.tap(own);
-      await tester.pump();
+      await addOwn(tester, 'alpha');
       await tester.pump(const Duration(milliseconds: 50));
       final close = find.byTooltip(Strings.captureClose);
       await tester.tap(close);
@@ -1945,8 +2148,7 @@ void main() {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       rig.pipeline.bakeDelay = const Duration(seconds: 8);
       await rig.feed(tester, 1600);
-      await tester.tap(own);
-      await tester.pump();
+      await addOwn(tester, 'alpha');
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(base.done);
       await tester.pump(const Duration(seconds: 5));
@@ -1962,8 +2164,7 @@ void main() {
       final rig = await openLive(tester, [always(matched(run('alpha')))]);
       rig.pipeline.bakeDelay = const Duration(milliseconds: 300);
       await rig.feed(tester, 1600);
-      await tester.tap(own);
-      await tester.pump();
+      await addOwn(tester, 'alpha');
       await tester.pump(const Duration(milliseconds: 50));
       await tester.binding.handlePopRoute();
       await tester.pump();
@@ -1978,7 +2179,7 @@ void main() {
 
   group('the stream and the busy screen', () {
     testWidgets(
-      'Yes on an owned mug does not restart the stream behind the question',
+      'a tap on an owned mug does not restart the stream behind the question',
       (tester) async {
         final rig = await openLive(
           tester,
@@ -1986,9 +2187,8 @@ void main() {
           entries: {'alpha': base.owned()},
         );
         await rig.feed(tester, 1600);
-        expect(confirm, findsOneWidget);
         expect(rig.camera.frameStarts, 1);
-        await tester.tap(yes);
+        await tester.tap(stripMug('alpha'));
         await tester.pumpAndSettle();
         expect(find.text(Strings.scanHaveBody), findsOneWidget);
         expect(rig.camera.frameStarts, 1);
@@ -2074,14 +2274,18 @@ void main() {
   });
 
   group('odd answers', () {
-    testWidgets('a mug that is not in the catalog is skipped with no card', (
+    testWidgets('a sure mug that is not in the catalog is skipped', (
       tester,
     ) async {
       final rig = await openLive(tester, [
         always(matched(run('not-in-the-catalog'))),
       ]);
-      await rig.feed(tester, 2400);
-      expect(confirm, findsNothing);
+      await rig.feed(tester, 800);
+      expect(rig.analyzer.calls, greaterThan(0));
+      await rig.feed(tester, 400);
+      expect(strip, findsNothing);
+      await rig.feed(tester, 1200);
+      expect(stripMug('not-in-the-catalog'), findsNothing);
       expect(tester.takeException(), isNull);
       expect(find.text(Strings.scanNext), findsNothing);
     });
@@ -2094,25 +2298,10 @@ void main() {
           always(const FrameFailed(FrameTimings(), 'x')),
           always(matched(run('alpha'))),
         ]);
-        await rig.feed(tester, 2000);
-        expect(confirm, findsOneWidget);
+        await rig.feed(tester, 1600);
+        expect(strip, findsOneWidget);
       },
     );
-
-    testWidgets('after No the pill does not say a mug was added', (
-      tester,
-    ) async {
-      final rig = await openLive(tester, [always(matched(run('alpha')))]);
-      await rig.feed(tester, 1600);
-      await tester.tap(no);
-      await tester.pumpAndSettle();
-      await tester.tap(again);
-      await tester.pumpAndSettle();
-      await rig.feed(tester, 2400);
-      expect(find.text(Strings.scanNext), findsNothing);
-      // Not a dead end either: the other candidate comes up.
-      expect(strip, findsOneWidget);
-    });
   });
 
   group('with the real analyzer', () {
@@ -2140,7 +2329,7 @@ void main() {
     }
 
     testWidgets(
-      'frames go through the worker, the cut and the match to the card',
+      'frames go through the worker, the cut and the match to the strip',
       (tester) async {
         final rig = await openLive(
           tester,
@@ -2158,9 +2347,9 @@ void main() {
         );
         final clock = Stopwatch()..start();
         var at = 0;
-        while (confirm.evaluate().isEmpty) {
+        while (strip.evaluate().isEmpty) {
           if (clock.elapsed > const Duration(seconds: 40)) {
-            throw TestFailure('No card after the real analysis.');
+            throw TestFailure('No strip after the real analysis.');
           }
           at += 400;
           rig.camera.emit(mugOnWhite(at));
@@ -2170,12 +2359,10 @@ void main() {
           );
           await tester.pump();
         }
-        // The scripted matcher passes the strict rule: one look asks.
+        // The scripted matcher passes the strict rule: one look is enough.
         expect(rig.matcher.calls, greaterThanOrEqualTo(1));
         expect(find.text('Alpha Mug'), findsWidgets);
         // Leaving while a look may be running ends cleanly.
-        await tester.tap(no);
-        await tester.pumpAndSettle();
         await tester.tap(again);
         await tester.pumpAndSettle();
         rig.camera.emit(mugOnWhite(at + 400));

@@ -363,6 +363,7 @@ void main() {
         entries: {'alpha': base.owned()},
       );
       await base.shoot(tester);
+      await base.pickTop(tester);
       expect(find.text(Strings.scanHaveBody), findsOneWidget);
 
       // The whole screen goes away under the question.
@@ -443,6 +444,7 @@ void main() {
         },
       );
       await base.shoot(tester);
+      await base.pickTop(tester);
       expect(find.text(Strings.scanCopyLimit('Alpha Mug')), findsOneWidget);
       expect(find.text(Strings.scanHaveBody), findsNothing);
       expect(base.chip, findsNothing);
@@ -462,6 +464,7 @@ void main() {
         entries: {'alpha': base.owned()},
       );
       await base.shoot(tester);
+      await base.pickTop(tester);
       await tester.tap(find.text(Strings.scanHaveYes));
       await tester.pumpAndSettle();
       await base.waitCount(tester, 1);

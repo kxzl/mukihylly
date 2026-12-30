@@ -259,6 +259,70 @@ void main() {
     });
   });
 
+  group('the version', () {
+    tearDown(() => L10n.setLanguage('en'));
+
+    Future<void> pumpAbout(
+      WidgetTester tester, {
+      String? name,
+      String? number,
+    }) async {
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          theme: AppTheme.light,
+          home: AboutScreen(versionName: name, versionNumber: number),
+        ),
+      );
+    }
+
+    Future<String?> licencePageVersion(WidgetTester tester) async {
+      await tester.tap(find.text(Strings.aboutLicenses));
+      await tester.pumpAndSettle();
+      return tester
+          .widget<LicensePage>(find.byType(LicensePage))
+          .applicationVersion;
+    }
+
+    testWidgets('is one selectable line in every language', (tester) async {
+      const lines = {
+        'en': 'Version 0.2.1 (2026)',
+        'nb': 'Versjon 0.2.1 (2026)',
+        'fi': 'Versio 0.2.1 (2026)',
+        'sv': 'Version 0.2.1 (2026)',
+      };
+      for (final MapEntry(key: code, value: line) in lines.entries) {
+        L10n.setLanguage(code);
+        await pumpAbout(tester, name: '0.2.1', number: '2026');
+        expect(
+          find.widgetWithText(SelectableText, line),
+          findsOneWidget,
+          reason: code,
+        );
+      }
+    });
+
+    testWidgets('goes to the licence page', (tester) async {
+      await pumpAbout(tester, name: '0.2.1', number: '2026');
+      expect(await licencePageVersion(tester), '0.2.1 (2026)');
+    });
+
+    testWidgets('is the name alone without a number', (tester) async {
+      await pumpAbout(tester, name: '0.2.1');
+      expect(find.text(Strings.aboutVersion('0.2.1')), findsOneWidget);
+      expect(await licencePageVersion(tester), '0.2.1');
+    });
+
+    testWidgets('is left out when the build has none', (tester) async {
+      await pumpAbout(tester);
+      expect(find.textContaining('Version'), findsNothing);
+      expect(await licencePageVersion(tester), isNull);
+    });
+  });
+
   test('Only the rights line names Moomin; no em-dash', () {
     final others = Strings.aboutParagraphs.where(
       (p) => p != Strings.aboutRights,

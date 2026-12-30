@@ -1193,6 +1193,10 @@ abstract final class Strings {
   /// About: heading line of the e-mail link.
   static String get aboutMail => _t('aboutMail', 'Send us an e-mail');
 
+  /// About: the version of the app, as in "0.2.1 (2026)".
+  static String aboutVersion(String version) =>
+      _f('aboutVersion', 'Version {version}', {'version': version});
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,

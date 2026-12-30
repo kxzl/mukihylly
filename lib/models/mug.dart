@@ -58,6 +58,7 @@ class Mug {
     required this.name,
     this.year,
     this.retired,
+    this.sizeL,
     this.shop,
     this.edition = MugEdition.regular,
     this.series,
@@ -86,6 +87,10 @@ class Mug {
       name: _required(json, 'name'),
       year: _optional<int>(json, 'year'),
       retired: _optional<int>(json, 'retired'),
+      sizeL: switch (json['size_l']) {
+        final num size when size > 0 && size.isFinite => size,
+        _ => null,
+      },
       shop: _optional<String>(json, 'shop'),
       edition:
           MugEdition.values.asNameMap()[json['edition']] ?? MugEdition.regular,
@@ -137,6 +142,9 @@ class Mug {
   /// The year the mug was last sold.
   final int? retired;
 
+  /// How much the mug holds, in litres; over 0.
+  final num? sizeL;
+
   /// What the maker's shop said when the catalog was made: `in_stock`,
   /// `sold_out` or `coming_soon`. Null: not known.
   final String? shop;
@@ -187,6 +195,7 @@ class Mug {
     'name': name,
     'year': ?year,
     'retired': ?retired,
+    'size_l': ?sizeL,
     'shop': ?shop,
     'edition': edition.name,
     'series': ?series,
@@ -210,6 +219,7 @@ class Mug {
       other.name == name &&
       other.year == year &&
       other.retired == retired &&
+      other.sizeL == sizeL &&
       other.shop == shop &&
       other.edition == edition &&
       other.series == series &&
@@ -229,6 +239,7 @@ class Mug {
     name,
     year,
     retired,
+    sizeL,
     shop,
     edition,
     series,

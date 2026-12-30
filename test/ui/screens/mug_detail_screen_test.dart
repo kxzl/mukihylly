@@ -361,6 +361,33 @@ void main() {
       expect(find.text(Strings.guideNote), findsOneWidget);
     });
 
+    testWidgets('shows the size after the year', (tester) async {
+      await pumpDetail(
+        tester,
+        'sized',
+        catalog: Catalog.fromJson({
+          'version': 1,
+          'mugs': [
+            {'id': 'sized', 'name': 'Sized Mug', 'year': 2001, 'size_l': 0.3},
+          ],
+        }),
+      );
+
+      expect(find.text(Strings.detailSize), findsOneWidget);
+      expect(find.text('0.3 l'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(Strings.detailSize)).dy,
+        greaterThan(tester.getTopLeft(find.text(Strings.detailYear)).dy),
+      );
+    });
+
+    testWidgets('a mug with no size has no size line', (tester) async {
+      await pumpDetail(tester, 'alpha');
+
+      expect(find.text(Strings.detailYear), findsOneWidget);
+      expect(find.text(Strings.detailSize), findsNothing);
+    });
+
     testWidgets('shows the rough value in the chosen currency', (tester) async {
       await pumpDetail(
         tester,

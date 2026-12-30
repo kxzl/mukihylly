@@ -227,6 +227,21 @@ abstract final class Strings {
   static String get detailYear => _t('detailYear', 'Year');
 
   /// Fact label.
+  static String get detailSize => _t('detailSize', 'Size');
+
+  /// How much a mug holds: litres with at most two decimals, and millilitres
+  /// below 0.1 litre.
+  static String mugSize(num litres) {
+    if (litres < 0.1) {
+      return _f('millilitres', '{ml} ml', {'ml': (litres * 1000).round()});
+    }
+    final l = litres.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+    return _f('litres', '{l} l', {
+      'l': L10n.language == 'en' ? l : l.replaceFirst('.', ','),
+    });
+  }
+
+  /// Fact label.
   static String get detailSeries => _t('detailSeries', 'Series');
 
   /// The name of an edition.

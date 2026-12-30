@@ -39,6 +39,12 @@ class _Phone extends FakeSegmenter implements CheckableSegmenter {
   }
 }
 
+/// Leaves the page and lets the limit of a check still hanging run out.
+Future<void> close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(moduleCheckLimit);
+}
+
 final Finder byName = find.byKey(const ValueKey('scan-find'));
 
 MatchResult scores(double first, double second, {bool personal = false}) =>
@@ -130,6 +136,9 @@ void main() {
     await rig.feed(tester, 800);
     await tester.pump(const Duration(seconds: 40));
     expect(rig.analyzer.withoutCutout, isFalse);
+    expect(rig.camera.streaming, isTrue);
+    expect(find.text(Strings.scanGettingReady), findsNothing);
+    await close(tester);
   });
 
   testWidgets('a check that never ends: on without after half a minute, and '
@@ -141,7 +150,7 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     expect(rig.analyzer.withoutCutout, isTrue);
     expect(byName, findsOneWidget);
-    expect(phone.checks, 1);
+    expect(phone.checks, 2, reason: 'the first was given up');
     phone.answerNow(SegmenterState.ready);
     await tester.pumpAndSettle();
     expect(rig.analyzer.withoutCutout, isFalse);
@@ -157,6 +166,7 @@ void main() {
     await rig.feed(tester, 1700);
     expect(find.text(Strings.scanLiveBroken), findsNothing);
     expect(rig.analyzer.withoutCutout, isTrue);
+    await close(tester);
   });
 
   testWidgets('an error that passes: the phone is asked again', (tester) async {
@@ -371,6 +381,7 @@ void main() {
         await live.pick(tester, rig, 'alpha');
         expect(learner.log, learns ? ['learn alpha'] : isEmpty);
         await tester.pump(const Duration(seconds: 12));
+        await close(tester);
       });
     }
 

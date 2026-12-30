@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 // ignore: deprecated_member_use
@@ -35,6 +36,22 @@ class _Checkable extends FakeSegmenter implements CheckableSegmenter {
   }
 }
 
+/// Its first check never ends by itself (or throws); later ones say ready.
+class _Stuck extends FakeSegmenter implements CheckableSegmenter {
+  _Stuck({this.throws = false});
+
+  final bool throws;
+  final first = Completer<SegmenterState>();
+  int checks = 0;
+
+  @override
+  Future<SegmenterState> check() {
+    if (++checks > 1) return Future.value(SegmenterState.ready);
+    if (throws) return Future.error(StateError('check'));
+    return first.future;
+  }
+}
+
 final Finder find_ = find.byKey(const ValueKey('scan-find'));
 
 void main() {
@@ -68,6 +85,35 @@ void main() {
       expect(find.text(Strings.scanHint), findsOneWidget);
       expect(find_, findsNothing);
       expect(find.byKey(const ValueKey('shutter')), findsOneWidget);
+    });
+  }
+
+  for (final throws in [false, true]) {
+    final how = throws ? 'throws' : 'never ends';
+    testWidgets('a first check that $how: the camera goes on by itself', (
+      tester,
+    ) async {
+      final segmenter = _Stuck(throws: throws);
+      await live.openLive(tester, [
+        live.always(const FrameEmpty(FrameTimings(), 'none')),
+      ], segmenter: segmenter);
+      if (!throws) {
+        await tester.pump(moduleCheckLimit - const Duration(seconds: 1));
+        expect(segmenter.checks, 1);
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text(Strings.scanGettingReady), findsOneWidget);
+      }
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(segmenter.checks, 2);
+      expect(find.text(Strings.scanGettingReady), findsNothing);
+      expect(find.text(Strings.scanHint), findsOneWidget);
+      expect(find.byKey(const ValueKey('shutter')), findsOneWidget);
+      // The late answer to the check that was given up changes nothing.
+      if (!throws) segmenter.first.complete(SegmenterState.unavailable);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanHint), findsOneWidget);
+      expect(find_, findsNothing);
     });
   }
 
@@ -166,7 +212,10 @@ void main() {
   });
 
   group('my photo while the model downloads', () {
-    Future<photo.World> open(WidgetTester tester, _Checkable segmenter) async {
+    Future<photo.World> open(
+      WidgetTester tester,
+      FakeSegmenter segmenter,
+    ) async {
       final pipeline = FakePipeline(
         result: const PhotoUnavailable(downloading: true),
         segmenter: segmenter,
@@ -195,6 +244,33 @@ void main() {
       expect(pipeline.made, 2);
       expect(photo.keep, findsOneWidget);
     });
+
+    for (final throws in [false, true]) {
+      final how = throws ? 'throws' : 'never ends';
+      testWidgets('a first check that $how: it goes on by itself', (
+        tester,
+      ) async {
+        final segmenter = _Stuck(throws: throws);
+        final w = await open(tester, segmenter);
+        final pipeline = w.pipeline as FakePipeline;
+        pipeline.result = PhotoReady(tinyPng());
+        // The first check is made, then given up, then the next one.
+        await tester.pump(const Duration(seconds: 4));
+        if (!throws) {
+          await tester.pump(moduleCheckLimit - const Duration(seconds: 2));
+          expect(segmenter.checks, 1);
+        }
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(segmenter.checks, 2);
+        expect(pipeline.made, 2);
+        expect(photo.keep, findsOneWidget);
+        if (!throws) segmenter.first.complete(SegmenterState.unavailable);
+        await tester.pumpAndSettle();
+        expect(photo.keep, findsOneWidget);
+        expect(find.text(Strings.photoNoCutout), findsNothing);
+      });
+    }
 
     testWidgets('after two minutes it says still not ready, and goes on', (
       tester,

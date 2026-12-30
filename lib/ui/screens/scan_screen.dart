@@ -348,6 +348,9 @@ class _ScanScreenState extends State<ScanScreen>
   /// asked for, and takes over when it is there.
   bool _square = false;
 
+  /// A look on this page has cut a mug out.
+  bool _cutWorked = false;
+
   /// Runs from the start until the phone says whether it has the cut-out. When
   /// it ends first (a slow or stuck download, or a phone that only looks as if
   /// it had Google Play), the camera goes on without.
@@ -560,7 +563,7 @@ class _ScanScreenState extends State<ScanScreen>
     _checking = true;
     // One that cannot be asked is simply tried again.
     final state = segmenter is CheckableSegmenter
-        ? await segmenter.check()
+        ? await segmenter.checkInTime()
         : SegmenterState.ready;
     _checking = false;
     if (!mounted) return;
@@ -569,6 +572,9 @@ class _ScanScreenState extends State<ScanScreen>
       case SegmenterState.downloading:
         if (_square) {
           _lookAtHeld();
+          _armModuleTimer();
+        } else if (!_gettingReady && _cutWorked) {
+          // A check given up on a phone that cuts: the camera stays on.
           _armModuleTimer();
         } else if (!_gettingReady) {
           _waitForModule();
@@ -854,7 +860,10 @@ class _ScanScreenState extends State<ScanScreen>
       case FrameMatched():
         _looksWork();
         // Cut-outs work, whatever the check still waits for.
-        if (!_square && _hasAlpha(outcome.cutout)) _endPatience();
+        if (!_square && _hasAlpha(outcome.cutout)) {
+          _cutWorked = true;
+          _endPatience();
+        }
         _lastMatched = outcome;
         final top = outcome.result.top;
         diagnostics?.event(

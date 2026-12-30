@@ -23,10 +23,12 @@ class _BrokenFile extends CollectionFile {
       throw const FileSystemException('disk full');
 }
 
-/// The disk fills while the pack is written: what was added stays in the
-/// `.part` file, and the flush fails.
+/// The disk fills while the photos are written to the pack: the first photo
+/// gets in, half of the second does, and that write fails.
 final class _FullDisk extends IOOverrides {
+  int writes = 0;
   int written = 0;
+  bool flushed = false;
 
   @override
   File createFile(String path) {
@@ -44,10 +46,8 @@ class _FullPart implements File {
   @override
   String get path => real.path;
   @override
-  IOSink openWrite({
-    FileMode mode = FileMode.write,
-    Encoding encoding = utf8,
-  }) => _FullSink(this);
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async =>
+      _FullAccess(await real.open(mode: mode), disk);
   @override
   bool existsSync() => real.existsSync();
   @override
@@ -57,26 +57,43 @@ class _FullPart implements File {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FullSink implements IOSink {
-  _FullSink(this.file);
+class _FullAccess implements RandomAccessFile {
+  _FullAccess(this.real, this.disk);
 
-  final _FullPart file;
+  final RandomAccessFile real;
+  final _FullDisk disk;
 
   @override
-  void add(List<int> data) {
-    file.real.writeAsBytesSync(data, mode: FileMode.append);
-    file.disk.written += data.length;
+  Future<RandomAccessFile> writeFrom(
+    List<int> buffer, [
+    int start = 0,
+    int? end,
+  ]) async {
+    // Before the photos: the prefix, the header and the collection.
+    final full = ++disk.writes == 5;
+    final data = buffer.sublist(start, end);
+    final fits = full ? data.sublist(0, data.length ~/ 2) : data;
+    await real.writeFrom(fits);
+    disk.written += fits.length;
+    if (full) {
+      throw FileSystemException(
+        'writeFrom failed',
+        real.path,
+        const OSError('No space left on device', 28),
+      );
+    }
+    return this;
   }
 
   @override
-  Future<void> flush() async => throw const FileSystemException(
-    'write',
-    null,
-    OSError('No space left on device', 28),
-  );
+  Future<RandomAccessFile> flush() async {
+    disk.flushed = true;
+    await real.flush();
+    return this;
+  }
 
   @override
-  Future<void> close() async {}
+  Future<void> close() => real.close();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -365,7 +382,9 @@ void main() {
         ),
         disk,
       );
+      expect(disk.writes, 5);
       expect(disk.written, greaterThan(0));
+      expect(disk.flushed, isFalse);
       expect(phone.temp.listSync(), isEmpty);
       expect(sends, 0);
       expect(status.lastBackupAt, isNull);

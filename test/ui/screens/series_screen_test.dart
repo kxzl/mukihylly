@@ -408,12 +408,19 @@ void main() {
         pics: {'h0': picture},
       ),
     );
-    // The decode and the outline are real work, outside the test's clock.
-    for (var i = 0; i < 5; i++) {
+    List<DashedRingsPainter> lines() => tester
+        .widgetList<CustomPaint>(_in(0, CustomPaint))
+        .map((paint) => paint.foregroundPainter)
+        .whereType<DashedRingsPainter>()
+        .toList();
+    // The decode and the outline are real work, outside the test's clock: wait
+    // for the outline itself, however slow the machine is (20 s at most).
+    for (var i = 0; i < 200; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
+      if (lines().any((line) => line.rings.isNotEmpty)) break;
     }
 
     final image = tester.widget<Image>(_in(0, Image));
@@ -425,11 +432,7 @@ void main() {
         tester.getSize(_in(0, MissingMug)).width - PencilPopUp.mugSlotRoom;
     expect(tester.getSize(drawn), Size.square(side));
 
-    final line = tester
-        .widgetList<CustomPaint>(_in(0, CustomPaint))
-        .map((paint) => paint.foregroundPainter)
-        .whereType<DashedRingsPainter>()
-        .single;
+    final line = lines().single;
     // Round the china (mask_rings), not the card of a plain photo.
     expect(line.rings, isNotEmpty);
     final xs = [for (final ring in line.rings) ...ring.map((p) => p.dx)];

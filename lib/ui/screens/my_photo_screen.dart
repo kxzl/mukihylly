@@ -325,6 +325,30 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Back on the finished picture: it is not saved yet, so ask. Closing the
+  /// question stays on the picture.
+  Future<void> _askToLeave() async {
+    final keep = await showPencilDialog<bool>(
+      context,
+      builder: (context) => PencilNoteDialog(
+        title: Strings.photoLeaveTitle,
+        actions: pencilAnswers(
+          no: Strings.photoKeep,
+          onNo: () => Navigator.of(context).pop(true),
+          yes: Strings.photoLeave,
+          onYes: () => Navigator.of(context).pop(false),
+          loses: true,
+        ),
+      ),
+    );
+    if (!mounted || keep == null) return;
+    if (keep) {
+      await _keep();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = switch (_step) {
@@ -348,7 +372,7 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
       slivers: [SliverToBoxAdapter(child: body)],
     );
     // The readout only in a phone test build.
-    return diagnostics == null
+    final screen = diagnostics == null
         ? page
         : Stack(
             fit: StackFit.expand,
@@ -360,6 +384,13 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
               ),
             ],
           );
+    return PopScope(
+      canPop: _step != _Step.preview,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_askToLeave());
+      },
+      child: screen,
+    );
   }
 }
 

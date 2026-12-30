@@ -399,6 +399,8 @@ const Map<String, String> stringsFi = {
   'photoWorking': 'Kuvaa käsitellään. Hetkinen.',
   'photoKeep': 'Säilytä',
   'photoRetake': 'Ota uudelleen',
+  'photoLeaveTitle': 'Säilytetäänkö tämä kuva?',
+  'photoLeave': 'Poistu ilman kuvaa',
   'photoUseAsIs': 'Käytä kuvaa sellaisenaan',
   'photoNoCutout': 'Tämä puhelin ei pysty rajaamaan mukia kuvasta. Voit käyttää kuvaa sellaisenaan.',
   'photoCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Ota kuva uudelleen tai käytä sitä sellaisenaan.',

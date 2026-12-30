@@ -406,6 +406,8 @@ const Map<String, String> stringsSv = {
   'photoWorking': 'Ditt foto görs i ordning. Ett ögonblick.',
   'photoKeep': 'Behåll',
   'photoRetake': 'Ta om',
+  'photoLeaveTitle': 'Behålla det här fotot?',
+  'photoLeave': 'Lämna utan fotot',
   'photoUseAsIs': 'Använd fotot som det är',
   'photoNoCutout': 'Den här telefonen kan inte klippa ut muggen ur bilden. Du kan använda fotot som det är.',
   'photoCutoutFailed': 'Muggen kunde inte klippas ut ur det här fotot. Ta om det eller använd det som det är.',

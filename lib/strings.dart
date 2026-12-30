@@ -1666,6 +1666,13 @@ abstract final class Strings {
   /// Throws the picture away and opens the camera again.
   static String get photoRetake => _t('photoRetake', 'Retake');
 
+  /// Question on Back from a picture that is not saved yet.
+  static String get photoLeaveTitle =>
+      _t('photoLeaveTitle', 'Keep this photo?');
+
+  /// The answer that leaves and saves nothing.
+  static String get photoLeave => _t('photoLeave', 'Leave without it');
+
   /// Saves the photo without a cutout, cropped to a square.
   static String get photoUseAsIs =>
       _t('photoUseAsIs', 'Use the photo as it is');

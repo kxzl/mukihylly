@@ -102,11 +102,12 @@ abstract final class AppRoutes {
   static Future<void> switchHome(BuildContext context, String route) =>
       Navigator.of(context).pushReplacementNamed(route);
 
-  /// Goes back one screen, or to [home] if nothing is below this screen.
+  /// Goes back one screen, or to [home] if nothing is below this screen. A
+  /// screen's [PopScope] is asked first, as for the system Back.
   static void back(BuildContext context) {
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
-      navigator.pop();
+      navigator.maybePop();
     } else {
       navigator.pushReplacementNamed(home);
     }

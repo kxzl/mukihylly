@@ -36,6 +36,8 @@ void main() {
     ],
     // Delete the mugs from before.
     'lib/ui/screens/settings/delete_kept.dart': ['loses: true'],
+    // Leave without the finished photo.
+    'lib/ui/screens/my_photo_screen.dart': ['loses: true'],
   };
 
   /// Notes that ask nothing with a loss: a choice, a form or a card.

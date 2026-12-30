@@ -1,0 +1,256 @@
+# moneypenny worker (build-plan 1.5). Copy to .forgejo/workflows/worker.yml of a project repo (an owner path).
+# Five jobs, one pod each; the job is the wall:
+#   gate     forgejo.token, no model credentials
+#   edit-go  OpenCode Go (only when the repo variable MP_OPENCODE is go or all): its own pod, so nothing a Go model touches (files, git
+#            config, processes, the runner's env files) is ever in a pod with a Claude credential or a write token. Holds the Go key
+#            only, in the last step, which starts without any Forgejo/Actions token. Its outputs are untrusted model output.
+#   edit     Claude: model credentials in the last step only, which starts without any Forgejo/Actions token. A FRESH checkout and
+#            exactly the run it was before OpenCode; it runs when edit-go was skipped or did not make an ok patch.
+#   publish  MP_BOT_TOKEN, no model credentials (the Go key only to re-check a go patch), never runs a model; takes edit-go's patch when its outcome is ok, else edit's
+#   finish   forgejo.token, always runs
+# Secrets: ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN (edit's last step), OPENCODE_API_KEY (edit-go's last step; optional; also publish, when edit-go's outcome is ok, for a second leak check; checkout gets only a no-key flag), MP_BOT_TOKEN (publish). Variables: MP_PAUSED, MP_CONTROL_ISSUE (the pinned control issue's number; the label mp-paused on it also pauses, see README), MP_MAX_OPEN_PRS (gate only), MP_OPENCODE (gate and edit-go's checkout: off, go or all; unset means off), MP_OPENCODE_MAX_PER_H, MP_OPENCODE_MAX_CHARS, MP_OPENCODE_MAX_FILES, MP_OPENCODE_TIMEOUT (edit-go only; optional).
+# Runner egress is limited to Forgejo, api.anthropic.com and (for the Go engine) opencode.ai, so nothing uses `uses:`; the steps call `mp worker ...`.
+# permissions: is ignored by Forgejo (probes-1.5 P2), so it is not used.
+#
+# Skipped jobs. edit-go is skipped when the switch is off, and `edit`, `publish` and `finish` need it, so their `if:` must say what a skipped
+# need means. In Forgejo (as in act) a job whose `if:` has no status function (always(), failure(), cancelled()) is implicitly
+# `success() && (...)`, and success() is false when any need was skipped or failed: such a job would be skipped. So `edit`, `publish` and
+# `finish` all start with always(), and then test only what they need:
+#   edit     always() && gate go && needs.edit-go.outputs.outcome != 'ok'
+#            edit-go skipped (switch off): needs.edit-go.outputs.outcome is empty (a skipped job has no outputs; the server hands the runner
+#            an empty need with result "skipped") -> '' != 'ok' -> true -> claude runs, as before OpenCode.
+#            edit-go ran and failed, timed out or died: outcome is another word or empty -> true -> claude runs.
+#            edit-go made an ok patch: false -> edit is skipped (no Claude credential is touched at all).
+#   publish  always() && gate go && (edit-go outcome == 'ok' || edit outcome == 'ok'); exactly one of them can be ok.
+#   finish   always() && gate go (as it was)
+# Nothing here depends on `needs.<job>.result`, only on outputs and on the gate, which already works in production. The same logic is
+# written as a shell function and tested in tests/test_worker.sh ("job conditions"); keep the two in step.
+name: worker
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: issue number
+        required: true
+# To verify live: Forgejo 15 honours `concurrency:`. A fix round comes in as a comment on the PR, so its group is
+# keyed on the PR number, not the issue number (the issue is only known after the gate reads the PR body). Two
+# runs for one issue can therefore overlap; the gate's mp/working label plus its mp-lock comment settles that.
+concurrency:
+  group: mp-worker-${{ forgejo.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+jobs:
+  gate:
+    # Comments that are not commands do not even get a pod; the gate re-checks sender and command.
+    # Only the 'mp' label starts work: needs-owner, waiting-quota, mp/pr labels would each take the single agent slot.
+    if: (forgejo.event_name != 'issue_comment' || startsWith(forgejo.event.comment.body, '@mp')) && (forgejo.event.action != 'labeled' || forgejo.event.label.name == 'mp')
+    runs-on: mp-agent
+    timeout-minutes: 5
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+      # How many bot items may run at once; empty or unset means 1 (the gate reads ${MP_MAX_OPEN_PRS:-1}).
+      MP_MAX_OPEN_PRS: ${{ vars.MP_MAX_OPEN_PRS }}
+      # Who may start the worker; unset means roman. Only a repo with `mp intake` sets it, to `roman mp-intake` (also on its janitor).
+      MP_ALLOWED_USERS: ${{ vars.MP_ALLOWED_USERS }}
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+      issue: ${{ steps.gate.outputs.issue }}
+      branch: ${{ steps.gate.outputs.branch }}
+      pr: ${{ steps.gate.outputs.pr }}
+      # go or all when MP_OPENCODE says so, else empty: the edit-go job runs only then
+      opencode: ${{ steps.gate.outputs.opencode }}
+    steps:
+      - name: gate
+        id: gate
+        env:
+          MP_OPENCODE: ${{ vars.MP_OPENCODE }}
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ forgejo.event.issue.number || inputs.issue }}
+          MP_EVENT: ${{ forgejo.event_name }}
+          MP_SENDER: ${{ forgejo.actor }}
+          MP_COMMENT_BODY: ${{ forgejo.event.comment.body }}
+          MP_RUN_ID: ${{ forgejo.run_id }}
+        run: mp worker gate
+
+  edit-go:
+    # The OpenCode Go engine, in its own pod (a one-job pod on the host executor). Runs only when the repo variable MP_OPENCODE is go or
+    # all (the gate passes it on as an output); with it off this job is skipped and nothing else changes. Whatever happens here, it ends
+    # with an outcome and the claude job below takes over unless the outcome is ok.
+    needs: gate
+    if: needs.gate.outputs.go == 'true' && (needs.gate.outputs.opencode == 'go' || needs.gate.outputs.opencode == 'all')
+    runs-on: mp-agent
+    # Budget: checkout (about 2 min), the catalog preflight and the audit (60 s each), and the run itself (MP_OPENCODE_TIMEOUT, default
+    # 25 min, at most 30 min). The claude job has its own 90 min.
+    timeout-minutes: 40
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    outputs:
+      # From checkout, which ran before any model: trusted. engine is go when the router chose go (and posted its try marker), else claude.
+      engine: ${{ steps.checkout.outputs.engine }}
+      model: ${{ steps.checkout.outputs.model }}
+      # Everything below is written by a process that a model controlled: untrusted text. publish and finish check every value.
+      outcome: ${{ steps.edit-opencode.outputs.outcome }}
+      patch: ${{ steps.edit-opencode.outputs.patch }}
+      patch_sha256: ${{ steps.edit-opencode.outputs.patch_sha256 }}
+      commit_msg: ${{ steps.edit-opencode.outputs.commit_msg }}
+      tokens_in: ${{ steps.edit-opencode.outputs.tokens_in }}
+      tokens_out: ${{ steps.edit-opencode.outputs.tokens_out }}
+      tokens_cache: ${{ steps.edit-opencode.outputs.tokens_cache }}
+    steps:
+      - name: checkout
+        id: checkout
+        # May use the token: it reads the issue and clones over the internal URL, with the token as a header for that one git process
+        # (never written to .git/config). It routes (MP_OPENCODE, the caps) and, when it picks go, posts the try marker on the issue.
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          MP_PR: ${{ needs.gate.outputs.pr }}
+          MP_OPENCODE: ${{ vars.MP_OPENCODE }}
+          MP_OPENCODE_MAX_PER_H: ${{ vars.MP_OPENCODE_MAX_PER_H }}
+          MP_OPENCODE_MAX_CHARS: ${{ vars.MP_OPENCODE_MAX_CHARS }}
+          MP_OPENCODE_MAX_FILES: ${{ vars.MP_OPENCODE_MAX_FILES }}
+          # 1 when the repo has no OPENCODE_API_KEY secret (a flag; checkout never sees the key): go is not tried and no try marker is posted.
+          MP_OC_NOKEY: ${{ secrets.OPENCODE_API_KEY == '' && '1' || '' }}
+        run: mp worker checkout
+      - name: edit-opencode
+        id: edit-opencode
+        # Must stay the LAST step: the runner puts the job token back into the env of every later step. `exec`: no parent shell holds the
+        # job token; `mp worker edit-opencode` re-execs through `env -u` for every token variable before opencode starts. The only secret
+        # here is the Go key; this pod never has a Claude credential. It exits 0 whatever happens (a failed go run is an outcome).
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          MP_OPENCODE_TIMEOUT: ${{ vars.MP_OPENCODE_TIMEOUT }}
+        run: exec mp worker edit-opencode
+
+  edit:
+    # Claude, in its own pod with a fresh checkout. always(): see the note at the top (edit-go may be skipped). Runs unless edit-go made an
+    # ok patch.
+    needs: [gate, edit-go]
+    if: always() && needs.gate.outputs.go == 'true' && needs.edit-go.outputs.outcome != 'ok'
+    runs-on: mp-agent
+    timeout-minutes: 90
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    outputs:
+      patch: ${{ steps.edit.outputs.patch }}
+      patch_sha256: ${{ steps.edit.outputs.patch_sha256 }}
+      commit_msg: ${{ steps.edit.outputs.commit_msg }}
+      outcome: ${{ steps.edit.outputs.outcome }}
+      billing: ${{ steps.edit.outputs.billing }}
+      # total_cost_usd of the last claude call; the finish job posts it as a usage marker (the edit job holds no token)
+      cost_usd: ${{ steps.edit.outputs.cost_usd }}
+      # claude's last message when the edit made no change or failed (300 chars, redacted, comment-safe); finish posts it
+      note: ${{ steps.edit.outputs.note }}
+      # the claude model and the tokens of the run: finish writes them into the v1 usage line (only when MP_OPENCODE is on), publish names the model
+      model: ${{ steps.edit.outputs.model }}
+      tokens_in: ${{ steps.edit.outputs.tokens_in }}
+      tokens_out: ${{ steps.edit.outputs.tokens_out }}
+      tokens_cache: ${{ steps.edit.outputs.tokens_cache }}
+    steps:
+      - name: checkout
+        # May use the token: it reads the issue and clones over the internal URL, with the token as a header for
+        # that one git process (never written to .git/config). No MP_OPENCODE here: this job never routes.
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          MP_PR: ${{ needs.gate.outputs.pr }}
+        run: mp worker checkout
+      - name: edit
+        id: edit
+        # Must stay the LAST step: the runner puts the job token back into the env of every later step, and a
+        # process claude leaves behind could read it. `exec` leaves no parent shell holding the token; `mp worker
+        # edit` then re-execs through `env -u` for every token variable before claude starts (probes-1.5 P6).
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: exec mp worker edit
+
+  publish:
+    # always(): edit-go or edit is skipped in every run (see the note at the top). Exactly one of the two outcomes can be ok.
+    needs: [gate, edit-go, edit]
+    if: always() && needs.gate.outputs.go == 'true' && (needs.edit-go.outputs.outcome == 'ok' || needs.edit.outputs.outcome == 'ok')
+    runs-on: mp-agent
+    timeout-minutes: 15
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    outputs:
+      outcome: ${{ steps.publish.outputs.outcome }}
+      pr: ${{ steps.publish.outputs.pr }}
+      pr_url: ${{ steps.publish.outputs.pr_url }}
+    steps:
+      - name: publish
+        id: publish
+        # RULE: nothing from the edit jobs may appear in `run:` text. Their outputs are written by a process that
+        # a model controlled, so they go in through `env:` only (the runner does not parse env values), and the
+        # script text has no ${{ }} at all. The patch is capped at 96 KiB because one env string over 128 KiB
+        # fails exec; mp worker publish checks strict base64 and the sha256 itself, and picks edit-go's patch (MP_GO_*) when
+        # MP_GO_OUTCOME is ok, else claude's (MP_PATCH_B64 and friends).
+        env:
+          MP_TOKEN: ${{ secrets.MP_BOT_TOKEN }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          MP_PR: ${{ needs.gate.outputs.pr }}
+          MP_PATCH_B64: ${{ needs.edit.outputs.patch }}
+          MP_PATCH_SHA256: ${{ needs.edit.outputs.patch_sha256 }}
+          MP_COMMIT_MSG: ${{ needs.edit.outputs.commit_msg }}
+          MP_EDIT_MODEL: ${{ needs.edit.outputs.model }}
+          MP_GO_ENGINE: ${{ needs.edit-go.outputs.engine }}
+          MP_GO_MODEL: ${{ needs.edit-go.outputs.model }}
+          MP_GO_OUTCOME: ${{ needs.edit-go.outputs.outcome }}
+          MP_GO_PATCH_B64: ${{ needs.edit-go.outputs.patch }}
+          MP_GO_PATCH_SHA256: ${{ needs.edit-go.outputs.patch_sha256 }}
+          MP_GO_COMMIT_MSG: ${{ needs.edit-go.outputs.commit_msg }}
+          # The Go key, only when edit-go's patch is the one used: publish (its own pod, no model) checks that patch and message for the key
+          # again, because edit-go's own check can be skipped by a model process that outlives its step. Publish never runs a model.
+          OPENCODE_API_KEY: ${{ needs.edit-go.outputs.outcome == 'ok' && secrets.OPENCODE_API_KEY || '' }}
+        run: exec mp worker publish
+
+  finish:
+    needs: [gate, edit-go, edit, publish]
+    if: always() && needs.gate.outputs.go == 'true'
+    runs-on: mp-agent
+    timeout-minutes: 5
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # The control issue's number: a job that holds a token also stops when that issue carries the label mp-paused.
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    steps:
+      - name: finish
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          MP_GATE_GO: ${{ needs.gate.outputs.go }}
+          MP_PR: ${{ needs.gate.outputs.pr }}
+          MP_EDIT_OUTCOME: ${{ needs.edit.outputs.outcome }}
+          MP_EDIT_BILLING: ${{ needs.edit.outputs.billing }}
+          MP_EDIT_COST: ${{ needs.edit.outputs.cost_usd }}
+          MP_EDIT_NOTE: ${{ needs.edit.outputs.note }}
+          MP_EDIT_MODEL: ${{ needs.edit.outputs.model }}
+          MP_EDIT_TIN: ${{ needs.edit.outputs.tokens_in }}
+          MP_EDIT_TOUT: ${{ needs.edit.outputs.tokens_out }}
+          MP_EDIT_TCACHE: ${{ needs.edit.outputs.tokens_cache }}
+          MP_OPENCODE_MODE: ${{ needs.gate.outputs.opencode }}
+          MP_GO_ENGINE: ${{ needs.edit-go.outputs.engine }}
+          MP_GO_MODEL: ${{ needs.edit-go.outputs.model }}
+          MP_GO_OUTCOME: ${{ needs.edit-go.outputs.outcome }}
+          MP_GO_TIN: ${{ needs.edit-go.outputs.tokens_in }}
+          MP_GO_TOUT: ${{ needs.edit-go.outputs.tokens_out }}
+          MP_GO_TCACHE: ${{ needs.edit-go.outputs.tokens_cache }}
+          MP_RUN_ID: ${{ forgejo.run_id }}
+          MP_PUBLISH_OUTCOME: ${{ needs.publish.outputs.outcome }}
+        run: mp worker finish

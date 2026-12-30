@@ -1,0 +1,40 @@
+# Template copy of ask/ask main's ci.yml (hardened by the Opus reviews of 1.4 and k8s #433). Copy to .forgejo/workflows/ci.yml
+# of a project repo (an owner path).
+# moneypenny CI (build-plan 1.4). Runs PR code without secrets on the ephemeral mp-flutter runner (flutter image:
+# worker image plus Flutter 3.50.1 and the pub packages). Status context: "ci / test (pull_request)".
+# No actions/checkout: runner egress is limited to Forgejo and api.anthropic.com, so the job fetches with git.
+name: ci
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+jobs:
+  test:
+    runs-on: mp-flutter
+    # The gate takes about 20 minutes on 2 CPUs and runs twice when a pull request changes a protected file.
+    timeout-minutes: 100
+    steps:
+      - name: fetch PR merged onto base
+        env:
+          TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          PR: ${{ forgejo.event.pull_request.number }}
+          BASE: ${{ forgejo.event.pull_request.base.ref }}
+        # The gate lives on main only: a pass recorded on the head sha must come from main's gate, never from a
+        # PR against another branch with its own moneypenny.yaml (Opus review of 1.4). `edited` reruns on retarget.
+        run: |
+          [ "$BASE" = main ] || { echo "ci: base branch must be main, got $BASE" >&2; exit 1; }
+          auth="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)"
+          git init -q /work/src
+          cd /work/src
+          git -c http.extraHeader="$auth" fetch -q --no-tags "http://forgejo-http.forgejo.svc.cluster.local:3000/$REPO.git" \
+            "+refs/heads/$BASE:refs/remotes/origin/$BASE" "+refs/pull/$PR/head:refs/pr/head"
+          git checkout -q --detach "refs/remotes/origin/$BASE"
+          git -c user.name=ci -c user.email=ci@invalid merge -q --no-ff --no-edit refs/pr/head
+          git log --oneline -3
+      - name: test
+        env:
+          MP_BASE_REF: origin/main
+        # mp ci reads moneypenny.yaml from the base branch, puts every owner path (ci/**, conftest.py, ...) back to its
+        # base version, and runs the base test command read whole: a PR cannot change the gate or its config.
+        # Last step: drop the runner-injected tokens so PR test code cannot call the Forgejo API with them.
+        run: exec env -u FORGEJO_TOKEN -u GITHUB_TOKEN -u ACTIONS_RUNTIME_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL WORK=/tmp/src mp ci /work/src

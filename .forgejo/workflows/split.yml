@@ -1,0 +1,99 @@
+# moneypenny splitter: turns an issue labelled mp-split into smaller issues. Copy to .forgejo/workflows/split.yml of a
+# project repo (an owner path). Off unless moneypenny.yaml on the base branch says `auto_split: true`.
+# Three jobs, one pod each; the job is the wall:
+#   gate  forgejo.token, no model credentials
+#   plan  model credentials in the LAST step only; that step starts without any Forgejo/Actions token. Tools: Read,
+#         Grep, Glob
+#   file  forgejo.token and MP_BOT_TOKEN, no model credentials, never runs claude. MP_BOT_TOKEN creates the parts and
+#         posts the into comment (only mp-bot's count: a fork PR's job can write as forgejo-actions); forgejo.token does
+#         labels, parent body, close and the run and cost markers
+# Only the janitor (rule s) or the owner dispatches it.
+# Secrets: ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN (plan's last step), MP_BOT_TOKEN (file). Variables: MP_PAUSED, MP_CONTROL_ISSUE (required:
+# without it the splitter does nothing), MP_MAX_OPEN_PRS, MP_SPLIT_PER_DAY (default 2).
+name: split
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: issue number
+        required: true
+# One splitter run at a time per repo, so two gates cannot both take the last run of the day.
+concurrency:
+  group: mp-split
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: mp-agent
+    timeout-minutes: 5
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+      MP_MAX_OPEN_PRS: ${{ vars.MP_MAX_OPEN_PRS }}
+      MP_SPLIT_PER_DAY: ${{ vars.MP_SPLIT_PER_DAY }}
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+      issue: ${{ steps.gate.outputs.issue }}
+    steps:
+      - name: gate
+        id: gate
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ inputs.issue }}
+          MP_SENDER: ${{ forgejo.actor }}
+          MP_RUN_ID: ${{ forgejo.run_id }}
+        run: mp split gate
+
+  plan:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: mp-agent
+    timeout-minutes: 45
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      # `mp split notes` stops the job when the pause label came after the gate
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    outputs:
+      plan_b64: ${{ steps.plan.outputs.plan_b64 }}
+      outcome: ${{ steps.plan.outputs.outcome }}
+      billing: ${{ steps.plan.outputs.billing }}
+      cost_usd: ${{ steps.plan.outputs.cost_usd }}
+    steps:
+      - name: checkout
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+        run: mp worker checkout && mp split notes
+      - name: plan
+        id: plan
+        # Must stay the LAST step, started with `exec` (see worker.yml). `mp split plan` drops every token first.
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: exec mp split plan
+
+  file:
+    needs: [gate, plan]
+    if: always() && needs.gate.outputs.go == 'true'
+    runs-on: mp-agent
+    timeout-minutes: 10
+    env:
+      MP_PAUSED: ${{ vars.MP_PAUSED }}
+      MP_CONTROL_ISSUE: ${{ vars.MP_CONTROL_ISSUE }}
+    steps:
+      - name: file
+        # RULE: nothing from the plan job may appear in `run:` text. It goes in through `env:` only and is validated
+        # again by lib/split_validate.py.
+        env:
+          MP_TOKEN: ${{ forgejo.token }}
+          MP_BOT_TOKEN: ${{ secrets.MP_BOT_TOKEN }}
+          REPO: ${{ forgejo.repository }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          MP_GATE_GO: ${{ needs.gate.outputs.go }}
+          MP_PLAN_OUTCOME: ${{ needs.plan.outputs.outcome }}
+          MP_PLAN_B64: ${{ needs.plan.outputs.plan_b64 }}
+          MP_PLAN_BILLING: ${{ needs.plan.outputs.billing }}
+          MP_PLAN_COST: ${{ needs.plan.outputs.cost_usd }}
+          MP_RUN_ID: ${{ forgejo.run_id }}
+        run: exec mp split file

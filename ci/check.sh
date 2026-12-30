@@ -3,7 +3,8 @@
 # in the pull request's checkout.
 # Runs without network: the flutter image holds the SDK and the packages of pubspec.lock.
 # Not checked here: the APK build (no Android SDK in the image) and the Python tests under tools/ except tools/release.
-# GitHub's check.yml runs those when main is pushed there.
+# GitHub's check.yml runs those when main is pushed there, all but tools/recognition.
+# The Node tests of the two catalog services run in neither place.
 # Local run: bash ci/check.sh   (needs Flutter 3.50.1 and a filled pub cache)
 set -euo pipefail
 # The braces make bash read the whole script first: a test that rewrites this file changes nothing.

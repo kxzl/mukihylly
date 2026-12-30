@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../config.dart';
 import '../../data/scene_art_source.dart';
 import '../../l10n/l10n.dart';
+import '../../logic/parse_amount.dart';
 import '../../models/app_settings.dart';
 import '../../models/collection_entry.dart';
 import '../../models/eur_rates.dart';
@@ -1322,12 +1323,15 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
     text: widget.stored == null ? '' : _plain(widget.stored!),
   );
 
-  static final _allowed = FilteringTextInputFormatter.allow(
-    RegExp(r'^\d*[.,]?\d*$'),
+  /// Digits, marks and spaces. An edit with anything else is dropped whole,
+  /// so the text and the stored value stay.
+  static final _allowed = TextInputFormatter.withFunction(
+    (old, edit) => _typable.hasMatch(edit.text) ? edit : old,
   );
+  static final _typable = RegExp('^[0-9., \u00a0\u202f]*\$');
 
   /// 25 for 25.0, else the number with the language's decimal mark. Typing
-  /// takes both marks, and the stored number does not change.
+  /// takes both marks (see [parseAmount]), and the stored number does not change.
   static String _plain(num v) {
     if (v == v.roundToDouble()) return '${v.round()}';
     return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
@@ -1341,15 +1345,14 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
 
   void _changed(String raw) {
     final store = CollectionScope.storeOf(context);
-    final text = raw.trim().replaceAll(',', '.');
-    if (text.isEmpty) {
+    if (raw.trim().isEmpty) {
       setState(() => _amount = null);
       store.setValue(widget.mugId, null);
       changed();
       return;
     }
-    final typed = double.tryParse(text);
-    if (typed == null || !typed.isFinite) return changed(stored: false);
+    final typed = parseAmount(raw);
+    if (typed == null) return changed(stored: false);
     setState(() => _amount = typed);
     store.setValue(widget.mugId, typed, currency: _currency);
     changed();

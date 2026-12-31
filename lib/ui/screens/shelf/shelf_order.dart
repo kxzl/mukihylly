@@ -25,34 +25,11 @@ List<Mug> sortedOwnedMugs(
   ];
   owned.sort(switch (sort) {
     SortOrder.name => compareShownNames,
-    SortOrder.year => _byYear,
-    SortOrder.series => _bySeries,
+    SortOrder.year => compareShownYears,
+    SortOrder.series => compareShownSeries,
     SortOrder.owned => (a, b) => _byOwned(a, b, entryOf),
   });
   return owned;
-}
-
-int _byYear(Mug a, Mug b) {
-  final ay = a.year;
-  final by = b.year;
-  if (ay != by) {
-    if (ay == null) return 1;
-    if (by == null) return -1;
-    return by.compareTo(ay);
-  }
-  return compareShownNames(a, b);
-}
-
-int _bySeries(Mug a, Mug b) {
-  final as = a.localSeries;
-  final bs = b.localSeries;
-  if (as != bs) {
-    if (as == null) return 1;
-    if (bs == null) return -1;
-    final c = compareShownText(as, bs);
-    if (c != 0) return c;
-  }
-  return compareShownNames(a, b);
 }
 
 int _byOwned(Mug a, Mug b, CollectionEntry? Function(String id)? entryOf) {

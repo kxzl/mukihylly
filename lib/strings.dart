@@ -451,7 +451,7 @@ abstract final class Strings {
 
   /// Small note under the Currency pills.
   static String get currencyNote =>
-      _t('currencyNote', 'Catalog values are in EUR and converted roughly.');
+      _t('currencyNote', 'Values in another currency are converted roughly.');
 
   /// Language pills. Each language is named in itself, in every language.
   static String get languageEnglish => _t('languageEnglish', 'English');

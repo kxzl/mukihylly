@@ -35,7 +35,7 @@ enum HomeView { shelf, missing }
 /// other lists order those by name).
 enum SortOrder { name, year, series, owned }
 
-/// The currency values are shown in. Catalog values are in EUR and converted.
+/// The currency values are shown in. Values in another currency are converted.
 enum DisplayCurrency {
   eur('EUR'),
   nok('NOK'),

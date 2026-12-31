@@ -96,7 +96,7 @@ const Map<String, String> stringsSv = {
   'sortOwnedState': 'Längst ägd först',
   'currencyTitle': 'Valuta',
   'currencyState': 'Värden visas i {code}',
-  'currencyNote': 'Katalogens värden anges i euro och räknas om ungefärligt.',
+  'currencyNote': 'Värden i en annan valuta räknas om ungefärligt.',
   'valueConverted': '{own} (ca {converted})',
   'languageEnglish': 'English',
   'languageNorwegian': 'Norsk',

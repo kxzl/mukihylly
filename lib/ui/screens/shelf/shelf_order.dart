@@ -11,8 +11,6 @@ import '../../../models/mug.dart';
 /// have no series last (prototype README "Not decided" 2). Owned is the date
 /// the user got the mug ([CollectionEntry.since]), longest owned first, mugs
 /// with an unknown date last; it needs [entryOf].
-// TODO(design): README "Not decided" 2: is "year newest first, undated last,
-// no series last" the order the owner wants?
 List<Mug> sortedOwnedMugs(
   Iterable<Mug> catalogMugs,
   bool Function(String id) isOwned,

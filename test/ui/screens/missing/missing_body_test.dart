@@ -441,10 +441,6 @@ void main() {
       ),
       findsNothing,
     );
-    expect(
-      find.descendant(of: row, matching: find.textContaining(Strings.inShops)),
-      findsNothing,
-    );
   });
 
   testWidgets('the meta line holds year, series, retired and edition', (

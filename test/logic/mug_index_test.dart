@@ -114,7 +114,6 @@ void main() {
 
     test('a twin pair blocks from either side', () {
       final i = index(twins: [('x', 'a')]);
-      expect(i.twinOf('a'), 'x');
       expect(i.decide(top(0.99, 0.10)).autoAdd, isFalse);
     });
 

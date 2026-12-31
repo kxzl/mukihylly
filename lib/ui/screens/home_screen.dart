@@ -70,7 +70,6 @@ class _OpeningHomeState extends State<OpeningHome> {
 /// stack under every page, so they stay put while a leaf turns, and only the
 /// tapped tab springs. Each page keeps a room of the same height at its foot
 /// ([BookPage.tabs]), so its list and its toasts still clear the tabs.
-// TODO(design): search over the list (not built yet).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.tab, this.wishlistOnly = false});
 

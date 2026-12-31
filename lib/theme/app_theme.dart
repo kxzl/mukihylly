@@ -144,8 +144,6 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color tape;
 
   /// Sticker outline: white on light, cream on dark.
-  // TODO(design): the white outline on cream cards is faint on light paper.
-  // Check it on a real phone in sun.
   final Color outline;
 
   /// Sticky note tints for stickers and toasts. These stay light in dark mode,
@@ -878,8 +876,6 @@ class AppSticker extends ThemeExtension<AppSticker> {
   /// A sticky note is set at a fixed tilt of at most this many degrees.
   static const double maxTiltDegrees = 2;
 
-  // TODO(design): round paper stickers sit behind the app bar icons so they
-  // stay readable over scene art. Check them on the ink scenes and in dark mode.
   static const BorderRadius cardRadius = BorderRadius.all(
     Radius.circular(AppRadii.card),
   );

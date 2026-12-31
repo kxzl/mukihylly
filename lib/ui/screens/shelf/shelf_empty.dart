@@ -15,8 +15,6 @@ import '../settings/backup_actions.dart';
 /// (and, below them, bringing a saved copy back),
 /// and one step with a sleeping cat and dog on it (the page's one doodle) and
 /// the ghost mug between them, the only mug on the shelf.
-// TODO(design): README "Not decided" 5 and 6 ask for a quick "I own it" place
-// too.
 class ShelfEmpty extends StatelessWidget {
   const ShelfEmpty({super.key, required this.host});
 

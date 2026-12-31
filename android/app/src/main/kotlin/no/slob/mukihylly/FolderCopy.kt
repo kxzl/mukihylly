@@ -513,6 +513,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         try {
             resolver.openOutputStream(target, "wt")!!.use { out ->
                 File(path).inputStream().use { it.copyTo(out) }
+                // Before the old copy goes: a full phone can lose what it took without an error.
+                sync(out)
             }
         } catch (e: Throwable) {
             // Do not leave half a file that looks like a copy, but never delete one that was there before.

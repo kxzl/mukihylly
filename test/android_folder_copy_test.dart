@@ -79,6 +79,18 @@ void main() {
     );
   });
 
+  test('the automatic copy is stored before the old one is removed', () {
+    final body = function('write');
+    final stored = body.indexOf('sync(out)');
+    expect(stored, isNot(-1));
+    expect(
+      stored,
+      lessThan(body.indexOf('catch (e: Throwable)')),
+      reason: 'a failed sync is a failed write',
+    );
+    expect(stored, lessThan(body.indexOf('deleteNamed(tree, old, name)')));
+  });
+
   test('putting the old content back is tried twice and never removes', () {
     final body = function('putBack');
     expect(body, contains('repeat(2)'));

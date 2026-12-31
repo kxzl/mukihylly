@@ -9,9 +9,16 @@ import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.OutputStream
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.RejectedExecutionException
@@ -31,7 +38,8 @@ import kotlin.concurrent.thread
  * a new activity with nobody waiting: it is kept in [late], and Dart asks for it with "takeLate" when it is up.
  *
  * Errors reach Dart as a PlatformException: code "lost" when the permission or the folder is gone (the user
- * should pick again), code "failed" for anything else.
+ * should pick again), code "full" when "copyIn" found no space left, code "damaged" when "saveFile" could not give a
+ * replaced file its old content back, code "failed" for anything else.
  */
 class FolderCopy(private val activity: Activity, private val worker: ExecutorService) {
     private val main = Handler(Looper.getMainLooper())
@@ -137,34 +145,22 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     }
 
     /**
-     * Copies the file at [path] into the new, empty [document], and tells [result], or [late] when nobody waits.
-     * A document that did not get the whole file is removed.
+     * Writes the file at [path] into [document] and tells [result], or [late] when nobody waits. The document is
+     * new and empty, or one the user agreed to replace.
      */
     private fun save(document: Uri, path: String?, result: MethodChannel.Result?) {
         try {
             worker.execute {
-                var opened = false
-                val done = try {
-                    File(path!!).inputStream().use { file ->
-                        resolver.openOutputStream(document, "wt")!!.use { out ->
-                            opened = true
-                            file.copyTo(out)
-                        }
-                    }
-                    true
-                } catch (e: Throwable) {
-                    try {
-                        // The user may have chosen a file that was there: untouched, it stays.
-                        if (opened || isEmpty(document)) DocumentsContract.deleteDocument(resolver, document)
-                    } catch (ignored: Exception) {
-                    }
-                    false
-                }
+                val saved = synchronized(writing) { writeChosen(document, path) }
                 if (result == null) {
-                    late = mapOf("kind" to "save", "done" to done)
+                    late = mapOf("kind" to "save", "done" to (saved == Saved.DONE), "damaged" to (saved == Saved.DAMAGED))
                 } else {
                     main.post {
-                        if (done) result.success(true) else result.error("failed", null, null)
+                        when (saved) {
+                            Saved.DONE -> result.success(true)
+                            Saved.FAILED -> result.error("failed", null, null)
+                            Saved.DAMAGED -> result.error("damaged", null, null)
+                        }
                     }
                 }
             }
@@ -173,7 +169,125 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         }
     }
 
+    /** How a "saveFile" ended. [DAMAGED]: not written, and the old content could not be put back. */
+    private enum class Saved { DONE, FAILED, DAMAGED }
+
+    /**
+     * Writes the file at [path] into [document]. When that fails, a document that was empty is removed, and one with
+     * content gets it back from a copy in the cache. Nothing is written before that copy is complete.
+     */
+    private fun writeChosen(document: Uri, path: String?): Saved {
+        // Null when the provider does not say: the document may have content.
+        val size = sizeOf(document)
+        // A size of 0 is only a hint. Null when reading fails too: then the document is never removed.
+        val readsEmpty = if (size == 0L) runCatching { isEmpty(document) }.getOrNull() else false
+        val spare = File(File(activity.cacheDir, SPARE_FOLDER), UUID.randomUUID().toString())
+        // The old content, once all of it is in [spare]. Held open: Android may empty the cache of a full phone,
+        // and an open file can still be read then.
+        var old: FileInputStream? = null
+        var empty = readsEmpty == true
+        var opened = false
+        return try {
+            File(path!!).inputStream().use { file ->
+                if (!empty && readsEmpty != null) {
+                    if (keep(document, size, spare) > 0) old = spare.inputStream() else empty = true
+                }
+                resolver.openOutputStream(document, "wt")!!.use { out ->
+                    opened = true
+                    file.copyTo(out)
+                    sync(out)
+                }
+            }
+            Saved.DONE
+        } catch (e: Throwable) {
+            var left = Saved.FAILED
+            try {
+                val before = old
+                if (before != null) {
+                    // Not opened and not empty: untouched.
+                    if ((opened || isEmpty(document)) && !putBack(before, document)) left = Saved.DAMAGED
+                } else if (empty || (size == null && !opened && isEmpty(document))) {
+                    DocumentsContract.deleteDocument(resolver, document)
+                }
+            } catch (ignored: Throwable) {
+                // The document stays.
+            }
+            left
+        } finally {
+            old?.close()
+            spare.delete()
+        }
+    }
+
+    /** Writes [old] into [document] again, with a second try. False when both failed. */
+    private fun putBack(old: FileInputStream, document: Uri): Boolean {
+        repeat(2) {
+            try {
+                old.channel.position(0)
+                resolver.openOutputStream(document, "wt")!!.use { out ->
+                    old.copyTo(out)
+                    sync(out)
+                }
+                return true
+            } catch (ignored: Throwable) {
+            }
+        }
+        return false
+    }
+
+    /**
+     * Waits until the bytes are stored. A full phone can take them all in a write and lose them after it, and only
+     * this says so. Other errors pass: a pipe or a proxy descriptor has nothing to sync and answers EINVAL.
+     */
+    private fun sync(out: OutputStream) {
+        val file = (out as? FileOutputStream)?.fd ?: return
+        try {
+            Os.fsync(file)
+        } catch (e: ErrnoException) {
+            if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EIO || e.errno == OsConstants.EDQUOT) throw e
+        }
+    }
+
+    /** Copies the content of [document] into [into], and throws unless all of it came. Returns how much that was. */
+    private fun keep(document: Uri, size: Long?, into: File): Long {
+        into.parentFile!!.mkdirs()
+        return resolver.openAssetFileDescriptor(document, "r")!!.use { descriptor ->
+            descriptor.createInputStream().use { input ->
+                val count = into.outputStream().use { out ->
+                    val copied = input.copyTo(out)
+                    sync(out)
+                    copied
+                }
+                // A provider that streams may end early and say so here.
+                val source = descriptor.parcelFileDescriptor
+                if (source.canDetectErrors()) source.checkError()
+                check(size == null || count >= size) { "Only a part of the document came" }
+                check(into.length() == count) { "Only a part of the document is kept" }
+                count
+            }
+        }
+    }
+
+    private fun sizeOf(document: Uri): Long? = try {
+        resolver.query(document, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            val column = it.getColumnIndex(OpenableColumns.SIZE)
+            if (column < 0 || !it.moveToFirst() || it.isNull(column)) null else it.getLong(column).takeIf { n -> n >= 0 }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
     private fun isEmpty(document: Uri): Boolean = resolver.openInputStream(document)!!.use { it.read() == -1 }
+
+    /**
+     * Removes the spare copies of a save that the app was killed in the middle of. Only the first call of a process
+     * does it, before any save can run, so a copy in use is never removed.
+     */
+    fun sweepSpares() {
+        if (swept) return
+        swept = true
+        File(activity.cacheDir, SPARE_FOLDER).deleteRecursively()
+    }
 
     /** Called from [MainActivity.onActivityResult]. Returns true when the result was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
@@ -300,7 +414,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         thread {
             var code: String? = null
             try {
-                folder.mkdirs()
+                // Not mkdirs(): this one says why it failed.
+                Os.mkdir(folder.path, 448) // 0700
                 resolver.openAssetFileDescriptor(Uri.parse(uriText), "r", signal)!!.createInputStream().use { input ->
                     copy.outputStream().use { out ->
                         val buffer = ByteArray(64 * 1024)
@@ -316,7 +431,7 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             } catch (e: SecurityException) {
                 code = "lost"
             } catch (e: Throwable) {
-                code = "failed"
+                code = if (noSpace(e)) "full" else "failed"
             }
             val failure = code
             main.post {
@@ -328,6 +443,9 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             }
         }
     }
+
+    private fun noSpace(error: Throwable): Boolean =
+        generateSequence(error) { it.cause }.any { it is ErrnoException && it.errno == OsConstants.ENOSPC }
 
     /** Only the permission: an offline provider is a failed write, not a lost folder. */
     private fun stillAllowed(tree: Uri): Boolean =
@@ -431,6 +549,13 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         const val REQUEST_SAVE = 4712
         const val REQUEST_OPEN = 4713
         private const val STATE_SAVE_PATH = "folder_copy_save_path"
+
+        /** In the cache: what a replaced document held, while it is written. */
+        private const val SPARE_FOLDER = "replaced_copy"
+        private var swept = false
+
+        /** One "saveFile" writes at a time, also when a new activity saves while the old one still writes. */
+        private val writing = Any()
         const val CHANNEL = "no.slob.mukihylly/folder_copy"
     }
 }

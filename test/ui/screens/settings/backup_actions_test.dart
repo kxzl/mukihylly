@@ -54,6 +54,7 @@ class FakeBackup extends BackupService {
   /// What waits from before this start of the app; taken once.
   LatePick? late;
   int saves = 0;
+  Object? saveError;
   int picks = 0;
 
   /// When set, the picked file is slow to arrive.
@@ -69,6 +70,7 @@ class FakeBackup extends BackupService {
   @override
   Future<bool> exportAndSave() async {
     saves++;
+    if (saveError != null) throw saveError!;
     return true;
   }
 
@@ -135,6 +137,7 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   Object? exportError,
   bool sent = true,
   bool readOnly = false,
+  bool onPhone = false,
 }) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
@@ -157,6 +160,14 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
       repository: fakeRepository(catalog: sampleCatalog()),
       collection: store,
       backup: backup,
+      // "Save on this phone" shows where folder copy works.
+      autoCopy: onPhone
+          ? AutoCopyService(
+              backup: backup,
+              status: BackupStatus(),
+              platform: const ChannelFolderCopy(),
+            )
+          : null,
     ),
   );
   tester
@@ -299,6 +310,12 @@ void main() {
         () => Strings.importUnreadable,
       ),
       (
+        'does not fit on the phone',
+        () async => throw PlatformException(code: 'full'),
+        null,
+        () => Strings.phoneFull,
+      ),
+      (
         'is cut off',
         () async => const _Path('late.mkh'),
         const BackupException(BackupProblem.damaged),
@@ -362,6 +379,20 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a replaced copy that may be damaged says so', (tester) async {
+      final (backup, status) = await pumpLate(
+        tester,
+        const LateSave(done: false, damaged: true),
+      );
+      expect(find.text(Strings.saveDamaged), findsOneWidget);
+      expect(find.text(Strings.exportFailed), findsNothing);
+      expect(status.lastBackupAt, isNull);
+      await tester.tap(find.text(Strings.scanRetry));
+      await tester.pump();
+      expect(backup.saves, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('a folder for the automatic copy is used; what went wrong is '
         'told', (tester) async {
       final (_, status) = await pumpLate(
@@ -392,6 +423,27 @@ void main() {
   });
 
   group('Export my collection', () {
+    for (final (code, message) in [
+      ('damaged', () => Strings.saveDamaged),
+      ('failed', () => Strings.exportFailed),
+    ]) {
+      testWidgets('"Save on this phone" that ends "$code" says so', (
+        tester,
+      ) async {
+        final (_, backup) = await pumpSettings(tester, onPhone: true);
+        backup.saveError = PlatformException(code: code);
+
+        await tester.tap(find.text(Strings.copyOnPhone));
+        await tester.pumpAndSettle();
+
+        expect(backup.saves, 1);
+        expect(find.text(message()), findsOneWidget);
+        expect(find.text(Strings.copySaved), findsNothing);
+        expect(backup.busy, isFalse);
+        await tester.pump(const Duration(seconds: 11));
+      });
+    }
+
     testWidgets('writes the backup and shares it', (tester) async {
       final (_, backup) = await pumpSettings(tester);
 
@@ -633,6 +685,27 @@ void main() {
         await tester.pump(const Duration(seconds: 11));
       },
     );
+
+    testWidgets('a phone with no room for the file says it is full', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      final before = store.value;
+      backup.fetch = Completer<File?>();
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pump();
+      backup.fetch!.completeError(PlatformException(code: 'full'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.phoneFull), findsOneWidget);
+      expect(find.text(Strings.importUnreadable), findsNothing);
+      expect(find.text(Strings.scanRetry), findsNothing);
+      expect(backup.inspects, 0);
+      expect(backup.busy, isFalse);
+      expect(store.value, before);
+      await tester.pump(const Duration(seconds: 11));
+    });
 
     for (final slow in ['fetch', 'check']) {
       testWidgets('leaving the page during a slow $slow says so', (

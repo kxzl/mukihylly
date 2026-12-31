@@ -21,26 +21,104 @@ void main() {
     expect(body, isNot(contains('query(')));
   });
 
-  test('a copy that was not written removes only a file it opened or one that '
-      'is empty', () {
-    final source = File(
-      'android/app/src/main/kotlin/no/slob/mukihylly/FolderCopy.kt',
-    ).readAsStringSync();
-    final start = source.indexOf('private fun save(');
-    expect(start, isNot(-1));
-    final body = source.substring(
-      start,
-      source.indexOf('private fun', start + 1),
-    );
+  String source(String file) =>
+      File('android/app/src/main/kotlin/no/slob/mukihylly/$file.kt')
+          .readAsStringSync();
 
-    // The user may have chosen a copy that was there.
-    expect(body, contains('if (opened || isEmpty(document))'));
+  /// One function of `FolderCopy.kt`, up to the next.
+  String function(String name) {
+    final kotlin = source('FolderCopy');
+    final start = kotlin.indexOf('private fun $name(');
+    expect(start, isNot(-1), reason: name);
+    final end = kotlin.indexOf('private fun', start + 1);
+    return kotlin.substring(start, end == -1 ? kotlin.length : end);
+  }
+
+  test('a chosen copy is kept before it is written over, and put back', () {
+    final body = function('writeChosen');
+    final failed = body.substring(body.indexOf('catch (e: Throwable)'));
+
     // The source is opened first: when it is gone, the target is untouched.
+    // The old content is kept before the target is opened, which empties it.
+    expect(body.indexOf('file ->'), lessThan(body.indexOf('keep(document')));
     expect(
-      body.indexOf('inputStream()'),
+      body.indexOf('keep(document'),
       lessThan(body.indexOf('openOutputStream(')),
     );
+    // A size of 0 is a hint: reading must say empty too.
+    expect(body, contains('if (size == 0L) runCatching { isEmpty(document) }'));
+    expect(body, contains('if (!empty && readsEmpty != null)'));
+    // Held open: Android may empty the cache while the phone is full.
+    expect(body, contains('old = spare.inputStream()'));
+    // It is put back only where the target may have been touched, and only a
+    // document that was empty is removed.
+    expect(
+      failed,
+      contains(
+        'if ((opened || isEmpty(document)) && !putBack(before, document)) '
+        'left = Saved.DAMAGED',
+      ),
+    );
+    expect(
+      failed,
+      contains(
+        'else if (empty || (size == null && !opened && isEmpty(document)))',
+      ),
+    );
+    expect('deleteDocument('.allMatches(body), hasLength(1));
+    expect(body, contains('spare.delete()'));
+    expect(body, contains('sync(out)'));
     // Which file to write outlives the activity.
-    expect(source, contains('state.putString(STATE_SAVE_PATH, savePath)'));
+    expect(
+      source('FolderCopy'),
+      contains('state.putString(STATE_SAVE_PATH, savePath)'),
+    );
+    expect(
+      source('FolderCopy'),
+      contains('synchronized(writing) { writeChosen(document, path) }'),
+    );
+  });
+
+  test('putting the old content back is tried twice and never removes', () {
+    final body = function('putBack');
+    expect(body, contains('repeat(2)'));
+    expect(body, contains('old.channel.position(0)'));
+    expect(body, contains('sync(out)'));
+    expect(body, isNot(contains('deleteDocument(')));
+  });
+
+  test('the kept content is complete and stored', () {
+    final body = function('keep');
+    expect(body, contains('sync(out)'));
+    expect(body, contains('source.checkError()'));
+    expect(body, contains('check(size == null || count >= size)'));
+    expect(body, contains('check(into.length() == count)'));
+  });
+
+  test('a sync fails a write only when data is lost', () {
+    final body = function('sync');
+    expect(body, contains('Os.fsync(file)'));
+    expect(
+      body,
+      contains(
+        'if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EIO || '
+        'e.errno == OsConstants.EDQUOT) throw e',
+      ),
+    );
+  });
+
+  test('no space left while a copy is fetched is told as "full"', () {
+    expect(function('noSpace'), contains('OsConstants.ENOSPC'));
+    expect(
+      function('fetch'),
+      contains('code = if (noSpace(e)) "full" else "failed"'),
+    );
+  });
+
+  test('left-over kept content is removed when the app starts', () {
+    final activity = source('MainActivity');
+    final start = activity.indexOf('fun onCreate(');
+    final body = activity.substring(start, activity.indexOf('}', start));
+    expect(body, contains('folderCopy.sweepSpares()'));
   });
 }

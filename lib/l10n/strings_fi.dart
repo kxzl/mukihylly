@@ -98,7 +98,7 @@ const Map<String, String> stringsFi = {
   'currencyTitle': 'Valuutta',
   'currencyState': 'Arvot näytetään valuutassa {code}',
   'currencyNote':
-      'Luettelon arvot on annettu euroina, ja ne muunnetaan suuntaa antavasti.',
+      'Muussa valuutassa olevat arvot muunnetaan suuntaa antavasti.',
   'valueConverted': '{own} (n. {converted})',
   'languageEnglish': 'English',
   'languageNorwegian': 'Norsk',

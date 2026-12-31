@@ -56,6 +56,19 @@ void main() {
     });
   });
 
+  test('the currency note names no currency for the catalog values', () {
+    const notes = {
+      'en': 'Values in another currency are converted roughly.',
+      'nb': 'Verdier i en annen valuta regnes grovt om.',
+      'fi': 'Muussa valuutassa olevat arvot muunnetaan suuntaa antavasti.',
+      'sv': 'Värden i en annan valuta räknas om ungefärligt.',
+    };
+    for (final entry in notes.entries) {
+      L10n.setLanguage(entry.key);
+      expect(Strings.currencyNote, entry.value, reason: entry.key);
+    }
+  });
+
   group('Strings.fileSize', () {
     const sizes = {
       'en': ['1 KB', '999 KB', '1.0 MB', '12.3 MB'],

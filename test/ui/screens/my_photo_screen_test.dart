@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/config.dart';
+import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_file.dart';
@@ -116,6 +117,8 @@ class World {
     this.diagnostics,
     CollectionStore? store,
     PhotoEncoder? encoder,
+    Future<File?> Function()? pickPhoto,
+    CameraFailure? openFailure,
   }) : docs = Directory.systemTemp.createTempSync('docs'),
        cameraDir = Directory.systemTemp.createTempSync('camera'),
        store = store ?? fakeCollection(entries: entries ?? {'alpha': owned()}) {
@@ -129,12 +132,20 @@ class World {
           File('${cameraDir.path}/shot-${cameras.length}.jpg'),
           shots,
         );
+        if (openFailure != null) {
+          camera.openFailure = CameraGatewayException(openFailure);
+        }
         cameras.add(camera);
         return camera;
       },
       diagnostics: diagnostics,
+      pickPhoto: pickPhoto ?? () async => null,
+      // Only notes it: a picked file that goes was deleted directly.
+      discardPhoto: (file) async => discarded.add(file.path),
     );
   }
+
+  final List<String> discarded = [];
 
   final CaptureDiagnostics? diagnostics;
   final Directory docs;
@@ -737,6 +748,166 @@ void main() {
       expect(inner.image, isA<ResizeImage>());
       expect(world.store.value.entryOf('alpha')!.photo, isNotNull);
     });
+  });
+
+  group('a photo from the gallery', () {
+    final gallery = find.byKey(const ValueKey('capture-gallery'));
+
+    File ownPicture() {
+      final dir = Directory.systemTemp.createTempSync('gallery');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      return File('${dir.path}/mine.jpg')..writeAsBytesSync(tinyPng());
+    }
+
+    Future<void> choose(WidgetTester tester) async {
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.scanChoosePhoto), findsOneWidget);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+    }
+
+    /// Lets a delete that should not happen have its time.
+    Future<void> wait(WidgetTester tester) => tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+
+    testWidgets('is previewed and kept, and only let go', (tester) async {
+      final file = ownPicture();
+      final world = World(pickPhoto: () async => file);
+      await pumpDetail(tester, 'alpha', world: world);
+
+      await choose(tester);
+      expect(find.byKey(const ValueKey('photo-preview')), findsOneWidget);
+      expect(world.shots, isEmpty);
+      expect(world.discarded, isEmpty);
+
+      await tester.tap(keep);
+      await settleReal(tester, add);
+      await wait(tester);
+
+      expect(world.savedFiles(), contains('photos/alpha.png'));
+      expect(world.discarded, [file.path]);
+      expect(file.existsSync(), isTrue);
+    });
+
+    testWidgets('Retake opens the camera page again and lets the file go', (
+      tester,
+    ) async {
+      final file = ownPicture();
+      final world = World(pickPhoto: () async => file);
+      await pumpDetail(tester, 'alpha', world: world);
+      await choose(tester);
+
+      await tester.tap(retake);
+      await tester.pumpAndSettle();
+      await wait(tester);
+
+      expect(gallery, findsOneWidget);
+      expect(shutter, findsOneWidget);
+      expect(world.discarded, [file.path]);
+      expect(file.existsSync(), isTrue);
+    });
+
+    testWidgets('leaving without keeping lets the file go', (tester) async {
+      final file = ownPicture();
+      final world = World(pickPhoto: () async => file);
+      await pumpDetail(tester, 'alpha', world: world);
+      await choose(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.photoLeave));
+      await tester.pumpAndSettle();
+      await wait(tester);
+
+      expect(world.savedFiles(), isEmpty);
+      expect(world.discarded, [file.path]);
+      expect(file.existsSync(), isTrue);
+    });
+
+    testWidgets('cancelling stays on the camera page', (tester) async {
+      final world = World();
+      await pumpDetail(tester, 'alpha', world: world);
+
+      await choose(tester);
+
+      expect(gallery, findsOneWidget);
+      expect(shutter, findsOneWidget);
+      expect(world.discarded, isEmpty);
+    });
+
+    testWidgets('a gallery that cannot be opened says so', (tester) async {
+      final world = World(pickPhoto: () async => throw Exception('none'));
+      await pumpDetail(tester, 'alpha', world: world);
+
+      await choose(tester);
+
+      expect(find.text(Strings.scanGalleryFailed), findsOneWidget);
+      expect(shutter, findsOneWidget);
+    });
+
+    testWidgets('works without the camera permission', (tester) async {
+      final file = ownPicture();
+      final world = World(
+        pickPhoto: () async => file,
+        openFailure: CameraFailure.permissionDenied,
+      );
+      await pumpDetail(tester, 'alpha', world: world);
+
+      await choose(tester);
+
+      expect(find.byKey(const ValueKey('photo-preview')), findsOneWidget);
+    });
+
+    testWidgets('a pick that ends after Close is let go', (tester) async {
+      final file = ownPicture();
+      final picked = Completer<File?>();
+      final world = World(pickPhoto: () => picked.future);
+      await pumpDetail(tester, 'alpha', world: world);
+      await choose(tester);
+
+      await tester.tap(find.byTooltip(Strings.captureClose));
+      await tester.pumpAndSettle();
+      picked.complete(file);
+      await tester.pumpAndSettle();
+      await wait(tester);
+
+      expect(world.discarded, [file.path]);
+      expect(file.existsSync(), isTrue);
+    });
+
+    for (final failure in [null, CameraFailure.permissionDenied]) {
+      testWidgets('at 320 wide with the largest text the button is in reach, '
+          'camera ${failure?.name ?? 'on'}', (tester) async {
+        tester.view
+          ..physicalSize = const Size(320, 640)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final world = World(openFailure: failure);
+        await pumpDetail(tester, 'alpha', world: world);
+
+        await choose(tester);
+
+        final box = tester.getRect(gallery);
+        expect(box.height, greaterThanOrEqualTo(48));
+        expect(box.left, greaterThanOrEqualTo(0));
+        expect(box.right, lessThanOrEqualTo(320));
+        expect(box.bottom, lessThanOrEqualTo(640));
+        final close = failure == null
+            ? find.byTooltip(Strings.captureClose)
+            : find.byKey(const ValueKey('capture-close'));
+        expect(tester.getRect(close).bottom, lessThanOrEqualTo(640));
+        expect(close.hitTestable(), findsOneWidget);
+        expect(gallery.hitTestable(), findsOneWidget);
+        if (failure == null) {
+          expect(shutter.hitTestable(), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('retake', () {

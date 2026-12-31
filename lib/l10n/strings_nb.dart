@@ -352,6 +352,7 @@ const Map<String, String> stringsNb = {
   'catalogUpdated': 'Oppdatert',
   'catalogNoSource': 'Denne versjonen av appen har ingen katalogadresse.',
   'exportFailed': 'Kunne ikke lage kopien.',
+  'saveDamaged': 'Kunne ikke lage kopien, og den gamle kopien kan være skadet. Lagre en ny kopi med et annet navn.',
   'importNotAPack': 'Denne filen er ikke en kopi fra Mukihylly.',
   'importDamaged': 'Denne filen er skadet eller ikke hel. Prøv en annen kopi hvis du har en.',
   'importNoCollection': 'Det er ingen krus i denne kopien.',

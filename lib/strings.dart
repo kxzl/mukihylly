@@ -500,6 +500,13 @@ abstract final class Strings {
   static String get exportFailed =>
       _t('exportFailed', 'The copy could not be made.');
 
+  /// Sticky note: the file the user chose to replace could not be written, nor
+  /// given its old content back.
+  static String get saveDamaged => _t(
+    'saveDamaged',
+    'The copy could not be made, and the old copy may be damaged. Save a new copy with another name.',
+  );
+
   /// Sticky note: the picked file is not a backup.
   static String get importNotAPack =>
       _t('importNotAPack', 'This file is not a copy from Mukihylly.');

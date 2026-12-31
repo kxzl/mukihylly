@@ -187,10 +187,10 @@ Future<void> finishLatePick(BuildContext context) async {
         message: Strings.copySaved,
         hold: MotionSpecs.noteHoldUndo,
       );
-    case LateSave():
+    case LateSave(:final damaged):
       _error(
         context,
-        Strings.exportFailed,
+        damaged ? Strings.saveDamaged : Strings.exportFailed,
         again: () => exportBackup(context, onPhone: true),
       );
     case LateFolder(:final folder?):
@@ -239,6 +239,13 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
     }
   } on BackupException catch (e) {
     if (context.mounted) _error(context, backupProblemText(e.problem));
+  } on PlatformException catch (e) {
+    if (context.mounted) {
+      _error(
+        context,
+        e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed,
+      );
+    }
   } catch (_) {
     if (context.mounted) _error(context, Strings.exportFailed);
   } finally {
@@ -359,9 +366,11 @@ Future<void> importBackup(
   } on BackupException catch (e) {
     failed(backupProblemText(e.problem));
   } on PlatformException catch (e) {
-    failed(
-      e.code == 'stalled' ? Strings.fetchStalled : Strings.importUnreadable,
-    );
+    failed(switch (e.code) {
+      'stalled' => Strings.fetchStalled,
+      'full' => Strings.phoneFull,
+      _ => Strings.importUnreadable,
+    });
   } catch (_) {
     failed(Strings.importUnreadable);
   } finally {

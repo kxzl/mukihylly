@@ -85,7 +85,13 @@ void main() {
       for (final done in [true, false]) {
         final late = await take({'kind': 'save', 'done': done});
         expect((late! as LateSave).done, done);
+        expect((late as LateSave).damaged, isFalse);
       }
+    });
+
+    test('a saved copy that may have damaged the old one', () async {
+      final late = await take({'kind': 'save', 'done': false, 'damaged': true});
+      expect((late! as LateSave).damaged, isTrue);
     });
 
     test('a folder, or one that cannot be kept', () async {

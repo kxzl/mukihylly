@@ -23,7 +23,8 @@ Future<bool> shareBackupFile(File file) async {
 /// Opens the system's "save as" screen with the name of [file] and writes it
 /// where the user says, on the phone itself for one (Android only,
 /// `FolderCopy.kt`). False when the user left it without saving. Throws when
-/// the file could not be written.
+/// the file could not be written, with the code `damaged` when a replaced file
+/// could not be given its old content back.
 Future<bool> saveBackupFile(File file) async =>
     await ChannelFolderCopy.defaultChannel.invokeMethod<bool>('saveFile', {
       'name': file.uri.pathSegments.last,
@@ -76,12 +77,14 @@ class LateOpen extends LatePick {
   final Future<File> Function() open;
 }
 
-/// "Save on this phone": whether the whole copy was written. If not, no file
-/// is left behind.
+/// "Save on this phone": whether the whole copy was written. If not, no new
+/// file is left behind, and a replaced one gets its old content back, unless
+/// [damaged] says that this failed too.
 class LateSave extends LatePick {
-  const LateSave({required this.done});
+  const LateSave({required this.done, this.damaged = false});
 
   final bool done;
+  final bool damaged;
 }
 
 /// The folder for the automatic copy, or null when it cannot be kept.
@@ -104,7 +107,10 @@ Future<LatePick?> takeLatePick() async {
   }
   return switch (raw) {
     {'kind': 'open', 'uri': final String uri} => LateOpen(() => _copyIn(uri)),
-    {'kind': 'save', 'done': final bool done} => LateSave(done: done),
+    {'kind': 'save', 'done': final bool done} => LateSave(
+      done: done,
+      damaged: raw['damaged'] == true,
+    ),
     {'kind': 'folder'} => LateFolder(PickedFolder.from(raw)),
     _ => null,
   };

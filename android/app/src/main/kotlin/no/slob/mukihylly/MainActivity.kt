@@ -45,6 +45,7 @@ class MainActivity : FlutterActivity() {
     private var segmenter: SubjectSegmenter? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        folderCopy.sweepSpares()
         folderCopy.restoreState(savedInstanceState)
         super.onCreate(savedInstanceState)
     }

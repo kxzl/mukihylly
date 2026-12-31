@@ -457,6 +457,44 @@ void main() {
     expect(line.style?.fontSize, lessThan(18));
   });
 
+  testWidgets('a mug of a later year says when it is coming', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final catalog = Catalog.fromJson({
+      'schema': 1,
+      'series': <Object>[],
+      'mugs': [
+        {'id': 'next', 'name': 'Next Mug', 'year': 2031},
+        {'id': 'now', 'name': 'Now Mug', 'year': 2030},
+        {'id': 'old', 'name': 'Old Mug', 'year': 2029},
+        {'id': 'none', 'name': 'Undated Mug'},
+        {'id': 'gone', 'name': 'Gone Mug', 'year': 2032, 'retired': 2033},
+      ],
+    });
+    await pumpMissing(
+      tester,
+      catalog: catalog,
+      store: fakeCollection(now: () => DateTime(2030, 12, 31)),
+    );
+
+    Finder inRow(String name, String text) =>
+        find.descendant(of: rowOf(name), matching: find.text(text));
+
+    expect(inRow('Next Mug', Strings.comingIn(2031)), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Next Mug, ${Strings.comingIn(2031)}'),
+      findsOneWidget,
+    );
+    expect(inRow('Now Mug', '2030'), findsOneWidget);
+    expect(inRow('Old Mug', '2029'), findsOneWidget);
+    expect(inRow('Undated Mug', ''), findsOneWidget);
+    expect(
+      inRow('Gone Mug', '2032 \u00b7 ${Strings.retiredIn(2033)}'),
+      findsOneWidget,
+    );
+    expect(find.textContaining(Strings.comingIn(2032)), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('the Wishlist chip shows a heart that fills when it is on', (
     tester,
   ) async {

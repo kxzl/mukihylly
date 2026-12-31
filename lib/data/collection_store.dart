@@ -254,6 +254,9 @@ class CollectionStore extends ValueNotifier<CollectionState> {
     return DateTime(now.year, now.month, now.day);
   }
 
+  /// The year it is by the store's clock.
+  int get currentYear => _now().year;
+
   // Collection.
 
   /// Gives [mugId] the [mark]. A new mark sets the date to today. Marking a

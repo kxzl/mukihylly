@@ -167,6 +167,10 @@ abstract final class Strings {
   static String retiredIn(int year) =>
       _f('retiredIn', 'Retired {year}', {'year': year});
 
+  /// A mug that is announced for a later year and not in any shop yet.
+  static String comingIn(int year) =>
+      _f('comingIn', 'Coming in {year}', {'year': year});
+
   // Shelf
 
   /// Sticker on a shelf mug that has extra copies: "x2" for two in all.

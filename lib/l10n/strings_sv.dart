@@ -220,6 +220,7 @@ const Map<String, String> stringsSv = {
   'phoneFull': 'Telefonen är full. Inget har ändrats. Frigör lite utrymme och försök igen.',
   'copyBusy': 'En kopia sparas just nu. Försök igen om en stund.',
   'retiredIn': 'Utgick {year}',
+  'comingIn': 'Kommer {year}',
   'editionRegular': 'Vanlig',
   'dateFormat': '{day} {month} {year}',
   'dateTimeFormat': '{date} kl. {hour}:{minute}',

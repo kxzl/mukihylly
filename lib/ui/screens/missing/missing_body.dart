@@ -237,8 +237,17 @@ class _MugRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final meta = Strings.mugMeta(mug.year, mug.localSeries);
     final retired = mug.retired;
+    final year = mug.year;
+    final coming =
+        year != null &&
+            retired == null &&
+            year > CollectionScope.storeOf(context).currentYear
+        ? Strings.comingIn(year)
+        : null;
+    final meta = coming == null
+        ? Strings.mugMeta(year, mug.localSeries)
+        : [coming, ?mug.localSeries].join(', ');
     // No "in shops now": an empty retired year does not mean that.
     final status = retired == null ? null : Strings.retiredIn(retired);
     final edition = mug.isSeasonalOrLimited
@@ -247,7 +256,7 @@ class _MugRow extends StatelessWidget {
     // The status is a quiet part of the meta line, not a tag: a tag in every
     // row reads as a button.
     final metaLine = [
-      if (mug.year != null) '${mug.year}',
+      ?coming ?? year?.toString(),
       ?mug.localSeries,
       ?status,
       ?edition,

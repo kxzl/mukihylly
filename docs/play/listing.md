@@ -42,10 +42,10 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     WHAT YOU CAN DO
     - Browse the catalog and find a mug by name or year.
     - Open a series and see which of its mugs you still miss.
-    - Mark a mug as owned, as a wish, or both. Keep several copies of the same mug.
+    - Mark a mug as owned or as a wish. Keep several copies of the same mug.
     - Add a note, the year you got it, and what it is worth to you.
-    - Show a mug to the camera: the app suggests which one it is, and you answer yes or no. It runs on your phone and your photos are not uploaded. The camera needs a one-time download first.
-    - Take a photo of your own mug and keep it with the entry.
+    - Show a mug to the camera: the app shows the three mugs that look most like it, and you pick the right one. It runs on your phone and your photos are not uploaded. The camera needs a one-time download first.
+    - Take a photo of your own mug, or choose one from the gallery, and keep it with the entry.
     - See an overview of your collection and its total value in the currency you choose.
     - Save a copy, or let the app put one in a folder you pick (for example in Google Drive), and get your mugs back on a new phone.
     - English, Norwegian, Finnish and Swedish.
@@ -78,10 +78,10 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     DET KAN DU GJØRE
     - Bla i katalogen og finn et krus på navn eller årstall.
     - Åpne en serie og se hvilke av krusene du mangler.
-    - Merk av et krus som ditt, sett det på ønskelisten, eller begge deler. Ha flere eksemplarer av samme krus.
+    - Merk av et krus som ditt, eller sett det på ønskelisten. Ha flere eksemplarer av samme krus.
     - Legg til et notat, året du fikk det og hva det er verdt for deg.
-    - Hold et krus foran kameraet. Appen foreslår hvilket det er, og du svarer ja eller nei. Gjenkjenningen skjer på telefonen, og bildene dine lastes ikke opp. Først må kameraet laste ned det det trenger, én gang.
-    - Ta bilde av ditt eget krus og lagre det sammen med kruset.
+    - Hold et krus foran kameraet. Appen viser de tre krusene som ligner mest, og du velger det rette. Gjenkjenningen skjer på telefonen, og bildene dine lastes ikke opp. Først må kameraet laste ned det det trenger, én gang.
+    - Ta bilde av ditt eget krus, eller velg et bilde fra galleriet, og lagre det sammen med kruset.
     - Se en oversikt over samlingen og verdien i valutaen du velger.
     - Lagre en kopi, eller la appen legge en i en mappe du velger (for eksempel i Google Disk), og hent krusene tilbake på en ny telefon.
     - Norsk, engelsk, finsk og svensk.
@@ -140,7 +140,7 @@ Checked 2026-12-20 against Google's Impersonation and Intellectual Property poli
 ## Screenshots
 
 `tools/store-art/screenshots.sh` writes eight 1080 x 1920 JPEG pictures in English and in Norwegian to
-`preview-shots/store/`: My mugs, the camera's "Is this the right mug?", a mug page, a series, Missing, Find a mug,
+`preview-shots/store/`: My mugs, the camera's three suggestions, a mug page, a series, Missing, Find a mug,
 Overview, and Keep my mugs safe. All mug names and mug pictures in them are invented (see risk 1). **Run it on the final
 look, just before the upload**, and look at each picture. Google takes 2 to 8 phone screenshots, JPEG or PNG without
 alpha, 320 to 3840 px a side, and the long side at most twice the short one. Upload the English set to the default
@@ -149,5 +149,5 @@ listing and the Norwegian set to no-NO. Tick the AI-generated box on an asset if
 
 ## Character counts
 
-Checked 2026-12-23 (limits 30 / 80 / 4000): English title 24, short 76, full 2331. Norwegian title 21, short 80, full 2449.
+Checked 2026-12-31 (limits 30 / 80 / 4000): English title 24, short 76, full 2378. Norwegian title 21, short 80, full 2482.
 Recount after any edit.

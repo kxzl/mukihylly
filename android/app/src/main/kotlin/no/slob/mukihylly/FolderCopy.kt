@@ -237,14 +237,14 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
 
     /**
      * Waits until the bytes are stored. A full phone can take them all in a write and lose them after it, and only
-     * this says so. Other errors pass: a pipe or a proxy descriptor has nothing to sync and answers EINVAL.
+     * this says so. Only "cannot sync this" passes: a pipe or a proxy descriptor answers EINVAL.
      */
     private fun sync(out: OutputStream) {
         val file = (out as? FileOutputStream)?.fd ?: return
         try {
             Os.fsync(file)
         } catch (e: ErrnoException) {
-            if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EIO || e.errno == OsConstants.EDQUOT) throw e
+            if (e.errno !in NO_SYNC) throw e
         }
     }
 
@@ -555,6 +555,10 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         /** In the cache: what a replaced document held, while it is written. */
         private const val SPARE_FOLDER = "replaced_copy"
         private var swept = false
+
+        /** What fsync answers for a target that has no sync. Any other error may mean lost data. */
+        private val NO_SYNC =
+            setOf(OsConstants.EINVAL, OsConstants.EROFS, OsConstants.ENOSYS, OsConstants.EOPNOTSUPP)
 
         /** One "saveFile" writes at a time, also when a new activity saves while the old one still writes. */
         private val writing = Any()

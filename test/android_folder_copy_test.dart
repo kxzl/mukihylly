@@ -107,16 +107,10 @@ void main() {
     expect(body, contains('check(into.length() == count)'));
   });
 
-  test('a sync fails a write only when data is lost', () {
+  test('a sync error fails the write, unless the target has no sync', () {
     final body = function('sync');
     expect(body, contains('Os.fsync(file)'));
-    expect(
-      body,
-      contains(
-        'if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EIO || '
-        'e.errno == OsConstants.EDQUOT) throw e',
-      ),
-    );
+    expect(body, contains('if (e.errno !in NO_SYNC) throw e'));
   });
 
   test('no space left while a copy is fetched is told as "full"', () {

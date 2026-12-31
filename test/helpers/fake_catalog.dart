@@ -38,12 +38,14 @@ CatalogRepository fakeRepository({Catalog? catalog, String? error}) {
 CollectionStore fakeCollection({
   Map<String, CollectionEntry> entries = const {},
   AppSettings settings = const AppSettings(),
+  DateTime Function()? now,
 }) {
   // Its own folder: a checked save (`flushChecked`) really writes the file.
   final dir = Directory.systemTemp.createTempSync('fake-collection');
   final store = CollectionStore(
     file: CollectionFile(() async => dir),
     saveDelay: const Duration(days: 1),
+    now: now,
   );
   addTearDown(() {
     store.dispose();

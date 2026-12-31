@@ -221,6 +221,7 @@ const Map<String, String> stringsNb = {
   'phoneFull': 'Telefonen er full. Ingenting er endret. Frigjør litt plass og prøv igjen.',
   'copyBusy': 'En kopi blir lagret nå. Prøv igjen om litt.',
   'retiredIn': 'Utgått {year}',
+  'comingIn': 'Kommer i {year}',
   'editionRegular': 'Vanlig',
   'dateFormat': '{day}. {month} {year}',
   'dateTimeFormat': '{date} kl. {hour}:{minute}',

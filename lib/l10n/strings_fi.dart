@@ -219,6 +219,7 @@ const Map<String, String> stringsFi = {
   'phoneFull': 'Puhelimen muisti on täynnä. Mitään ei muutettu. Vapauta tilaa ja yritä uudelleen.',
   'copyBusy': 'Kopiota tallennetaan juuri nyt. Yritä hetken päästä uudelleen.',
   'retiredIn': 'Poistunut {year}',
+  'comingIn': 'Tulossa vuonna {year}',
   'editionRegular': 'Tavallinen',
   'dateFormat': '{day}.{monthNumber}.{year}',
   'dateTimeFormat': '{date} klo {hour}.{minute}',

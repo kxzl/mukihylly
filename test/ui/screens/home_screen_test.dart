@@ -449,8 +449,8 @@ void main() {
     );
     expect(order.lastIndexOf(Strings.tabMissing), order.length - 2);
     expect(order.last, Strings.navOverview, reason: reason);
-    // TODO(A): the page puts its header after the content (the sign and the
-    // ribbon should come first, page plan section 2); a change in BookPage.
+    // The page puts its header after the content, so the sign and the ribbon
+    // are read after the list. Changing that is a change in BookPage.
     handle.dispose();
   });
 

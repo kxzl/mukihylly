@@ -65,7 +65,6 @@ class MissingFilters {
 /// newest first with undated mugs last, by series is A to Z with mugs that
 /// have no series last. Ties fall back to the name. Names are in the order of
 /// the language in use ([compareShownNames]).
-// TODO(design): sort by name, year or series (README "Not decided" 2).
 List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) =>
     mugs.toList()..sort(switch (order) {
       SortOrder.name || SortOrder.owned => compareShownNames,

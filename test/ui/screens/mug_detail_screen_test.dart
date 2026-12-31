@@ -343,8 +343,6 @@ void main() {
         'Gamma Mug',
       );
       expect(find.text(Strings.edition(MugEdition.limited)), findsOneWidget);
-      // "In shops now" is a guess, so the page does not say it.
-      expect(find.text(Strings.inShops), findsNothing);
       expect(find.text(Strings.detailYear), findsNothing);
       expect(find.text(Strings.detailSeries), findsNothing);
       expect(find.text(Strings.detailAdded), findsNothing);
@@ -1168,7 +1166,6 @@ void main() {
 
       await pumpDetail(tester, 'gamma');
       expect(find.text(Strings.edition(MugEdition.limited)), findsOneWidget);
-      expect(find.text(Strings.inShops), findsNothing);
 
       // A regular mug still in the shops has nothing to name.
       await pumpDetail(tester, 'alpha');

@@ -20,9 +20,6 @@ class MugIndex {
   final VectorFile file;
   final Map<String, String> _twinOf;
 
-  /// The mug it is a twin of, for a mug that is in a twin pair, else null.
-  String? twinOf(String mugId) => _twinOf[mugId];
-
   /// The best [topCount] mugs for [query] (length `file.dims`, length 1).
   /// Ties keep file order. [cutout] says whether the look is a cut-out or a
   /// box crop: the bars for the user's own references differ.

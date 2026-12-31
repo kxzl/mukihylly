@@ -25,8 +25,8 @@ import 'overview/printed.dart';
 /// It builds its own [BookPage]. Home passes the page's [header] (the sign
 /// and the Settings ribbon) and the index [tabs]; a page of its own passes a
 /// header with the dog-ear corner. With neither, the page has no chrome.
-// TODO(design): "N of M from the rough guide": M is the owned mugs, not the
-// catalog (README "Not decided" 4). The issue text does not say.
+///
+/// In "N of M from the rough guide", M is the owned mugs, not the catalog.
 class OverviewBody extends StatefulWidget {
   const OverviewBody({super.key, this.header, this.tabs});
 

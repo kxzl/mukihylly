@@ -163,9 +163,6 @@ abstract final class Strings {
     (final int y, final String s) => '$y, $s',
   };
 
-  /// A mug that is still sold.
-  static String get inShops => _t('inShops', 'In shops now');
-
   /// A mug that is no longer sold, with the year it was last sold.
   static String retiredIn(int year) =>
       _f('retiredIn', 'Retired {year}', {'year': year});
@@ -252,9 +249,6 @@ abstract final class Strings {
   };
 
   // Overview.
-
-  /// Title of the Overview screen.
-  static String get overviewTitle => _t('overviewTitle', 'Overview');
 
   /// Overview tile.
   static String get overviewOwned => _t('overviewOwned', 'Mugs I own');

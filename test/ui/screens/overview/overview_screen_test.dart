@@ -94,7 +94,7 @@ void main() {
         .push(
           MaterialPageRoute<void>(
             builder: (_) => OverviewBody(
-              header: BookHeader(title: Strings.overviewTitle, back: true),
+              header: BookHeader(title: 'A title', back: true),
             ),
           ),
         );
@@ -110,7 +110,7 @@ void main() {
     expect(find.byType(DogEarBack), findsOneWidget);
     expect(
       tester.widget<PencilSignTitle>(find.byType(PencilSignTitle)).text,
-      Strings.overviewTitle,
+      'A title',
     );
     expect(find.byType(OverviewPriceTag), findsOneWidget);
     expect(find.byType(PencilPlank), findsWidgets);

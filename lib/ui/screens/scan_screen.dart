@@ -17,16 +17,13 @@ import '../../data/frame_analyzer.dart';
 import '../../data/matcher_host.dart';
 import '../../data/photo_pipeline.dart';
 import '../../data/scan_adder.dart';
-import '../../l10n/l10n.dart';
 import '../../logic/camera_frame.dart';
 import '../../logic/frame_gate.dart';
 import '../../logic/mug_matcher.dart';
-import '../../logic/mug_search.dart';
 import '../../logic/outline_region.dart';
 import '../../logic/rgba_image.dart';
 import '../../logic/scan_decider.dart';
 import '../../logic/subject_segmenter.dart';
-import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/mug.dart';
 import '../../strings.dart';
@@ -47,9 +44,7 @@ import '../widgets/mug_outline.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/mug_picture.dart';
-import '../widgets/suggested_price.dart';
-import '../widgets/yes_tick.dart';
-import 'missing/missing_filters.dart';
+import 'scan_lists.dart';
 import 'scan_summary_screen.dart';
 import 'settings/printed_panel.dart';
 import '../widgets/whole_name.dart';
@@ -1876,7 +1871,7 @@ class _ScanScreenState extends State<ScanScreen>
                 if (_choices case final _Choices choices)
                   LayoutId(
                     id: _Slot.choices,
-                    child: _ChoiceSheet(
+                    child: ScanChoiceSheet(
                       mugs: choices.mugs,
                       offerOwn: choices.offerOwn,
                       onPick: _choose,
@@ -1886,7 +1881,7 @@ class _ScanScreenState extends State<ScanScreen>
                 if (_searching)
                   LayoutId(
                     id: _Slot.search,
-                    child: _SearchSheet(
+                    child: ScanSearchSheet(
                       onPick: _pickFromSearch,
                       onClose: _closeSearch,
                     ),

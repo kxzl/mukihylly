@@ -23,7 +23,7 @@ import '../widgets/sub_page.dart';
 import 'capture_screen.dart';
 import 'settings/printed_panel.dart';
 
-/// The "my photo" flow for one owned mug: the guided camera, then the cutout
+/// The "my photo" flow for one owned mug: the guided camera or the gallery, then the cutout
 /// and the normalized picture with a short working state, then a preview with
 /// Keep and Retake (with the reason on top after a failed save). If the cutout is unavailable or refused, the choice is
 /// Retake or "Use the photo as it is" (a centre-cropped square, no cutout, no
@@ -31,7 +31,8 @@ import 'settings/printed_panel.dart';
 /// pencil edge, flat shadow), or, when that cannot be done, the print-card
 /// picture. Keep saves `photos/<mug id>.webp` (`.png` where WebP cannot be made) and
 /// its cut-out flag; the camera file is deleted
-/// whatever happens. Needs [CaptureScope] services.
+/// whatever happens, and a picked file is let go with
+/// [CaptureServices.discardPhoto]. Needs [CaptureScope] services.
 class MyPhotoScreen extends StatefulWidget {
   const MyPhotoScreen({super.key, required this.mugId});
 
@@ -56,8 +57,12 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     with WidgetsBindingObserver {
   _Step _step = _Step.camera;
 
-  /// The photo the camera just took; deleted when it is no longer needed.
+  /// The photo just taken or picked; let go when it is no longer needed.
   File? _shot;
+
+  /// Set when [_shot] came from the gallery: it may be the user's own file, so
+  /// this lets it go in place of deleting it.
+  Future<void> Function(File file)? _discardPicked;
 
   /// The picture to keep, and whether it is the style C paper cut-out (else the
   /// print-card cutout, or the photo as it is).
@@ -175,8 +180,13 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
   void _forgetShot() {
     _stopWaiting();
     final file = _shot;
+    final discard = _discardPicked;
     _shot = null;
-    if (file != null) {
+    _discardPicked = null;
+    if (file == null) return;
+    if (discard != null) {
+      unawaited(discard(file));
+    } else {
       unawaited(file.delete().then<void>((_) {}, onError: (Object _) {}));
     }
   }
@@ -191,22 +201,29 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     // One camera per visit: a route builder may run again (a rotation, a new
     // window size) and must not make a second one.
     final camera = services.camera();
-    final path = await Navigator.of(context).push<String>(
-      PageTurnRoute<String>(
+    // A shot comes back as its path, a picked photo as its file.
+    final result = await Navigator.of(context).push<Object>(
+      PageTurnRoute<Object>(
         settings: const RouteSettings(name: '/photo/camera'),
-        builder: (_) =>
-            CaptureScreen(gateway: camera, diagnostics: services.diagnostics),
+        builder: (_) => CaptureScreen(
+          gateway: camera,
+          diagnostics: services.diagnostics,
+          pickPhoto: services.pickPhoto,
+          discardPhoto: services.discardPhoto,
+        ),
       ),
     );
     if (!mounted) {
-      if (path != null) {
+      if (result is File) {
+        unawaited(services.discardPhoto(result));
+      } else if (result is String) {
         unawaited(
-          File(path).delete().then<void>((_) {}, onError: (Object _) {}),
+          File(result).delete().then<void>((_) {}, onError: (Object _) {}),
         );
       }
       return;
     }
-    if (path == null) {
+    if (result == null) {
       // The camera was closed: back to the picture there was, if any.
       if (_png != null) {
         setState(() => _step = _Step.preview);
@@ -218,8 +235,14 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     _png = null;
     _cutout = false;
     _saveProblem = null;
-    _shot = File(path);
-    services.diagnostics?.event('photo taken');
+    if (result is File) {
+      _shot = result;
+      _discardPicked = services.discardPhoto;
+      services.diagnostics?.event('photo picked');
+    } else {
+      _shot = File(result as String);
+      services.diagnostics?.event('photo taken');
+    }
     await _process();
   }
 

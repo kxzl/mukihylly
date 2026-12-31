@@ -9,6 +9,7 @@ import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../pencil/pencil.dart';
 import '../widgets/camera_parts.dart';
 import '../widgets/camera_session.dart';
 import '../widgets/diagnostics_panel.dart';
@@ -17,20 +18,35 @@ import 'settings/printed_panel.dart';
 
 /// Guided capture: a full-screen camera preview with the mug outline in the
 /// middle and a round shutter. Closing returns null; a photo returns the path
-/// of the JPEG file (`Navigator.pop`). The caller owns that file.
+/// of the JPEG file, a `String` (`Navigator.pop`). The caller owns that file.
+/// With [pickPhoto] a photo can also come from the gallery, and is returned as
+/// a [File]: it may be the user's own, so the caller never deletes it, and
+/// lets it go with [discardPhoto].
 ///
 /// Nothing here runs before the screen is opened. The camera is released when
 /// the screen closes and when the app goes to the background, and opened again
 /// when the app comes back ([CameraSession]). The screen locks to portrait
 /// while it is open.
 class CaptureScreen extends StatefulWidget {
-  const CaptureScreen({super.key, required this.gateway, this.diagnostics});
+  const CaptureScreen({
+    super.key,
+    required this.gateway,
+    this.diagnostics,
+    this.pickPhoto,
+    this.discardPhoto,
+  }) : assert((pickPhoto == null) == (discardPhoto == null));
 
   /// The camera. The screen opens it and disposes it.
   final CameraGateway gateway;
 
   /// The readout of a phone test build, or null.
   final CaptureDiagnostics? diagnostics;
+
+  /// [CaptureServices.pickPhoto], or null for a page without the gallery.
+  final Future<File?> Function()? pickPhoto;
+
+  /// [CaptureServices.discardPhoto].
+  final Future<void> Function(File file)? discardPhoto;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -56,7 +72,15 @@ class _CaptureScreenState extends State<CaptureScreen>
     super.dispose();
   }
 
+  /// The gallery is open.
+  bool _picking = false;
+
+  /// The last try to open the gallery failed.
+  bool _galleryFailed = false;
+
   Future<void> _shoot() async {
+    if (_picking) return;
+    if (_galleryFailed) setState(() => _galleryFailed = false);
     final path = await takePhoto();
     if (path == null) return;
     // Closed while the shot was taken: the page may still be sliding away. A
@@ -68,17 +92,59 @@ class _CaptureScreenState extends State<CaptureScreen>
     Navigator.of(context).pop(path);
   }
 
+  Future<void> _pick() async {
+    if (_picking || phase == CameraPhase.taking) return;
+    setState(() {
+      _picking = true;
+      _galleryFailed = false;
+    });
+    File? file;
+    try {
+      file = await widget.pickPhoto!();
+    } catch (e) {
+      diagnostics?.event('gallery pick failed: $e');
+      if (mounted) setState(() => _galleryFailed = true);
+    }
+    if (mounted) setState(() => _picking = false);
+    if (file == null) return;
+    // Closed meanwhile: nobody takes the file.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+      unawaited(widget.discardPhoto!(file));
+      return;
+    }
+    Navigator.of(context).pop(file);
+  }
+
   void _close() => Navigator.of(context).pop();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final gallery = widget.pickPhoto == null
+        ? null
+        : PencilButton(
+            key: const ValueKey('capture-gallery'),
+            index: 1,
+            primary: false,
+            onPressed: _picking || phase == CameraPhase.taking ? null : _pick,
+            label: Strings.scanChoosePhoto,
+            maxLines: 3,
+          );
     final body = switch (phase) {
-      CameraPhase.failed => CameraProblem(failure: failure, onClose: _close),
+      CameraPhase.failed => CameraProblem(
+        failure: failure,
+        onClose: _close,
+        note: _galleryFailed
+            ? _Hint(Strings.scanGalleryFailed, live: true)
+            : null,
+        extra: [?gallery],
+      ),
       CameraPhase.opening => CameraOpening(onClose: _close),
       _ => _Viewfinder(
         gateway: widget.gateway,
-        busy: phase == CameraPhase.taking,
+        busy: phase == CameraPhase.taking || _picking,
+        galleryFailed: _galleryFailed,
+        gallery: gallery,
         onShoot: _shoot,
         onClose: _close,
       ),
@@ -116,12 +182,20 @@ class _Viewfinder extends StatelessWidget {
     required this.busy,
     required this.onShoot,
     required this.onClose,
+    required this.galleryFailed,
+    this.gallery,
   });
 
   final CameraGateway gateway;
   final bool busy;
   final VoidCallback onShoot;
   final VoidCallback onClose;
+
+  /// Says so in place of the hint.
+  final bool galleryFailed;
+
+  /// The button under the shutter, or null.
+  final Widget? gallery;
 
   /// Share of the screen width the outline takes.
   static const double _outlineShare = 0.72;
@@ -131,7 +205,6 @@ class _Viewfinder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -167,16 +240,11 @@ class _Viewfinder extends StatelessWidget {
                             spacing: AppSpacing.m,
                             children: [
                               MugOutline(width: width),
-                              PrintedPanel(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.m,
-                                  vertical: AppSpacing.s,
-                                ),
-                                child: Text(
-                                  Strings.captureHint,
-                                  textAlign: TextAlign.center,
-                                  style: text.bodyMedium,
-                                ),
+                              _Hint(
+                                galleryFailed
+                                    ? Strings.scanGalleryFailed
+                                    : Strings.captureHint,
+                                live: galleryFailed,
                               ),
                             ],
                           ),
@@ -192,11 +260,52 @@ class _Viewfinder extends StatelessWidget {
                 top: AppSpacing.s,
                 bottom: AppSpacing.l,
               ),
-              child: CaptureShutter(enabled: !busy, onPressed: onShoot),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.m,
+                children: [
+                  CaptureShutter(enabled: !busy, onPressed: onShoot),
+                  if (gallery case final Widget button)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.m,
+                      ),
+                      child: button,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Words on a paper slip over the camera page.
+class _Hint extends StatelessWidget {
+  const _Hint(this.words, {this.live = false});
+
+  final String words;
+
+  /// Read out by a screen reader when it appears.
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: live,
+      child: PrintedPanel(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.m,
+          vertical: AppSpacing.s,
+        ),
+        child: Text(
+          words,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
     );
   }
 }

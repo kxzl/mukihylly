@@ -53,6 +53,30 @@ int compareShownNames(Mug a, Mug b) {
   return c != 0 ? c : a.id.compareTo(b.id);
 }
 
+/// Newest first, the ones with no year last; then [compareShownNames].
+int compareShownYears(Mug a, Mug b) {
+  final ay = a.year, by = b.year;
+  if (ay != by) {
+    if (ay == null) return 1;
+    if (by == null) return -1;
+    return by.compareTo(ay);
+  }
+  return compareShownNames(a, b);
+}
+
+/// A to Z by the series shown, the mugs with no series last; then
+/// [compareShownNames].
+int compareShownSeries(Mug a, Mug b) {
+  final as = a.localSeries, bs = b.localSeries;
+  if (as != bs) {
+    if (as == null) return 1;
+    if (bs == null) return -1;
+    final c = compareShownText(as, bs);
+    if (c != 0) return c;
+  }
+  return compareShownNames(a, b);
+}
+
 /// [a] to [b] as the language in use orders its letters ([compareShownNames]),
 /// for names that are not a mug's: the series.
 int compareShownText(String a, String b) {

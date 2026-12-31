@@ -38,6 +38,31 @@ void main() {
     });
   }
 
+  test('both lists have one order, with and without year and series', () {
+    const mixed = [
+      Mug(id: 'bare-b', name: 'B'),
+      Mug(id: 'old', name: 'D', year: 2001, series: 'Zoo'),
+      Mug(id: 'undated', name: 'C', series: 'Æra'),
+      Mug(id: 'new', name: 'E', year: 2020, series: 'Zoo'),
+      Mug(id: 'loose', name: 'F', year: 2020),
+      Mug(id: 'bare-a', name: 'A'),
+    ];
+    const expected = {
+      SortOrder.name: ['bare-a', 'bare-b', 'undated', 'old', 'new', 'loose'],
+      SortOrder.year: ['new', 'loose', 'old', 'bare-a', 'bare-b', 'undated'],
+      SortOrder.series: ['old', 'new', 'undated', 'bare-a', 'bare-b', 'loose'],
+    };
+    for (final MapEntry(key: sort, value: ids) in expected.entries) {
+      final owned = sortedOwnedMugs(mixed, (_) => true, sort);
+      expect([for (final m in owned) m.id], ids, reason: sort.name);
+      expect(
+        [for (final m in sortedMugs(mixed, sort)) m.id],
+        ids,
+        reason: sort.name,
+      );
+    }
+  });
+
   test('the series of Overview', () {
     final stats = computeOverviewStats(mugs: mugs, entries: const {});
     expect([for (final s in stats.series) s.name], series);

@@ -66,33 +66,9 @@ class MissingFilters {
 /// have no series last. Ties fall back to the name. Names are in the order of
 /// the language in use ([compareShownNames]).
 // TODO(design): sort by name, year or series (README "Not decided" 2).
-List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) {
-  int compare(Mug a, Mug b) {
-    switch (order) {
-      case SortOrder.name:
-      case SortOrder.owned:
-        return compareShownNames(a, b);
-      case SortOrder.year:
-        final ay = a.year;
-        final by = b.year;
-        if (ay == null || by == null) {
-          if (ay != by) return ay == null ? 1 : -1;
-        } else if (ay != by) {
-          return by.compareTo(ay);
-        }
-        return compareShownNames(a, b);
-      case SortOrder.series:
-        final as = a.localSeries;
-        final bs = b.localSeries;
-        if (as == null || bs == null) {
-          if (as != bs) return as == null ? 1 : -1;
-        } else {
-          final c = compareShownText(as, bs);
-          if (c != 0) return c;
-        }
-        return compareShownNames(a, b);
-    }
-  }
-
-  return mugs.toList()..sort(compare);
-}
+List<Mug> sortedMugs(Iterable<Mug> mugs, SortOrder order) =>
+    mugs.toList()..sort(switch (order) {
+      SortOrder.name || SortOrder.owned => compareShownNames,
+      SortOrder.year => compareShownYears,
+      SortOrder.series => compareShownSeries,
+    });

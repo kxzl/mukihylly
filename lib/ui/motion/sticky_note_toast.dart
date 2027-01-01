@@ -561,7 +561,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
     if (_started && untimed != _untimed && !_leaving) {
       // The screen reader was switched while the slip was up.
       _holdTimer?.cancel();
-      _holdTimer = untimed
+      _holdTimer = untimed || widget.paused
           ? null
           : Timer(
               (_up ? Duration.zero : _motion.noteIn) + widget.hold,
@@ -579,7 +579,7 @@ class StickyNoteToastState extends State<StickyNoteToast>
     // A note with a button counts its time from now, not from the end of the
     // rise: the rise needs frames, so a note that is left in the background
     // mid-rise would otherwise still be there long after.
-    if (widget.onAction != null && !_untimed) {
+    if (widget.onAction != null && !_untimed && !widget.paused) {
       _holdTimer = Timer(_motion.noteIn + widget.hold, dismiss);
     }
     _controller

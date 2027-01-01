@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -658,6 +660,49 @@ void main() {
       await tester.pump(const Duration(seconds: 15));
       await tester.pumpAndSettle();
       expect(find.textContaining('no copy'), findsNothing);
+    });
+  }
+
+  for (final reader in [true, false]) {
+    testWidgets('a slip out of sight keeps its time, screen reader $reader at '
+        'the start', (tester) async {
+      final features = tester.platformDispatcher;
+      addTearDown(features.clearAccessibilityFeaturesTestValue);
+      void screenReader(bool on) => features.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(accessibleNavigation: on);
+      screenReader(reader);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      StickyNoteToast.show(
+        context,
+        message: 'removed',
+        actionLabel: 'Undo',
+        onAction: () {},
+      );
+      if (reader) await tester.pump(const Duration(seconds: 1));
+      final answered = Completer<void>();
+      unawaited(
+        StickyNoteToast.hiddenWhile(context, () => answered.future),
+      );
+      await tester.pump();
+      // The screen reader changes while the question is open.
+      screenReader(!reader);
+      await tester.pump();
+      screenReader(false);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+
+      answered.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
     });
   }
 }

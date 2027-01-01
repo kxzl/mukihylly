@@ -37,6 +37,12 @@ class FakeOutbox extends Outbox {
   /// Saving fails, as on a full phone.
   bool full = false;
 
+  /// Deleting fails.
+  bool stuck = false;
+
+  /// The code no page has been seen showing.
+  String? code;
+
   /// The answer of a send; completed by the test.
   Completer<RelayAnswer> answer = Completer();
 
@@ -51,11 +57,22 @@ class FakeOutbox extends Outbox {
   }
 
   @override
-  Future<void> deleteReport() async => draft = null;
+  Future<void> deleteReport() async {
+    if (stuck) throw const FileSystemException('stuck');
+    draft = null;
+  }
+
+  @override
+  Future<String?> sentCode() async => code;
+
+  @override
+  Future<void> codeSeen(String seen) async {
+    if (code == seen) code = null;
+  }
 
   ReportDraft? _keep(ReportContent content) => content.isEmpty
       ? null
-      : ReportDraft(id: 'id', content: content, created: DateTime(2027));
+      : ReportDraft(id: 'id', content: content, edited: DateTime(2027));
 
   @override
   Future<RelayAnswer> sendReport(
@@ -63,9 +80,13 @@ class FakeOutbox extends Outbox {
     FeedbackDetails? details,
   }) async {
     sends.add((content, details));
+    if (full) return const RelayNotSent(RelayProblem.notSaved);
     draft = _keep(content);
     final result = await answer.future;
-    if (result is RelaySent) draft = null;
+    if (result is RelaySent) {
+      code = result.code;
+      draft = null;
+    }
     return result;
   }
 }

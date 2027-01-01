@@ -121,7 +121,7 @@ void main() {
     expect(await r.reservePhoto({}, code), isA<RelaySent>());
   });
 
-  test('what is not the relay\'s answer is later', () async {
+  test('what is not the relay\'s answer is no answer', () async {
     final answers = [
       http.Response('<html>Sign in to the Wi-Fi</html>', 200),
       http.Response('<html>Bad request</html>', 400),
@@ -134,8 +134,12 @@ void main() {
     ];
     for (final a in answers) {
       final r = relay((_) => a);
-      expect(problemOf(await r.report({}, code)), RelayProblem.later);
-      expect(problemOf(await r.reservePhoto({}, code)), RelayProblem.later);
+      // A server that failed is not a lost connection.
+      final problem = a.statusCode >= 400
+          ? RelayProblem.later
+          : RelayProblem.noAnswer;
+      expect(problemOf(await r.report({}, code)), problem);
+      expect(problemOf(await r.reservePhoto({}, code)), problem);
     }
   });
 
@@ -150,26 +154,26 @@ void main() {
         headers: {'location': 'https://other.example/v1/report'},
       );
     });
-    expect(problemOf(await r.report({}, code)), RelayProblem.later);
+    expect(problemOf(await r.report({}, code)), RelayProblem.noAnswer);
     expect(requests, 1);
   });
 
-  test('no network is later', () async {
+  test('no network is no answer', () async {
     for (final error in [
       http.ClientException('no route'),
       const SocketException('no route'),
       const HandshakeException(),
     ]) {
       final r = relay((_) => throw error);
-      expect(problemOf(await r.report({}, code)), RelayProblem.later);
+      expect(problemOf(await r.report({}, code)), RelayProblem.noAnswer);
       expect(
         problemOf(await r.uploadPhoto(file, 9, id, code)),
-        RelayProblem.later,
+        RelayProblem.noAnswer,
       );
     }
   });
 
-  test('no answer in time is later, and the request is aborted', () async {
+  test('no answer in time is no answer, and the request is aborted', () async {
     var aborted = 0;
     final client = RelayClient(
       base: base,
@@ -180,10 +184,10 @@ void main() {
       reportTimeout: const Duration(milliseconds: 10),
       uploadTimeout: const Duration(milliseconds: 10),
     );
-    expect(problemOf(await client.report({}, code)), RelayProblem.later);
+    expect(problemOf(await client.report({}, code)), RelayProblem.noAnswer);
     expect(
       problemOf(await client.uploadPhoto(file, 9, id, code)),
-      RelayProblem.later,
+      RelayProblem.noAnswer,
     );
     expect(aborted, 2);
   });
@@ -199,7 +203,44 @@ void main() {
       }),
       reportTimeout: const Duration(milliseconds: 10),
     );
-    expect(problemOf(await client.report({}, code)), RelayProblem.later);
+    expect(problemOf(await client.report({}, code)), RelayProblem.noAnswer);
+  });
+
+  test('the code comes back when the report may have arrived', () async {
+    Future<String?> reached(http.Client client) async {
+      final answer = await RelayClient(
+        base: base,
+        client: client,
+        reportTimeout: const Duration(milliseconds: 10),
+      ).report({}, code);
+      return (answer as RelayNotSent).reachedCode;
+    }
+
+    http.Client answers(http.Response response) =>
+        MockClient((_) async => response);
+
+    // Sent, then lost, late or failed.
+    expect(
+      await reached(MockClient((_) async => throw http.ClientException('x'))),
+      code,
+    );
+    expect(
+      await reached(MockClient((_) => Completer<http.Response>().future)),
+      code,
+    );
+    expect(await reached(answers(refusal(503, 'later'))), code);
+    expect(await reached(answers(http.Response('', 502))), code);
+    // Nothing left the phone.
+    expect(
+      await reached(
+        MockClient.streaming((_, _) async => throw http.ClientException('x')),
+      ),
+      isNull,
+    );
+    // The relay took nothing.
+    expect(await reached(answers(refusal(503, 'closed'))), isNull);
+    expect(await reached(answers(refusal(429, 'full'))), isNull);
+    expect(await reached(answers(refusal(400, 'bad'))), isNull);
   });
 
   test('cancel stops a running upload, and none starts after it', () async {

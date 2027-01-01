@@ -37,6 +37,21 @@ class _Outbox extends Outbox {
       shown = await super.savePhoto(clean, mug: mug);
 }
 
+/// A file that cannot be deleted.
+class _StuckFile extends Fake implements File {
+  _StuckFile(this.path);
+
+  @override
+  final String path;
+
+  @override
+  Future<File> delete({bool recursive = false}) =>
+      Future.error(FileSystemException('stuck', path));
+
+  @override
+  Future<bool> exists() async => true;
+}
+
 /// A relay that keeps what it has received, as the real one does.
 class FakeRelay {
   /// The requests as `METHOD id`.
@@ -167,7 +182,8 @@ void main() {
         },
       });
       expect(await box.report(), isNull);
-      expect(files(), isEmpty);
+      // Only the code, until it has been seen.
+      expect(files(), {'sent.json'});
     });
 
     test('without the tick no details go, and no empty e-mail', () async {
@@ -213,7 +229,11 @@ void main() {
         fake.received.add((jsonDecode(r.body) as Map)['id'] as String);
         throw http.ClientException('broke off');
       };
-      await outbox().sendReport(content);
+      final lost = await outbox().sendReport(content);
+      expect(
+        (lost as RelayNotSent).reachedCode,
+        relayCode((await outbox().report())!.id),
+      );
       fake.override = null;
       final answer = await outbox().sendReport(content);
       expect(answer, isA<RelaySent>());
@@ -409,7 +429,7 @@ void main() {
         throw http.ClientException('broke off');
       };
       await outbox().savePhoto(await picture(), mug: 'alpha');
-      expect(problemOf(await send(outbox())), RelayProblem.later);
+      expect(problemOf(await send(outbox())), RelayProblem.noAnswer);
       fake
         ..override = null
         ..log.clear();
@@ -730,14 +750,57 @@ void main() {
       expect((await outbox().report())!.content, content);
     });
 
+    test('the 30 days count from the last edit of the text', () async {
+      await outbox().saveReport(content);
+      now = now.add(const Duration(days: 29));
+      const more = ReportContent(kind: ReportKind.idea, text: 'later');
+      await outbox().saveReport(more);
+      now = now.add(const Duration(days: 29));
+      // The same text again is no edit.
+      await outbox().saveReport(more);
+      expect((await outbox().report())!.content, more);
+      now = now.add(const Duration(days: 1));
+      expect(await outbox().report(), isNull);
+    });
+
+    test('a draft that cannot be deleted says so', () async {
+      await outbox().saveReport(content);
+      await IOOverrides.runZoned(
+        () => expectLater(
+          outbox().deleteReport(),
+          throwsA(isA<FileSystemException>()),
+        ),
+        createFile: _StuckFile.new,
+      );
+    });
+
+    test('a sent code is kept until seen', () async {
+      final answer = await outbox().sendReport(content) as RelaySent;
+      expect(files(), {'sent.json'});
+      expect(at('sent.json').readAsStringSync(), isNot(contains('shelf')));
+      expect(at('sent.json').readAsStringSync(), isNot(contains('a@b')));
+      expect(await outbox().sentCode(), answer.code);
+      await outbox().codeSeen('AAAA-BBBB');
+      expect(await outbox().sentCode(), answer.code);
+      await outbox().codeSeen(answer.code);
+      expect(await outbox().sentCode(), isNull);
+      expect(files(), isEmpty);
+    });
+
+    test('a sweep removes a code after 30 days', () async {
+      await outbox().sendReport(content);
+      now = now.add(const Duration(days: 29));
+      await outbox().sweep();
+      expect(files(), {'sent.json'});
+      now = now.add(const Duration(days: 1));
+      await outbox().sweep();
+      expect(files(), isEmpty);
+    });
+
     test('drafts older than 30 days are swept', () async {
       await outbox().saveReport(content);
       await outbox().savePhoto(await picture(), mug: 'alpha');
       now = now.add(const Duration(days: 29));
-      // Writing on does not restart the clock.
-      await outbox().saveReport(
-        const ReportContent(kind: ReportKind.idea, text: 'later'),
-      );
       await outbox().sweep();
       expect(files(), hasLength(3));
       now = now.add(const Duration(days: 1));

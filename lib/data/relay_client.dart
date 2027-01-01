@@ -23,8 +23,11 @@ final class RelaySent extends RelayAnswer {
 
 /// The relay does not have it, as far as the app knows. The draft is kept.
 final class RelayNotSent extends RelayAnswer {
-  const RelayNotSent(this.problem);
+  const RelayNotSent(this.problem, {this.reachedCode});
   final RelayProblem problem;
+
+  /// The code of a report that may have reached the relay all the same.
+  final String? reachedCode;
 }
 
 enum RelayProblem {
@@ -49,16 +52,20 @@ enum RelayProblem {
   /// 429: no room today. Try again tomorrow.
   full,
 
-  /// Not now: no network, no answer in time, 503, or an answer that is not
-  /// the relay's (a Wi-Fi sign-in page, a redirect).
+  /// Not now: the relay says so, or the server failed.
   later,
+
+  /// No network, no answer in time, or an answer that is not the relay's (a
+  /// Wi-Fi sign-in page, a redirect).
+  noAnswer,
 
   /// The user stopped it. The relay may refuse a retry for 5 minutes.
   cancelled,
 }
 
 /// The three requests. Each answer of the relay is a small JSON object; what is
-/// not one is [RelayProblem.later].
+/// not one is [RelayProblem.noAnswer], or [RelayProblem.later] with a status of
+/// 400 or more.
 class RelayClient {
   RelayClient({
     required this.base,
@@ -81,7 +88,15 @@ class RelayClient {
   /// `POST /v1/report`. [body] holds the id, whose code is [code].
   Future<RelayAnswer> report(Map<String, Object?> body, String code) async {
     final reply = await _post('/v1/report', body, reportTimeout, null);
-    return _sent(reply, code) ?? _problem(reply);
+    final sent = _sent(reply, code);
+    if (sent != null) return sent;
+    final problem = _problem(reply).problem;
+    final mayHaveIt =
+        reply.left &&
+        (problem == RelayProblem.later || problem == RelayProblem.noAnswer) &&
+        // Reports are switched off: it took nothing.
+        reply.error != 'closed';
+    return RelayNotSent(problem, reachedCode: mayHaveIt ? code : null);
   }
 
   /// `POST /v1/photo`. Null: go on and upload.
@@ -154,23 +169,29 @@ class RelayClient {
       if (!abort.isCompleted) abort.complete();
     }
 
+    // Set once the request's body is taken: before that nothing has left.
+    var left = false;
     final timer = Timer(limit, stop);
     unawaited(cancel?.future.then((_) => stop()));
     try {
       final request =
-          _Request(method, base.replace(path: path), abort.future, body)
+          _Request(method, base.replace(path: path), abort.future, () async* {
+              left = true;
+              yield* body();
+            })
             ..followRedirects = false
             ..contentLength = length
             ..headers.addAll(headers);
       // Not only the abort trigger: not every client listens to it.
-      return await Future.any([
+      final reply = await Future.any([
         _roundTrip(request),
         abort.future.then((_) => throw http.RequestAbortedException()),
       ]);
+      return reply.after(left);
     } catch (_) {
       return cancel?.isCompleted ?? false
           ? const _Reply.cancelled()
-          : const _Reply.none();
+          : _Reply.none(left: left);
     } finally {
       timer.cancel();
     }
@@ -216,16 +237,30 @@ class RelayClient {
       (422, 'photo') => RelayProblem.photo,
       (409, 'terms') => RelayProblem.terms,
       (429, 'full') => RelayProblem.full,
-      _ => RelayProblem.later,
+      _ when reply.error != null || reply.status >= 400 => RelayProblem.later,
+      _ => RelayProblem.noAnswer,
     };
     return RelayNotSent(problem);
   }
 }
 
 class _Reply {
-  const _Reply(this.status, this.json) : wasCancelled = false;
-  const _Reply.none() : status = 0, json = null, wasCancelled = false;
-  const _Reply.cancelled() : status = 0, json = null, wasCancelled = true;
+  const _Reply(this.status, this.json, {this.left = false})
+    : wasCancelled = false;
+  const _Reply.none({this.left = false})
+    : status = 0,
+      json = null,
+      wasCancelled = false;
+  const _Reply.cancelled()
+    : status = 0,
+      json = null,
+      left = false,
+      wasCancelled = true;
+
+  /// Whether the request may have left the phone.
+  final bool left;
+
+  _Reply after(bool left) => _Reply(status, json, left: left);
 
   final int status;
   final Map<String, Object?>? json;

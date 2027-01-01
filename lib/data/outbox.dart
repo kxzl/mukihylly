@@ -3,7 +3,8 @@
 /// They hold personal text. They are kept in `<app support>/outbox/`, which is
 /// in no backup rule of Android and not in the user's own copy. A draft goes
 /// when the relay says it has it, when the user deletes it, or [Outbox.keep]
-/// after it was made. Nothing here is logged.
+/// after it was last changed. The code of a sent report stays as long, or until
+/// it has been shown. Nothing here is logged.
 library;
 
 import 'dart:async';
@@ -84,14 +85,30 @@ class Outbox {
     final draft = ReportDraft(
       id: newSendId(),
       content: content,
-      created: old?.created ?? _now(),
+      edited: _now(),
     );
     await _write(_reportName, draft.toJson());
     return draft;
   });
 
-  Future<void> deleteReport() =>
-      _locked(() async => _delete(await _file(_reportName)));
+  /// Throws a [FileSystemException] when the draft is still there.
+  Future<void> deleteReport() => _locked(() async {
+    final file = await _file(_reportName);
+    await _delete(file);
+    if (await file.exists()) throw const FileSystemException('Not deleted');
+  });
+
+  /// The code of the last report the relay took, until [codeSeen].
+  Future<String?> sentCode() => _locked(_readSent);
+
+  /// The user has seen [code]. Never throws.
+  Future<void> codeSeen(String code) => _locked(() async {
+    try {
+      if (await _readSent() == code) await _delete(await _file(_sentName));
+    } catch (_) {
+      // Shown once more, then.
+    }
+  });
 
   /// Saves [content] and sends it. [details] goes with it only when the
   /// content says so. Never throws. While a send runs, the same content gets
@@ -141,6 +158,8 @@ class Outbox {
     }, relayCode(draft.id));
     try {
       await _locked(() async {
+        // Before the draft goes, so a killed app still has the code.
+        if (answer case RelaySent(:final code)) await _keepCode(code);
         // Only what was sent: the user may have typed on meanwhile.
         final now = await _readReport();
         if (now == null || now.id != draft!.id) return;
@@ -152,7 +171,7 @@ class Outbox {
             ReportDraft(
               id: now.id,
               content: now.content,
-              created: now.created,
+              edited: now.edited,
               refused: true,
             ).toJson(),
           );
@@ -162,6 +181,19 @@ class Outbox {
       // The draft stays; sending it again gives the same answer.
     }
     return answer;
+  }
+
+  /// The code and the time, nothing of what was written.
+  Future<void> _keepCode(String code) async {
+    try {
+      await _write(_sentName, {
+        'v': 1,
+        'code': code,
+        'sent': _now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      // A full phone: the page still shows it, and the draft goes.
+    }
   }
 
   static Map<String, String>? _details(FeedbackDetails? d) {
@@ -422,13 +454,15 @@ class Outbox {
 
   static const String _reportName = 'report.json';
   static const String _photoName = 'photo.json';
+  static const String _sentName = 'sent.json';
 
   /// Deletes drafts older than [keep] and what a killed app left behind. Call
   /// it at start. Never throws.
   Future<void> sweep() => _locked(() async {
     try {
-      // Reading drops an expired draft.
+      // Reading drops an expired draft or code.
       await _readReport();
+      await _readSent();
       final photo = await _readPhoto();
       final folder = (await _file(_photoName)).parent;
       if (!await folder.exists()) return;
@@ -474,11 +508,25 @@ class Outbox {
     if (json == null) return null;
     try {
       final draft = ReportDraft.fromJson(json);
-      if (!_expired(draft.created)) return draft;
+      if (!_expired(draft.edited)) return draft;
       await _delete(await _file(_reportName));
     } catch (_) {
       // Another version or shape.
     }
+    return null;
+  }
+
+  Future<String?> _readSent() async {
+    final json = await _read(_sentName);
+    if (json == null) return null;
+    try {
+      if (!_expired(DateTime.parse(json['sent'] as String))) {
+        return json['code'] as String;
+      }
+    } catch (_) {
+      // Not a code of ours.
+    }
+    await _delete(await _file(_sentName));
     return null;
   }
 

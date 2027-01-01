@@ -47,7 +47,7 @@ class ReportDraft {
   const ReportDraft({
     required this.id,
     required this.content,
-    required this.created,
+    required this.edited,
     this.refused = false,
   });
 
@@ -62,7 +62,7 @@ class ReportDraft {
         email: json['email'] as String,
         withDetails: json['details'] as bool,
       ),
-      created: DateTime.parse(json['created'] as String),
+      edited: DateTime.parse(json['edited'] as String),
       refused: json['refused'] as bool,
     );
   }
@@ -71,8 +71,8 @@ class ReportDraft {
   final String id;
   final ReportContent content;
 
-  /// When the text was first saved; retries and edits do not move it.
-  final DateTime created;
+  /// When [content] was last changed; a retry does not move it.
+  final DateTime edited;
 
   /// The relay said no to exactly this: it is not sent again as it is.
   final bool refused;
@@ -84,7 +84,7 @@ class ReportDraft {
     'text': content.text,
     'email': content.email,
     'details': content.withDetails,
-    'created': created.toUtc().toIso8601String(),
+    'edited': edited.toUtc().toIso8601String(),
     'refused': refused,
   };
 }

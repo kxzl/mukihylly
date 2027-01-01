@@ -13,7 +13,12 @@ that worktree.
 
 1. In a pull request: raise the version in `pubspec.yaml`, both parts (`0.2.0+2025` becomes `0.2.1+2026`), and write
    what is new in `tools/release/notes/0.2.1.txt`, in English and Norwegian, at most 500 characters each. Copy the form
-   of the file before it.
+   of the file before it, one point per line. People read these notes: Google Play gets them, the app shows them under
+   About, What's new, and they make `CHANGELOG.md`. You can add `<fi-FI>` and `<sv-SE>` blocks for the app; without
+   them it shows English there, and Google Play does not get them. Then make the change log, and commit it too (a test
+   fails if you forget):
+
+       python3 tools/release/changelog.py
 2. When it is merged and the checks on main are green, look at what will happen. Nothing is sent:
 
        cd ~/git/mukihylly/.claude/worktrees/release && git fetch origin && git checkout --detach origin/main && tools/release/publish.py --dry-run

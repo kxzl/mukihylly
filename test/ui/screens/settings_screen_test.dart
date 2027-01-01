@@ -188,6 +188,7 @@ void main() {
       Strings.groupLanguage,
       Strings.safeTitle,
       Strings.picturesPageTitle,
+      Strings.feedbackTitle,
       Strings.groupLook,
       Strings.orderTitle,
       Strings.sponsorsTitle,

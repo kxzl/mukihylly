@@ -225,7 +225,7 @@ void main() {
           .state<NavigatorState>(find.byType(Navigator))
           .pushReplacementNamed(AppRoutes.shelf);
       await tester.pumpAndSettle();
-      for (final key in ['shelf-add', 'shelf-find']) {
+      for (final key in ['shelf-camera', 'shelf-find']) {
         final label = tester.renderObject<RenderParagraph>(
           find
               .descendant(
@@ -244,7 +244,7 @@ void main() {
             .map((b) => b.top.round())
             .toSet();
         final words = label.text.toPlainText();
-        // "Legg til et krus" and "Lägg till en mugg" are too long for one.
+        // "Finn et krus" and "Hitta en mugg" may take two.
         expect(
           lines.length,
           lessThanOrEqualTo(language == 'en' || language == 'fi' ? 1 : 2),

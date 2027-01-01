@@ -44,7 +44,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final key in ['shelf-add', 'shelf-find']) {
+      for (final key in ['shelf-camera', 'shelf-find']) {
         final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(
             of: find.byKey(ValueKey(key)),

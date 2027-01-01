@@ -378,10 +378,7 @@ void main() {
   });
 
   group('"Find by name" of the add choice', () {
-    for (final (name, door) in [
-      ('"Add a mug"', key('shelf-add')),
-      ('the ghost mug', find.byType(GhostMug)),
-    ]) {
+    for (final (name, door) in [('the ghost mug', find.byType(GhostMug))]) {
       testWidgets('after $name opens Find, and Back returns to the shelf', (
         tester,
       ) async {
@@ -432,7 +429,7 @@ void main() {
     final list = find.byType(CustomScrollView).last;
     await tester.drag(list, const Offset(0, -1500));
     await tester.pumpAndSettle();
-    expect(key('shelf-add').hitTestable(), findsOneWidget);
+    expect(key('shelf-camera').hitTestable(), findsOneWidget);
     expect(key('shelf-find').hitTestable(), findsOneWidget);
     expect(find.byType(ShelfMug).hitTestable(), findsWidgets);
     expect(tester.takeException(), isNull);
@@ -466,7 +463,7 @@ void main() {
         route: AppRoutes.shelf,
         entries: {'alpha': entry(Mark.owned)},
       );
-      expect(key('shelf-add'), findsOneWidget);
+      expect(key('shelf-camera'), findsOneWidget);
       await tester.tap(key('shelf-find'));
       await tester.pumpAndSettle();
       expect(find.byType(FindScreen), findsOneWidget);

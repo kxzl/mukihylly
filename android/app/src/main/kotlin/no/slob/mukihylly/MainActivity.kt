@@ -66,6 +66,10 @@ class MainActivity : FlutterActivity() {
                     "highContrastText" -> result.success(highContrastText())
                     "displayRotation" -> result.success(displayRotation())
                     "isActiveNetworkMetered" -> result.success(isActiveNetworkMetered())
+                    // Only for the feedback the user reads and sends themselves.
+                    "phoneModel" -> result.success(
+                        mapOf("android" to Build.VERSION.RELEASE, "maker" to Build.MANUFACTURER, "model" to Build.MODEL),
+                    )
                     else -> result.notImplemented()
                 }
             }

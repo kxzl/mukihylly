@@ -238,35 +238,34 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   // The app can be used while the file is written: how it ended is told also
   // when this page was left.
   final page = _Page(context);
-  void failed(String message) {
-    final note = page.note;
-    if (note != null && note.mounted) _error(note, message);
-  }
-
+  String message;
+  var isError = true;
   service.busy = true;
   try {
     final sent = onPhone
         ? await service.exportAndSave()
         : await service.exportAndShare();
-    final note = page.note;
-    if (note != null && note.mounted) {
-      StickyNoteToast.show(
-        note,
-        message: !sent
-            ? Strings.copyNotSent
-            : onPhone
-            ? Strings.copySaved
-            : Strings.copyMade,
-      );
-    }
+    isError = false;
+    message = !sent
+        ? Strings.copyNotSent
+        : onPhone
+        ? Strings.copySaved
+        : Strings.copyMade;
   } on BackupException catch (e) {
-    failed(backupProblemText(e.problem));
+    message = backupProblemText(e.problem);
   } on PlatformException catch (e) {
-    failed(e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed);
+    message = e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed;
   } catch (_) {
-    failed(Strings.exportFailed);
+    message = Strings.exportFailed;
   } finally {
     service.busy = false;
+  }
+  final note = await page.note();
+  if (note == null || !note.mounted) return;
+  if (isError) {
+    _error(note, message);
+  } else {
+    StickyNoteToast.show(note, message: message);
   }
 }
 
@@ -288,15 +287,17 @@ void _waitForFetch(BuildContext context) =>
 
 /// A context inside the page that is open now, for a note that outlives the
 /// page it came from. Inside the tabs' inset where the page has one, so the
-/// note stands above the tabs.
-BuildContext _openPage(NavigatorState navigator) {
+/// note stands above the tabs. Null while that page is not built yet.
+BuildContext? _openPage(NavigatorState navigator) {
   late Route<void> top;
   // Looks at the top route and pops nothing.
   navigator.popUntil((route) {
     top = route as Route<void>;
     return true;
   });
-  var found = (top as ModalRoute<void>).subtreeContext!;
+  final page = (top as ModalRoute<void>).subtreeContext;
+  if (page == null) return null;
+  var found = page;
   void visit(Element element) {
     final inset = element.widget is BookTabsInset;
     element.visitChildElements((child) {
@@ -322,11 +323,17 @@ class _Page {
   // A popped page is still mounted while it slides away.
   bool get left => !context.mounted || !(route?.isActive ?? true);
 
-  /// A context on the page that is open now, or null when the app is gone.
-  BuildContext? get open => navigator.mounted ? _openPage(navigator) : null;
-
-  /// Where a note about the job goes: this page, or the open one once left.
-  BuildContext? get note => left ? open : context;
+  /// Where a note about the job goes: this page, or the one that is open once
+  /// it was left, waiting until that one is built. Null when the app is gone.
+  Future<BuildContext?> note() async {
+    while (left) {
+      if (!navigator.mounted) return null;
+      final open = _openPage(navigator);
+      if (open != null) return open;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    return context;
+  }
 }
 
 /// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
@@ -351,17 +358,20 @@ Future<void> importBackup(
   final again = late == null ? null : () => importBackup(context);
   final page = _Page(context);
   bool left() => page.left;
-  void tellLeft() {
-    final open = page.open;
-    if (open == null) return;
+  Future<void> tellLeft() async {
+    final open = await page.note();
+    if (open == null || !open.mounted) return;
     _error(
       open,
       Strings.importLeft,
-      again: () => importBackup(_openPage(page.navigator)),
+      again: () {
+        final now = _openPage(page.navigator);
+        if (now != null) importBackup(now);
+      },
     );
   }
 
-  void failed(String message) =>
+  Future<void> failed(String message) async =>
       left() ? tellLeft() : _error(context, message, again: again);
   BackupPreview? preview;
   SetAsideCollection? replaced;
@@ -380,9 +390,15 @@ Future<void> importBackup(
   try {
     file = await (late ?? service.pickFile)();
     if (file == null) return;
-    if (left()) return tellLeft();
+    if (left()) {
+      unawaited(tellLeft());
+      return;
+    }
     final checked = preview = await service.inspect(file);
-    if (!context.mounted || left()) return tellLeft();
+    if (!context.mounted || left()) {
+      unawaited(tellLeft());
+      return;
+    }
     final result = await showPencilDialog<_ImportResult>(
       context,
       builder: (_) => _ImportDialog(service: service, preview: checked),

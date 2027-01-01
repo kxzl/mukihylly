@@ -448,6 +448,29 @@ void main() {
   });
 
   group('Export my collection', () {
+    testWidgets('a save that ends as a new page opens is not called failed', (
+      tester,
+    ) async {
+      final (_, backup) = await pumpSettings(tester, onPhone: true);
+      final saving = backup.saving = Completer<bool>();
+      await tester.tap(find.text(Strings.copyOnPhone));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Pushed and not built yet when the save ends.
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.safe);
+      saving.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.exportFailed), findsNothing);
+      expect(find.text(Strings.copySaved), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 11));
+    });
+
     testWidgets('a late save covers nothing marked while it was waited for', (
       tester,
     ) async {

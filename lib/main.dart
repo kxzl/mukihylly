@@ -162,9 +162,7 @@ Future<void> main() async {
   // first frame is out. Never throws.
   unawaited(WidgetsBinding.instance.endOfFrame.then((_) => migrator.run()));
   // Deletes an unsent text or photo that is too old. Never throws.
-  unawaited(
-    WidgetsBinding.instance.endOfFrame.then((_) => Outbox.fromConfig().sweep()),
-  );
+  unawaited(WidgetsBinding.instance.endOfFrame.then((_) => Outbox.app.sweep()));
   // Waits for the first frame, never throws, and runs at most once a day.
   refresh.checkAfterFirstFrame();
 }

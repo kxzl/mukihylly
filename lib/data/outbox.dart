@@ -32,8 +32,10 @@ class Outbox {
   Outbox({required this.support, this.relay, DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
-  /// The outbox of the app. Without a relay address it only keeps drafts.
-  factory Outbox.fromConfig() {
+  /// The one outbox of the app. Without a relay address it only keeps drafts.
+  static final Outbox app = Outbox._fromConfig();
+
+  factory Outbox._fromConfig() {
     final url = AppConfig.relayUrl;
     return Outbox(
       support: getApplicationSupportDirectory,
@@ -43,6 +45,9 @@ class Outbox {
 
   /// How long an unsent draft stays.
   static const Duration keep = Duration(days: 30);
+
+  /// A file younger than this may be a save in progress: a sweep leaves it.
+  static const Duration _settled = Duration(hours: 1);
 
   final Future<Directory> Function() support;
 
@@ -431,7 +436,9 @@ class Outbox {
         if (item is! File) continue;
         final name = item.uri.pathSegments.last;
         final isDraft = name == _reportName || name == _photoName;
-        final old = _expired(await item.lastModified());
+        final modified = await item.lastModified();
+        if (_now().difference(modified) < _settled) continue;
+        final old = _expired(modified);
         final orphan =
             name.endsWith('.tmp') ||
             (name.endsWith('.jpg') && !unread && name != photo?.fileName);

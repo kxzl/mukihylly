@@ -108,6 +108,13 @@ void main() {
   RelayProblem? problemOf(RelayAnswer a) =>
       a is RelayNotSent ? a.problem : null;
 
+  /// Makes every file in the outbox two hours old.
+  void age() {
+    for (final f in Directory('${dir.path}/outbox').listSync()) {
+      (f as File).setLastModifiedSync(now.subtract(const Duration(hours: 2)));
+    }
+  }
+
   group('report', () {
     test('sent: the code of its id, the details, and no draft left', () async {
       final box = outbox();
@@ -229,7 +236,7 @@ void main() {
     });
 
     test('no relay address: kept, nothing requested', () async {
-      expect(Outbox.fromConfig().relay, isNull);
+      expect(Outbox.app.relay, isNull);
       final box = outbox(sends: false);
       expect(problemOf(await box.sendReport(content)), RelayProblem.off);
       expect(await box.report(), isNotNull);
@@ -558,6 +565,7 @@ void main() {
       at('photo-0000000000000000.jpg').writeAsBytesSync([1, 2]);
       at('photo.json.tmp').writeAsStringSync('{"v":1,');
       at('photo-1111111111111111.jpg.tmp').writeAsBytesSync([1]);
+      age();
       final box = outbox();
       expect((await box.photo())!.id, draft.id);
       await box.sweep();
@@ -568,7 +576,27 @@ void main() {
       at('photo-0000000000000000.jpg')
         ..createSync(recursive: true)
         ..writeAsBytesSync([1]);
+      age();
       expect(await outbox().photo(), isNull);
+      await outbox().sweep();
+      expect(files(), isEmpty);
+    });
+
+    test('a sweep leaves files younger than an hour alone', () async {
+      // What a save in progress looks like to another sweep.
+      for (final name in [
+        'photo-0000000000000000.jpg',
+        'photo-1111111111111111.jpg.tmp',
+        'photo.json.tmp',
+      ]) {
+        at(name)
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([1])
+          ..setLastModifiedSync(now.subtract(const Duration(minutes: 59)));
+      }
+      await outbox().sweep();
+      expect(files(), hasLength(3));
+      now = now.add(const Duration(minutes: 1));
       await outbox().sweep();
       expect(files(), isEmpty);
     });

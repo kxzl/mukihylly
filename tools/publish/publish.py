@@ -9,7 +9,8 @@
 Layout on the host (every object but `manifest.json`, `denylist.json` and `releases/` is immutable):
 
     catalog.vN.json           the catalog, with `version` N inside (the app adopts only a higher version)
-    images.<sha12>.pack       the image pack, named by its content
+    images.<sha12>.pack       the image pack, named by its content (a `photo_credit` is also written into the header
+                              entry of its picture, so a changed name is a new pack)
     catalog.<sha12>.vec       the quick-scan vectors
     model.<sha12>.tflite      the quick-scan model
     sponsors.<sha12>.json     the names for the app's "Thank you, sponsors" page (optional, from SRC/sponsors.json)
@@ -466,6 +467,33 @@ def check_credits(mugs: list[dict]) -> None:
             raise PublishError(f"catalog.json: {m['id']}: {wrong}")
 
 
+def stamp_credits(pack: bytes, mugs: list[dict]) -> bytes:
+    """The pack with `"credit"` on the header entry of every picture that is a collector's photo, as the catalog says,
+    and on no other. The app shows a name only under an entry that carries it: the catalog reaches a phone by itself,
+    the pack only when the user downloads it. A pack that already says so is returned byte for byte."""
+    n = struct.unpack(">I", pack[4:8])[0]
+    entries = json.loads(pack[8 : 8 + n])["entries"]
+    credits: dict[str, str | None] = {}
+    for m in mugs:
+        if name := m.get("image"):
+            if credits.setdefault(name, m.get("photo_credit")) != m.get("photo_credit"):
+                raise PublishError(f"catalog.json: mugs that share the picture {name} differ in photo_credit")
+    stamped = []
+    for e in entries:
+        credit = credits.get(e["name"])
+        new = {k: v for k, v in e.items() if k != "credit"}
+        if credit is not None:
+            # The app says "Background removed" with the name: true for a cut-out only.
+            if not e.get("cutout"):
+                raise PublishError(f"images.pack: {e['name']} has a photo_credit but is not a cut-out")
+            new["credit"] = credit
+        stamped.append(new)
+    if stamped == entries:
+        return pack
+    header = json.dumps({"entries": stamped}, ensure_ascii=False, separators=(",", ":")).encode()
+    return b"MKHP" + struct.pack(">I", len(header)) + header + pack[8 + n :]
+
+
 def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True, now: float | None = None) -> Local:
     """Reads and checks the build folder. Refuses a folder a rebake may be rewriting."""
     src = Path(src)
@@ -506,6 +534,7 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
         raise PublishError(f"catalog images missing from the pack: {sorted(wanted - names)[:5]}")
     if names - wanted:
         raise PublishError(f"pack entries no mug points at: {sorted(names - wanted)[:5]}")
+    pack = stamp_credits(pack, mugs)
     deny = read_deny(src / "denylist.json")
     check_denied(catalog, pack, deny)
     vec = model = None

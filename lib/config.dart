@@ -45,13 +45,8 @@ abstract final class AppConfig {
   /// (`--dart-define=RELAY_URL=https://<host>`). Null when the build names
   /// none, or one that is not a plain `https` address: the app then sends
   /// nothing, and the pages that send are not there.
-  static Uri? get relayUrl =>
-      parseRelayUrl(kDebugMode ? debugRelayUrl ?? _relayUrl : _relayUrl);
+  static Uri? get relayUrl => parseRelayUrl(_relayUrl);
   static const String _relayUrl = String.fromEnvironment('RELAY_URL');
-
-  /// Lets a test run as a build with this address. Null: what the build says.
-  @visibleForTesting
-  static String? debugRelayUrl;
 
   /// [address] if it is an `https` host with nothing after it, else null.
   static Uri? parseRelayUrl(String address) {

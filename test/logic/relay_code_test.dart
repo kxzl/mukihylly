@@ -54,8 +54,5 @@ void main() {
   test('a build without the defines has no relay and no photo upload', () {
     expect(AppConfig.relayUrl, isNull);
     expect(AppConfig.photoUpload, isFalse);
-    AppConfig.debugRelayUrl = 'http://relay.example';
-    addTearDown(() => AppConfig.debugRelayUrl = null);
-    expect(AppConfig.relayUrl, isNull);
   });
 }

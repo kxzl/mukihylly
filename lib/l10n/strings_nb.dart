@@ -162,6 +162,7 @@ const Map<String, String> stringsNb = {
   'toastRemovedOwned': 'Fjernet fra hylla di.',
   'toastRemovedWishlist': 'Fjernet fra ønskelisten din.',
   'undo': 'Angre',
+  'undoChanges': 'Angre tar tilbake de {count} siste endringene.',
   'notHaveMug': 'Du har ikke dette kruset.',
   'haveMug': 'Du har dette kruset',
   'iHaveMug': 'Jeg har dette kruset',

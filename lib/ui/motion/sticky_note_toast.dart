@@ -134,6 +134,11 @@ class StickyNoteToast extends StatefulWidget {
   ///
   /// A slip with a button has no time limit while a screen reader is on.
   ///
+  /// A slip that [keep]s offers the Undo of a change, and nothing with no
+  /// button takes its place: the [message] of such a slip is printed under the
+  /// kept one instead, which then stays its full time again. The handle that
+  /// comes back for it is already gone.
+  ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
   /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
   /// `MotionSpecs.noteHoldError` (10 s) and a slip with a button
@@ -149,6 +154,7 @@ class StickyNoteToast extends StatefulWidget {
     String? stamp,
     VoidCallback? onGone,
     List<String>? joints,
+    bool keep = false,
   }) {
     final Duration holdFor =
         hold ??
@@ -163,7 +169,19 @@ class StickyNoteToast extends StatefulWidget {
     // On Home the slip stands above the tabs, never over them (art pass 3,
     // finding 10). Read once: the tabs do not move while it shows.
     final double nav = BookTabs.insetOf(context);
-    _shown[overlay]?._remove();
+    final StickyNoteToastHandle? old = _shown[overlay];
+    if (onAction == null && old != null && old._isKeeping) {
+      old._print(message);
+      return StickyNoteToastHandle._(
+        overlay,
+        old._entry,
+        old._key,
+        null,
+        false,
+        false,
+      ).._removed = true;
+    }
+    old?._remove();
     final GlobalKey<StickyNoteToastState> key =
         GlobalKey<StickyNoteToastState>();
     late final StickyNoteToastHandle handle;
@@ -183,7 +201,9 @@ class StickyNoteToast extends StatefulWidget {
               heightFactor: 1,
               child: StickyNoteToast(
                 key: key,
-                message: message,
+                message: handle._under == null
+                    ? message
+                    : '$message\n${handle._under}',
                 joints: joints,
                 tint: tint,
                 hold: holdFor,
@@ -204,11 +224,17 @@ class StickyNoteToast extends StatefulWidget {
       key,
       onGone,
       onAction != null,
+      keep,
     );
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
   }
+
+  /// True while a slip that keeps an Undo is on the nearest [Overlay] of
+  /// [context]: a slip that only confirms something is then left out.
+  static bool isKeeping(BuildContext context) =>
+      _shown[Overlay.of(context)]?._isKeeping ?? false;
 
   static final Expando<StickyNoteToastHandle> _shown =
       Expando<StickyNoteToastHandle>('StickyNoteToast');
@@ -225,10 +251,24 @@ class StickyNoteToastHandle {
     this._key,
     this._onGone,
     this._hasAction,
+    this._keeps,
   );
 
   final VoidCallback? _onGone;
   final bool _hasAction;
+  final bool _keeps;
+
+  /// The words of a later slip, printed under a kept one.
+  String? _under;
+
+  /// A kept Undo that is still on offer: not gone, not on its way down.
+  bool get _isKeeping =>
+      _keeps && !_removed && !(_key.currentState?._leaving ?? false);
+
+  void _print(String message) {
+    _under = message;
+    _entry.markNeedsBuild();
+  }
 
   final OverlayState _overlay;
   final OverlayEntry _entry;
@@ -240,6 +280,7 @@ class StickyNoteToastHandle {
 
   /// Sinks the slip now.
   void dismiss() {
+    if (_removed) return;
     final StickyNoteToastState? state = _key.currentState;
     if (state == null) {
       _remove();
@@ -285,6 +326,18 @@ class StickyNoteToastState extends State<StickyNoteToast>
 
   /// True while a screen reader is on and the slip has a button: no clock.
   bool _untimed = false;
+
+  @override
+  void didUpdateWidget(StickyNoteToast oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // More words on the slip: its time starts again.
+    if (oldWidget.message != widget.message &&
+        _holdTimer != null &&
+        !_leaving) {
+      _holdTimer!.cancel();
+      _holdTimer = Timer(widget.hold, dismiss);
+    }
+  }
 
   @override
   void didChangeDependencies() {

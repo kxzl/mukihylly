@@ -35,6 +35,9 @@ def problem(value: object) -> str | None:
             return f"photo_credit has a control or direction character (U+{ord(c):04X})"
     if BLANK & set(value):
         return "photo_credit has a blank character"
+    # Variation selectors, fillers and lone accents draw nothing by themselves.
+    if value and not any(c.isalnum() for c in value):
+        return "photo_credit has no letter or digit"
     if value != value.strip():
         return "photo_credit starts or ends with a space"
     if LINK.search(value):

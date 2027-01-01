@@ -442,7 +442,8 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
   never trusts the size of the source image. The sample file has names only and ships no images.
 - `photo_credit`: the name of the person whose own photo the picture is (CC BY 4.0), plain text of at most 60
   characters; `""` when they gave none. The page of the mug says "Photo: name" under the catalog picture, never under
-  the user's own photo. The catalog build refuses control characters, direction marks and links. The line is shown
+  the user's own photo. The catalog build refuses control characters, direction marks, links and a name with no letter or
+  digit. The line is shown
   only when the pack entry that is drawn has `credit` (section 6, Pack file): the catalog updates by itself and the
   pack does not, so the field alone could name someone under an older picture.
 - `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by

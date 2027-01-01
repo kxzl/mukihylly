@@ -22,6 +22,7 @@ def test_a_plain_name_passes(name):
     "x" * 61, "two\nlines", "tab\there", "bell\x07", "a\u202eb", "a\u200fb", "a\u2066b", "a\u061cb", "a\u200bb",
     "a\u2028b", "a\ud800b", " lead", "trail ", " ", "http://x.invalid", "see www.test", "test.example.com",
     "someone@example.invalid", "spam.xyz", "see.example.eu", "\u3164", "a\u2800b", 7, None,
+    "\ufe0f", "\u180b", "\u17b4", "\u0301", "\u0301\ufe0f", "...",
 ])
 def test_anything_else_is_refused(name):
     assert credit.problem(name)

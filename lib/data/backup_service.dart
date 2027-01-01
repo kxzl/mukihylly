@@ -452,6 +452,7 @@ class BackupService {
         final phone = store.value.settings;
         await store.restoreSetAside(aside);
         store.updateSettings((s) => s.keepingEarned(phone));
+        await store.flush();
       });
     } finally {
       busy = false;

@@ -267,6 +267,13 @@ void main() {
       await phone.service.restoreSetAside(replaced);
 
       expectEarned(phone.store);
+      // On disk at once: the store's own save would wait.
+      final again = CollectionStore(
+        file: CollectionFile(() async => phone.documents),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      expectEarned(again);
     });
 
   });

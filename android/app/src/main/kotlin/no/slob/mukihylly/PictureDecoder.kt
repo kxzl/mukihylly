@@ -63,13 +63,25 @@ class PictureDecoder(private val worker: ExecutorService) {
                     } finally {
                         bitmap.recycle()
                     }
-                    main.post { result.success(answer) }
+                    main.post { send(answer, result) }
                 } catch (e: Throwable) { // OutOfMemoryError included: a failed picture, not a dead app
                     main.post { result.error("failed", "${e.javaClass.simpleName}: ${e.message}", null) }
                 }
             }
         } catch (e: RejectedExecutionException) {
             result.error("failed", "The activity is closing", null)
+        }
+    }
+
+    /**
+     * The answer is copied twice on its way out. No memory for that is a failed picture too: Flutter makes the whole
+     * message before it marks the call as answered, so the error is the first answer.
+     */
+    private fun send(answer: Any, result: MethodChannel.Result) {
+        try {
+            result.success(answer)
+        } catch (e: OutOfMemoryError) {
+            result.error("failed", "OutOfMemoryError: the answer", null)
         }
     }
 

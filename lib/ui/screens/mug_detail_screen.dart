@@ -486,8 +486,6 @@ class _MugFloor extends StatelessWidget {
     final year = mug.year;
     final series = mug.localSeries;
     final rates = CatalogScope.ratesOf(context);
-    final guide = mugGuideText(mug, currency, rates);
-    final mid = guideMiddleEur(mug.valueHint, rates);
     final rows = <Widget>[
       if (entry != null && owned) ...[
         _HowMany(
@@ -501,7 +499,6 @@ class _MugFloor extends StatelessWidget {
           stored: entry.value,
           storedCurrency: entry.currency,
           displayCurrency: currency,
-          guideEur: mid,
           rates: rates,
         ),
       ],
@@ -532,7 +529,6 @@ class _MugFloor extends StatelessWidget {
               ),
           ],
         ),
-      if (guide != null) _Fact(Strings.detailGuide, guide),
       if (entry != null && owned)
         _OwnedSinceRow(
           key: ValueKey('owned-since-${mug.id}'),
@@ -622,11 +618,6 @@ class _MugFloor extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
             child: _RemovePhoto(mugId: mug.id),
-          ),
-        if (guide != null)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.m),
-            child: Text(Strings.guideNote, style: text.bodySmall),
           ),
         if (owned)
           Padding(
@@ -1285,7 +1276,6 @@ class _ValueField extends StatefulWidget {
     required this.stored,
     required this.storedCurrency,
     required this.displayCurrency,
-    required this.guideEur,
     required this.rates,
   });
 
@@ -1300,9 +1290,6 @@ class _ValueField extends StatefulWidget {
   /// The currency chosen in Settings, used when nothing is stored. A value in
   /// another currency shows its conversion into it.
   final DisplayCurrency displayCurrency;
-
-  /// The middle of the catalog range in EUR, or null.
-  final num? guideEur;
 
   /// The rates to convert with: the catalog's, else the built-in ones.
   final EurRates rates;
@@ -1362,12 +1349,7 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
 
   @override
   Widget build(BuildContext context) {
-    final guide = widget.guideEur;
     final amount = _amount;
-    final rate = eurRateOf(_currency, widget.rates);
-    final placeholder = guide == null || rate == null
-        ? null
-        : (guide * rate).round();
     final field = _SlipField(
       fieldKey: const ValueKey('value-input'),
       label: Strings.worth,
@@ -1377,7 +1359,6 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [_allowed],
       textAlign: TextAlign.end,
-      hint: placeholder == null ? null : '$placeholder',
       suffix: _currency,
       index: 4,
     );

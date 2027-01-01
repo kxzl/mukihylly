@@ -346,17 +346,9 @@ void main() {
       expect(find.text(Strings.detailYear), findsNothing);
       expect(find.text(Strings.detailSeries), findsNothing);
       expect(find.text(Strings.detailAdded), findsNothing);
-      // Roughly 20 to 40 EUR, with the note that it is not a valuation.
-      expect(
-        find.text(
-          Strings.guideRange(
-            Strings.money(20, DisplayCurrency.eur),
-            Strings.money(40, DisplayCurrency.eur),
-          ),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text(Strings.guideNote), findsOneWidget);
+      // The fixture has a rough range for this mug: the app shows no price of
+      // its own.
+      expect(find.textContaining('€'), findsNothing);
     });
 
     testWidgets('shows the size after the year', (tester) async {
@@ -386,28 +378,8 @@ void main() {
       expect(find.text(Strings.detailSize), findsNothing);
     });
 
-    testWidgets('shows the rough value in the chosen currency', (tester) async {
-      await pumpDetail(
-        tester,
-        'gamma',
-        store: fakeCollection(
-          settings: const AppSettings(currency: DisplayCurrency.nok),
-        ),
-      );
-
-      expect(
-        find.text(
-          Strings.guideRange(
-            Strings.money(232, DisplayCurrency.nok),
-            Strings.money(464, DisplayCurrency.nok),
-          ),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a hint in NOK shows in the display currency, and fills the '
-        'empty value field', (tester) async {
+    testWidgets('a price hint in the catalog is not shown, and the value '
+        'field stays empty', (tester) async {
       final nok = Catalog.fromJson({
         'version': 1,
         'mugs': [
@@ -424,9 +396,9 @@ void main() {
         catalog: nok,
         store: fakeCollection(entries: {'n1': entry(Mark.owned)}),
       );
-      expect(find.text(Strings.detailGuide), findsOneWidget);
-      expect(find.text(Strings.money(50, DisplayCurrency.eur)), findsOneWidget);
-      expect(find.text('50'), findsOneWidget);
+      expect(valueField, findsOneWidget);
+      expect(find.textContaining('50'), findsNothing);
+      expect(find.textContaining('580'), findsNothing);
     });
 
     group('converted value', () {
@@ -515,14 +487,6 @@ void main() {
         await tester.pump();
         expect(converted, findsNothing);
       });
-    });
-
-    testWidgets('a mug with no value hint shows no guide', (tester) async {
-      await pumpDetail(tester, 'alpha');
-
-      expect(find.text(Strings.detailGuide), findsNothing);
-      expect(find.text(Strings.guideNote), findsNothing);
-      expect(find.text(Strings.retiredIn(2015)), findsNothing);
     });
 
     testWidgets('a retired mug says when', (tester) async {
@@ -679,8 +643,8 @@ void main() {
           'gamma',
           store: fakeCollection(entries: {'gamma': entry(Mark.owned)}),
         );
-        // The rough guide is the hint while the field is empty.
-        expect(find.text('30'), findsOneWidget);
+        // No price from the catalog hints at a number in the empty field.
+        expect(find.text('30'), findsNothing);
 
         await tester.enterText(valueField, '25,5');
         expect(store.value.entryOf('gamma')!.value, 25.5);

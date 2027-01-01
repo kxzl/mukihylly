@@ -38,7 +38,6 @@ void main() {
     expect(s.copies, 0);
     expect(s.wishlist, 0);
     expect(s.total, 0);
-    expect(s.fromGuide, 0);
     expect(s.noValue, 0);
     expect(s.catalog, 4);
     expect(s.notOwned, 4);
@@ -107,47 +106,22 @@ void main() {
     expect(s.series.every((p) => p.owned == p.total), isTrue);
   });
 
-  test('value: own value, else middle of the guide, else none', () {
+  test('value: own value, else none: a catalog hint is never counted', () {
     final s = computeOverviewStats(
       mugs: mugs,
       entries: {
-        'a1': _own(duplicates: 1), // guide 30 x 2 copies
+        'a1': _own(duplicates: 1), // a catalog hint only: no value
         'a2': _own(), // no value
         'b1': _own(value: 5, duplicates: 2), // own 5 x 3 copies
       },
     );
-    expect(s.total, 60 + 15);
-    expect(s.fromGuide, 1);
-    expect(s.noValue, 1);
+    expect(s.total, 15);
+    expect(s.noValue, 2);
   });
 
-  test('own value wins over the guide, and zero is a value', () {
+  test('zero is a value', () {
     final s = computeOverviewStats(mugs: mugs, entries: {'a1': _own(value: 0)});
     expect(s.total, 0);
-    expect(s.fromGuide, 0);
-    expect(s.noValue, 0);
-  });
-
-  test('a hint in another currency is ignored', () {
-    final s = computeOverviewStats(
-      mugs: [
-        _mug('x', hint: const ValueHint(low: 100, high: 200, currency: 'USD')),
-      ],
-      entries: {'x': _own()},
-    );
-    expect(s.total, 0);
-    expect(s.noValue, 1);
-  });
-
-  test('a hint in NOK counts through EUR', () {
-    final s = computeOverviewStats(
-      mugs: [
-        _mug('x', hint: const ValueHint(low: 580, high: 580, currency: 'NOK')),
-      ],
-      entries: {'x': _own(duplicates: 1)},
-    );
-    expect(s.total, closeTo(100, 1e-9));
-    expect(s.fromGuide, 1);
     expect(s.noValue, 0);
   });
 
@@ -158,7 +132,6 @@ void main() {
     );
     expect(s.total, 0);
     expect(s.noValue, 2);
-    expect(s.fromGuide, 0);
   });
 
   test('the total is converted to the display currency', () {
@@ -202,7 +175,7 @@ void main() {
     expect(eur.noValue, 0);
   });
 
-  test('a value in a currency with no rate falls back to the guide', () {
+  test('a value in a currency with no rate counts as no value', () {
     final s = computeOverviewStats(
       mugs: mugs,
       entries: {
@@ -214,8 +187,8 @@ void main() {
         ),
       },
     );
-    expect(s.total, 30);
-    expect(s.fromGuide, 1);
+    expect(s.total, 0);
+    expect(s.noValue, 1);
   });
 
   test('a wishlist mug keeps its value but adds nothing', () {
@@ -276,29 +249,22 @@ void main() {
       expect(fresh.total, closeTo(120 * 10, 1e-9));
     });
 
-    test('a NOK value and the catalog guide use the catalog rate', () {
+    test('a NOK value uses the catalog rate', () {
       final s = computeOverviewStats(
-        mugs: [
-          _mug(
-            'g',
-            hint: const ValueHint(low: 100, high: 100, currency: 'NOK'),
+        mugs: mugs,
+        entries: {
+          'a2': CollectionEntry(
+            mark: Mark.owned,
+            added: _day,
+            value: 100,
+            currency: 'NOK',
           ),
-        ],
-        entries: {'g': _own(), 'n': _own(value: 500)},
-        currency: DisplayCurrency.eur,
+          'b1': _own(value: 500),
+        },
         rates: catalogRates,
       );
       // 500 EUR (typed, EUR) + 100 NOK / 10 = 10 EUR.
       expect(s.total, closeTo(510, 1e-9));
-    });
-
-    test('the guide text converts at them', () {
-      final mug = _mug('g', hint: _hint);
-      expect(mugGuideText(mug, DisplayCurrency.nok), 'NOK 232 to NOK 464');
-      expect(
-        mugGuideText(mug, DisplayCurrency.nok, catalogRates),
-        'NOK 200 to NOK 400',
-      );
     });
   });
 

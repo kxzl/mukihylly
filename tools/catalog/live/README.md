@@ -42,7 +42,14 @@ Run from the repository root. `PHOTOS` is the folder with the source photos, `ST
        uv run python -m recog.build --pack SRC/images-master.pack --catalog SRC/catalog.json --out out
 
 8. Optional: exchange rates, sponsors list, scene pack (`tools/publish/README.md`).
-9. `publish.py publish --src SRC --dry-run`, then without `--dry-run` (`tools/publish/README.md`).
+9. A contributed photo (CC BY 4.0) needs the photographer's name: add `"photo_credit": "Name"` to the mug in
+   `SRC/catalog.json`, or `"photo_credit": ""` when they gave none (the app says "a collector"). At most 60 characters,
+   plain text, no links; step 10 refuses anything else. Take the field out when the picture is no longer theirs. Then
+   write the list in the README, and commit it:
+
+       python3 -I tools/catalog/live/photographers.py SRC/catalog.json README.md
+
+10. `publish.py publish --src SRC --dry-run`, then without `--dry-run` (`tools/publish/README.md`).
 
 `catalog.json` and `mapping.json` are the source of truth and are edited by hand. The one-off scripts that first made
 them are not here.

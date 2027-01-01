@@ -440,6 +440,9 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `image`: a file name inside the image pack. The app never loads an image from a URL: pictures come only inside the downloaded pack. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
+- `photo_credit`: the name of the person whose own photo the picture is (CC BY 4.0), plain text of at most 60
+  characters; `""` when they gave none. The page of the mug says "Photo: name" under the catalog picture, never under
+  the user's own photo. The catalog build refuses control characters, direction marks and links.
 - `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by
   `tools/catalog`) only adds optional fields (`introduced`, `series_id`, a top-level `series` list and `replaced`
   map) and keeps `year` filled, so a schema 1 reader works on it. Any other `schema` is an error shown to the user,

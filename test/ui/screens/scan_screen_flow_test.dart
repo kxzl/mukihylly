@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
@@ -202,7 +202,7 @@ void main() {
       expect(find.text(Strings.fetchingPhoto), findsOneWidget);
 
       fetchingPhoto.value = false;
-      picked.completeError(PlatformException(code: 'stalled'));
+      picked.completeError(const PhotoFetchFailed());
       await tester.pumpAndSettle();
       expect(find.text(Strings.fetchingPhoto), findsNothing);
       expect(find.text(Strings.photoStalled), findsOneWidget);

@@ -13,8 +13,9 @@ import 'folder_copy.dart';
 /// (`deletePickedCopy`, which touches only the copy).
 ///
 /// On Android through `FolderCopy.kt`: the plugin reads the whole photo on the
-/// main thread, so the app froze while a cloud folder sent it. Throws when the
-/// photo does not come ([photoPickProblem] has the words).
+/// main thread, so the app froze while a cloud folder sent it. Throws a
+/// [PhotoFetchFailed] when the photo does not come ([photoPickProblem] has the
+/// words).
 Future<File?> pickGalleryPhoto() async {
   if (defaultTargetPlatform == TargetPlatform.android) {
     const channel = ChannelFolderCopy.defaultChannel;
@@ -27,6 +28,11 @@ Future<File?> pickGalleryPhoto() async {
         'name': 'photo',
       });
       return File(path!);
+    } catch (e) {
+      throw PhotoFetchFailed(
+        phoneFull: e is PlatformException && e.code == 'full',
+        cause: e,
+      );
     } finally {
       fetchingPhoto.value = false;
     }
@@ -44,8 +50,23 @@ Future<File?> pickGalleryPhoto() async {
 /// True while a chosen photo is fetched; from a cloud folder that can be slow.
 final ValueNotifier<bool> fetchingPhoto = ValueNotifier(false);
 
+/// The photo was chosen but could not be fetched.
+class PhotoFetchFailed implements Exception {
+  const PhotoFetchFailed({this.phoneFull = false, this.cause});
+
+  /// There is no room for it on the phone.
+  final bool phoneFull;
+
+  /// For logs only.
+  final Object? cause;
+
+  @override
+  String toString() => 'PhotoFetchFailed(phoneFull: $phoneFull, $cause)';
+}
+
 /// What to tell the user when [pickGalleryPhoto] threw [error].
-String photoPickProblem(Object error) =>
-    error is PlatformException && error.code == 'stalled'
-    ? Strings.photoStalled
-    : Strings.scanGalleryFailed;
+String photoPickProblem(Object error) => switch (error) {
+  PhotoFetchFailed(phoneFull: true) => Strings.phoneFull,
+  PhotoFetchFailed() => Strings.photoStalled,
+  _ => Strings.scanGalleryFailed,
+};

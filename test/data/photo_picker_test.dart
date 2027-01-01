@@ -45,19 +45,36 @@ void main() {
     expect(calls, hasLength(1));
   });
 
-  test('a photo that does not arrive is told apart', () async {
-    answers({
-      'openPhoto': 'content://a/1',
-      'copyIn': PlatformException(code: 'stalled'),
-    });
-    await expectLater(pickGalleryPhoto(), throwsA(isA<PlatformException>()));
-    expect(fetchingPhoto.value, isFalse);
+  /// What the user is told when the picker ends with [by].
+  Future<String> told(Map<String, Object?> by) async {
+    answers(by);
+    try {
+      await pickGalleryPhoto();
+      return 'nothing';
+    } catch (e) {
+      return photoPickProblem(e);
+    }
+  }
+
+  test('what went wrong is told apart', () async {
+    for (final (code, words) in [
+      ('full', Strings.phoneFull),
+      ('stalled', Strings.photoStalled),
+      ('failed', Strings.photoStalled),
+      ('lost', Strings.photoStalled),
+    ]) {
+      expect(
+        await told({
+          'openPhoto': 'content://a/1',
+          'copyIn': PlatformException(code: code),
+        }),
+        words,
+        reason: code,
+      );
+      expect(fetchingPhoto.value, isFalse);
+    }
     expect(
-      photoPickProblem(PlatformException(code: 'stalled')),
-      Strings.photoStalled,
-    );
-    expect(
-      photoPickProblem(PlatformException(code: 'failed')),
+      await told({'openPhoto': PlatformException(code: 'failed')}),
       Strings.scanGalleryFailed,
     );
   });

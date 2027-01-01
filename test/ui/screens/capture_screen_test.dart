@@ -452,7 +452,7 @@ void main() {
       expect(find.text(Strings.fetchingPhoto), findsOneWidget);
 
       fetchingPhoto.value = false;
-      picked.completeError(PlatformException(code: 'stalled'));
+      picked.completeError(const PhotoFetchFailed());
       await tester.pumpAndSettle();
       expect(find.text(Strings.fetchingPhoto), findsNothing);
       expect(find.text(Strings.photoStalled), findsOneWidget);

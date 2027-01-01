@@ -295,6 +295,16 @@ class _Unreadable extends FakePipeline {
       throw const FileSystemException('cannot read');
 }
 
+/// A store that can say another collection took its place.
+class _SwapStore extends CollectionStore {
+  _SwapStore({required super.file, super.saveDelay});
+
+  int swaps = 0;
+
+  @override
+  int get swapCount => swaps;
+}
+
 class _LockedStore extends CollectionStore {
   _LockedStore()
     : super(
@@ -1497,7 +1507,7 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       final spy = _SpyFile(() async => dir);
       final world = World(
-        store: CollectionStore(file: spy, saveDelay: const Duration(days: 1))
+        store: _SwapStore(file: spy, saveDelay: const Duration(days: 1))
           ..value = CollectionState(entries: {'alpha': owned()}, loaded: true),
       );
       addTearDown(world.store.dispose);
@@ -1602,6 +1612,31 @@ void main() {
         () => !world.savedFiles().contains('photos/alpha.png'),
         'the photo file to be deleted',
       );
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
+    testWidgets('a late delete leaves the photo of swapped-in mugs alone', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      // Another collection takes the place, then a save works again.
+      (world.store as _SwapStore).swaps++;
+      spy.failing = false;
+      unawaited(world.store.flush());
+      // The delete goes on between the fake and the real clock.
+      for (var i = 0; i < 100; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+
+      expect(world.savedFiles(), contains('photos/alpha.png'));
       await tester.pumpAndSettle(const Duration(seconds: 12));
     });
 

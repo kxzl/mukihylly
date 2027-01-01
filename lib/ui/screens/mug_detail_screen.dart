@@ -1028,13 +1028,16 @@ class _RemovePhoto extends StatelessWidget {
       loses: true,
     );
     if (!confirmed) return;
+    final swaps = store.swapCount;
     store.clearPhoto(mugId);
     // The file goes only once the saved collection no longer points at it: a
     // kill in between must not leave a link to a deleted file.
     Future<void> delete() async => photos?.delete(
       mugId,
       // An Undo on offer may bring back an entry that has a photo.
+      // After a swap the file is the new collection's.
       safe: () =>
+          store.swapCount == swaps &&
           !store.readOnly &&
           !store.undoHolds.holds(mugId) &&
           store.value.entryOf(mugId)?.photo == null,

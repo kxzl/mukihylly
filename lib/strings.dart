@@ -1233,7 +1233,7 @@ abstract final class Strings {
   static String get feedbackByMail => _t('feedbackByMail', 'Write an e-mail');
   static String get feedbackByMailLine => _t(
     'feedbackByMailLine',
-    'No account needed. Only the developer sees it.',
+    'No account needed. It goes to the developer and is not public.',
   );
 
   /// Feedback choice: the GitHub button and the line under it.
@@ -1265,6 +1265,86 @@ abstract final class Strings {
   );
   static String feedbackTextSize(int percent) =>
       _f('feedbackTextSize', 'Text size: {percent} %', {'percent': percent});
+
+  // The feedback form: the choice that opens it, then the page.
+  static String get feedbackInApp =>
+      _t('feedbackInApp', 'Write here in the app');
+  static String get feedbackFormProblem =>
+      _t('feedbackFormProblem', 'Something is wrong');
+  static String get feedbackFormIdea =>
+      _t('feedbackFormIdea', 'I have an idea');
+  static String get feedbackFormText =>
+      _t('feedbackFormText', 'What do you want to tell us?');
+  static String feedbackFormCount(int count, int max) => _f(
+    'feedbackFormCount',
+    '{count} of {max} characters',
+    {'count': count, 'max': max},
+  );
+  static String feedbackFormTooLong(int count, int max) => _f(
+    'feedbackFormTooLong',
+    'Too long: {count} of {max} characters. Shorten it, or send it by e-mail.',
+    {'count': count, 'max': max},
+  );
+  static String get feedbackFormEmail =>
+      _t('feedbackFormEmail', 'Your e-mail (only if you want an answer)');
+  static String get feedbackFormBadEmail => _t(
+    'feedbackFormBadEmail',
+    'Check the e-mail address, or leave it empty.',
+  );
+  static String get feedbackFormDetails =>
+      _t('feedbackFormDetails', 'Also send the app version and phone model');
+  static String get feedbackFormPrivate => _t(
+    'feedbackFormPrivate',
+    'It goes to the developer and is not public. Do not write anything secret.',
+  );
+  static String get feedbackFormAi => _t(
+    'feedbackFormAi',
+    'We may let an AI helper (Claude from Anthropic) read it.',
+  );
+  static String get feedbackFormPrivacy =>
+      _t('feedbackFormPrivacy', 'Privacy policy');
+  static String get feedbackFormSend => _t('feedbackFormSend', 'Send');
+  static String get feedbackFormNeedText =>
+      _t('feedbackFormNeedText', 'Write something first.');
+  static String get feedbackFormSending =>
+      _t('feedbackFormSending', 'Sending…');
+  static String get feedbackFormRetry => _t('feedbackFormRetry', 'Try again');
+  static String get feedbackFormMail =>
+      _t('feedbackFormMail', 'Write an e-mail instead');
+  static String get feedbackFormLater => _t(
+    'feedbackFormLater',
+    'We cannot receive this right now. Your text is saved.',
+  );
+  static String get feedbackFormFull => _t(
+    'feedbackFormFull',
+    'We cannot take more today. Your text is saved. Try again tomorrow.',
+  );
+  static String get feedbackFormRefused => _t(
+    'feedbackFormRefused',
+    'The app cannot send this. Your text is saved. Send it by e-mail instead.',
+  );
+  static String get feedbackFormNotSaved => _t(
+    'feedbackFormNotSaved',
+    'Your phone could not save the text, so it was not sent. Free some space, or send it by e-mail.',
+  );
+  static String get feedbackFormUnsaved => _t(
+    'feedbackFormUnsaved',
+    'Your phone cannot save this text now. Copy it before you leave this page.',
+  );
+  static String get feedbackFormDelete =>
+      _t('feedbackFormDelete', 'Delete this draft');
+  static String get feedbackFormDeleted =>
+      _t('feedbackFormDeleted', 'The draft is deleted.');
+  static String get feedbackFormSent =>
+      _t('feedbackFormSent', 'Thank you. We have got it.');
+  static String get feedbackFormCode => _t('feedbackFormCode', 'Your code is:');
+  static String get feedbackFormKeep => _t(
+    'feedbackFormKeep',
+    'Keep this code. You need it if you want us to delete your message later.',
+  );
+  static String get feedbackFormCopy => _t('feedbackFormCopy', 'Copy the code');
+  static String get feedbackFormCopied =>
+      _t('feedbackFormCopied', 'The code is copied.');
 
   /// About: the version of the app, as in "0.2.1 (2026)".
   static String aboutVersion(String version) =>

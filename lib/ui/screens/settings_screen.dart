@@ -13,6 +13,7 @@ import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
 import '../widgets/sub_page.dart';
+import '../widgets/toggle_mark.dart';
 import 'settings/backup_actions.dart';
 import 'settings/note_row.dart';
 import 'settings/printed_panel.dart';
@@ -29,8 +30,13 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
-    void change(AppSettings Function(AppSettings) edit) =>
-        store.updateSettings(edit);
+    // False, and a note says why, in a session that saves nothing.
+    bool change(AppSettings Function(AppSettings) edit) {
+      if (refuseIfReadOnly(context, store)) return false;
+      store.updateSettings(edit);
+      return true;
+    }
+
     final languages = [
       SegmentOption('en', Strings.languageEnglish),
       SegmentOption('nb', Strings.languageNorwegian),
@@ -53,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
         ],
         value: settings.uiSize,
         onChanged: (v) {
-          change((s) => s.copyWith(uiSize: v));
+          if (!change((s) => s.copyWith(uiSize: v))) return;
           if (v != UiSize.normal && v.factor > settings.uiSize.factor) {
             StickyNoteToast.show(context, message: Strings.answerBigText);
           }

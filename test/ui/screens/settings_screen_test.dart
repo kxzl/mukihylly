@@ -10,6 +10,7 @@ import 'package:mukihylly/data/backup_service.dart';
 import 'package:mukihylly/data/backup_size.dart';
 import 'package:mukihylly/data/backup_status.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/image_pack_repository.dart';
@@ -59,6 +60,20 @@ Future<CollectionStore> pumpApp(
     await tester.pumpAndSettle();
   }
   return store;
+}
+
+/// A session whose collection could not be read: nothing is saved.
+class _ReadOnly extends CollectionStore {
+  _ReadOnly()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    addTearDown(dispose);
+  }
+
+  @override
+  bool get readOnly => true;
 }
 
 /// Opens only the Settings screen on a phone 360 dp wide. The screen under it
@@ -403,6 +418,64 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(brightness(tester), Brightness.light);
     });
+
+    for (final (name, route, title, choice, answer) in [
+      (
+        'text size',
+        AppRoutes.settings,
+        () => Strings.uiSizeTitle,
+        () => Strings.uiSizeExtraLarge,
+        () => Strings.answerBigText,
+      ),
+      (
+        'motion',
+        AppRoutes.look,
+        () => Strings.motionTitle,
+        () => Strings.motionReduced,
+        () => Strings.answerStill,
+      ),
+      (
+        'currency',
+        AppRoutes.myMugs,
+        () => Strings.currencyTitle,
+        () => 'SEK',
+        () => null,
+      ),
+    ]) {
+      testWidgets('$name in a session that saves nothing says so', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(800, 8000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final store = _ReadOnly()
+          ..value = CollectionState(
+            settings: const AppSettings(),
+            loaded: true,
+          );
+        await tester.pumpWidget(
+          MukihyllyApp(
+            repository: fakeRepository(catalog: sampleCatalog()),
+            collection: store,
+          ),
+        );
+        tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route);
+        await tester.pumpAndSettle();
+
+        // The Settings page says it in its own line too.
+        int said() => find.text(Strings.collectionReadOnly).evaluate().length;
+        final before = said();
+
+        await pick(tester, title(), choice());
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(said(), before + 1);
+        if (answer() case final String text) {
+          expect(find.text(text), findsNothing);
+        }
+        await tester.pumpAndSettle(const Duration(seconds: 15));
+      });
+    }
 
     testWidgets('motion reduced sets disableAnimations, full clears it', (
       tester,

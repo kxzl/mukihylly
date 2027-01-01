@@ -1578,6 +1578,33 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 12));
     });
 
+    testWidgets('Remove leaves the file while an Undo holds the mug', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      final release = world.store.undoHolds.hold('alpha');
+      spy.failing = false;
+      unawaited(world.store.flush());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+      expect(world.savedFiles(), contains('photos/alpha.png'));
+
+      release();
+      await realUntil(
+        tester,
+        () => !world.savedFiles().contains('photos/alpha.png'),
+        'the photo file to be deleted',
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
     testWidgets('Remove deletes the file and brings the placeholder back', (
       tester,
     ) async {

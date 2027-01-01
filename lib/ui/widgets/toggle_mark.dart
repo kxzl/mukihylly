@@ -6,6 +6,7 @@ import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
+import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/flipbook_flick.dart';
 import '../motion/motion_specs.dart';
@@ -17,6 +18,8 @@ typedef _Change = ({
   String mugId,
   // What a removal took away, or null for another change.
   CollectionEntry? removed,
+  // A mug put on the shelf or the wishlist: only the newest is on offer.
+  bool add,
   // What the slip says when this is its only change.
   String message,
   List<String>? joints,
@@ -28,9 +31,13 @@ typedef _Change = ({
 
 /// The Undo slip and what its one button takes back, oldest first.
 class _Offer {
-  _Offer(this.changes);
+  _Offer(this.changes, this.swaps);
 
   final List<_Change> changes;
+
+  /// [CollectionStore.swapCount] when the slip was pinned: once another
+  /// collection has taken its place, these changes are not for it.
+  final int swaps;
   late final StickyNoteToastHandle note;
 }
 
@@ -39,7 +46,9 @@ final Expando<_Offer> _offers = Expando<_Offer>('undoOffer');
 /// The changes whose slip is still up.
 List<_Change> _offered(CollectionStore store) {
   final offer = _offers[store];
-  return offer == null || offer.note.isGone ? [] : [...offer.changes];
+  return offer == null || offer.note.isGone || offer.swaps != store.swapCount
+      ? []
+      : [...offer.changes];
 }
 
 /// What is left of [changes] when [mugId] changes again: one change per mug,
@@ -59,9 +68,13 @@ void _offer(
   List<_Change> changes, {
   String? stamp,
 }) {
+  // What the slip before offered and this one does not is let go of.
+  for (final c in _offers[store]?.changes ?? const <_Change>[]) {
+    if (!changes.contains(c)) c.release();
+  }
   // Taken out first: the slip replaced below must not let go of its changes.
   _offers[store] = null;
-  final offer = _Offer(changes);
+  final offer = _Offer(changes, store.swapCount);
   final one = changes.length == 1 ? changes.single : null;
   offer.note = StickyNoteToast.show(
     context,
@@ -75,7 +88,7 @@ void _offer(
     onAction: () {
       // Newest first, so each finds its mug as it left it.
       for (final c in offer.changes.reversed) {
-        c.undo();
+        if (offer.swaps == store.swapCount) c.undo();
         c.release();
       }
       offer.changes.clear();
@@ -162,6 +175,7 @@ void _removeNow(BuildContext context, CollectionStore store, String mugId) {
     (
       mugId: mugId,
       removed: old,
+      add: false,
       message: old.mark == Mark.owned
           ? Strings.toastRemovedOwned
           : Strings.toastRemovedWishlist,
@@ -239,21 +253,34 @@ void toggleMark(
       : () {
           if (!identical(store.value.entryOf(mugId), after)) return;
           store.unmark(mugId);
-          if (before != null) store.restore(mugId, before);
+          // A mug marked again while its removal was on offer gets that
+          // entry back: taking the add back must not lose note or photo.
+          final back = before ?? mine?.removed;
+          if (back != null) store.restore(mugId, back);
         };
-  // While an Undo is on offer, a slip that only confirms is left out.
-  final quiet = takeBack == null && StickyNoteToast.isKeeping(context);
+  // While an Undo is on offer, a slip that only confirms is printed under it
+  // ([StickyNoteToast.show]), so it has to name its mug.
+  final under = takeBack == null && StickyNoteToast.isKeeping(context)
+      ? CatalogScope.of(context).catalog?.mugs
+            .where((m) => m.id == mugId)
+            .firstOrNull
+            ?.localName
+      : null;
   void offer(
     String text,
     StickyTint tint,
     VoidCallback back, {
+    bool add = true,
     List<String>? joints,
     String? stamp,
   }) => _offer(context, store, [
-    ..._without(_offered(store), mugId),
+    // A new add takes the place of the one before it, so filling in a series
+    // never piles up into one Undo. Removals and moves stay.
+    ..._without(_offered(store), mugId).where((c) => !(add && c.add)),
     (
       mugId: mugId,
       removed: null,
+      add: add,
       message: text,
       joints: joints,
       tint: tint,
@@ -266,21 +293,20 @@ void toggleMark(
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.
       // Only this mark action can stamp (never an import or a restore), and
-      // the highest stamped milestone is kept in the settings. A stamp that
-      // cannot be shown now waits for a later add.
-      final int? due = quiet
-          ? null
-          : stampDue(
-              store.value.ownedCount,
-              store.value.settings.stampedMilestone,
-            );
+      // the highest stamped milestone is kept in the settings.
+      final int? due = stampDue(
+        store.value.ownedCount,
+        store.value.settings.stampedMilestone,
+      );
       if (due != null) {
         store.updateSettings((s) => s.copyWith(stampedMilestone: due));
         // The page riffles once as the stamp shows.
         FlipbookFlick.play(context);
       }
-      if (quiet || (!note && due == null)) return;
-      final text = message ?? Strings.toastOwned;
+      if (!note && due == null) return;
+      final text = under != null
+          ? Strings.toastOwnedName(under)
+          : message ?? Strings.toastOwned;
       final stamp = due == null ? null : Strings.stampNumber(due);
       if (takeBack != null) {
         offer(text, StickyTint.spruce, takeBack, joints: joints, stamp: stamp);
@@ -299,17 +325,19 @@ void toggleMark(
         if (store.value.markOf(mugId) == Mark.wishlist) {
           store.mark(mugId, Mark.owned);
         }
-      });
+      }, add: false);
     case Mark.wishlist:
       // On the mug page "I have this mug" takes it back.
-      if (!note || quiet) return;
+      if (!note) return;
       if (takeBack != null) {
         offer(Strings.toastWishlist, StickyTint.heart, takeBack);
         return;
       }
       StickyNoteToast.show(
         context,
-        message: Strings.toastWishlist,
+        message: under != null
+            ? Strings.toastWishlistName(under)
+            : Strings.toastWishlist,
         tint: StickyTint.heart,
       );
   }

@@ -1,3 +1,6 @@
+@Timeout(Duration(seconds: 60))
+library;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
@@ -123,7 +126,13 @@ void main() {
     await tester.pumpAndSettle();
     toggleMark(inside(tester), 'gamma', Mark.owned);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
+    // The mark made under the slip is said on it, with its mug's name.
+    expect(
+      find.text(
+        '${Strings.toastRemovedOwned}\n${Strings.toastOwnedName('Gamma Mug')}',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text(Strings.undo));
     await tester.pumpAndSettle();
     expect(store.value.entryOf('beta'), bare);
@@ -139,7 +148,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.value.entryOf('beta'), bare);
     expect(store.undoHolds.holds('beta'), isFalse);
-    expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
+    // The mark made under the slip is said on it, with its mug's name.
+    expect(
+      find.text(
+        '${Strings.toastRemovedOwned}\n${Strings.toastOwnedName('Beta Mug')}',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text(Strings.undo));
     await tester.pumpAndSettle();
     expect(store.value.entryOf('alpha'), full);
@@ -210,7 +225,9 @@ void main() {
     // One mug marked again: the number follows.
     toggleMark(inside(tester), 'beta', Mark.owned);
     await tester.pumpAndSettle();
-    expectHeard(Strings.undoChanges(2));
+    expectHeard(
+      '${Strings.undoChanges(2)}\n${Strings.toastOwnedName('Beta Mug')}',
+    );
     expect(store.value.isOwned('beta'), isTrue);
 
     await tester.tap(find.text(Strings.undo));

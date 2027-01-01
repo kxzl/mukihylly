@@ -9,6 +9,7 @@ import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
 
@@ -146,6 +147,28 @@ void main() {
     expect(store.restores, 1);
     expect(store.value.entries.length, 3);
     expect(find.text(Strings.restoreAsideTitle), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('an Undo from before the swap is gone when it says done', (
+    tester,
+  ) async {
+    final store = await _pump(tester, _aside());
+    StickyNoteToast.show(
+      tester.element(find.byType(Text).first),
+      message: Strings.toastRemovedOwned,
+      actionLabel: Strings.undo,
+      onAction: () {},
+      keep: true,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.restoreAsideTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.importReplace));
+    await pumpUntil(tester, () => store.restores == 1);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.restoreAsideDone), findsOneWidget);
+    expect(find.text(Strings.undo), findsNothing);
     await tester.pump(const Duration(seconds: 6));
   });
 

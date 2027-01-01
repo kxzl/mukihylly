@@ -73,6 +73,7 @@ class StickyNoteToast extends StatefulWidget {
     this.onAction,
     this.stamp,
     this.onGone,
+    this.paused = false,
   }) : assert((actionLabel == null) == (onAction == null));
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
@@ -87,6 +88,9 @@ class StickyNoteToast extends StatefulWidget {
 
   /// How long the slip stays after it has risen.
   final Duration hold;
+
+  /// True while the slip is put out of sight: its time stands still.
+  final bool paused;
 
   /// Called once, after the slip has sunk back.
   final VoidCallback? onDismissed;
@@ -136,8 +140,8 @@ class StickyNoteToast extends StatefulWidget {
   ///
   /// A slip that [keep]s offers the Undo of a change, and nothing with no
   /// button takes its place: the [message] of such a slip is printed under the
-  /// kept one instead, which then stays its full time again. The handle that
-  /// comes back for it is already gone.
+  /// kept one instead, which then stays its full time again; a [stamp] comes
+  /// down on the kept one. The handle that comes back for it is already gone.
   ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
   /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
@@ -171,7 +175,7 @@ class StickyNoteToast extends StatefulWidget {
     final double nav = BookTabs.insetOf(context);
     final StickyNoteToastHandle? old = _shown[overlay];
     if (onAction == null && old != null && old._isKeeping) {
-      old._print(message);
+      old._print(message, isError: isError, stamp: stamp);
       return StickyNoteToastHandle._(
         overlay,
         old._entry,
@@ -195,23 +199,29 @@ class StickyNoteToast extends StatefulWidget {
           bottom: (keyboard > base ? keyboard : base) + AppSpacing.l,
           left: 0,
           right: 0,
-          child: IgnorePointer(
-            ignoring: onAction == null,
-            child: Center(
-              heightFactor: 1,
-              child: StickyNoteToast(
-                key: key,
-                message: handle._under == null
-                    ? message
-                    : '$message\n${handle._under}',
-                joints: joints,
-                tint: tint,
-                hold: holdFor,
-                onDismissed: () => handle._remove(),
-                actionLabel: actionLabel,
-                onAction: onAction,
-                stamp: stamp,
-                onGone: onGone,
+          child: Offstage(
+            offstage: handle._hidden > 0,
+            child: IgnorePointer(
+              ignoring: onAction == null,
+              child: Center(
+                heightFactor: 1,
+                child: StickyNoteToast(
+                  key: key,
+                  message: <String>[
+                    message,
+                    ?handle._under,
+                    ?handle._warning,
+                  ].join('\n'),
+                  joints: joints,
+                  tint: tint,
+                  hold: holdFor,
+                  onDismissed: () => handle._remove(),
+                  actionLabel: actionLabel,
+                  onAction: onAction,
+                  stamp: handle._stamped ?? stamp,
+                  onGone: onGone,
+                  paused: handle._hidden > 0,
+                ),
               ),
             ),
           ),
@@ -226,6 +236,8 @@ class StickyNoteToast extends StatefulWidget {
       onAction != null,
       keep,
     );
+    // A warning printed on the kept slip goes on to the one that takes over.
+    if (keep && old != null && old._keeps) handle._warning = old._warning;
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
@@ -235,6 +247,37 @@ class StickyNoteToast extends StatefulWidget {
   /// [context]: a slip that only confirms something is then left out.
   static bool isKeeping(BuildContext context) =>
       _shown[Overlay.of(context)]?._isKeeping ?? false;
+
+  /// Takes [warning], printed under a kept slip, off it: it no longer holds.
+  static void withdraw(BuildContext context, String warning) {
+    final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
+    if (handle == null || handle._removed || handle._warning != warning) return;
+    handle._warning = null;
+    handle._entry.markNeedsBuild();
+  }
+
+  /// Puts a slip with a button out of sight while [question] is open, so it
+  /// does not lie over the answers on a small screen. It comes back with its
+  /// full time, and what it offers stays on offer.
+  static Future<T> hiddenWhile<T>(
+    BuildContext context,
+    Future<T> Function() question,
+  ) async {
+    final OverlayState? overlay = Navigator.maybeOf(
+      context,
+      rootNavigator: true,
+    )?.overlay;
+    final StickyNoteToastHandle? handle = overlay == null
+        ? null
+        : _shown[overlay];
+    if (handle == null || !handle._hasAction) return question();
+    handle._hide(1);
+    try {
+      return await question();
+    } finally {
+      handle._hide(-1);
+    }
+  }
 
   static final Expando<StickyNoteToastHandle> _shown =
       Expando<StickyNoteToastHandle>('StickyNoteToast');
@@ -258,15 +301,30 @@ class StickyNoteToastHandle {
   final bool _hasAction;
   final bool _keeps;
 
-  /// The words of a later slip, printed under a kept one.
+  /// The words of a later slip, printed under a kept one, and its warning.
   String? _under;
+  String? _warning;
+  String? _stamped;
+
+  /// How many open questions have put the slip out of sight.
+  int _hidden = 0;
+
+  void _hide(int by) {
+    _hidden += by;
+    if (!_removed) _entry.markNeedsBuild();
+  }
 
   /// A kept Undo that is still on offer: not gone, not on its way down.
   bool get _isKeeping =>
       _keeps && !_removed && !(_key.currentState?._leaving ?? false);
 
-  void _print(String message) {
-    _under = message;
+  void _print(String message, {required bool isError, String? stamp}) {
+    if (isError) {
+      _warning = message;
+    } else {
+      _under = message;
+    }
+    _stamped = stamp ?? _stamped;
     _entry.markNeedsBuild();
   }
 
@@ -330,6 +388,19 @@ class StickyNoteToastState extends State<StickyNoteToast>
   @override
   void didUpdateWidget(StickyNoteToast oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A stamp for a slip that is up already; a rising one gets it in _afterIn.
+    if (oldWidget.stamp == null &&
+        widget.stamp != null &&
+        _up &&
+        !_motion.reduced) {
+      _stamp.forward(from: 0);
+    }
+    if (oldWidget.paused != widget.paused) {
+      _holdTimer?.cancel();
+      _holdTimer = widget.paused || _untimed || _leaving
+          ? null
+          : Timer(widget.hold, dismiss);
+    }
     // More words on the slip: its time starts again.
     if (oldWidget.message != widget.message &&
         _holdTimer != null &&
@@ -379,7 +450,9 @@ class StickyNoteToastState extends State<StickyNoteToast>
     _up = true;
     // The stamp comes down once the slip is up.
     if (widget.stamp != null && !_motion.reduced) _stamp.forward();
-    if (!_untimed) _holdTimer ??= Timer(widget.hold, dismiss);
+    if (!_untimed && !widget.paused) {
+      _holdTimer ??= Timer(widget.hold, dismiss);
+    }
   }
 
   void _action() {
@@ -545,7 +618,7 @@ class _Note extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     // Only the button takes touches, not the paper.
-                    IgnorePointer(child: text),
+                    IgnorePointer(child: body),
                     const SizedBox(height: AppSpacing.xs),
                     Align(
                       child: _UndoTab(label: label, onPressed: action),

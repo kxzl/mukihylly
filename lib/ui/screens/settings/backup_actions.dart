@@ -114,7 +114,11 @@ Future<bool> bringBack(
     await service.restoreSetAside(aside);
     // The mugs kept aside are back; an Undo of a copy is not that.
     if (aside.until == null) status.setUnreadNotice(false);
-    if (context.mounted) StickyNoteToast.show(context, message: done);
+    if (context.mounted) {
+      // An Undo from before is for the mugs that were just swapped out.
+      StickyNoteToast.dismissAction(context);
+      StickyNoteToast.show(context, message: done);
+    }
     return true;
   } catch (e) {
     if (!context.mounted) return false;
@@ -442,6 +446,8 @@ Future<void> importBackup(
   final unread = status.unreadNotice;
   status.setUnreadNotice(false);
   if (!context.mounted) return;
+  // An Undo from before is for the mugs that were just swapped out.
+  StickyNoteToast.dismissAction(context);
   if (replaced.state.entries.isEmpty) {
     // There was no mug to go back to.
     StickyNoteToast.show(

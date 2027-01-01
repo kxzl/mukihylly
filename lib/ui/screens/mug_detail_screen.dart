@@ -1017,18 +1017,25 @@ class _RemovePhoto extends StatelessWidget {
     // kill in between must not leave a link to a deleted file.
     Future<void> delete() async => photos?.delete(
       mugId,
-      safe: () => !store.readOnly && store.value.entryOf(mugId)?.photo == null,
+      // An Undo on offer may bring back an entry that has a photo.
+      safe: () =>
+          !store.readOnly &&
+          !store.undoHolds.holds(mugId) &&
+          store.value.entryOf(mugId)?.photo == null,
     );
-    if (await store.flushChecked()) return delete();
-    // The save failed, so the file stays until a later try works, also when
-    // this page is gone by then: nothing else would ever delete it.
-    void saved() {
-      if (store.saveFailed.value) return;
-      store.saveFailed.removeListener(saved);
+    final settled = await store.flushChecked();
+    // A failed save or an Undo on offer keeps the file for now, also when this
+    // page is gone by then: nothing else would ever delete it.
+    void later() {
+      if (store.saveFailed.value || store.undoHolds.holds(mugId)) return;
+      store.saveFailed.removeListener(later);
+      store.undoHolds.removeListener(later);
       delete();
     }
 
-    store.saveFailed.addListener(saved);
+    store.saveFailed.addListener(later);
+    store.undoHolds.addListener(later);
+    if (settled) later();
   }
 
   @override

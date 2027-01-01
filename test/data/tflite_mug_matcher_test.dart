@@ -262,6 +262,24 @@ void main() {
       );
     });
 
+    test('a pushed-out reference never moves to another mug', () async {
+      final (m, sha) = await make();
+      for (final x in [0.1, 0.2, 0.3]) {
+        await m.learn('m-19', look(x));
+      }
+      // Added as one mug, undone, picked as another from the list (the same
+      // look), and undone again.
+      final seen = look(0.4);
+      await m.learn('m-19', seen);
+      await m.unlearn('m-19', seen);
+      await m.learn('m-17', seen);
+      await m.unlearn('m-17', seen);
+      expect(
+        [for (final (id, _) in read(sha)!.entries) id],
+        ['m-19', 'm-19', 'm-19'],
+      );
+    });
+
     test(
       'learn keeps the look in the documents folder, unlearn drops it',
       () async {

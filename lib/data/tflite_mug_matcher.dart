@@ -276,6 +276,8 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
   @override
   Future<void> learn(String mugId, Float32List vector) => _changeRefs((r) {
     final next = r.add(mugId, vector);
+    // The same look can be learned again, for another mug, after an Undo.
+    _pushedOut[vector] = null;
     for (final e in r.entries) {
       if (!next.entries.contains(e)) _pushedOut[vector] = e.$2;
     }

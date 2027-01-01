@@ -406,6 +406,9 @@ abstract final class Strings {
   /// Settings row: how big text, icons and buttons are.
   static String get uiSizeTitle => _t('uiSizeTitle', 'Text size');
 
+  /// Size pill and state: a step smaller.
+  static String get uiSizeCompact => _t('uiSizeCompact', 'Compact');
+
   /// Size pill and state: the default.
   static String get uiSizeNormal => _t('uiSizeNormal', 'Normal');
 

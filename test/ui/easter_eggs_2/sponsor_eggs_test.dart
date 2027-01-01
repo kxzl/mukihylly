@@ -24,8 +24,10 @@ Future<void> _openShelfEnd(
   List<String>? sponsors, {
   UiSize size = UiSize.normal,
 }) async {
+  // At Compact the whole sample catalog fits a tall screen, so the shelf is
+  // long only on a shorter one.
   tester.view
-    ..physicalSize = const Size(400, 800)
+    ..physicalSize = Size(400, size.factor < 1 ? 600 : 800)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final refresh = await refreshWithSponsors(tester, sponsors);

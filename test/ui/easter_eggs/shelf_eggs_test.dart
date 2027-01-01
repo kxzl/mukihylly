@@ -19,9 +19,10 @@ Future<void> _open(
   required int mugs,
   UiSize size = UiSize.normal,
   bool reduced = false,
+  double height = 800,
 }) async {
   tester.view
-    ..physicalSize = const Size(400, 800)
+    ..physicalSize = Size(400, height)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final catalog = sampleCatalog();
@@ -75,7 +76,14 @@ void main() {
 
     for (final size in UiSize.values) {
       testWidgets('fits at ${size.name} size', (tester) async {
-        await _open(tester, mugs: 12, size: size);
+        // At Compact the whole sample catalog fits a tall screen, so the
+        // shelf is long only on a shorter one.
+        await _open(
+          tester,
+          mugs: 12,
+          size: size,
+          height: size.factor < 1 ? 600 : 800,
+        );
         await _toEnd(tester);
         expect(find.text(Strings.colophonFin), findsOneWidget);
         expect(tester.takeException(), isNull);

@@ -9,10 +9,10 @@ import '../models/app_settings.dart';
 ///
 /// The whole interface is laid out as if the phone were [factor] times
 /// smaller and then drawn [factor] times bigger, so text, icons, buttons,
-/// gaps and pictures all grow together and every layout rule (columns, wraps,
-/// ellipsis) reacts the way it does on a narrower phone. The phone's own font
-/// size multiplies on top; [maxTotal] keeps the two together from breaking a
-/// layout.
+/// gaps and pictures all change together and every layout rule (columns, wraps,
+/// ellipsis) reacts the way it does on a narrower phone (below 1, a wider
+/// one). The phone's own font size multiplies on top; [maxTotal] keeps the two
+/// together from breaking a layout.
 ///
 /// At [UiSize.normal] nothing is wrapped, so the default costs nothing.
 class UiScale extends InheritedWidget {
@@ -26,10 +26,11 @@ class UiScale extends InheritedWidget {
   /// The most the phone's font size and this setting may multiply to.
   static const double maxTotal = 2.0;
 
-  /// The phone's own font size is not allowed below this.
+  /// Text is never drawn smaller than this times its base size, whether the
+  /// phone's font size makes it small alone or together with this setting.
   static const double minPhoneText = 0.85;
 
-  /// The step's multiplier (1, 1.15 or 1.3).
+  /// The step's multiplier (0.87, 1, 1.15 or 1.3).
   final double factor;
 
   /// The text growth the user sees: the step times the phone's font size.
@@ -44,9 +45,15 @@ class UiScale extends InheritedWidget {
       MediaQuery.textScalerOf(context).scale(1);
 
   /// The phone's font scale limited so that [factor] times it stays at most
-  /// [maxTotal].
+  /// [maxTotal], and neither it nor that product goes under [minPhoneText].
   static double clampPhoneText(double phone, double factor) =>
-      phone.clamp(minPhoneText, math.max(minPhoneText, maxTotal / factor));
+      phone.clamp(_leastPhoneText(factor), _mostPhoneText(factor));
+
+  static double _leastPhoneText(double factor) =>
+      minPhoneText / math.min(1, factor);
+
+  static double _mostPhoneText(double factor) =>
+      math.max(_leastPhoneText(factor), maxTotal / factor);
 
   /// The size step's multiplier under [context]: 1 where there is none.
   static double factorOf(BuildContext context) =>
@@ -93,11 +100,8 @@ class UiScaleZoom extends StatelessWidget {
     final textFactor = phone * factor;
     final clamped = media.copyWith(
       textScaler: media.textScaler.clamp(
-        minScaleFactor: UiScale.minPhoneText,
-        maxScaleFactor: math.max(
-          UiScale.minPhoneText,
-          UiScale.maxTotal / factor,
-        ),
+        minScaleFactor: UiScale._leastPhoneText(factor),
+        maxScaleFactor: UiScale._mostPhoneText(factor),
       ),
     );
     if (factor == 1) {
@@ -109,7 +113,8 @@ class UiScaleZoom extends StatelessWidget {
     }
     // The layout sees a phone [factor] times smaller; the picture is drawn
     // [factor] times bigger. Insets shrink with the screen, the pixel ratio
-    // grows so pictures still decode at the pixels they are drawn at.
+    // grows so pictures still decode at the pixels they are drawn at. Below 1
+    // it is the other way round: the layout is larger than the screen.
     EdgeInsets inner(EdgeInsets e) => EdgeInsets.fromLTRB(
       e.left / factor,
       e.top / factor,

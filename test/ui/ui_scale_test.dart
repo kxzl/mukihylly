@@ -20,6 +20,7 @@ import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 import 'package:mukihylly/ui/ui_scale.dart';
 
 import '../helpers/bundled_fonts.dart';
@@ -96,8 +97,8 @@ void main() {
   tearDown(() => L10n.setLanguage('en'));
 
   group('the setting', () {
-    test('has three steps: 1, 1.15 and 1.3', () {
-      expect([for (final s in UiSize.values) s.factor], [1, 1.15, 1.3]);
+    test('has four steps: 0.87, 1, 1.15 and 1.3', () {
+      expect([for (final s in UiSize.values) s.factor], [0.87, 1, 1.15, 1.3]);
       expect(const AppSettings().uiSize, UiSize.normal);
     });
 
@@ -110,6 +111,18 @@ void main() {
       expect(back.uiSize, UiSize.extraLarge);
       expect(back, settings);
       expect(back, isNot(const AppSettings()));
+    });
+
+    test('Compact is saved by name and read back; old files still load', () {
+      const settings = AppSettings(uiSize: UiSize.compact);
+      expect(settings.toJson()['uiSize'], 'compact');
+      expect(
+        AppSettings.fromJson(jsonDecode(jsonEncode(settings.toJson()))),
+        settings,
+      );
+      for (final name in ['normal', 'large', 'extraLarge']) {
+        expect(AppSettings.fromJson({'uiSize': name}).uiSize.name, name);
+      }
     });
 
     test('an unknown or missing value reads as Normal', () {
@@ -158,6 +171,7 @@ void main() {
         L10n.setLanguage(lang);
         final texts = [
           Strings.uiSizeTitle,
+          Strings.uiSizeCompact,
           Strings.uiSizeNormal,
           Strings.uiSizeLarge,
           Strings.uiSizeExtraLarge,
@@ -219,7 +233,7 @@ void main() {
       final tab = find.byType(BookTabs);
       // Settings has no bar; the first chip of a row is a tap target.
       expect(tab, findsNothing);
-      final chip = find.text(Strings.uiSizeNormal);
+      final chip = find.text(Strings.uiSizeCompact);
       final box = find.ancestor(
         of: chip,
         matching: find.byType(PencilPressable),
@@ -411,6 +425,104 @@ void main() {
         lessThanOrEqualTo(columns[UiSize.normal]!),
       );
     });
+  });
+
+  group('Compact', () {
+    testWidgets('text never goes under 0.85 of its base size', (tester) async {
+      await pumpAt(
+        tester,
+        AppRoutes.shelf,
+        size: UiSize.compact,
+        phoneText: 0.5,
+      );
+      expect(
+        tester.widget<UiScale>(find.byType(UiScale)).textFactor,
+        closeTo(UiScale.minPhoneText, 0.001),
+      );
+      for (final size in UiSize.values) {
+        for (final phone in [0.5, 0.85, 1.0, 2.0]) {
+          expect(
+            UiScale.clampPhoneText(phone, size.factor) * size.factor,
+            greaterThanOrEqualTo(UiScale.minPhoneText - 1e-9),
+          );
+        }
+      }
+    });
+
+    testWidgets('fits more of a page on the screen', (tester) async {
+      final tops = <UiSize, double>{};
+      for (final size in [UiSize.compact, UiSize.normal]) {
+        await pumpAt(tester, AppRoutes.settings, size: size, height: 3000);
+        tops[size] = tester.getTopLeft(find.text(Strings.aboutTitle)).dy;
+      }
+      expect(tops[UiSize.compact]!, lessThan(tops[UiSize.normal]! * 0.93));
+    });
+
+    for (final fonts in [false, true]) {
+      group(fonts ? 'with the real fonts' : 'with the wide test font', () {
+        if (fonts) setUpAll(loadBundledFonts);
+        for (final MapEntry(key: name, value: route) in {
+          ...routes,
+          'find': AppRoutes.find,
+        }.entries) {
+          for (final screen in const [Size(360, 640), Size(412, 915)]) {
+            testWidgets('$name does not overflow on $screen', (tester) async {
+              await pumpAt(
+                tester,
+                route,
+                size: UiSize.compact,
+                width: screen.width,
+                height: screen.height,
+              );
+              expect(tester.takeException(), isNull);
+              final list = find.byType(Scrollable);
+              if (list.evaluate().isNotEmpty) {
+                await tester.fling(list.first, const Offset(0, -2000), 3000);
+                await tester.pumpAndSettle();
+                expect(tester.takeException(), isNull);
+              }
+            });
+          }
+        }
+      });
+    }
+  });
+
+  group('the size row', () {
+    setUpAll(loadBundledFonts);
+    for (final lang in ['en', 'nb', 'sv', 'fi']) {
+      testWidgets('four steps fit 360 dp at Extra large ($lang)', (
+        tester,
+      ) async {
+        L10n.setLanguage(lang);
+        final store = fakeCollection(
+          settings: AppSettings(uiSize: UiSize.extraLarge, language: lang),
+        );
+        await pumpAt(
+          tester,
+          AppRoutes.settings,
+          size: UiSize.extraLarge,
+          height: 3000,
+          store: store,
+        );
+        for (final label in [
+          Strings.uiSizeCompact,
+          Strings.uiSizeNormal,
+          Strings.uiSizeLarge,
+          Strings.uiSizeExtraLarge,
+        ]) {
+          final chip = find.widgetWithText(SettingSegment, label);
+          expect(chip, findsOneWidget, reason: label);
+          expect(tester.getTopLeft(chip).dx, greaterThanOrEqualTo(0));
+          expect(tester.getBottomRight(chip).dx, lessThanOrEqualTo(360.01));
+        }
+        await tester.tap(find.text(Strings.uiSizeCompact));
+        await tester.pumpAndSettle();
+        expect(store.value.settings.uiSize, UiSize.compact);
+        expect(find.text(Strings.answerBigText), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('the filters on Not yet owned', () {

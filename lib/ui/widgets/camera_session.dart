@@ -93,7 +93,16 @@ mixin CameraSession<T extends StatefulWidget>
       await gateway.open();
     } on CameraGatewayException catch (e) {
       diagnostics?.event('open failed: ${e.failure.name} ${e.detail}');
-      if (session == _session && mounted) _fail(e.failure);
+      if (!mounted) return;
+      if (session == _session) {
+        _fail(e.failure);
+      } else if (_released && e.failure == CameraFailure.permissionDenied) {
+        // The screen went off while the phone asked, and the answer, which
+        // comes before the app is back, was no: do not ask again.
+        _released = false;
+        _wasAway = false;
+        _fail(e.failure);
+      }
       return;
     } catch (e) {
       diagnostics?.event('open failed: $e');

@@ -81,6 +81,17 @@ Future<void> openScreen(
   await tester.pumpAndSettle();
 }
 
+/// A camera whose first opening ends when the test says so.
+class _SlowOpen extends FakeCameraGateway {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> open() async {
+    await super.open();
+    if (opens == 1) await gate.future;
+  }
+}
+
 /// A camera whose shot ends when the test says so.
 class _SlowShot extends FakeCameraGateway {
   _SlowShot(String path) : super(photoPath: path);
@@ -414,6 +425,40 @@ void main() {
     // A visit to the phone's settings still counts.
     camera.openFailure = null;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('saying no after the screen went off does not ask again', (
+    tester,
+  ) async {
+    final camera = _SlowOpen();
+    await openScreen(tester, camera);
+    // The screen goes off over the permission dialog; the answer comes before
+    // the app is back in front.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    camera.gate.completeError(
+      const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+  });
+
+  testWidgets('saying yes after the screen went off opens the camera', (
+    tester,
+  ) async {
+    final camera = _SlowOpen();
+    await openScreen(tester, camera);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    camera.gate.completeError(
+      const CameraGatewayException(CameraFailure.error, 'open overtaken'),
+    );
+    await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(camera.opens, 2);

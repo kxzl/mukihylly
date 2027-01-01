@@ -206,6 +206,28 @@ void main() {
       expect((await box.report())!.content, more);
     });
 
+    test('other text while sending: saved, said no to, not queued', () async {
+      final gate = Completer<void>();
+      fake.override = (_) async {
+        await gate.future;
+        return null;
+      };
+      final box = outbox();
+      final first = box.sendReport(content);
+      const more = ReportContent(kind: ReportKind.problem, text: 'And more');
+      final other = await box
+          .sendReport(more)
+          .timeout(const Duration(seconds: 5));
+      expect(problemOf(other), RelayProblem.later);
+      expect((await box.report())!.content, more);
+      await box.deleteReport();
+      gate.complete();
+      expect(await first, isA<RelaySent>());
+      await pumpEventQueue();
+      expect(fake.log, hasLength(1));
+      expect(await box.report(), isNull);
+    });
+
     test('no relay address: kept, nothing requested', () async {
       expect(Outbox.fromConfig().relay, isNull);
       final box = outbox(sends: false);

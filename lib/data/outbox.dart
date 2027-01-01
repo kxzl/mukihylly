@@ -87,8 +87,9 @@ class Outbox {
       _locked(() async => _delete(await _file(_reportName)));
 
   /// Saves [content] and sends it. [details] goes with it only when the
-  /// content says so. Never throws. A second call with the same content while
-  /// one runs gets the same answer.
+  /// content says so. Never throws. While a send runs, the same content gets
+  /// its answer; other content is saved and gets [RelayProblem.later], and is
+  /// not sent by itself.
   Future<RelayAnswer> sendReport(
     ReportContent content, {
     FeedbackDetails? details,
@@ -96,7 +97,10 @@ class Outbox {
     final running = _sendingReport;
     if (running != null) {
       if (running.$1 == content) return running.$2;
-      return running.$2.then((_) => sendReport(content, details: details));
+      return saveReport(content).then(
+        (_) => const RelayNotSent(RelayProblem.later),
+        onError: (_) => const RelayNotSent(RelayProblem.notSaved),
+      );
     }
     final send = _sendReport(content, details);
     _sendingReport = (content, send);

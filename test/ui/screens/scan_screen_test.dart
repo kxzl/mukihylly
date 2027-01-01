@@ -476,6 +476,23 @@ void main() {
   });
 
   group('an unsure match', () {
+    testWidgets('the list is announced to a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([
+          unsure(['beta', 'alpha']),
+        ]),
+      );
+      await shoot(tester);
+
+      expect(
+        tester.getSemantics(find.text(Strings.scanWhich)),
+        isSemantics(isHeader: true, isLiveRegion: true),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('lists the top mugs; a tap adds that one', (tester) async {
       final w = await pumpScan(
         tester,

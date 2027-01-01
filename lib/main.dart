@@ -32,6 +32,7 @@ import 'data/tflite_mug_matcher.dart';
 import 'logic/mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
+import 'ui/motion/full_motion.dart';
 import 'data/picked_files.dart';
 import 'data/review_gateway.dart';
 import 'data/treat_store.dart';
@@ -40,7 +41,7 @@ import 'ui/pencil/pencil_grain.dart';
 import 'ui/scene/scene_precache.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  AppBinding();
   // The font licences for the licence page. Reads nothing until it opens.
   registerFontLicenses();
   // The pencil kit's paper grain tile, made in an isolate. Until it is ready

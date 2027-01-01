@@ -909,9 +909,12 @@ class _ScanScreenState extends State<ScanScreen>
     final pill = _decider.pill;
     // A smeared picture of a still scene (on the phone: an empty table,
     // sharpness 0.04, looked at five times a second) waits for a change too.
+    // One look that misses the mug just dealt with is no proof that it left:
+    // keep looking until it is seen again or has been away long enough.
     _quiet =
         outcome is FrameBlurry ||
-        ((outcome is FrameEmpty || outcome is FrameMatched) &&
+        ((outcome is FrameEmpty && !_decider.leaving ||
+                outcome is FrameMatched) &&
             (pill == ScanPill.fit || pill == ScanPill.done || _noMug));
     if (_quiet) _gate.mark();
   }

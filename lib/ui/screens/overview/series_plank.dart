@@ -60,7 +60,7 @@ class SeriesRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = Strings.overviewSeriesCount(progress.owned, progress.total);
-    return PencilPressable(
+    final row = PencilPressable(
       onTap: onTap,
       semanticLabel: printedLabel(progress.label, count),
       builder: (context, press, lift, focused) => ConstrainedBox(
@@ -100,44 +100,61 @@ class SeriesRow extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   ExcludeSemantics(child: _Planks(progress: progress)),
-                  if (index == 0)
-                    Positioned(
-                      right: AppSpacing.s,
-                      bottom: _foot,
-                      child: BookGag(
-                        spot: seriesStepSpot,
-                        interactive: true,
-                        child: StandUp(
-                          depth: BookDepth.floor,
-                          child: PetCritter(
-                            PencilCritterKind.catSitting,
-                            label: Strings.petCatLabel,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (index == 0)
-                    Positioned(
-                      right: AppSpacing.s,
-                      bottom: _foot,
-                      child: BookGag(
-                        spot: seriesDogSpot,
-                        interactive: true,
-                        child: StandUp(
-                          depth: BookDepth.floor,
-                          child: PetCritter(
-                            PencilCritterKind.dogSitting,
-                            label: Strings.petDogLabel,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+
+    if (index != 0) return row;
+    // The critters stand on the row, not in it: a pressable merges all inside
+    // it into one node, which would hide them from a screen reader.
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
+      children: [
+        row,
+        Positioned(
+          right: AppSpacing.s,
+          bottom: _foot,
+          child: BookGag(
+            spot: seriesStepSpot,
+            interactive: true,
+            child: StandUp(
+              depth: BookDepth.floor,
+              order: index,
+              child: StandUp(
+                depth: BookDepth.floor,
+                child: PetCritter(
+                  PencilCritterKind.catSitting,
+                  label: Strings.petCatLabel,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: AppSpacing.s,
+          bottom: _foot,
+          child: BookGag(
+            spot: seriesDogSpot,
+            interactive: true,
+            child: StandUp(
+              depth: BookDepth.floor,
+              order: index,
+              child: StandUp(
+                depth: BookDepth.floor,
+                child: PetCritter(
+                  PencilCritterKind.dogSitting,
+                  label: Strings.petDogLabel,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

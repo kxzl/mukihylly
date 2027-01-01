@@ -128,6 +128,24 @@ void main() {
       }
     }
 
+    testWidgets('with Remove animations on, the still visit keeps its length', (
+      t,
+    ) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await t.pumpWidget(scene(reduced: true));
+      await tapFive(t);
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(
+        t.getTopLeft(find.byType(PencilCritter)).dx,
+        greaterThan(200),
+        reason: 'still on the mug',
+      );
+      await t.pumpAndSettle();
+    });
+
     testWidgets('five quick taps fly it onto the mug and back', (t) async {
       await t.pumpWidget(scene());
       expect(find.byType(PencilCritter), findsOneWidget);

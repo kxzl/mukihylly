@@ -34,7 +34,7 @@ enum RelayProblem {
   /// The draft could not be written (a full phone); nothing was sent.
   notSaved,
 
-  /// There is no photo to send.
+  /// There is no photo to send, or the one the send was for is gone.
   noDraft,
 
   /// Refused (400, 413, 415): the same is not sent again. Offer e-mail.

@@ -385,6 +385,136 @@ void main() {
       expect(files(), isEmpty);
     });
 
+    /// The relay never answers a [method] request, until [holding] is unset.
+    Completer<void> hang(String method) {
+      final reached = Completer<void>();
+      fake.override = (r) {
+        if (r.method != method || reached.isCompleted) return null;
+        reached.complete();
+        return Completer<http.Response>().future;
+      };
+      return reached;
+    }
+
+    test('other words while sending: said no to, not queued', () async {
+      final gate = Completer<void>();
+      final uploading = Completer<void>();
+      fake.override = (r) async {
+        if (r.method != 'PUT') return null;
+        if (!uploading.isCompleted) uploading.complete();
+        await gate.future;
+        return null;
+      };
+      final box = outbox();
+      await box.savePhoto(await picture(), mug: 'alpha');
+      final first = send(box);
+      await uploading.future;
+      final other = await send(
+        box,
+        credit: 'Alex',
+      ).timeout(const Duration(seconds: 5));
+      expect(problemOf(other), RelayProblem.later);
+      gate.complete();
+      expect(await first, isA<RelaySent>());
+      expect(fake.log, hasLength(2));
+    });
+
+    test('send right after a retake sends the new photo', () async {
+      final uploading = hang('PUT');
+      final box = outbox();
+      await box.savePhoto(await picture(), mug: 'alpha');
+      final old = send(box);
+      await uploading.future;
+      final draft = await box.savePhoto(await picture(2), mug: 'beta');
+      final answer = await send(box).timeout(const Duration(seconds: 5));
+      expect((answer as RelaySent).code, relayCode(draft.id));
+      expect(fake.posts.last['mug'], 'beta');
+      expect(problemOf(await old), RelayProblem.cancelled);
+    });
+
+    test('a tap before a retake never sends the new photo', () async {
+      final uploading = hang('PUT');
+      // Holds the cancelled send in its last step, so the retake is there
+      // before the send that waits for it can start.
+      Completer<void>? held;
+      final box = Outbox(
+        support: () async {
+          await held?.future;
+          return dir;
+        },
+        relay: RelayClient(
+          base: Uri.parse('https://relay.example'),
+          client: fake.client,
+        ),
+        now: () => now,
+      );
+      await box.savePhoto(await picture(), mug: 'alpha');
+      final old = send(box);
+      await uploading.future;
+      held = Completer<void>();
+      box.cancelPhotoSend();
+      final tapped = send(box, credit: 'Alex');
+      final retake = box.savePhoto(await picture(2), mug: 'beta');
+      // Long enough for the new picture to be hashed and to wait its turn.
+      await Future<void>.delayed(const Duration(seconds: 1));
+      held.complete();
+      await old;
+      await retake;
+      await tapped.timeout(const Duration(seconds: 5));
+      expect(
+        fake.posts.where((p) => p['mug'] == 'beta'),
+        isEmpty,
+        reason: 'the words were given for the other photo',
+      );
+      expect((await box.photo())!.terms, isEmpty);
+    });
+
+    test('cancel also stops the send that waits for a cancelled one', () async {
+      final uploading = hang('PUT');
+      final box = outbox();
+      await box.savePhoto(await picture(), mug: 'alpha');
+      final old = send(box);
+      await uploading.future;
+      box.cancelPhotoSend();
+      final again = send(box, credit: 'Alex');
+      box.cancelPhotoSend();
+      await old;
+      expect(
+        problemOf(await again.timeout(const Duration(seconds: 5))),
+        RelayProblem.cancelled,
+      );
+      expect(fake.log, hasLength(2));
+    });
+
+    test('cancel during the reserve: no upload, the draft stays', () async {
+      final reserving = hang('POST');
+      final box = outbox();
+      final draft = await box.savePhoto(await picture(), mug: 'alpha');
+      final answer = send(box);
+      await reserving.future;
+      box.cancelPhotoSend();
+      expect(problemOf(await answer), RelayProblem.cancelled);
+      expect(fake.log, ['POST ${draft.id}']);
+      expect((await box.photo())!.id, draft.id);
+    });
+
+    test('other terms take a new id', () async {
+      fake.override = (_) => FakeRelay.refuse(503, 'later');
+      final box = outbox();
+      await box.savePhoto(await picture(), mug: 'alpha');
+      await send(box);
+      final first = (await box.photo())!;
+      await box.sendPhoto(
+        terms: '2028-1',
+        lang: 'nb',
+        version: '0.3.0',
+        credit: 'Kim',
+      );
+      final second = (await box.photo())!;
+      expect(second.terms, '2028-1');
+      expect(second.id, isNot(first.id));
+    });
+
     test('no draft: nothing is requested', () async {
       expect(problemOf(await send(outbox())), RelayProblem.noDraft);
       expect(fake.log, isEmpty);

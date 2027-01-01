@@ -52,8 +52,9 @@ class Outbox {
 
   Future<void> _last = Future.value();
   (ReportContent, Future<RelayAnswer>)? _sendingReport;
-  (_PhotoSend, Future<RelayAnswer>)? _sendingPhoto;
-  Completer<void>? _cancelPhoto;
+  ({_PhotoSend args, Completer<void> cancel, Future<RelayAnswer> answer})?
+  _sendingPhoto;
+  int _cancels = 0;
 
   /// True while a photo is on its way.
   bool get sendingPhoto => _sendingPhoto != null;
@@ -229,60 +230,78 @@ class Outbox {
   }
 
   /// Sends the saved photo with what the user ticked and filled in. [terms] is
-  /// the version of the permission text they ticked now. Never throws. A second
-  /// call with the same arguments while one runs gets the same answer.
+  /// the version of the permission text they ticked now. Never throws.
+  ///
+  /// While a send runs, the same words get its answer and other words get
+  /// [RelayProblem.later]: nothing waits to be sent later. After a cancelled
+  /// send (also by a retake) the call waits for it to end and then sends the
+  /// photo that was there at the call, or nothing.
   Future<RelayAnswer> sendPhoto({
     required String terms,
     required String lang,
     required String version,
     String credit = '',
     String email = '',
-  }) {
-    final args = (
-      terms: terms,
-      lang: lang,
-      version: version,
-      credit: credit.trim(),
-      email: email.trim(),
-    );
+  }) => _photoSend((
+    terms: terms,
+    lang: lang,
+    version: version,
+    credit: credit.trim(),
+    email: email.trim(),
+  ));
+
+  /// [only] is the id of the draft this send is bound to, if it had to wait.
+  Future<RelayAnswer> _photoSend(_PhotoSend args, [String? only]) {
     final running = _sendingPhoto;
-    if (running != null) {
-      if (running.$1 == args) return running.$2;
-      return running.$2.then(
-        (_) => sendPhoto(
-          terms: terms,
-          lang: lang,
-          version: version,
-          credit: credit,
-          email: email,
-        ),
-      );
+    if (running == null) {
+      final cancel = Completer<void>();
+      final answer = _sendPhoto(args, cancel, only);
+      _sendingPhoto = (args: args, cancel: cancel, answer: answer);
+      return answer.whenComplete(() => _sendingPhoto = null);
     }
-    final cancel = _cancelPhoto = Completer<void>();
-    final send = _sendPhoto(args, cancel);
-    _sendingPhoto = (args, send);
-    return send.whenComplete(() {
-      _sendingPhoto = null;
-      _cancelPhoto = null;
+    if (!running.cancel.isCompleted) {
+      return running.args == args
+          ? running.answer
+          : Future.value(const RelayNotSent(RelayProblem.later));
+    }
+    final cancels = _cancels;
+    final tapped = only != null
+        ? Future.value(only)
+        : _locked(_readPhoto).then((draft) => draft?.id);
+    return running.answer.then((_) async {
+      final id = await tapped;
+      if (cancels != _cancels) {
+        return const RelayNotSent(RelayProblem.cancelled);
+      }
+      if (id == null) return const RelayNotSent(RelayProblem.noDraft);
+      return _photoSend(args, id);
     });
   }
 
-  /// Stops the running photo send, if any. The draft stays.
+  /// Stops the photo send, if any, and one that waits for it. The draft stays.
   void cancelPhotoSend() {
-    final cancel = _cancelPhoto;
+    _cancels++;
+    final cancel = _sendingPhoto?.cancel;
     if (cancel != null && !cancel.isCompleted) cancel.complete();
   }
 
   Future<RelayAnswer> _sendPhoto(
     _PhotoSend args,
     Completer<void> cancel,
+    String? only,
   ) async {
     final PhotoDraft draft;
     final File file;
     try {
-      final saved = await _locked(
-        () => _consent(args.credit, args.email, args.terms),
-      );
+      final saved = await _locked(() async {
+        // A stopped send writes no words onto what may be another photo.
+        if (cancel.isCompleted) return null;
+        if (only != null && (await _readPhoto())?.id != only) return null;
+        return _consent(args.credit, args.email, args.terms);
+      });
+      if (cancel.isCompleted) {
+        return const RelayNotSent(RelayProblem.cancelled);
+      }
       if (saved == null) return const RelayNotSent(RelayProblem.noDraft);
       draft = saved;
       file = await photoFile(draft);

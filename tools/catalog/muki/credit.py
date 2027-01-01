@@ -13,9 +13,13 @@ MAX_LENGTH = 60  # code points, as the relay takes it
 
 # A scheme, www., an e-mail address or a bare domain with a common ending.
 LINK = re.compile(
-    r"://|\bwww\.|[^\s@]@[^\s@]+\.[^\s@]|\b[\w-]+\.(?:com|net|org|info|shop|io|app|me|ly|no|fi|se|dk|de|uk)\b",
+    r"://|\bwww\.|[^\s@]@[^\s@]+\.[^\s@]|\b[\w-]+\.(?:com|net|org|info|shop|io|app|me|ly|no|fi|se|dk|de|uk|eu|nu|ee|co|xyz|biz|online|site)\b",
     re.IGNORECASE,
 )
+
+
+# Letters and symbols that draw nothing: a name of them would show as no name at all.
+BLANK = frozenset("\u034f\u115f\u1160\u2800\u3164\uffa0")
 
 
 def problem(value: object) -> str | None:
@@ -29,6 +33,8 @@ def problem(value: object) -> str | None:
         category = unicodedata.category(c)
         if category[0] == "C" or category in ("Zl", "Zp"):
             return f"photo_credit has a control or direction character (U+{ord(c):04X})"
+    if BLANK & set(value):
+        return "photo_credit has a blank character"
     if value != value.strip():
         return "photo_credit starts or ends with a space"
     if LINK.search(value):

@@ -18,6 +18,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/settings/backup_actions.dart';
 
 import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
@@ -448,6 +449,54 @@ void main() {
   });
 
   group('Export my collection', () {
+    for (final (button, label) in [
+      ('Save a copy now', () => Strings.copyNow),
+      ('Bring a copy back', () => Strings.importTitle),
+    ]) {
+      testWidgets('"$button" while the own copy is saved says to wait', (
+        tester,
+      ) async {
+        final (_, backup) = await pumpSettings(tester, onPhone: true);
+        final saving = backup.saving = Completer<bool>();
+        await tester.tap(find.text(Strings.copyOnPhone));
+        await tester.pump();
+
+        await tester.tap(find.text(label()));
+        await tester.pump();
+
+        expect(find.text(Strings.copyBusy), findsOneWidget);
+        expect(backup.exports + backup.picks, 0);
+        saving.complete(true);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 11));
+      });
+    }
+
+    testWidgets('Undo while the own copy is saved says to wait, not "failed"', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      backup.busy = true;
+      final aside = SetAsideCollection(
+        File('replaced'),
+        store.value,
+        DateTime(2026, 12, 22),
+        until: DateTime(2027, 1, 21),
+      );
+
+      final back = await bringBack(
+        tester.element(find.byType(PencilButton).first),
+        aside,
+        done: Strings.undoRestoreDone,
+      );
+      await tester.pump();
+
+      expect(back, isFalse);
+      expect(find.text(Strings.copyBusy), findsOneWidget);
+      expect(find.text(Strings.restoreAsideFailed), findsNothing);
+      await tester.pump(const Duration(seconds: 11));
+    });
+
     testWidgets('a save that ends as a new page opens is not called failed', (
       tester,
     ) async {

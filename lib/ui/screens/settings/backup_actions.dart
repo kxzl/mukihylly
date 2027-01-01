@@ -38,14 +38,19 @@ String copyProblemText(CopyProblem problem) => switch (problem) {
 };
 
 /// True, with a note that says so, when the mugs cannot be swapped now: this
-/// session saves nothing, or a copy is being saved.
+/// session saves nothing, or a copy is being fetched or saved.
 bool _cannotSwap(BuildContext context) {
   final store = CollectionScope.storeOf(context);
   if (store.readOnly) {
     _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
     return true;
   }
-  if (BackupScope.autoCopyOf(context).running) {
+  final busy = BackupScope.of(context).busy;
+  if (busy && fetchingCopy.value) {
+    _waitForFetch(context);
+    return true;
+  }
+  if (busy || BackupScope.autoCopyOf(context).running) {
     StickyNoteToast.show(context, message: Strings.copyBusy);
     return true;
   }
@@ -211,7 +216,8 @@ Future<void> finishLatePick(BuildContext context) async {
 }
 
 /// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
-/// sheet, or with [onPhone] the "save as" screen. A second tap while the file is being made does nothing. After the
+/// sheet, or with [onPhone] the "save as" screen. A second tap while the file is
+/// being made says to wait. After the
 /// sheet closes it says only what is known. With no mug there is nothing to
 /// send or to remember.
 Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
@@ -219,7 +225,7 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   if (service.busy) {
     if (fetchingCopy.value) {
       _waitForFetch(context);
-    } else if (BackupScope.autoCopyOf(context).running) {
+    } else {
       StickyNoteToast.show(context, message: Strings.copyBusy);
     }
     return;
@@ -350,10 +356,6 @@ Future<void> importBackup(
   final status = BackupScope.statusOf(context);
   // Said first: this phone may not be able to bring a copy back now.
   if (_cannotSwap(context)) return;
-  if (service.busy) {
-    if (fetchingCopy.value) _waitForFetch(context);
-    return;
-  }
   final store = service.store;
   final again = late == null ? null : () => importBackup(context);
   final page = _Page(context);

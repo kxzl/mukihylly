@@ -150,12 +150,7 @@ class MlKitSubjectSegmenter implements PixelSegmenter, CheckableSegmenter {
     }
     final File small;
     try {
-      final image = await decodeScaled(photo, maxSide: maxSide);
-      try {
-        small = await _tempFile(await toPng(image));
-      } finally {
-        image.dispose();
-      }
+      small = await _tempFile(await readScaledPng(photo, maxSide: maxSide));
     } catch (e) {
       throw CutoutFailed('The photo could not be read: $e');
     }

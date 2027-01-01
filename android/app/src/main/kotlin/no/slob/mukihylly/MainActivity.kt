@@ -40,6 +40,8 @@ class MainActivity : FlutterActivity() {
     private val folderWorker = Executors.newSingleThreadExecutor()
     private val folderCopy = FolderCopy(this, folderWorker)
 
+    private val pictureDecoder = PictureDecoder(worker)
+
     // The live scan's cutouts, one at a time, off the UI thread, apart from the photo encoder.
     private val segWorker = Executors.newSingleThreadExecutor()
     private var segmenter: SubjectSegmenter? = null
@@ -59,6 +61,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
             .setMethodCallHandler(folderCopy::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PictureDecoder.CHANNEL)
+            .setMethodCallHandler(pictureDecoder::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/phone_settings")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

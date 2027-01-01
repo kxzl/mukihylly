@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 
+import 'photo_decode.dart';
+
 /// Turns a PNG into a lossy WebP with alpha, or says it cannot. The user's own
 /// photos are 512 px cut-outs of about 215 KB as PNG and about 20 KB as WebP
 /// (owner decision 2026-12-19). Dart has no WebP encoder, so the phone does it.
@@ -72,7 +74,7 @@ Future<bool> decodesAsImage(Uint8List webp, Uint8List source) async {
     out = await _decode(webp);
     if (src == null || out == null) return false;
     if (out.width != src.width || out.height != src.height) return false;
-    if (await _hasTransparency(src)) return await _hasTransparency(out);
+    if (await _hasTransparency(source)) return await _hasTransparency(webp);
     return true;
   } catch (_) {
     return false;
@@ -96,12 +98,11 @@ Future<ui.Image?> _decode(Uint8List bytes) async {
   }
 }
 
-/// Whether any pixel of [image] is not fully opaque.
-Future<bool> _hasTransparency(ui.Image image) async {
-  final data = await image.toByteData();
-  if (data == null) return false;
-  for (var i = 3; i < data.lengthInBytes; i += 4) {
-    if (data.getUint8(i) != 255) return true;
+/// Whether any pixel of [picture] is not fully opaque.
+Future<bool> _hasTransparency(Uint8List picture) async {
+  final pixels = (await decodeToRgba(picture)).pixels;
+  for (var i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] != 255) return true;
   }
   return false;
 }

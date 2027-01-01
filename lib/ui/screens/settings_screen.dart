@@ -46,6 +46,7 @@ class SettingsScreen extends StatelessWidget {
       SettingRow<UiSize>(
         title: Strings.uiSizeTitle,
         options: [
+          SegmentOption(UiSize.compact, Strings.uiSizeCompact),
           SegmentOption(UiSize.normal, Strings.uiSizeNormal),
           SegmentOption(UiSize.large, Strings.uiSizeLarge),
           SegmentOption(UiSize.extraLarge, Strings.uiSizeExtraLarge),

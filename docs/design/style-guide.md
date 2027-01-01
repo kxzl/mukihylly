@@ -622,7 +622,9 @@ Warm and cosy, short, no puns. Buttons stay plain verbs.
 
 The inside cover. Text size and language are chip groups on the first page; every other group is one line with a small
 doodle, its name, its state in words and a forward mark, and opens a short page of rows split by pencil rules. The
-doodle gives its room away at large text. Choices with 2 or 4 options are inline chips; longer lists (scenes) open
+doodle gives its room away at large text. Text size has four steps: Compact (0.87 of Normal, so more fits; text is
+never drawn under 0.85 of its base size), Normal (the default), Large (1.15) and Extra large (1.3). At Compact the
+48 dp targets are drawn about 42 dp. Choices with 2 or 4 options are inline chips; longer lists (scenes) open
 their own page.
 
 ## 13. Performance

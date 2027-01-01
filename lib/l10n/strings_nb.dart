@@ -77,6 +77,7 @@ const Map<String, String> stringsNb = {
   'motionReduced': 'Redusert',
   'motionReducedState': 'Rolig, ingen bevegelse',
   'uiSizeTitle': 'Tekststørrelse',
+  'uiSizeCompact': 'Kompakt',
   'uiSizeNormal': 'Normal',
   'uiSizeLarge': 'Stor',
   'uiSizeExtraLarge': 'Ekstra stor',

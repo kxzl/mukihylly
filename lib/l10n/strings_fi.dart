@@ -78,6 +78,7 @@ const Map<String, String> stringsFi = {
   'motionReduced': 'Vähennetty',
   'motionReducedState': 'Rauhallinen, ei liikettä',
   'uiSizeTitle': 'Tekstin koko',
+  'uiSizeCompact': 'Tiivis',
   'uiSizeNormal': 'Normaali',
   'uiSizeLarge': 'Suuri',
   'uiSizeExtraLarge': 'Hyvin suuri',

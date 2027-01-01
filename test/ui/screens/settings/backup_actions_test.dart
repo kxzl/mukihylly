@@ -17,6 +17,7 @@ import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
+import 'package:mukihylly/ui/backup_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/backup_actions.dart';
@@ -50,7 +51,7 @@ class FakeBackup extends BackupService {
 
   final File? picked;
   final BackupPreview preview;
-  final Object? inspectError;
+  Object? inspectError;
   final Object? applyError;
   final Object? exportError;
   final bool sent;
@@ -269,6 +270,28 @@ Future<(FakeBackup, BackupStatus)> pumpLate(
   await tester.pump(const Duration(seconds: 1));
   return (backup, status);
 }
+
+/// Mug b is removed on My mugs, with its Undo slip up.
+Future<void> _removeB(WidgetTester tester) async {
+  removeMark(
+    tester.element(find.byType(BackupReminderHost, skipOffstage: false)),
+    'b',
+  );
+  await tester.pump(const Duration(seconds: 1));
+  expect(find.text(Strings.undo), findsOneWidget);
+}
+
+Future<bool> _bringBack(WidgetTester tester, CollectionStore store) =>
+    bringBack(
+      tester.element(find.byType(PencilButton).first),
+      SetAsideCollection(
+        File('replaced'),
+        store.value,
+        DateTime(2026, 12, 22),
+        until: DateTime(2027, 1, 21),
+      ),
+      done: Strings.undoRestoreDone,
+    );
 
 void main() {
   group('Android closed the app while a system screen was open', () {
@@ -494,14 +517,16 @@ void main() {
         'b',
       );
       await tester.pump(const Duration(seconds: 1));
-      for (final problem in [CopyProblem.lost, CopyProblem.failed]) {
-        StickyNoteToast.show(
-          context,
-          message: copyProblemText(problem),
-          isError: true,
-        );
-      }
+      tellPickFailed(context);
+      BackupScope.statusOf(context)
+          .noteCopyTried(problem: CopyProblem.failed);
+      tellCopy(context, written: false);
       await tester.pump(const Duration(seconds: 1));
+      expect(
+        find.textContaining(copyProblemText(CopyProblem.failed)),
+        findsWidgets,
+      );
+      BackupScope.statusOf(context).noteCopyTried();
 
       tellCopy(context, written: true);
       await tester.pump(const Duration(seconds: 1));
@@ -517,39 +542,27 @@ void main() {
       ('works', () => Strings.undoRestoreDone),
       ('fails', () => Strings.restoreAsideFailed),
     ]) {
-      testWidgets('a restore that $end after the page was left is told, and no '
-          'dead Undo stays', (tester) async {
+      testWidgets('the page cannot be left during a restore; that it $end is '
+          'told, and no dead Undo stays', (tester) async {
         final (store, backup) = await pumpSettings(tester);
         final restoring = backup.restoring = Completer<void>();
-        removeMark(
-          tester.element(
-            find.byType(BackupReminderHost, skipOffstage: false),
-          ),
-          'b',
-        );
-        await tester.pump(const Duration(seconds: 1));
-        final back = bringBack(
-          tester.element(find.byType(PencilButton).first),
-          SetAsideCollection(
-            File('replaced'),
-            store.value,
-            DateTime(2026, 12, 22),
-            until: DateTime(2027, 1, 21),
-          ),
-          done: Strings.undoRestoreDone,
-        );
+        await _removeB(tester);
+        final back = _bringBack(tester, store);
         await tester.pump();
         // Nothing can be undone while the mugs are being swapped.
         expect(find.text(Strings.undo), findsNothing);
 
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
+        expect(find.text(Strings.importWorking), findsOneWidget);
         end == 'works'
             ? restoring.complete()
             : restoring.completeError(const FileSystemException('no'));
         await tester.pumpAndSettle();
 
         expect(await back, end == 'works');
+        expect(find.text(Strings.importWorking), findsNothing);
+        expect(find.text(Strings.importTitle), findsOneWidget);
         expect(find.textContaining(message()), findsOneWidget);
         // Gone after it worked; still on offer after it did not.
         expect(
@@ -559,6 +572,77 @@ void main() {
         await tester.pump(const Duration(seconds: 15));
       });
     }
+
+    testWidgets('a restore that works takes back that one failed', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      await _removeB(tester);
+      for (final error in const [
+        FileSystemException('no'),
+        FileSystemException('full', '', OSError('full', 28)),
+      ]) {
+        backup.restoring = Completer<void>()..future.ignore();
+        final back = _bringBack(tester, store);
+        backup.restoring!.completeError(error);
+        await tester.pumpAndSettle();
+        expect(await back, isFalse);
+      }
+      expect(find.textContaining(Strings.phoneFull), findsOneWidget);
+
+      backup.restoring = Completer<void>()..complete();
+      final back = _bringBack(tester, store);
+      await tester.pumpAndSettle();
+      expect(await back, isTrue);
+      expect(find.text(Strings.undoRestoreDone), findsOneWidget);
+      expect(find.textContaining(Strings.phoneFull), findsNothing);
+      expect(find.textContaining(Strings.restoreAsideFailed), findsNothing);
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    for (final undo in [true, false]) {
+      testWidgets('a damaged file, then a good one: the first is not told any '
+          'more, Undo slip $undo', (tester) async {
+        final (_, backup) = await pumpSettings(
+          tester,
+          inspectError: const BackupException(BackupProblem.damaged),
+        );
+        if (undo) await _removeB(tester);
+        await tester.tap(find.text(Strings.importTitle));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(Strings.importDamaged), findsOneWidget);
+
+        backup.inspectError = null;
+        await tester.tap(find.text(Strings.importTitle));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.importReplace));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.importDoneTitle), findsOneWidget);
+        expect(find.textContaining(Strings.importDamaged), findsNothing);
+        await tester.tap(find.text(Strings.importKeep));
+        await tester.pumpAndSettle();
+        expect(find.byType(StickyNoteToast), findsNothing);
+      });
+    }
+
+    testWidgets('a copy that works does not take back that a restore found the '
+        'phone full', (tester) async {
+      final (store, backup) = await pumpSettings(tester, onPhone: true);
+      await _removeB(tester);
+      backup.restoring = Completer<void>()..future.ignore();
+      final back = _bringBack(tester, store);
+      backup.restoring!.completeError(
+        const FileSystemException('full', '', OSError('full', 28)),
+      );
+      await tester.pumpAndSettle();
+      expect(await back, isFalse);
+      await tester.tap(find.text(Strings.copyOnPhone));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining(Strings.copySaved), findsOneWidget);
+      expect(find.textContaining(Strings.phoneFull), findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
+    });
 
     testWidgets('a late save that failed does not take an Undo away', (
       tester,

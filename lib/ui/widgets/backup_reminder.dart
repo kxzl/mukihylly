@@ -105,7 +105,7 @@ class _BackupReminderHostState extends State<BackupReminderHost>
     // A save that went through: the next failure is news again.
     if (!(_saveFailed?.value ?? false)) {
       _toldNotSaved[store] = false;
-      StickyNoteToast.withdraw(context, Strings.saveFailed);
+      StickyNoteToast.settle(context, SlipTopic.save);
       return;
     }
     if (_toldNotSaved[store] ?? false) return;
@@ -117,6 +117,7 @@ class _BackupReminderHostState extends State<BackupReminderHost>
       message: Strings.saveFailed,
       tint: StickyTint.heart,
       isError: true,
+      about: SlipTopic.save,
       hold: BackupReminderHost.noticeHold,
     );
   }

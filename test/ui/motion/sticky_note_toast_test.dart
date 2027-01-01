@@ -611,13 +611,22 @@ void main() {
       onAction: () {},
       keep: true,
     );
-    for (final message in [Strings.saveFailed, 'no copy', 'no copy']) {
-      StickyNoteToast.show(context, message: message, isError: true);
+    for (final (message, about) in [
+      (Strings.saveFailed, SlipTopic.save),
+      ('no copy', SlipTopic.copy),
+      ('no copy', SlipTopic.copy),
+    ]) {
+      StickyNoteToast.show(
+        context,
+        message: message,
+        isError: true,
+        about: about,
+      );
     }
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('removed\n${Strings.saveFailed}\nno copy'), findsOneWidget);
 
-    StickyNoteToast.withdraw(context, Strings.saveFailed);
+    StickyNoteToast.settle(context, SlipTopic.save);
     await tester.pump();
     expect(find.text('removed\nno copy'), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));
@@ -657,11 +666,61 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('done\nno copy'), findsOneWidget);
+      // Told once more is enough: the one after that is clean.
+      StickyNoteToast.show(context, message: 'next');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('next'), findsOneWidget);
       await tester.pump(const Duration(seconds: 15));
       await tester.pumpAndSettle();
       expect(find.textContaining('no copy'), findsNothing);
     });
   }
+
+  testWidgets('what works again takes back only the errors about it, also the '
+      "slip's own", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    void error(SlipTopic about) => StickyNoteToast.show(
+      context,
+      message: 'phone full',
+      isError: true,
+      about: about,
+    );
+    StickyNoteToast.show(
+      context,
+      message: 'removed',
+      actionLabel: 'Undo',
+      onAction: () {},
+      keep: true,
+    );
+    error(SlipTopic.restore);
+    error(SlipTopic.copy);
+    await tester.pump();
+    // The same words about two things are said once.
+    expect(find.text('removed\nphone full'), findsOneWidget);
+    StickyNoteToast.settle(context, SlipTopic.copy);
+    await tester.pump();
+    expect(find.text('removed\nphone full'), findsOneWidget);
+    StickyNoteToast.settle(context, SlipTopic.restore);
+    await tester.pump();
+    expect(find.text('removed'), findsOneWidget);
+    StickyNoteToast.dismissAction(context);
+
+    error(SlipTopic.restore);
+    await tester.pump(const Duration(seconds: 1));
+    StickyNoteToast.settle(context, SlipTopic.copy);
+    await tester.pumpAndSettle();
+    expect(find.text('phone full'), findsOneWidget);
+    StickyNoteToast.settle(context, SlipTopic.restore);
+    await tester.pumpAndSettle();
+    expect(find.text('phone full'), findsNothing);
+  });
 
   for (final reader in [true, false]) {
     testWidgets('a slip out of sight keeps its time, screen reader $reader at '

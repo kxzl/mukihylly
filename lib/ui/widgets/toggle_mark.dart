@@ -105,18 +105,31 @@ void _offer(
 }
 
 /// True, with a note that says why, when the session saves nothing: a mark
-/// would only look kept.
+/// would only look kept. While the mugs are swapped it says to wait.
 bool refuseIfReadOnly(BuildContext context, CollectionStore store) {
   if (!store.readOnly) return false;
-  _problem(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+  if (store.swapping) {
+    StickyNoteToast.show(context, message: Strings.mugsBusy);
+  } else {
+    _problem(
+      context,
+      Strings.collectionLocked(moveFailed: store.moveFailed),
+      about: SlipTopic.restore,
+    );
+  }
   return true;
 }
 
-void _problem(BuildContext context, String message) => StickyNoteToast.show(
+void _problem(
+  BuildContext context,
+  String message, {
+  required SlipTopic about,
+}) => StickyNoteToast.show(
   context,
   message: message,
   tint: StickyTint.heart,
   isError: true,
+  about: about,
 );
 
 /// What the user made on [entry] and would lose with it, a line for each.
@@ -244,7 +257,7 @@ void toggleMark(
   store.mark(mugId, mark);
   if (store.saveFailed.value) {
     // The mark waits for the next try. Until one works, no note says it is in.
-    _problem(context, Strings.saveFailed);
+    _problem(context, Strings.saveFailed, about: SlipTopic.save);
     return;
   }
   final after = store.value.entryOf(mugId);

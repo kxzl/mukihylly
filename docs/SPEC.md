@@ -580,9 +580,12 @@ kept. A mug put on the shelf or the wishlist with an Undo joins too, but takes t
 so a series filled in never piles up. A note without a button does not take the note's place: its words are printed
 under the note's own (a mark names its mug, "Not saved" comes with the Undo still there, a round number is stamped on
 it). An error printed there is not lost with the note: when the Undo is used or a mug page opens, it is shown on a
-note of its own. The newest error shows, and "Not saved"; a note too high for the screen scrolls. The note is out of
-sight while a question is open. Its Undo ends when its time is out, when a mug page opens,
-when a note with another button takes its place, or when another collection is swapped in. A "Try again" button
+note of its own, and under the next note once. What works after all takes the errors about it away: a copy, the
+automatic copy, mugs brought back, a save (`SlipTopic`). The newest error shows, and "Not saved"; a note is never higher
+than half the screen, and what does not fit scrolls. The note is out of sight while a question is open. Bringing mugs
+back lays "Getting your mugs..." over the page until they are in place: nothing can be marked or undone meanwhile, and the
+page cannot be left. Its Undo ends when its time is out, when a mug page opens,
+when a note with another button takes its place, when another collection is swapped in, or when that broke off half way. A "Try again" button
 never takes it: that note is printed under it without the button. A mug page
 that opens takes away a note with a button, so it never covers the page's buttons; the "removed" note of that same mug
 turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer

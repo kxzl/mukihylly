@@ -463,8 +463,15 @@ def check_credits(mugs: list[dict]) -> None:
     from muki import credit
 
     for m in mugs:
-        if "photo_credit" in m and (wrong := credit.problem(m["photo_credit"])):
+        if "photo_credit" not in m:
+            continue
+        if wrong := credit.problem(m["photo_credit"]):
             raise PublishError(f"catalog.json: {m['id']}: {wrong}")
+        if not m.get("image"):
+            raise PublishError(
+                f"catalog.json: {m['id']}: photo_credit on a mug with no `image`. Take `photo_credit` out, or bake the "
+                "picture first."
+            )
 
 
 def stamp_credits(pack: bytes, mugs: list[dict]) -> bytes:
@@ -492,6 +499,53 @@ def stamp_credits(pack: bytes, mugs: list[dict]) -> bytes:
         return pack
     header = json.dumps({"entries": stamped}, ensure_ascii=False, separators=(",", ":")).encode()
     return b"MKHP" + struct.pack(">I", len(header)) + header + pack[8 + n :]
+
+
+def check_credit_pictures(host: Host, live: dict | None, mugs: list[dict], pack: bytes, ok: set[str]) -> None:
+    """Nothing in the folder ties a name to its picture, so both are compared with the live release: a name that came
+    or changed under the same picture, or stayed under another one, stops the publish. `ok` (`--credit-ok`) lists the
+    mugs the maintainer has looked at."""
+    credited = [m for m in mugs if "photo_credit" in m and m["id"] not in ok]
+    if not live or not credited:
+        return
+    bad: list[str] = []
+    try:
+        was = {m["id"]: m for m in json.loads(live_object(host, live, "catalog"))["mugs"]}
+        was_bytes = pack_hashes(live_object(host, live, "images"))
+    except (PublishError, ValueError, KeyError, TypeError, struct.error) as e:
+        bad = [f"{m['id']}: cannot compare, the live release cannot be read ({e})" for m in credited]
+    else:
+        now_bytes = pack_hashes(pack)
+        for m in credited:
+            old = was.get(m["id"], {})
+            same = "image" in old and was_bytes.get(old["image"]) == now_bytes[m["image"]]
+            had, new = old.get("photo_credit"), m["photo_credit"]
+            # A name changed to "" is a withdrawal: always allowed.
+            if same and new != had and (new or had is None):
+                bad.append(f"{m['id']}: photo_credit is new or changed, but the picture is the live one")
+            elif not same and new == had:
+                bad.append(f"{m['id']}: the picture changed, but photo_credit is the live one")
+    if bad:
+        raise PublishError(
+            f"photo_credit may be on the wrong picture ({len(bad)}):\n  " + "\n  ".join(bad) + "\n"
+            "Look at each picture in images.pack. If the name is right for it, run again with `--credit-ok MUG` (once "
+            "per mug). If not, fix or take out `photo_credit` in SRC/catalog.json, or bake the right picture."
+        )
+
+
+def withdraw_names(catalog: dict, live: dict | None) -> tuple[dict, list[str]]:
+    """The catalog of an older release, without the names the live one does not show: a name taken back since must
+    not return. Such a credit becomes "" ("a collector"), all of them when `live` (the catalog) is None. Also returns
+    the ids of the blanked mugs."""
+    now = {m["id"]: m.get("photo_credit") for m in (live or {"mugs": []})["mugs"]}
+
+    def picture(m: dict) -> str:  # mugs that share a picture carry one name
+        return m.get("image") or m["id"]
+
+    gone = {picture(m) for m in catalog["mugs"] if m.get("photo_credit") and now.get(m["id"]) != m["photo_credit"]}
+    blanked = [m["id"] for m in catalog["mugs"] if m.get("photo_credit") and picture(m) in gone]
+    mugs = [{**m, "photo_credit": ""} if m["id"] in blanked else m for m in catalog["mugs"]]
+    return {**catalog, "mugs": mugs}, blanked
 
 
 def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True, now: float | None = None) -> Local:
@@ -1033,6 +1087,7 @@ def cmd_publish(host: Host, a, log=print) -> int:
         raise PublishError(f"{what}; would go: {gone}. Use --allow-removals if this is meant.")
     if gone:
         log(f"removing {len(gone)} live mugs: {gone}")
+    check_credit_pictures(host, live, loc.catalog["mugs"], loc.pack, set(a.credit_ok))
     version = next_version(host, live, loc.catalog["version"])
     deny = merge_deny(host.denylist(), loc.denylist)
     enabled = live["images_enabled"] if live else True
@@ -1105,6 +1160,15 @@ def cmd_rollback(host: Host, a, log=print) -> int:
     pack = host.store.get(tm["files"]["images"]["url"])
     vec = host.store.get(tm["files"]["vectors"]["url"]) if "vectors" in tm["files"] else None
     model = host.store.get(tm["files"]["model"]["url"]) if "model" in tm["files"] else None
+    try:  # a damaged live catalog is a reason to roll back, not to stop
+        live_cat = json.loads(live_object(host, live, "catalog"))
+    except PublishError as e:
+        log(f"warning: {e}")
+        live_cat = None
+    cat, blanked = withdraw_names(cat, live_cat)
+    if blanked:
+        log(f"names not in the live catalog, published as \"a collector\": {blanked}")
+    pack = stamp_credits(pack, cat["mugs"])
     version = next_version(host, live)
     scenes = live_scenes(host, live)
     rel = build_release(
@@ -1117,12 +1181,8 @@ def cmd_rollback(host: Host, a, log=print) -> int:
     # Everything after the target is what is being undone: no later rollback goes back to it.
     rel.record["rolled_back"] = [v for v in recs if target["version"] < v <= live["version"]]
     log(f"rollback to the content of version {target['version']}, published as version {version}")
-    try:  # a damaged live catalog is a reason to roll back, not to stop
-        gone = mugs_gone(json.loads(live_object(host, live, "catalog")), cat)
-        if gone:
-            log(f"mugs that go with it: {gone}")
-    except PublishError as e:
-        log(f"warning: {e}")
+    if live_cat and (gone := mugs_gone(live_cat, cat)):
+        log(f"mugs that go with it: {gone}")
     log(plan_text(host, rel, live, a.keep))
     if a.dry_run:
         log("dry run: nothing was written")
@@ -1328,6 +1388,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--force", action="store_true")
     s.add_argument("--allow-removals", action="store_true", help="publish with live mugs missing or none left")
+    s.add_argument("--credit-ok", action="append", default=[], metavar="MUG",
+                   help="the photo_credit of this mug is right for its picture (repeat per mug)")
     s = sub.add_parser("rollback")
     s.add_argument("--to", type=int)
     s.add_argument("--dry-run", action="store_true")

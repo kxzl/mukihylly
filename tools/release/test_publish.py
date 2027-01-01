@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
+import changelog  # noqa: E402
 import publish  # noqa: E402
 
 COMMIT = "a" * 40
@@ -399,6 +400,12 @@ class PublishTest(unittest.TestCase):
         file.unlink()
         self.stops("Write what is new")
 
+    def test_blocks_for_the_app_only_do_not_go_to_google_play(self):
+        file = self.root / "tools/release/notes/0.2.1.txt"
+        with mock.patch.object(publish, "ROOT", self.root):
+            file.write_text(file.read_text() + "<fi-FI>\nUutta.\n</fi-FI>\n<sv-SE>\nNytt.\n</sv-SE>\n")
+            self.assertEqual(sorted(publish.read_notes("0.2.1")), ["en-US", "no-NO"])
+
     def test_open_secret_file_is_refused(self):
         (self.config / "play-service-account").chmod(0o644)
         self.stops("chmod 600")
@@ -541,6 +548,32 @@ class NotesFilesTest(unittest.TestCase):
     def test_the_files_in_the_repository_are_right(self):
         for file in (publish.ROOT / "tools/release/notes").glob("*.txt"):
             publish.read_notes(file.stem)
+
+    def test_every_block_is_one_the_app_reads_and_is_closed(self):
+        for file in (publish.ROOT / "tools/release/notes").glob("*.txt"):
+            text = file.read_text()
+            blocks = re.findall(r"<([a-z]{2}-[A-Z]{2})>(.*?)</\1>", text, re.S)
+            self.assertEqual(len(re.findall(r"<[^>]*>", text)), 2 * len(blocks), file.name)
+            for language, note in blocks:
+                self.assertIn(language, ("en-US", "no-NO", "fi-FI", "sv-SE"), file.name)
+                self.assertTrue(0 < len(note.strip()) <= publish.NOTE_LIMIT, f"{file.name}: {language}")
+
+    def test_the_changelog_is_up_to_date(self):
+        self.assertEqual((publish.ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), changelog.changelog(),
+                         "Run: python3 tools/release/changelog.py")
+
+    def test_every_block_is_one_the_app_reads_and_is_closed(self):
+        for file in (publish.ROOT / "tools/release/notes").glob("*.txt"):
+            text = file.read_text()
+            blocks = re.findall(r"<([a-z]{2}-[A-Z]{2})>(.*?)</\1>", text, re.S)
+            self.assertEqual(len(re.findall(r"<[^>]*>", text)), 2 * len(blocks), file.name)
+            for language, note in blocks:
+                self.assertIn(language, ("en-US", "no-NO", "fi-FI", "sv-SE"), file.name)
+                self.assertTrue(0 < len(note.strip()) <= publish.NOTE_LIMIT, f"{file.name}: {language}")
+
+    def test_the_changelog_is_up_to_date(self):
+        self.assertEqual((publish.ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), changelog.changelog(),
+                         "Run: python3 tools/release/changelog.py")
 
 
 if __name__ == "__main__":

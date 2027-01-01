@@ -1312,9 +1312,9 @@ class _ValueField extends StatefulWidget {
 }
 
 class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
-  /// The currency of this field, fixed while it is on screen, so clearing the
-  /// text and typing again does not change the currency under the user.
-  late final String _currency = widget.stored == null
+  /// The currency of this field, fixed while the user works in it, so clearing
+  /// the text and typing again does not change the currency under them.
+  late String _currency = widget.stored == null
       ? widget.displayCurrency.code
       : widget.storedCurrency;
 
@@ -1337,6 +1337,25 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
   static String _plain(num v) {
     if (v == v.roundToDouble()) return '${v.round()}';
     return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
+  }
+
+  /// A value stored by another page of this mug replaces what the field shows,
+  /// or the next keystroke would write the old one over it.
+  @override
+  void didUpdateWidget(_ValueField old) {
+    super.didUpdateWidget(old);
+    final stored = widget.stored;
+    if (stored == old.stored && widget.storedCurrency == old.storedCurrency) {
+      return;
+    }
+    final currency = stored == null
+        ? widget.displayCurrency.code
+        : widget.storedCurrency;
+    // The user's own typing here: the text and the cursor stay.
+    if (stored == _amount && (stored == null || currency == _currency)) return;
+    _amount = stored;
+    _currency = currency;
+    _controller.text = stored == null ? '' : _plain(stored);
   }
 
   @override
@@ -1405,7 +1424,7 @@ class _NoteField extends StatefulWidget {
 
   final String mugId;
 
-  /// The stored note, read once when the field appears.
+  /// The stored note.
   final String? stored;
 
   @override
@@ -1416,6 +1435,17 @@ class _NoteFieldState extends State<_NoteField> with _SaysSaved<_NoteField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.stored ?? '',
   );
+
+  /// A note written on another page of this mug replaces what the field shows,
+  /// or the next keystroke would write the old one over it.
+  @override
+  void didUpdateWidget(_NoteField old) {
+    super.didUpdateWidget(old);
+    if (widget.stored != old.stored &&
+        widget.stored != CollectionEntry.clipNote(_controller.text)) {
+      _controller.text = widget.stored ?? '';
+    }
+  }
 
   @override
   void dispose() {

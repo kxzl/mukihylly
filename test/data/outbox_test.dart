@@ -25,6 +25,18 @@ const details = FeedbackDetails(
   textSize: 100,
 );
 
+/// The photo a page would show: the one saved last.
+PhotoDraft? shown;
+
+/// An outbox whose page shows what it saved.
+class _Outbox extends Outbox {
+  _Outbox({required super.support, super.relay, super.now});
+
+  @override
+  Future<PhotoDraft> savePhoto(File clean, {required String mug}) async =>
+      shown = await super.savePhoto(clean, mug: mug);
+}
+
 /// A relay that keeps what it has received, as the real one does.
 class FakeRelay {
   /// The requests as `METHOD id`.
@@ -77,11 +89,12 @@ void main() {
     dir = await Directory.systemTemp.createTemp('outbox');
     addTearDown(() => dir.delete(recursive: true));
     fake = FakeRelay();
+    shown = null;
     now = DateTime.utc(2027, 1, 1);
   });
 
   /// A new one stands for the app after it was killed.
-  Outbox outbox({bool sends = true}) => Outbox(
+  Outbox outbox({bool sends = true}) => _Outbox(
     support: () async => dir,
     relay: sends
         ? RelayClient(
@@ -102,8 +115,28 @@ void main() {
   Future<File> picture([int fill = 1, int bytes = 200000]) =>
       File('${dir.path}/clean$fill.jpg').writeAsBytes(List.filled(bytes, fill));
 
-  Future<RelayAnswer> send(Outbox box, {String credit = 'Kim'}) => box
-      .sendPhoto(terms: '2027-1', lang: 'nb', version: '0.3.0', credit: credit);
+  /// A tap on Send on a page that shows [page], by default the last saved.
+  Future<RelayAnswer> send(
+    Outbox box, {
+    String credit = 'Kim',
+    PhotoDraft? page,
+  }) => box.sendPhoto(
+    shown:
+        page ??
+        shown ??
+        // No photo was ever saved.
+        PhotoDraft(
+          id: 'none',
+          mug: 'alpha',
+          sha256: '0' * 64,
+          bytes: 1,
+          created: now,
+        ),
+    terms: '2027-1',
+    lang: 'nb',
+    version: '0.3.0',
+    credit: credit,
+  );
 
   RelayProblem? problemOf(RelayAnswer a) =>
       a is RelayNotSent ? a.problem : null;
@@ -324,6 +357,7 @@ void main() {
       final named = (await box.photo())!;
       expect(named.id, isNot(first.id));
       await box.sendPhoto(
+        shown: shown!,
         terms: '2027-1',
         lang: 'nb',
         version: '0.3.0',
@@ -466,7 +500,7 @@ void main() {
       // Holds the cancelled send in its last step, so the retake is there
       // before the send that waits for it can start.
       Completer<void>? held;
-      final box = Outbox(
+      final box = _Outbox(
         support: () async {
           await held?.future;
           return dir;
@@ -515,6 +549,65 @@ void main() {
       expect(fake.log, hasLength(2));
     });
 
+    test(
+      'a tap for the old photo during a retake never sends the new',
+      () async {
+        final box = outbox();
+        final clock = Stopwatch()..start();
+        await box.savePhoto(await picture(), mug: 'alpha');
+        final length = clock.elapsed;
+        var during = 0;
+        for (var i = 0; i < 60; i++) {
+          final old = await box.savePhoto(await picture(), mug: 'alpha');
+          final next = await picture(2);
+          var saved = false;
+          final retake = box
+              .savePhoto(next, mug: 'beta')
+              .then((_) => saved = true);
+          // From the start of the save to well past its end.
+          await Future<void>.delayed(length * (i / 40));
+          if (!saved) during++;
+          await send(box, page: old);
+          await retake;
+          expect(
+            fake.posts.where((p) => p['mug'] == 'beta'),
+            isEmpty,
+            reason: 'run $i',
+          );
+        }
+        expect(during, greaterThan(0), reason: 'no tap hit a save');
+      },
+    );
+
+    test('the same words for another photo while sending: later', () async {
+      final gate = Completer<void>();
+      final uploading = Completer<void>();
+      fake.override = (r) async {
+        if (r.method != 'PUT') return null;
+        if (!uploading.isCompleted) uploading.complete();
+        await gate.future;
+        return null;
+      };
+      final box = outbox();
+      await box.savePhoto(await picture(), mug: 'alpha');
+      final first = send(box);
+      await uploading.future;
+      final other = PhotoDraft(
+        id: shown!.id,
+        mug: 'beta',
+        sha256: 'f' * 64,
+        bytes: shown!.bytes,
+        created: now,
+      );
+      final answer = await send(
+        box,
+        page: other,
+      ).timeout(const Duration(seconds: 5));
+      expect(problemOf(answer), RelayProblem.later);
+      gate.complete();
+      expect(await first, isA<RelaySent>());
+    });
+
     test('cancel during the reserve: no upload, the draft stays', () async {
       final reserving = hang('POST');
       final box = outbox();
@@ -534,6 +627,7 @@ void main() {
       await send(box);
       final first = (await box.photo())!;
       await box.sendPhoto(
+        shown: shown!,
         terms: '2028-1',
         lang: 'nb',
         version: '0.3.0',

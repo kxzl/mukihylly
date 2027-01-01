@@ -22,7 +22,9 @@ import '../models/drafts.dart';
 import 'relay_client.dart';
 
 /// Keeps at most one report and one photo. Use one instance in the app: it
-/// makes its writes wait for each other and never runs one send twice.
+/// makes its writes wait for each other and never runs one send twice. A screen
+/// takes an [Outbox] in its constructor, with [Outbox.app] as the default, so
+/// that widget tests do not share its lock.
 ///
 /// Every file goes to a `.tmp` name first and is renamed, and the photo is
 /// written before the JSON that names it, so the app can be killed at any
@@ -238,20 +240,25 @@ class Outbox {
     });
   }
 
-  /// Sends the saved photo with what the user ticked and filled in. [terms] is
-  /// the version of the permission text they ticked now. Never throws.
+  /// Sends the photo that the page shows, [shown], with what the user ticked
+  /// and filled in for it. [terms] is the version of the permission text they
+  /// ticked now. Never throws. If the saved photo is another one by the time
+  /// it is its turn, nothing is sent ([RelayProblem.noDraft]).
   ///
-  /// While a send runs, the same words get its answer and other words get
-  /// [RelayProblem.later]: nothing waits to be sent later. After a cancelled
-  /// send (also by a retake) the call waits for it to end and then sends the
-  /// photo that was there at the call, or nothing.
+  /// While a send runs, the same photo and words get its answer and anything
+  /// else gets [RelayProblem.later]: nothing waits to be sent later. After a
+  /// cancelled send (also by a retake) the call waits for it to end.
   Future<RelayAnswer> sendPhoto({
+    required PhotoDraft shown,
     required String terms,
     required String lang,
     required String version,
     String credit = '',
     String email = '',
   }) => _photoSend((
+    // Not the id: other words give a new one.
+    sha256: shown.sha256,
+    mug: shown.mug,
     terms: terms,
     lang: lang,
     version: version,
@@ -259,12 +266,11 @@ class Outbox {
     email: email.trim(),
   ));
 
-  /// [only] is the id of the draft this send is bound to, if it had to wait.
-  Future<RelayAnswer> _photoSend(_PhotoSend args, [String? only]) {
+  Future<RelayAnswer> _photoSend(_PhotoSend args) {
     final running = _sendingPhoto;
     if (running == null) {
       final cancel = Completer<void>();
-      final answer = _sendPhoto(args, cancel, only);
+      final answer = _sendPhoto(args, cancel);
       _sendingPhoto = (args: args, cancel: cancel, answer: answer);
       return answer.whenComplete(() => _sendingPhoto = null);
     }
@@ -274,17 +280,11 @@ class Outbox {
           : Future.value(const RelayNotSent(RelayProblem.later));
     }
     final cancels = _cancels;
-    final tapped = only != null
-        ? Future.value(only)
-        : _locked(_readPhoto).then((draft) => draft?.id);
-    return running.answer.then((_) async {
-      final id = await tapped;
-      if (cancels != _cancels) {
-        return const RelayNotSent(RelayProblem.cancelled);
-      }
-      if (id == null) return const RelayNotSent(RelayProblem.noDraft);
-      return _photoSend(args, id);
-    });
+    return running.answer.then(
+      (_) => cancels == _cancels
+          ? _photoSend(args)
+          : Future.value(const RelayNotSent(RelayProblem.cancelled)),
+    );
   }
 
   /// Stops the photo send, if any, and one that waits for it. The draft stays.
@@ -297,7 +297,6 @@ class Outbox {
   Future<RelayAnswer> _sendPhoto(
     _PhotoSend args,
     Completer<void> cancel,
-    String? only,
   ) async {
     final PhotoDraft draft;
     final File file;
@@ -305,8 +304,13 @@ class Outbox {
       final saved = await _locked(() async {
         // A stopped send writes no words onto what may be another photo.
         if (cancel.isCompleted) return null;
-        if (only != null && (await _readPhoto())?.id != only) return null;
-        return _consent(args.credit, args.email, args.terms);
+        // Asked here, in the lock: a save may have replaced the photo since
+        // the tap, and the words are only for the one the page showed.
+        final now = await _readPhoto();
+        if (now == null || now.sha256 != args.sha256 || now.mug != args.mug) {
+          return null;
+        }
+        return _consent(now, args.credit, args.email, args.terms);
       });
       if (cancel.isCompleted) {
         return const RelayNotSent(RelayProblem.cancelled);
@@ -369,14 +373,13 @@ class Outbox {
   }
 
   /// The draft with these words. A change gets a new id.
-  Future<PhotoDraft?> _consent(
+  Future<PhotoDraft> _consent(
+    PhotoDraft old,
     String credit,
     String email,
     String terms,
   ) async {
-    final old = await _readPhoto();
-    if (old == null ||
-        (old.credit == credit && old.email == email && old.terms == terms)) {
+    if (old.credit == credit && old.email == email && old.terms == terms) {
       return old;
     }
     final draft = PhotoDraft(
@@ -543,6 +546,8 @@ class Outbox {
 }
 
 typedef _PhotoSend = ({
+  String sha256,
+  String mug,
   String terms,
   String lang,
   String version,

@@ -541,6 +541,9 @@ const Map<String, String> stringsSv = {
   'downloadMeanwhile': 'Du kan använda appen under tiden.',
   'picturesOffer': 'Muggarna är teckningar. Vill du ha bilder på dem?',
   'picturesNoThanks': 'Nej tack',
+  'picturesAskBody':
+      'Muggarna är teckningar. Med bilder ser du vilken som är vilken.',
+  'picturesNotNow': 'Inte nu',
   'picturesWhy': 'Se muggarna som de är, inte som teckningar.',
   'picturesNew': 'Det finns nya muggbilder.',
   'picturesGet': 'Hämta muggbilderna, {size}',

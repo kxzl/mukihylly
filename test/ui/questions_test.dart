@@ -50,6 +50,8 @@ void main() {
     'lib/ui/screens/series/missing_mug_card.dart',
     // The camera or the name.
     'lib/ui/widgets/add_mug.dart',
+    // Asked once: "Get the pictures" is red, "Not now" is white.
+    'lib/ui/widgets/pictures_ask.dart',
   };
 
   test('every question says what its yes loses, and is on the list', () {

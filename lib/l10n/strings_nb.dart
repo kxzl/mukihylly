@@ -539,6 +539,9 @@ const Map<String, String> stringsNb = {
   'downloadMeanwhile': 'Du kan bruke appen imens.',
   'picturesOffer': 'Krusene er tegninger. Vil du ha bilder av dem?',
   'picturesNoThanks': 'Nei takk',
+  'picturesAskBody':
+      'Krusene er tegninger. Med bilder ser du hvilket som er hvilket.',
+  'picturesNotNow': 'Ikke nå',
   'picturesWhy': 'Se krusene som de er, ikke som tegninger.',
   'picturesNew': 'Det er kommet nye krusbilder.',
   'picturesGet': 'Hent krusbildene, {size}',

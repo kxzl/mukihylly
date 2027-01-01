@@ -536,6 +536,8 @@ const Map<String, String> stringsFi = {
   'downloadMeanwhile': 'Voit käyttää sovellusta sillä välin.',
   'picturesOffer': 'Mukit ovat piirroksia. Haluatko niistä kuvat?',
   'picturesNoThanks': 'Ei kiitos',
+  'picturesAskBody': 'Mukit ovat piirroksia. Kuvista näet, mikä on mikä.',
+  'picturesNotNow': 'Ei nyt',
   'picturesWhy': 'Näe mukit sellaisina kuin ne ovat, ei piirroksina.',
   'picturesNew': 'Mukeista on uusia kuvia.',
   'picturesGet': 'Hae mukikuvat, {size}',

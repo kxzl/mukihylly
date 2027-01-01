@@ -2133,6 +2133,14 @@ abstract final class Strings {
 
   static String get picturesNoThanks => _t('picturesNoThanks', 'No thanks');
 
+  /// The question asked once, under "Mug pictures too?".
+  static String get picturesAskBody => _t(
+    'picturesAskBody',
+    'The mugs are drawings. With pictures you see which one is which.',
+  );
+
+  static String get picturesNotNow => _t('picturesNotNow', 'Not now');
+
   static String get picturesWhy =>
       _t('picturesWhy', 'See your mugs as they are, not as drawings.');
 

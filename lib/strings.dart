@@ -1315,6 +1315,15 @@ abstract final class Strings {
     'feedbackFormLater',
     'We cannot receive this right now. Your text is saved.',
   );
+  static String get feedbackFormNoAnswer => _t(
+    'feedbackFormNoAnswer',
+    'We got no answer. Your text is saved. Check the connection and try again. It is safe to try again without changing anything.',
+  );
+  static String feedbackFormMaybeSent(String code) => _f(
+    'feedbackFormMaybeSent',
+    'If it did reach us, the code is {code}.',
+    {'code': code},
+  );
   static String get feedbackFormFull => _t(
     'feedbackFormFull',
     'We cannot take more today. Your text is saved. Try again tomorrow.',
@@ -1335,9 +1344,15 @@ abstract final class Strings {
       _t('feedbackFormDelete', 'Delete this draft');
   static String get feedbackFormDeleted =>
       _t('feedbackFormDeleted', 'The draft is deleted.');
+  static String get feedbackFormNotDeleted => _t(
+    'feedbackFormNotDeleted',
+    'The draft could not be deleted. Try again.',
+  );
   static String get feedbackFormSent =>
       _t('feedbackFormSent', 'Thank you. We have got it.');
   static String get feedbackFormCode => _t('feedbackFormCode', 'Your code is:');
+  static String get feedbackFormLastCode =>
+      _t('feedbackFormLastCode', 'We got your last message. Its code is:');
   static String get feedbackFormKeep => _t(
     'feedbackFormKeep',
     'Keep this code. You need it if you want us to delete your message later.',

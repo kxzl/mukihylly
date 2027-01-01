@@ -570,6 +570,9 @@ const Map<String, String> stringsNb = {
   'feedbackFormMail': 'Skriv en e-post i stedet',
   'feedbackFormLater':
       'Vi kan ikke ta imot dette akkurat nå. Teksten din er lagret.',
+  'feedbackFormNoAnswer': 'Vi fikk ikke noe svar. Teksten din er lagret. Sjekk nettforbindelsen og prøv igjen. Det er trygt å prøve igjen uten å endre noe.',
+  'feedbackFormMaybeSent':
+      'Hvis det likevel kom fram til oss, er koden {code}.',
   'feedbackFormFull': 'Vi kan ikke ta imot mer i dag. Teksten din er lagret. Prøv igjen i morgen.',
   'feedbackFormRefused': 'Appen kan ikke sende dette. Teksten din er lagret. Send den på e-post i stedet.',
   'feedbackFormNotSaved': 'Telefonen kunne ikke lagre teksten, så den ble ikke sendt. Frigjør plass, eller send den på e-post.',
@@ -577,8 +580,10 @@ const Map<String, String> stringsNb = {
       'Telefonen kan ikke lagre teksten nå. Kopier den før du går ut av siden.',
   'feedbackFormDelete': 'Slett dette utkastet',
   'feedbackFormDeleted': 'Utkastet er slettet.',
+  'feedbackFormNotDeleted': 'Utkastet kunne ikke slettes. Prøv igjen.',
   'feedbackFormSent': 'Takk. Vi har fått det.',
   'feedbackFormCode': 'Koden din er:',
+  'feedbackFormLastCode': 'Vi fikk den forrige meldingen din. Koden er:',
   'feedbackFormKeep': 'Ta vare på koden. Du trenger den hvis du vil at vi skal slette meldingen senere.',
   'feedbackFormCopy': 'Kopier koden',
   'feedbackFormCopied': 'Koden er kopiert.',

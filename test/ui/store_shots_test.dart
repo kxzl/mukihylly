@@ -20,7 +20,6 @@ import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/owned_since.dart';
-import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
 
@@ -257,9 +256,7 @@ void main() {
     '2-camera',
     AppRoutes.shelf,
     after: (tester) async {
-      await tester.tap(find.text(Strings.addChoiceTitle));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('add-camera')));
+      await tester.tap(find.byKey(const ValueKey('shelf-camera')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('shutter')));
       await tester.pump();

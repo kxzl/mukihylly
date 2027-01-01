@@ -28,6 +28,8 @@ Please keep the app and stay a tester for at least 14 days. Google asks for that
 Tell us what is odd, difficult or missing: [open an issue](https://github.com/kxzl/mukihylly/issues), or write to
 roman@slob.no.
 
+[What is new in each version](CHANGELOG.md).
+
 The app is for Android phones. An iPhone version is planned. Developers can [build it](#build-and-test) today.
 
 ## Turn the page

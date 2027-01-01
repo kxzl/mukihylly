@@ -1,6 +1,6 @@
 # Mukihylly privacy policy
 
-Last updated: 2026-12-24. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
+Last updated: 2027-01-01. Applies to the Android app Mukihylly (a free, open source, unofficial fan app for
 collectors of Arabia character mugs). The developer is **Roman Slobodchikov**. The code is at https://github.com/kxzl/mukihylly . This text is in English; the
 same facts hold in every language of the app.
 
@@ -36,8 +36,12 @@ headers, among them the name of the web client of the app's programming language
 reads no logs of them. After a check that worked, the app checks for a new catalog again at most once a day, or when
 you tap **Check for new mugs** in Settings. If you have downloaded what the camera needs, its matching file updates by
 itself. Links on the About screen open in your phone's browser; from there the website you open applies its own policy. The
-e-mail button on that screen opens your own e-mail app with our address and the app's version as the subject. Nothing
-about you or your mugs is filled in, and nothing is sent until you send it. The
+e-mail button on that screen opens your own e-mail app with our address and the app's version as the subject.
+**Send feedback** (in Settings and on About) opens, as you choose, an e-mail to us in your e-mail app or a new public
+report on GitHub in your browser. It fills in the app's version and build, the Android version, the maker and model of
+the phone, and the app's language and text size; you see all of it and can change or delete it. With GitHub, these
+details are part of the address the browser opens, so GitHub receives them when the page loads, also if you do not send
+the report. Nothing about you or your mugs is filled in, and we get nothing until you send it. The
 Google Play version has no sponsor page. The version from GitHub has one, with a **Become a sponsor** button (GitHub
 Sponsors) that opens in the browser too.
 

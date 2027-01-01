@@ -91,6 +91,17 @@ class AboutScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.m),
             ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PencilButton(
+                maxLines: null,
+                primary: false,
+                label: Strings.whatsNewTitle,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.whatsNew),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.m),
             // The licence page lists the packages and the two bundled fonts.
             Align(
               alignment: Alignment.centerLeft,

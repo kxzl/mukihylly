@@ -71,6 +71,7 @@ void main() {
         AppRoutes.scenery: Strings.sceneryTitle,
         AppRoutes.sponsors: Strings.sponsorsTitle,
         AppRoutes.about: Strings.aboutTitle,
+        AppRoutes.whatsNew: Strings.whatsNewTitle,
         AppRoutes.mug(firstMug.id): firstMug.name,
       };
       for (final MapEntry(key: route, value: title) in routes.entries) {

@@ -1226,6 +1226,17 @@ abstract final class Strings {
   static String aboutVersion(String version) =>
       _f('aboutVersion', 'Version {version}', {'version': version});
 
+  /// The button on About and the title of the page it opens.
+  static String get whatsNewTitle => _t('whatsNewTitle', "What's new");
+
+  /// Marks the version on the phone in that list.
+  static String get whatsNewYours =>
+      _t('whatsNewYours', 'You have this version');
+
+  /// The bundled notes could not be read.
+  static String get whatsNewFailed =>
+      _t('whatsNewFailed', 'Could not show what is new.');
+
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
     aboutWhat,

@@ -18,10 +18,11 @@ import '../../helpers/fake_camera_gateway.dart';
 
 /// Opens the capture screen from a button, and shows what it returned.
 class _Host extends StatefulWidget {
-  const _Host({required this.gateway, this.diagnostics});
+  const _Host({required this.gateway, this.diagnostics, this.pickPhoto});
 
   final CameraGateway gateway;
   final CaptureDiagnostics? diagnostics;
+  final Future<File?> Function()? pickPhoto;
 
   @override
   State<_Host> createState() => _HostState();
@@ -43,6 +44,10 @@ class _HostState extends State<_Host> {
                   builder: (_) => CaptureScreen(
                     gateway: widget.gateway,
                     diagnostics: widget.diagnostics,
+                    pickPhoto: widget.pickPhoto,
+                    discardPhoto: widget.pickPhoto == null
+                        ? null
+                        : (_) async {},
                   ),
                 ),
               );
@@ -60,11 +65,16 @@ Future<void> openScreen(
   WidgetTester tester,
   CameraGateway gateway, {
   CaptureDiagnostics? diagnostics,
+  Future<File?> Function()? pickPhoto,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: _Host(gateway: gateway, diagnostics: diagnostics),
+      home: _Host(
+        gateway: gateway,
+        diagnostics: diagnostics,
+        pickPhoto: pickPhoto,
+      ),
     ),
   );
   await tester.tap(find.text('open'));
@@ -380,6 +390,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(camera.opens, 1);
     expect(problem, findsOneWidget);
+  });
+
+  testWidgets('the gallery after a refusal does not ask for the camera again', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(
+      openFailure: const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    final picked = Completer<File?>();
+    await openScreen(tester, camera, pickPhoto: () => picked.future);
+    await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+    await tester.pump();
+    // The gallery covers the app, and is closed again.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    picked.complete(null);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+
+    // A visit to the phone's settings still counts.
+    camera.openFailure = null;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(shutter, findsOneWidget);
   });
 
   testWidgets('locks to portrait while open and lets go on close', (

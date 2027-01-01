@@ -75,6 +75,9 @@ class _CaptureScreenState extends State<CaptureScreen>
   /// The gallery is open.
   bool _picking = false;
 
+  @override
+  bool get galleryOpen => _picking;
+
   /// The last try to open the gallery failed.
   bool _galleryFailed = false;
 

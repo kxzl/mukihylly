@@ -39,6 +39,10 @@ mixin CameraSession<T extends StatefulWidget>
   /// settings does.
   bool _wasAway = false;
 
+  /// True while the gallery the screen opened covers the app. That is no visit
+  /// to the phone's settings either.
+  bool get galleryOpen => false;
+
   /// Called after [phase] changed (opening, ready, taking, failed). A screen
   /// that reads the camera's live stream starts and stops it here.
   void cameraPhaseChanged() {}
@@ -114,7 +118,10 @@ mixin CameraSession<T extends StatefulWidget>
   /// Frees the camera while the app is in the background. The next resume
   /// opens it again.
   void _release() {
-    _wasAway = true;
+    final refused =
+        phase == CameraPhase.failed &&
+        failure == CameraFailure.permissionDenied;
+    if (!(refused && galleryOpen)) _wasAway = true;
     if (phase == CameraPhase.failed) return;
     _released = true;
     _session++;

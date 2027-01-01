@@ -154,6 +154,32 @@ void main() {
       expect(rig.world.store.value.entries, isEmpty);
     });
 
+    testWidgets('closing the gallery does not ask for the camera again', (
+      tester,
+    ) async {
+      final rig = await openRig(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+        camera: FakeCameraGateway(
+          openFailure: const CameraGatewayException(
+            CameraFailure.permissionDenied,
+          ),
+        ),
+      );
+      final picked = Completer<File?>();
+      rig.picker = () => picked.future;
+      await tester.tap(base.gallery);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      picked.complete(null);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(rig.camera.opens, 1);
+      expect(find.byKey(const ValueKey('capture-problem')), findsOneWidget);
+    });
+
     testWidgets('shows that it is working, and that nothing was found', (
       tester,
     ) async {

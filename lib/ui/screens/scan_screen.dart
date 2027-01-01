@@ -204,6 +204,9 @@ class _ScanScreenState extends State<ScanScreen>
   bool _shooting = false;
   bool _picking = false;
 
+  @override
+  bool get galleryOpen => _picking;
+
   /// True while the app finishes the bakes of this session's photos.
   bool _finishing = false;
 

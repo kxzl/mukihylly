@@ -179,6 +179,11 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
+      // Tall enough that the Look line of Settings is built.
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
       // The strip is the way to Overview: no second button for it.
       expect(find.byTooltip(Strings.navOverview), findsNothing);
 

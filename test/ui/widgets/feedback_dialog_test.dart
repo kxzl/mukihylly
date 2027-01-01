@@ -10,6 +10,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/about_screen.dart';
+import 'package:mukihylly/ui/ui_scale.dart';
 import 'package:mukihylly/ui/widgets/feedback_dialog.dart';
 
 import '../../helpers/bundled_fonts.dart';
@@ -132,6 +133,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
+        builder: (context, child) =>
+            UiScaleZoom(size: UiSize.compact, child: child!),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -149,7 +152,7 @@ void main() {
     await _tap(tester, find.text(Strings.feedbackByMail));
     expect(
       opened.single.queryParameters['body'],
-      contains(Strings.feedbackTextSize(100)),
+      contains(Strings.feedbackTextSize((UiSize.compact.factor * 100).round())),
     );
   });
 }

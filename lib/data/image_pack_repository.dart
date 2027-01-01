@@ -194,7 +194,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       _set(
         ImagePackState(
           installedVersion: value.installedVersion,
-          error: _cancelled ? null : downloadFailedText,
+          errorText: _cancelled ? null : () => downloadFailedText,
           failure: _cancelled ? null : downloadFailureOf(e),
         ),
       );
@@ -267,7 +267,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       if (folder.existsSync()) await folder.delete(recursive: true);
       _set(const ImagePackState());
     } catch (_) {
-      _set(value.copyWith(error: removeFailedText));
+      _set(value.copyWith(errorText: () => removeFailedText));
     }
   }
 }

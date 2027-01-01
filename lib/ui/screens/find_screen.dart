@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import '../../data/collection_store.dart';
 import '../../logic/mug_search.dart';
 import '../../logic/series.dart';
+import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/collection_entry.dart';
@@ -29,6 +30,7 @@ import '../widgets/toggle_mark.dart';
 import 'missing/dotted_rule.dart';
 import 'missing/missing_filters.dart';
 import '../widgets/yes_tick.dart';
+import '../widgets/unread_card.dart';
 import '../widgets/whole_name.dart';
 
 /// Find a mug: one search over the whole catalog that answers "do I have
@@ -53,7 +55,7 @@ class _FindScreenState extends State<FindScreen> {
   final Set<String> _undone = {};
 
   // The result is worked out again only when its inputs change.
-  (Catalog, SortOrder, String)? _for;
+  (Catalog, SortOrder, String, String)? _for;
   List<Mug> _sorted = const [];
   List<Mug> _shown = const [];
   List<Mug> _close = const [];
@@ -67,10 +69,13 @@ class _FindScreenState extends State<FindScreen> {
 
   void _search(Catalog catalog, SortOrder sort) {
     final query = _text.text.trim();
-    final next = (catalog, sort, query);
+    final next = (catalog, sort, query, L10n.language);
     final last = _for;
     if (next == last) return;
-    if (last == null || !identical(last.$1, catalog) || last.$2 != sort) {
+    if (last == null ||
+        !identical(last.$1, catalog) ||
+        last.$2 != sort ||
+        last.$4 != next.$4) {
       _sorted = sortedMugs(catalog.mugs, sort);
     }
     _for = next;
@@ -128,6 +133,8 @@ class _FindScreenState extends State<FindScreen> {
     return SubPage.slivers(
       title: Strings.findMug,
       slivers: [
+        if (CollectionScope.storeOf(context).marksUnknown)
+          const SliverToBoxAdapter(child: UnreadCard(stays: true)),
         const SliverToBoxAdapter(child: PicturesOffer.find()),
         SliverToBoxAdapter(child: _field(context)),
         if (_series case final series?)
@@ -221,6 +228,7 @@ class _FindScreenState extends State<FindScreen> {
             key: ValueKey('find-${mug.id}'),
             mug: mug,
             entry: entry,
+            known: !CollectionScope.storeOf(context).marksUnknown,
             onOwn: () => _mark(context, mug, Mark.owned),
             onWish: () => _mark(context, mug, Mark.wishlist),
             change: change,
@@ -300,6 +308,7 @@ class _FindRow extends StatefulWidget {
     super.key,
     required this.mug,
     required this.entry,
+    required this.known,
     required this.onOwn,
     required this.onWish,
     required this.change,
@@ -309,6 +318,10 @@ class _FindRow extends StatefulWidget {
 
   final Mug mug;
   final CollectionEntry? entry;
+
+  /// False when the saved mugs could not be read: the row does not say
+  /// whether the user has this one.
+  final bool known;
   final VoidCallback onOwn;
   final VoidCallback onWish;
 
@@ -440,7 +453,7 @@ class _FindRowState extends State<_FindRow> {
           style: pencilLabelStyle(context, AppTextSizes.button, ink),
         ),
         if (meta != null) Text(meta, style: text.bodySmall),
-        answer,
+        if (widget.known) answer,
       ],
     );
     Widget button(
@@ -500,7 +513,7 @@ class _FindRowState extends State<_FindRow> {
         children: [
           Semantics(
             button: true,
-            label: [mug.localName, ?meta, state].join(', '),
+            label: [mug.localName, ?meta, if (widget.known) state].join(', '),
             excludeSemantics: true,
             onTap: open,
             child: GestureDetector(

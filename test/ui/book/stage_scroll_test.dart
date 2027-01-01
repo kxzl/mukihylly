@@ -55,4 +55,47 @@ void main() {
       );
     });
   }
+
+  testWidgets('a list that gets shorter than the scroll takes the floor back '
+      'with it', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final length = ValueNotifier<double>(3000);
+    addTearDown(length.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: BookPage(
+          pageKey: 'p',
+          crease: BookCrease.low,
+          header: const SizedBox(key: _prop, height: 80),
+          slivers: [
+            SliverToBoxAdapter(
+              child: ValueListenableBuilder(
+                valueListenable: length,
+                builder: (_, height, _) => SizedBox(height: height),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final page = BookPage.of(tester.element(find.byKey(_prop)));
+    final rest = page.floorTop;
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    position.jumpTo(60);
+    await tester.pump();
+    expect(page.floorTop, lessThan(rest));
+
+    length.value = 0;
+    await tester.pumpAndSettle();
+
+    expect(position.pixels, lessThan(60));
+    expect(page.scroll.value, position.pixels);
+    expect(page.floorTop, closeTo(rest - position.pixels, 0.01));
+  });
 }

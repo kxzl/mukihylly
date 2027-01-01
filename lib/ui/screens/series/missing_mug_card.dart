@@ -23,7 +23,7 @@ Future<MissingMugChoice?> showMissingMugCard(BuildContext context, Mug mug) {
     builder: (_) => _MissingMugCard(
       mug: mug,
       wished: store.value.isWishlisted(mug.id),
-      known: !store.readOnly || store.moveFailed,
+      known: !store.marksUnknown,
     ),
   );
 }

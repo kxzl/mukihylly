@@ -419,6 +419,8 @@ class _BookPageState extends State<BookPage>
     final at = SceneDiorama.clampScroll(_controller.position.pixels);
     _scroll.value = at;
     _moveStage();
+    // A kept page behind the shown one does not move the scene.
+    if (!_shown) return;
     context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
         _stage.value;
   }
@@ -787,52 +789,60 @@ class _BookPageState extends State<BookPage>
         if (widget.bookplate != null) _pull.handle(n);
         return _lift.handle(n, motion);
       },
-      child: CustomScrollView(
-        controller: _controller,
-        // Also set here, not only on the app: the page is safe under any
-        // host `MaterialApp` (tests, the gallery). It replaces an ambient
-        // `ScrollConfiguration` for this list.
-        scrollBehavior: const PaperLiftScrollBehavior(),
-        slivers: [
-          SliverToBoxAdapter(
-            // The sky: a tap here (nothing else is under it) lights a star.
-            child: widget.sky
-                ? GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    excludeFromSemantics: true,
-                    onTapUp: (d) => _sky.tap(d.globalPosition),
-                    child: SizedBox(height: gap),
-                  )
-                : SizedBox(height: gap),
-          ),
-          // Never a choice by width: a fold would rebuild the list anew.
-          if (widget.wideFloor)
-            ...widget.slivers
-          else
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: side),
-              sliver: SliverMainAxisGroup(slivers: widget.slivers),
+      // A list that gets shorter than the scroll moves back without telling
+      // the controller's listeners.
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) {
+          if (n.depth == 0) _onScroll();
+          return false;
+        },
+        child: CustomScrollView(
+          controller: _controller,
+          // Also set here, not only on the app: the page is safe under any
+          // host `MaterialApp` (tests, the gallery). It replaces an ambient
+          // `ScrollConfiguration` for this list.
+          scrollBehavior: const PaperLiftScrollBehavior(),
+          slivers: [
+            SliverToBoxAdapter(
+              // The sky: a tap here (nothing else is under it) lights a star.
+              child: widget.sky
+                  ? GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTapUp: (d) => _sky.tap(d.globalPosition),
+                      child: SizedBox(height: gap),
+                    )
+                  : SizedBox(height: gap),
             ),
-          SliverToBoxAdapter(
-            child: Builder(
-              builder: (context) => SizedBox(
-                // A compact list already ends above the tabs.
-                height:
-                    (widget.compact
-                        ? 0
-                        : math.max(
-                            0,
-                            math.max(
-                                  BookTabs.insetOf(context),
-                                  SceneFront.insetOf(context),
-                                ) -
-                                under,
-                          )) +
-                    AppSpacing.l,
+            // Never a choice by width: a fold would rebuild the list anew.
+            if (widget.wideFloor)
+              ...widget.slivers
+            else
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: side),
+                sliver: SliverMainAxisGroup(slivers: widget.slivers),
+              ),
+            SliverToBoxAdapter(
+              child: Builder(
+                builder: (context) => SizedBox(
+                  // A compact list already ends above the tabs.
+                  height:
+                      (widget.compact
+                          ? 0
+                          : math.max(
+                              0,
+                              math.max(
+                                    BookTabs.insetOf(context),
+                                    SceneFront.insetOf(context),
+                                  ) -
+                                  under,
+                            )) +
+                      AppSpacing.l,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -46,7 +46,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Add a note, the year you got it, and what it is worth to you.
     - Show a mug to the camera: the app shows the three mugs that look most like it, and you pick the right one. It runs on your phone and your photos are not uploaded. The camera needs a one-time download first.
     - Take a photo of your own mug, or choose one from the gallery, and keep it with the entry.
-    - See an overview of your collection and its total value in the currency you choose.
+    - See an overview of your collection and the total of the values you typed, in the currency you choose.
     - Save a copy, or let the app put one in a folder you pick (for example in Google Drive), and get your mugs back on a new phone.
     - English, Norwegian, Finnish and Swedish.
 
@@ -82,7 +82,7 @@ description may also name Arabia once, factually, is the owner's call (SPEC, ope
     - Legg til et notat, året du fikk det og hva det er verdt for deg.
     - Hold et krus foran kameraet. Appen viser de tre krusene som ligner mest, og du velger det rette. Gjenkjenningen skjer på telefonen, og bildene dine lastes ikke opp. Først må kameraet laste ned det det trenger, én gang.
     - Ta bilde av ditt eget krus, eller velg et bilde fra galleriet, og lagre det sammen med kruset.
-    - Se en oversikt over samlingen og verdien i valutaen du velger.
+    - Se en oversikt over samlingen og summen av verdiene du har skrevet inn, i valutaen du velger.
     - Lagre en kopi, eller la appen legge en i en mappe du velger (for eksempel i Google Disk), og hent krusene tilbake på en ny telefon.
     - Norsk, engelsk, finsk og svensk.
 
@@ -149,5 +149,5 @@ listing and the Norwegian set to no-NO. Tick the AI-generated box on an asset if
 
 ## Character counts
 
-Checked 2026-12-31 (limits 30 / 80 / 4000): English title 24, short 76, full 2378. Norwegian title 21, short 80, full 2482.
+Checked 2027-01-01 (limits 30 / 80 / 4000): English title 24, short 76, full 2397. Norwegian title 21, short 80, full 2513.
 Recount after any edit.

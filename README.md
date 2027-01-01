@@ -7,7 +7,7 @@
 **Your mug collection on a paper shelf.**
 
 A free app for people who collect Arabia character mugs.<br>
-See which mugs you have, which are missing, and what they are roughly worth.
+See which mugs you have, which are missing, and what your own values add up to.
 
 <picture><source media="(max-width: 600px)" srcset="docs/readme/hero-small.webp"><img src="docs/readme/hero.webp" width="880" alt="Mukihylly on phones: the shelf My mugs under a harbour scene, and the same shelf at night under northern lights. On a wide screen also a series with two missing mugs, and the page of one mug."></picture>
 
@@ -79,13 +79,13 @@ wishlist.
 ## Remember more than the name
 
 Write down when you got a mug, what it is worth to you and a note. Add your own photo, and count your extra copies.
-Overview adds it all up. Values are rough guides, not valuations.
+Overview adds it all up. The values are the ones you type in. The app shows no prices of its own.
 
 <div align="center">
 <table>
 <tr>
 <td align="center" valign="top"><img src="docs/readme/mug.webp" width="270" alt="The page of one mug: You have this mug, how many, what it is worth, and the note A present from grandma"><br><sub>A mug and its story</sub></td>
-<td align="center" valign="top"><img src="docs/readme/overview.webp" width="270" alt="Overview: a rough worth, and how many mugs you own, want and miss"><br><sub>The whole collection</sub></td>
+<td align="center" valign="top"><img src="docs/readme/overview.webp" width="270" alt="Overview: the total of your own values, and how many mugs you own, want and miss"><br><sub>The whole collection</sub></td>
 </tr>
 </table>
 </div>

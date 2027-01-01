@@ -4,10 +4,10 @@
 
 A free app for collectors of Arabia character mugs (the Finnish maker, popular in Norway). Users browse a catalog of
 all mugs ever made, mark each one as owned or on the wishlist, note what it is worth and how many copies they have,
-and take a clean photo of their own mug. To add a mug fast, the user points the camera at the side of a mug and the app suggests the matching catalog mug, with its suggested price when the catalog has one. The match runs on the device. The app never scans the base of a mug. The app has no mug limit and no account. It is built with Flutter for Android and iPhone from one code base, with a simple, playful, flat look of its own. It must be very fast, responsive and light.
+and take a clean photo of their own mug. To add a mug fast, the user points the camera at the side of a mug and the app suggests the matching catalog mug. The app shows no prices of its own: the user types what a mug is worth to them. The match runs on the device. The app never scans the base of a mug. The app has no mug limit and no account. It is built with Flutter for Android and iPhone from one code base, with a simple, playful, flat look of its own. It must be very fast, responsive and light.
 
 All user data and photos stay on the device. The user can export a backup file and import it again. The catalog (names,
-years, series, edition, a rough value range) is a JSON file the maintainer writes by hand and hosts as static files.
+years, series, edition) is a JSON file the maintainer writes by hand and hosts as static files.
 The app ships a snapshot of it and refreshes it in the background. Catalog pictures are an optional image pack the user
 downloads, not part of the APK. There is no in-app tip or purchase; support goes through GitHub Sponsors (section 4, Support).
 
@@ -25,12 +25,12 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Totally free, no mug limit, no account. No functionality is ever locked |
 | MUST | Owned and wishlist marks on every mug, shown on the list and the detail screen |
 | MUST | "Missing" view: all mugs ever made, with filters (in shops now, retired, seasonal or limited) |
-| MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
-| MUST | Catalog with name, year, series, edition and a rough value range per mug |
+| MUST | Per mug in the collection: the user's own value, duplicates count, date added. Overview with the total of those values and counts |
+| MUST | Catalog with name, year, series and edition. The app shows no prices or values of its own |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
 | MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
 | MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
-| MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device and shows the three likeliest mugs to tap, with their catalog pictures, saying which are already owned. "More" lists five, with the suggested price when the catalog has one. Nothing is added without a tap (owner, 2026-12-30). Base scanning is dropped (owner, 2026-12-18) |
+| MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device and shows the three likeliest mugs to tap, with their catalog pictures, saying which are already owned. "More" lists five. Nothing is added without a tap (owner, 2026-12-30). Base scanning is dropped (owner, 2026-12-18) |
 | MUST | Catalog images as a separate, optional image pack, with a remote kill switch and a fast way to remove one picture (section 4, Fan app safeguards) |
 | MUST | Simple, flat, playful design in the app's own style |
 | MUST | **Fast, responsive, lightweight** (section 3) |
@@ -147,12 +147,11 @@ Made by the owner on 2026-12-03 unless noted.
   2026-12-07 and its spike (`docs/research/android-ocr-spike.md`) stay as history only. No text-recognition code or
   ML Kit text model ships in the app.
 - **Side scan only.** The user points the camera at the side of a mug (quick scan, below) and the app suggests the
-  mug from the catalog. The suggested price is the catalog value hint, shown on the top-5 rows and the scan summary,
-  and only when the catalog has one. The scan already says whether the user owns the mug (adding one asks "add another
+  mug from the catalog. No price is shown (owner, 2027-01-01). The scan already says whether the user owns the mug (adding one asks "add another
   copy?"), so a separate "Is this mine?" feature is folded into it (issue 37). The mug is never added without a tap. A
   mug with no catalog match goes to manual search.
 - **Quick scan** (owner, 2026-12-17; started in pull requests `feat/scan-matcher` and the scan screen). The user points the camera at
-  one mug at a time and the app adds it to the collection with its catalog data (name, year, series, price).
+  one mug at a time and the app adds it to the collection with its catalog data (name, year, series).
   - **Matches against the catalog.** This replaces "never match the catalog" for this feature. The reference images are
     the image pack's cut-outs, which are local only (the scraped pictures are not licensed), so quick scan works in
     local builds until licensed reference images exist. The code takes its references from a vector file, so
@@ -253,9 +252,9 @@ Made by the owner on 2026-12-03 unless noted.
 - **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
 - **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
   a row, and the list ends above the tabs.
-- **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
-  catalog as the fallback), a duplicates count and a date added (automatic). The overview shows the total estimated
-  value and the counts. Values are rough guides, not valuations.
+- **Collection fields:** per mug, a value (only what the user typed; the app shows no prices of its own, owner,
+  2027-01-01), a duplicates count and a date added (automatic). The overview shows the total of the typed values and
+  the counts.
 - **Support:** GitHub Sponsors only, with a "Thank you, sponsors" page (see above). Sponsoring unlocks nothing, and no
   functionality is ever locked. A second set of scenes unlocks for everyone after 14 days of use or 10 owned mugs,
   together with a gentle store-rating prompt (the stores' In-App Review API). No reward is tied to reviewing, because
@@ -289,7 +288,7 @@ Made by the owner on 2026-12-03 unless noted.
   on My mugs (under the buttons of the empty shelf, else under the first step), at the top of Missing and of Find a mug.
   "No thanks" on one takes them all away for good. Pictures that arrive fade in on the mugs on screen (300 ms, none with
   reduced motion). Removing is one row, "Make room on the phone", and asks first.
-- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
+- **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one
   is matched (up to two looks under way; about 0.55 s per look on a Galaxy S26 Ultra, a new one every 0.3 s). The
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
@@ -300,7 +299,7 @@ Made by the owner on 2026-12-03 unless noted.
   every time for user to choose").** The live view answers with one thing: a strip of the three likeliest catalog mugs,
   best first, above the controls (near twins both show), each with its year, and "You have it" on an owned one. One tap adds the mug with
   the catalog picture (Undo chip, count, haptic tick) and the loop goes on to the next mug. The strip also has "More"
-  (the top 5 of the same look, with year, series and suggested price), "Scan again" and "Search" (the whole catalog by
+  (the top 5 of the same look, with year and series), "Scan again" and "Search" (the whole catalog by
   name; a pick there adds the mug like a strip tap). The strip is **frozen**: no look runs and nothing in it changes
   until the user taps (owner, 2026-12-19: a finger over the mug made the suggestions change many times a second).
   It comes **at once when the app is sure**: one look whose top mug scores at least 0.78 and is 0.04 ahead of the
@@ -381,9 +380,8 @@ Made by the owner on 2026-12-03 unless noted.
    pack exists, the app frames whatever image it gets (issue 9).
 2. **Mug data fields:** beyond the fields in section 6: EAN, designer, market (country-only releases),
    Finnish, Swedish and Norwegian names for search, and `replaced_by` for merged ids. Not decided.
-3. **Currency:** a `value_hint` in any currency the app has a fixed rate for (EUR, NOK, SEK) is converted through EUR
-   and shown in the display currency chosen in Settings (the detail page, the scan and the Overview total agree).
-   A hint in another currency is ignored. The rates are the built-in ones (NOK 11.6, SEK 11.2), or the catalog's optional
+3. **Currency:** a value the user typed in a currency the app has a fixed rate for (EUR, NOK, SEK) is converted through
+   EUR into the display currency chosen in Settings (the detail page and the Overview total agree). The rates are the built-in ones (NOK 11.6, SEK 11.2), or the catalog's optional
    top-level `eur_rates` object (`{"NOK": 11.48, "SEK": 11.05, "updated": "2026-12-20"}`, written by
    `tools/publish/rates.py` from the ECB reference rates) when each rate is positive and within 50 percent of the
    built-in one; a rate that fails that check falls back to the built-in one. A value the user typed keeps its own
@@ -434,9 +432,8 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
   A mug is "In shops now" only with `in_stock` and no `retired`. A catalog with no `shop` at all does not offer that
   filter.
 - `edition`: `regular` (the default when missing), `seasonal` or `limited`.
-- `value_hint`: the maintainer's rough range per mug, rounded, from public asking prices a few times a year. `low` and
-  `high` are numbers, `currency` is an ISO code. It is a rough guide, not a valuation. The app never fetches prices
-  from a marketplace.
+- `value_hint`: optional, and not shown or counted by the app (owner, 2027-01-01: no prices from us). The app still
+  reads it: `low` and `high` are numbers, `currency` is an ISO code. It never fetches prices from a marketplace.
 - `image`: a file name inside the image pack. The app never loads an image from a URL: pictures come only inside the downloaded pack. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
@@ -580,7 +577,7 @@ buttons; the "removed" note of that same mug turns into the page's own Undo. A m
 counts.
 
 - `mark`: `owned` or `wishlist`. No entry means no mark.
-- `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means "use the catalog range".
+- `value`: what the user thinks the mug is worth, a number, optional. Per copy. Empty means no value.
 - `duplicates`: how many extra copies beyond the first, a whole number, 0 by default. Only for owned mugs.
 - `added`: an ISO date, set by the app when the mug gets its mark (and again when the mark changes). Never typed.
 - `ownedSince` (schema 2, owner decision 2026-12-20): when the user got the mug, as the user knows it. Optional text: `yyyy-mm-dd`
@@ -621,9 +618,8 @@ counts.
 - A save that fails (a full phone) is tried again after 30 s, at the next change and when the app is left. The user is told
   once ("Not saved. The phone may be full."), again on return to the app, and instead of "On the shelf!" while saves fail.
   In a session that can save nothing at all, a mark or a scan says why and adds nothing.
-- Total estimated value: the sum over owned mugs of the value per copy times (1 + duplicates). The value per copy is
-  the user's `value`, or else the middle of the catalog `value_hint`, or else nothing (the mug adds 0 and is counted
-  as "no value"). The screen says "about" and shows how many mugs used the catalog range.
+- Total value: the sum over owned mugs of the user's `value` per copy times (1 + duplicates). A mug with no `value`
+  adds 0 and is counted as "no value". The screen says "about", because currencies are converted roughly.
 - User photos are files, not fields: `<documents>/photos/<mug id>.webp` (lossy WebP with alpha, quality 80, about 20 KB; on Android, `Bitmap.compress` through `MainActivity`) or `<mug id>.png` (about 215 KB: photos saved before 2026-12-19 until the start-up migration converts them one by one, and phones that cannot encode WebP; iOS for now). The entry's `photo` holds the path of whichever exists. These photos cannot be taken again, so no step may lose one:
   a file is deleted only after the collection that no longer needs it is saved (a checked save, `flushChecked`); all
   work on the files of one mug (save, retake, convert, delete) is serialised by a per-mug lock; the migrator converts
@@ -653,7 +649,7 @@ for the maintainer say so.
 12. Scenery themes. Waits for the scene images.
 13. Catalog manifest, SHA-256 check and background refresh.
 14. Not-yet-owned view with filters.
-15. Collection fields: estimated value, duplicates, date added.
+15. Collection fields: the user's own value, duplicates, date added.
 16. Collection overview: total value and counts.
 17. Pack file format.
 18. Backup export and import.

@@ -55,6 +55,9 @@ class FakeBackup extends BackupService {
   LatePick? late;
   int saves = 0;
   Object? saveError;
+
+  /// When set, writing the copy is slow.
+  Completer<bool>? saving;
   int picks = 0;
 
   /// When set, the picked file is slow to arrive.
@@ -71,7 +74,7 @@ class FakeBackup extends BackupService {
   Future<bool> exportAndSave() async {
     saves++;
     if (saveError != null) throw saveError!;
-    return true;
+    return await saving?.future ?? true;
   }
 
   /// When set, the check of the file is slow.
@@ -423,6 +426,53 @@ void main() {
   });
 
   group('Export my collection', () {
+    for (final (end, message) in [
+      ('damaged', () => Strings.saveDamaged),
+      ('failed', () => Strings.exportFailed),
+      ('saved', () => Strings.copySaved),
+    ]) {
+      testWidgets('a save that ends "$end" after the page was left says so', (
+        tester,
+      ) async {
+        final (_, backup) = await pumpSettings(tester, onPhone: true);
+        final saving = backup.saving = Completer<bool>();
+
+        await tester.tap(find.text(Strings.copyOnPhone));
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text(message()), findsNothing);
+
+        end == 'saved'
+            ? saving.complete(true)
+            : saving.completeError(PlatformException(code: end));
+        await tester.pumpAndSettle();
+
+        expect(find.text(message()), findsOneWidget);
+        expect(backup.busy, isFalse);
+        await tester.pump(const Duration(seconds: 11));
+      });
+    }
+
+    for (final (button, label) in [
+      ('Save a copy now', () => Strings.copyNow),
+      ('Save on this phone', () => Strings.copyOnPhone),
+    ]) {
+      testWidgets('"$button" during an automatic copy says to wait', (
+        tester,
+      ) async {
+        final (_, backup) = await pumpSettings(tester, running: true);
+        backup.busy = true;
+
+        await tester.tap(find.text(label()));
+        await tester.pump();
+
+        expect(find.text(Strings.copyBusy), findsOneWidget);
+        expect(backup.exports + backup.saves, 0);
+        await tester.pump(const Duration(seconds: 11));
+      });
+    }
+
     for (final (code, message) in [
       ('damaged', () => Strings.saveDamaged),
       ('failed', () => Strings.exportFailed),

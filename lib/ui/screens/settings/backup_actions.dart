@@ -222,14 +222,23 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
     StickyNoteToast.show(context, message: Strings.copyNothingYet);
     return;
   }
+  // The app can be used while the file is written: how it ended is told also
+  // when this page was left.
+  final page = _Page(context);
+  void failed(String message) {
+    final note = page.note;
+    if (note != null && note.mounted) _error(note, message);
+  }
+
   service.busy = true;
   try {
     final sent = onPhone
         ? await service.exportAndSave()
         : await service.exportAndShare();
-    if (context.mounted) {
+    final note = page.note;
+    if (note != null && note.mounted) {
       StickyNoteToast.show(
-        context,
+        note,
         message: !sent
             ? Strings.copyNotSent
             : onPhone
@@ -238,16 +247,11 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
       );
     }
   } on BackupException catch (e) {
-    if (context.mounted) _error(context, backupProblemText(e.problem));
+    failed(backupProblemText(e.problem));
   } on PlatformException catch (e) {
-    if (context.mounted) {
-      _error(
-        context,
-        e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed,
-      );
-    }
+    failed(e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed);
   } catch (_) {
-    if (context.mounted) _error(context, Strings.exportFailed);
+    failed(Strings.exportFailed);
   } finally {
     service.busy = false;
   }
@@ -292,6 +296,26 @@ BuildContext _openPage(NavigatorState navigator) {
   return found;
 }
 
+/// The page a job was started on, which may be left while the job runs.
+class _Page {
+  _Page(this.context)
+    : navigator = Navigator.of(context),
+      route = ModalRoute.of(context);
+
+  final BuildContext context;
+  final NavigatorState navigator;
+  final ModalRoute<Object?>? route;
+
+  // A popped page is still mounted while it slides away.
+  bool get left => !context.mounted || !(route?.isActive ?? true);
+
+  /// A context on the page that is open now, or null when the app is gone.
+  BuildContext? get open => navigator.mounted ? _openPage(navigator) : null;
+
+  /// Where a note about the job goes: this page, or the open one once left.
+  BuildContext? get note => left ? open : context;
+}
+
 /// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
 /// anything, then restores it. Any problem leaves the collection as it was
 /// and shows a message. With [late] the file was picked before this start of
@@ -312,16 +336,15 @@ Future<void> importBackup(
   }
   final store = service.store;
   final again = late == null ? null : () => importBackup(context);
-  final navigator = Navigator.of(context);
-  final route = ModalRoute.of(context);
-  // A popped page is still mounted while it slides away.
-  bool left() => !context.mounted || !(route?.isActive ?? true);
+  final page = _Page(context);
+  bool left() => page.left;
   void tellLeft() {
-    if (!navigator.mounted) return;
+    final open = page.open;
+    if (open == null) return;
     _error(
-      _openPage(navigator),
+      open,
       Strings.importLeft,
-      again: () => importBackup(_openPage(navigator)),
+      again: () => importBackup(_openPage(page.navigator)),
     );
   }
 

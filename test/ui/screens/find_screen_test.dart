@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,6 +64,8 @@ Finder key(String value) => find.byKey(ValueKey(value));
 Future<void> press(WidgetTester tester, String name) async {
   await tester.tap(key(name));
   await tester.pumpAndSettle();
+  // Longer than a double tap: the next tap is a new one.
+  await tester.pump(kDoubleTapTimeout);
 }
 
 /// A small phone in [lang] with the system text at [text].
@@ -78,6 +81,7 @@ Future<void> doubleTap(WidgetTester tester, Offset at) async {
   await tester.pump(const Duration(milliseconds: 150));
   await tester.tapAt(at);
   await tester.pumpAndSettle();
+  await tester.pump(kDoubleTapTimeout);
 }
 
 void main() {
@@ -276,9 +280,9 @@ void main() {
           await doubleTap(tester, was.center);
           expect(store.value.markOf(mug), mark);
           expect(tester.getRect(key('$button-$mug')), was);
-          // Undo stands clear of every button.
+          // Undo stands where the button was, as large as it.
           final undo = key('undo-$mug');
-          expect(tester.getRect(undo).top, greaterThanOrEqualTo(was.bottom));
+          expect(tester.getRect(undo), was);
 
           await tester.ensureVisible(undo);
           await tester.pumpAndSettle();
@@ -292,6 +296,62 @@ void main() {
       });
     }
   }
+
+  for (final lang in ['en', 'nb', 'fi', 'sv']) {
+    for (final text in [1.0, 2.0]) {
+      testWidgets('no row moves when a mug is added, $lang at $text', (
+        tester,
+      ) async {
+        final store = await pumpFind(tester, language: lang);
+        tester.view.physicalSize = const Size(360, 2400);
+        tester.platformDispatcher.textScaleFactorTestValue = text;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        // Every row that is built, as it lies.
+        Map<String, Rect> rows() => {
+          for (final mug in ['alpha', 'beta', 'gamma', 'delta'])
+            if (key('find-$mug').evaluate().isNotEmpty)
+              mug: tester.getRect(key('find-$mug')),
+        };
+        final was = rows();
+        expect(was.length, greaterThan(1));
+        final [first, second, ...] = was.keys.toList();
+        await tester.ensureVisible(key('have-$first'));
+        await tester.pumpAndSettle();
+        final before = rows();
+        await press(tester, 'have-$first');
+        expect(store.value.markOf(first), Mark.owned);
+        expect(rows(), before);
+        await press(tester, 'undo-$first');
+        expect(store.value.markOf(first), isNull);
+        expect(rows(), before);
+        await press(tester, 'want-$first');
+        expect(store.value.markOf(first), Mark.wishlist);
+        expect(find.text(Strings.onYourWishlist), findsOneWidget);
+        expect(rows(), before);
+        // The wished mug can still be had, and Undo follows the last tap.
+        await press(tester, 'have-$first');
+        expect(store.value.markOf(first), Mark.owned);
+        expect(rows(), before);
+        await press(tester, 'undo-$first');
+        expect(store.value.entryOf(first), isNull);
+        expect(rows(), before);
+        expect(before.keys, contains(second));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('tap, tap down the list adds both mugs', (tester) async {
+    final store = await pumpFind(tester);
+    final next = tester.getCenter(key('have-beta'));
+    await press(tester, 'have-alpha');
+    await tester.tapAt(next);
+    await tester.pumpAndSettle();
+    expect(find.byType(MugDetailScreen), findsNothing);
+    expect(store.value.markOf('alpha'), Mark.owned);
+    expect(store.value.markOf('beta'), Mark.owned);
+  });
 
   testWidgets('a screen reader hears which mug each button is for', (
     tester,

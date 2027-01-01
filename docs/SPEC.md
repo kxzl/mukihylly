@@ -272,6 +272,13 @@ Made by the owner on 2026-12-03 unless noted.
   prefilled e-mail to the developer or a prefilled issue (form `something-wrong.yml`) in the user's own app. Filled in:
   app version and build, Android version, phone maker and model, app language and text size, nothing else; a detail the
   phone does not give is left out. The app itself sends nothing. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
+- **Write here in the app** (owner, 2027-01-01): in a build with a relay address (`RELAY_URL`) the feedback question
+  has a first choice, a form: "Something is wrong" or "I have an idea", a text of at most 3000 characters (counted in
+  code points, as the relay does), an optional e-mail address, and a tick, on, "Also send the app version and phone
+  model" with the exact lines under it. It says that it goes to the developer, is not public, and that an AI helper may
+  read it, with a link to the privacy policy. Nothing is sent without a tap on Send. The text is saved as it is typed
+  and stays on the phone until it is sent, deleted (a button, with Undo) or 30 days old. After sending, the code is
+  shown and can be copied. When it cannot be sent, the text stays and the form offers e-mail with the text in it.
   This notice names the rights holders because that is its purpose. It is the one interface text outside the catalog
   that may do so.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.

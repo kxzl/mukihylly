@@ -52,11 +52,11 @@ class PictureDecoder(private val worker: ExecutorService) {
         try {
             worker.execute {
                 try {
-                    val bitmap = when {
+                    val bitmap = if (path == null) {
                         // The app's own pictures, never HEIC.
-                        path == null -> decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes!!)), maxSide)
-                        boundsOf(path).outMimeType == HEIF -> decodeHeif(path, maxSide)
-                        else -> decode(ImageDecoder.createSource(File(path)), maxSide)
+                        decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes!!)), maxSide)
+                    } else {
+                        load(path, maxSide)
                     }
                     val answer: Any = try {
                         if (call.method == "png") png(bitmap) else rgba(bitmap)
@@ -83,6 +83,50 @@ class PictureDecoder(private val worker: ExecutorService) {
         } catch (e: OutOfMemoryError) {
             result.error("failed", "OutOfMemoryError: the answer", null)
         }
+    }
+
+    /** The file at [path], upright, its long side at most [maxSide]. Also what [CleanPhoto] starts from. */
+    @RequiresApi(Build.VERSION_CODES.P)
+    fun load(path: String, maxSide: Int): Bitmap = when {
+        boundsOf(path).outMimeType == HEIF -> decodeHeif(path, maxSide)
+        else -> decode(ImageDecoder.createSource(File(path)), maxSide)
+    }
+
+    /**
+     * [load] for a phone before Android 9, which has no [ImageDecoder] and reads no HEIC. It turns the picture as
+     * the EXIF of a JPEG says.
+     */
+    fun loadOld(path: String, maxSide: Int): Bitmap {
+        val sampled = sampled(path, maxSide, BitmapFactory.Options())
+        val matrix = Matrix()
+        val scale = maxSide.toFloat() / maxOf(sampled.width, sampled.height)
+        if (scale < 1) matrix.postScale(scale, scale)
+        // First the turn, then the mirroring.
+        when (orientationOf(path)) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        }
+        return changed(sampled, matrix)
+    }
+
+    /** With a sample size that keeps the long side at [maxSide] or a little over. */
+    private fun sampled(path: String, maxSide: Int, options: BitmapFactory.Options): Bitmap {
+        val bounds = boundsOf(path)
+        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+        options.inSampleSize = 1
+        while (longSide / (options.inSampleSize * 2) >= maxSide) options.inSampleSize *= 2
+        return BitmapFactory.decodeFile(path, options) ?: throw IOException("No picture")
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
@@ -124,14 +168,9 @@ class PictureDecoder(private val worker: ExecutorService) {
 
     /** With [BitmapFactory], which neither scales to a size nor turns the picture. */
     private fun decodeWithFactory(path: String, maxSide: Int): Bitmap {
-        val bounds = boundsOf(path)
-        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
-        val options = BitmapFactory.Options().apply {
-            inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
-            inSampleSize = 1
-            while (longSide / (inSampleSize * 2) >= maxSide) inSampleSize *= 2
-        }
-        val sampled = BitmapFactory.decodeFile(path, options) ?: throw IOException("No picture")
+        val options = BitmapFactory.Options()
+        options.inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+        val sampled = sampled(path, maxSide, options)
         val scale = maxSide.toFloat() / maxOf(sampled.width, sampled.height)
         val matrix = Matrix()
         if (scale < 1) matrix.postScale(scale, scale)

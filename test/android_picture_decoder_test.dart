@@ -33,7 +33,8 @@ void main() {
   });
 
   test('HEIC: mirrored before Android 16, a second way on 16 only', () {
-    expect(function('handle'), contains('HEIF -> decodeHeif(path, maxSide)'));
+    expect(function('handle'), contains('load(path, maxSide)'));
+    expect(function('load'), contains('HEIF -> decodeHeif(path, maxSide)'));
     final body = function('decodeHeif');
     final before = body.indexOf('SDK_INT < Build.VERSION_CODES.BAKLAVA');
     final after = body.indexOf('SDK_INT > Build.VERSION_CODES.BAKLAVA');
@@ -49,7 +50,8 @@ void main() {
 
   test('the second way samples, scales and turns', () {
     final body = function('decodeWithFactory');
-    expect(body, contains('inSampleSize *= 2'));
+    expect(body, contains('sampled(path, maxSide, options)'));
+    expect(function('sampled'), contains('inSampleSize *= 2'));
     expect(
       body.indexOf('postScale('),
       lessThan(body.indexOf('postRotate(rotationOf(path)')),

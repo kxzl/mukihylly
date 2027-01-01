@@ -14,6 +14,7 @@ import 'data/camera_gateway.dart';
 import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
+import 'data/clean_photo.dart';
 import 'data/image_pack_repository.dart';
 import 'data/scene_pack_repository.dart';
 import 'data/recognition_repository.dart';
@@ -75,6 +76,8 @@ Future<void> main() async {
   final documents = await getApplicationDocumentsDirectory();
   // Copies of picked files that an earlier run or version left in the cache.
   unawaited(sweepPickedCopies());
+  // Copies made for sending that a killed app left.
+  unawaited(sweepCleanPhotos());
   // An import cut off half way (the app was killed) is finished or undone
   // before the collection is read. Usually only checks that a file is absent.
   await BackupService.recoverImport(documents);

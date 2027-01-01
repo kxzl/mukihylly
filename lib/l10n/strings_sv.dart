@@ -36,6 +36,7 @@ const Map<String, String> stringsSv = {
   'moreAboutMug': 'Mer om den här muggen',
   'seriesNotFound': 'Den här serien hittades inte.',
   'toastOwnedName': '{name} står på hyllan!',
+  'toastWishlistName': '{name} står på din önskelista.',
   'detailTitle': 'Mugg',
   'detailYear': 'År',
   'detailSize': 'Storlek',

@@ -143,4 +143,29 @@ void main() {
     expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
     expect(store.undoHolds.holds('h1'), isFalse);
   });
+
+  testWidgets('a plain add under an Undo slip is said, with its name, also to '
+      'a screen reader', (tester) async {
+    final handle = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _open(tester, {'h0': _own()});
+    BuildContext inside() => tester.element(find.byType(Text).first);
+    removeMark(inside(), 'h0');
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 5));
+    for (final (mugId, mark, words) in [
+      ('h4', Mark.owned, Strings.toastOwnedName('Fish Market Saturday')),
+      ('h5', Mark.wishlist, Strings.toastWishlistName('Lamp in the Fog')),
+    ]) {
+      toggleMark(inside(), mugId, mark);
+      await tester.pumpAndSettle();
+      final all = '${Strings.toastRemovedOwned}\n$words';
+      expect(find.text(all), findsOneWidget);
+      expect(find.bySemanticsLabel(all), findsOneWidget);
+      expect(find.text(Strings.undo), findsOneWidget);
+    }
+    handle.dispose();
+  });
 }

@@ -219,6 +219,9 @@ abstract final class Strings {
   static String toastOwnedName(String name) =>
       _f('toastOwnedName', '{name} is on the shelf!', {'name': name});
 
+  static String toastWishlistName(String name) =>
+      _f('toastWishlistName', '{name} is on your wishlist.', {'name': name});
+
   // Mug detail.
 
   /// Title of the mug detail screen.

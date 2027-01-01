@@ -36,6 +36,7 @@ const Map<String, String> stringsNb = {
   'moreAboutMug': 'Mer om dette kruset',
   'seriesNotFound': 'Fant ikke denne serien.',
   'toastOwnedName': '{name} står på hylla!',
+  'toastWishlistName': '{name} står på ønskelista.',
   'detailTitle': 'Krus',
   'detailYear': 'År',
   'detailSize': 'Størrelse',

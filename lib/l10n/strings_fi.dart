@@ -36,6 +36,7 @@ const Map<String, String> stringsFi = {
   'moreAboutMug': 'Lisätietoja tästä mukista',
   'seriesNotFound': 'Tätä sarjaa ei löytynyt.',
   'toastOwnedName': '{name} on hyllyssä!',
+  'toastWishlistName': '{name} on toivelistallasi.',
   'detailTitle': 'Muki',
   'detailYear': 'Vuosi',
   'detailSize': 'Koko',

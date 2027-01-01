@@ -6,6 +6,7 @@ import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
+import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/flipbook_flick.dart';
 import '../motion/motion_specs.dart';
@@ -257,8 +258,14 @@ void toggleMark(
           final back = before ?? mine?.removed;
           if (back != null) store.restore(mugId, back);
         };
-  // While an Undo is on offer, a slip that only confirms is left out.
-  final quiet = takeBack == null && StickyNoteToast.isKeeping(context);
+  // While an Undo is on offer, a slip that only confirms is printed under it
+  // ([StickyNoteToast.show]), so it has to name its mug.
+  final under = takeBack == null && StickyNoteToast.isKeeping(context)
+      ? CatalogScope.of(context).catalog?.mugs
+            .where((m) => m.id == mugId)
+            .firstOrNull
+            ?.localName
+      : null;
   void offer(
     String text,
     StickyTint tint,
@@ -286,21 +293,20 @@ void toggleMark(
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.
       // Only this mark action can stamp (never an import or a restore), and
-      // the highest stamped milestone is kept in the settings. A stamp that
-      // cannot be shown now waits for a later add.
-      final int? due = quiet
-          ? null
-          : stampDue(
-              store.value.ownedCount,
-              store.value.settings.stampedMilestone,
-            );
+      // the highest stamped milestone is kept in the settings.
+      final int? due = stampDue(
+        store.value.ownedCount,
+        store.value.settings.stampedMilestone,
+      );
       if (due != null) {
         store.updateSettings((s) => s.copyWith(stampedMilestone: due));
         // The page riffles once as the stamp shows.
         FlipbookFlick.play(context);
       }
-      if (quiet || (!note && due == null)) return;
-      final text = message ?? Strings.toastOwned;
+      if (!note && due == null) return;
+      final text = under != null
+          ? Strings.toastOwnedName(under)
+          : message ?? Strings.toastOwned;
       final stamp = due == null ? null : Strings.stampNumber(due);
       if (takeBack != null) {
         offer(text, StickyTint.spruce, takeBack, joints: joints, stamp: stamp);
@@ -322,14 +328,16 @@ void toggleMark(
       }, add: false);
     case Mark.wishlist:
       // On the mug page "I have this mug" takes it back.
-      if (!note || quiet) return;
+      if (!note) return;
       if (takeBack != null) {
         offer(Strings.toastWishlist, StickyTint.heart, takeBack);
         return;
       }
       StickyNoteToast.show(
         context,
-        message: Strings.toastWishlist,
+        message: under != null
+            ? Strings.toastWishlistName(under)
+            : Strings.toastWishlist,
         tint: StickyTint.heart,
       );
   }

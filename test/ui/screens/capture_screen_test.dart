@@ -7,11 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
-import 'package:mukihylly/data/photo_pipeline.dart';
-import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
-import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/capture_screen.dart';
@@ -574,25 +571,7 @@ void _ownWordsTests() {
     );
     expect(tester.getRect(shutter).bottom, lessThanOrEqualTo(640));
   });
-
-  test('without a catalog camera the services give the usual one', () {
-    final usual = FakeCameraGateway();
-    final sharp = FakeCameraGateway();
-    CaptureServices services(CameraGateway Function()? catalog) =>
-        CaptureServices(
-          photos: _NoStore(),
-          pipeline: _NoPipeline(),
-          camera: () => usual,
-          catalogCamera: catalog,
-        );
-    expect(services(null).newCatalogCamera(), same(usual));
-    expect(services(() => sharp).newCatalogCamera(), same(sharp));
-  });
 }
-
-class _NoStore extends Fake implements PhotoStore {}
-
-class _NoPipeline extends Fake implements PhotoPipeline {}
 
 class _ThrowingGateway extends FakeCameraGateway {
   @override

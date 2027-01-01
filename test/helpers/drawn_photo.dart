@@ -29,6 +29,7 @@ List<Rectangle<int>> _mug(int left) => [
 RgbaImage drawnPhoto({
   List<int> paper = const [232, 232, 228],
   List<int> mug = const [200, 40, 40],
+  List<int>? stripes,
   int left = 50,
 }) {
   final image = RgbaImage.blank(_w, _h);
@@ -37,7 +38,7 @@ RgbaImage drawnPhoto({
     _fill(image, part, mug);
   }
   // A print in the mug's colour turned over, so a white mug has one too.
-  final print = [for (final c in mug) c > 210 ? c : 255 - c];
+  final print = stripes ?? [for (final c in mug) c > 210 ? c : 255 - c];
   for (var x = left + 30; x < left + 120; x += 24) {
     _fill(image, Rectangle(x, 160, 12, 90), print);
   }
@@ -75,4 +76,22 @@ RgbaImage boxBlur(RgbaImage src, int radius, {bool vertical = true}) {
 
   final across = pass(src, 1, 0);
   return vertical ? pass(across, 0, 1) : across;
+}
+
+/// [src] with sensor noise of the given [sigma], the same on the three
+/// colours, the same every run.
+RgbaImage withNoise(RgbaImage src, [double sigma = 2]) {
+  final random = Random(1);
+  final out = RgbaImage.blank(src.width, src.height);
+  for (var p = 0; p < src.pixels.length; p += 4) {
+    final noise =
+        sigma *
+        sqrt(-2 * log(1 - random.nextDouble())) *
+        cos(2 * pi * random.nextDouble());
+    for (var c = 0; c < 3; c++) {
+      out.pixels[p + c] = (src.pixels[p + c] + noise).round().clamp(0, 255);
+    }
+    out.pixels[p + 3] = src.pixels[p + 3];
+  }
+  return out;
 }

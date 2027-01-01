@@ -77,6 +77,12 @@ abstract final class SharpnessLimits {
   /// judged: noise would decide.
   static const int minStep = 40;
 
+  /// A step to the neighbour smaller than this is no edge pixel. The flat
+  /// pixels beside a crisp edge hold only sensor noise (a sigma of 1 to 2.5),
+  /// and counted they make a sharp mug with stripes look blurred. 6 was enough
+  /// on drawn pictures with that noise, 4 was not.
+  static const int minPixelStep = 8;
+
   /// How far to each side of a pixel the span of its edge is measured.
   static const int reach = 6;
 
@@ -184,6 +190,8 @@ PhotoReport checkPhoto({
     return const PhotoReport(findings: [PhotoFinding.tooSmall]);
   }
   final findings = <PhotoFinding>{};
+  // As the desktop tool does: a transparent photo is a mug on white.
+  picture = _onWhite(picture);
 
   final dark = isTooDark(picture);
   if (dark) findings.add(PhotoFinding.tooDark);
@@ -211,12 +219,9 @@ PhotoReport checkPhoto({
   final background = fitBackground(picture);
   // In a busy picture the mean colour means little, so that is said first.
   if (background.busy) {
-    // A cut-off mug is in the edge band itself: one fault, one sentence.
-    if (!findings.contains(PhotoFinding.mugCutOff))
-      findings.add(PhotoFinding.backgroundBusy);
+    findings.add(PhotoFinding.backgroundBusy);
   } else if (background.dark) {
-    // In a dark photo the background is dark for the same reason.
-    if (!dark) findings.add(PhotoFinding.backgroundDark);
+    findings.add(PhotoFinding.backgroundDark);
   } else if (background.coloured) {
     findings.add(PhotoFinding.backgroundColoured);
   }
@@ -270,7 +275,7 @@ double? edgeSharpness(RgbaImage picture, {Rectangle<int>? region}) {
       final dx = (luma[i + 1] - luma[i]).abs();
       final dy = (luma[i + w] - luma[i]).abs();
       final step = max(dx, dy);
-      if (step == 0) continue;
+      if (step < SharpnessLimits.minPixelStep) continue;
       final axis = dx >= dy ? 0 : 1;
       along[axis][min(1000, step * 1000 ~/ span)]++;
       counts[axis]++;
@@ -317,6 +322,22 @@ Uint8List _window(Uint8List src, int w, int h, int Function(int, int) pick) {
     }
   }
   return out;
+}
+
+/// [picture] laid on white; itself when no pixel is transparent.
+RgbaImage _onWhite(RgbaImage picture) {
+  final src = picture.pixels;
+  Uint8List? out;
+  for (var p = 0; p < src.length; p += 4) {
+    final a = src[p + 3];
+    if (a == 255) continue;
+    out ??= Uint8List.fromList(src);
+    for (var c = 0; c < 3; c++) {
+      out[p + c] = (src[p + c] * a + 255 * (255 - a)) ~/ 255;
+    }
+    out[p + 3] = 255;
+  }
+  return out == null ? picture : RgbaImage(picture.width, picture.height, out);
 }
 
 int _luma(Uint8List px, int p) =>

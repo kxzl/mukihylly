@@ -57,6 +57,39 @@ void main() {
     expect(blurred.findings, [PhotoFinding.blurred]);
   });
 
+  group('with sensor noise', () {
+    const white = [250, 250, 250];
+    const blue = [40, 60, 120];
+    for (final sigma in const [1.0, 2.5]) {
+      test('of $sigma, sharp white mugs are not called blurred', () {
+        final striped = drawnPhoto(mug: white, stripes: blue);
+        final plain = drawnPhoto(mug: white);
+        // Wood grain: soft bands of a few levels.
+        final wood = drawnPhoto(paper: const [190, 160, 120], mug: white);
+        for (var p = 0; p < wood.pixels.length; p += 4) {
+          if (wood.pixels[p] != 190) continue;
+          final grain = (p ~/ 4 % wood.width) ~/ 7 % 3 * 6;
+          for (var c = 0; c < 3; c++) {
+            wood.pixels[p + c] -= grain;
+          }
+        }
+        for (final picture in [striped, plain, wood]) {
+          expect(
+            findings(withNoise(picture, sigma)),
+            isNot(contains(PhotoFinding.blurred)),
+            reason: '${check(withNoise(picture, sigma)).sharpness}',
+          );
+        }
+      });
+    }
+
+    test('a blur of sigma 3 is still caught', () {
+      // A box of radius 5 has a sigma of 3.2.
+      final picture = drawnPhoto(mug: white, stripes: blue);
+      expect(findings(withNoise(boxBlur(picture, 5))), [PhotoFinding.blurred]);
+    });
+  });
+
   test('a camera moved sideways is caught', () {
     expect(findings(boxBlur(drawnPhoto(), 8, vertical: false)), [
       PhotoFinding.blurred,
@@ -86,11 +119,24 @@ void main() {
     ]);
   });
 
-  test('a dim photo is too dark, and that is said once', () {
+  test('a black mug on a black cloth is told about both', () {
     final report = check(
-      drawnPhoto(paper: const [80, 78, 75], mug: const [30, 20, 20]),
+      drawnPhoto(paper: const [35, 35, 38], mug: const [80, 78, 75]),
     );
-    expect(report.findings, [PhotoFinding.tooDark]);
+    expect(report.findings, [
+      PhotoFinding.tooDark,
+      PhotoFinding.backgroundDark,
+    ]);
+  });
+
+  test('transparent pixels count as white', () {
+    final picture = drawnPhoto(paper: const [0, 0, 0]);
+    for (var p = 0; p < picture.pixels.length; p += 4) {
+      if (picture.pixels[p] == 0) picture.pixels[p + 3] = 0;
+    }
+    final report = check(picture);
+    expect(report.findings, isEmpty);
+    expect(report.background!.red, closeTo(255, 0.5));
   });
 
   test('a black table under a white mug is a dark background, not a dark '
@@ -121,10 +167,11 @@ void main() {
     expect(findings(picture), [PhotoFinding.backgroundBusy]);
   });
 
-  test('a mug cut off by the frame', () {
+  test('a mug cut off by the frame does not hide the busy edge', () {
     final cut = drawnCutout(left: 0);
     expect(borderShare(cut), greaterThan(PhotoCheckLimits.maxBorderShare));
     expect(findings(drawnPhoto(left: 0), cutout: cut), [
+      PhotoFinding.backgroundBusy,
       PhotoFinding.mugCutOff,
     ]);
   });

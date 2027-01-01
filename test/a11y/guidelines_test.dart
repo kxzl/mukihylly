@@ -10,10 +10,12 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/feedback_screen.dart';
 
 import '../helpers/a11y.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_catalog.dart';
+import '../helpers/fake_outbox.dart';
 import '../helpers/fake_pack.dart';
 
 /// Screens whose pixel contrast check is off on Linux, in light at Normal.
@@ -28,6 +30,17 @@ void main() {
   // The build with sponsoring, whatever the define says.
   setUp(() => AppConfig.debugSponsors = true);
   tearDown(() => AppConfig.debugSponsors = null);
+
+  // A build with the feedback form, on a fake outbox.
+  setUp(() {
+    AppConfig.debugRelayUrl = Uri.parse('https://relay.example');
+    FeedbackScreen.debugOutbox = FakeOutbox();
+    answerPhoneModel();
+  });
+  tearDown(() {
+    AppConfig.debugRelayUrl = null;
+    FeedbackScreen.debugOutbox = null;
+  });
 
   setUpAll(loadBundledFonts);
 
@@ -44,6 +57,7 @@ void main() {
     'my mugs': AppRoutes.myMugs,
     'scenery': AppRoutes.scenery,
     'about': AppRoutes.about,
+    'feedback': AppRoutes.feedback,
     "what's new": AppRoutes.whatsNew,
     'sponsors': AppRoutes.sponsors,
     'new phone': AppRoutes.newPhone,

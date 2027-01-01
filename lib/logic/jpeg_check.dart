@@ -48,6 +48,11 @@ JpegCheck checkCleanJpeg(Uint8List file) {
 /// the end marker as the last two bytes. Everything else is refused: EXIF and
 /// XMP (APP1), a multi-picture index or gain map (APP2), APP13, comments, and
 /// any segment nobody asked for.
+///
+/// This proves which segments there are, not that what they hold is harmless:
+/// a colour profile, a table or the picture data could carry anything. The
+/// promise that nothing hidden leaves rests on `CleanPhoto.kt`, which encodes
+/// the file from a new bitmap.
 JpegCheck checkJpegMarkers(Uint8List file) {
   final length = file.length;
   if (length < 2 || file[0] != 0xff || file[1] != _soi) {

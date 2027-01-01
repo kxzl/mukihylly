@@ -23,7 +23,12 @@ class _LockedStore extends CollectionStore {
 }
 
 void main() {
-  for (final route in [AppRoutes.find, AppRoutes.missing, AppRoutes.overview]) {
+  for (final route in [
+    AppRoutes.find,
+    AppRoutes.missing,
+    AppRoutes.overview,
+    AppRoutes.mug(sampleCatalog().mugs.first.id),
+  ]) {
     testWidgets('$route says the mugs could not be read', (tester) async {
       tester.view
         ..physicalSize = const Size(400, 1600)
@@ -37,16 +42,16 @@ void main() {
           collection: store,
         ),
       );
-      tester
-          .state<NavigatorState>(find.byType(Navigator))
-          .pushReplacementNamed(route);
+      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route);
       await tester.pumpAndSettle();
 
+      // The mug page says nothing either way; its buttons say why.
       expect(
         find.text(Strings.collectionLocked(moveFailed: false)),
-        findsOneWidget,
+        route.startsWith(AppRoutes.mug('')) ? findsNothing : findsOneWidget,
       );
       expect(find.text(Strings.youDoNotHaveIt), findsNothing);
+      expect(find.text(Strings.notHaveMug), findsNothing);
       expect(find.byType(OverviewTiles), findsNothing);
       expect(find.byType(SeriesRow), findsNothing);
     });

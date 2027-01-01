@@ -42,7 +42,13 @@ class FindScreen extends StatefulWidget {
 }
 
 /// What a row's mug was before the taps here, and what they made of it.
-typedef _Change = ({CollectionEntry? before, CollectionEntry after, Mark mark});
+// [removed] is the entry whose removal was still on offer at the first tap.
+typedef _Change = ({
+  CollectionEntry? before,
+  CollectionEntry? removed,
+  CollectionEntry after,
+  Mark mark,
+});
 
 class _FindScreenState extends State<FindScreen> {
   final TextEditingController _text = TextEditingController();
@@ -86,16 +92,23 @@ class _FindScreenState extends State<FindScreen> {
     final current = store.value.entryOf(mug.id);
     // What was here before the taps, unless the mug was changed elsewhere
     // since: then Undo must not take that away.
-    final before = earlier != null && identical(earlier.after, current)
-        ? earlier.before
-        : current;
+    final again = earlier != null && identical(earlier.after, current);
+    final before = again ? earlier.before : current;
+    // A mug whose removal is still on offer comes back with the mark, so
+    // Undo must give that entry back.
+    final removed = again ? earlier.removed : removedByNote(store, mug.id);
     toggleMark(context, mug.id, mark);
     final after = store.value.entryOf(mug.id);
     // Nothing changed (a session that saves nothing): nothing to undo.
     if (after == null || identical(after, current)) return;
     setState(() {
       _undone.remove(mug.id);
-      _changes[mug.id] = (before: before, after: after, mark: mark);
+      _changes[mug.id] = (
+        before: before,
+        removed: removed,
+        after: after,
+        mark: mark,
+      );
     });
   }
 
@@ -104,7 +117,7 @@ class _FindScreenState extends State<FindScreen> {
     if (change == null) return;
     final store = CollectionScope.storeOf(context);
     store.unmark(mug.id);
-    final before = change.before;
+    final before = change.before ?? change.removed;
     if (before != null) store.restore(mug.id, before);
     setState(() => _undone.add(mug.id));
   }

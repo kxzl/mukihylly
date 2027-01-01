@@ -242,7 +242,10 @@ void toggleMark(
       : () {
           if (!identical(store.value.entryOf(mugId), after)) return;
           store.unmark(mugId);
-          if (before != null) store.restore(mugId, before);
+          // A mug marked again while its removal was on offer gets that
+          // entry back: taking the add back must not lose note or photo.
+          final back = before ?? mine?.removed;
+          if (back != null) store.restore(mugId, back);
         };
   // While an Undo is on offer, a slip that only confirms is left out.
   final quiet = takeBack == null && StickyNoteToast.isKeeping(context);

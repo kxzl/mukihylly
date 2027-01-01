@@ -90,4 +90,36 @@ void main() {
       expect(store.value.ownedIds.toSet(), {'h0', 'h1', 'h6', 'h7'});
     },
   );
+
+  for (final removed in [
+    _wish(note: 'from mum'),
+    _own(note: 'from mum', photo: 'photos/h1.png'),
+  ]) {
+    testWidgets('remove, add again, Undo the add: nothing of it is lost '
+        '(${removed.mark.name})', (tester) async {
+      final store = await _open(tester, {
+        'h1': removed,
+      }, route: AppRoutes.series(harbour));
+      removeMark(tester.element(find.byType(Text).first), 'h1');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(Strings.photoRemoveConfirm));
+      await _tap(tester, _key('h1'));
+      await _tap(tester, _key('card-have'));
+      await _undo(tester);
+      expect(store.value.entryOf('h1'), removed);
+    });
+  }
+
+  testWidgets('Find: remove, add again, Undo keeps the note', (tester) async {
+    final removed = _wish(note: 'from mum');
+    final store = await _open(tester, {'h1': removed}, route: AppRoutes.find);
+    await tester.enterText(find.byType(EditableText), 'Rope and Anchor');
+    await tester.pumpAndSettle();
+    removeMark(tester.element(find.byType(EditableText)), 'h1');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(Strings.photoRemoveConfirm));
+    await _tap(tester, _key('have-h1'));
+    await _tap(tester, _key('undo-h1'));
+    expect(store.value.entryOf('h1'), removed);
+  });
 }

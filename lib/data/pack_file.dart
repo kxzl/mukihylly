@@ -13,9 +13,6 @@ import 'dart:typed_data';
 // An image pack entry whose picture is a collector's own photo carries
 // `"credit":"<name>"` (`PackEntry.credit`): the name is part of the pack, so it
 // cannot end up under another picture.
-// An image pack entry whose picture is a collector's own photo carries
-// `"credit":"<name>"` (`PackEntry.credit`): the name is part of the pack, so it
-// cannot end up under another picture.
 // The image pack and the backup file both use it. Plain `dart:io` only.
 
 const List<int> _magic = [0x4d, 0x4b, 0x48, 0x50]; // MKHP

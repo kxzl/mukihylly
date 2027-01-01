@@ -106,6 +106,55 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the name comes from the pack on the phone', (tester) async {
+    final temp = Directory.systemTemp.createTempSync('credit');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final probe = PackProbe(temp);
+    addTearDown(probe.dispose);
+    await tester.runAsync(() async {
+      await writePack(temp, [1, 2], credits: {1: 'Test Person'});
+      probe.install();
+      while (!probe.images.active) {
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+      }
+    });
+    final store = fakeCollection();
+    addTearDown(store.dispose);
+    Future<void> open(String image) async {
+      await tester.pumpWidget(
+        MukihyllyApp(
+          key: UniqueKey(),
+          repository: fakeRepository(
+            catalog: Catalog.fromJson({
+              'version': 1,
+              'mugs': [
+                {
+                  'id': 'alpha',
+                  'name': 'Alpha Mug',
+                  'image': image,
+                  'photo_credit': 'Test Person',
+                },
+              ],
+            }),
+          ),
+          collection: store,
+          images: probe.images,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushReplacementNamed(AppRoutes.mug('alpha'));
+      await tester.pumpAndSettle();
+      await settleImages(tester);
+    }
+
+    await open('m1.webp');
+    expect(find.text(Strings.photoCreditName('Test Person')), findsOneWidget);
+    // The same catalog name, over an entry that carries none.
+    await open('m2.webp');
+    expect(_line, findsNothing);
+  });
+
   testWidgets('a photographer with no name is "a collector"', (tester) async {
     await _pump(tester, '', language: 'nb');
     expect(

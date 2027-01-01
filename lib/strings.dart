@@ -1682,6 +1682,10 @@ abstract final class Strings {
     });
   }
 
+  /// What a screen reader says for a zoom button, with [zoomTimes].
+  static String zoomSpoken(String times) =>
+      _f('zoomSpoken', 'Zoom {times}', {'times': times});
+
   /// Label of the round shutter button.
   static String get captureShutter => _t('captureShutter', 'Take photo');
 

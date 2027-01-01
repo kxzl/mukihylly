@@ -41,6 +41,8 @@ class _HostState extends State<_Host> {
               final value = await Navigator.of(context).push<String>(
                 MaterialPageRoute(
                   builder: (_) => CaptureScreen(
+                    openingText: Strings.captureOpening,
+                    hintText: Strings.captureHint,
                     gateway: widget.gateway,
                     diagnostics: widget.diagnostics,
                   ),
@@ -249,7 +251,11 @@ void main() {
     unawaited(
       nav.currentState!.push(
         MaterialPageRoute<String>(
-          builder: (_) => CaptureScreen(gateway: camera),
+          builder: (_) => CaptureScreen(
+            gateway: camera,
+            openingText: Strings.captureOpening,
+            hintText: Strings.captureHint,
+          ),
         ),
       ),
     );
@@ -462,7 +468,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: CaptureScreen(gateway: camera),
+        home: CaptureScreen(
+          gateway: camera,
+          openingText: Strings.captureOpening,
+          hintText: Strings.captureHint,
+        ),
       ),
     );
     await tester.pump();
@@ -517,7 +527,11 @@ void _ownWordsTests() {
     final camera = FakeCameraGateway(maxZoom: 8)..zoom = 2;
     await tester.pumpWidget(_sendPage(camera));
     await tester.pumpAndSettle();
-    bool chosen(Finder f) => tester.widget<PencilChip>(f).selected;
+    bool chosen(Finder f) => tester
+        .widget<PencilChip>(
+          find.descendant(of: f, matching: find.byType(PencilChip)),
+        )
+        .selected;
     expect(find.text('1x'), findsOneWidget);
     expect(find.text('2x'), findsOneWidget);
     expect((chosen(_once), chosen(_twice)), (false, true));
@@ -529,6 +543,27 @@ void _ownWordsTests() {
     await tester.pumpAndSettle();
     expect(camera.zooms, [1, 2]);
     expect((chosen(_once), chosen(_twice)), (false, true));
+  });
+
+  testWidgets('a screen reader hears the word zoom, and which is in use', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 8)..zoom = 2));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(_twice),
+      matchesSemantics(
+        label: 'Zoom 2x',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasSelectedState: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    handle.dispose();
   });
 
   testWidgets('a camera that stops short of 2x offers what it has', (

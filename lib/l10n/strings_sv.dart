@@ -387,6 +387,7 @@ const Map<String, String> stringsSv = {
   'captureOpening': 'Startar kameran. Fotot stannar på din telefon.',
   'captureHint': 'Vänd motivet mot kameran, med handtaget åt höger.',
   'zoomTimes': '{times}x',
+  'zoomSpoken': 'Zoom {times}',
   'captureShutter': 'Ta foto',
   'captureClose': 'Stäng',
   'capturePermissionDenied': 'Kameran är avstängd för den här appen. Slå på den i telefonens inställningar för att ta ett foto.',

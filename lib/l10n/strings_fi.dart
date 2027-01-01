@@ -381,6 +381,7 @@ const Map<String, String> stringsFi = {
   'captureOpening': 'Käynnistetään kamera. Kuva pysyy puhelimessasi.',
   'captureHint': 'Käännä mukin kuva kameraan päin ja kahva oikealle.',
   'zoomTimes': '{times}x',
+  'zoomSpoken': 'Zoomaus {times}',
   'captureShutter': 'Ota kuva',
   'captureClose': 'Sulje',
   'capturePermissionDenied': 'Sovelluksella ei ole lupaa käyttää kameraa. Anna lupa puhelimen asetuksissa, niin voit ottaa kuvan.',

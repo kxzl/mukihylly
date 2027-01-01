@@ -31,20 +31,19 @@ class CaptureScreen extends StatefulWidget {
   const CaptureScreen({
     super.key,
     required this.gateway,
+    required this.openingText,
+    required this.hintText,
     this.diagnostics,
     this.pickPhoto,
     this.discardPhoto,
-    this.openingText,
-    this.hintText,
     this.zoomChoice = false,
-  }) : assert((pickPhoto == null) == (discardPhoto == null)),
-       assert((openingText == null) == (hintText == null));
+  }) : assert((pickPhoto == null) == (discardPhoto == null));
 
-  /// The words while the camera starts and under the outline, both or neither.
-  /// A page that sends the photo must give them: the default opening text
-  /// says that the photo stays on the phone.
-  final String? openingText;
-  final String? hintText;
+  /// The words while the camera starts and under the outline. No default:
+  /// [Strings.captureOpening] says that the photo stays on the phone, which a
+  /// page that sends it must not say.
+  final String openingText;
+  final String hintText;
 
   /// Shows a 1x and a 2x button when the camera can zoom.
   final bool zoomChoice;
@@ -145,12 +144,12 @@ class _CaptureScreenState extends State<CaptureScreen>
       spacing: AppSpacing.s,
       children: [
         for (final (index, level) in [1.0, close].indexed)
-          PencilChip(
+          _ZoomChip(
             key: ValueKey('capture-zoom-$index'),
             index: index,
-            label: Strings.zoomTimes(level),
+            level: level,
             selected: (gateway.zoom >= (1 + close) / 2) == (index == 1),
-            onSelected: busy ? null : (_) => _zoom(level),
+            onTap: busy ? null : () => _zoom(level),
           ),
       ],
     );
@@ -190,7 +189,7 @@ class _CaptureScreenState extends State<CaptureScreen>
         onShoot: _shoot,
         onClose: _close,
         zoom: _zoomButtons(),
-        hint: widget.hintText ?? Strings.captureHint,
+        hint: widget.hintText,
       ),
     };
     return CameraBars(
@@ -214,6 +213,41 @@ class _CaptureScreenState extends State<CaptureScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A zoom button. It shows "2x"; a screen reader also says the word zoom.
+class _ZoomChip extends StatelessWidget {
+  const _ZoomChip({
+    super.key,
+    required this.index,
+    required this.level,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int index;
+  final double level;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final times = Strings.zoomTimes(level);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      label: Strings.zoomSpoken(times),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PencilChip(
+        index: index,
+        label: times,
+        selected: selected,
+        onSelected: onTap == null ? null : (_) => onTap!(),
       ),
     );
   }

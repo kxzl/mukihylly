@@ -45,7 +45,9 @@ enum BookCrease {
 
 /// What a piece on a book page can read from its page ([BookPage.of]).
 abstract class BookPageState {
-  /// The page's list offset, clamped to 0 .. `SceneDiorama.maxScroll`.
+  /// How far the stage has scrolled: the page's list offset, from 0 up to
+  /// where the floor sheet reaches the header band (and at most
+  /// `SceneDiorama.maxScroll`).
   ValueListenable<double> get scroll;
 
   /// 0 flat .. 1 standing: drives every [StandUp] of the page.
@@ -97,8 +99,10 @@ abstract interface class StandsUpWhileMoving {}
 ///
 /// Scroll: the floor sheet moves with the list and slides up over the stage
 /// until it reaches the header band, its edge casting a flat shadow up; the wall moves at
-/// `BookTokens.parallaxWall`, the wall props at `parallaxMid`. Reduced motion:
-/// no parallax and no stand-up.
+/// `BookTokens.parallaxWall`, the wall props at `parallaxMid`. The stage stops
+/// when the floor stops: a piece that went on alone would lift off the floor
+/// and out of the picture's frame. Reduced motion: no parallax and no
+/// stand-up.
 ///
 /// Without a scene session above it (a widget test, the gallery) the wall is
 /// a flat panel of the scene fallback colour.
@@ -213,6 +217,9 @@ class _BookPageState extends State<BookPage>
     SceneDiorama.clampScroll(BookPreview.scroll),
   );
 
+  /// [_scroll] as the stage sees it: it stops where the floor sheet does.
+  late final ValueNotifier<double> _stage = ValueNotifier(_scroll.value);
+
   /// The paper lift at the end of the scroll: it only repaints the floor
   /// sheet and moves the list's transform.
   late final PaperLift _lift = PaperLift(this);
@@ -285,7 +292,7 @@ class _BookPageState extends State<BookPage>
   int _seenTurn = -1;
 
   @override
-  ValueListenable<double> get scroll => _scroll;
+  ValueListenable<double> get scroll => _stage;
 
   @override
   Animation<double> get stand => _fold ?? _driver?.stand ?? _ownStand;
@@ -302,7 +309,7 @@ class _BookPageState extends State<BookPage>
   Animation<double> get gagAnimation => _driver?.gag ?? _ownGag;
 
   @override
-  double get floorTop => _crease - _scroll.value;
+  double get floorTop => _crease - _stage.value;
 
   @override
   double get bandBottom => _band;
@@ -327,7 +334,7 @@ class _BookPageState extends State<BookPage>
     final shown = TickerMode.valuesOf(context).enabled;
     if (shown && (!_shown || !_started)) {
       context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
-          _scroll.value;
+          _stage.value;
     }
     _shown = shown;
     final route = ModalRoute.of(context);
@@ -411,8 +418,14 @@ class _BookPageState extends State<BookPage>
     if (!_controller.hasClients) return;
     final at = SceneDiorama.clampScroll(_controller.position.pixels);
     _scroll.value = at;
-    context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll = at;
+    _moveStage();
+    context.getInheritedWidgetOfExactType<SceneScope>()?.session.scroll =
+        _stage.value;
   }
+
+  /// The floor has `_crease - _band` to rise before it stops at the band.
+  void _moveStage() =>
+      _stage.value = math.min(_scroll.value, math.max(0.0, _crease - _band));
 
   /// Reads the header and the tabs after layout; a header of another height
   /// rebuilds the page once. A box that is marked for layout again by now
@@ -475,6 +488,7 @@ class _BookPageState extends State<BookPage>
     _dropFold();
     _controller.dispose();
     _scroll.dispose();
+    _stage.dispose();
     _own.dispose();
     _lift.dispose();
     _pull.dispose();
@@ -507,7 +521,7 @@ class _BookPageState extends State<BookPage>
     // It also ends at the keyboard: a field is brought into view only if the
     // list's own foot is above the keys.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final scroll = reduced ? null : _scroll;
+    final scroll = reduced ? null : _stage;
     final body = LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -531,6 +545,11 @@ class _BookPageState extends State<BookPage>
             : math.max(rest, widget.crease.fraction * size.height);
         _crease = crease;
         _band = band;
+        // The floor's room may have changed under a scrolled page (the header
+        // measured, the phone turned). Not during the build.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _moveStage();
+        });
         // The wall panel inside the stage box (the page from its top to the
         // crease). The wall, the strips and the front all lay out at the full
         // page width and only clip to the panel: that is the width

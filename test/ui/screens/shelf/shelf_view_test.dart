@@ -487,8 +487,8 @@ void main() {
       final last = tester.getRect(find.byType(ShelfMug).last);
       expect(ghost.left, greaterThanOrEqualTo(last.right));
       expect(ghost.bottom, closeTo(last.bottom, 14));
-      // The same words as the button above the shelf.
-      expect(find.text(Strings.addLabel), findsNWidgets(2));
+      // Its name is the only "Add a mug" on the page.
+      expect(find.text(Strings.addLabel), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(GhostMug),
@@ -524,7 +524,7 @@ void main() {
       expect(find.text(Strings.addFirstTitle), findsOneWidget);
       expect(find.byType(PencilPlank), findsOneWidget);
       expect(find.byType(ShelfMug), findsNothing);
-      expect(find.byKey(const ValueKey('shelf-add')), findsNothing);
+      expect(find.byKey(const ValueKey('shelf-camera')), findsNothing);
       expect(find.byKey(const ValueKey('shelf-find')), findsNothing);
       await tester.tap(find.text(Strings.addListTitle));
       await tester.pumpAndSettle();

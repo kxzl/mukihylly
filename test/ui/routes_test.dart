@@ -71,6 +71,7 @@ void main() {
         AppRoutes.scenery: Strings.sceneryTitle,
         AppRoutes.sponsors: Strings.sponsorsTitle,
         AppRoutes.about: Strings.aboutTitle,
+        AppRoutes.whatsNew: Strings.whatsNewTitle,
         AppRoutes.mug(firstMug.id): firstMug.name,
       };
       for (final MapEntry(key: route, value: title) in routes.entries) {
@@ -179,6 +180,11 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
+      // Tall enough that the Look line of Settings is built.
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
       // The strip is the way to Overview: no second button for it.
       expect(find.byTooltip(Strings.navOverview), findsNothing);
 

@@ -239,13 +239,13 @@ Book map:
 
 | Screen | The page | Stands up | Printed |
 |---|---|---|---|
-| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | "Add a mug" and "Find a mug" (pinned), mug names (16 dp) under each step |
+| Home, Shelf | Tall wall (crease at 36 % of the height) | Wall, strips, V-fold steps, die-cut mugs, the newest mug's steam | "Camera" and "Find a mug" (pinned), mug names (16 dp) under each step |
 | Missing | Low wall (21 %) | Mugs on small tabs, heart discs, the chosen filter | "Find a mug", "Show only...", names, meta, dotted rules |
 | Overview | Short wall | Worth on a price tag, series as mini steps of mug pictures (76 dp) | Counts in hand lettering, a ruled table |
 | Mug detail | The big spread (crease at 51 %) | Big mug, two frame trees (none when the scene is `open`), critter | The state as a sentence, verb buttons, How many, the worth slip, the note, facts |
 | Settings and its pages, About, Say thanks, My photo | Low wall (21 %), endpaper print | A small doodle per contents line, chosen options | Lines and rows split by rules |
 | Scenery | Low wall | The chosen scene's plate | Other plates as tipped-in prints with paper corners |
-| Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The heading and the two add buttons |
+| Empty shelf | Tall wall | One step, a sleepy cat, the ghost mug and a sleepy dog | The heading, the add buttons and the pictures offer |
 | Dialogs | A flap that unfolds down from a crease over a flat scrim | The flap (from a snapshot) | Question and buttons on the flap |
 | Toasts | A paper slip that rises out of the page stack; 4 s, or 10 s with Undo (no time limit while a screen reader is on) | The slip, Undo as a small tab | The message |
 
@@ -425,8 +425,8 @@ one element. In dark mode the settings notes are warm dimmed tints: `#5E4417`, `
   bare icons with `inkSoft` labels. Each slot is at least 48 dp; a label wraps to two lines and the strip grows. Day
   and evening have their own set of colours. The strip is the only torn edge in the app; cards keep their scissor
   cut (`BookTabs`, `TornStripPainter`, `StickerDiscPainter`).
-- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the shelf adds with its "Add a mug" button and with
-  the ghost mug, and the header has no button on the left. Pages keep no extra room at their foot.
+- **Ghost mug** (owner, 2026-12-21). There is no floating scan button: the shelf adds with its "Camera" and "Find a mug"
+  buttons and with the ghost mug, and the header has no button on the left. Pages keep no extra room at their foot.
   The ghost mug (`GhostMug`) is the last spot of the shelf, after the last mug (a new step of its own when the
   last step is full): a faint dotted pencil outline of a mug with a plus on it, in the cell of a shelf mug, with
   "Add a mug" printed under it where a name goes. It reads as room for one more. A tap opens a note flap with two big
@@ -516,7 +516,8 @@ No doodle borders, corners or dividers.
 - Overview series rows: one picture per mug of the series on a plank, 76 dp (three to a row on a phone), the mug's own
   picture (the user's photo of an owned mug, else the pack picture, drawn like a shelf cut-out), greyed while the mug is
   not owned. A mug with no picture keeps the pencil mug (filled when owned, the outline when not).
-- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and above it the heading "Add your first mug" with the buttons "Show a mug to the camera" and "Find by name".
+- Empty shelf: one step, a sleepy cat and a sleepy dog curled on it (a tap wakes either) with the ghost mug between them, and above it the heading "Add your first mug" with the buttons "Show a mug to the camera" and "Find by name". The pictures offer stands under the buttons while the mugs are drawings; the same panel is at the top of Missing.
+- The question about the pictures ("Mug pictures too?") is a note dialog: a red "Get the pictures, {size}" and a white "Not now", asked once (SPEC, "Getting downloads").
 
 ## 10. Motion
 

@@ -35,6 +35,7 @@ void main() {
     'Scenery': AppRoutes.scenery,
     'Sponsors': AppRoutes.sponsors,
     'About': AppRoutes.about,
+    "What's new": AppRoutes.whatsNew,
     'Mug detail': AppRoutes.mug('vd-1991-lantern'),
   };
 

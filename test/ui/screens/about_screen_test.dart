@@ -163,7 +163,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(Strings.aboutLicenses), findsOneWidget);
-    expect(find.byType(PencilButton), findsNWidgets(4));
+    expect(find.byType(PencilButton), findsNWidgets(5));
     expect(tester.takeException(), isNull);
   });
 

@@ -44,6 +44,7 @@ void main() {
     'my mugs': AppRoutes.myMugs,
     'scenery': AppRoutes.scenery,
     'about': AppRoutes.about,
+    "what's new": AppRoutes.whatsNew,
     'sponsors': AppRoutes.sponsors,
     'new phone': AppRoutes.newPhone,
   };

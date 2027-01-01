@@ -17,6 +17,8 @@ typedef _Change = ({
   String mugId,
   // What a removal took away, or null for another change.
   CollectionEntry? removed,
+  // A mug put on the shelf or the wishlist: only the newest is on offer.
+  bool add,
   // What the slip says when this is its only change.
   String message,
   List<String>? joints,
@@ -162,6 +164,7 @@ void _removeNow(BuildContext context, CollectionStore store, String mugId) {
     (
       mugId: mugId,
       removed: old,
+      add: false,
       message: old.mark == Mark.owned
           ? Strings.toastRemovedOwned
           : Strings.toastRemovedWishlist,
@@ -247,13 +250,17 @@ void toggleMark(
     String text,
     StickyTint tint,
     VoidCallback back, {
+    bool add = true,
     List<String>? joints,
     String? stamp,
   }) => _offer(context, store, [
-    ..._without(_offered(store), mugId),
+    // A new add takes the place of the one before it, so filling in a series
+    // never piles up into one Undo. Removals and moves stay.
+    ..._without(_offered(store), mugId).where((c) => !(add && c.add)),
     (
       mugId: mugId,
       removed: null,
+      add: add,
       message: text,
       joints: joints,
       tint: tint,
@@ -299,7 +306,7 @@ void toggleMark(
         if (store.value.markOf(mugId) == Mark.wishlist) {
           store.mark(mugId, Mark.owned);
         }
-      });
+      }, add: false);
     case Mark.wishlist:
       // On the mug page "I have this mug" takes it back.
       if (!note || quiet) return;

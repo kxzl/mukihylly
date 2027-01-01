@@ -1601,7 +1601,7 @@ abstract final class Strings {
   /// The slip whose one Undo takes back several changes (2 or more).
   static String undoChanges(int count) => _f(
     'undoChanges',
-    'Undo takes back your last {count} changes.',
+    'Undo takes back {count} changes.',
     {'count': '$count'},
   );
 

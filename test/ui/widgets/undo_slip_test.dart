@@ -1,0 +1,93 @@
+// The one Undo slip of lists and menus: what joins it, and what it takes back.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
+import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/widgets/toggle_mark.dart';
+
+import '../../helpers/fake_catalog.dart';
+import '../../helpers/series_catalog.dart';
+
+final _day = DateTime(2026, 12, 1);
+CollectionEntry _own({String? note, String? photo}) =>
+    CollectionEntry(mark: Mark.owned, added: _day, note: note, photo: photo);
+CollectionEntry _wish({String? note}) =>
+    CollectionEntry(mark: Mark.wishlist, added: _day, note: note);
+
+Future<CollectionStore> _open(
+  WidgetTester tester,
+  Map<String, CollectionEntry> entries, {
+  String? route,
+  Size size = const Size(400, 900),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = fakeCollection(entries: entries);
+  await tester.pumpWidget(
+    MukihyllyApp(
+      repository: fakeRepository(catalog: seriesCatalog(12)),
+      collection: store,
+    ),
+  );
+  if (route != null) {
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route);
+  }
+  await tester.pumpAndSettle();
+  return store;
+}
+
+Finder _key(String key) => find.byKey(ValueKey(key));
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _undo(WidgetTester tester) async {
+  await tester.tap(find.text(Strings.undo));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('filling in a series: one Undo takes back the last add only', (
+    tester,
+  ) async {
+    final store = await _open(tester, {}, route: AppRoutes.series(harbour));
+    for (var i = 0; i < 5; i++) {
+      await _tap(tester, _key('h$i'));
+      await _tap(tester, _key('card-have'));
+      await tester.pump(const Duration(seconds: 3));
+    }
+    await _undo(tester);
+    expect(store.value.ownedIds.toSet(), {'h0', 'h1', 'h2', 'h3'});
+  });
+
+  testWidgets(
+    'an add while removals are on offer joins them, one add at most',
+    (tester) async {
+      final store = await _open(tester, {
+        'h6': _own(),
+        'h7': _own(),
+      }, route: AppRoutes.series(harbour));
+      removeMark(tester.element(find.byType(Text).first), 'h6');
+      await tester.pumpAndSettle();
+      removeMark(tester.element(find.byType(Text).first), 'h7');
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await _tap(tester, _key('h$i'));
+        await _tap(tester, _key('card-have'));
+      }
+      expect(find.text(Strings.undoChanges(3)), findsOneWidget);
+      await _undo(tester);
+      expect(store.value.ownedIds.toSet(), {'h0', 'h1', 'h6', 'h7'});
+    },
+  );
+}

@@ -52,11 +52,11 @@ class PictureDecoder(private val worker: ExecutorService) {
         try {
             worker.execute {
                 try {
-                    val bitmap = when {
+                    val bitmap = if (path == null) {
                         // The app's own pictures, never HEIC.
-                        path == null -> decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes!!)), maxSide)
-                        boundsOf(path).outMimeType == HEIF -> decodeHeif(path, maxSide)
-                        else -> decode(ImageDecoder.createSource(File(path)), maxSide)
+                        decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes!!)), maxSide)
+                    } else {
+                        load(path, maxSide)
                     }
                     val answer: Any = try {
                         if (call.method == "png") png(bitmap) else rgba(bitmap)
@@ -85,12 +85,62 @@ class PictureDecoder(private val worker: ExecutorService) {
         }
     }
 
+    /**
+     * The file at [path], upright, its long side at most [maxSide]. Also what [CleanPhoto] starts from.
+     *
+     * With [ownColours] a HEIC is not asked for in sRGB: the bitmap keeps the colour space of the file and says so.
+     * Asking gives a Display P3 picture its own numbers labelled sRGB on Android 16, which looks pale. The caller
+     * has to draw such a bitmap into an sRGB one.
+     */
     @RequiresApi(Build.VERSION_CODES.P)
-    private fun decode(source: ImageDecoder.Source, maxSide: Int): Bitmap =
+    fun load(path: String, maxSide: Int, ownColours: Boolean = false): Bitmap = when {
+        boundsOf(path).outMimeType == HEIF -> decodeHeif(path, maxSide, ownColours)
+        else -> decode(ImageDecoder.createSource(File(path)), maxSide)
+    }
+
+    /**
+     * [load] for a phone before Android 9, which has no [ImageDecoder] and reads no HEIC. It turns the picture as
+     * the EXIF of a JPEG says.
+     */
+    fun loadOld(path: String, maxSide: Int): Bitmap {
+        val sampled = sampled(path, maxSide, BitmapFactory.Options())
+        val matrix = Matrix()
+        val scale = maxSide.toFloat() / maxOf(sampled.width, sampled.height)
+        if (scale < 1) matrix.postScale(scale, scale)
+        // First the turn, then the mirroring.
+        when (orientationOf(path)) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        }
+        return changed(sampled, matrix)
+    }
+
+    /** With a sample size that keeps the long side at [maxSide] or a little over. */
+    private fun sampled(path: String, maxSide: Int, options: BitmapFactory.Options): Bitmap {
+        val bounds = boundsOf(path)
+        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+        options.inSampleSize = 1
+        while (longSide / (options.inSampleSize * 2) >= maxSide) options.inSampleSize *= 2
+        return BitmapFactory.decodeFile(path, options) ?: throw IOException("No picture")
+    }
+
+    @RequiresApi(Build.VERSION_CODES.P)
+    private fun decode(source: ImageDecoder.Source, maxSide: Int, ownColours: Boolean = false): Bitmap =
         ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             // In memory the app can read, and in the colours the app's pictures have.
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+            if (!ownColours) decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
             val width = info.size.width
             val height = info.size.height
             val longSide = maxOf(width, height)
@@ -109,29 +159,24 @@ class PictureDecoder(private val worker: ExecutorService) {
      * on Android 16 it throws on some gain maps (HDR photos). Later versions need neither.
      */
     @RequiresApi(Build.VERSION_CODES.P)
-    private fun decodeHeif(path: String, maxSide: Int): Bitmap {
+    private fun decodeHeif(path: String, maxSide: Int, ownColours: Boolean): Bitmap {
         val source = ImageDecoder.createSource(File(path))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
-            return mirrored(decode(source, maxSide), orientationOf(path))
+            return mirrored(decode(source, maxSide, ownColours), orientationOf(path))
         }
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA) return decode(source, maxSide)
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA) return decode(source, maxSide, ownColours)
         return try {
-            decode(source, maxSide)
+            decode(source, maxSide, ownColours)
         } catch (e: IOException) {
-            mirrored(decodeWithFactory(path, maxSide), orientationOf(path))
+            mirrored(decodeWithFactory(path, maxSide, ownColours), orientationOf(path))
         }
     }
 
     /** With [BitmapFactory], which neither scales to a size nor turns the picture. */
-    private fun decodeWithFactory(path: String, maxSide: Int): Bitmap {
-        val bounds = boundsOf(path)
-        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
-        val options = BitmapFactory.Options().apply {
-            inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
-            inSampleSize = 1
-            while (longSide / (inSampleSize * 2) >= maxSide) inSampleSize *= 2
-        }
-        val sampled = BitmapFactory.decodeFile(path, options) ?: throw IOException("No picture")
+    private fun decodeWithFactory(path: String, maxSide: Int, ownColours: Boolean): Bitmap {
+        val options = BitmapFactory.Options()
+        if (!ownColours) options.inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+        val sampled = sampled(path, maxSide, options)
         val scale = maxSide.toFloat() / maxOf(sampled.width, sampled.height)
         val matrix = Matrix()
         if (scale < 1) matrix.postScale(scale, scale)

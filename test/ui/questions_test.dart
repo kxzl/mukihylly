@@ -50,6 +50,8 @@ void main() {
     'lib/ui/screens/series/missing_mug_card.dart',
     // The camera or the name.
     'lib/ui/widgets/add_mug.dart',
+    // Feedback by e-mail or on GitHub.
+    'lib/ui/widgets/feedback_dialog.dart',
   };
 
   test('every question says what its yes loses, and is on the list', () {

@@ -7,6 +7,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../widgets/feedback_dialog.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/link_block.dart';
 import 'thanks/text_card.dart';
@@ -51,6 +52,20 @@ class AboutScreen extends StatelessWidget {
               Strings.aboutParagraphs,
               strongFirst: true,
               doodle: PencilDoodleKind.letter,
+            ),
+            const SizedBox(height: AppSpacing.m),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PencilButton(
+                maxLines: null,
+                label: Strings.feedbackTitle,
+                onPressed: () => showFeedbackChoice(
+                  context,
+                  openUrl: openUrl,
+                  versionName: versionName,
+                  versionNumber: versionNumber,
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.m),
             LinkBlock(

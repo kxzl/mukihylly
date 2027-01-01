@@ -265,7 +265,11 @@ Made by the owner on 2026-12-03 unless noted.
 - **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
   trademark line, the mug picture line and the contact / report link (see Fan app safeguards), non-profit, free of ads,
   purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the
-  licence page. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
+  licence page.
+- **Send feedback** (owner, 2027-01-01): a line in Settings and a button on About ask "e-mail or GitHub" and open a
+  prefilled e-mail to the developer or a prefilled issue (form `something-wrong.yml`) in the user's own app. Filled in:
+  app version and build, Android version, phone maker and model, app language and text size, nothing else; a detail the
+  phone does not give is left out. The app itself sends nothing. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
   This notice names the rights holders because that is its purpose. It is the one interface text outside the catalog
   that may do so.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.

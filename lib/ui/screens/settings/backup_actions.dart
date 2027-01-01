@@ -208,7 +208,11 @@ Future<void> finishLatePick(BuildContext context) async {
 Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final service = BackupScope.of(context);
   if (service.busy) {
-    if (fetchingCopy.value) _waitForFetch(context);
+    if (fetchingCopy.value) {
+      _waitForFetch(context);
+    } else if (BackupScope.autoCopyOf(context).running) {
+      StickyNoteToast.show(context, message: Strings.copyBusy);
+    }
     return;
   }
   final store = service.store;

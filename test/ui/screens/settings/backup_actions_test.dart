@@ -141,14 +141,19 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
   bool sent = true,
   bool readOnly = false,
   bool onPhone = false,
+  BackupPreview? preview,
+  bool running = false,
+  Map<String, CollectionEntry>? mugs,
 }) async {
   tester.view.physicalSize = const Size(800, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final entries = {
-    'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
-    'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
-  };
+  final entries =
+      mugs ??
+      {
+        'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+        'b': CollectionEntry(mark: Mark.wishlist, added: DateTime(2026)),
+      };
   final store = readOnly ? _ReadOnlyStore() : fakeCollection(entries: entries);
   final backup = FakeBackup(
     store: store,
@@ -157,6 +162,9 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
     applyError: applyError,
     exportError: exportError,
     sent: sent,
+    preview:
+        preview ??
+        const BackupPreview(path: 'x.mkh', mugs: 12, owned: 9, photos: 3),
   );
   await tester.pumpWidget(
     MukihyllyApp(
@@ -164,7 +172,9 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
       collection: store,
       backup: backup,
       // "Save on this phone" shows where folder copy works.
-      autoCopy: onPhone
+      autoCopy: running
+          ? _RunningCopy(backup: backup, status: BackupStatus())
+          : onPhone
           ? AutoCopyService(
               backup: backup,
               status: BackupStatus(),
@@ -178,6 +188,18 @@ Future<(CollectionStore, FakeBackup)> pumpSettings(
       .pushNamed(AppRoutes.safe);
   await tester.pumpAndSettle();
   return (store, backup);
+}
+
+/// An automatic copy that is being written.
+class _RunningCopy extends AutoCopyService {
+  _RunningCopy({required super.backup, required super.status})
+    : super(platform: const ChannelFolderCopy());
+
+  @override
+  bool get running => true;
+
+  @override
+  Future<void> copyIfDue() async {}
 }
 
 /// A session that could not read the collection.

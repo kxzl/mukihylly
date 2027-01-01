@@ -15,6 +15,7 @@ import '../pencil/pencil.dart';
 import '../treat_scope.dart';
 import '../widgets/scene_thumb.dart';
 import '../widgets/sub_page.dart';
+import '../widgets/toggle_mark.dart';
 import 'scenery/scene_plate.dart';
 import 'scenery/tipped_print.dart';
 import 'settings/printed_panel.dart';
@@ -92,9 +93,10 @@ class SceneryScreen extends StatelessWidget {
                         ),
                       ],
                       value: settings.sceneStyle,
-                      onChanged: (v) => store.updateSettings(
-                        (s) => s.copyWith(sceneStyle: v),
-                      ),
+                      onChanged: (v) {
+                        if (refuseIfReadOnly(context, store)) return;
+                        store.updateSettings((s) => s.copyWith(sceneStyle: v));
+                      },
                     ),
                     const SizedBox(height: AppSpacing.s),
                     Text(
@@ -161,6 +163,7 @@ void _pick(
   AppSettings settings,
   String id,
 ) {
+  if (refuseIfReadOnly(context, store)) return;
   void change() => store.updateSettings((s) => s.copyWith(scenery: id));
   if ((replacedScenes[settings.scenery] ?? settings.scenery) == id) {
     change();

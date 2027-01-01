@@ -266,6 +266,8 @@ const Map<String, String> stringsSv = {
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Tryck på ”Ta foto” eller ”Galleri”.',
   'scanGalleryFailed': 'Galleriet kunde inte öppnas.',
+  'fetchingPhoto': 'Hämtar bilden...',
+  'photoStalled': 'Bilden kom inte fram. Kontrollera internet och försök igen.',
   'scanCutoutFailed':
       'Muggen kunde inte klippas ut ur den här bilden. Försök igen.',
   'scanHaveTitle': 'Du har redan {name}',

@@ -83,6 +83,9 @@ class FakeHost {
   /// Paths whose body is cut to half before it is sent.
   final Set<String> cutOff = {};
 
+  /// When set, the manifest is not answered before it completes.
+  Future<void>? hold;
+
   /// The `ETag` of the manifest. Change it when the manifest changes.
   String etag = '"m1"';
 
@@ -117,6 +120,7 @@ class FakeHost {
     final path = request.url.path;
     final match = request.headers['If-None-Match'];
     requests.add('GET $path${match == null ? '' : ' if-none-match=$match'}');
+    if (path.endsWith('manifest.json')) await hold;
     final failure = failing[path];
     final body = files[path];
     int status;

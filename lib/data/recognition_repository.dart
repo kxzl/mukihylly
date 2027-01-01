@@ -251,7 +251,7 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
           vectorsSha: before.vectorsSha,
           modelBytes: before.modelBytes,
           vectorsBytes: before.vectorsBytes,
-          error: _cancelled ? null : Strings.quickScanDownloadFailed,
+          errorText: _cancelled ? null : () => Strings.quickScanDownloadFailed,
           failure: _cancelled ? null : downloadFailureOf(e),
         ),
       );
@@ -326,7 +326,7 @@ class RecognitionRepository extends ValueNotifier<RecognitionState> {
       if (folder.existsSync()) await folder.delete(recursive: true);
       _set(const RecognitionState());
     } catch (_) {
-      _set(value.copyWith(error: Strings.quickScanRemoveFailed));
+      _set(value.copyWith(errorText: () => Strings.quickScanRemoveFailed));
     }
   }
 }

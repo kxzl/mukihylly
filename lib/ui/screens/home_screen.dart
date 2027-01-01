@@ -142,9 +142,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (next == _tab) return;
     setState(() {
       _back = _tab;
-      if (next == HomeTab.missing && wishlist) {
-        _wishlist = true;
-        _missingShortcuts++;
+      if (next == HomeTab.missing) {
+        // A line with the whole list takes back the filter that the wishlist
+        // line set earlier.
+        _wishlist = wishlist;
+        if (wishlist) _missingShortcuts++;
       }
       _tab = next;
     });

@@ -266,6 +266,8 @@ const Map<String, String> stringsNb = {
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Trykk på «Ta bilde» eller «Galleri».',
   'scanGalleryFailed': 'Galleriet kunne ikke åpnes.',
+  'fetchingPhoto': 'Henter bildet...',
+  'photoStalled': 'Bildet kom ikke fram. Sjekk internett og prøv igjen.',
   'scanCutoutFailed':
       'Kruset kunne ikke klippes ut fra dette bildet. Prøv igjen.',
   'scanHaveTitle': 'Du har allerede {name}',

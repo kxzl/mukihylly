@@ -36,6 +36,7 @@ import 'ui/catalog_refresh_scope.dart';
 import 'ui/capture_scope.dart';
 import 'ui/catalog_scope.dart';
 import 'ui/collection_scope.dart';
+import 'ui/motion/full_motion.dart';
 import 'ui/image_pack_scope.dart';
 import 'ui/scene_pack_scope.dart';
 import 'ui/recognition_files_scope.dart';
@@ -503,6 +504,8 @@ typedef _Look = ({
 /// motion. Android sets `disableAnimations`; iOS Reduce Motion sets only
 /// `reduceMotion`, so system honours either flag.
 Widget _withMotion(BuildContext context, MotionSetting motion, Widget? child) {
+  // The framework's animation clocks do not read MediaQuery.
+  FullMotion.force = motion == MotionSetting.full;
   if (child == null) return const SizedBox.shrink();
   final media = MediaQuery.of(context);
   final bool disable = switch (motion) {

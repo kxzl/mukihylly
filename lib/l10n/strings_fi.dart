@@ -263,6 +263,8 @@ const Map<String, String> stringsFi = {
   'scanLiveFailed':
       'Kameranäkymä ei käynnistynyt. Paina ”Ota kuva” tai ”Galleria”.',
   'scanGalleryFailed': 'Galleriaa ei voitu avata.',
+  'fetchingPhoto': 'Haetaan kuvaa...',
+  'photoStalled': 'Kuva ei saapunut. Tarkista nettiyhteys ja yritä uudelleen.',
   'scanCutoutFailed': 'Mukia ei voitu rajata tästä kuvasta. Yritä uudelleen.',
   'scanHaveTitle': 'Sinulla on jo {name}',
   'scanHaveBody': 'Lisätäänkö vielä yksi kappale?',

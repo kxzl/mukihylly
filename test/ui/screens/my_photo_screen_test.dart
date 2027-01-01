@@ -29,6 +29,7 @@ import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
 import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
@@ -261,6 +262,17 @@ Future<void> keepIt(WidgetTester tester, World world) async {
   await tester.pumpAndSettle();
 }
 
+/// An encoder that answers "no WebP" when the test says so.
+class _SlowEncoder extends PhotoEncoder {
+  final gate = Completer<void>();
+
+  @override
+  Future<Uint8List?> encodeWebp(Uint8List png) async {
+    await gate.future;
+    return null;
+  }
+}
+
 /// A segmenter whose cutout waits for the test to end it.
 class _StuckSegmenter extends FakeSegmenter {
   final Completer<Cutout> answer = Completer<Cutout>();
@@ -317,6 +329,32 @@ class _LockedStore extends CollectionStore {
 }
 
 void main() {
+  testWidgets('Back while the photo is saved closes only the photo page', (
+    tester,
+  ) async {
+    final encoder = _SlowEncoder();
+    final world = World(encoder: encoder);
+    await pumpDetail(tester, 'alpha', world: world);
+    await takePhoto(tester);
+    await tester.tap(keep);
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // The page still slides away when the save ends.
+    encoder.gate.complete();
+    await realUntil(
+      tester,
+      () => world.shots.every((f) => !f.existsSync()),
+      'the save to end',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MugDetailScreen), findsOneWidget);
+    expect(world.savedFiles(), contains('photos/alpha.png'));
+  });
+
   group('a session that saves nothing', () {
     for (final (name, button) in [
       ('add', add),

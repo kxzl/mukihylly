@@ -31,8 +31,8 @@ import kotlin.concurrent.thread
  * through the content resolver. Drive, Dropbox or Nextcloud apps upload the files themselves.
  *
  * "saveFile" is "Save on this phone": one file, written where the system's "save as" screen says. "openFile" is
- * "Bring a copy back": it answers with the address of the chosen file, and "copyIn" copies that into the cache. No
- * permission is kept for either.
+ * "Bring a copy back": it answers with the address of the chosen file, and "copyIn" copies that into the cache.
+ * "openPhoto" is the same for a picture. No permission is kept for any of them.
  *
  * Android may destroy the activity, and Dart with it, while one of these screens is open. The answer then comes to
  * a new activity with nobody waiting: it is kept in [late], and Dart asks for it with "takeLate" when it is up.
@@ -58,7 +58,9 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         when (call.method) {
             "pickFolder" -> pick(result)
             "saveFile" -> saveAs(call, result)
-            "openFile" -> open(result)
+            // Any file: Android does not know the extension of a copy.
+            "openFile" -> open("*/*", REQUEST_OPEN, result)
+            "openPhoto" -> open("image/*", REQUEST_PHOTO, result)
             "takeLate" -> takeLate(result)
             "stillAllowed", "list", "write", "delete", "release" -> background(call, result)
             "copyIn" -> fetch(call, result)
@@ -86,16 +88,15 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         }
     }
 
-    private fun open(result: MethodChannel.Result) {
+    private fun open(type: String, request: Int, result: MethodChannel.Result) {
         if (pending != null) {
             result.error("failed", "A picker is already open", null)
             return
         }
-        // Any file: Android does not know the extension of a copy.
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type)
         pending = result
         try {
-            activity.startActivityForResult(intent, REQUEST_OPEN)
+            activity.startActivityForResult(intent, request)
         } catch (e: Exception) { // no picker on this phone
             pending = null
             result.error("failed", "No file picker", null)
@@ -291,7 +292,7 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
 
     /** Called from [MainActivity.onActivityResult]. Returns true when the result was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_PICK && requestCode != REQUEST_SAVE && requestCode != REQUEST_OPEN) return false
+        if (requestCode !in setOf(REQUEST_PICK, REQUEST_SAVE, REQUEST_OPEN, REQUEST_PHOTO)) return false
         // Null when the activity was destroyed while the screen was open.
         val result = pending
         pending = null
@@ -306,6 +307,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
                 result != null -> result.success(uri?.toString())
                 uri != null -> late = mapOf("kind" to "open", "uri" to uri.toString())
             }
+            // Not kept for later: the page that asked for the photo is gone.
+            REQUEST_PHOTO -> result?.success(uri?.toString())
             else -> if (uri == null) result?.success(null) else picked(uri, result)
         }
         return true
@@ -386,8 +389,8 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
     }
 
     /**
-     * Copies the chosen file into a folder of its own in the cache and answers with its path. The folder is named as
-     * the file_selector plugin does, so picked_files.dart clears it.
+     * Copies the chosen file into a folder of its own in the cache, as "name", and answers with its path. The folder
+     * is named as the file_selector plugin does, so picked_files.dart clears it.
      *
      * A cloud provider may be slow or hang, so this has a thread of its own. After [STALL_MS] with no data (not a
      * limit on the whole time) the answer is the error "stalled" and the thread is left behind.
@@ -399,7 +402,7 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
             return
         }
         val folder = File(activity.cacheDir, UUID.randomUUID().toString())
-        val copy = File(folder, "copy.mkh")
+        val copy = File(folder, call.argument<String>("name") ?: "copy.mkh")
         val signal = CancellationSignal()
         // Set on the main thread only, by whoever answers first.
         var answered = false
@@ -550,6 +553,7 @@ class FolderCopy(private val activity: Activity, private val worker: ExecutorSer
         const val REQUEST_PICK = 4711
         const val REQUEST_SAVE = 4712
         const val REQUEST_OPEN = 4713
+        const val REQUEST_PHOTO = 4714
         private const val STATE_SAVE_PATH = "folder_copy_save_path"
 
         /** In the cache: what a replaced document held, while it is written. */

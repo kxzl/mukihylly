@@ -62,10 +62,15 @@ class _PetCritterState extends State<PetCritter> with TickerProviderStateMixin {
     duration: Duration(milliseconds: _move.length),
   );
   late final AnimationController _dip = AnimationController(vsync: this);
-  late final AnimationController _flight = AnimationController(vsync: this)
-    ..addStatusListener((status) {
-      if (status == AnimationStatus.completed) _landedHome();
-    });
+  // Keeps its length with Remove animations on: the plan of reduced motion is
+  // already still, and its stay on the mug must not flash past.
+  late final AnimationController _flight =
+      AnimationController(
+        vsync: this,
+        animationBehavior: AnimationBehavior.preserve,
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _landedHome();
+      });
   final TapStreak _streak = TapStreak();
   Animation<double>? _gag;
   OverlayEntry? _overlay;

@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/photo_decode.dart';
 import 'package:mukihylly/data/share_picture.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
@@ -104,6 +106,58 @@ void main() {
       expect(at(799 - red - 3, 400), _red);
     });
   }
+
+  // No minimum size, unlike the copy that is sent to us.
+  test('a very small photo is enlarged, not refused', () async {
+    final png = await sharePicturePng(
+      _photo(width: 8, height: 8),
+      cutout: false,
+    );
+    final (width, height, at) = await _read(png);
+    expect((width, height), (800, 800));
+    expect(at(41, 41), _red);
+    expect(at(38, 38), paper);
+  });
+
+  test('a photo larger than the picture is shrunk into it', () async {
+    final png = await sharePicturePng(
+      _photo(width: 1600, height: 1600, cutout: true),
+      cutout: true,
+    );
+    final (_, _, at) = await _read(png);
+    expect(at(400, 400), _red);
+    expect(at(400, 237), paper);
+    expect(at(400, 243), _red);
+  });
+
+  test('on Android the phone decodes, whatever the photo holds', () async {
+    nativeDecoding = true;
+    addTearDown(() => nativeDecoding = false);
+    const channel = MethodChannel('no.slob.mukihylly/picture_decoder');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      // Blue, so that it cannot come from the file.
+      return {
+        'width': 2,
+        'height': 2,
+        'rgba': Uint8List.fromList([
+          for (var i = 0; i < 4; i++) ...[0, 0, 255, 255],
+        ]),
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final photo = _photo();
+
+    final png = await sharePicturePng(photo, cutout: false);
+
+    expect(calls.single.method, 'rgba');
+    expect((calls.single.arguments as Map)['bytes'], photo);
+    final (_, _, at) = await _read(png);
+    expect(at(400, 400), [0, 0, 255, 255]);
+  });
 
   test('a photo that is not square keeps its shape', () async {
     final png = await sharePicturePng(

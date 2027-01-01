@@ -254,7 +254,10 @@ Made by the owner on 2026-12-03 unless noted.
 - **Share my photo** (2027-01-01): on the page of an owned mug with the user's own photo, beside "Retake my photo"
   (under it with large text). Never for a catalog picture: its image rights are not ours. The stored photo is drawn anew
   on a paper-coloured square of 800 x 800 px (a cut-out at 640 px, a plain photo at 720 px) and saved as `my-mug.png` in
-  `<cache>/share_picture/`, then handed to the system share sheet (`share_plus`). Only pixels go into the file, and no
+  `<cache>/share_picture/`, then handed to the system share sheet (`share_plus`). The phone decodes the photo
+  (`PictureDecoder.kt` from Android 9, Flutter before that and on iOS) and plain Dart draws the square, so no picture is
+  read back from the graphics chip from Android 9 on. A photo of any size can be shared: the limits of the copy that is
+  sent to us do not apply. Only pixels go into the file, and no
   name, text or link goes with it. The next share overwrites the file and the next start deletes it, never right after
   the sheet closes, since the other app may still read it. On Android `share_plus` hands over a copy of its own,
   `<cache>/share_plus/my-mug.png`; it stays, also after "Remove my photo", until `share_plus` shares something again or a

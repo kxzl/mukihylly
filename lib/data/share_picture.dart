@@ -1,12 +1,16 @@
 import 'dart:io';
-import 'dart:math' as math;
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../logic/normalize_photo.dart';
+import '../logic/png_encoder.dart';
+import '../logic/rgba_image.dart';
 import '../theme/app_theme.dart';
+import 'photo_decode.dart';
 
 // "Share my photo": the user's own photo of a mug, drawn anew on a square of
 // paper and handed to the phone's share sheet. Only pixels go into the new
@@ -19,56 +23,39 @@ const String sharePictureFolder = 'share_picture';
 /// The name the other app sees.
 const String sharePictureName = 'my-mug.png';
 
-const double _canvas = 800;
+const int _canvas = 800;
 
 /// The longer side of a cut-out, which has its own paper margin.
-const double _cutoutSide = 640;
+const int _cutoutSide = 640;
 
 /// The longer side of a photo with no cut-out.
-const double _photoSide = 720;
+const int _photoSide = 720;
 
 /// An 800 px square PNG, not transparent: [photo] (the stored file of the
-/// user's own photo) in the middle of the paper of the light look.
+/// user's own photo) in the middle of the paper of the light look. Any size of
+/// photo will do. The phone decodes it (see `photo_decode.dart`) and the rest
+/// is plain Dart in a background isolate, so on Android 9 and newer no picture
+/// is read back from the graphics chip.
 Future<Uint8List> sharePicturePng(
   Uint8List photo, {
   required bool cutout,
 }) async {
-  final codec = await ui.instantiateImageCodec(photo);
-  final ui.Image image;
-  try {
-    image = (await codec.getNextFrame()).image;
-  } finally {
-    codec.dispose();
-  }
-  final width = image.width.toDouble();
-  final height = image.height.toDouble();
-  final scale = (cutout ? _cutoutSide : _photoSide) / math.max(width, height);
-  final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder)
-    ..drawColor(AppColors.light.paper, ui.BlendMode.src)
-    ..drawImageRect(
-      image,
-      ui.Rect.fromLTWH(0, 0, width, height),
-      ui.Rect.fromCenter(
-        center: const ui.Offset(_canvas / 2, _canvas / 2),
-        width: width * scale,
-        height: height * scale,
-      ),
-      ui.Paint()..filterQuality = ui.FilterQuality.medium,
-    );
-  final picture = recorder.endRecording();
-  try {
-    final square = await picture.toImage(_canvas.toInt(), _canvas.toInt());
-    try {
-      final data = await square.toByteData(format: ui.ImageByteFormat.png);
-      return data!.buffer.asUint8List();
-    } finally {
-      square.dispose();
-    }
-  } finally {
-    picture.dispose();
-    image.dispose();
-  }
+  final pixels = await decodeToRgba(photo);
+  return _compose(pixels, cutout ? _cutoutSide : _photoSide);
+}
+
+// Apart, so the isolate is handed these two values and nothing else.
+Future<Uint8List> _compose(RgbaImage photo, int longSide) {
+  final paper = (
+    (lightPaper.r * 255).round(),
+    (lightPaper.g * 255).round(),
+    (lightPaper.b * 255).round(),
+  );
+  return Isolate.run(
+    () => encodePng(
+      onPaper(photo, size: _canvas, longSide: longSide, paper: paper),
+    ),
+  );
 }
 
 /// Hands a picture made from [photo] to the system share sheet. [origin] is

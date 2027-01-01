@@ -15,6 +15,10 @@ export 'app_motion.dart';
 /// `Theme.of(context).extension<AppColors>()`), never with a hex value. The
 /// fields named `...Fixed` and the note tints are the same in both themes.
 @immutable
+/// The paper of the light look, for a picture made without a theme (the shared
+/// photo looks the same in both looks).
+const Color lightPaper = Color(0xFFF6F1E7);
+
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.paper,
@@ -212,7 +216,7 @@ class AppColors extends ThemeExtension<AppColors> {
   };
 
   static const AppColors light = AppColors(
-    paper: Color(0xFFF6F1E7),
+    paper: lightPaper,
     card: Color(0xFFFBF8F1),
     card2: Color(0xFFEEE7D6),
     cover: Color(0xFFE8DFCA),

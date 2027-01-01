@@ -113,6 +113,23 @@ void main() {
   });
 
   group('the file', () {
+    test('a counted change is on disk without waiting for a pause', () async {
+      final store = fakeCollection();
+      final first = BackupStatus(file: stateFile());
+      addTearDown(first.dispose);
+      await first.load();
+      first.watch(store);
+      store.mark('a', Mark.owned);
+      // Nothing calls save(): the app dies while it is in front.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      final second = BackupStatus(file: stateFile());
+      addTearDown(second.dispose);
+      await second.load();
+      expect(second.unsaved, 1);
+      expect(second.uncopied, 1);
+    });
+
     test('what happened is read back after a restart', () async {
       final store = fakeCollection();
       final first = BackupStatus(file: stateFile(), now: () => day(12, 19));

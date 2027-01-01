@@ -182,8 +182,8 @@ class BackupStatus extends ChangeNotifier {
     if (delta <= 0) return;
     _unsaved += delta;
     _uncopied += delta;
-    _dirty = true;
-    notifyListeners();
+    // Written at once: the app may die in front, before it is ever paused.
+    _change();
   }
 
   @override

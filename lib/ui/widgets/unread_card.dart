@@ -77,7 +77,7 @@ class _UnreadCardState extends State<UnreadCard> {
     return ListenableBuilder(
       listenable: status,
       builder: (_, _) {
-        final locked = store.readOnly;
+        final locked = store.locked;
         if (locked
             ? !widget.stays && (_hidden[store] ?? false)
             : !status.unreadNotice) {

@@ -1209,7 +1209,11 @@ class _ScanScreenState extends State<ScanScreen>
     }
     if (adder.store.readOnly) {
       // Nothing is saved in this session: an add would only look kept.
-      _say(Strings.collectionLocked(moveFailed: adder.store.moveFailed));
+      _say(
+        adder.store.swapping
+            ? Strings.mugsBusy
+            : Strings.collectionLocked(moveFailed: adder.store.moveFailed),
+      );
       return;
     }
     if (adder.owns(mug.id)) {

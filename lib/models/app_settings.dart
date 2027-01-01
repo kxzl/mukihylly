@@ -12,9 +12,11 @@ enum MotionSetting { system, full, reduced }
 enum ClearSetting { system, normal, clear }
 
 /// How big text, icons and buttons are. [normal] is the large default for
-/// older eyes; the other steps multiply it. The phone's own font size still
-/// applies on top (see `UiScale`).
+/// older eyes; the other steps multiply it ([compact] makes it smaller, so
+/// more fits on a page). The phone's own font size still applies on top (see
+/// `UiScale`). Saved by name, so the order is only the order of the choices.
 enum UiSize {
+  compact(0.87),
   normal(1),
   large(1.15),
   extraLarge(1.3);

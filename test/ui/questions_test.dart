@@ -52,6 +52,8 @@ void main() {
     'lib/ui/widgets/add_mug.dart',
     // Asked once: "Get the pictures" is red, "Not now" is white.
     'lib/ui/widgets/pictures_ask.dart',
+    // Feedback by e-mail or on GitHub.
+    'lib/ui/widgets/feedback_dialog.dart',
   };
 
   test('every question says what its yes loses, and is on the list', () {

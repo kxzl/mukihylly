@@ -65,11 +65,14 @@ abstract final class PhotoCheckLimits {
 /// The limits of [edgeSharpness]: how much of an edge's whole step happens
 /// between two neighbouring pixels, in the [PhotoCheckLimits.workSide] copy.
 abstract final class SharpnessLimits {
-  /// Below this the photo counts as blurred. Measured on catalog pictures put
-  /// on drawn white, black and wood backgrounds: sharp ones scored 0.27 to
-  /// 0.52, ones blurred with a sigma of 2 px of the copy (about 8 px of a
-  /// 12 MP photo) or more at most 0.19. A sigma of 1 px (0.21 to 0.30) mostly
-  /// passes: not clear enough to warn. To be fitted on real photos.
+  /// Below this the photo counts as blurred. Measured on the 226 catalog
+  /// pictures put on drawn white, black and light wood backgrounds, with sensor
+  /// noise (sigma 1 and 2.5): sharp ones scored 0.29 to 0.51. Blurred ones (a
+  /// quarter of the pictures, noise 2.5) by the sigma of the blur in px of the
+  /// copy, about 4 of a 12 MP photo each: 1.5 scored 0.22 to 0.28, 2 scored
+  /// 0.19 to 0.24, 3 scored 0.16 to 0.24. So a mild blur passes, and so do some
+  /// strong ones on light backgrounds: the limit leans to no false alarm. To be
+  /// fitted on real photos.
   static const double minSharpness = 0.22;
 
   /// An edge is a place where the luma spans at least this within

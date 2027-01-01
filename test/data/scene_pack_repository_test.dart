@@ -79,6 +79,33 @@ void main() {
   );
 
   test(
+    'a first download whose version cannot be written leaves no folder',
+    () async {
+      offer(await makeScenePack(temp, ['pencil-test-a']));
+      Directory('${folder().path}/pack.json.part').createSync(recursive: true);
+
+      await pack.download();
+
+      expect(pack.value.error, Strings.scenePackDownloadFailed);
+      expect(Directory('${folder().path}/v1').existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'a version that cannot be written keeps the folder that was there',
+    () async {
+      offer(await makeScenePack(temp, ['pencil-test-a']));
+      await pack.download();
+      Directory('${folder().path}/pack.json.part').createSync();
+
+      await pack.download();
+
+      expect(pack.value.error, Strings.scenePackDownloadFailed);
+      expect(Directory('${folder().path}/v1').existsSync(), isTrue);
+    },
+  );
+
+  test(
     'a half-unpacked folder of a killed app goes at the next start',
     () async {
       File('${folder().path}/v1.part/x').createSync(recursive: true);

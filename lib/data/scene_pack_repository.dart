@@ -79,6 +79,7 @@ class ScenePackRepository extends ImagePackRepository {
     }
     final part = Directory('${target.path}.part');
     if (part.existsSync()) await part.delete(recursive: true);
+    final had = target.existsSync();
     try {
       for (final name in [scenePackIndex, ...files]) {
         final out = File('${part.path}/$name');
@@ -101,7 +102,20 @@ class ScenePackRepository extends ImagePackRepository {
       }
       rethrow;
     }
-    await writeVersion(folder, entry.version);
+    try {
+      await writeVersion(folder, entry.version);
+    } catch (_) {
+      // With no record of it, the new folder would only fill the phone. One
+      // that was there before stays.
+      if (!had) {
+        try {
+          await target.delete(recursive: true);
+        } catch (_) {
+          // The next download replaces it.
+        }
+      }
+      rethrow;
+    }
     await tmp.delete();
     await _dropOthers(folder, target);
     ScenePackLibrary.installed.value = InstalledScenes(scenes);

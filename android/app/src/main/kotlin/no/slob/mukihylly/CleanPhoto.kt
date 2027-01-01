@@ -139,28 +139,29 @@ class CleanPhoto(private val decoder: PictureDecoder, private val worker: Execut
         head
     }
 
-    /** Whether a colour box ("colr") of a HEIC says Display P3: by its ICC profile's name, or by its number. */
+    /**
+     * Whether the first colour box ("colr") of a HEIC says Display P3: by its ICC profile's name, or as numbers
+     * with the sRGB curve. The first one is the picture's own. A later one can belong to a gain map, which may say
+     * P3 beside an sRGB picture.
+     */
     private fun namesP3(head: ByteArray): Boolean {
         // One char for each byte, so a text search finds byte sequences.
         val text = String(head, Charsets.ISO_8859_1)
-        val wide = String("Display P3".toByteArray(Charsets.UTF_16BE), Charsets.ISO_8859_1)
-        var at = text.indexOf("colr", 4)
-        while (at >= 0) {
-            val type = text.substring(at + 4, minOf(at + 8, text.length))
-            if (type == "nclx" && at + 9 < head.size && head[at + 8].toInt() == 0 && head[at + 9].toInt() == 12) {
-                return true
+        val at = text.indexOf("colr", 4)
+        if (at < 0 || at + 12 > head.size) return false
+        fun number(from: Int) = ((head[from].toInt() and 0xff) shl 8) or (head[from + 1].toInt() and 0xff)
+        return when (text.substring(at + 4, at + 8)) {
+            // Primaries 12 is P3, transfer 13 the sRGB curve.
+            "nclx" -> number(at + 8) == 12 && number(at + 10) == 13
+            "prof", "rICC" -> {
+                val size = (number(at - 4) shl 16) or number(at - 2)
+                if (size <= 12 || size > text.length - (at - 4)) return false
+                val profile = text.substring(at + 8, at - 4 + size)
+                val wide = String("Display P3".toByteArray(Charsets.UTF_16BE), Charsets.ISO_8859_1)
+                profile.contains("Display P3") || profile.contains(wide)
             }
-            if (type == "prof" || type == "rICC") {
-                var size = 0
-                for (i in at - 4 until at) size = (size shl 8) or (head[i].toInt() and 0xff)
-                if (size > 12 && size <= text.length - (at - 4)) {
-                    val profile = text.substring(at + 8, at - 4 + size)
-                    if (profile.contains("Display P3") || profile.contains(wide)) return true
-                }
-            }
-            at = text.indexOf("colr", at + 4)
+            else -> false
         }
-        return false
     }
 
     /**

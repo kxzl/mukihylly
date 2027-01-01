@@ -47,6 +47,17 @@ void main() {
     expect(kotlin, isNot(contains('e.message')));
   });
 
+  test('only the first colour box of a HEIC counts', () {
+    // Not [function]: it would stop at the local `fun number`.
+    final body = kotlin.substring(
+      kotlin.indexOf('fun namesP3('),
+      kotlin.indexOf('fun p3ToSrgb('),
+    );
+    expect('indexOf("colr"'.allMatches(body), hasLength(1));
+    expect(body, isNot(contains('while')));
+    expect(body, contains('number(at + 8) == 12 && number(at + 10) == 13'));
+  });
+
   test('the channel is registered', () {
     expect(
       File('$folder/MainActivity.kt').readAsStringSync(),

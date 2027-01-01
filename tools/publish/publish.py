@@ -268,9 +268,11 @@ def strip_banned(catalog: dict, pack: bytes, deny: list[dict]) -> tuple[dict, by
     """The same catalog and pack without the denylisted pictures, and what was dropped."""
     mugs = set(banned_mugs(catalog, pack, deny))
     names = banned_names(pack, deny) | {m["image"] for m in catalog["mugs"] if m["id"] in mugs}
-    cat = {**catalog, "mugs": [
-        {k: v for k, v in m.items() if not (k == "image" and (m["id"] in mugs or v in names))} for m in catalog["mugs"]
-    ]}
+    def keep(m: dict) -> dict:
+        gone = m["id"] in mugs or m.get("image") in names
+        return {k: v for k, v in m.items() if not (gone and k in ("image", "photo_credit"))}
+
+    cat = {**catalog, "mugs": [keep(m) for m in catalog["mugs"]]}
     held = names & set(pack_hashes(pack))
     dropped = sorted(held | {m["image"] for m in catalog["mugs"] if m["id"] in mugs})
     return cat, pack_without(pack, held) if held else pack, dropped
@@ -454,6 +456,16 @@ def check_joints(mugs: list[dict]) -> None:
                 raise PublishError(f"catalog.json: name_joints of {m['id']}: {e!r} does not spell a word of its names")
 
 
+def check_credits(mugs: list[dict]) -> None:
+    """`photo_credit` is a stranger's text: the rule of tools/catalog/muki/credit.py."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "catalog"))
+    from muki import credit
+
+    for m in mugs:
+        if "photo_credit" in m and (wrong := credit.problem(m["photo_credit"])):
+            raise PublishError(f"catalog.json: {m['id']}: {wrong}")
+
+
 def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True, now: float | None = None) -> Local:
     """Reads and checks the build folder. Refuses a folder a rebake may be rewriting."""
     src = Path(src)
@@ -487,6 +499,7 @@ def load_local(src: Path, *, min_age: float = MIN_AGE, recognition: bool = True,
     if len(set(ids)) != len(ids):
         raise PublishError("catalog.json: repeated mug id")
     check_joints(mugs)
+    check_credits(mugs)
     names = {e["name"] for e in read_pack_names(pack)}
     wanted = {m["image"] for m in mugs if m.get("image")}
     if wanted - names:

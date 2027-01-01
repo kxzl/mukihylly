@@ -67,6 +67,13 @@ class FakeFolder extends FolderCopyPlatform {
   Future<void> release(String uri) async => released.add(uri);
 }
 
+/// A phone where picking a folder does not work.
+class _NoPicker extends FakeFolder {
+  @override
+  Future<PickedFolder?> pickFolder() async =>
+      throw const FolderCopyException(CopyProblem.failed);
+}
+
 void main() {
   late Directory root;
   late Directory documents;
@@ -136,6 +143,24 @@ void main() {
       expect((await PackReader.open(file)).contains('collection.json'), isTrue);
     },
   );
+
+  test('a failed pick leaves no error that would never be retried', () async {
+    final broken = AutoCopyService(
+      backup: backup,
+      status: status,
+      platform: _NoPicker(),
+    );
+
+    try {
+      await broken.choose();
+    } on FolderCopyException {
+      // The row says it, once.
+    }
+
+    expect(status.problem, isNull);
+    expect(status.lastTryAt, isNull);
+    expect(status.failingSince, isNull);
+  });
 
   test('cancelling the picker changes nothing', () async {
     folder.picks = null;

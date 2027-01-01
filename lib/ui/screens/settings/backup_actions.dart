@@ -139,6 +139,10 @@ void _error(BuildContext context, String message, {VoidCallback? again}) {
   );
 }
 
+/// Says that no folder could be picked for the automatic copy.
+void tellPickFailed(BuildContext context) =>
+    _error(context, copyProblemText(CopyProblem.lost));
+
 /// Says how a try at the automatic copy ended: [written], or why not.
 void tellCopy(BuildContext context, {required bool written}) {
   final problem = written ? null : BackupScope.statusOf(context).problem;
@@ -197,7 +201,7 @@ Future<void> finishLatePick(BuildContext context) async {
       final written = await copy.use(folder);
       if (context.mounted) tellCopy(context, written: written);
     case LateFolder():
-      _error(context, copyProblemText(CopyProblem.lost));
+      tellPickFailed(context);
   }
 }
 

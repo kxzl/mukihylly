@@ -237,4 +237,23 @@ void main() {
     await _undo(tester);
     expect(store.value.isOwned('h1'), isTrue);
   });
+
+  testWidgets('the mug page\'s own Undo ends when the mugs are swapped', (
+    tester,
+  ) async {
+    final store = _Swappable()
+      ..value = CollectionState(loaded: true, entries: {'h3': _own()});
+    await _open(tester, {}, into: store, route: AppRoutes.mug('h3'));
+    await _tap(tester, _key('remove-from-shelf'));
+    expect(_key('page-undo'), findsOneWidget);
+
+    store.swapIn(CollectionState(loaded: true, entries: {'h5': _own()}));
+    await tester.pumpAndSettle();
+
+    expect(_key('page-undo'), findsNothing);
+    expect(store.value.ownedIds.toSet(), {'h5'});
+    // The removal's save is still booked.
+    await tester.pumpWidget(const SizedBox());
+    store.dispose();
+  });
 }

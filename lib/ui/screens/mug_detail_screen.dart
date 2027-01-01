@@ -66,7 +66,9 @@ class MugDetailScreen extends StatefulWidget {
 }
 
 /// What a removal on this page took away, with the hold that keeps its photo.
-typedef _Undo = ({CollectionEntry entry, VoidCallback release});
+/// [swaps] is [CollectionStore.swapCount] then: once another collection has
+/// taken its place, the entry is not for it.
+typedef _Undo = ({CollectionEntry entry, VoidCallback release, int swaps});
 
 class _MugDetailScreenState extends State<MugDetailScreen> {
   /// The removal that can still be taken back, or null. It lives as long as
@@ -90,7 +92,13 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     if (entry != null) {
       // Before the note lets go, so the photo is never without a holder.
       final release = store.undoHolds.hold(mugId);
-      setState(() => _undo = (entry: entry, release: release));
+      setState(
+        () => _undo = (
+          entry: entry,
+          release: release,
+          swaps: store.swapCount,
+        ),
+      );
     }
     StickyNoteToast.dismissAction(context);
   }
@@ -124,14 +132,18 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     _forget();
     // Before the removal, so the photo is never without a holder.
     final release = store.undoHolds.hold(mugId);
-    setState(() => _undo = (entry: old, release: release));
+    setState(
+      () =>
+          _undo = (entry: old, release: release, swaps: store.swapCount),
+    );
     store.unmark(mugId);
   }
 
   void _restore() {
     final undo = _undo;
     if (undo == null) return;
-    CollectionScope.storeOf(context).restore(mugId, undo.entry);
+    final store = CollectionScope.storeOf(context);
+    if (undo.swaps == store.swapCount) store.restore(mugId, undo.entry);
     setState(_forget);
   }
 
@@ -209,6 +221,7 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
               mug: mug,
               mugOnFloor: large,
               removed: _undo?.entry,
+              removedSwaps: _undo?.swaps,
               onHave: () => _mark(Mark.owned),
               onWish: () => _mark(Mark.wishlist),
               onRemove: _remove,
@@ -456,6 +469,7 @@ class _MugFloor extends StatelessWidget {
     required this.mug,
     required this.mugOnFloor,
     required this.removed,
+    required this.removedSwaps,
     required this.onHave,
     required this.onWish,
     required this.onRemove,
@@ -469,6 +483,7 @@ class _MugFloor extends StatelessWidget {
 
   /// The entry a removal on this page took away, while Undo is on offer.
   final CollectionEntry? removed;
+  final int? removedSwaps;
   final VoidCallback onHave;
   final VoidCallback onWish;
   final VoidCallback onRemove;
@@ -481,7 +496,8 @@ class _MugFloor extends StatelessWidget {
     final entry = collection.entryOf(mug.id);
     final owned = entry?.mark == Mark.owned;
     final wished = entry?.mark == Mark.wishlist;
-    final removed = entry == null ? this.removed : null;
+    final swapped = removedSwaps != CollectionScope.storeOf(context).swapCount;
+    final removed = entry == null && !swapped ? this.removed : null;
     final currency = collection.settings.currency;
     final year = mug.year;
     final series = mug.localSeries;

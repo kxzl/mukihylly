@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -183,6 +184,41 @@ Map<String, CollectionEntry> richEntries() => {
 };
 
 void main() {
+  group('the phone keeps', () {
+    late Directory root;
+    setUp(() => root = Directory.systemTemp.createTempSync('backup_keeps'));
+    tearDown(() => root.deleteSync(recursive: true));
+
+    test('a change made while a copy is written as not covered by it', () async {
+      final phone = Phone(root);
+      final status = BackupStatus()..watch(phone.store);
+      addTearDown(status.dispose);
+      final entered = Completer<void>();
+      final written = Completer<bool>();
+      final service = BackupService(
+        store: phone.store,
+        documents: () async => phone.documents,
+        temp: () async => phone.temp,
+        status: status,
+        saveFile: (_) {
+          entered.complete();
+          return written.future;
+        },
+      );
+      phone.store.mark('a', Mark.owned);
+
+      final saving = service.exportAndSave();
+      await entered.future;
+      phone.store.mark('b', Mark.owned);
+      written.complete(true);
+
+      expect(await saving, isTrue);
+      expect(status.unsaved, 1);
+      expect(status.lastFileAt, isNotNull);
+    });
+
+  });
+
   late Directory root;
   late List<Phone> phones;
 

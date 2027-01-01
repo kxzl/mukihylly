@@ -393,8 +393,11 @@ class BackupService {
   Future<bool> exportAndSave() => _exportTo(saveFile);
 
   Future<bool> _exportTo(Future<bool> Function(File file) send) async {
+    // Read before the document is taken: what is marked while the file is
+    // built or written is not in it.
+    final covered = status?.unsaved;
     final sent = await send(await export());
-    if (sent) status?.noteFileMade();
+    if (sent) status?.noteFileMade(covered: covered);
     return sent;
   }
 

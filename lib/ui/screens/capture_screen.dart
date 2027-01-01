@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
+import '../../data/photo_picker.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
@@ -75,11 +76,13 @@ class _CaptureScreenState extends State<CaptureScreen>
   @override
   void initState() {
     super.initState();
+    fetchingPhoto.addListener(_fetchChanged);
     initCamera();
   }
 
   @override
   void dispose() {
+    fetchingPhoto.removeListener(_fetchChanged);
     disposeCamera();
     super.dispose();
   }
@@ -87,12 +90,21 @@ class _CaptureScreenState extends State<CaptureScreen>
   /// The gallery is open.
   bool _picking = false;
 
-  /// The last try to open the gallery failed.
-  bool _galleryFailed = false;
+  @override
+  bool get galleryOpen => _picking && !fetchingPhoto.value;
+
+  void _fetchChanged() => setState(() {});
+
+  /// Why the last try to get a photo from the gallery failed, or null.
+  String? _galleryProblem;
+
+  /// What there is to say about the gallery, or null.
+  String? get _galleryNote =>
+      _picking && fetchingPhoto.value ? Strings.fetchingPhoto : _galleryProblem;
 
   Future<void> _shoot() async {
     if (_picking) return;
-    if (_galleryFailed) setState(() => _galleryFailed = false);
+    if (_galleryProblem != null) setState(() => _galleryProblem = null);
     final path = await takePhoto();
     if (path == null) return;
     // Closed while the shot was taken: the page may still be sliding away. A
@@ -108,14 +120,14 @@ class _CaptureScreenState extends State<CaptureScreen>
     if (_picking || phase == CameraPhase.taking) return;
     setState(() {
       _picking = true;
-      _galleryFailed = false;
+      _galleryProblem = null;
     });
     File? file;
     try {
       file = await widget.pickPhoto!();
     } catch (e) {
       diagnostics?.event('gallery pick failed: $e');
-      if (mounted) setState(() => _galleryFailed = true);
+      if (mounted) setState(() => _galleryProblem = photoPickProblem(e));
     }
     if (mounted) setState(() => _picking = false);
     if (file == null) return;
@@ -168,13 +180,12 @@ class _CaptureScreenState extends State<CaptureScreen>
             label: Strings.scanChoosePhoto,
             maxLines: 3,
           );
+    final note = _galleryNote;
     final body = switch (phase) {
       CameraPhase.failed => CameraProblem(
         failure: failure,
         onClose: _close,
-        note: _galleryFailed
-            ? _Hint(Strings.scanGalleryFailed, live: true)
-            : null,
+        note: note == null ? null : _Hint(note, live: true),
         extra: [?gallery],
       ),
       CameraPhase.opening => CameraOpening(
@@ -184,7 +195,7 @@ class _CaptureScreenState extends State<CaptureScreen>
       _ => _Viewfinder(
         gateway: widget.gateway,
         busy: phase == CameraPhase.taking || _picking,
-        galleryFailed: _galleryFailed,
+        note: note,
         gallery: gallery,
         onShoot: _shoot,
         onClose: _close,
@@ -262,7 +273,7 @@ class _Viewfinder extends StatelessWidget {
     required this.busy,
     required this.onShoot,
     required this.onClose,
-    required this.galleryFailed,
+    required this.note,
     this.gallery,
   });
 
@@ -277,8 +288,8 @@ class _Viewfinder extends StatelessWidget {
   final VoidCallback onShoot;
   final VoidCallback onClose;
 
-  /// Says so in place of the hint.
-  final bool galleryFailed;
+  /// Shown in place of the hint, or null.
+  final String? note;
 
   /// The button under the shutter, or null.
   final Widget? gallery;
@@ -326,12 +337,7 @@ class _Viewfinder extends StatelessWidget {
                             spacing: AppSpacing.m,
                             children: [
                               MugOutline(width: width),
-                              _Hint(
-                                galleryFailed
-                                    ? Strings.scanGalleryFailed
-                                    : hint,
-                                live: galleryFailed,
-                              ),
+                              _Hint(note ?? hint, live: note != null),
                             ],
                           ),
                         ),

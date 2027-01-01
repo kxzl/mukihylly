@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/mlkit_subject_segmenter.dart';
+import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
 import 'package:mukihylly/logic/subject_segmenter.dart';
 
@@ -93,6 +95,42 @@ void main() {
     await warming;
     expect(calls, isEmpty);
   });
+
+  for (final type in ['png', 'bmp']) {
+    test('a $type cut that is overtaken by leaving makes no client', () async {
+      const plugin = MethodChannel('google_mlkit_subject_segmentation');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(plugin, (c) async {
+        calls.add(c.method);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(plugin, null));
+      final dir = Directory.systemTemp.createTempSync('cut');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final bmpHead = ByteData(26)
+        ..setUint8(0, 0x42)
+        ..setUint8(1, 0x4D)
+        ..setInt32(18, 8, Endian.little)
+        ..setInt32(22, 8, Endian.little);
+      final file = File('${dir.path}/photo.$type')
+        ..writeAsBytesSync(
+          type == 'png'
+              ? encodePng(RgbaImage.blank(8, 8))
+              : bmpHead.buffer.asUint8List(),
+        );
+      final segmenter = MlKitSubjectSegmenter(isAndroid: true);
+
+      final cutting = expectLater(
+        segmenter.cut(file),
+        throwsA(isA<CutoutFailed>()),
+      );
+      await segmenter.release();
+      await cutting;
+      expect(calls, isEmpty);
+    });
+  }
 
   test('an unreadable photo is a failed cutout', () {
     final segmenter = MlKitSubjectSegmenter(isAndroid: true);

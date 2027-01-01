@@ -377,12 +377,12 @@ class PhotoPipeline {
   @visibleForTesting
   static int get peakConcurrentBakes => _Bakes.peak;
 
-  /// Notes the size of the camera photo, in bytes and pixels.
+  /// Notes the size of the camera photo in bytes. Not in pixels: the engine
+  /// decodes a whole HEIC to tell them.
   Future<void> _describe(CaptureDiagnostics d, File photo) async {
     try {
       final bytes = await photo.length();
-      final size = await readImageSize(photo);
-      d.set('photo', '${size.$1}x${size.$2}, ${(bytes / 1024).round()} KB');
+      d.set('photo', '${(bytes / 1024).round()} KB');
     } catch (e) {
       d.set('photo', 'unreadable: $e');
     }
@@ -396,13 +396,7 @@ class PhotoPipeline {
     File photo, {
     FrameRegion Function(double aspect)? region,
   }) async {
-    final image = await decodeScaled(photo, maxSide: 1600);
-    final RgbaImage pixels;
-    try {
-      pixels = await toRgba(image);
-    } finally {
-      image.dispose();
-    }
+    final pixels = await readScaled(photo, maxSide: 1600);
     final at =
         region?.call(pixels.width / pixels.height) ??
         const FrameRegion(0, 0, 1, 1);
@@ -428,12 +422,6 @@ class PhotoPipeline {
   /// The photo as it is: centre-cropped to a square and scaled to the canvas
   /// size, no cutout and no shadow. PNG bytes. Throws if the file cannot be
   /// read as an image.
-  Future<Uint8List> useAsItIs(File photo) async {
-    final image = await decodeScaled(photo, maxSide: 1024);
-    try {
-      return await squarePhoto(await toRgba(image));
-    } finally {
-      image.dispose();
-    }
-  }
+  Future<Uint8List> useAsItIs(File photo) async =>
+      squarePhoto(await readScaled(photo, maxSide: 1024));
 }

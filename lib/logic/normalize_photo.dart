@@ -89,9 +89,14 @@ RgbaImage squareToCanvas(RgbaImage photo, {int size = PhotoCanvas.size}) {
     (photo.height - side) ~/ 2 + side,
   );
   final square = _cropPremultiplied(photo, box);
-  // A camera photo is opaque; make sure of it.
-  for (var i = 3; i < square.length; i += 4) {
-    square[i] = 1;
+  // A camera photo is opaque. A picture from the gallery may be see-through:
+  // it gets a white background.
+  for (var i = 0; i < square.length; i += 4) {
+    final under = 1 - square[i + 3];
+    square[i] += under;
+    square[i + 1] += under;
+    square[i + 2] += under;
+    square[i + 3] = 1;
   }
   final scaled = _resample(square, side, side, size, size);
   final out = Uint8List(size * size * 4);

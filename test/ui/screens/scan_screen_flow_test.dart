@@ -11,6 +11,7 @@ import 'package:mukihylly/data/fake_mug_matcher.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
 import 'package:mukihylly/logic/mug_matcher.dart';
 import 'package:mukihylly/models/collection_entry.dart';
+import 'package:mukihylly/data/photo_picker.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -152,6 +153,59 @@ void main() {
       expect(notice, findsOneWidget);
       expect(matcher.calls, 0);
       expect(rig.world.store.value.entries, isEmpty);
+    });
+
+    testWidgets('closing the gallery does not ask for the camera again', (
+      tester,
+    ) async {
+      final rig = await openRig(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+        camera: FakeCameraGateway(
+          openFailure: const CameraGatewayException(
+            CameraFailure.permissionDenied,
+          ),
+        ),
+      );
+      final picked = Completer<File?>();
+      rig.picker = () => picked.future;
+      await tester.tap(base.gallery);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      picked.complete(null);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(rig.camera.opens, 1);
+      expect(find.byKey(const ValueKey('capture-problem')), findsOneWidget);
+    });
+
+    testWidgets('says that the photo is fetched, and that it did not come', (
+      tester,
+    ) async {
+      addTearDown(() => fetchingPhoto.value = false);
+      final rig = await openRig(
+        tester,
+        matcher: base.ScriptedMatcher([base.sure('alpha')]),
+        camera: FakeCameraGateway(
+          openFailure: const CameraGatewayException(
+            CameraFailure.permissionDenied,
+          ),
+        ),
+      );
+      final picked = Completer<File?>();
+      rig.picker = () => picked.future;
+      await tester.tap(base.gallery);
+      fetchingPhoto.value = true;
+      await tester.pump();
+      expect(find.text(Strings.fetchingPhoto), findsOneWidget);
+
+      fetchingPhoto.value = false;
+      picked.completeError(const PhotoFetchFailed());
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      expect(find.text(Strings.photoStalled), findsOneWidget);
     });
 
     testWidgets('shows that it is working, and that nothing was found', (

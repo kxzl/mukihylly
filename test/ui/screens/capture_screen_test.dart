@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
+import 'package:mukihylly/data/photo_picker.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -18,10 +19,11 @@ import '../../helpers/fake_camera_gateway.dart';
 
 /// Opens the capture screen from a button, and shows what it returned.
 class _Host extends StatefulWidget {
-  const _Host({required this.gateway, this.diagnostics});
+  const _Host({required this.gateway, this.diagnostics, this.pickPhoto});
 
   final CameraGateway gateway;
   final CaptureDiagnostics? diagnostics;
+  final Future<File?> Function()? pickPhoto;
 
   @override
   State<_Host> createState() => _HostState();
@@ -45,6 +47,10 @@ class _HostState extends State<_Host> {
                     hintText: Strings.captureHint,
                     gateway: widget.gateway,
                     diagnostics: widget.diagnostics,
+                    pickPhoto: widget.pickPhoto,
+                    discardPhoto: widget.pickPhoto == null
+                        ? null
+                        : (_) async {},
                   ),
                 ),
               );
@@ -62,15 +68,31 @@ Future<void> openScreen(
   WidgetTester tester,
   CameraGateway gateway, {
   CaptureDiagnostics? diagnostics,
+  Future<File?> Function()? pickPhoto,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: _Host(gateway: gateway, diagnostics: diagnostics),
+      home: _Host(
+        gateway: gateway,
+        diagnostics: diagnostics,
+        pickPhoto: pickPhoto,
+      ),
     ),
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+}
+
+/// A camera whose first opening ends when the test says so.
+class _SlowOpen extends FakeCameraGateway {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> open() async {
+    await super.open();
+    if (opens == 1) await gate.future;
+  }
 }
 
 /// A camera whose shot ends when the test says so.
@@ -386,6 +408,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(camera.opens, 1);
     expect(problem, findsOneWidget);
+  });
+
+  testWidgets('the gallery after a refusal does not ask for the camera again', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(
+      openFailure: const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    final picked = Completer<File?>();
+    await openScreen(tester, camera, pickPhoto: () => picked.future);
+    await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+    await tester.pump();
+    // The gallery covers the app, and is closed again.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    picked.complete(null);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+
+    // A visit to the phone's settings still counts.
+    camera.openFailure = null;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(shutter, findsOneWidget);
+  });
+
+  for (final failure in [null, CameraFailure.permissionDenied]) {
+    testWidgets('says that the photo is fetched, and that it did not come, '
+        'camera ${failure?.name ?? 'on'}', (tester) async {
+      addTearDown(() => fetchingPhoto.value = false);
+      final picked = Completer<File?>();
+      await openScreen(
+        tester,
+        FakeCameraGateway(
+          openFailure: failure == null ? null : CameraGatewayException(failure),
+        ),
+        pickPhoto: () => picked.future,
+      );
+      await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+      await tester.pump();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      fetchingPhoto.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsOneWidget);
+
+      fetchingPhoto.value = false;
+      picked.completeError(const PhotoFetchFailed());
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      expect(find.text(Strings.photoStalled), findsOneWidget);
+    });
+  }
+
+  testWidgets('saying no after the screen went off does not ask again', (
+    tester,
+  ) async {
+    final camera = _SlowOpen();
+    await openScreen(tester, camera);
+    // The screen goes off over the permission dialog; the answer comes before
+    // the app is back in front.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    camera.gate.completeError(
+      const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+  });
+
+  testWidgets('saying yes after the screen went off opens the camera', (
+    tester,
+  ) async {
+    final camera = _SlowOpen();
+    await openScreen(tester, camera);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    camera.gate.completeError(
+      const CameraGatewayException(CameraFailure.error, 'open overtaken'),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(shutter, findsOneWidget);
   });
 
   testWidgets('locks to portrait while open and lets go on close', (

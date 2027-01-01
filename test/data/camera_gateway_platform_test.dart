@@ -20,6 +20,7 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Completer<void>? holdDispose;
   Completer<void>? holdCameras;
   Completer<void>? holdInit;
+  Completer<void>? holdCreate;
   int _nextId = 0;
 
   /// The size the last camera was asked for.
@@ -70,6 +71,9 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
     MediaSettings? settings,
   ) async {
     final error = createError;
+    final hold = holdCreate;
+    holdCreate = null;
+    await hold?.future;
     if (error != null) throw error;
     preset = settings?.resolutionPreset;
     final id = _nextId++;
@@ -193,6 +197,31 @@ void main() {
       ),
     );
     expect(d.values['camera error'], 'CameraAccessDenied: refused');
+  });
+
+  test('a refusal is still told after the camera was let go', () async {
+    await install(
+      _FakePlatform(
+        createError: plugin.CameraException('CameraAccessDenied', 'refused'),
+      ),
+    );
+    final answer = platform.holdCreate = Completer<void>();
+    final gateway = PluginCameraGateway();
+    final refused = expectLater(
+      gateway.open(),
+      throwsA(
+        isA<CameraGatewayException>().having(
+          (e) => e.failure,
+          'failure',
+          CameraFailure.permissionDenied,
+        ),
+      ),
+    );
+    await settle();
+    // The screen goes off while the phone asks.
+    unawaited(gateway.dispose());
+    answer.complete();
+    await refused;
   });
 
   test('no camera at all is reported as no camera', () async {

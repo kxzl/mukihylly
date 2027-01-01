@@ -296,7 +296,7 @@ void main() {
           diagnostics: d,
         ).makeStandard(photo, seedName: 'alpha');
 
-        expect(d.values['photo'], startsWith('30x20, '));
+        expect(d.values['photo'], matches(r'^\d+ KB$'));
         expect(d.values['cutout'], 'ok 400x400');
         expect(d.values['cutout time'], endsWith(' ms'));
         expect(d.values['pipeline time'], endsWith(' ms'));

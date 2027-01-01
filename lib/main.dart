@@ -22,6 +22,7 @@ import 'data/fake_frames_gateway.dart';
 import 'data/fake_mug_matcher.dart';
 import 'data/fake_subject_segmenter.dart';
 import 'data/mlkit_subject_segmenter.dart';
+import 'data/outbox.dart';
 import 'data/phone_settings.dart';
 import 'data/photo_encoder.dart';
 import 'data/photo_janitor.dart';
@@ -32,6 +33,7 @@ import 'data/tflite_mug_matcher.dart';
 import 'logic/mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
+import 'ui/motion/full_motion.dart';
 import 'data/picked_files.dart';
 import 'data/review_gateway.dart';
 import 'data/treat_store.dart';
@@ -40,7 +42,7 @@ import 'ui/pencil/pencil_grain.dart';
 import 'ui/scene/scene_precache.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  AppBinding();
   // The font licences for the licence page. Reads nothing until it opens.
   registerFontLicenses();
   // The pencil kit's paper grain tile, made in an isolate. Until it is ready
@@ -160,6 +162,8 @@ Future<void> main() async {
   // Moves the PNG photos of earlier versions to WebP, one at a time, once the
   // first frame is out. Never throws.
   unawaited(WidgetsBinding.instance.endOfFrame.then((_) => migrator.run()));
+  // Deletes an unsent text or photo that is too old. Never throws.
+  unawaited(WidgetsBinding.instance.endOfFrame.then((_) => Outbox.app.sweep()));
   // Waits for the first frame, never throws, and runs at most once a day.
   refresh.checkAfterFirstFrame();
 }

@@ -136,6 +136,10 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// photo is replaced. The next start tries again.
   bool get readOnly => _readOnly;
 
+  /// True when the saved mugs could not be read this session, so which mugs
+  /// the user has is not known: no page may say that one is missing.
+  bool get marksUnknown => readOnly && !moveFailed;
+
   /// The mugs with an Undo on offer: their photo files stay.
   final UndoHolds undoHolds = UndoHolds();
 

@@ -138,6 +138,9 @@ Made by the owner on 2026-12-03 unless noted.
   guides the shot. The shutter fires by itself when the mug is centred, the phone is steady and the frame is sharp.
   A manual shutter is always there. The cutout runs on the device (ML Kit Subject Segmentation on Android, iOS later).
   The result is placed on a normalized canvas with a soft shadow baked into the image. Photos never leave the device.
+  On Android a photo from the gallery is fetched on a thread of its own, with "Fetching the photo..." on the page
+  (`FolderCopy.kt`; a cloud folder can be slow), and the phone decodes it small (`PictureDecoder.kt`): the engine
+  would decode a big HEIC at full size.
 - **Base scanning is dropped (owner decision 2026-12-18: base scanning dropped; side scan only).** The app never scans or
   reads the base of a mug, so there is no base OCR, no ABC Collection letter picker, no bulk base scan, no flip-card
   capture and no Google Lens handoff for unread bases (issues 30 to 36). The earlier single-base scan decision of

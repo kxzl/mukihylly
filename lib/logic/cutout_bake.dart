@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../theme/photo_canvas.dart';
 import 'cutout_style.dart';
 import 'mask_check.dart';
 import 'normalize_photo.dart';
@@ -92,7 +93,10 @@ CutoutVerdict checkCutoutMask(RgbaImage cutout) {
 /// Throws [NormalizeFailed] if nothing in [cutout] is opaque. Synchronous: call
 /// it from an isolate.
 RgbaImage bakeStyleC(RgbaImage cutout, {required String seedName}) {
-  final mug = prepareMug(cutout, longestSide: StyleC.mugSize * _ss);
+  final mug = prepareMug(
+    _withoutLooseThings(cutout),
+    longestSide: StyleC.mugSize * _ss,
+  );
   final rng = Random(styleCSeed(seedName));
   const n = _w * _w;
   final mw = mug.width;
@@ -208,6 +212,23 @@ RgbaImage bakeStyleC(RgbaImage cutout, {required String seedName}) {
   return RgbaImage(out, out, result);
 }
 
+/// [cutout] without what is not joined to its biggest piece (a spoon beside the
+/// mug), so the box, the size and the place come from the mug alone. The Python
+/// tool too keeps one piece before it takes the box.
+RgbaImage _withoutLooseThings(RgbaImage cutout) {
+  final n = cutout.width * cutout.height;
+  final seen = Uint8List(n);
+  for (var i = 0; i < n; i++) {
+    if (cutout.pixels[i * 4 + 3] > PhotoCanvas.alphaThreshold) seen[i] = 1;
+  }
+  final mug = _largest(seen, cutout.width, cutout.height);
+  final pixels = Uint8List.fromList(cutout.pixels);
+  for (var i = 0; i < n; i++) {
+    if (seen[i] != mug[i]) pixels[i * 4 + 3] = 0;
+  }
+  return RgbaImage(cutout.width, cutout.height, pixels);
+}
+
 int _byte(double v) => (v + 0.5).floor().clamp(0, 255);
 
 // ------------------------------------------------------------------ the cut
@@ -226,7 +247,7 @@ Uint8List _baseMask(PreparedMug mug, int ox, int oy) {
       }
     }
   }
-  return _largest(solid);
+  return _largest(solid, _w, _w);
 }
 
 /// The anti-aliased insides of [piece] eroded by the rim width and by the line
@@ -278,7 +299,7 @@ Uint8List _cutRegion(Float32List d1, Random rng) {
       if (d <= (StyleC.marginPx + StyleC.wobblePx * wob) * _ss) region[i] = 1;
     }
   }
-  return _largest(region);
+  return _largest(region, _w, _w);
 }
 
 /// The hand cut round the region: its outline as a polygon with straight
@@ -370,8 +391,8 @@ void _fillPolygon(Uint8List mask, List<(double, double)> pts) {
 // ------------------------------------------------------------------ masks
 
 /// The biggest 8-connected piece of [mask] (nonzero pixels) as a 0/1 mask.
-Uint8List _largest(Uint8List mask) {
-  const n = _w * _w;
+Uint8List _largest(Uint8List mask, int w, int h) {
+  final n = w * h;
   final label = Int32List(n);
   final stack = Int32List(n);
   var best = 0, bestSize = 0, next = 0;
@@ -384,11 +405,11 @@ Uint8List _largest(Uint8List mask) {
     while (top > 0) {
       final i = stack[--top];
       size++;
-      final x = i % _w;
-      final y = i ~/ _w;
-      for (var yy = max(0, y - 1); yy <= min(_w - 1, y + 1); yy++) {
-        for (var xx = max(0, x - 1); xx <= min(_w - 1, x + 1); xx++) {
-          final j = yy * _w + xx;
+      final x = i % w;
+      final y = i ~/ w;
+      for (var yy = max(0, y - 1); yy <= min(h - 1, y + 1); yy++) {
+        for (var xx = max(0, x - 1); xx <= min(w - 1, x + 1); xx++) {
+          final j = yy * w + xx;
           if (mask[j] != 0 && label[j] == 0) {
             label[j] = next;
             stack[top++] = j;

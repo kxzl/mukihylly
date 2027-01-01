@@ -212,7 +212,8 @@ PhotoReport checkPhoto({
   // In a busy picture the mean colour means little, so that is said first.
   if (background.busy) {
     // A cut-off mug is in the edge band itself: one fault, one sentence.
-    if (!findings.contains(PhotoFinding.mugCutOff)) findings.add(PhotoFinding.backgroundBusy);
+    if (!findings.contains(PhotoFinding.mugCutOff))
+      findings.add(PhotoFinding.backgroundBusy);
   } else if (background.dark) {
     // In a dark photo the background is dark for the same reason.
     if (!dark) findings.add(PhotoFinding.backgroundDark);

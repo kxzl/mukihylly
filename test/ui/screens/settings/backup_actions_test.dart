@@ -16,6 +16,7 @@ import 'package:mukihylly/data/folder_copy.dart';
 import 'package:mukihylly/data/pack_file.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/backup_actions.dart';
@@ -458,6 +459,60 @@ void main() {
   });
 
   group('Export my collection', () {
+    testWidgets('a copy that works takes the old "could not be made" back', (
+      tester,
+    ) async {
+      final (_, backup) = await pumpSettings(tester, onPhone: true);
+      removeMark(
+        tester.element(find.byType(BackupReminderHost, skipOffstage: false)),
+        'b',
+      );
+      await tester.pump(const Duration(seconds: 1));
+      backup.saveError = PlatformException(code: 'failed');
+      await tester.tap(find.text(Strings.copyOnPhone));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining(Strings.exportFailed), findsOneWidget);
+
+      backup.saveError = null;
+      await tester.tap(find.text(Strings.copyOnPhone));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.textContaining(Strings.copySaved), findsOneWidget);
+      expect(find.textContaining(Strings.exportFailed), findsNothing);
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    testWidgets('an automatic copy that works takes its old problem back', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      final context = tester.element(find.byType(PencilButton).first);
+      removeMark(
+        tester.element(find.byType(BackupReminderHost, skipOffstage: false)),
+        'b',
+      );
+      await tester.pump(const Duration(seconds: 1));
+      for (final problem in [CopyProblem.lost, CopyProblem.failed]) {
+        StickyNoteToast.show(
+          context,
+          message: copyProblemText(problem),
+          isError: true,
+        );
+      }
+      await tester.pump(const Duration(seconds: 1));
+
+      tellCopy(context, written: true);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.textContaining(Strings.copySaved), findsOneWidget);
+      for (final problem in CopyProblem.values) {
+        expect(find.textContaining(copyProblemText(problem)), findsNothing);
+      }
+      await tester.pump(const Duration(seconds: 15));
+    });
+
     for (final (end, message) in [
       ('works', () => Strings.undoRestoreDone),
       ('fails', () => Strings.restoreAsideFailed),

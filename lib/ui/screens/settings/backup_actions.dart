@@ -144,6 +144,17 @@ Future<bool> bringBack(
   }
 }
 
+/// A copy by hand that worked: what said one could not be made no longer holds.
+void _withdrawFailed(BuildContext context) {
+  for (final said in [
+    Strings.exportFailed,
+    Strings.saveDamaged,
+    Strings.phoneFull,
+  ]) {
+    StickyNoteToast.withdraw(context, said);
+  }
+}
+
 /// With [again] the note has a "Try again" button, but not while an Undo is on
 /// offer: with a button it would take that slip's place, and the Undo comes
 /// first. What failed can be started again from Settings.
@@ -176,6 +187,11 @@ void tellCopy(BuildContext context, {required bool written}) {
     message = store.value.entries.isEmpty && !store.readOnly
         ? Strings.copyNothingYet
         : Strings.copyNotNow;
+  }
+  if (written) {
+    for (final old in CopyProblem.values) {
+      StickyNoteToast.withdraw(context, copyProblemText(old));
+    }
   }
   StickyNoteToast.show(
     context,
@@ -211,6 +227,7 @@ Future<void> finishLatePick(BuildContext context) async {
       BackupScope.statusOf(
         context,
       ).noteFileMade(since: store.dataRevision - before);
+      _withdrawFailed(context);
       // Longer than usual: they come back to another page than they left.
       StickyNoteToast.show(
         context,
@@ -262,12 +279,14 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final page = _Page(context);
   String message;
   var isError = true;
+  var made = false;
   service.busy = true;
   try {
     final sent = onPhone
         ? await service.exportAndSave()
         : await service.exportAndShare();
     isError = false;
+    made = sent;
     message = !sent
         ? Strings.copyNotSent
         : onPhone
@@ -287,6 +306,7 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   if (isError) {
     _error(note, message);
   } else {
+    if (made) _withdrawFailed(note);
     StickyNoteToast.show(note, message: message);
   }
 }

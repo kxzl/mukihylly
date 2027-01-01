@@ -239,10 +239,11 @@ Made by the owner on 2026-12-03 unless noted.
   there is "Show only the missing", with "See the whole series" back in its place. Opened from the series row in
   Overview, "See the whole series" on the mug page and the series line in Find a mug (from 3 letters of its name); Back
   returns to where the user was. It replaces the shelf and the Missing list filtered to a series.
-- **Shelf buttons** (owner, 2026-12-21): "Add a mug" and "Find a mug" under the scene, pinned under the title while the
-  shelf scrolls (on a screen under 480 dp high they scroll with it). The ghost
-  mug stays. The empty shelf has its own two buttons instead of these.
-- **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug and "Add a mug", the empty shelf, the
+- **Shelf buttons** (owner, 2026-12-21; the camera 2027-01-01, testers did not find it): "Camera" (red) and "Find a
+  mug" under the scene, pinned under the title while the shelf scrolls (on a screen under 480 dp high they scroll with
+  it). "Camera" does what the camera of the add choice does. The ghost mug stays and opens the add choice. The empty
+  shelf has its own buttons instead of these.
+- **Ways to Find a mug:** "Find by name" (the add choice of the ghost mug, the empty shelf, the
   camera's download page) and "Find a mug" (shelf, Missing) open the same page, and Back returns to where the
   user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
   services); "Find by name" on that download page then goes back to the same Find page.
@@ -265,7 +266,12 @@ Made by the owner on 2026-12-03 unless noted.
 - **About:** an unofficial fan app, not affiliated with or endorsed by Moomin Characters Oy or Arabia/Fiskars, with the
   trademark line, the mug picture line and the contact / report link (see Fan app safeguards), non-profit, free of ads,
   purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the
-  licence page. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
+  licence page. A "What's new" button opens the notes of each version, newest first, with the user's version marked.
+  The notes are bundled (`tools/release/notes/`), so the page works offline; nothing pops up after an update.
+- **Send feedback** (owner, 2027-01-01): a line in Settings and a button on About ask "e-mail or GitHub" and open a
+  prefilled e-mail to the developer or a prefilled issue (form `something-wrong.yml`) in the user's own app. Filled in:
+  app version and build, Android version, phone maker and model, app language and text size, nothing else; a detail the
+  phone does not give is left out. The app itself sends nothing. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
   This notice names the rights holders because that is its purpose. It is the one interface text outside the catalog
   that may do so.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
@@ -273,8 +279,12 @@ Made by the owner on 2026-12-03 unless noted.
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
 - **Getting downloads (owner, 2026-12-24):** one tap starts a download, with the size on the button and no second
   question. Only when the phone says that the connection may cost money does the app ask once first; no answer means no
-  question. While the mugs are drawings, My mugs offers the pictures under the first step, and Find a mug at its top;
-  "No thanks" takes both offers away for good. Pictures that arrive fade in on the mugs on screen (300 ms, none with
+  question. While the mugs are drawings, the app asks once ("Mug pictures too?", 2027-01-01: testers did not find the
+  download), when the manifest has told the size; offline, it asks on a later open. It waits for other pages, dialogs
+  and slips, is not asked on Overview, and never in a build without catalog pictures, with pictures switched off, while
+  the pack is read, installed or downloading, or after "No thanks". "Not now", Back and a tap outside keep the offers:
+  on My mugs (under the buttons of the empty shelf, else under the first step), at the top of Missing and of Find a mug.
+  "No thanks" on one takes them all away for good. Pictures that arrive fade in on the mugs on screen (300 ms, none with
   reduced motion). Removing is one row, "Make room on the phone", and asks first.
 - **Quick scan is live, like a code scanner (owner, 2026-12-18; replaces the one-photo flow of 2026-12-17).** One mug at a time (no shelf mode). All data (name, year, series, value range) stays in the catalog entry; a wishlist mug moves to owned; the way to scan is the ghost mug at the last spot of the shelf: it always opens the same choice of the camera and the name (Find a mug), and the empty shelf shows both as buttons (owner, 2026-12-21). When the scan files are not on the phone, the camera choice first shows one page: why, the size, that it happens once, a button, progress with Cancel, a plain message when offline or out of space, and Find by name. The mug pictures are offered there with their size. Nothing big is downloaded without a tap, and the camera opens by itself when the files are there, with no restart. There is no floating scan button (owner, 2026-12-21: the ghost mug works better). **Fast recognition comes first (owner, 2026-12-19):** the mug is recognised as soon as it is in view, and the mug's picture in the collection is the catalog picture by default. The scan screen
   shows the camera with the mug outline and keeps looking: the next frame's crop and cut-out run while the last one

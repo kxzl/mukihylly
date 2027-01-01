@@ -11,18 +11,18 @@ import '../pencil/pencil.dart';
 import '../screens/settings/printed_panel.dart';
 import 'download_block.dart';
 
-/// The offer of the mug pictures while the mugs are drawings: under the first
-/// step of My mugs, and at the top of Find a mug. "No thanks" takes both away
-/// for good; the pictures stay in Settings. Never shown in a build without
+/// The offer of the mug pictures while the mugs are drawings: on My mugs
+/// (under the buttons of the empty shelf, else under the first step) and at the
+/// top of Missing and of Find a mug. "No thanks" takes them all away for good; the pictures stay in Settings. Never shown in a build without
 /// catalog pictures or with them switched off. After a download it saw, it
 /// says that they are here until the page is left.
 class PicturesOffer extends StatefulWidget {
-  const PicturesOffer.shelf({super.key}) : onShelf = true;
-  const PicturesOffer.find({super.key}) : onShelf = false;
+  const PicturesOffer.shelf({super.key}) : _place = _Place.shelf;
+  const PicturesOffer.emptyShelf({super.key}) : _place = _Place.emptyShelf;
+  const PicturesOffer.missing({super.key}) : _place = _Place.missing;
+  const PicturesOffer.find({super.key}) : _place = _Place.find;
 
-  /// On the shelf it asks on a panel of its own; on Find the button says it
-  /// all, so the search stays high on the page.
-  final bool onShelf;
+  final _Place _place;
 
   /// The widest the offer gets on a large screen.
   static const double maxWidth = 480;
@@ -30,6 +30,8 @@ class PicturesOffer extends StatefulWidget {
   @override
   State<PicturesOffer> createState() => _PicturesOfferState();
 }
+
+enum _Place { shelf, emptyShelf, missing, find }
 
 class _PicturesOfferState extends State<PicturesOffer> {
   bool _ran = false;
@@ -62,10 +64,18 @@ class _PicturesOfferState extends State<PicturesOffer> {
         CollectionScope.of(context).settings.picturesOfferDismissed) {
       return const SizedBox.shrink();
     }
-    final onShelf = widget.onShelf;
+    // On My mugs and Missing it asks on a panel of its own; on Find the button
+    // says it all, so the search stays high on the page.
+    final place = widget._place;
+    final onShelf = place != _Place.find;
+    final id = switch (place) {
+      _Place.shelf || _Place.emptyShelf => 'shelf-pictures',
+      _Place.missing => 'missing-pictures',
+      _Place.find => 'find-pictures',
+    };
     final size = bytes == null ? null : Strings.fileSize(bytes);
     final block = DownloadBlock(
-      id: onShelf ? 'shelf-pictures' : 'find-pictures',
+      id: id,
       downloading: state.downloading,
       percent: state.percent,
       onStop: pack.cancel,
@@ -86,7 +96,7 @@ class _PicturesOfferState extends State<PicturesOffer> {
       second: here
           ? null
           : PencilButton(
-              key: ValueKey(onShelf ? 'shelf-pictures-no' : 'find-pictures-no'),
+              key: ValueKey('$id-no'),
               label: Strings.picturesNoThanks,
               primary: false,
               tight: true,
@@ -98,16 +108,27 @@ class _PicturesOfferState extends State<PicturesOffer> {
             ),
     );
     return Padding(
-      padding: onShelf
-          ? const EdgeInsets.fromLTRB(
-              AppSpacing.m,
-              0,
-              AppSpacing.m,
-              AppSpacing.l,
-            )
-          : const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: switch (place) {
+        _Place.shelf => const EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          0,
+          AppSpacing.m,
+          AppSpacing.l,
+        ),
+        // The empty shelf has its own sides.
+        _Place.emptyShelf => const EdgeInsets.only(top: AppSpacing.m),
+        _Place.missing => const EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          0,
+        ),
+        _Place.find => const EdgeInsets.only(bottom: AppSpacing.sm),
+      },
       child: Align(
-        alignment: AlignmentDirectional.centerStart,
+        alignment: place == _Place.emptyShelf
+            ? Alignment.center
+            : AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: PicturesOffer.maxWidth),
           child: Semantics(

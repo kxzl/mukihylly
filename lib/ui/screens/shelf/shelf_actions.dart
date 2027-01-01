@@ -7,9 +7,9 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../routes.dart';
 import '../../ui_scale.dart';
-import 'shelf_add.dart';
+import '../../widgets/add_mug.dart';
 
-/// "Add a mug" and "Find a mug", printed on the page under the scene. On
+/// "Camera" and "Find a mug", printed on the page under the scene. On
 /// paper of its own, so the shelf can scroll under it.
 class ShelfActions extends StatelessWidget {
   const ShelfActions({super.key});
@@ -24,13 +24,15 @@ class ShelfActions extends StatelessWidget {
       required bool primary,
       required VoidCallback onPressed,
     }) => Expanded(
+      // "Kamera" is one long word: huge text gives it a little more width.
+      flex: roomy && primary ? 9 : 8,
       child: PencilButton(
         key: ValueKey(key),
         label: label,
         glyph: roomy ? null : glyph,
         primary: primary,
         index: primary ? 0 : 1,
-        // Huge text takes a third line: "Legg til et …" says nothing.
+        // Huge text takes a third line, so no word is cut.
         maxLines: roomy ? 3 : 2,
         tight: true,
         onPressed: onPressed,
@@ -60,11 +62,11 @@ class ShelfActions extends StatelessWidget {
                   spacing: AppSpacing.s,
                   children: [
                     button(
-                      key: 'shelf-add',
-                      label: Strings.addChoiceTitle,
-                      glyph: PencilGlyph.plus,
+                      key: 'shelf-camera',
+                      label: Strings.scanSign,
+                      glyph: PencilGlyph.camera,
                       primary: true,
-                      onPressed: () => openAddChoice(context),
+                      onPressed: () => openCamera(context),
                     ),
                     button(
                       key: 'shelf-find',

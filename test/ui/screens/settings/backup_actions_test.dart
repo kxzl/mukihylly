@@ -451,6 +451,29 @@ void main() {
   });
 
   group('Export my collection', () {
+    testWidgets('a pick dropped by leaving the page does not take an Undo away', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      final fetch = backup.fetch = Completer<File?>();
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      removeMark(tester.element(find.byType(BackupReminderHost)), 'b');
+      await tester.pump(const Duration(seconds: 1));
+
+      fetch.complete(const _Path('x.mkh'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.textContaining(Strings.importLeft), findsOneWidget);
+      expect(find.text(Strings.undo), findsOneWidget);
+      expect(find.text(Strings.scanRetry), findsNothing);
+      expect(store.undoHolds.holds('b'), isTrue);
+      await tester.pump(const Duration(seconds: 15));
+    });
+
     for (final (end, message) in [
       ('saved', () => Strings.copySaved),
       ('failed', () => Strings.exportFailed),

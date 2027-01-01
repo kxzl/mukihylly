@@ -363,13 +363,17 @@ Future<void> importBackup(
   Future<void> tellLeft() async {
     final open = await page.note();
     if (open == null || !open.mounted) return;
+    // An Undo on offer comes first: with a button this note would take its
+    // place. "Try again" is in Settings too.
     _error(
       open,
       Strings.importLeft,
-      again: () {
-        final now = _openPage(page.navigator);
-        if (now != null) importBackup(now);
-      },
+      again: StickyNoteToast.isKeeping(open)
+          ? null
+          : () {
+              final now = _openPage(page.navigator);
+              if (now != null) importBackup(now);
+            },
     );
   }
 

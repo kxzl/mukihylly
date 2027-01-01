@@ -247,6 +247,21 @@ void main() {
       );
     }
 
+    test('an Undo puts back the reference the add pushed out', () async {
+      final (m, sha) = await make();
+      for (final x in [0.1, 0.2, 0.3]) {
+        await m.learn('m-19', look(x));
+      }
+      // The same object for both, as the scan screen gives it.
+      final fourth = look(0.4);
+      await m.learn('m-19', fourth);
+      await m.unlearn('m-19', fourth);
+      expect(
+        [for (final (_, v) in read(sha)!.entries) v],
+        [look(0.1), look(0.2), look(0.3)],
+      );
+    });
+
     test(
       'learn keeps the look in the documents folder, unlearn drops it',
       () async {

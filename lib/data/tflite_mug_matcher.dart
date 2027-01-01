@@ -269,13 +269,22 @@ class TfliteMugMatcher implements PixelMugMatcher, LearningMatcher {
     return job;
   }
 
+  /// The reference that learning a vector pushed out, for its Undo. Static:
+  /// a reload may put a new matcher in place between the two.
+  static final Expando<Float32List> _pushedOut = Expando('reference');
+
   @override
-  Future<void> learn(String mugId, Float32List vector) =>
-      _changeRefs((r) => r.add(mugId, vector));
+  Future<void> learn(String mugId, Float32List vector) => _changeRefs((r) {
+    final next = r.add(mugId, vector);
+    for (final e in r.entries) {
+      if (!next.entries.contains(e)) _pushedOut[vector] = e.$2;
+    }
+    return next;
+  });
 
   @override
   Future<void> unlearn(String mugId, Float32List vector) =>
-      _changeRefs((r) => r.remove(mugId, vector));
+      _changeRefs((r) => r.remove(mugId, vector, restore: _pushedOut[vector]));
 
   @override
   Future<Float32List?> forget(String mugId, Float32List look) async {

@@ -234,6 +234,24 @@ void main() {
       expect(s.reviewAsked, isTrue);
     }
 
+    test('the answer about the pictures and what was unlocked, both', () async {
+      final phone = Phone(root);
+      phone.store.mark('a', Mark.owned);
+      final copy = await phone.service.export();
+      final kept = File('${root.path}/old.mkh')
+        ..writeAsBytesSync(copy.readAsBytesSync());
+      earn(phone.store);
+      phone.store.updateSettings(
+        (s) => s.copyWith(picturesAsked: true, picturesOfferDismissed: true),
+      );
+
+      await phone.service.apply(await phone.service.inspect(kept));
+
+      expectEarned(phone.store);
+      expect(phone.store.value.settings.picturesAsked, isTrue);
+      expect(phone.store.value.settings.picturesOfferDismissed, isTrue);
+    });
+
     test('what was unlocked, when an older copy is brought back', () async {
       final phone = Phone(root);
       phone.store.mark('a', Mark.owned);

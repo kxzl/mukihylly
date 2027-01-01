@@ -212,17 +212,21 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     final far = before.dy - strip(tester, 0).dy;
-    final scrolled = SceneDiorama.clampScroll(
-      tester
-          .state<ScrollableState>(
-            find.descendant(
-              of: find.byType(CustomScrollView),
-              matching: find.byType(Scrollable),
-            ),
-          )
-          .position
-          .pixels,
-    );
+    // The stage stops where the floor sheet reaches the header band.
+    final scrolled = BookPage.of(tester.element(find.byType(CustomScrollView)))
+        .scroll
+        .value;
+    final offset = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position
+        .pixels;
+    expect(scrolled, greaterThan(0));
+    expect(scrolled, lessThan(offset));
     // The far strip slides at its depth's parallax, the mid strips more
     // (at this height the front does not fit, so strip 3 is a mid strip).
     expect(far, closeTo(scrolled * BookTokens.parallaxFar, 1));

@@ -619,4 +619,44 @@ void main() {
     expect(find.text('removed\nno copy'), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));
   });
+
+  for (final way in ['its button', 'a page that opens']) {
+    testWidgets('an error under a kept slip is told when $way takes the slip '
+        'away', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      StickyNoteToast.show(
+        context,
+        message: 'removed',
+        actionLabel: 'Undo',
+        onAction: () {},
+        keep: true,
+      );
+      StickyNoteToast.show(context, message: 'no copy', isError: true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      way == 'its button'
+          ? await tester.tap(find.text('Undo'))
+          : StickyNoteToast.dismissAction(context);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('no copy'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      // A later note does not hide it either.
+      StickyNoteToast.show(context, message: 'done');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('done\nno copy'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('no copy'), findsNothing);
+    });
+  }
 }

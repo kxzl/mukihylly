@@ -123,8 +123,12 @@ class StickyNoteToast extends StatefulWidget {
   /// lie over calls this as it opens. A slip with no button takes no touches
   /// and stays.
   static void dismissAction(BuildContext context) {
-    final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
-    if (handle != null && handle._hasAction) handle._remove();
+    final OverlayState overlay = Overlay.of(context);
+    final StickyNoteToastHandle? handle = _shown[overlay];
+    if (handle == null || !handle._hasAction) return;
+    final List<String> left = [...handle._warnings];
+    handle._remove();
+    _tell(overlay, BookTabs.insetOf(context), left);
   }
 
   /// Shows a slip on the nearest [Overlay], near the bottom of the screen, so
@@ -173,6 +177,60 @@ class StickyNoteToast extends StatefulWidget {
     // On Home the slip stands above the tabs, never over them (art pass 3,
     // finding 10). Read once: the tabs do not move while it shows.
     final double nav = BookTabs.insetOf(context);
+    return _pin(
+      overlay,
+      nav,
+      message: message,
+      joints: joints,
+      tint: tint,
+      isError: isError,
+      hold: holdFor,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      stamp: stamp,
+      onGone: onGone,
+      keep: keep,
+    );
+  }
+
+  /// Tells [warnings] that were printed under a slip that has left: under the
+  /// one that is up now, or on a slip of their own with no button.
+  static void _tell(OverlayState overlay, double nav, List<String> warnings) {
+    if (warnings.isEmpty || !overlay.mounted) return;
+    final StickyNoteToastHandle? up = _shown[overlay];
+    if (up != null) {
+      for (final String warning in warnings) {
+        up._print(warning, isError: true);
+      }
+      if (!up._keeps) up._carries = true;
+      return;
+    }
+    _pin(
+      overlay,
+      nav,
+      message: '',
+      tint: StickyTint.heart,
+      isError: true,
+      hold: MotionSpecs.noteHoldError,
+      warnings: warnings,
+    );
+  }
+
+  static StickyNoteToastHandle _pin(
+    OverlayState overlay,
+    double nav, {
+    required String message,
+    required StickyTint tint,
+    required bool isError,
+    required Duration hold,
+    List<String>? joints,
+    String? actionLabel,
+    VoidCallback? onAction,
+    String? stamp,
+    VoidCallback? onGone,
+    bool keep = false,
+    List<String> warnings = const [],
+  }) {
     final StickyNoteToastHandle? old = _shown[overlay];
     if (onAction == null && old != null && old._isKeeping) {
       old._print(message, isError: isError, stamp: stamp);
@@ -185,6 +243,18 @@ class StickyNoteToast extends StatefulWidget {
         false,
       ).._removed = true;
     }
+    // A warning printed on a kept slip, or told on a slip of its own, goes on
+    // to the one that takes over.
+    final List<String> carried = [
+      ...warnings,
+      if (old != null && (old._carries || (keep && old._keeps)))
+        ...old._warnings,
+    ];
+    // Long enough to read what is carried.
+    final Duration holdFor =
+        carried.isNotEmpty && hold < MotionSpecs.noteHoldError
+        ? MotionSpecs.noteHoldError
+        : hold;
     old?._remove();
     final GlobalKey<StickyNoteToastState> key =
         GlobalKey<StickyNoteToastState>();
@@ -208,7 +278,7 @@ class StickyNoteToast extends StatefulWidget {
                 child: StickyNoteToast(
                   key: key,
                   message: <String>[
-                    message,
+                    if (message.isNotEmpty) message,
                     ?handle._under,
                     ...handle._warnings,
                   ].join('\n'),
@@ -217,7 +287,17 @@ class StickyNoteToast extends StatefulWidget {
                   hold: holdFor,
                   onDismissed: () => handle._remove(),
                   actionLabel: actionLabel,
-                  onAction: onAction,
+                  onAction: onAction == null
+                      ? null
+                      : () {
+                          onAction();
+                          // The button takes the slip away, not what it still
+                          // had to say.
+                          final List<String> left = [...handle._warnings];
+                          if (left.isEmpty) return;
+                          handle._remove();
+                          _tell(overlay, nav, left);
+                        },
                   stamp: handle._stamped ?? stamp,
                   onGone: onGone,
                   paused: handle._hidden > 0,
@@ -236,10 +316,9 @@ class StickyNoteToast extends StatefulWidget {
       onAction != null,
       keep,
     );
-    // A warning printed on the kept slip goes on to the one that takes over.
-    if (keep && old != null && old._keeps) {
-      handle._warnings.addAll(old._warnings);
-    }
+    handle._warnings.addAll(carried);
+    handle._carries = !keep && carried.isNotEmpty;
+    handle._bare = message.isEmpty;
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
@@ -255,7 +334,11 @@ class StickyNoteToast extends StatefulWidget {
     final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
     if (handle == null || handle._removed) return;
     if (!handle._warnings.remove(warning)) return;
-    handle._entry.markNeedsBuild();
+    if (handle._bare && handle._warnings.isEmpty) {
+      handle._remove();
+    } else {
+      handle._entry.markNeedsBuild();
+    }
   }
 
   /// Puts a slip with a button out of sight while [question] is open, so it
@@ -308,6 +391,12 @@ class StickyNoteToastHandle {
   String? _under;
   final List<String> _warnings = [];
   String? _stamped;
+
+  /// True for a slip with warnings that the next one takes over.
+  bool _carries = false;
+
+  /// True for a slip that says nothing but its warnings.
+  bool _bare = false;
 
   /// How many open questions have put the slip out of sight.
   int _hidden = 0;

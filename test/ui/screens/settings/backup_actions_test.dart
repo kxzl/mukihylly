@@ -80,6 +80,13 @@ class FakeBackup extends BackupService {
     return await saving?.future ?? true;
   }
 
+  /// When set, bringing kept mugs back is slow.
+  Completer<void>? restoring;
+
+  @override
+  Future<void> restoreSetAside(SetAsideCollection aside) =>
+      restoring?.future ?? super.restoreSetAside(aside);
+
   /// When set, the check of the file is slow.
   Completer<void>? check;
 
@@ -451,6 +458,53 @@ void main() {
   });
 
   group('Export my collection', () {
+    for (final (end, message) in [
+      ('works', () => Strings.undoRestoreDone),
+      ('fails', () => Strings.restoreAsideFailed),
+    ]) {
+      testWidgets('a restore that $end after the page was left is told, and no '
+          'dead Undo stays', (tester) async {
+        final (store, backup) = await pumpSettings(tester);
+        final restoring = backup.restoring = Completer<void>();
+        removeMark(
+          tester.element(
+            find.byType(BackupReminderHost, skipOffstage: false),
+          ),
+          'b',
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final back = bringBack(
+          tester.element(find.byType(PencilButton).first),
+          SetAsideCollection(
+            File('replaced'),
+            store.value,
+            DateTime(2026, 12, 22),
+            until: DateTime(2027, 1, 21),
+          ),
+          done: Strings.undoRestoreDone,
+        );
+        await tester.pump();
+        // Nothing can be undone while the mugs are being swapped.
+        expect(find.text(Strings.undo), findsNothing);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        end == 'works'
+            ? restoring.complete()
+            : restoring.completeError(const FileSystemException('no'));
+        await tester.pumpAndSettle();
+
+        expect(await back, end == 'works');
+        expect(find.textContaining(message()), findsOneWidget);
+        // Gone after it worked; still on offer after it did not.
+        expect(
+          find.text(Strings.undo),
+          end == 'works' ? findsNothing : findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 15));
+      });
+    }
+
     testWidgets('a late save that failed does not take an Undo away', (
       tester,
     ) async {

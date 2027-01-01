@@ -110,20 +110,29 @@ Future<bool> bringBack(
   final service = BackupScope.of(context);
   final status = BackupScope.statusOf(context);
   final store = service.store;
+  // The page may be left while the mugs are swapped: how it ended is told on
+  // the one that is open then.
+  final page = _Page(context);
   try {
-    await service.restoreSetAside(aside);
+    // No Undo can be tapped meanwhile: it would do nothing, and be gone.
+    await StickyNoteToast.hiddenWhile(
+      context,
+      () => service.restoreSetAside(aside),
+    );
     // The mugs kept aside are back; an Undo of a copy is not that.
     if (aside.until == null) status.setUnreadNotice(false);
-    if (context.mounted) {
+    final note = await page.note();
+    if (note != null && note.mounted) {
       // An Undo from before is for the mugs that were just swapped out.
-      StickyNoteToast.dismissAction(context);
-      StickyNoteToast.show(context, message: done);
+      StickyNoteToast.dismissAction(note);
+      StickyNoteToast.show(note, message: done);
     }
     return true;
   } catch (e) {
-    if (!context.mounted) return false;
+    final note = await page.note();
+    if (note == null || !note.mounted) return false;
     _error(
-      context,
+      note,
       // Broken off half way: the next start finishes it.
       store.readOnly
           ? Strings.collectionLocked(moveFailed: store.moveFailed)

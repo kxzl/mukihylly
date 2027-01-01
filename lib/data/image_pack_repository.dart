@@ -57,6 +57,9 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
   bool _disposed = false;
   http.Client? _client;
   bool _cancelled = false;
+
+  /// Completed by [cancel]: one per download.
+  Completer<void> _stopped = Completer<void>();
   int _lastStep = -1;
   Future<void>? _running;
 
@@ -159,6 +162,9 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
     var entry = offered;
     if (entry == null) return;
     _cancelled = false;
+    final stopped = _stopped = Completer<void>();
+    // The size on the button the user tapped.
+    final approved = entry.bytes;
     File? part;
     try {
       for (var again = true; ; again = false) {
@@ -198,9 +204,16 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
           // deletes the old pack): read the manifest again, and go on if it
           // names another one.
           _client?.close();
-          await refresh.checkNow();
+          // The check can take a minute: Stop does not wait for it.
+          await Future.any<Object?>([refresh.checkNow(), stopped.future]);
           final next = offered;
           if (_cancelled || next == null || next.sha256 == entry.sha256) {
+            rethrow;
+          }
+          // A clearly larger pack, or one of unknown size, waits for a tap on
+          // a button that names its size.
+          final size = next.bytes;
+          if (size == null || approved == null || size > approved * 1.1) {
             rethrow;
           }
           entry = next;
@@ -279,6 +292,7 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
   void cancel() {
     if (!value.downloading) return;
     _cancelled = true;
+    if (!_stopped.isCompleted) _stopped.complete();
     _client?.close();
   }
 

@@ -174,6 +174,41 @@ void main() {
     expect(pack.value.installedVersion, 2);
   });
 
+  test('Stop works at once while the manifest is checked again', () async {
+    publish(await makePack());
+    await start();
+    host.files.remove('/data/images.v1.pack');
+    final slow = Completer<void>();
+    host.hold = slow.future;
+
+    final download = pack.download();
+    await waitFor(() => host.count('manifest.json') == 2);
+    pack.cancel();
+    await download.timeout(const Duration(seconds: 2));
+
+    expect(pack.value.downloading, isFalse);
+    expect(pack.value.error, isNull);
+    // The check goes on, and ends before the test does.
+    slow.complete();
+    await refresh.checkNow();
+  });
+
+  test('a much larger replacement is not downloaded without asking', () async {
+    publish(await makePack());
+    await start();
+    publish(await makePack(body: 'x' * 3000), version: 2);
+    host.files.remove('/data/images.v1.pack');
+
+    await pack.download();
+
+    expect(host.count('images.v2.pack'), 0);
+    expect(pack.value.error, Strings.picturesDownloadFailed);
+    expect(refresh.manifest!.images!.version, 2);
+    // The button now names the new size; a tap on it gets the pack.
+    await pack.download();
+    expect(pack.value.installedVersion, 2);
+  });
+
   group('a bad download keeps the old pack and shows an error, and leaves no '
       'part of a wrong file:', () {
     Future<void> expectFailed({required bool hadPack, int? kept}) async {

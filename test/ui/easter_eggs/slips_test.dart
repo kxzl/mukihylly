@@ -9,6 +9,7 @@ import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/models/owned_since.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/catalog_scope.dart';
 import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/motion/flipbook_flick.dart';
 import 'package:mukihylly/ui/motion/motion_specs.dart';
@@ -17,6 +18,7 @@ import 'package:mukihylly/ui/widgets/anniversary_host.dart';
 import 'package:mukihylly/ui/widgets/toggle_mark.dart';
 
 import '../../helpers/fake_catalog.dart';
+import '../../helpers/fixture_catalog.dart';
 
 CollectionEntry owned(
   DateTime added, {
@@ -247,6 +249,48 @@ void main() {
       await pump(tester, store);
       await mark(tester, 'new-1');
       expect(find.text(Strings.toastOwned), findsOneWidget);
+      expect(find.text('No. 25'), findsOneWidget);
+      expect(store.value.settings.stampedMilestone, 25);
+      await drain(tester);
+    });
+
+    testWidgets('a mark the list does not have is not counted', (tester) async {
+      final store = fakeCollection(
+        entries: {
+          for (var i = 0; i < 23; i++) 'extra-$i': owned(DateTime(2026, 1, 1)),
+          'gone-from-catalog': owned(DateTime(2026, 1, 1)),
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: CatalogScope(
+            repository: fakeRepository(catalog: fixtureCatalog(extra: 30)),
+            child: CollectionScope(
+              store: store,
+              child: Scaffold(
+                body: Builder(
+                  builder: (context) => Column(
+                    children: [
+                      for (final id in ['extra-23', 'extra-24'])
+                        TextButton(
+                          key: ValueKey(id),
+                          onPressed: () => toggleMark(context, id, Mark.owned),
+                          child: Text(id),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await mark(tester, 'extra-23');
+      expect(find.text('No. 25'), findsNothing);
+      expect(store.value.settings.stampedMilestone, 0);
+      await drain(tester);
+      await mark(tester, 'extra-24');
       expect(find.text('No. 25'), findsOneWidget);
       expect(store.value.settings.stampedMilestone, 25);
       await drain(tester);

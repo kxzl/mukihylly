@@ -28,7 +28,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
 | MUST | Catalog with name, year, series, edition and a rough value range per mug |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
-| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
+| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet. A picture of the user's own photo can be shared the same way |
 | MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
 | MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device and shows the three likeliest mugs to tap, with their catalog pictures, saying which are already owned. "More" lists five, with the suggested price when the catalog has one. Nothing is added without a tap (owner, 2026-12-30). Base scanning is dropped (owner, 2026-12-18) |
 | MUST | Catalog images as a separate, optional image pack, with a remote kill switch and a fast way to remove one picture (section 4, Fan app safeguards) |
@@ -248,6 +248,13 @@ Made by the owner on 2026-12-03 unless noted.
   user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
   services); "Find by name" on that download page then goes back to the same Find page.
 - **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
+- **Share my picture** (2027-01-01): on the page of an owned mug with the user's own photo, beside "Retake my photo"
+  (under it with large text). Never for a catalog picture: its image rights are not ours. The stored photo is drawn anew
+  on a paper-coloured square of 800 x 800 px (a cut-out at 640 px, a plain photo at 720 px) and saved as `my-mug.png` in
+  `<cache>/share_picture/`, then handed to the system share sheet (`share_plus`). Only pixels go into the file, and no
+  name, text or link goes with it. The next share overwrites the file and the next start deletes it, never right after
+  the sheet closes, since the other app may still read it. No network and no permission. A closed sheet says nothing; a
+  failure says so under the button.
 - **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
   a row, and the list ends above the tabs.
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the

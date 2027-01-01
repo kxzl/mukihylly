@@ -49,13 +49,15 @@ Sponsors) that opens in the browser too.
 
 The camera is used only when you show a mug to it or photograph one. Camera pictures are processed on the phone: the matcher
 that suggests which mug you hold runs on the phone, and photos are never uploaded. A photo you choose to keep is
-saved in the app's private folder. You can delete it from the mug. A photo you pick from the gallery is copied to the
-app's temporary folder while the app uses it, and that copy is then deleted. A copy of your collection that you pick to
-bring back also goes through the temporary folder, and is deleted from it after use, whether you brought it back or
-not. If the app is closed before it gets that far, it is deleted the next time the app starts. The app asks for the camera permission only. It also
-reads whether the network connection may cost money, to ask you before a download; Android allows that without a question. It
-does not ask for the microphone, your location, your contacts or access to your storage. It reads a file or a folder
-only when you pick it in the phone's own file picker.
+saved in the app's private folder. You can delete it from the mug. When you press "Share my picture" on a mug, the app
+makes a new picture file from your photo alone and hands it to the app you choose on your phone; nothing goes to the
+developer. A photo you pick from the gallery is copied to the app's temporary folder while the app uses it, and that copy
+is then deleted. A copy of your collection that you pick to bring back also goes through the temporary folder, and is
+deleted from it after use, whether you brought it back or not. If the app is closed before it gets that far, it is deleted
+the next time the app starts. The app asks for the camera permission only. It also reads whether the network connection
+may cost money, to ask you before a download; Android allows that without a question. It does not ask for the microphone,
+your location, your contacts or access to your storage. It reads a file or a folder only when you pick it in the phone's
+own file picker.
 
 ## Backups
 

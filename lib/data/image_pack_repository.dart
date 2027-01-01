@@ -156,34 +156,59 @@ class ImagePackRepository extends ValueNotifier<ImagePackState> {
       _running ??= _download().whenComplete(() => _running = null);
 
   Future<void> _download() async {
-    final entry = offered;
+    var entry = offered;
     if (entry == null) return;
     _cancelled = false;
-    _set(
-      ImagePackState(
-        installedVersion: value.installedVersion,
-        downloading: true,
-        total: entry.bytes,
-      ),
-    );
     File? part;
     try {
-      final uri = refresh.resolveUrl(entry.url);
-      final folder = await _folder();
-      await folder.create(recursive: true);
-      _lastStep = -1;
-      part = await downloadFile(
-        client: _client = newClient(),
-        uri: uri,
-        entry: entry,
-        path: '${folder.path}/pack.mkh',
-        connectTimeout: connectTimeout,
-        chunkTimeout: chunkTimeout,
-        cancelled: () => _cancelled,
-        onBytes: (n) => _progress(n, entry.bytes),
-      );
-      await install(folder, part, entry);
-      _set(ImagePackState(installedVersion: entry.version));
+      for (var again = true; ; again = false) {
+        _set(
+          ImagePackState(
+            installedVersion: value.installedVersion,
+            downloading: true,
+            total: entry!.bytes,
+          ),
+        );
+        try {
+          final uri = refresh.resolveUrl(entry.url);
+          final folder = await _folder();
+          await folder.create(recursive: true);
+          _lastStep = -1;
+          final total = entry.bytes;
+          part = await downloadFile(
+            client: _client = newClient(),
+            uri: uri,
+            entry: entry,
+            path: '${folder.path}/pack.mkh',
+            connectTimeout: connectTimeout,
+            chunkTimeout: chunkTimeout,
+            cancelled: () => _cancelled,
+            onBytes: (n) => _progress(n, total),
+          );
+          await install(folder, part, entry);
+          _set(ImagePackState(installedVersion: entry.version));
+          return;
+        } catch (e) {
+          if (!again ||
+              _cancelled ||
+              downloadFailureOf(e) != DownloadFailure.other) {
+            rethrow;
+          }
+          // The host may have replaced the file that failed (a takedown
+          // deletes the old pack): read the manifest again, and go on if it
+          // names another one.
+          _client?.close();
+          await refresh.checkNow();
+          final next = offered;
+          if (_cancelled || next == null || next.sha256 == entry.sha256) {
+            rethrow;
+          }
+          entry = next;
+          // A file of the old entry that downloaded but did not install.
+          if (part != null && part.existsSync()) part.deleteSync();
+          part = null;
+        }
+      }
     } catch (e) {
       // A checked file that could not be installed is of no use.
       try {

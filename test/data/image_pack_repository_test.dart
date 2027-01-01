@@ -160,6 +160,20 @@ void main() {
     });
   });
 
+  test('a pack deleted from the host: the manifest is checked again and the '
+      'new pack is downloaded', () async {
+    publish(await makePack());
+    await start();
+    // A takedown: a new pack, and the old one is gone.
+    publish(await makePack(body: 'two'), version: 2);
+    host.files.remove('/data/images.v1.pack');
+
+    await pack.download();
+
+    expect(pack.value.error, isNull);
+    expect(pack.value.installedVersion, 2);
+  });
+
   group('a bad download keeps the old pack and shows an error, and leaves no '
       'part of a wrong file:', () {
     Future<void> expectFailed({required bool hadPack, int? kept}) async {

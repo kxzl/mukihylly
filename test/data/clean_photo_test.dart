@@ -71,7 +71,7 @@ void main() {
     expect(calls.single.arguments, {
       'inPath': source.path,
       'outPath': photo.file.path,
-      'maxSide': 4096,
+      'maxSide': 4080,
       'minSide': 1500,
       'maxBytes': 8000000,
     });

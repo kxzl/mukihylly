@@ -23,13 +23,18 @@ const MethodChannel _channel = MethodChannel('no.slob.mukihylly/clean_photo');
 /// name in it: nothing there is named after the original.
 const String _folder = 'clean_photo';
 
+/// The long side the copy is made with: a little under [photoMaxLongSide], the
+/// limit of the check, so a picture of 8160 by 6120 (50 MP) is halved while it
+/// is decoded (about 100 MB, not 250).
+const int photoCopyLongSide = 4080;
+
 /// Why no copy was made.
 enum CleanPhotoProblem {
   /// Not an Android phone.
   unsupported,
 
   /// The short side is under [photoMinShortSide], as the photo is or after
-  /// the long side was brought down to [photoMaxLongSide].
+  /// the long side was brought down to [photoCopyLongSide].
   tooSmall,
 
   /// The phone could not read the photo or write the copy: not a picture, no
@@ -104,7 +109,7 @@ Future<CleanPhoto> cleanPhoto(
         .invokeMethod<Object?>('clean', {
           'inPath': source.path,
           'outPath': out.path,
-          'maxSide': photoMaxLongSide,
+          'maxSide': photoCopyLongSide,
           'minSide': photoMinShortSide,
           'maxBytes': photoMaxBytes,
         })

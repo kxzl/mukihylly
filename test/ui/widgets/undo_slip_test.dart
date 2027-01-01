@@ -1,8 +1,14 @@
 // The one Undo slip of lists and menus: what joins it, and what it takes back.
+@Timeout(Duration(seconds: 60))
+library;
+
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
@@ -18,17 +24,38 @@ CollectionEntry _own({String? note, String? photo}) =>
 CollectionEntry _wish({String? note}) =>
     CollectionEntry(mark: Mark.wishlist, added: _day, note: note);
 
+/// A store whose collection can be swapped with no disk work: a real restore
+/// never ends inside the fake clock of a widget test.
+class _Swappable extends CollectionStore {
+  _Swappable()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      );
+
+  int swaps = 0;
+
+  @override
+  int get swapCount => swaps;
+
+  void swapIn(CollectionState state) {
+    swaps++;
+    value = state;
+  }
+}
+
 Future<CollectionStore> _open(
   WidgetTester tester,
   Map<String, CollectionEntry> entries, {
   String? route,
   Size size = const Size(400, 900),
+  CollectionStore? into,
 }) async {
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final store = fakeCollection(entries: entries);
+  final store = into ?? fakeCollection(entries: entries);
   await tester.pumpWidget(
     MukihyllyApp(
       repository: fakeRepository(catalog: seriesCatalog(12)),
@@ -126,14 +153,16 @@ void main() {
   testWidgets('an Undo never puts a mug into another collection', (
     tester,
   ) async {
-    final store = await _open(tester, {'h1': _own(), 'h2': _own()});
+    final swappable = _Swappable()
+      ..value = CollectionState(
+        loaded: true,
+        entries: {'h1': _own(), 'h2': _own()},
+      );
+    addTearDown(swappable.dispose);
+    final store = await _open(tester, {}, into: swappable);
     removeMark(tester.element(find.byType(Text).first), 'h1');
     await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => store.replaceAll(
-        CollectionState(loaded: true, entries: {'h5': _own()}),
-      ),
-    );
+    swappable.swapIn(CollectionState(loaded: true, entries: {'h5': _own()}));
     await tester.pumpAndSettle();
     await _undo(tester);
     expect(store.value.ownedIds.toSet(), {'h5'});

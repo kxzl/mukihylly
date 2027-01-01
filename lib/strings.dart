@@ -1726,12 +1726,12 @@ abstract final class Strings {
       _t('photoRemoveBodyAlone', 'The photo is deleted from this phone.');
 
   /// Button on the page of a mug with the user's own photo.
-  static String get photoShare => _t('photoShare', 'Share my picture');
+  static String get photoShare => _t('photoShare', 'Share my photo');
 
   /// Under the buttons when the picture could not be shared.
   static String get photoShareFailed => _t(
     'photoShareFailed',
-    'The picture could not be shared. Check that the phone has free space, then try again.',
+    'The photo could not be shared. Check that the phone has free space, then try again.',
   );
 
   /// Confirm button of the remove dialog.

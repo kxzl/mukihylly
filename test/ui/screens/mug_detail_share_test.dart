@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,12 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/collection_scope.dart';
 import 'package:mukihylly/ui/routes.dart';
 
 import '../../helpers/bundled_fonts.dart';
@@ -26,13 +29,20 @@ class _Sheet {
   final sent = <(Uint8List, bool)>[];
   bool fail = false;
 
+  /// When set, a share does not end before it.
+  Completer<void>? hold;
+  bool Function()? wanted;
+
   Future<void> share(
     Uint8List photo, {
     required bool cutout,
     Rect? origin,
+    bool Function()? wanted,
   }) async {
+    this.wanted = wanted;
     sent.add((photo, cutout));
     expect(origin, isNot(Rect.zero));
+    await hold?.future;
     if (fail) throw const FileSystemException('No space left on device');
   }
 }
@@ -93,6 +103,10 @@ Future<_Sheet> _pump(
   return sheet;
 }
 
+CollectionStore _store(WidgetTester tester) => CollectionScope.storeOf(
+  tester.element(find.byKey(const ValueKey('mug-state'))),
+);
+
 final _share = find.byKey(const ValueKey('photo-share'));
 final _take = find.byKey(const ValueKey('photo-add'));
 final _failed = find.byKey(const ValueKey('share-failed'));
@@ -101,7 +115,11 @@ Future<void> _tap(WidgetTester tester) async {
   await tester.ensureVisible(_share);
   await tester.pumpAndSettle();
   await tester.tap(_share);
-  // The photo file is really read, one step of it in each turn.
+  await _read(tester);
+}
+
+/// The photo file is really read, one step of it in each turn.
+Future<void> _read(WidgetTester tester) async {
   for (var i = 0; i < 20; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
@@ -156,16 +174,98 @@ void main() {
     expect(_failed, findsOneWidget);
   });
 
+  testWidgets('a retake clears the failure line', (tester) async {
+    final sheet = await _pump(tester);
+    sheet.fail = true;
+    await _tap(tester);
+    await tester.tap(_take);
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(_share, findsOneWidget);
+    expect(_failed, findsNothing);
+  });
+
+  testWidgets('a new photo after a removed one starts with no failure', (
+    tester,
+  ) async {
+    final sheet = await _pump(tester);
+    sheet.fail = true;
+    await _tap(tester);
+    final store = _store(tester);
+    store.clearPhoto(_mug);
+    await tester.pumpAndSettle();
+    expect(_share, findsNothing);
+    store.setPhoto(_mug, 'photos/$_mug.png', at: 2);
+    await tester.pumpAndSettle();
+    expect(_share, findsOneWidget);
+    expect(_failed, findsNothing);
+  });
+
+  testWidgets('Back before the photo is read: nothing is shared', (
+    tester,
+  ) async {
+    final sheet = await _pump(tester);
+    await tester.tap(_share);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await _read(tester);
+    expect(sheet.sent, isEmpty);
+  });
+
+  for (final (name, change) in <(String, Future<void> Function(WidgetTester))>[
+    (
+      'Back',
+      (tester) async =>
+          tester.state<NavigatorState>(find.byType(Navigator)).pop(),
+    ),
+    ('Retake', (tester) => tester.tap(_take)),
+    (
+      'a new photo',
+      (tester) async =>
+          _store(tester).setPhoto(_mug, 'photos/$_mug.png', at: 2),
+    ),
+    ('Remove', (tester) async => _store(tester).clearPhoto(_mug)),
+  ]) {
+    testWidgets('$name while the picture is drawn: not wanted any more', (
+      tester,
+    ) async {
+      final sheet = await _pump(tester);
+      sheet
+        ..hold = Completer<void>()
+        ..fail = true;
+      await _tap(tester);
+      expect(sheet.wanted!(), isTrue);
+      await change(tester);
+      await tester.pump();
+      expect(sheet.wanted!(), isFalse);
+      // Nor does a late failure say anything.
+      sheet.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(_failed, findsNothing);
+    });
+  }
+
+  testWidgets('a share that never ends: one call, and the photo is free', (
+    tester,
+  ) async {
+    final sheet = await _pump(tester);
+    sheet.hold = Completer<void>();
+    await _tap(tester);
+    await _tap(tester);
+    expect(sheet.sent, hasLength(1));
+    final photos = CaptureScope.of(tester.element(_share))!.photos;
+    var ran = false;
+    unawaited(photos.locked(_mug, () async => ran = true));
+    await tester.pump();
+    expect(ran, isTrue);
+  });
+
   testWidgets('a screen reader hears a button with its words', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester);
     expect(
       tester.getSemantics(_share),
-      isSemantics(
-        label: 'Share my picture',
-        isButton: true,
-        hasTapAction: true,
-      ),
+      isSemantics(label: 'Share my photo', isButton: true, hasTapAction: true),
     );
     handle.dispose();
   });

@@ -973,7 +973,7 @@ class _OwnedSinceRow extends StatelessWidget {
 }
 
 /// "Add my photo", or, when there is one, "Retake my photo" with "Share my
-/// picture" beside it (under it with large text). Only for owned mugs.
+/// photo" beside it (under it with large text). Only for owned mugs.
 class _PhotoButtons extends StatefulWidget {
   const _PhotoButtons({super.key, required this.mugId, required this.hasPhoto});
 
@@ -989,9 +989,17 @@ class _PhotoButtonsState extends State<_PhotoButtons> {
   bool _sharing = false;
   bool _failed = false;
 
+  @override
+  void didUpdateWidget(_PhotoButtons old) {
+    super.didUpdateWidget(old);
+    // The failure was about the photo that has gone, or the one before.
+    if (old.hasPhoto != widget.hasPhoto) _failed = false;
+  }
+
   void _take() {
     final store = CollectionScope.storeOf(context);
     if (refuseIfReadOnly(context, store)) return;
+    if (_failed) setState(() => _failed = false);
     MyPhotoScreen.open(context, widget.mugId);
   }
 
@@ -1006,21 +1014,37 @@ class _PhotoButtonsState extends State<_PhotoButtons> {
     final store = CollectionScope.storeOf(context);
     final box = button.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero) & box.size;
+    final mugId = widget.mugId;
+    final route = ModalRoute.of(context);
+    final taken = store.value.entryOf(mugId)?.photoAt;
+    // Whether the sheet is still asked for: the user has not left the page,
+    // gone to another one, or retaken or removed the photo meanwhile.
+    bool wanted() {
+      if (!mounted || !(route?.isCurrent ?? true)) return false;
+      final entry = store.value.entryOf(mugId);
+      return entry?.mark == Mark.owned &&
+          entry?.photo != null &&
+          entry?.photoAt == taken;
+    }
+
     try {
       // Read under the mug's lock, so no retake or conversion moves the file.
-      final (bytes, cutout) = await services.photos.locked(
-        widget.mugId,
-        () async {
-          final entry = store.value.entryOf(widget.mugId)!;
-          return (
-            await services.photos.file(entry.photo!).readAsBytes(),
-            entry.photoCutout,
-          );
-        },
+      final (bytes, cutout) = await services.photos.locked(mugId, () async {
+        final entry = store.value.entryOf(mugId)!;
+        return (
+          await services.photos.file(entry.photo!).readAsBytes(),
+          entry.photoCutout,
+        );
+      });
+      if (!wanted()) return;
+      await services.sharePicture(
+        bytes,
+        cutout: cutout,
+        origin: origin,
+        wanted: wanted,
       );
-      await services.sharePicture(bytes, cutout: cutout, origin: origin);
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (wanted()) setState(() => _failed = true);
     } finally {
       _sharing = false;
     }

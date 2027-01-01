@@ -46,11 +46,13 @@ class CaptureServices {
   final Future<void> Function(File file) discardPhoto;
 
   /// Hands a picture of the user's own photo to the system share sheet (the
-  /// mug page). Throws when that fails. Tests give a fake.
+  /// mug page), unless [wanted] says no by then. Throws when that fails. Tests
+  /// give a fake.
   final Future<void> Function(
     Uint8List photo, {
     required bool cutout,
     Rect? origin,
+    bool Function()? wanted,
   })
   sharePicture;
 

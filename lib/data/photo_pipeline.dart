@@ -377,12 +377,12 @@ class PhotoPipeline {
   @visibleForTesting
   static int get peakConcurrentBakes => _Bakes.peak;
 
-  /// Notes the size of the camera photo, in bytes and pixels.
+  /// Notes the size of the camera photo in bytes. Not in pixels: the engine
+  /// decodes a whole HEIC to tell them.
   Future<void> _describe(CaptureDiagnostics d, File photo) async {
     try {
       final bytes = await photo.length();
-      final size = await readImageSize(photo);
-      d.set('photo', '${size.$1}x${size.$2}, ${(bytes / 1024).round()} KB');
+      d.set('photo', '${(bytes / 1024).round()} KB');
     } catch (e) {
       d.set('photo', 'unreadable: $e');
     }

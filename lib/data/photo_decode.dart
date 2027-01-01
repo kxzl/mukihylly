@@ -108,8 +108,8 @@ Future<ui.Image> decodeScaled(File file, {required int maxSide}) async {
 }
 
 /// The width and height of the image in [file], as the engine reads it (EXIF
-/// rotation applied), without decoding the pixels. Throws if it is not an
-/// image.
+/// rotation applied). Throws if it is not an image. Not for a HEIC on Android:
+/// the engine decodes all of it first.
 Future<(int, int)> readImageSize(File file) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(
     await file.readAsBytes(),

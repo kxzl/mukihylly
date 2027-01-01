@@ -661,7 +661,8 @@ class _PhotoCredit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = mug.photoCredit;
+    // The name the drawn picture carries, not just what the catalog says.
+    final name = CatalogImagesScope.maybeOf(context)?.creditOf(mug);
     if (name == null) return const SizedBox.shrink();
     // The same choice as [MugPicture]: an owned mug's photo comes first.
     final entry = CollectionScope.of(context).entryOf(mug.id);
@@ -669,9 +670,7 @@ class _PhotoCredit extends StatelessWidget {
         entry?.mark == Mark.owned &&
         entry?.photo != null &&
         CaptureScope.of(context) != null;
-    if (own || CatalogImagesScope.maybeOf(context)?.forMug(mug) == null) {
-      return const SizedBox.shrink();
-    }
+    if (own) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Text(

@@ -179,7 +179,8 @@ class Mug {
 
   /// Who took the catalog picture, when it is a collector's own photo: plain
   /// text from a stranger, checked by the catalog build. Empty: they gave no
-  /// name. Null: not a collector's photo.
+  /// name. Null: not a collector's photo. The page shows a name only when the
+  /// picture's pack entry has the same one (`CatalogImages.creditOf`).
   final String? photoCredit;
 
   /// The name in the language in use, or the English [name].

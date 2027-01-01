@@ -10,6 +10,12 @@ import 'dart:typed_data';
 // its own margin and shadow, which the app draws bare (`PackEntry.cutout`).
 // With `"foot":[left,right,row]` too it is cut at the china, with no margin and
 // no shadow, and the app draws the shadow under the foot (`PackEntry.foot`).
+// An image pack entry whose picture is a collector's own photo carries
+// `"credit":"<name>"` (`PackEntry.credit`): the name is part of the pack, so it
+// cannot end up under another picture.
+// An image pack entry whose picture is a collector's own photo carries
+// `"credit":"<name>"` (`PackEntry.credit`): the name is part of the pack, so it
+// cannot end up under another picture.
 // The image pack and the backup file both use it. Plain `dart:io` only.
 
 const List<int> _magic = [0x4d, 0x4b, 0x48, 0x50]; // MKHP
@@ -63,6 +69,7 @@ class PackEntry {
     this.length, {
     this.cutout = false,
     this.foot,
+    this.credit,
   });
 
   final String name;
@@ -76,6 +83,10 @@ class PackEntry {
   /// Set for a cut-out that is only the china (no paper margin, open handle,
   /// no shadow of its own): where it stands. Null for a paper cut-out.
   final MugFoot? foot;
+
+  /// Set when the picture is a collector's own photo: the name to show with
+  /// it, `""` when they gave none. Null: not a collector's photo.
+  final String? credit;
 }
 
 /// Collects entries and writes them as one pack file.
@@ -84,9 +95,14 @@ class PackWriter {
   final Set<String> _names = {};
 
   /// Adds an entry from [bytes]. Throws a [FormatException] for a refused or
-  /// repeated [name]. [cutout] marks a baked paper cut-out (`PackEntry.cutout`).
-  void addBytes(String name, List<int> bytes, {bool cutout = false}) =>
-      _add(_Source(name, bytes: bytes, cutout: cutout));
+  /// repeated [name]. [cutout] marks a baked paper cut-out (`PackEntry.cutout`),
+  /// [credit] a collector's photo (`PackEntry.credit`).
+  void addBytes(
+    String name,
+    List<int> bytes, {
+    bool cutout = false,
+    String? credit,
+  }) => _add(_Source(name, bytes: bytes, cutout: cutout, credit: credit));
 
   /// Adds an entry from [file]. The file is read when [writeTo] runs, as a
   /// stream, so it is never held in memory whole. Throws a [FormatException]
@@ -119,6 +135,7 @@ class PackWriter {
         // Written only when true: a pack with no cut-outs is the same bytes as
         // before the flag existed.
         if (_sources[i].cutout) 'cutout': true,
+        'credit': ?_sources[i].credit,
       });
       offset += lengths[i];
     }
@@ -155,10 +172,11 @@ class PackWriter {
 }
 
 class _Source {
-  _Source(this.name, {this.bytes, this.file, this.cutout = false});
+  _Source(this.name, {this.bytes, this.file, this.cutout = false, this.credit});
 
   final String name;
   final bool cutout;
+  final String? credit;
   final List<int>? bytes;
   final File? file;
 
@@ -283,6 +301,10 @@ class PackReader {
         length,
         cutout: raw['cutout'] == true,
         foot: parseMugFoot(raw['foot']),
+        credit: switch (raw['credit']) {
+          final String name => name,
+          _ => null,
+        },
       );
     }
     return entries;
@@ -302,6 +324,9 @@ class PackReader {
 
   /// Where the close-cut mug of entry [name] stands, or null (`PackEntry.foot`).
   MugFoot? footOf(String name) => _entries[name]?.foot;
+
+  /// The credit of entry [name], or null (`PackEntry.credit`).
+  String? creditOf(String name) => _entries[name]?.credit;
 
   /// The length of entry [name], or null if there is none.
   int? lengthOf(String name) => _entries[name]?.length;

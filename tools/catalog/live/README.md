@@ -44,7 +44,9 @@ Run from the repository root. `PHOTOS` is the folder with the source photos, `ST
 8. Optional: exchange rates, sponsors list, scene pack (`tools/publish/README.md`).
 9. A contributed photo (CC BY 4.0) needs the photographer's name: add `"photo_credit": "Name"` to the mug in
    `SRC/catalog.json`, or `"photo_credit": ""` when they gave none (the app says "a collector"). At most 60 characters,
-   plain text, no links; step 10 refuses anything else. Take the field out when the picture is no longer theirs. Then
+   plain text, no links; step 10 refuses anything else. Bake their photo first (steps 4 to 6): step 10 writes the name
+   into the entry of whatever picture `images.pack` has for that mug. When the picture is no longer theirs, take the
+   field out and bake the new one. A changed name is a new pack, and phones show "a collector" until they get it. Then
    write the list in the README, and commit it:
 
        python3 -I tools/catalog/live/photographers.py SRC/catalog.json README.md

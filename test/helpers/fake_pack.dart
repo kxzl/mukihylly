@@ -69,15 +69,22 @@ Catalog catalogWithImages(int count, {Set<int> noImage = const {}}) =>
 
 /// Writes `<temp>/image_pack/pack.mkh` with an entry `m<i>.webp` for each
 /// index in [indexes] (the bytes are [tinyPng]) and returns the file. The
-/// entries whose index is in [cutouts] carry the `cutout` flag.
+/// entries whose index is in [cutouts] carry the `cutout` flag, and [credits]
+/// gives the `credit` of an entry.
 Future<File> writePack(
   Directory temp,
   Iterable<int> indexes, {
   Set<int> cutouts = const {},
+  Map<int, String> credits = const {},
 }) async {
   final writer = PackWriter();
   for (final i in indexes) {
-    writer.addBytes('m$i.webp', tinyPng, cutout: cutouts.contains(i));
+    writer.addBytes(
+      'm$i.webp',
+      tinyPng,
+      cutout: cutouts.contains(i),
+      credit: credits[i],
+    );
   }
   final file = File('${temp.path}/image_pack/pack.mkh');
   await writer.writeTo(file);

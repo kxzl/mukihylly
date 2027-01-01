@@ -63,6 +63,7 @@ Future<void> _pump(
         ),
         refresh: refresh,
         pics: {if (picture) 'alpha': tinyPng},
+        credits: {'alpha': ?credit},
       ),
     ),
   );

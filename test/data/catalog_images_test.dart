@@ -133,6 +133,59 @@ void main() {
     });
   });
 
+  group('the credit of a picture', () {
+    Mug mug(String? credit) =>
+        Mug(id: 'm1', name: 'Lantern', image: 'm1.webp', photoCredit: credit);
+
+    Future<void> open(Map<int, String> credits, {bool enabled = true}) async {
+      await writePack(temp, [1], credits: credits);
+      make(enabled: enabled).install();
+      if (enabled) {
+        await pictures();
+      } else {
+        await letItNotHappen();
+      }
+    }
+
+    test(
+      'a pack from before the credit never shows the catalog name',
+      () async {
+        await open(const {});
+
+        expect(probe.images.forMug(mug('Test Person')), isNotNull);
+        expect(probe.images.creditOf(mug('Test Person')), isNull);
+        expect(probe.images.creditOf(mug('')), isNull);
+      },
+    );
+
+    test('the name the pack and the catalog agree on is shown', () async {
+      await open({1: 'Test Person'});
+
+      expect(probe.images.creditOf(mug('Test Person')), 'Test Person');
+    });
+
+    test('another or no name in the catalog gives "a collector"', () async {
+      await open({1: 'Test Person'});
+
+      expect(probe.images.creditOf(mug('Other Person')), '');
+      expect(probe.images.creditOf(mug('')), '');
+      expect(probe.images.creditOf(mug(null)), '');
+    });
+
+    test('a nameless picture never gets a name from the catalog', () async {
+      await open({1: ''});
+
+      expect(probe.images.creditOf(mug('Test Person')), '');
+    });
+
+    test('no picture, no credit', () async {
+      await open({1: 'Test Person'}, enabled: false);
+
+      expect(probe.images.creditOf(mug('Test Person')), isNull);
+      expect(probe.images.creditOf(plain), isNull);
+    });
+  });
+
   group('the kill switch', () {
     test('on from the start: nothing is opened or read', () async {
       await writePack(temp, [1, 2]);

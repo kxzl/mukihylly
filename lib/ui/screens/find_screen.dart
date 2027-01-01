@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import '../../data/collection_store.dart';
 import '../../logic/mug_search.dart';
 import '../../logic/series.dart';
+import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/catalog.dart';
 import '../../models/collection_entry.dart';
@@ -53,7 +54,7 @@ class _FindScreenState extends State<FindScreen> {
   final Set<String> _undone = {};
 
   // The result is worked out again only when its inputs change.
-  (Catalog, SortOrder, String)? _for;
+  (Catalog, SortOrder, String, String)? _for;
   List<Mug> _sorted = const [];
   List<Mug> _shown = const [];
   List<Mug> _close = const [];
@@ -67,10 +68,13 @@ class _FindScreenState extends State<FindScreen> {
 
   void _search(Catalog catalog, SortOrder sort) {
     final query = _text.text.trim();
-    final next = (catalog, sort, query);
+    final next = (catalog, sort, query, L10n.language);
     final last = _for;
     if (next == last) return;
-    if (last == null || !identical(last.$1, catalog) || last.$2 != sort) {
+    if (last == null ||
+        !identical(last.$1, catalog) ||
+        last.$2 != sort ||
+        last.$4 != next.$4) {
       _sorted = sortedMugs(catalog.mugs, sort);
     }
     _for = next;

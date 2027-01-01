@@ -6,6 +6,7 @@ import '../../../models/app_settings.dart';
 import '../../../models/catalog.dart';
 import '../../../models/collection_entry.dart';
 import '../../../data/collection_store.dart';
+import '../../../l10n/l10n.dart';
 import '../../../models/mug.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
@@ -57,6 +58,7 @@ class _MissingBodyState extends State<MissingBody> {
   Catalog? _forCatalog;
   Set<String> _forOwned = const {};
   SortOrder? _forSort;
+  String? _forLanguage;
   List<Mug> _notOwned = const [];
 
   @override
@@ -75,10 +77,12 @@ class _MissingBodyState extends State<MissingBody> {
     final sort = collection.settings.sort;
     if (!identical(catalog, _forCatalog) ||
         sort != _forSort ||
+        L10n.language != _forLanguage ||
         owned.length != _forOwned.length ||
         !owned.containsAll(_forOwned)) {
       _forCatalog = catalog;
       _forSort = sort;
+      _forLanguage = L10n.language;
       _forOwned = owned;
       _notOwned = sortedMugs(
         catalog.mugs.where((m) => !owned.contains(m.id)),

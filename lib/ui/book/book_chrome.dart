@@ -238,17 +238,19 @@ class RibbonBookmark extends StatelessWidget {
   final PencilGlyph glyph;
   final PencilTint tint;
 
-  /// The hit box under [context].
+  /// The hit box under [context]. Shorter on a low screen, where it sets the
+  /// height of the header band.
   Size sizeOf(BuildContext context) {
     final word = _wordSize(context, label);
+    final low = BookTokens.isLow(MediaQuery.sizeOf(context));
     return Size(
       math.max(BookTokens.ribbonWidth, word.width + 2 * AppSpacing.sm),
       math.max(
-        BookTokens.ribbonHit.height,
+        low ? BookTokens.dogEarHeight : BookTokens.ribbonHit.height,
         AppIconSizes.medium +
             word.height +
             RibbonPainter.notch +
-            2 * AppSpacing.s,
+            2 * (low ? AppSpacing.xs : AppSpacing.s),
       ),
     );
   }

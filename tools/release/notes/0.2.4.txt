@@ -1,0 +1,18 @@
+<en-US>
+• The app asks once if you want the mug pictures.
+• A red Camera button on My mugs. The camera suggests three mugs.
+• My photo can use a picture from your gallery.
+• New text size: Compact.
+• Send feedback, and see what is new, from About Mukihylly.
+• The picture at the top stays inside its frame when you scroll.
+• If saving a copy fails, your old copy is kept.
+</en-US>
+<no-NO>
+• Appen spør én gang om du vil ha bilder av krusene.
+• En rød Kamera-knapp på Mine krus. Kameraet foreslår tre krus.
+• Mitt bilde kan bruke et bilde fra galleriet.
+• Ny tekststørrelse: Kompakt.
+• Send tilbakemelding, og se hva som er nytt, fra Om Mukihylly.
+• Bildet øverst holder seg innenfor rammen når du ruller.
+• Hvis lagring av en kopi mislykkes, beholdes den gamle kopien.
+</no-NO>

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../book/book_tabs.dart';
 import '../pencil/pencil_widgets.dart';
@@ -74,6 +75,7 @@ class StickyNoteToast extends StatefulWidget {
     this.stamp,
     this.onGone,
     this.paused = false,
+    this.onScrolls,
   }) : assert((actionLabel == null) == (onAction == null));
 
   /// The text. It comes from `lib/strings.dart`, never a literal.
@@ -91,6 +93,9 @@ class StickyNoteToast extends StatefulWidget {
 
   /// True while the slip is put out of sight: its time stands still.
   final bool paused;
+
+  /// Told when the words no longer fit and must be scrolled, or fit again.
+  final ValueChanged<bool>? onScrolls;
 
   /// Called once, after the slip has sunk back.
   final VoidCallback? onDismissed;
@@ -216,6 +221,15 @@ class StickyNoteToast extends StatefulWidget {
     );
   }
 
+  /// The newest warning, and "Not saved": more would not fit a small phone.
+  static Iterable<String> _shownWarnings(List<String> warnings) {
+    final String newest = warnings.lastWhere(
+      (String w) => w != Strings.saveFailed,
+      orElse: () => Strings.saveFailed,
+    );
+    return warnings.where((String w) => w == newest || w == Strings.saveFailed);
+  }
+
   static StickyNoteToastHandle _pin(
     OverlayState overlay,
     double nav, {
@@ -265,42 +279,55 @@ class StickyNoteToast extends StatefulWidget {
         final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
         // The tabs' room already holds the bottom safe area.
         final double base = nav > 0 ? nav : inset.bottom;
+        final double bottom =
+            (keyboard > base ? keyboard : base) + AppSpacing.l;
+        final double room =
+            MediaQuery.sizeOf(context).height -
+            bottom -
+            inset.top -
+            AppSpacing.s;
         return Positioned(
-          bottom: (keyboard > base ? keyboard : base) + AppSpacing.l,
+          bottom: bottom,
           left: 0,
           right: 0,
           child: Offstage(
             offstage: handle._hidden > 0,
+            // A slip with no button takes no touches, unless its words must
+            // be scrolled.
             child: IgnorePointer(
-              ignoring: onAction == null,
+              ignoring: onAction == null && !handle._scrolls,
               child: Center(
                 heightFactor: 1,
-                child: StickyNoteToast(
-                  key: key,
-                  message: <String>[
-                    if (message.isNotEmpty) message,
-                    ?handle._under,
-                    ...handle._warnings,
-                  ].join('\n'),
-                  joints: joints,
-                  tint: tint,
-                  hold: holdFor,
-                  onDismissed: () => handle._remove(),
-                  actionLabel: actionLabel,
-                  onAction: onAction == null
-                      ? null
-                      : () {
-                          onAction();
-                          // The button takes the slip away, not what it still
-                          // had to say.
-                          final List<String> left = [...handle._warnings];
-                          if (left.isEmpty) return;
-                          handle._remove();
-                          _tell(overlay, nav, left);
-                        },
-                  stamp: handle._stamped ?? stamp,
-                  onGone: onGone,
-                  paused: handle._hidden > 0,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: math.max(0, room)),
+                  child: StickyNoteToast(
+                    onScrolls: (bool scrolls) => handle._setScrolls(scrolls),
+                    key: key,
+                    message: <String>[
+                      if (message.isNotEmpty) message,
+                      ?handle._under,
+                      ..._shownWarnings(handle._warnings),
+                    ].join('\n'),
+                    joints: joints,
+                    tint: tint,
+                    hold: holdFor,
+                    onDismissed: () => handle._remove(),
+                    actionLabel: actionLabel,
+                    onAction: onAction == null
+                        ? null
+                        : () {
+                            onAction();
+                            // The button takes the slip away, not what it still
+                            // had to say.
+                            final List<String> left = [...handle._warnings];
+                            if (left.isEmpty) return;
+                            handle._remove();
+                            _tell(overlay, nav, left);
+                          },
+                    stamp: handle._stamped ?? stamp,
+                    onGone: onGone,
+                    paused: handle._hidden > 0,
+                  ),
                 ),
               ),
             ),
@@ -401,6 +428,14 @@ class StickyNoteToastHandle {
   /// How many open questions have put the slip out of sight.
   int _hidden = 0;
 
+  /// True when the words do not fit the screen.
+  bool _scrolls = false;
+
+  void _setScrolls(bool scrolls) {
+    _scrolls = scrolls;
+    if (!_removed) _entry.markNeedsBuild();
+  }
+
   void _hide(int by) {
     _hidden += by;
     if (!_removed) _entry.markNeedsBuild();
@@ -412,7 +447,10 @@ class StickyNoteToastHandle {
 
   void _print(String message, {required bool isError, String? stamp}) {
     if (isError) {
-      if (!_warnings.contains(message)) _warnings.add(message);
+      // Said again, it is the newest again.
+      _warnings
+        ..remove(message)
+        ..add(message);
     } else {
       _under = message;
     }
@@ -476,6 +514,18 @@ class StickyNoteToastState extends State<StickyNoteToast>
 
   /// True while a screen reader is on and the slip has a button: no clock.
   bool _untimed = false;
+
+  /// True when the words do not fit and can be scrolled.
+  bool _scrolls = false;
+
+  bool _onMetrics(ScrollMetricsNotification n) {
+    final bool scrolls = n.metrics.maxScrollExtent > 0;
+    if (scrolls != _scrolls) {
+      setState(() => _scrolls = scrolls);
+      widget.onScrolls?.call(scrolls);
+    }
+    return true;
+  }
 
   @override
   void didUpdateWidget(StickyNoteToast oldWidget) {
@@ -584,19 +634,23 @@ class StickyNoteToastState extends State<StickyNoteToast>
       label: widget.message,
       // A slip with no clock can still be put away by a screen reader.
       onDismiss: _untimed ? dismiss : null,
-      child: MotionPoseBox(
-        animation: _controller,
-        pose: _pose,
-        child: _Note(
-          message: widget.message,
-          joints: widget.joints,
-          tint: widget.tint.pencil,
-          ink: context.pencil.colors.noteInk,
-          style: Theme.of(context).textTheme.labelLarge,
-          actionLabel: widget.actionLabel,
-          onAction: widget.onAction == null ? null : _action,
-          stamp: widget.stamp,
-          stampIn: _motion.reduced ? null : _stampIn,
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: _onMetrics,
+        child: MotionPoseBox(
+          animation: _controller,
+          pose: _pose,
+          child: _Note(
+            message: widget.message,
+            joints: widget.joints,
+            tint: widget.tint.pencil,
+            ink: context.pencil.colors.noteInk,
+            style: Theme.of(context).textTheme.labelLarge,
+            actionLabel: widget.actionLabel,
+            onAction: widget.onAction == null ? null : _action,
+            stamp: widget.stamp,
+            stampIn: _motion.reduced ? null : _stampIn,
+            scrolls: _scrolls,
+          ),
         ),
       ),
     );
@@ -617,7 +671,11 @@ class _Note extends StatelessWidget {
     this.onAction,
     this.stamp,
     this.stampIn,
+    required this.scrolls,
   });
+
+  /// True when the words do not fit: they take touches then, to be scrolled.
+  final bool scrolls;
 
   /// The width of a short slip with no button.
   static const double _width = 176;
@@ -704,13 +762,22 @@ class _Note extends StatelessWidget {
             label == null ? AppSpacing.s : AppSpacing.xs,
           ),
           child: label == null || action == null
-              ? Center(child: body)
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[Flexible(child: _Scroll(child: body))],
+                )
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    // Only the button takes touches, not the paper.
-                    IgnorePointer(child: body),
+                    // Only the button takes touches, not the paper, unless
+                    // the words must be scrolled.
+                    Flexible(
+                      child: IgnorePointer(
+                        ignoring: !scrolls,
+                        child: _Scroll(child: body),
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Align(
                       child: _UndoTab(label: label, onPressed: action),
@@ -721,6 +788,25 @@ class _Note extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The slip's words, scrolled when they do not fit. No stretch or glow at the
+/// ends: nothing moves the paper's print.
+class _Scroll extends StatelessWidget {
+  const _Scroll({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context)
+        .copyWith(overscroll: false, scrollbars: false),
+    child: SingleChildScrollView(
+      primary: false,
+      physics: const ClampingScrollPhysics(),
+      child: child,
+    ),
+  );
 }
 
 /// The slip's one button. White, as every Undo is: red is for the main action.

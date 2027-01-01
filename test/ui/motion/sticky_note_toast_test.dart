@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
@@ -608,13 +609,13 @@ void main() {
       onAction: () {},
       keep: true,
     );
-    for (final message in ['not saved', 'no copy', 'no copy']) {
+    for (final message in [Strings.saveFailed, 'no copy', 'no copy']) {
       StickyNoteToast.show(context, message: message, isError: true);
     }
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('removed\nnot saved\nno copy'), findsOneWidget);
+    expect(find.text('removed\n${Strings.saveFailed}\nno copy'), findsOneWidget);
 
-    StickyNoteToast.withdraw(context, 'not saved');
+    StickyNoteToast.withdraw(context, Strings.saveFailed);
     await tester.pump();
     expect(find.text('removed\nno copy'), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));

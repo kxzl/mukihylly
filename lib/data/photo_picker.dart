@@ -21,7 +21,7 @@ Future<File?> pickGalleryPhoto() async {
     const channel = ChannelFolderCopy.defaultChannel;
     final uri = await channel.invokeMethod<String>('openPhoto');
     if (uri == null) return null;
-    fetchingPhoto.value = true;
+    fetchingPhoto.value = ++_fetches > 0;
     try {
       final path = await channel.invokeMethod<String>('copyIn', {
         'uri': uri,
@@ -34,7 +34,7 @@ Future<File?> pickGalleryPhoto() async {
         cause: e,
       );
     } finally {
-      fetchingPhoto.value = false;
+      fetchingPhoto.value = --_fetches > 0;
     }
   }
   const images = XTypeGroup(
@@ -49,6 +49,9 @@ Future<File?> pickGalleryPhoto() async {
 
 /// True while a chosen photo is fetched; from a cloud folder that can be slow.
 final ValueNotifier<bool> fetchingPhoto = ValueNotifier(false);
+
+/// How many run: a page that was left lets its own go on.
+int _fetches = 0;
 
 /// The photo was chosen but could not be fetched.
 class PhotoFetchFailed implements Exception {

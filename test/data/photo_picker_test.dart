@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/folder_copy.dart';
@@ -37,6 +39,25 @@ void main() {
     expect([for (final c in calls) c.$1], ['openPhoto', 'copyIn']);
     expect(calls.last.$2, {'uri': 'content://a/1', 'name': 'photo'});
     expect(told, [true, false]);
+  });
+
+  test('of two fetches the first to end does not end the other', () async {
+    final copies = [Completer<String>(), Completer<String>()];
+    var next = 0;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async =>
+          call.method == 'openPhoto' ? 'content://a' : copies[next++].future,
+    );
+    final first = pickGalleryPhoto();
+    final second = pickGalleryPhoto();
+    await pumpEventQueue();
+    copies[0].complete('/cache/u/photo');
+    await first;
+    expect(fetchingPhoto.value, isTrue);
+    copies[1].complete('/cache/v/photo');
+    await second;
+    expect(fetchingPhoto.value, isFalse);
   });
 
   test('a closed picker gives no photo', () async {

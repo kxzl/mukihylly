@@ -226,6 +226,9 @@ CaptureServices _captureServices(
             ),
           )
         : PluginCameraGateway(diagnostics: diagnostics),
+    catalogCamera: _fakeFrames
+        ? null
+        : () => PluginCameraGateway.catalogPhoto(diagnostics: diagnostics),
     diagnostics: diagnostics,
   );
 }

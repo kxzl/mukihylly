@@ -1674,6 +1674,14 @@ abstract final class Strings {
   static String get captureHint =>
       _t('captureHint', 'Point the print at the camera, handle to the right.');
 
+  /// A zoom button on the capture screen: "1x", "2x".
+  static String zoomTimes(double times) {
+    final n = times.toStringAsFixed(1).replaceFirst('.0', '');
+    return _f('zoomTimes', '{times}x', {
+      'times': L10n.language == 'en' ? n : n.replaceFirst('.', ','),
+    });
+  }
+
   /// Label of the round shutter button.
   static String get captureShutter => _t('captureShutter', 'Take photo');
 

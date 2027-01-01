@@ -7,8 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
+import 'package:mukihylly/data/photo_pipeline.dart';
+import 'package:mukihylly/data/photo_store.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
+import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/settings/printed_panel.dart';
 import 'package:mukihylly/ui/screens/capture_screen.dart';
@@ -474,7 +477,122 @@ void main() {
     await tester.pumpAndSettle();
     expect(shutter, findsOneWidget);
   });
+
+  _ownWordsTests();
 }
+
+/// The screen of a page that sends the photo, with its own words.
+Widget _sendPage(CameraGateway camera) => MaterialApp(
+  theme: AppTheme.light,
+  home: CaptureScreen(
+    gateway: camera,
+    openingText: 'Starting the camera.',
+    hintText: 'Fill the outline.',
+    zoomChoice: true,
+  ),
+);
+
+final Finder _once = find.byKey(const ValueKey('capture-zoom-0'));
+final Finder _twice = find.byKey(const ValueKey('capture-zoom-1'));
+
+void _ownWordsTests() {
+  testWidgets('a page with its own words never says that the photo stays on '
+      'the phone', (tester) async {
+    const promise = 'stays on your phone';
+    expect(Strings.captureOpening, contains(promise));
+    final stays = find.textContaining(promise);
+    final camera = _SlowGateway();
+    await tester.pumpWidget(_sendPage(camera));
+    await tester.pump();
+    expect(find.text('Starting the camera.'), findsOneWidget);
+    expect(stays, findsNothing);
+
+    camera.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('Fill the outline.'), findsOneWidget);
+    expect(find.text(Strings.captureHint), findsNothing);
+    expect(stays, findsNothing);
+  });
+
+  testWidgets('1x and 2x zoom the camera, and the one in use is chosen', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(maxZoom: 8)..zoom = 2;
+    await tester.pumpWidget(_sendPage(camera));
+    await tester.pumpAndSettle();
+    bool chosen(Finder f) => tester.widget<PencilChip>(f).selected;
+    expect(find.text('1x'), findsOneWidget);
+    expect(find.text('2x'), findsOneWidget);
+    expect((chosen(_once), chosen(_twice)), (false, true));
+
+    await tester.tap(_once);
+    await tester.pumpAndSettle();
+    expect((chosen(_once), chosen(_twice)), (true, false));
+    await tester.tap(_twice);
+    await tester.pumpAndSettle();
+    expect(camera.zooms, [1, 2]);
+    expect((chosen(_once), chosen(_twice)), (false, true));
+  });
+
+  testWidgets('a camera that stops short of 2x offers what it has', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 1.5)));
+    await tester.pumpAndSettle();
+    expect(find.text('1.5x'), findsOneWidget);
+  });
+
+  testWidgets('no zoom buttons on a camera that cannot zoom', (tester) async {
+    await tester.pumpWidget(_sendPage(FakeCameraGateway()));
+    await tester.pumpAndSettle();
+    expect(find.byType(PencilChip), findsNothing);
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('My photo has no zoom buttons', (tester) async {
+    await openScreen(tester, FakeCameraGateway(maxZoom: 8));
+    expect(find.byType(PencilChip), findsNothing);
+  });
+
+  testWidgets('large text: the zoom buttons lie clear of the rest', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 8)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final zoom = tester.getRect(_twice);
+    expect(zoom.overlaps(tester.getRect(shutter)), isFalse);
+    expect(
+      zoom.overlaps(tester.getRect(find.text('Fill the outline.'))),
+      isFalse,
+    );
+    expect(tester.getRect(shutter).bottom, lessThanOrEqualTo(640));
+  });
+
+  test('without a catalog camera the services give the usual one', () {
+    final usual = FakeCameraGateway();
+    final sharp = FakeCameraGateway();
+    CaptureServices services(CameraGateway Function()? catalog) =>
+        CaptureServices(
+          photos: _NoStore(),
+          pipeline: _NoPipeline(),
+          camera: () => usual,
+          catalogCamera: catalog,
+        );
+    expect(services(null).newCatalogCamera(), same(usual));
+    expect(services(() => sharp).newCatalogCamera(), same(sharp));
+  });
+}
+
+class _NoStore extends Fake implements PhotoStore {}
+
+class _NoPipeline extends Fake implements PhotoPipeline {}
 
 class _ThrowingGateway extends FakeCameraGateway {
   @override

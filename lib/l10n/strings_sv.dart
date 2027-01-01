@@ -386,6 +386,7 @@ const Map<String, String> stringsSv = {
       'Nya bakgrunder är klara: {title}. Du hittar dem under Inställningar.',
   'captureOpening': 'Startar kameran. Fotot stannar på din telefon.',
   'captureHint': 'Vänd motivet mot kameran, med handtaget åt höger.',
+  'zoomTimes': '{times}x',
   'captureShutter': 'Ta foto',
   'captureClose': 'Stäng',
   'capturePermissionDenied': 'Kameran är avstängd för den här appen. Slå på den i telefonens inställningar för att ta ett foto.',

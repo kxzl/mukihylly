@@ -34,7 +34,20 @@ class CaptureScreen extends StatefulWidget {
     this.diagnostics,
     this.pickPhoto,
     this.discardPhoto,
-  }) : assert((pickPhoto == null) == (discardPhoto == null));
+    this.openingText,
+    this.hintText,
+    this.zoomChoice = false,
+  }) : assert((pickPhoto == null) == (discardPhoto == null)),
+       assert((openingText == null) == (hintText == null));
+
+  /// The words while the camera starts and under the outline, both or neither.
+  /// A page that sends the photo must give them: the default opening text
+  /// says that the photo stays on the phone.
+  final String? openingText;
+  final String? hintText;
+
+  /// Shows a 1x and a 2x button when the camera can zoom.
+  final bool zoomChoice;
 
   /// The camera. The screen opens it and disposes it.
   final CameraGateway gateway;
@@ -117,6 +130,32 @@ class _CaptureScreenState extends State<CaptureScreen>
 
   void _close() => Navigator.of(context).pop();
 
+  Future<void> _zoom(double level) async {
+    await gateway.setZoom(level);
+    if (mounted) setState(() {});
+  }
+
+  /// 1x and 2x (less on a camera that cannot do 2x), or null.
+  Widget? _zoomButtons() {
+    if (!widget.zoomChoice || gateway.maxZoom <= 1) return null;
+    final busy = _picking || phase == CameraPhase.taking;
+    final close = math.min(2.0, gateway.maxZoom);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.s,
+      children: [
+        for (final (index, level) in [1.0, close].indexed)
+          PencilChip(
+            key: ValueKey('capture-zoom-$index'),
+            index: index,
+            label: Strings.zoomTimes(level),
+            selected: (gateway.zoom >= (1 + close) / 2) == (index == 1),
+            onSelected: busy ? null : (_) => _zoom(level),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -139,7 +178,10 @@ class _CaptureScreenState extends State<CaptureScreen>
             : null,
         extra: [?gallery],
       ),
-      CameraPhase.opening => CameraOpening(onClose: _close),
+      CameraPhase.opening => CameraOpening(
+        onClose: _close,
+        words: widget.openingText,
+      ),
       _ => _Viewfinder(
         gateway: widget.gateway,
         busy: phase == CameraPhase.taking || _picking,
@@ -147,6 +189,8 @@ class _CaptureScreenState extends State<CaptureScreen>
         gallery: gallery,
         onShoot: _shoot,
         onClose: _close,
+        zoom: _zoomButtons(),
+        hint: widget.hintText ?? Strings.captureHint,
       ),
     };
     return CameraBars(
@@ -178,6 +222,8 @@ class _CaptureScreenState extends State<CaptureScreen>
 /// The preview with the outline, the hint, the close and shutter buttons.
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
+    required this.hint,
+    this.zoom,
     required this.gateway,
     required this.busy,
     required this.onShoot,
@@ -185,6 +231,12 @@ class _Viewfinder extends StatelessWidget {
     required this.galleryFailed,
     this.gallery,
   });
+
+  /// The words under the outline.
+  final String hint;
+
+  /// The zoom buttons above the shutter, or null.
+  final Widget? zoom;
 
   final CameraGateway gateway;
   final bool busy;
@@ -243,7 +295,7 @@ class _Viewfinder extends StatelessWidget {
                               _Hint(
                                 galleryFailed
                                     ? Strings.scanGalleryFailed
-                                    : Strings.captureHint,
+                                    : hint,
                                 live: galleryFailed,
                               ),
                             ],
@@ -264,6 +316,7 @@ class _Viewfinder extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: AppSpacing.m,
                 children: [
+                  ?zoom,
                   CaptureShutter(enabled: !busy, onPressed: onShoot),
                   if (gallery case final Widget button)
                     Padding(

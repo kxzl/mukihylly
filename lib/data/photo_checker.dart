@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
@@ -36,6 +37,10 @@ Future<PhotoReport> checkPhotoFile(
   if (segmenter != null) {
     try {
       cutout = (await segmenter.cut(file).timeout(cutLimit)).image;
+    } on TimeoutException {
+      // The stuck call cannot be cancelled, so the native client is freed:
+      // the next photo starts a clean one.
+      unawaited(segmenter.release().then<void>((_) {}, onError: (Object _) {}));
     } catch (_) {
       // Plan 4.2: skipped silently.
     }

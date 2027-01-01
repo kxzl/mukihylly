@@ -16,6 +16,10 @@ class _Segmenter extends NoSegmenter {
 
   final Future<Cutout> Function() answer;
   int cuts = 0;
+  int releases = 0;
+
+  @override
+  Future<void> release() async => releases++;
 
   @override
   Future<Cutout> cut(File photo) {
@@ -67,25 +71,28 @@ void main() {
       good,
       segmenter: _Segmenter(() async => Cutout(drawnCutout(left: 0))),
     );
-    expect(report.findings, [PhotoFinding.mugCutOff]);
+    expect(report.findings, [
+      PhotoFinding.backgroundBusy,
+      PhotoFinding.mugCutOff,
+    ]);
     expect(report.sharpness, isNotNull);
   });
 
   test('no segmenter, a failed one and a stuck one are skipped', () async {
-    for (final segmenter in [
-      null,
-      const NoSegmenter(),
-      _Segmenter(() async => throw const CutoutFailed('no')),
-      _Segmenter(() => Completer<Cutout>().future),
-    ]) {
+    final failed = _Segmenter(() async => throw const CutoutFailed('no'));
+    final stuck = _Segmenter(() => Completer<Cutout>().future);
+    for (final segmenter in [null, const NoSegmenter(), failed, stuck]) {
       final report = await checkPhotoFile(
         good,
         segmenter: segmenter,
         cutLimit: const Duration(milliseconds: 50),
       );
       expect(report.mask, isNull);
-      expect(report.findings, isEmpty);
+      // The mug is in the edge band; only a cut can call it cut off.
+      expect(report.findings, [PhotoFinding.backgroundBusy]);
     }
+    expect(stuck.releases, 1);
+    expect(failed.releases, 0);
   });
 
   test('not an image throws', () {

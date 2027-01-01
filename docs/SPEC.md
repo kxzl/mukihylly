@@ -571,12 +571,15 @@ my wishlist". An owned mug has no large button. "How many" shows all copies (`du
 "Remove from my shelf" is a text button at the bottom; after it, or after "Take off my wishlist", Undo stays in the page
 with no time limit until the page is left, and brings back the whole entry. A note with Undo (menu, lists) stays 10 s, a
 note without a button 4 s, and while a screen reader is on a note with Undo has no time limit. Moving an owned mug to the
-wishlist also offers Undo. There is one such note at a time and no Undo is pushed aside: a further removal, move or
-mark with Undo joins it ("Undo takes back your last 2 changes."), the one button takes back all of them, and the
-10 s start again; of one mug only the newest change is kept. A note without a button never takes its place: its words
-are printed under the note's own ("Not saved" comes with the Undo still there), and a plain "On the shelf!" or
-wishlist note is left out. A mug page that opens takes away a note with a button, so it never covers the page's
-buttons; the "removed" note of that same mug turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+wishlist also offers Undo. There is one such note at a time. A further removal or move joins it ("Undo takes back 2
+changes."), the one button takes back all of them, and the 10 s start again; of one mug only the newest change is
+kept. A mug put on the shelf or the wishlist with an Undo joins too, but takes the place of the one added before it,
+so a series filled in never piles up. A note without a button does not take the note's place: its words are printed
+under the note's own (a mark names its mug, "Not saved" comes with the Undo still there, a round number is stamped on
+it). The note is out of sight while a question is open. Its Undo ends when its time is out, when a mug page opens,
+when a note with another button takes its place (a "Try again"), or when another collection is swapped in. A mug page
+that opens takes away a note with a button, so it never covers the page's buttons; the "removed" note of that same mug
+turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
 (`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
 counts.
 

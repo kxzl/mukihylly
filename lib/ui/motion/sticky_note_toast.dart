@@ -228,6 +228,8 @@ class StickyNoteToast extends StatefulWidget {
       onAction != null,
       keep,
     );
+    // A warning printed on the kept slip goes on to the one that takes over.
+    if (keep && old != null && old._keeps) handle._warning = old._warning;
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
@@ -237,6 +239,14 @@ class StickyNoteToast extends StatefulWidget {
   /// [context]: a slip that only confirms something is then left out.
   static bool isKeeping(BuildContext context) =>
       _shown[Overlay.of(context)]?._isKeeping ?? false;
+
+  /// Takes [warning], printed under a kept slip, off it: it no longer holds.
+  static void withdraw(BuildContext context, String warning) {
+    final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
+    if (handle == null || handle._removed || handle._warning != warning) return;
+    handle._warning = null;
+    handle._entry.markNeedsBuild();
+  }
 
   static final Expando<StickyNoteToastHandle> _shown =
       Expando<StickyNoteToastHandle>('StickyNoteToast');

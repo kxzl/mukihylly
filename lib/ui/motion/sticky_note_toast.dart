@@ -136,8 +136,8 @@ class StickyNoteToast extends StatefulWidget {
   ///
   /// A slip that [keep]s offers the Undo of a change, and nothing with no
   /// button takes its place: the [message] of such a slip is printed under the
-  /// kept one instead, which then stays its full time again. The handle that
-  /// comes back for it is already gone.
+  /// kept one instead, which then stays its full time again; a [stamp] comes
+  /// down on the kept one. The handle that comes back for it is already gone.
   ///
   /// The slip stays [hold] after it has risen. Without [hold] an info slip
   /// stays `MotionSpecs.noteHold` (4 s), an [isError] slip
@@ -171,7 +171,7 @@ class StickyNoteToast extends StatefulWidget {
     final double nav = BookTabs.insetOf(context);
     final StickyNoteToastHandle? old = _shown[overlay];
     if (onAction == null && old != null && old._isKeeping) {
-      old._print(message);
+      old._print(message, isError: isError, stamp: stamp);
       return StickyNoteToastHandle._(
         overlay,
         old._entry,
@@ -201,16 +201,18 @@ class StickyNoteToast extends StatefulWidget {
               heightFactor: 1,
               child: StickyNoteToast(
                 key: key,
-                message: handle._under == null
-                    ? message
-                    : '$message\n${handle._under}',
+                message: <String>[
+                  message,
+                  ?handle._under,
+                  ?handle._warning,
+                ].join('\n'),
                 joints: joints,
                 tint: tint,
                 hold: holdFor,
                 onDismissed: () => handle._remove(),
                 actionLabel: actionLabel,
                 onAction: onAction,
-                stamp: stamp,
+                stamp: handle._stamped ?? stamp,
                 onGone: onGone,
               ),
             ),
@@ -258,15 +260,22 @@ class StickyNoteToastHandle {
   final bool _hasAction;
   final bool _keeps;
 
-  /// The words of a later slip, printed under a kept one.
+  /// The words of a later slip, printed under a kept one, and its warning.
   String? _under;
+  String? _warning;
+  String? _stamped;
 
   /// A kept Undo that is still on offer: not gone, not on its way down.
   bool get _isKeeping =>
       _keeps && !_removed && !(_key.currentState?._leaving ?? false);
 
-  void _print(String message) {
-    _under = message;
+  void _print(String message, {required bool isError, String? stamp}) {
+    if (isError) {
+      _warning = message;
+    } else {
+      _under = message;
+    }
+    _stamped = stamp ?? _stamped;
     _entry.markNeedsBuild();
   }
 
@@ -330,6 +339,13 @@ class StickyNoteToastState extends State<StickyNoteToast>
   @override
   void didUpdateWidget(StickyNoteToast oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A stamp for a slip that is up already; a rising one gets it in _afterIn.
+    if (oldWidget.stamp == null &&
+        widget.stamp != null &&
+        _up &&
+        !_motion.reduced) {
+      _stamp.forward(from: 0);
+    }
     // More words on the slip: its time starts again.
     if (oldWidget.message != widget.message &&
         _holdTimer != null &&

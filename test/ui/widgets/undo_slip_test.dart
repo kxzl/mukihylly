@@ -168,4 +168,21 @@ void main() {
     }
     handle.dispose();
   });
+
+  testWidgets('a round number under an Undo slip is stamped on it', (
+    tester,
+  ) async {
+    final store = await _open(tester, {
+      for (var i = 0; i < 24; i++) 'x$i': _own(),
+      'h1': _own(),
+    });
+    BuildContext inside() => tester.element(find.byType(Text).first);
+    removeMark(inside(), 'h1');
+    await tester.pumpAndSettle();
+    toggleMark(inside(), 'h2', Mark.owned);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.stampNumber(25)), findsOneWidget);
+    expect(find.text(Strings.undo), findsOneWidget);
+    expect(store.value.settings.stampedMilestone, 25);
+  });
 }

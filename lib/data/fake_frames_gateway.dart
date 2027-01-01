@@ -169,6 +169,15 @@ class FakeFramesGateway implements CameraGateway {
   Listenable? get turned => null;
 
   @override
+  double get zoom => 1;
+
+  @override
+  double get maxZoom => 1;
+
+  @override
+  Future<void> setZoom(double zoom) async {}
+
+  @override
   Widget buildPreview() => ValueListenableBuilder<ui.Image?>(
     valueListenable: _shown,
     builder: (context, image, _) => image == null

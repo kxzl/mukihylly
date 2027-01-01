@@ -56,6 +56,17 @@ abstract interface class CameraGateway {
   /// Fires when [previewAspect] may have changed, or null if it never does.
   Listenable? get turned;
 
+  /// The zoom in use: 1 unless this gateway was made to zoom.
+  double get zoom;
+
+  /// The most [zoom] this camera can do. 1 when the gateway does not zoom, and
+  /// before [open].
+  double get maxZoom;
+
+  /// Zooms to the nearest the camera can do, now and after the next [open].
+  /// Never throws; does nothing on a gateway that does not zoom.
+  Future<void> setZoom(double zoom);
+
   /// The live preview. It repaints by itself, not through the widget tree.
   Widget buildPreview();
 
@@ -86,7 +97,29 @@ class PluginCameraGateway implements CameraGateway {
     this.diagnostics,
     this.displayRotation = readDisplayRotation,
     this.releaseWait = defaultReleaseWait,
-  });
+  }) : resolution = plugin.ResolutionPreset.veryHigh,
+       _wantedZoom = null;
+
+  /// The camera for a photo that is sent to the catalog: 4K (2160 px on the
+  /// short side) and 2x zoom. A phone without them gets the nearest it has.
+  PluginCameraGateway.catalogPhoto({
+    this.diagnostics,
+    this.displayRotation = readDisplayRotation,
+    this.releaseWait = defaultReleaseWait,
+  }) : resolution = plugin.ResolutionPreset.ultraHigh,
+       _wantedZoom = 2;
+
+  /// The size asked for; the plugin takes the nearest the phone has.
+  /// The default, 1080p, serves the preview, the live frames and the photo.
+  /// (High, 720p, gave the cut-out of a live frame under 500 px for a 512 px
+  /// picture.)
+  final plugin.ResolutionPreset resolution;
+
+  /// The zoom asked for, or null to leave the camera's zoom alone.
+  double? _wantedZoom;
+  double _zoom = 1;
+  double _minZoom = 1;
+  double _maxZoom = 1;
 
   final CaptureDiagnostics? diagnostics;
 
@@ -179,9 +212,7 @@ class PluginCameraGateway implements CameraGateway {
     );
     final controller = plugin.CameraController(
       back,
-      // 1080p: the preview, the live frames and the photo. (High, 720p, gave
-      // the cut-out of a live frame under 500 px for a 512 px picture.)
-      plugin.ResolutionPreset.veryHigh,
+      resolution,
       enableAudio: false,
       // YUV, so the live scan can read the stream; the still is a JPEG anyway.
       imageFormatGroup: plugin.ImageFormatGroup.yuv420,
@@ -190,6 +221,7 @@ class PluginCameraGateway implements CameraGateway {
     _sensorOrientation = back.sensorOrientation;
     _front = back.lensDirection == plugin.CameraLensDirection.front;
     _orientation = null;
+    _zoom = _minZoom = _maxZoom = 1;
     controller.addListener(_followOrientation);
     try {
       await controller.initialize();
@@ -209,7 +241,54 @@ class PluginCameraGateway implements CameraGateway {
       throw mapCameraException(e);
     }
     if (mine != _generation) _overtaken(controller);
+    if (_wantedZoom != null) {
+      await _readZoomRange(controller);
+      await _applyZoom(controller);
+      if (mine != _generation) _overtaken(controller);
+    }
     _report(back, cameras.length, controller, watch.elapsedMilliseconds);
+  }
+
+  /// A camera that cannot tell its range is left at 1x.
+  Future<void> _readZoomRange(plugin.CameraController controller) async {
+    try {
+      final min = await controller.getMinZoomLevel();
+      final max = await controller.getMaxZoomLevel();
+      if (!identical(_controller, controller)) return;
+      _minZoom = min;
+      _maxZoom = max;
+    } catch (e) {
+      diagnostics?.set('camera error', 'zoom range: $e');
+    }
+  }
+
+  /// Sets the nearest the camera can do to [_wantedZoom]. A failure leaves the
+  /// zoom as it was: the photo can still be taken.
+  Future<void> _applyZoom(plugin.CameraController controller) async {
+    if (_maxZoom <= _minZoom) return;
+    final level = _wantedZoom!.clamp(_minZoom, _maxZoom);
+    try {
+      await controller.setZoomLevel(level);
+      if (identical(_controller, controller)) _zoom = level;
+    } catch (e) {
+      diagnostics?.set('camera error', 'zoom: $e');
+    }
+  }
+
+  @override
+  double get zoom => _zoom;
+
+  @override
+  double get maxZoom => _maxZoom;
+
+  @override
+  Future<void> setZoom(double zoom) async {
+    if (_wantedZoom == null) return;
+    _wantedZoom = zoom;
+    final controller = _controller;
+    if (controller != null && controller.value.isInitialized) {
+      await _applyZoom(controller);
+    }
   }
 
   void _report(

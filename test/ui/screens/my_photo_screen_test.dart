@@ -1553,6 +1553,27 @@ void main() {
       ], reason: 'the saved collection still points at it');
     });
 
+    testWidgets('Remove deletes the file once a save works again', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      expect(world.savedFiles(), ['photos/alpha.png']);
+
+      spy.failing = false;
+      unawaited(world.store.flush());
+      await realUntil(
+        tester,
+        () => !world.savedFiles().contains('photos/alpha.png'),
+        'the photo file to be deleted',
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
     testWidgets('Remove deletes the file and brings the placeholder back', (
       tester,
     ) async {

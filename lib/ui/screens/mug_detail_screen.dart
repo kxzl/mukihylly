@@ -1012,16 +1012,21 @@ class _RemovePhoto extends StatelessWidget {
     if (!confirmed) return;
     store.clearPhoto(mugId);
     // The file goes only once the saved collection no longer points at it: a
-    // kill in between must not leave a link to a deleted file. If the save
-    // fails the file stays (it is removed with the mark, or by a later
-    // removal).
-    if (await store.flushChecked()) {
-      await photos?.delete(
-        mugId,
-        safe: () =>
-            !store.readOnly && store.value.entryOf(mugId)?.photo == null,
-      );
+    // kill in between must not leave a link to a deleted file.
+    Future<void> delete() async => photos?.delete(
+      mugId,
+      safe: () => !store.readOnly && store.value.entryOf(mugId)?.photo == null,
+    );
+    if (await store.flushChecked()) return delete();
+    // The save failed, so the file stays until a later try works, also when
+    // this page is gone by then: nothing else would ever delete it.
+    void saved() {
+      if (store.saveFailed.value) return;
+      store.saveFailed.removeListener(saved);
+      delete();
     }
+
+    store.saveFailed.addListener(saved);
   }
 
   @override

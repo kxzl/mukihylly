@@ -1,8 +1,13 @@
 package no.slob.mukihylly
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +16,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.RejectedExecutionException
@@ -46,12 +52,12 @@ class PictureDecoder(private val worker: ExecutorService) {
         try {
             worker.execute {
                 try {
-                    val source = if (path != null) {
-                        ImageDecoder.createSource(File(path))
-                    } else {
-                        ImageDecoder.createSource(ByteBuffer.wrap(bytes!!))
+                    val bitmap = when {
+                        // The app's own pictures, never HEIC.
+                        path == null -> decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes!!)), maxSide)
+                        boundsOf(path).outMimeType == HEIF -> decodeHeif(path, maxSide)
+                        else -> decode(ImageDecoder.createSource(File(path)), maxSide)
                     }
-                    val bitmap = decode(source, maxSide)
                     val answer: Any = try {
                         if (call.method == "png") png(bitmap) else rgba(bitmap)
                     } finally {
@@ -85,6 +91,88 @@ class PictureDecoder(private val worker: ExecutorService) {
             }
         }
 
+    /**
+     * A HEIC needs what Flutter's own decoder does for it (flutter/flutter#176407, ImageDecoderHeifApi36Impl and
+     * ImageDecoderHeifPre36Impl): before Android 16 [ImageDecoder] turns the picture but forgets to mirror it, and
+     * on Android 16 it throws on some gain maps (HDR photos). Later versions need neither.
+     */
+    @RequiresApi(Build.VERSION_CODES.P)
+    private fun decodeHeif(path: String, maxSide: Int): Bitmap {
+        val source = ImageDecoder.createSource(File(path))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
+            return mirrored(decode(source, maxSide), orientationOf(path))
+        }
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA) return decode(source, maxSide)
+        return try {
+            decode(source, maxSide)
+        } catch (e: IOException) {
+            mirrored(decodeWithFactory(path, maxSide), orientationOf(path))
+        }
+    }
+
+    /** With [BitmapFactory], which neither scales to a size nor turns the picture. */
+    private fun decodeWithFactory(path: String, maxSide: Int): Bitmap {
+        val bounds = boundsOf(path)
+        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+        val options = BitmapFactory.Options().apply {
+            inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+            inSampleSize = 1
+            while (longSide / (inSampleSize * 2) >= maxSide) inSampleSize *= 2
+        }
+        val sampled = BitmapFactory.decodeFile(path, options) ?: throw IOException("No picture")
+        val scale = maxSide.toFloat() / maxOf(sampled.width, sampled.height)
+        val matrix = Matrix()
+        if (scale < 1) matrix.postScale(scale, scale)
+        matrix.postRotate(rotationOf(path).toFloat())
+        return changed(sampled, matrix)
+    }
+
+    /** Only mirrors: the decoder has turned the picture. */
+    private fun mirrored(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL, ExifInterface.ORIENTATION_TRANSVERSE -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL, ExifInterface.ORIENTATION_TRANSPOSE -> matrix.setScale(1f, -1f)
+            else -> return bitmap
+        }
+        return changed(bitmap, matrix)
+    }
+
+    /** [bitmap] through [matrix]; [bitmap] is freed when that makes a new one. */
+    private fun changed(bitmap: Bitmap, matrix: Matrix): Bitmap {
+        val out = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (out != bitmap) bitmap.recycle()
+        return out
+    }
+
+    private fun boundsOf(path: String) =
+        BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+            BitmapFactory.decodeFile(path, this)
+        }
+
+    private fun orientationOf(path: String): Int = try {
+        ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    } catch (e: IOException) {
+        ExifInterface.ORIENTATION_NORMAL
+    }
+
+    /** How far the file says the picture is to be turned, in degrees. */
+    private fun rotationOf(path: String): Int {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(path)
+            (0 until extractor.trackCount).map(extractor::getTrackFormat)
+                .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("image/") == true }
+                ?.takeIf { it.containsKey(MediaFormat.KEY_ROTATION) }
+                ?.getInteger(MediaFormat.KEY_ROTATION) ?: 0
+        } catch (e: Exception) {
+            0
+        } finally {
+            extractor.release()
+        }
+    }
+
     private fun png(bitmap: Bitmap): ByteArray {
         val out = ByteArrayOutputStream()
         check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "No PNG" }
@@ -112,5 +200,6 @@ class PictureDecoder(private val worker: ExecutorService) {
 
     companion object {
         const val CHANNEL = "no.slob.mukihylly/picture_decoder"
+        private const val HEIF = "image/heif"
     }
 }

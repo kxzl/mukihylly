@@ -28,6 +28,7 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   double minZoom = 1;
   double maxZoom = 8;
   bool zoomFails = false;
+  bool zoomHangs = false;
   final List<double> zooms = [];
   int zoomReads = 0;
 
@@ -42,7 +43,11 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Future<double> getMaxZoomLevel(int cameraId) async => maxZoom;
 
   @override
-  Future<void> setZoomLevel(int cameraId, double zoom) async => zooms.add(zoom);
+  Future<void> setZoomLevel(int cameraId, double zoom) {
+    if (zoomHangs) return Completer<void>().future;
+    zooms.add(zoom);
+    return Future.value();
+  }
 
   @override
   Future<List<CameraDescription>> availableCameras() async {
@@ -495,6 +500,31 @@ void main() {
       expect(await gateway.takePicture(), '/cache/shot.jpg');
       await gateway.dispose();
     }
+  });
+
+  test('a zoom that fails is in the readout under its own name', () async {
+    await install(_FakePlatform()..zoomFails = true);
+    final d = CaptureDiagnostics();
+    final gateway = PluginCameraGateway.catalogPhoto(diagnostics: d);
+    await gateway.open();
+
+    expect(d.values['zoom'], contains('zoomStateNotSet'));
+    expect(d.values['camera error'], 'none');
+    await gateway.dispose();
+  });
+
+  test('a zoom that never answers does not hold the open', () async {
+    await install(_FakePlatform()..zoomHangs = true);
+    final d = CaptureDiagnostics();
+    final gateway = PluginCameraGateway.catalogPhoto(
+      diagnostics: d,
+      releaseWait: const Duration(milliseconds: 40),
+    );
+    await gateway.open();
+
+    expect(gateway.zoom, 1);
+    expect(d.values['zoom'], contains('TimeoutException'));
+    await gateway.dispose();
   });
 
   test('a frame is turned by the sensor less the screen', () {

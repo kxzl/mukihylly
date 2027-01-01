@@ -258,7 +258,7 @@ class PluginCameraGateway implements CameraGateway {
       _minZoom = min;
       _maxZoom = max;
     } catch (e) {
-      diagnostics?.set('camera error', 'zoom range: $e');
+      diagnostics?.set('zoom', 'range unknown: $e');
     }
   }
 
@@ -268,10 +268,11 @@ class PluginCameraGateway implements CameraGateway {
     if (_maxZoom <= _minZoom) return;
     final level = _wantedZoom!.clamp(_minZoom, _maxZoom);
     try {
-      await controller.setZoomLevel(level);
+      // A camera that gives no frames never answers.
+      await controller.setZoomLevel(level).timeout(releaseWait);
       if (identical(_controller, controller)) _zoom = level;
     } catch (e) {
-      diagnostics?.set('camera error', 'zoom: $e');
+      diagnostics?.set('zoom', 'not set: $e');
     }
   }
 

@@ -717,6 +717,43 @@ void main() {
       expect(find.text(Strings.importDoneTitle), findsNothing);
     });
 
+    for (final (here, mugs) in [
+      ('no mugs', <String, CollectionEntry>{}),
+      ('mugs', null),
+    ]) {
+      testWidgets('a copy of only wishlist mugs, onto a phone with $here, '
+          'names them', (tester) async {
+        await pumpSettings(
+          tester,
+          mugs: mugs,
+          preview: const BackupPreview(
+            path: 'x.mkh',
+            mugs: 5,
+            owned: 0,
+            wanted: 5,
+            photos: 0,
+          ),
+        );
+
+        await tester.tap(find.text(Strings.importTitle));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(
+            mugs == null ? Strings.importReplace : Strings.switchBackYes,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining(
+            'Your mugs are back: ${Strings.mugsHeld(0, 5)}',
+          ),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 30));
+      });
+    }
+
     testWidgets('a slow file is told about, and a second tap says to wait', (
       tester,
     ) async {

@@ -604,10 +604,10 @@ abstract final class Strings {
       _t('importWorking', 'Getting your mugs...');
 
   /// Sticky note after a restore.
-  static String importDone(int mugs, int photos) => _f(
+  static String importDone(int mugs, int photos, {int wanted = 0}) => _f(
     'importDone',
     'Your mugs are back: {mugs}, {photos}.',
-    {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
+    {'mugs': mugsHeld(mugs, wanted), 'photos': photoCount(photos)},
   );
 
   /// Title of the note after a copy replaced the mugs. It waits for an answer.

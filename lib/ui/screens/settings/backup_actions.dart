@@ -419,7 +419,11 @@ Future<void> importBackup(
     // There was no mug to go back to.
     StickyNoteToast.show(
       context,
-      message: Strings.importDone(preview.owned, preview.photos),
+      message: Strings.importDone(
+        preview.owned,
+        preview.photos,
+        wanted: preview.wanted,
+      ),
     );
   } else if (await _askUndo(context, preview, replaced) && context.mounted) {
     if (await bringBack(context, replaced, done: Strings.undoRestoreDone)) {
@@ -448,7 +452,13 @@ Future<bool> _askUndo(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(Strings.importDone(preview.owned, preview.photos)),
+            Text(
+              Strings.importDone(
+                preview.owned,
+                preview.photos,
+                wanted: preview.wanted,
+              ),
+            ),
             const SizedBox(height: AppSpacing.s),
             Text(Strings.importUndoKept(replaced.until!)),
             if (wait) ...[

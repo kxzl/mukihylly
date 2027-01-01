@@ -142,6 +142,15 @@ void main() {
     );
   });
 
+  test('decoding a picture cannot hold up the saving of photos', () {
+    final activity = source('MainActivity');
+    expect(activity, contains('PictureDecoder(pictureWorker)'));
+    expect(
+      activity.substring(activity.indexOf('fun onDestroy(')),
+      contains('pictureWorker.shutdown()'),
+    );
+  });
+
   test('left-over kept content is removed when the app starts', () {
     final activity = source('MainActivity');
     final start = activity.indexOf('fun onCreate(');

@@ -40,7 +40,9 @@ class MainActivity : FlutterActivity() {
     private val folderWorker = Executors.newSingleThreadExecutor()
     private val folderCopy = FolderCopy(this, folderWorker)
 
-    private val pictureDecoder = PictureDecoder(worker)
+    // Its own worker too: a picture that never decodes must not hold up the saving of photos.
+    private val pictureWorker = Executors.newSingleThreadExecutor()
+    private val pictureDecoder = PictureDecoder(pictureWorker)
 
     // The live scan's cutouts, one at a time, off the UI thread, apart from the photo encoder.
     private val segWorker = Executors.newSingleThreadExecutor()
@@ -260,6 +262,7 @@ class MainActivity : FlutterActivity() {
         }
         segWorker.shutdown()
         worker.shutdown()
+        pictureWorker.shutdown()
         folderWorker.shutdown()
         super.onDestroy()
     }

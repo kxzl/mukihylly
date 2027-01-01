@@ -227,4 +227,16 @@ void main() {
 
     expect(identical(a, b), isTrue);
   });
+
+  test('photo_credit is kept as it is, also empty, and optional', () {
+    Mug read(Object? credit) =>
+        Mug.fromJson({'id': 'a', 'name': 'A', 'photo_credit': ?credit});
+
+    expect(read(null).photoCredit, isNull);
+    expect(read(7).photoCredit, isNull);
+    expect(read('').photoCredit, '');
+    expect(read('<b>Test</b>').photoCredit, '<b>Test</b>');
+    expect(Mug.fromJson(read('Test').toJson()), read('Test'));
+    expect(read('Test'), isNot(read(null)));
+  });
 }

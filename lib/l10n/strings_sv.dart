@@ -138,6 +138,8 @@ const Map<String, String> stringsSv = {
   'menuRemoveOwned': 'Ta bort från min hylla',
   'wishAdd': 'Lägg till på min önskelista',
   'wishRemove': 'Ta bort från min önskelista',
+  'photoCreditName': 'Foto: {name}. Bakgrunden är borttagen.',
+  'photoCreditNobody': 'Foto: en samlare. Bakgrunden är borttagen.',
   'detailGuide': 'Ungefärligt värde',
   'guideNote': 'En grov uppskattning, ingen värdering.',
   'detailNote': 'Min anteckning',

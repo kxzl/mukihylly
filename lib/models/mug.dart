@@ -71,6 +71,7 @@ class Mug {
     this.seriesNames = const {},
     this.descriptions = const {},
     this.nameJoints = const [],
+    this.photoCredit,
   });
 
   /// Throws a [FormatException] if `id` or `name` is missing, or `id` has
@@ -110,6 +111,7 @@ class Mug {
         final List<dynamic> list => [...list.whereType<String>()],
         _ => const [],
       },
+      photoCredit: _optional<String>(json, 'photo_credit'),
     );
   }
 
@@ -175,6 +177,11 @@ class Mug {
   /// `Sail|boat`. Only for laying out a long name (`breakLongWords`).
   final List<String> nameJoints;
 
+  /// Who took the catalog picture, when it is a collector's own photo: plain
+  /// text from a stranger, checked by the catalog build. Empty: they gave no
+  /// name. Null: not a collector's photo.
+  final String? photoCredit;
+
   /// The name in the language in use, or the English [name].
   String get localName => names[L10n.language] ?? name;
 
@@ -210,6 +217,7 @@ class Mug {
     for (final MapEntry(:key, :value) in descriptions.entries)
       'description_$key': value,
     if (nameJoints.isNotEmpty) 'name_joints': nameJoints,
+    'photo_credit': ?photoCredit,
   };
 
   @override
@@ -231,11 +239,12 @@ class Mug {
       _sameMap(other.names, names) &&
       _sameMap(other.seriesNames, seriesNames) &&
       _sameMap(other.descriptions, descriptions) &&
-      listEquals(other.nameJoints, nameJoints);
+      listEquals(other.nameJoints, nameJoints) &&
+      other.photoCredit == photoCredit;
 
   @override
   int get hashCode => Object.hash(
-    id,
+    Object.hash(id, photoCredit),
     name,
     year,
     retired,

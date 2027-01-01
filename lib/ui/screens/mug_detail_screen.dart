@@ -18,6 +18,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
+import '../catalog_images_scope.dart';
 import '../collection_scope.dart';
 import '../book/book.dart';
 import '../motion/motion.dart';
@@ -554,6 +555,8 @@ class _MugFloor extends StatelessWidget {
               child: _BigMug(mug: mug, size: DetailBookTokens.mugSize),
             ),
           ),
+        // Right under the picture.
+        if (!_stack(context)) _PhotoCredit(mug: mug),
         if (removed != null) ...[
           _UndoCard(mark: removed.mark, onUndo: onUndo),
           const SizedBox(height: AppSpacing.m),
@@ -597,6 +600,9 @@ class _MugFloor extends StatelessWidget {
             ),
           ),
         ],
+        // At larger text the line is tall: under the main buttons, so it pushes
+        // none of them off a small phone.
+        if (_stack(context)) _PhotoCredit(mug: mug),
         if (kind) ...[
           const SizedBox(height: AppSpacing.m),
           _KindLine(mug: mug),
@@ -641,6 +647,41 @@ class _MugFloor extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Who took the picture above, only while it is the catalog picture of a
+/// collector's photo: never under the user's own photo or a drawn mug. One
+/// plain text, so a long name wraps and a screen reader reads it once.
+class _PhotoCredit extends StatelessWidget {
+  const _PhotoCredit({required this.mug});
+
+  final Mug mug;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = mug.photoCredit;
+    if (name == null) return const SizedBox.shrink();
+    // The same choice as [MugPicture]: an owned mug's photo comes first.
+    final entry = CollectionScope.of(context).entryOf(mug.id);
+    final own =
+        entry?.mark == Mark.owned &&
+        entry?.photo != null &&
+        CaptureScope.of(context) != null;
+    if (own || CatalogImagesScope.maybeOf(context)?.forMug(mug) == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Text(
+        name.isEmpty
+            ? Strings.photoCreditNobody
+            : Strings.photoCreditName(name),
+        key: const ValueKey('photo-credit'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     );
   }
 }

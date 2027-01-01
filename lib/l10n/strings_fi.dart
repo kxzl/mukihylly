@@ -138,6 +138,8 @@ const Map<String, String> stringsFi = {
   'menuRemoveOwned': 'Poista hyllystäni',
   'wishAdd': 'Lisää toivelistalle',
   'wishRemove': 'Poista toivelistalta',
+  'photoCreditName': 'Kuva: {name}. Tausta on poistettu.',
+  'photoCreditNobody': 'Kuva: eräs keräilijä. Tausta on poistettu.',
   'detailGuide': 'Arvioitu arvo',
   'guideNote': 'Suuntaa antava arvio, ei arvonmääritys.',
   'detailNote': 'Muistiinpanoni',

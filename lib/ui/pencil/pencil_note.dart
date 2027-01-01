@@ -8,6 +8,7 @@ import '../ui_scale.dart';
 import 'pencil_geometry.dart';
 import 'pencil_painters.dart';
 import 'pencil_widgets.dart';
+import '../motion/sticky_note_toast.dart';
 
 typedef _T = PencilTokens;
 
@@ -215,21 +216,27 @@ Future<T?> showPencilDialog<T>(
 }) {
   final style = context.pencil;
   final motion = context.appMotion;
-  return Navigator.of(context, rootNavigator: true).push<T>(
-    _NoteRoute<T>(
-      barrierDismissible: barrierDismissible,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: style.colors.inkFixed.withValues(
-        alpha: style.clear
-            ? .65
-            : style.isDark
-            ? _T.dialogScrimNight
-            : _T.dialogScrim,
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final labels = MaterialLocalizations.of(context);
+  // An Undo slip must not lie over the answers.
+  return StickyNoteToast.hiddenWhile(
+    context,
+    () => navigator.push<T>(
+      _NoteRoute<T>(
+        barrierDismissible: barrierDismissible,
+        barrierLabel: labels.modalBarrierDismissLabel,
+        barrierColor: style.colors.inkFixed.withValues(
+          alpha: style.clear
+              ? .65
+              : style.isDark
+              ? _T.dialogScrimNight
+              : _T.dialogScrim,
+        ),
+        transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
+        pageBuilder: (context, _, _) => builder(context),
+        // The flap plays inside the dialog, hinged on the note's own top edge.
+        transitionBuilder: (context, animation, _, child) => child,
       ),
-      transitionDuration: motion.reduced ? motion.fade : motion.noteIn,
-      pageBuilder: (context, _, _) => builder(context),
-      // The flap plays inside the dialog, hinged on the note's own top edge.
-      transitionBuilder: (context, animation, _, child) => child,
     ),
   );
 }

@@ -185,4 +185,27 @@ void main() {
     expect(find.text(Strings.undo), findsOneWidget);
     expect(store.value.settings.stampedMilestone, 25);
   });
+
+  testWidgets('a question on a small screen: the slip is out of its way, and '
+      'the Undo comes back', (tester) async {
+    final store = await _open(tester, {
+      'h1': _own(),
+      'h2': _own(),
+      'h3': _own(note: 'x'),
+    }, size: const Size(320, 480));
+    BuildContext inside() => tester.element(find.byType(Text).first);
+    removeMark(inside(), 'h1');
+    await tester.pumpAndSettle();
+    removeMark(inside(), 'h3');
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.undo), findsNothing);
+    // The time stands still while the question is open.
+    await tester.pump(const Duration(minutes: 1));
+    await tester.tap(find.text(Strings.photoCancel));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.photoCancel), findsNothing);
+    expect(store.value.isOwned('h3'), isTrue);
+    await _undo(tester);
+    expect(store.value.isOwned('h1'), isTrue);
+  });
 }

@@ -618,7 +618,7 @@ class _Note extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     // Only the button takes touches, not the paper.
-                    IgnorePointer(child: text),
+                    IgnorePointer(child: body),
                     const SizedBox(height: AppSpacing.xs),
                     Align(
                       child: _UndoTab(label: label, onPressed: action),

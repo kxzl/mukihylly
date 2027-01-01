@@ -169,6 +169,9 @@ void tellCopy(BuildContext context, {required bool written}) {
 /// copy is brought back only after the usual question.
 Future<void> finishLatePick(BuildContext context) async {
   final copy = BackupScope.autoCopyOf(context);
+  final store = BackupScope.of(context).store;
+  // A late save may still be writing: what is marked from here on is not in it.
+  final before = store.dataRevision;
   final pick = await BackupScope.of(context).takeLate();
   if (pick == null) return;
   // The start may have begun an automatic copy: nothing is swapped meanwhile.
@@ -184,7 +187,9 @@ Future<void> finishLatePick(BuildContext context) async {
       }
       await importBackup(context, late: open);
     case LateSave(done: true):
-      BackupScope.statusOf(context).noteFileMade();
+      BackupScope.statusOf(
+        context,
+      ).noteFileMade(since: store.dataRevision - before);
       // Longer than usual: they come back to another page than they left.
       StickyNoteToast.show(
         context,

@@ -448,6 +448,35 @@ void main() {
   });
 
   group('Export my collection', () {
+    testWidgets('a late save covers nothing marked while it was waited for', (
+      tester,
+    ) async {
+      final store = fakeCollection(
+        entries: {'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026))},
+      );
+      final status = BackupStatus();
+      addTearDown(status.dispose);
+      final late = Completer<LatePick?>();
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+          backup: _SlowLate(store, late),
+          backupStatus: status,
+        ),
+      );
+      await tester.pumpAndSettle();
+      store.mark('b', Mark.owned);
+      expect(status.unsaved, 1);
+
+      late.complete(const LateSave(done: true));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 15));
+
+      expect(status.unsaved, 1);
+      expect(status.lastFileAt, isNotNull);
+    });
+
     for (final (end, message) in [
       ('damaged', () => Strings.saveDamaged),
       ('failed', () => Strings.exportFailed),
@@ -1030,4 +1059,15 @@ void main() {
       );
     });
   });
+}
+
+/// What waits from before this start arrives when [late] completes.
+class _SlowLate extends BackupService {
+  _SlowLate(CollectionStore store, Completer<LatePick?> late)
+    : super(
+        store: store,
+        documents: () async => Directory.systemTemp,
+        temp: () async => Directory.systemTemp,
+        takeLate: () => late.future,
+      );
 }

@@ -195,10 +195,14 @@ class BackupStatus extends ChangeNotifier {
   // Events.
 
   /// A backup file was shared or saved. [covered] is the count when the file
-  /// took its document: changes made after that stay counted.
-  void noteFileMade({int? covered}) {
+  /// took its document: changes made after that stay counted. [since], for a
+  /// file whose document is older than this start knows, is the number of
+  /// changes made meanwhile: no more than those stay counted.
+  void noteFileMade({int? covered, int? since}) {
     _lastFileAt = _now();
-    _unsaved = max(0, _unsaved - (covered ?? _unsaved));
+    _unsaved = since != null
+        ? min(_unsaved, since)
+        : max(0, _unsaved - (covered ?? _unsaved));
     _change();
   }
 

@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config.dart';
 import '../../data/scene_art_source.dart';
 import '../../l10n/l10n.dart';
 import '../../logic/parse_amount.dart';
@@ -16,6 +15,7 @@ import '../../models/mug.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
 import '../collection_scope.dart';
@@ -621,7 +621,7 @@ class _MugFloor extends StatelessWidget {
         if (entry?.photo != null && owned && CaptureScope.of(context) != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
-            child: _RemovePhoto(mugId: mug.id),
+            child: _RemovePhoto(mug: mug),
           ),
         if (guide != null)
           Padding(
@@ -991,18 +991,20 @@ class _TakePhoto extends StatelessWidget {
 
 /// "Remove my photo", low on the page, with a confirm.
 class _RemovePhoto extends StatelessWidget {
-  const _RemovePhoto({required this.mugId});
+  const _RemovePhoto({required this.mug});
 
-  final String mugId;
+  final Mug mug;
 
   Future<void> _remove(BuildContext context) async {
+    final mugId = mug.id;
     final store = CollectionScope.storeOf(context);
     if (refuseIfReadOnly(context, store)) return;
     final photos = CaptureScope.of(context)?.photos;
     final confirmed = await showPencilConfirm(
       context,
       title: Strings.photoRemoveTitle,
-      message: AppConfig.catalogPictures
+      // Only a picture that is on the phone can come back.
+      message: mugSourceOf(context, mug).image != null
           ? Strings.photoRemoveBody
           : Strings.photoRemoveBodyAlone,
       confirmLabel: Strings.photoRemoveConfirm,

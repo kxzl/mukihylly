@@ -181,10 +181,7 @@ void main() {
     final phone = await start(tester, without: {'h2'});
     phone.record('add');
     await phone.hold(1000);
-    await phone.tap(find.text(Strings.addChoiceTitle).first);
-    await phone.play(500);
-    await phone.hold(700);
-    await phone.tap(find.byKey(const ValueKey('add-camera')));
+    await phone.tap(find.byKey(const ValueKey('shelf-camera')));
     await phone.play(700);
     await phone.hold(700);
     await phone.tap(find.byKey(const ValueKey('shutter')));
@@ -402,9 +399,7 @@ class _Phone {
   }
 
   Future<void> toCamera() async {
-    await tester.tap(find.text(Strings.addChoiceTitle).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('add-camera')));
+    await tester.tap(find.byKey(const ValueKey('shelf-camera')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('shutter')));
     await tester.pump();

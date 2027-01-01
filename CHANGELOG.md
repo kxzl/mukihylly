@@ -1,0 +1,28 @@
+# Changelog
+
+What is new in each version of Mukihylly.
+
+This file is made from `tools/release/notes/` by `python3 tools/release/changelog.py`. Do not edit it by hand.
+
+## 0.2.3
+
+- The app now works less with pictures while you scroll. This may help if it has frozen on your phone.
+- The dashed lines round mugs you do not have now appear just after you stop scrolling.
+
+## 0.2.2
+
+- The mug moves a little when you scroll its page.
+- On small phones, the mug is no longer hidden behind its name.
+- “In shops now” shows only mugs that are in shops.
+
+## 0.2.1
+
+- Pictures of the mugs are easier to get: one tap, right where you see the mugs.
+- New: choose “Clear” in Settings for strong lines and plain letters.
+- Works better on tablets and phones that fold.
+- The camera works on more phones.
+- Clearer words, and many small things repaired.
+
+## 0.2.0
+
+- First test version. Browse the catalog, mark the mugs you have and want, try showing a mug to the camera. Please report bugs and ideas.

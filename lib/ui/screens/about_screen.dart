@@ -7,6 +7,7 @@ import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
+import '../widgets/feedback_dialog.dart';
 import '../widgets/sub_page.dart';
 import 'thanks/link_block.dart';
 import 'thanks/text_card.dart';
@@ -53,6 +54,20 @@ class AboutScreen extends StatelessWidget {
               doodle: PencilDoodleKind.letter,
             ),
             const SizedBox(height: AppSpacing.m),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PencilButton(
+                maxLines: null,
+                label: Strings.feedbackTitle,
+                onPressed: () => showFeedbackChoice(
+                  context,
+                  openUrl: openUrl,
+                  versionName: versionName,
+                  versionNumber: versionNumber,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.m),
             LinkBlock(
               label: Strings.aboutSource,
               url: AppConfig.sourceUrl,
@@ -91,6 +106,17 @@ class AboutScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.m),
             ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PencilButton(
+                maxLines: null,
+                primary: false,
+                label: Strings.whatsNewTitle,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.whatsNew),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.m),
             // The licence page lists the packages and the two bundled fonts.
             Align(
               alignment: Alignment.centerLeft,

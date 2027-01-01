@@ -14,6 +14,7 @@ import '../ui_scale.dart';
 import '../widgets/anniversary_host.dart';
 import '../widgets/backup_reminder.dart';
 import '../widgets/late_night_host.dart';
+import '../widgets/pictures_ask.dart';
 import '../widgets/treat_message.dart';
 import '../widgets/unread_card.dart';
 import 'missing/missing_body.dart';
@@ -265,16 +266,21 @@ class _HomeScreenState extends State<HomeScreen> {
               child: KeyedSubtree(key: _tabsKey, child: _tabs()),
             ),
             // The notes of Home, one set over all pages, so each comes once.
-            // In the order they may come: a failed save at once, then a new
-            // scene, "On this day", the late night slip, and last the backup
-            // note, which waits for the others to leave. The inset makes
+            // In the order they may come: a failed save at once, the question
+            // about the mug pictures, then a new scene, "On this day", the late
+            // night slip, and last the backup note, which waits for the others
+            // to leave. The inset makes
             // their slips stand above the tabs.
             BookTabsInset(
               inset: _noteRoom,
-              child: const BackupReminderHost(
-                child: TreatMessageHost(
-                  child: AnniversaryHost(
-                    child: LateNightHost(child: SizedBox.shrink()),
+              child: PicturesAskHost(
+                // Overview has no offer to show how the download goes.
+                wait: _tab == HomeTab.overview,
+                child: const BackupReminderHost(
+                  child: TreatMessageHost(
+                    child: AnniversaryHost(
+                      child: LateNightHost(child: SizedBox.shrink()),
+                    ),
                   ),
                 ),
               ),

@@ -17,6 +17,7 @@ import 'screens/settings/pages.dart';
 import 'screens/settings/room.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sponsors_screen.dart';
+import 'screens/whats_new_screen.dart';
 
 /// The one route table of the app. Every screen is reached by a name from
 /// here, and every route is built by [pageRoute], so a transition can be
@@ -41,6 +42,7 @@ abstract final class AppRoutes {
   static const String scenery = '/settings/scenery';
   static const String about = '/settings/about';
   static const String sponsors = '/settings/sponsors';
+  static const String whatsNew = '/settings/whats-new';
   static const String newPhone = '/settings/new-phone';
 
   /// What the camera still needs, when it cannot open yet.
@@ -137,6 +139,7 @@ abstract final class AppRoutes {
       ['settings', 'my-mugs'] => const MyMugsScreen(),
       ['settings', 'scenery'] => const SceneryScreen(),
       ['settings', 'about'] => const AboutScreen(),
+      ['settings', 'whats-new'] => const WhatsNewScreen(),
       ['settings', 'sponsors'] when AppConfig.sponsors =>
         const SponsorsScreen(),
       ['settings', 'new-phone'] => const NewPhoneScreen(),

@@ -139,13 +139,23 @@ class PersonalRefs {
     return PersonalRefs(sha8, dims, next);
   }
 
-  /// Without the reference of [mugId] equal to [vector] (an Undo).
-  PersonalRefs remove(String mugId, Float32List vector) {
+  /// Without the reference of [mugId] equal to [vector] (an Undo). [restore],
+  /// the one that adding [vector] pushed out, is the mug's oldest again.
+  PersonalRefs remove(
+    String mugId,
+    Float32List vector, {
+    Float32List? restore,
+  }) {
     final i = entries.lastIndexWhere(
       (e) => e.$1 == mugId && _same(e.$2, vector),
     );
     if (i < 0) return this;
-    return PersonalRefs(sha8, dims, [...entries]..removeAt(i));
+    final next = [...entries]..removeAt(i);
+    if (restore != null) {
+      final oldest = next.indexWhere((e) => e.$1 == mugId);
+      next.insert(oldest < 0 ? next.length : oldest, (mugId, restore));
+    }
+    return PersonalRefs(sha8, dims, next);
   }
 
   /// Without the reference of [mugId] that is nearest to [look] (the user said

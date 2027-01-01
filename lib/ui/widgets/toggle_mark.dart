@@ -6,6 +6,7 @@ import '../../logic/easter_eggs.dart';
 import '../../models/collection_entry.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
+import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/flipbook_flick.dart';
 import '../motion/motion_specs.dart';
@@ -163,8 +164,16 @@ void toggleMark(
       // A round number of owned mugs gets a rubber stamp on the slip, once.
       // Only this mark action can stamp (never an import or a restore), and
       // the highest stamped milestone is kept in the settings.
+      // Counted as My mugs counts (`shownOwnedCount`), without subscribing.
+      final mugs = context
+          .getInheritedWidgetOfExactType<CatalogScope>()
+          ?.notifier
+          ?.value
+          .catalog
+          ?.mugs;
       final int? due = stampDue(
-        store.value.ownedCount,
+        mugs?.where((m) => store.value.isOwned(m.id)).length ??
+            store.value.ownedCount,
         store.value.settings.stampedMilestone,
       );
       if (due != null) {

@@ -41,6 +41,34 @@ abstract final class AppConfig {
   @visibleForTesting
   static bool? debugSponsors;
 
+  /// The relay that takes what the user sends with a Send button
+  /// (`--dart-define=RELAY_URL=https://<host>`). Null when the build names
+  /// none, or one that is not a plain `https` address: the app then sends
+  /// nothing, and the pages that send are not there.
+  static Uri? get relayUrl => parseRelayUrl(_relayUrl);
+  static const String _relayUrl = String.fromEnvironment('RELAY_URL');
+
+  /// [address] if it is an `https` host with nothing after it, else null.
+  static Uri? parseRelayUrl(String address) {
+    final uri = Uri.tryParse(address);
+    if (uri == null ||
+        !uri.isScheme('https') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        (uri.path.isNotEmpty && uri.path != '/')) {
+      return null;
+    }
+    return uri;
+  }
+
+  /// True in a build that may send a photo to the catalog
+  /// (`--dart-define=MUKI_PHOTO_UPLOAD=true`) and has a [relayUrl]. The
+  /// photo page can so be held back alone.
+  static bool get photoUpload => _photoUpload && relayUrl != null;
+  static const bool _photoUpload = bool.fromEnvironment('MUKI_PHOTO_UPLOAD');
+
   /// The public source repository, shown on the About screen.
   static const String sourceUrl = 'https://github.com/kxzl/mukihylly';
 

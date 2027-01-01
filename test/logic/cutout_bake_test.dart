@@ -94,6 +94,25 @@ void main() {
     m = Metrics(baked);
   });
 
+  test('a loose thing beside the mug does not move or shrink it', () {
+    // A 30 px square right of the mug and lower than its foot.
+    final cutout = syntheticMug();
+    for (var y = 340; y < 370; y++) {
+      for (var x = 360; x < 390; x++) {
+        cutout.pixels.setRange((y * 400 + x) * 4, (y * 400 + x) * 4 + 4, const [
+          200,
+          80,
+          60,
+          255,
+        ]);
+      }
+    }
+    final box = Metrics(bakeStyleC(cutout, seedName: 'ref-mug')).mugBox;
+    for (var i = 0; i < 4; i++) {
+      expect(box[i], closeTo(m.mugBox[i], 2), reason: '$box, ${m.mugBox}');
+    }
+  });
+
   group('geometry', () {
     test('the output is 512 px square', () {
       expect(baked.width, StyleC.outSize);

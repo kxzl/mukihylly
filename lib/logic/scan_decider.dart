@@ -303,6 +303,10 @@ class ScanDecider {
     return _decision();
   }
 
+  /// True while the mug just dealt with counts as going away: only another
+  /// look, before [awayMs] or after, says whether it is.
+  bool get leaving => _awaySince != null;
+
   /// Nothing (a mug) in the outline at [at].
   ScanDecision empty(int at) {
     if (at > _lastBadAt) _lastBadAt = at;

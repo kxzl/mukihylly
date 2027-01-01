@@ -659,6 +659,11 @@ class _StateLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The saved mugs could not be read: nothing is said about having it. The
+    // buttons say why on a tap.
+    if (CollectionScope.storeOf(context).marksUnknown) {
+      return const SizedBox.shrink();
+    }
     return Semantics(
       liveRegion: true,
       container: true,

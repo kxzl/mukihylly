@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/catalog_repository.dart';
 import '../../data/collection_store.dart';
+import '../../l10n/l10n.dart';
 import '../../models/eur_rates.dart';
 import '../../models/mug.dart';
 import '../../theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
 import '../widgets/catalog_pending.dart';
+import '../widgets/unread_card.dart';
 import 'home_screen.dart';
 import 'overview/overview_stats.dart';
 import 'overview/overview_tiles.dart';
@@ -46,20 +48,23 @@ class OverviewBody extends StatefulWidget {
 class _OverviewBodyState extends State<OverviewBody> {
   CatalogState? _catalog;
   CollectionState? _collection;
+  String? _language;
   OverviewStats _stats = const OverviewStats();
 
-  /// Counts again only when the catalog or the collection is a new object, so
-  /// `build` does no counting.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  /// Counts again only when the catalog, the collection or the language (the
+  /// series names and their order) changed. Called by `build`: a change of the
+  /// phone's language only rebuilds.
+  void _count() {
     final catalog = CatalogScope.of(context);
     final collection = CollectionScope.of(context);
-    if (identical(catalog, _catalog) && identical(collection, _collection)) {
+    if (identical(catalog, _catalog) &&
+        identical(collection, _collection) &&
+        _language == L10n.language) {
       return;
     }
     _catalog = catalog;
     _collection = collection;
+    _language = L10n.language;
     final mugs = catalog.catalog?.mugs ?? const <Mug>[];
     // Only mugs of the list count, as My mugs shows them: a mark on any other
     // id is kept, not counted.
@@ -95,13 +100,17 @@ class _OverviewBodyState extends State<OverviewBody> {
 
   @override
   Widget build(BuildContext context) {
+    _count();
     final stats = _stats;
     final currency = _collection!.settings.currency;
     final series = stats.series;
     // No list of mugs yet: numbers would all be zero.
     final noList = CatalogRefreshScope.of(context).awaitingFirstCatalog;
     final slivers = [
-      if (noList)
+      // Every number here would say the user has nothing.
+      if (CollectionScope.storeOf(context).marksUnknown)
+        const SliverToBoxAdapter(child: UnreadCard(stays: true))
+      else if (noList)
         SliverToBoxAdapter(child: CatalogPending(state: _catalog!))
       else ...[
         SliverPadding(

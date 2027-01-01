@@ -40,6 +40,12 @@ class MainActivity : FlutterActivity() {
     private val folderWorker = Executors.newSingleThreadExecutor()
     private val folderCopy = FolderCopy(this, folderWorker)
 
+    // Its own worker too: a picture that never decodes must not hold up the saving of photos.
+    private val pictureWorker = Executors.newSingleThreadExecutor()
+    private val pictureDecoder = PictureDecoder(pictureWorker)
+    // On the same worker: two large pictures are never in memory at once.
+    private val cleanPhoto = CleanPhoto(pictureDecoder, pictureWorker)
+
     // The live scan's cutouts, one at a time, off the UI thread, apart from the photo encoder.
     private val segWorker = Executors.newSingleThreadExecutor()
     private var segmenter: SubjectSegmenter? = null
@@ -59,6 +65,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderCopy.CHANNEL)
             .setMethodCallHandler(folderCopy::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PictureDecoder.CHANNEL)
+            .setMethodCallHandler(pictureDecoder::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CleanPhoto.CHANNEL)
+            .setMethodCallHandler(cleanPhoto::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "no.slob.mukihylly/phone_settings")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -260,6 +270,7 @@ class MainActivity : FlutterActivity() {
         }
         segWorker.shutdown()
         worker.shutdown()
+        pictureWorker.shutdown()
         folderWorker.shutdown()
         super.onDestroy()
     }

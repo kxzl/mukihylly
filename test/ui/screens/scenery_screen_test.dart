@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'dart:math';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/logic/scene_pick.dart';
 import 'package:mukihylly/models/app_settings.dart';
@@ -53,7 +55,55 @@ Future<CollectionStore> pumpScenery(
 Finder pencil(PencilGlyph glyph) =>
     find.byWidgetPredicate((w) => w is PencilIcon && w.glyph == glyph);
 
+/// A session whose collection could not be read: nothing is saved.
+class _ReadOnly extends CollectionStore {
+  _ReadOnly()
+    : super(
+        file: CollectionFile(() async => Directory.systemTemp),
+        saveDelay: const Duration(days: 1),
+      ) {
+    addTearDown(dispose);
+  }
+
+  @override
+  bool get readOnly => true;
+}
+
 void main() {
+  for (final (name, target) in [
+    ('a scene', () => find.byKey(const ValueKey('pencil-northern-lights'))),
+    ('a style', () => find.text(Strings.sceneStyleInk)),
+  ]) {
+    testWidgets('$name in a session that saves nothing says so', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 8000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = _ReadOnly()
+        ..value = CollectionState(settings: const AppSettings(), loaded: true);
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+        ),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.scenery);
+      await tester.pumpAndSettle();
+      int said() => find.text(Strings.collectionReadOnly).evaluate().length;
+      final before = said();
+
+      await tester.tap(target().first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(said(), before + 1);
+      await tester.pumpAndSettle(const Duration(seconds: 15));
+    });
+  }
+
   group('plates', () {
     testWidgets('a choice saved for a replaced scene stands on the new one', (
       tester,
